@@ -1,7 +1,7 @@
 import { CATEGORY_META } from "./CarmenInsights/categories";
 import type { Tables } from "@/integrations/supabase/types";
 import { toTranscriptLines } from "@/lib/carmenSessionTranscript";
-import { readErrorMessage } from "@/lib/readErrorMessage";
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import { useState, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -150,7 +150,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
       }
       await Promise.all([refetchEpisodes(), refetchPointers()]);
     } catch (e) {
-      toast.error(`שגיאה: ${readErrorMessage(e)}`);
+      toast.error(`שגיאה: ${getErrorMessage(e)}`);
     } finally {
       setAnalyzing(null);
     }

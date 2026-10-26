@@ -2,7 +2,7 @@ import { conversationChannelStatusSchema } from "@/lib/conversationChannelStatus
 import { storedChatMessages } from "./storedChatMessages";
 import type { Tables } from "@/integrations/supabase/types";
 import { attachmentsFromMetadata } from "./chatMessageAttachments";
-import { readErrorMessage } from "@/lib/readErrorMessage";
+import { getErrorMessage } from "@functions/_shared/errors/error-message";
 import {
   forwardRef,
   useCallback,
@@ -980,7 +980,7 @@ export const CarmenChatBar = forwardRef<
       } catch (err) {
         toast({
           title: "שגיאה",
-          description: readErrorMessage(err) ?? "שגיאה בשליחה",
+          description: getErrorMessage(err, "שגיאה בשליחה"),
           variant: "destructive",
         });
       } finally {
@@ -1122,7 +1122,7 @@ export const CarmenChatBar = forwardRef<
         runBrain = routed.run_brain;
       } catch (e) {
         if (brain.sendPath !== "internal_stream") {
-          return `לא הצלחתי לשלוח לערוץ: ${readErrorMessage(e) ?? e}`;
+          return `לא הצלחתי לשלוח לערוץ: ${getErrorMessage(e)}`;
         }
       }
 
