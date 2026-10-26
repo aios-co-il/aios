@@ -9,6 +9,7 @@ import {
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { analysisKey } from "./analysis-key.ts";
 import type { Json } from "../_shared/database.types.ts";
+import { readHistoryEntry } from "./history-entry.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,18 +45,6 @@ type LearnSession = {
   ended_at: string | null;
   created_at: string | null;
 };
-
-type HistoryEntry = {
-  role?: unknown;
-  direction?: unknown;
-  content?: unknown;
-  message?: unknown;
-  text?: unknown;
-};
-
-function readHistoryEntry(raw: unknown): HistoryEntry {
-  return typeof raw === "object" && raw !== null ? raw : {};
-}
 
 function normalizeTaskType(raw?: string | null): string {
   const t = String(raw || "other")
