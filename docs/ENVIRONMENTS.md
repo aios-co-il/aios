@@ -147,6 +147,10 @@ The Chrome extension signs in with the same Google provider and returns to its `
 
 Branch protection on `main` / `develop` is a GitHub settings change; the freshness and shared-agency guards must be required. Local checkouts still need Staging variables before running the frontend.
 
+### Microsoft login
+
+Sign in with Microsoft uses Supabase Auth's Azure provider (`[auth.external.azure]` in `supabase/config.toml`) with the same Entra ID app as `microsoft-auth`; its supported account types must include personal Microsoft accounts. `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` must be in `supabase/.env.preview` and `supabase/.env.production` before the provider config merges (AIO-340). In Azure → App registrations → the AIOS app → **Authentication → Redirect URIs**, add each environment's Supabase callback (`https://<project-ref>.supabase.co/auth/v1/callback`) next to the `microsoft-auth` callback. Per-PR Preview branches get new project refs that are not registered, so test Microsoft login on `develop`.
+
 ## Video render workers
 
 The render worker claims paid media jobs (`marketing_runs`) for one environment at a time:
