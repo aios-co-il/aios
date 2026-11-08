@@ -280,7 +280,12 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
   );
 }
 
-export function AgentLearningTab({ agent }: { agent: { id: string; name: string; is_carmen?: boolean|null } }) {
+/** Render agent learning tab from its typed view data. */
+export function AgentLearningTab({
+  agent,
+}: {
+  agent: { id: string; name: string; is_carmen?: boolean|null };
+}) {
   if (isCarmenAgentRow(agent)) {
     // Rendered inside an agent-settings tab — never as a standalone page.
     return <CarmenInsights embedded />;

@@ -154,6 +154,7 @@ function buildSchema() {
   };
 }
 
+/** Analyze the accepted session history for durable learning. */
 async function analyze(
   history: Array<unknown>,
   apiKey: string | null,
