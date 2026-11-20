@@ -75,3 +75,46 @@ export function executorClient(
 
   return { calls, context };
 }
+
+/** A campaigner caller: assertCallerCanAccessClient checks client_team. */
+export const CAMPAIGNER_SCOPE: Partial<ToolExecutionContext> = {
+  callerScope: {
+    callerCampaignerId: "camp1",
+    isManagerRole: false,
+    isTeamManager: false,
+    managedAgencyIds: [],
+    accessibleTenantIds: ["t1", "shared"],
+  },
+};
+
+/** A full-tenant manager: assertCallerCanAccessClient lets every client through. */
+export const MANAGER_SCOPE: Partial<ToolExecutionContext> = {
+  isManagerRole: true,
+  callerScope: {
+    isManagerRole: true,
+    isTeamManager: false,
+    managedAgencyIds: [],
+    accessibleTenantIds: ["t1", "shared"],
+  },
+};
+
+/** Replaces global fetch (Graph, Google, edge functions) for one test. */
+export async function withGlobalFetch<T>(
+  handler: (url: URL) => unknown,
+  run: () => Promise<T>,
+): Promise<T> {
+  const original = globalThis.fetch;
+  globalThis.fetch = (input: string | URL | Request) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    return Promise.resolve(
+      new Response(JSON.stringify(handler(url)), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  };
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = original;
+  }
+}
