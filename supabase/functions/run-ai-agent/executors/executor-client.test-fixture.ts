@@ -23,7 +23,7 @@ export function executorClient(
       global: {
         fetch: async (input, init) => {
           const request = new Request(input, init);
-          const text = await request.text();
+          const text = await request.clone().text();
           calls.push({
             url: request.url,
             method: request.method,

@@ -31,7 +31,7 @@ Deno.test("service-only fields: source guards", async (t) => {
         bindAt > 0,
         "Deno.serve must call bindRunAgentCaller(bodyJson, auth)",
       );
-      assert(bindAt > serve.indexOf("await req.json()"));
+      assert(bindAt > serve.indexOf("await readAgentRequestBody(req)"));
 
       for (const later of [
         "bodyJson.direct_tool",

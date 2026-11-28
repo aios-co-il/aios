@@ -254,9 +254,17 @@ Deno.test(
       /if \(bodyJson\.direct_tool && auth\.kind !== "service"\) \{\s*return new Response\([^;]*\);\s*\}/,
     );
 
+    const dependencies = readFileSync(
+      new URL("../../run-ai-agent/request/dependencies.ts", import.meta.url),
+      "utf8",
+    );
     assertMatch(
-      between,
-      /if \(bodyJson\.direct_tool\) \{\s*return await dependencies\.handleDirectTool\(bodyJson, supabase\);/,
+      dependencies,
+      /import \{ handleDirectTool \} from "\.\.\/direct-tools\/handle\.ts";/,
+    );
+    assertMatch(
+      dependencies,
+      /REQUEST_DEPENDENCIES: RequestDependencies = \{[^}]*\bhandleDirectTool,/,
     );
 
     assertMatch(

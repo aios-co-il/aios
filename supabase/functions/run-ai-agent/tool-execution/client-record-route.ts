@@ -2,7 +2,7 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import { scopeFrom } from "./scope.ts";
 import { executeClientRecordTool } from "../executors/client-records.ts";
 
-export function legacyUpdateClientStatusRoute(
+export function clientRecordRoute(
   args: Record<string, unknown>,
   context: ToolExecutionContext,
 ): unknown {

@@ -1,7 +1,7 @@
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { executeLeadTool } from "../executors/lead-tools.ts";
 
-export function legacyDeleteLeadRoute(
+export function leadToolRoute(
   args: Record<string, unknown>,
   context: ToolExecutionContext,
 ): unknown {

@@ -35,13 +35,7 @@ export async function handleRequestWithDependencies(
     });
   }
 
-  let bodyJson = {} as AgentRequestBody;
-
-  try {
-    bodyJson = (await req.json()) as AgentRequestBody;
-  } catch {
-    console.error("[AGENT] request JSON parsing failed");
-  }
+  const bodyJson = await readAgentRequestBody(req);
 
   // Never trust a browser-supplied identity. A user JWT runs as that user, without
   // the caller phone (lead_data), WhatsApp target (wa_notify), whatsapp surface or
@@ -161,4 +155,14 @@ export async function handleRequestWithDependencies(
     brainEngine,
     internalTail,
   });
+}
+
+/** Retains the existing JSON parse diagnostic and empty-object fallback. */
+async function readAgentRequestBody(req: Request): Promise<AgentRequestBody> {
+  try {
+    return await req.json();
+  } catch {
+    console.error("[AGENT] request JSON parsing failed");
+    return {} as AgentRequestBody;
+  }
 }
