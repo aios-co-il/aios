@@ -132,12 +132,15 @@ const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   insert: vi.fn(),
   removeFile: vi.fn(),
+  fileExists: vi.fn(async () => ({ data: false })),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     functions: { invoke: mocks.invoke },
     from: () => ({ insert: mocks.insert }),
-    storage: { from: () => ({ remove: mocks.removeFile }) },
+    storage: {
+      from: () => ({ remove: mocks.removeFile, exists: mocks.fileExists }),
+    },
   },
 }));

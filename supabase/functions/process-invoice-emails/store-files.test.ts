@@ -94,6 +94,22 @@ Deno.test(
   },
 );
 
+Deno.test("a .tif scan sent without a picture type is still found", () => {
+  const scan = {
+    partId: "1",
+    mimeType: "application/octet-stream",
+    filename: "scan.tif",
+    body: { attachmentId: "att-tif" },
+  };
+
+  assertEquals(
+    invoiceAttachments({ parts: [scan] }).map(
+      (attachment) => attachment.filename,
+    ),
+    ["scan.tif"],
+  );
+});
+
 Deno.test("a payload that is not a message part has no attachments", () => {
   assertEquals(invoiceAttachments("nope"), []);
   assertEquals(invoiceAttachments(undefined), []);

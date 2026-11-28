@@ -35,7 +35,7 @@ export type InvoiceAttachment = {
   attachmentId: string;
 };
 
-const INVOICE_FILE_NAME = /\.(pdf|png|jpg|jpeg|gif|webp|tiff|bmp)$/i;
+const INVOICE_FILE_NAME = /\.(pdf|png|jpg|jpeg|gif|webp|tiff?|bmp)$/i;
 
 /** The message's PDF and picture attachments, in MIME order. */
 export function invoiceAttachments(payload: unknown): Array<InvoiceAttachment> {
