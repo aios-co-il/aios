@@ -157,9 +157,9 @@ const mocks = vi.hoisted(() => {
 
     return { data: [{ id }], error: null };
   });
-  const exists = vi.fn(async (_path: string): Promise<{ data: boolean }> => ({
-    data: false,
-  }));
+  const exists = vi.fn<(path: string) => Promise<{ data: boolean }>>(
+    async () => ({ data: false }),
+  );
   const upload = vi.fn(
     async (path: string): Promise<{ error: StorageError }> => {
       calls.push(`upload ${path}`);
