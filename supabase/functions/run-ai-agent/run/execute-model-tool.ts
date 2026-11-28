@@ -108,21 +108,21 @@ export async function executeModelTool(
         result = await executeMcp(toolArgs);
       } else {
         // Prefer profile UUID resolved from WhatsApp phone; never pass literal "system" into uuid columns.
-        result = await run.dependencies.executeTool(
-          toolName,
-          toolArgs,
-          run.supabase,
-          run.resolvedTenantId,
-          run.callerUserId || asUuidOrNull(run.resolvedUserId),
-          run.callerCampaignerId,
-          run.agent_id,
-          run.callerRole,
-          run.callerManagedAgencyIds,
-          run.callerPhone,
-          run.wa_notify,
-          run.input.surface,
-          run.serverConversationId,
-          {
+        result = await run.dependencies.executeTool({
+          name: toolName,
+          args: toolArgs,
+          supabase: run.supabase,
+          tenantId: run.resolvedTenantId,
+          userId: run.callerUserId || asUuidOrNull(run.resolvedUserId),
+          callerCampaignerId: run.callerCampaignerId,
+          agentId: run.agent_id,
+          callerRole: run.callerRole,
+          callerManagedAgencyIds: run.callerManagedAgencyIds,
+          callerPhone: run.callerPhone,
+          waNotify: run.wa_notify,
+          surface: run.input.surface,
+          conversationId: run.serverConversationId,
+          approval: {
             turnId: run.turnId,
             userText: String(run.command_text ?? ""),
             viewClientId: run.inWorkshop
@@ -142,10 +142,10 @@ export async function executeModelTool(
             },
             lastAssistant: lastAssistantText(run.conversation_history),
           },
-          run.input.request.origin ?? null,
-          run.humanRequesterUserId,
-          run.findingDraftReply,
-        );
+          appLinkOrigin: run.input.request.origin ?? null,
+          humanRequesterUserId: run.humanRequesterUserId,
+          findingDraftReply: run.findingDraftReply,
+        });
 
         const metadata = result as ToolResultMetadata | null | undefined;
 

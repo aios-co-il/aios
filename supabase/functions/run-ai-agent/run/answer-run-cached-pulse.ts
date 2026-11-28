@@ -19,20 +19,20 @@ export async function answerRunCachedPulse(
       "[AGENT] Auto-returning cached campaign pulse digest for WhatsApp",
     );
     const autoStart = Date.now();
-    const pulseResult = await run.dependencies.executeTool(
-      "get_latest_campaign_pulse",
-      {},
-      run.supabase,
-      run.resolvedTenantId,
-      run.callerUserId || asUuidOrNull(run.resolvedUserId),
-      run.callerCampaignerId,
-      run.agent_id,
-      run.callerRole,
-      run.callerManagedAgencyIds,
-      run.callerPhone,
-      run.wa_notify,
-      run.input.surface,
-    );
+    const pulseResult = await run.dependencies.executeTool({
+      name: "get_latest_campaign_pulse",
+      args: {},
+      supabase: run.supabase,
+      tenantId: run.resolvedTenantId,
+      userId: run.callerUserId || asUuidOrNull(run.resolvedUserId),
+      callerCampaignerId: run.callerCampaignerId,
+      agentId: run.agent_id,
+      callerRole: run.callerRole,
+      callerManagedAgencyIds: run.callerManagedAgencyIds,
+      callerPhone: run.callerPhone,
+      waNotify: run.wa_notify,
+      surface: run.input.surface,
+    });
     const metadata = toolResultMetadata(pulseResult);
     const digest =
       typeof metadata?.whatsapp_digest === "string"

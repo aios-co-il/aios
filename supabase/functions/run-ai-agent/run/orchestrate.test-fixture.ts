@@ -97,9 +97,9 @@ export async function runFixture(options: FixtureOptions = {}) {
   });
   /** Replaces tool side effects while retaining the loop's authorization/approval checks. */
   async function executeTool(
-    ...args: Parameters<RunDependencies["executeTool"]>
+    input: Parameters<RunDependencies["executeTool"]>[0],
   ) {
-    executed.push({ name: args[0], args: args[1] });
+    executed.push({ name: input.name, args: input.args });
 
     return { count: 0, memories: [] };
   }

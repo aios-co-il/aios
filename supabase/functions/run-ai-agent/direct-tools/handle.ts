@@ -118,21 +118,21 @@ export async function handleDirectTool(
   }
 
   try {
-    const result = await dependencies.executeTool(
+    const result = await dependencies.executeTool({
       name,
-      args as Record<string, unknown>,
+      args: args as Record<string, unknown>,
       supabase,
       tenantId,
       userId,
-      scope.campaignerId,
-      agent.id,
-      scope.role,
-      scope.managedAgencyIds,
-      null,
-      null,
-      "agent_direct",
-      null,
-    );
+      callerCampaignerId: scope.campaignerId,
+      agentId: agent.id,
+      callerRole: scope.role,
+      callerManagedAgencyIds: scope.managedAgencyIds,
+      callerPhone: null,
+      waNotify: null,
+      surface: "agent_direct",
+      conversationId: null,
+    });
 
     return json({ result });
   } catch (e) {

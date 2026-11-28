@@ -26,9 +26,9 @@ export function legacyRefreshCampaignPulseRoute(
     args as Parameters<typeof executeRefreshCampaignPulseTool>[0],
     context,
     (pulseArgs) =>
-      executeTool(
-        "get_latest_campaign_pulse",
-        pulseArgs,
+      executeTool({
+        name: "get_latest_campaign_pulse",
+        args: pulseArgs,
         supabase,
         tenantId,
         userId,
@@ -40,6 +40,6 @@ export function legacyRefreshCampaignPulseRoute(
         waNotify,
         surface,
         conversationId,
-      ) as Promise<PulsePayload | null>,
+      }) as Promise<PulsePayload | null>,
   );
 }

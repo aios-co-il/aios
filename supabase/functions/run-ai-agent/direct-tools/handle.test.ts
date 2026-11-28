@@ -11,11 +11,12 @@ function fixture(
   result: unknown = { success: true },
 ) {
   const database = executorClient(responses);
-  const executions: Array<Parameters<DirectToolDependencies["executeTool"]>> =
-    [];
+  const executions: Array<
+    Parameters<DirectToolDependencies["executeTool"]>[0]
+  > = [];
   const dependencies: DirectToolDependencies = {
-    executeTool: async (...args) => {
-      executions.push(args);
+    executeTool: async (input) => {
+      executions.push(input);
 
       return result;
     },
@@ -131,8 +132,11 @@ Deno.test(
     );
     assertEquals(response.status, 200);
     assertEquals(test.executions.length, 1);
-    assertEquals(test.executions[0][13], { outOfBand: true });
-    assertEquals(test.executions[0].slice(0, 2), ["read", { id: "client" }]);
+    assertEquals(test.executions[0].approval, { outOfBand: true });
+    assertEquals(
+      [test.executions[0].name, test.executions[0].args],
+      ["read", { id: "client" }],
+    );
     assertEquals(
       test.calls.map((call) => call.method),
       ["GET", "PATCH"],

@@ -22,20 +22,20 @@ export async function joinRunMeeting(
       `[AGENT] Auto-dispatching meeting bot for URL: ${meetingUrl.slice(0, 80)}`,
     );
     const autoStart = Date.now();
-    const execResult = (await run.dependencies.executeTool(
-      "join_meeting_for_client",
-      { meeting_url: meetingUrl },
-      run.supabase,
-      run.resolvedTenantId,
-      run.callerUserId || asUuidOrNull(run.resolvedUserId),
-      run.callerCampaignerId,
-      run.agent_id,
-      run.callerRole,
-      run.callerManagedAgencyIds,
-      run.callerPhone,
-      run.wa_notify,
-      run.input.surface,
-    )) as ToolResultMetadata | null | undefined;
+    const execResult = (await run.dependencies.executeTool({
+      name: "join_meeting_for_client",
+      args: { meeting_url: meetingUrl },
+      supabase: run.supabase,
+      tenantId: run.resolvedTenantId,
+      userId: run.callerUserId || asUuidOrNull(run.resolvedUserId),
+      callerCampaignerId: run.callerCampaignerId,
+      agentId: run.agent_id,
+      callerRole: run.callerRole,
+      callerManagedAgencyIds: run.callerManagedAgencyIds,
+      callerPhone: run.callerPhone,
+      waNotify: run.wa_notify,
+      surface: run.input.surface,
+    })) as ToolResultMetadata | null | undefined;
     const finalOutput = execResult?.success
       ? String(
           execResult.message ||

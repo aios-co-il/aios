@@ -40,9 +40,9 @@ export async function executeWorkshopImage(
     return remote;
   }
 
-  const made = await executeTool(
-    "generate_ad_image",
-    {
+  const made = await executeTool({
+    name: "generate_ad_image",
+    args: {
       prompt,
       aspect_ratio: format,
       reference_urls: references,
@@ -59,7 +59,7 @@ export async function executeWorkshopImage(
     waNotify,
     surface,
     conversationId,
-  );
+  });
   const metadata = made as
     { image_url?: unknown; error?: unknown } | null | undefined;
 

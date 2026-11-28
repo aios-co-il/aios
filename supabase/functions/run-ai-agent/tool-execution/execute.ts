@@ -10,29 +10,25 @@ import { SUPABASE_URL } from "../runtime.ts";
 import { SUPABASE_SERVICE_ROLE_KEY } from "../runtime.ts";
 
 /** Prepares verified caller and tenant scope before either normal or direct tool dispatch. */
-export async function executeTool(
-  name: string,
-  args: Record<string, unknown>,
-  supabase: DbClient,
-  tenantId: string,
-  userId: string | null,
-  callerCampaignerId?: string | null,
-  agentId?: string | null,
-  callerRole?: string | null,
-  callerManagedAgencyIds?: Array<string> | null,
-  callerPhone?: string | null,
-  waNotify?: ToolExecutionContext["waNotify"],
-  surface?: string | null,
-  conversationId?: string | null,
-  approval: ToolApproval = {},
-  /** The chat's app origin (request Origin), for full links to files the app serves. */
-  appLinkOrigin?: string | null,
-  // The person talking to Carmen in this run (resolveHumanRequesterUserId).
-  // Omitted = nobody can vouch for a client contact, so calls are not logged.
-  humanRequesterUserId?: string | null,
-  // The "תעדי <code>" this run answers (confirm_finding_draft); omitted = none.
-  findingDraftReply?: FindingDraftReply | null,
-): Promise<unknown> {
+export async function executeTool({
+  name,
+  args,
+  supabase,
+  tenantId,
+  userId,
+  callerCampaignerId,
+  agentId,
+  callerRole,
+  callerManagedAgencyIds,
+  callerPhone,
+  waNotify,
+  surface,
+  conversationId,
+  approval = {},
+  appLinkOrigin,
+  humanRequesterUserId,
+  findingDraftReply,
+}: ExecuteToolInput): Promise<unknown> {
   const prepared = await prepareToolDispatch(
     name,
     {
@@ -78,3 +74,28 @@ export async function executeTool(
 
   return executeWithContext(args, toolContext, executeTool);
 }
+
+/** Inputs supplied before caller/tenant scope is prepared. */
+export type ExecuteToolInput = {
+  name: string;
+  args: Record<string, unknown>;
+  supabase: DbClient;
+  tenantId: string;
+  userId: string | null;
+  callerCampaignerId?: string | null;
+  agentId?: string | null;
+  callerRole?: string | null;
+  callerManagedAgencyIds?: Array<string> | null;
+  callerPhone?: string | null;
+  waNotify?: ToolExecutionContext["waNotify"];
+  surface?: string | null;
+  conversationId?: string | null;
+  approval?: ToolApproval;
+  /** The chat's app origin (request Origin), for full links to files the app serves. */
+  appLinkOrigin?: string | null;
+  // The person talking to Carmen in this run (resolveHumanRequesterUserId).
+  // Omitted = nobody can vouch for a client contact, so calls are not logged.
+  humanRequesterUserId?: string | null;
+  // The "תעדי <code>" this run answers (confirm_finding_draft); omitted = none.
+  findingDraftReply?: FindingDraftReply | null;
+};

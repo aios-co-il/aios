@@ -133,7 +133,9 @@ Deno.test("automation and task runs: source guards", async (t) => {
       const guard = loop.indexOf(
         "} else if (!mayDecideApprovals && isApprovalDecisionTool(toolName)) {",
       );
-      const loopExec = loop.search(/result = await executeTool\(\s*toolName,/);
+      const loopExec = loop.search(
+        /result = await executeTool\(\{\s*name: toolName,/,
+      );
       assert(guard > 0 && loopExec > guard && loopExec - guard < 1500);
       assertMatch(
         readRunSource("resolve-run-caller"),

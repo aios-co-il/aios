@@ -36,22 +36,22 @@ export async function executeApprovedDirectTool(
   let failed = false;
 
   try {
-    result = await executeTool(
-      row.tool_name as string,
-      (row.tool_input || {}) as Record<string, unknown>,
+    result = await executeTool({
+      name: row.tool_name as string,
+      args: (row.tool_input || {}) as Record<string, unknown>,
       supabase,
-      row.tenant_id,
-      scope.userId,
-      scope.campaignerId,
-      row.agent_id,
-      scope.role,
-      scope.managedAgencyIds,
-      null,
-      null,
-      "agent_direct",
-      null,
-      { outOfBand: true },
-    );
+      tenantId: row.tenant_id,
+      userId: scope.userId,
+      callerCampaignerId: scope.campaignerId,
+      agentId: row.agent_id,
+      callerRole: scope.role,
+      callerManagedAgencyIds: scope.managedAgencyIds,
+      callerPhone: null,
+      waNotify: null,
+      surface: "agent_direct",
+      conversationId: null,
+      approval: { outOfBand: true },
+    });
     const metadata = toolResultMetadata(result);
     failed = !!metadata?.error || !!metadata?.pending_approval;
   } catch (e) {
