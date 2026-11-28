@@ -326,3 +326,5 @@ Carmen must support voice on **both** her surfaces — keep this true going forw
 - `run-ai-agent` creates one service-role client after authentication and the service-only direct-tool check; pass that request client through authorization, agent execution, direct tools and streaming reply persistence.
 
 - Workshop image invocation reuses the request client through `functions.invoke`, retaining the 170-second abort signal and a local-generation fallback only for HTTP 404.
+
+- Workshop local-image fallback accepts a nonempty string `image_url`; malformed image values use the existing image-error response. Tool rejection handling narrows message-bearing values before reading their message, including null rejections.

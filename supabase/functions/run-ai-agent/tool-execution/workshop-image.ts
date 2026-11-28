@@ -1,3 +1,4 @@
+import { toolResultMetadata } from "../tool-result-metadata.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { ToolExecutor } from "./route.ts";
 import { executeWorkshopTool } from "../../_shared/workshop-tools.ts";
@@ -60,10 +61,9 @@ export async function executeWorkshopImage(
     surface,
     conversationId,
   });
-  const metadata = made as
-    { image_url?: unknown; error?: unknown } | null | undefined;
+  const metadata = toolResultMetadata(made);
 
-  return metadata?.image_url
-    ? { image_url: metadata.image_url as string }
+  return typeof metadata?.image_url === "string" && metadata.image_url
+    ? { image_url: metadata.image_url }
     : { error: String(metadata?.error ?? "לא התקבלה תמונה") };
 }

@@ -1,4 +1,4 @@
-import type { ToolResultMetadata } from "../tool-result-metadata.ts";
+import { errorMessage, toolResultMetadata } from "../tool-result-metadata.ts";
 import type { RunState } from "./state.ts";
 import { lastAssistantText } from "../../_shared/workshop/tapped-answers.ts";
 import { workshopToolRefusal } from "../../_shared/workshop/blocked-tools.ts";
@@ -19,13 +19,11 @@ import type { ToolCall } from "../stream-completion.ts";
 import type { ExecutedToolResult } from "./contracts.ts";
 import type { ModelToolExecution } from "./loop-contracts.ts";
 
-type DevSendTurn = Parameters<typeof directDevSendRefusal>[1];
-
 /** Applies workshop, escalation and approval checks before executing and binding one tool. */
 export async function executeModelTool(
   run: RunState,
   tc: ToolCall,
-  devSendTurn: DevSendTurn,
+  devSendTurn: Parameters<typeof directDevSendRefusal>[1],
 ): Promise<ModelToolExecution> {
   const toolName = tc.function.name;
   let toolArgs: Record<string, unknown> = {};
@@ -147,7 +145,7 @@ export async function executeModelTool(
           findingDraftReply: run.findingDraftReply,
         });
 
-        const metadata = result as ToolResultMetadata | null | undefined;
+        const metadata = toolResultMetadata(result);
 
         if (metadata?.pending_approval && metadata?.approval_id) {
           await bindApprovalToConversation(
@@ -163,8 +161,9 @@ export async function executeModelTool(
 
     console.log(`[AGENT] Tool ${toolName} OK`);
   } catch (e: unknown) {
-    result = { error: (e as Error).message };
-    console.error(`[AGENT] Tool ${toolName} ERROR: ${(e as Error).message}`);
+    const message = errorMessage(e);
+    result = { error: message };
+    console.error(`[AGENT] Tool ${toolName} ERROR: ${message}`);
   }
 
   return { toolName, toolArgs, result };

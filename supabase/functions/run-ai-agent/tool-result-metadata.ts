@@ -24,3 +24,12 @@ export function toolResultMetadata(
 ): ToolResultMetadata | undefined {
   return typeof result === "object" && result !== null ? result : undefined;
 }
+
+/** Reads an error message without assuming every rejection is an Error instance. */
+export function errorMessage(error: unknown): unknown {
+  return error !== null &&
+    (typeof error === "object" || typeof error === "function") &&
+    "message" in error
+    ? error.message
+    : undefined;
+}

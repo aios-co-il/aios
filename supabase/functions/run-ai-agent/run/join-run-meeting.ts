@@ -1,4 +1,4 @@
-import type { ToolResultMetadata } from "../tool-result-metadata.ts";
+import { toolResultMetadata } from "../tool-result-metadata.ts";
 import type { RunState } from "./state.ts";
 import { extractMeetingUrl } from "../../_shared/meeting-url.ts";
 import { isBlockedInWorkshop } from "../../_shared/workshop/blocked-tools.ts";
@@ -22,7 +22,7 @@ export async function joinRunMeeting(
       `[AGENT] Auto-dispatching meeting bot for URL: ${meetingUrl.slice(0, 80)}`,
     );
     const autoStart = Date.now();
-    const execResult = (await run.dependencies.executeTool({
+    const execResult = await run.dependencies.executeTool({
       name: "join_meeting_for_client",
       args: { meeting_url: meetingUrl },
       supabase: run.supabase,
@@ -35,13 +35,14 @@ export async function joinRunMeeting(
       callerPhone: run.callerPhone,
       waNotify: run.wa_notify,
       surface: run.input.surface,
-    })) as ToolResultMetadata | null | undefined;
-    const finalOutput = execResult?.success
+    });
+    const metadata = toolResultMetadata(execResult);
+    const finalOutput = metadata?.success
       ? String(
-          execResult.message ||
+          metadata.message ||
             "הבוט מצטרף לפגישה. אשרו אותו בחדר ההמתנה אם נדרש.",
         )
-      : `לא הצלחתי להצטרף לפגישה: ${execResult?.error || "שגיאה לא ידועה"}`;
+      : `לא הצלחתי להצטרף לפגישה: ${metadata?.error || "שגיאה לא ידועה"}`;
     const executionTime = Date.now() - autoStart;
 
     if (run.serverConversationId && run.callerUserId) {
@@ -67,7 +68,7 @@ export async function joinRunMeeting(
 
     return new Response(
       JSON.stringify({
-        success: !!execResult?.success,
+        success: !!metadata?.success,
         output: finalOutput,
         agent_name: run.agent.name,
         model: resolveModelId(

@@ -10,6 +10,7 @@ import type { RunBody, RunDependencies } from "./contracts.ts";
 export type CapturedRequest = { url: string; method: string; body: unknown };
 
 export interface FixtureOptions {
+  executeTool?: RunDependencies["executeTool"];
   promptVersion?: "v1" | "v2";
   body?: Partial<RunBody>;
   maxRounds?: number;
@@ -100,8 +101,7 @@ export async function runFixture(options: FixtureOptions = {}) {
     input: Parameters<RunDependencies["executeTool"]>[0],
   ) {
     executed.push({ name: input.name, args: input.args });
-
-    return { count: 0, memories: [] };
+    return options.executeTool?.(input) ?? { count: 0, memories: [] };
   }
   /** No fast-lane answer for these full-run fixtures. */
   async function noFastReply() {
