@@ -1,4 +1,4 @@
-import { readRunStages } from "./run-source.test-fixture.ts";
+import { readRunSource, readRunStages } from "./run-source.test-fixture.ts";
 import {
   assert,
   assertEquals,
@@ -37,9 +37,14 @@ Deno.test("run-ai-agent index.ts", async (t) => {
         runAiAgent,
         /pulseRefreshToolChoice\(\s*pulseRefreshRoute,\s*cappedTools,?\s*\)/,
       );
+      const resultOwner = readRunSource("process-model-tool-result");
       assertMatch(
-        runAiAgent,
-        /toolName === REFRESH_PULSE_TOOL_NAME &&\s*pulseRefreshRoute\.digestShortcut\s*\) \{\s*pulseDigestShortcut = buildPulseRefreshDigestReply\(\s*result\b/,
+        resultOwner,
+        /const metadata = toolResultMetadata\(result\);/,
+      );
+      assertMatch(
+        resultOwner,
+        /toolName === REFRESH_PULSE_TOOL_NAME &&\s*pulseRefreshRoute\.digestShortcut\s*\) \{\s*pulseDigestShortcut = buildPulseRefreshDigestReply\(\s*metadata \?\? null,?\s*\)/,
       );
       assert(!runAiAgent.includes("isPulseRefreshRequest("));
       // The tool runs with executeTool's caller and scope.

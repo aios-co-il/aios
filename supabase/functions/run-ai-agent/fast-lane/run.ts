@@ -1,11 +1,9 @@
 import type { ChatTurn } from "./answer.ts";
 import type { Surface } from "../surface.ts";
 import type { FastLaneCaller } from "./scope.ts";
-import {
-  type PersonaSource,
-  loadPersona,
-  personaPromptSection,
-} from "../../_shared/carmen/persona-runtime.ts";
+import type { PersonaSource } from "../../_shared/carmen/persona-runtime.ts";
+import { loadPersonaSpeaker } from "../../_shared/carmen/persona-speaker.ts";
+import { personaPromptSection } from "../../_shared/carmen/persona-prompt.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { Emit } from "../run/emit.ts";
 import { fastLaneTarget } from "./target.ts";
@@ -28,13 +26,13 @@ export async function tryFastLane(
   turn: FastLaneRequest,
 ): Promise<Response | null> {
   const startedAt = Date.now();
-  const [target, brief, addressLine, persona] = await Promise.all([
+  const [target, brief, addressLine, speaker] = await Promise.all([
     fastLaneTarget(supabase, turn.tenantId),
     fastLaneBriefScope(supabase, turn.caller).then((scope) =>
       loadOrgBrief(supabase, turn.tenantId, new Date(), scope),
     ),
     callerAddressLine(supabase, turn.userId, turn.callerName),
-    loadPersona(supabase, turn.tenantId, turn.personaSource),
+    loadPersonaSpeaker(supabase, turn.tenantId, turn.personaSource),
   ]);
 
   if (!target) {
@@ -44,9 +42,9 @@ export async function tryFastLane(
   const answer = await answerFast({
     target,
     instructions: fastLaneInstructions({
-      agentName: persona?.displayName ?? turn.agentName,
-      addressLine: persona
-        ? addressLine + personaPromptSection(persona)
+      agentName: speaker?.persona.displayName ?? turn.agentName,
+      addressLine: speaker
+        ? addressLine + personaPromptSection(speaker)
         : addressLine,
       brief,
       now: new Date(),
