@@ -14356,6 +14356,7 @@ export type Database = {
           ai_extracted: boolean
           created_at: string
           file_name: string | null
+          file_path: string | null
           file_url: string | null
           id: string
           invoice_amount: number
@@ -14370,6 +14371,7 @@ export type Database = {
           ai_extracted?: boolean
           created_at?: string
           file_name?: string | null
+          file_path?: string | null
           file_url?: string | null
           id?: string
           invoice_amount?: number
@@ -14384,6 +14386,7 @@ export type Database = {
           ai_extracted?: boolean
           created_at?: string
           file_name?: string | null
+          file_path?: string | null
           file_url?: string | null
           id?: string
           invoice_amount?: number
@@ -18078,6 +18081,12 @@ export type Database = {
         Returns: number
       }
       carmen_normalize_staff_phone: { Args: { value: string }; Returns: string }
+      carmen_org_avatar_style: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          setting_value: Json
+        }[]
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -18124,6 +18133,15 @@ export type Database = {
       carmen_round_try_lease: {
         Args: { p_seconds?: number; p_tenant_id: string }
         Returns: boolean
+      }
+      carmen_save_voice_conversation: {
+        Args: {
+          p_conversation_id?: string
+          p_messages: Json
+          p_tenant_id: string
+          p_title?: string
+        }
+        Returns: string
       }
       carmen_send_activation: {
         Args: { p_integration: string; p_phone: string; p_tenant: string }
@@ -18750,6 +18768,18 @@ export type Database = {
       graphify_search: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: Json
+      }
+      green_api_webhook_secret_name: {
+        Args: { p_integration_id: string; p_kind: string }
+        Returns: string
+      }
+      green_api_webhook_tokens: {
+        Args: { p_integration_id: string }
+        Returns: {
+          current_token: string
+          previous_token: string
+          set_at: string
+        }[]
       }
       has_finance_permission: { Args: { _user_id: string }; Returns: boolean }
       has_finance_write_permission: {
@@ -19441,6 +19471,10 @@ export type Database = {
       signature_png_is_valid: { Args: { _value: string }; Returns: boolean }
       store_google_token_in_vault: {
         Args: { p_integration_id: string; p_kind: string; p_token: string }
+        Returns: undefined
+      }
+      store_green_api_webhook_token: {
+        Args: { p_integration_id: string; p_token: string }
         Returns: undefined
       }
       submit_signature_by_token:

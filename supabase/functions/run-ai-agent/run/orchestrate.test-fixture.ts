@@ -10,6 +10,7 @@ import type { RunBody, RunDependencies } from "./contracts.ts";
 export type CapturedRequest = { url: string; method: string; body: unknown };
 
 export interface FixtureOptions {
+  executeTool?: RunDependencies["executeTool"];
   promptVersion?: "v1" | "v2";
   body?: Partial<RunBody>;
   maxRounds?: number;
@@ -97,11 +98,10 @@ export async function runFixture(options: FixtureOptions = {}) {
   });
   /** Replaces tool side effects while retaining the loop's authorization/approval checks. */
   async function executeTool(
-    ...args: Parameters<RunDependencies["executeTool"]>
+    input: Parameters<RunDependencies["executeTool"]>[0],
   ) {
-    executed.push({ name: args[0], args: args[1] });
-
-    return { count: 0, memories: [] };
+    executed.push({ name: input.name, args: input.args });
+    return options.executeTool?.(input) ?? { count: 0, memories: [] };
   }
   /** No fast-lane answer for these full-run fixtures. */
   async function noFastReply() {
