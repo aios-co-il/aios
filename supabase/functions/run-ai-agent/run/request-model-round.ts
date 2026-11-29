@@ -1,3 +1,4 @@
+import { firstChoiceMessage } from "../run-loop-contracts.ts";
 import { providerRefusedPictures } from "../attachments/picture-turn.ts";
 import { fetchChainLink } from "../llm/link-fetch.ts";
 import type { RunState } from "./state.ts";
@@ -37,7 +38,7 @@ export async function requestModelRound(
         ? await res
             .clone()
             .json()
-            .then((d) => !d?.choices?.[0]?.message)
+            .then((d: unknown) => !firstChoiceMessage(d))
             .catch(() => true)
         : false;
 

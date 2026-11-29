@@ -1,3 +1,4 @@
+import { readJsonRecord, parseRunAgentRequest } from "../run-request.ts";
 import { fixContinuationText } from "../device-turn/request.ts";
 import {
   REQUEST_DEPENDENCIES,
@@ -35,15 +36,15 @@ export async function handleRequestWithDependencies(
     });
   }
 
-  const bodyJson = await readAgentRequestBody(req);
+  const rawBody = await readAgentRequestBody(req);
 
   // Never trust a browser-supplied identity. A user JWT runs as that user, without
   // the caller phone (lead_data), WhatsApp target (wa_notify), whatsapp surface or
   // admin config — approvals are bound to the identity those fields would set.
   // Service-to-service calls keep their explicit user (./caller-trust.ts).
-  bindRunAgentCaller(bodyJson, auth);
+  bindRunAgentCaller(rawBody, auth);
 
-  if (bodyJson.direct_tool && auth.kind !== "service") {
+  if (rawBody.direct_tool && auth.kind !== "service") {
     return new Response(
       JSON.stringify({ error: "direct_tool is service-only" }),
       {
@@ -58,14 +59,17 @@ export async function handleRequestWithDependencies(
     SUPABASE_SERVICE_ROLE_KEY,
   );
 
-  if (bodyJson.direct_tool) {
-    return await dependencies.handleDirectTool(bodyJson, supabase);
+  if (rawBody.direct_tool) {
+    return await dependencies.handleDirectTool(
+      validatedRequestBody(rawBody),
+      supabase,
+    );
   }
 
   const tenantDenied = await dependencies.runTenantDenied(
     supabase,
     auth,
-    bodyJson,
+    rawBody,
   );
 
   if (tenantDenied) {
@@ -75,6 +79,7 @@ export async function handleRequestWithDependencies(
     });
   }
 
+  const bodyJson = validatedRequestBody(rawBody);
   fixContinuationText(bodyJson);
 
   const wantStream = bodyJson.stream === true;
@@ -158,11 +163,19 @@ export async function handleRequestWithDependencies(
 }
 
 /** Retains the existing JSON parse diagnostic and empty-object fallback. */
-async function readAgentRequestBody(req: Request): Promise<AgentRequestBody> {
+async function readAgentRequestBody(
+  req: Request,
+): Promise<Record<string, unknown>> {
   try {
-    return await req.json();
+    return readJsonRecord(await req.json());
   } catch {
     console.error("[AGENT] request JSON parsing failed");
-    return {} as AgentRequestBody;
+    return {};
   }
+}
+
+/** Validate only after the tenant guard checks the original IDs (AIO-659). */
+function validatedRequestBody(raw: Record<string, unknown>): AgentRequestBody {
+  const parsed = parseRunAgentRequest(raw);
+  return { ...parsed, command_text: parsed.command_text ?? "" };
 }

@@ -1,3 +1,4 @@
+import type { WaChatScope } from "../wa-notify.ts";
 import type { executeTool } from "../tool-execution/execute.ts";
 import type { tryFastLane } from "../fast-lane/run.ts";
 import type { saveConversationTurn } from "./save-conversation-turn.ts";
@@ -44,15 +45,13 @@ export interface RunBody extends Record<string, unknown> {
   user_name?: string;
   lead_data?: Record<string, unknown>;
   tenant_id?: string;
-  user_id?: string;
+  user_id?: string | null;
   task_skills?: Array<string>;
   task_mode?: string;
-  conversation_history?: Array<{
-    role: string;
-    content: string;
-  }>;
+  conversation_history?: Array<unknown>;
   conversation_id?: string;
   wa_notify?: ToolExecutionContext["waNotify"];
+  wa_chat_scope?: WaChatScope | null;
   carmen_automation?: {
     carmen_instructions?: unknown;
   };

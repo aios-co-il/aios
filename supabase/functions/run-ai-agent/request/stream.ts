@@ -1,3 +1,4 @@
+import { readJsonRecord } from "../run-request.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { AgentRequestBody } from "./types.ts";
 import type { Surface } from "../surface.ts";
@@ -39,7 +40,16 @@ export function createAgentStream(
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       function emit(obj: unknown) {
-        recorder.observe(obj as Parameters<typeof recorder.observe>[0]);
+        if (obj && typeof obj === "object") {
+          recorder.observe({
+            type:
+              "type" in obj && typeof obj.type === "string"
+                ? obj.type
+                : undefined,
+            id: "id" in obj ? obj.id : undefined,
+            content: "content" in obj ? obj.content : undefined,
+          });
+        }
 
         try {
           controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
@@ -65,7 +75,7 @@ export function createAgentStream(
           );
 
           try {
-            final = await resp.json();
+            final = readJsonRecord(await resp.json());
           } catch {
             /* ignore */
           }

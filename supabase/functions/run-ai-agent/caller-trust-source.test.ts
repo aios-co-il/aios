@@ -26,15 +26,15 @@ Deno.test("service-only fields: source guards", async (t) => {
       );
       assert(serveAt > 0, "request handler not found");
       const serve = agent.slice(serveAt);
-      const bindAt = serve.indexOf("bindRunAgentCaller(bodyJson, auth);");
+      const bindAt = serve.indexOf("bindRunAgentCaller(rawBody, auth);");
       assert(
         bindAt > 0,
-        "Deno.serve must call bindRunAgentCaller(bodyJson, auth)",
+        "Deno.serve must call bindRunAgentCaller(rawBody, auth)",
       );
       assert(bindAt > serve.indexOf("await readAgentRequestBody(req)"));
 
       for (const later of [
-        "bodyJson.direct_tool",
+        "rawBody.direct_tool",
         "const surface: Surface",
         "resolvePickAwareEngine(",
         "handleRunAgent(",

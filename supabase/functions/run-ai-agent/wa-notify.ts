@@ -3,7 +3,6 @@ import {
   isGroupChatId,
 } from "../_shared/carmen-session-identity.ts";
 import type { SpawnSubagentParams } from "../_shared/subagent.ts";
-import { isObject } from "./json-config.ts";
 
 /** Originating WhatsApp chat, forwarded to reminders and subagents. */
 export type WaNotifyTarget = NonNullable<SpawnSubagentParams["notify"]>;
@@ -20,7 +19,7 @@ export function readWaNotifyTarget(
   if (value === undefined || value === null) {
     return value;
   }
-  if (!isObject(value)) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
   const target = {
@@ -64,7 +63,7 @@ export interface WaChatScope {
 
 /** Keeps the chat scope even when the delivery target is incomplete, so history search never widens. */
 export function readWaChatScope(value: unknown): WaChatScope | null {
-  if (!isObject(value)) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
   const chatId = "chat_id" in value ? value.chat_id : undefined;

@@ -1,3 +1,4 @@
+import { readConversationTurns } from "../run-request.ts";
 import { openRunDeviceTurn } from "./open-run-device-turn.ts";
 import { asksForPictures } from "../attachments/turn-pictures.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
@@ -44,14 +45,9 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
 
       if (existingConversation) {
         run.serverConversationId = existingConversation.id;
-        run.serverConversationHistory = (
-          Array.isArray(existingConversation.messages)
-            ? existingConversation.messages
-            : []
-        )
-          .filter((m) => m?.role === "user" || m?.role === "assistant")
-          .map((m) => ({ role: m.role, content: String(m.content || "") }))
-          .slice(-24);
+        run.serverConversationHistory = readConversationTurns(
+          existingConversation.messages,
+        ).slice(-24);
       }
     }
 
@@ -59,15 +55,9 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
       !run.serverConversationId &&
       !deviceRequestOf(run.input.bodyJson).continuation
     ) {
-      const clientHistory = (
-        Array.isArray(run.conversation_history) ? run.conversation_history : []
-      )
-        .filter((m) => m?.role === "user" || m?.role === "assistant")
-        .map((m) => ({
-          role: m.role as "user" | "assistant",
-          content: String(m.content || ""),
-        }))
-        .slice(-24);
+      const clientHistory = readConversationTurns(
+        run.conversation_history,
+      ).slice(-24);
       const { data: createdConversation } = await run.supabase
         .from("ai_conversations")
         .insert({

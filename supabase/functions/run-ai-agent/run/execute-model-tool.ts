@@ -1,3 +1,5 @@
+import { parseToolArguments } from "../run-loop-contracts.ts";
+import type { ChatCompletionMessage } from "../run-loop-contracts.ts";
 import { errorMessage, toolResultMetadata } from "../tool-result-metadata.ts";
 import type { RunState } from "./state.ts";
 import { lastAssistantText } from "../../_shared/workshop/tapped-answers.ts";
@@ -15,24 +17,17 @@ import { workshopClientIdFrom } from "../../_shared/workshop/view-client.ts";
 import { workshopItemIdFrom } from "../../_shared/workshop/role-project.ts";
 import { workshopArtifactIdFrom } from "../../_shared/workshop/role-project.ts";
 import { bindApprovalToConversation } from "../approvals/binding.ts";
-import type { ToolCall } from "../stream-completion.ts";
 import type { ExecutedToolResult } from "./contracts.ts";
 import type { ModelToolExecution } from "./loop-contracts.ts";
 
 /** Applies workshop, escalation and approval checks before executing and binding one tool. */
 export async function executeModelTool(
   run: RunState,
-  tc: ToolCall,
+  tc: NonNullable<ChatCompletionMessage["tool_calls"]>[number],
   devSendTurn: Parameters<typeof directDevSendRefusal>[1],
 ): Promise<ModelToolExecution> {
   const toolName = tc.function.name;
-  let toolArgs: Record<string, unknown> = {};
-
-  try {
-    toolArgs = JSON.parse(tc.function.arguments || "{}");
-  } catch {
-    /* ignore */
-  }
+  const toolArgs = parseToolArguments(tc.function.arguments);
 
   console.log(`[AGENT] Tool call: ${toolName}`);
 
@@ -118,6 +113,7 @@ export async function executeModelTool(
           callerManagedAgencyIds: run.callerManagedAgencyIds,
           callerPhone: run.callerPhone,
           waNotify: run.wa_notify,
+          waChatScope: run.input.bodyJson.wa_chat_scope,
           surface: run.input.surface,
           conversationId: run.serverConversationId,
           approval: {

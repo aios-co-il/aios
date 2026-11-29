@@ -1,3 +1,5 @@
+import { readHistoryMessages } from "../run-request.ts";
+import { readManusTask } from "../run-loop-contracts.ts";
 import { invokeExecutorFunction } from "../executors/invoke-executor-function.ts";
 import { withBrowserTab } from "../../_shared/carmen/screen-context.ts";
 import { textOnlyTurn } from "../attachments/picture-turn.ts";
@@ -23,7 +25,7 @@ export async function prepareRunMessages(
       ? run.conversation_history
       : [];
 
-  for (const h of history) {
+  for (const h of readHistoryMessages(history)) {
     if (h.role === "user" || h.role === "assistant") {
       run.messages.push({ role: h.role, content: h.content });
     }
@@ -84,7 +86,7 @@ async function executeManusTask(
     throw new Error(`Manus API error [${manusRes.status}]: ${detail}`);
   }
 
-  const manusData = manusRes.data;
+  const manusData = readManusTask(manusRes.data);
   const taskUrl = manusData.task_url || manusData.share_url || "";
   run.finalOutput = `✅ משימה נשלחה ל-Manus AI${taskUrl ? `\n🔗 ${taskUrl}` : ""}\nמזהה: ${manusData.task_id || "—"}`;
 

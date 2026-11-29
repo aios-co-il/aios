@@ -16,6 +16,7 @@ import {
   toJson,
 } from "./run-loop-contracts.ts";
 import { embeddedName, parseRunAgentRequest } from "./run-request.ts";
+
 describe("run-loop-contracts", () => {
   it("request body keeps typed fields and treats wrongly typed values as absent", () => {
     const body = parseRunAgentRequest({

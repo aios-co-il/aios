@@ -1,7 +1,7 @@
 export interface DirectToolRequest {
-  action?: string;
+  action?: unknown;
   caller?: unknown;
-  approval_id?: string;
+  approval_id?: unknown;
   approved_by?: unknown;
   name?: unknown;
   args?: unknown;
