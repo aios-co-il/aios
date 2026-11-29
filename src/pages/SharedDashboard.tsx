@@ -113,12 +113,9 @@ import {
   filterWooOrdersForRevenue,
   sumWooRevenue,
 } from "@/lib/wooOrderRevenue";
-import {
-  type AdsEntityLevel,
-  shouldIncludeInAdsDashboardAggregate,
-} from "@/lib/adsEntityLevel";
-import { DashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/DashboardAdsLevels";
-import { useSharedDashboardLevels } from "@/components/SharedDashboard/useSharedDashboardLevels";
+import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
+import { useDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
+import { sharedDashboardQueryOptions } from "@/components/SharedDashboard/useSharedDashboardData";
 
 const PLATFORM_CONFIG: Record<string, { name: string; color: string }> = {
   facebook_insights: { name: "Facebook", color: "text-blue-600" },
@@ -244,8 +241,6 @@ export default function SharedDashboard({
   const dates = { dateFilter, customDateRange };
   const [platformFilter, setPlatformFilter] =
     useState<DashboardPlatformFilter>("all");
-  // The Facebook and Google Ads tables' level, as on the internal dashboard.
-  const [adsLevel, setAdsLevel] = useState<AdsEntityLevel>("campaign");
   const [seoActiveTab, setSeoActiveTab] = useState("seo");
   // Off by default, like the signed-in dashboard's "השוואה לתקופה קודמת".
   const [comparePrevious, setComparePrevious] = useState(false);
@@ -261,11 +256,19 @@ export default function SharedDashboard({
 
   const tables = data?.tables || [];
   const rawRecords = data?.records || [];
+  // The internal dashboard's level tables. Ad previews open through a
+  // report's own share link only (ad-preview takes no dashboard token).
+  const adsLevels = useDashboardAdsLevels({
+    records: rawRecords,
+    tables,
+    adPreviewOf: () => null,
+  });
   // Meta's ad set and ad rows are read only once their tab is open.
-  const metaLevels = useSharedDashboardLevels(
-    shareToken,
-    dates,
-    platformFilter === "facebook" && adsLevel !== "campaign",
+  const metaLevels = useQuery(
+    sharedDashboardQueryOptions(shareToken, dates, {
+      levels: "meta",
+      enabled: platformFilter === "facebook" && adsLevels.level !== "campaign",
+    }),
   );
 
   const { data: weeklyData, isPending: weeklyPending } = useQuery({
@@ -1460,19 +1463,11 @@ export default function SharedDashboard({
               formatCurrency={money.facebook.formatCurrency}
               formatNumber={formatNumber}
               formatUnitCost={money.facebook.formatUnitCost}
-              renderTables={(campaignTables) => (
-                <DashboardAdsLevels
-                  platform="facebook"
-                  records={metaLevels.data?.records ?? rawRecords}
-                  tables={tables}
-                  level={adsLevel}
-                  onLevelChange={setAdsLevel}
-                  campaignTables={campaignTables}
-                  // ad-preview opens through a report's own share link only.
-                  adPreviewOf={() => null}
-                  loading={metaLevels.isFetching}
-                />
-              )}
+              renderTables={adsLevels.renderTablesFor("facebook", {
+                records: metaLevels.data?.records,
+                loading: metaLevels.isFetching,
+                failed: metaLevels.isError,
+              })}
             />
           )}
 
@@ -1485,17 +1480,7 @@ export default function SharedDashboard({
               formatUnitCost={money.google.formatUnitCost}
               woo={useGoogleWooOverlay ? googleWooAttribution : null}
               previous={comparePrevious ? previous.tabs.google : null}
-              renderTables={(campaignTables) => (
-                <DashboardAdsLevels
-                  platform="google_ads"
-                  records={rawRecords}
-                  tables={tables}
-                  level={adsLevel}
-                  onLevelChange={setAdsLevel}
-                  campaignTables={campaignTables}
-                  adPreviewOf={() => null}
-                />
-              )}
+              renderTables={adsLevels.renderTablesFor("google_ads")}
             />
           )}
 

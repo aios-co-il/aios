@@ -1,32 +1,33 @@
 import { type ReactNode, useMemo } from "react";
 import type { AdPreviewSource } from "@/components/reports/AdPreview/AdPreviewContext";
-import { useAdsCampaignFilter } from "@/components/reports/AdsCampaignFilter/useAdsCampaignFilter";
+import { useAdsLevelRecords } from "@/components/reports/AdsCampaignFilter/useAdsLevelRecords";
 import { AdsEntityLevelTabs } from "@/components/reports/AdsEntityLevelTabs";
 import { AdsGoalTables } from "@/components/reports/AdsGoalTables/AdsGoalTables";
 import type {
   AdsReportRecord,
   AdsReportTable,
 } from "@/components/reports/AdsGoalTables/adsGoalTablesTypes";
-import { Card, CardContent } from "@/components/ui/card";
+import { AdsLevelEmptyState } from "@/components/reports/AdsLevelEmptyState";
+import type { AdsEntityLevel } from "@/lib/adsEntityLevel";
 import {
-  ADS_ENTITY_LEVEL_LABELS,
-  type AdsEntityLevel,
-  filterRecordsByEntityLevel,
-} from "@/lib/adsEntityLevel";
-import { META_SOURCES } from "@/lib/dashboardCampaignGoals";
+  type DashboardAdsRecord,
+  META_SOURCES,
+} from "@/lib/dashboardCampaignGoals";
 
-/** A dashboard row at any level, tagged with its table. */
-export type DashboardLevelRecord = {
-  _source?: string | null;
-  _tableId?: string;
-  data?: Record<string, unknown> | null;
+/** The dashboard tab the level tables sit in. */
+export type DashboardAdsPlatform = "facebook" | "google_ads";
+
+/** How the rows below the campaign level arrived, when read on their own. */
+export type DashboardLevelRead = {
+  loading?: boolean;
+  /** The read failed: the tab says so instead of "no data yet". */
+  failed?: boolean;
 };
 
-type Props = {
-  /** The dashboard tab the tables sit in. */
-  platform: "facebook" | "google_ads";
+type Props = DashboardLevelRead & {
+  platform: DashboardAdsPlatform;
   /** The dashboard's rows in the period at every level. */
-  records: Array<DashboardLevelRecord>;
+  records: Array<DashboardAdsRecord>;
   tables: Array<AdsReportTable>;
   level: AdsEntityLevel;
   onLevelChange: (level: AdsEntityLevel) => void;
@@ -34,15 +35,15 @@ type Props = {
   campaignTables: ReactNode;
   /** Where a report's ad names open their preview; null for none. */
   adPreviewOf: (tableId: string) => AdPreviewSource | null;
-  /** True while the rows below the campaign level are being read. */
-  loading?: boolean;
 };
 
 /** The table kinds whose rows each dashboard tab lists, as `_source`. */
-const PLATFORM_SOURCES: Record<Props["platform"], ReadonlySet<string>> = {
+const PLATFORM_SOURCES: Record<DashboardAdsPlatform, ReadonlySet<string>> = {
   facebook: META_SOURCES,
   google_ads: new Set(["google_ads"]),
 };
+
+type TableRecord = AdsReportRecord & { _tableId?: string };
 
 type LevelGroup = { table: AdsReportTable; records: Array<AdsReportRecord> };
 
@@ -61,19 +62,19 @@ export function DashboardAdsLevels({
   campaignTables,
   adPreviewOf,
   loading = false,
+  failed = false,
 }: Props) {
   const platformRecords = useMemo(
     () => platformRows(records, PLATFORM_SOURCES[platform]),
     [records, platform],
   );
-  const allLevelRecords = useMemo(
-    () => filterRecordsByEntityLevel(platformRecords, level),
-    [platformRecords, level],
+  const { levelRecords, campaignFilter } = useAdsLevelRecords(
+    platformRecords,
+    level,
   );
-  const campaignFilter = useAdsCampaignFilter(allLevelRecords, level);
   const groups = useMemo(
-    () => groupByTable(campaignFilter.records, tables),
-    [campaignFilter.records, tables],
+    () => groupByTable(levelRecords, tables),
+    [levelRecords, tables],
   );
 
   return (
@@ -82,7 +83,7 @@ export function DashboardAdsLevels({
         <AdsEntityLevelTabs
           value={level}
           onChange={onLevelChange}
-          campaignFilter={campaignFilter.control}
+          campaignFilter={campaignFilter}
         />
       )}
       {level === "campaign" ? (
@@ -93,7 +94,8 @@ export function DashboardAdsLevels({
             key={table.id}
             table={table}
             records={tableRecords}
-            // The comparison stays on the campaign tables.
+            // The period comparison stays on the campaign tables: the shared
+            // dashboard's previous period has Meta's campaign rows only.
             previousRecords={undefined}
             level={level}
             woo={null}
@@ -103,26 +105,38 @@ export function DashboardAdsLevels({
           />
         ))
       ) : (
-        <Card className="border-dashed">
-          <CardContent
-            className="py-8 text-center text-sm text-muted-foreground"
-            dir="rtl"
-          >
-            {loading
-              ? "טוען נתונים..."
-              : `אין עדיין נתונים ברמת ${ADS_ENTITY_LEVEL_LABELS[level]}.`}
-          </CardContent>
-        </Card>
+        <LevelEmptyState level={level} loading={loading} failed={failed} />
       )}
     </>
   );
 }
 
+/** The level's empty card: loading, failed, or no rows yet. */
+function LevelEmptyState({
+  level,
+  loading,
+  failed,
+}: DashboardLevelRead & { level: AdsEntityLevel }) {
+  if (loading) {
+    return (
+      <AdsLevelEmptyState level={level}>טוען נתונים...</AdsLevelEmptyState>
+    );
+  }
+  if (failed) {
+    return (
+      <AdsLevelEmptyState level={level} className="border-destructive/50">
+        טעינת הנתונים ברמה זו נכשלה. רעננו את הדף כדי לנסות שוב.
+      </AdsLevelEmptyState>
+    );
+  }
+  return <AdsLevelEmptyState level={level} />;
+}
+
 /** The rows of the tab's platform, each with its data. */
 function platformRows(
-  records: Array<DashboardLevelRecord>,
+  records: Array<DashboardAdsRecord>,
   sources: ReadonlySet<string>,
-): Array<AdsReportRecord & { _tableId?: string }> {
+): Array<TableRecord> {
   return records
     .filter((record) => sources.has(record._source ?? ""))
     .map((record) => ({ _tableId: record._tableId, data: record.data ?? {} }));
@@ -130,7 +144,7 @@ function platformRows(
 
 /** The rows split by their report table, in the dashboard's table order. */
 function groupByTable(
-  records: Array<AdsReportRecord & { _tableId?: string }>,
+  records: Array<TableRecord>,
   tables: Array<AdsReportTable>,
 ): Array<LevelGroup> {
   return tables

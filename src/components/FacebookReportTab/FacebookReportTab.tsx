@@ -66,6 +66,7 @@ export function FacebookReportTab({
   if (all.length === 0) {
     return null;
   }
+
   const campaignTables = (
     <>
       {ecommerce.length > 0 && (

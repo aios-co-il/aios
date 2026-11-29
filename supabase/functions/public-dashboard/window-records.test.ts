@@ -7,6 +7,7 @@ import type { SharedRecordRow } from "./event-totals.ts";
 import {
   fetchWindowRecords,
   type LoadWindowPage,
+  MAX_ALL_LEVEL_ROWS,
   MAX_UNBOUNDED_ROWS,
   MAX_WINDOW_ROWS,
   recordWindowFilter,
@@ -109,6 +110,24 @@ Deno.test(
       console.error = original;
     }
     assertEquals(calls[0].filter, DASHBOARD_CAMPAIGN_ROWS_FILTER);
+  },
+);
+
+Deno.test(
+  "an all-time read of every level is capped as crm-records caps it, not at 4,000 rows",
+  async () => {
+    const { calls, loadPage } = tableOf(9000);
+
+    const rows = await fetchWindowRecords(loadPage, {
+      tableId: "t1",
+      startDate: null,
+      endDate: null,
+      allLevels: true,
+    });
+
+    assertEquals(rows.length, 9000);
+    assertEquals(MAX_ALL_LEVEL_ROWS, 100_000);
+    assertEquals(calls[0].filter, null);
   },
 );
 

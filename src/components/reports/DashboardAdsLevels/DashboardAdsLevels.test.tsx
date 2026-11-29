@@ -9,15 +9,13 @@ import {
 } from "@/lib/adsEntityLevel";
 import { formatCurrency, formatUnitCost } from "@/lib/currency";
 import {
+  type DashboardAdsRecord,
   dashboardFacebookCampaigns,
   dashboardRecordGoalOf,
 } from "@/lib/dashboardCampaignGoals";
 import { stubResizeObserver } from "@/test/stubResizeObserver";
 import { withTestQuery } from "@/test/withTestQuery";
-import {
-  DashboardAdsLevels,
-  type DashboardLevelRecord,
-} from "./DashboardAdsLevels";
+import { DashboardAdsLevels } from "./DashboardAdsLevels";
 
 /** One day of a Meta row at a level, as a dashboard tags its records. */
 function metaRow(level: AdsEntityLevel, data: Record<string, unknown>) {
@@ -32,7 +30,7 @@ function metaRow(level: AdsEntityLevel, data: Record<string, unknown>) {
       entity_level: level,
       impressions: 1000,
       clicks: 50,
-      spend: 100,
+      spend: 137,
       leads: 4,
       ...data,
     },
@@ -66,7 +64,13 @@ const META_RECORDS = [
 ];
 
 /** The Facebook tab as the dashboards build it, with the level tabs. */
-function FacebookTab({ records }: { records: Array<DashboardLevelRecord> }) {
+function FacebookTab({
+  records,
+  failed = false,
+}: {
+  records: Array<DashboardAdsRecord>;
+  failed?: boolean;
+}) {
   const [level, setLevel] = useState<AdsEntityLevel>("campaign");
   const campaignRows = filterRecordsByEntityLevel(META_RECORDS, "campaign");
   return (
@@ -89,6 +93,7 @@ function FacebookTab({ records }: { records: Array<DashboardLevelRecord> }) {
           onLevelChange={setLevel}
           campaignTables={campaignTables}
           adPreviewOf={() => null}
+          failed={failed}
         />
       )}
     />
@@ -98,6 +103,16 @@ function FacebookTab({ records }: { records: Array<DashboardLevelRecord> }) {
 /** The headline figures' text: the KPI strip around the spend card. */
 function kpiStrip(): string {
   return screen.getByText("הוצאה כוללת").closest(".grid")?.textContent ?? "";
+}
+
+/** The spend card's own text: the KPI strip's cell holding its label. */
+function spendCard(): string {
+  const label = screen.getByText("הוצאה כוללת");
+  const strip = label.closest(".grid");
+  const card = Array.from(strip?.children ?? []).find((cell) =>
+    cell.contains(label),
+  );
+  return card?.textContent ?? "";
 }
 
 beforeAll(stubResizeObserver);
@@ -127,8 +142,9 @@ describe("DashboardAdsLevels", () => {
     await user.click(screen.getByRole("tab", { name: "מודעות" }));
 
     expect(kpiStrip()).toBe(campaignFigures);
-    expect(campaignFigures).toContain("100");
-    expect(campaignFigures).not.toContain("300");
+    // One campaign row's spend; a sum over every level would be 411.
+    expect(spendCard()).toContain("137");
+    expect(campaignFigures).not.toContain("411");
   });
 
   it("says when a level has no rows yet", async () => {
@@ -140,6 +156,16 @@ describe("DashboardAdsLevels", () => {
     expect(
       screen.getByText("אין עדיין נתונים ברמת קבוצות מודעות."),
     ).toBeTruthy();
+  });
+
+  it("says when the level's rows could not be read", async () => {
+    const user = userEvent.setup();
+    render(withTestQuery(<FacebookTab records={[META_RECORDS[0]]} failed />));
+
+    await user.click(screen.getByRole("tab", { name: "קבוצות מודעות" }));
+
+    expect(screen.getByText(/טעינת הנתונים ברמה זו נכשלה/)).toBeTruthy();
+    expect(screen.queryByText(/אין עדיין נתונים/)).toBeNull();
   });
 
   it("lists the Google Ads ad groups of the report table", async () => {

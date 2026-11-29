@@ -80,18 +80,25 @@ function bodyWith(records: Array<ReturnType<typeof facebookRow>>) {
 
 /**
  * The page at its share route. public-dashboard leaves Meta's ad set rows out
- * unless asked for every level, as the edge function does.
+ * of the link's read; the Meta-only read (`levels=meta`) answers its tables
+ * and Meta rows at every level, or fails with `metaStatus`.
  */
-function renderPage() {
+function renderPage(metaStatus = 200) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input));
-    const allLevels = url.searchParams.get("levels") === "all";
-    const body = bodyWith(
-      allLevels ? [CAMPAIGN_ROW, ADSET_ROW] : [CAMPAIGN_ROW],
-    );
-    return new Response(JSON.stringify(body), {
-      headers: { "Content-Type": "application/json" },
-    });
+    if (url.searchParams.get("levels") !== "meta") {
+      return Response.json(bodyWith([CAMPAIGN_ROW]));
+    }
+    if (metaStatus !== 200) {
+      return Response.json(
+        { error: "Internal server error" },
+        {
+          status: metaStatus,
+        },
+      );
+    }
+    const { tables } = bodyWith([]);
+    return Response.json({ tables, records: [CAMPAIGN_ROW, ADSET_ROW] });
   });
   vi.stubGlobal("fetch", fetchMock);
   render(
@@ -127,18 +134,34 @@ describe("SharedDashboard ad set and ad tabs", () => {
     await screen.findByRole("heading", { name: "דשבורד לקוח" });
     await user.click(screen.getAllByRole("tab", { name: /Facebook/ })[0]);
     expect(screen.getByRole("tab", { name: "קמפיינים" })).toBeTruthy();
-    expect(allLevelReads(fetchMock)).toBe(0);
+    expect(metaLevelReads(fetchMock)).toBe(0);
 
     await user.click(screen.getByRole("tab", { name: "קבוצות מודעות" }));
 
     expect(await screen.findByText(/קהל חם/)).toBeTruthy();
-    expect(allLevelReads(fetchMock)).toBe(1);
+    expect(metaLevelReads(fetchMock)).toBe(1);
+  });
+
+  it("says so when the ad set rows cannot be read", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = userEvent.setup();
+    renderPage(500);
+
+    await screen.findByRole("heading", { name: "דשבורד לקוח" });
+    await user.click(screen.getAllByRole("tab", { name: /Facebook/ })[0]);
+    await user.click(screen.getByRole("tab", { name: "קבוצות מודעות" }));
+
+    expect(await screen.findByText(/טעינת הנתונים ברמה זו נכשלה/)).toBeTruthy();
+    expect(screen.queryByText(/אין עדיין נתונים/)).toBeNull();
   });
 });
 
-/** How many public-dashboard reads asked for every level. */
-function allLevelReads(fetchMock: ReturnType<typeof renderPage>): number {
+/** How many public-dashboard reads were the Meta-only read of every level. */
+function metaLevelReads(fetchMock: ReturnType<typeof renderPage>): number {
   return fetchMock.mock.calls.filter(
-    ([input]) => new URL(String(input)).searchParams.get("levels") === "all",
+    ([input]) => new URL(String(input)).searchParams.get("levels") === "meta",
   ).length;
 }

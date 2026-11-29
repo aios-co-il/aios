@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useSharedLevelRecords } from "./useSharedLevelRecords";
+import type { AdsEntityLevel } from "@/lib/adsEntityLevel";
+import { useAdsLevelRecords } from "./useAdsLevelRecords";
 
 /** A row of campaign `campaignId` at one level. */
 function row(level: "campaign" | "ad", campaignId: string) {
@@ -17,11 +18,19 @@ const records = [
   row("ad", "c2"),
 ];
 
-describe("useSharedLevelRecords", () => {
-  it("cuts the shown and the previous period to the level and picked campaign", () => {
-    const { result } = renderHook(() => useSharedLevelRecords(records, true));
+/** The hook at a level the test changes through `rerender`. */
+function renderAtLevel(level: AdsEntityLevel) {
+  return renderHook(
+    ({ shown }: { shown: AdsEntityLevel }) =>
+      useAdsLevelRecords(records, shown),
+    { initialProps: { shown: level } },
+  );
+}
 
-    act(() => result.current.setLevel("ad"));
+describe("useAdsLevelRecords", () => {
+  it("cuts the shown and the previous period to the level and picked campaign", () => {
+    const { result } = renderAtLevel("ad");
+
     act(() => result.current.campaignFilter.onChange("c2"));
 
     expect(result.current.levelRecords).toEqual([records[3]]);
@@ -29,15 +38,22 @@ describe("useSharedLevelRecords", () => {
   });
 
   it("keeps the campaign level whole whatever the pick", () => {
-    const { result } = renderHook(() => useSharedLevelRecords(records, true));
+    const { result, rerender } = renderAtLevel("ad");
 
-    act(() => result.current.setLevel("ad"));
     act(() => result.current.campaignFilter.onChange("c2"));
-    act(() => result.current.setLevel("campaign"));
+    rerender({ shown: "campaign" });
 
     expect(result.current.levelRecords).toEqual(records.slice(0, 2));
     expect(result.current.previousAtLevel(records)).toEqual(
       records.slice(0, 2),
     );
+  });
+
+  it("keeps every record of a non-ads report", () => {
+    const { result } = renderHook(() =>
+      useAdsLevelRecords(records, "ad", false),
+    );
+
+    expect(result.current.levelRecords).toEqual(records);
   });
 });

@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { SharedRecordRow } from "./event-totals.ts";
 import {
+  metaLevelTables,
   readsCampaignRowsOnly,
   type SharedRecordTable,
   tagTableRecords,
@@ -27,20 +28,23 @@ const TYPES = [
 ];
 
 Deno.test("Meta tables read the rows the dashboards sum only", () => {
-  const params = new URLSearchParams({ token: "t" });
-
   assertEquals(
-    TYPES.map((type) => readsCampaignRowsOnly(table(type), params)),
+    TYPES.map((type) => readsCampaignRowsOnly(table(type), false)),
     [true, true, false, false, false, false],
   );
 });
 
-Deno.test("every level is read when the page asks for it", () => {
-  const params = new URLSearchParams({ token: "t", levels: "all" });
-
+Deno.test("the Meta-only read takes every level", () => {
   assertEquals(
-    TYPES.map((type) => readsCampaignRowsOnly(table(type), params)),
+    TYPES.map((type) => readsCampaignRowsOnly(table(type), true)),
     [false, false, false, false, false, false],
+  );
+});
+
+Deno.test("the Meta-only read covers the Meta tables alone", () => {
+  assertEquals(
+    metaLevelTables(TYPES.map(table)).map((t) => t.integration_type),
+    ["facebook_insights", "facebook_ecommerce"],
   );
 });
 
