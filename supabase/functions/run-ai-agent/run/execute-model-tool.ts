@@ -1,3 +1,4 @@
+import { errorMessage, toolResultMetadata } from "../tool-result-metadata.ts";
 import type { RunState } from "./state.ts";
 import { lastAssistantText } from "../../_shared/workshop/tapped-answers.ts";
 import { workshopToolRefusal } from "../../_shared/workshop/blocked-tools.ts";
@@ -18,13 +19,11 @@ import type { ToolCall } from "../stream-completion.ts";
 import type { ExecutedToolResult } from "./contracts.ts";
 import type { ModelToolExecution } from "./loop-contracts.ts";
 
-type DevSendTurn = Parameters<typeof directDevSendRefusal>[1];
-
 /** Applies workshop, escalation and approval checks before executing and binding one tool. */
 export async function executeModelTool(
   run: RunState,
   tc: ToolCall,
-  devSendTurn: DevSendTurn,
+  devSendTurn: Parameters<typeof directDevSendRefusal>[1],
 ): Promise<ModelToolExecution> {
   const toolName = tc.function.name;
   let toolArgs: Record<string, unknown> = {};
@@ -107,21 +106,21 @@ export async function executeModelTool(
         result = await executeMcp(toolArgs);
       } else {
         // Prefer profile UUID resolved from WhatsApp phone; never pass literal "system" into uuid columns.
-        result = await run.dependencies.executeTool(
-          toolName,
-          toolArgs,
-          run.supabase,
-          run.resolvedTenantId,
-          run.callerUserId || asUuidOrNull(run.resolvedUserId),
-          run.callerCampaignerId,
-          run.agent_id,
-          run.callerRole,
-          run.callerManagedAgencyIds,
-          run.callerPhone,
-          run.wa_notify,
-          run.input.surface,
-          run.serverConversationId,
-          {
+        result = await run.dependencies.executeTool({
+          name: toolName,
+          args: toolArgs,
+          supabase: run.supabase,
+          tenantId: run.resolvedTenantId,
+          userId: run.callerUserId || asUuidOrNull(run.resolvedUserId),
+          callerCampaignerId: run.callerCampaignerId,
+          agentId: run.agent_id,
+          callerRole: run.callerRole,
+          callerManagedAgencyIds: run.callerManagedAgencyIds,
+          callerPhone: run.callerPhone,
+          waNotify: run.wa_notify,
+          surface: run.input.surface,
+          conversationId: run.serverConversationId,
+          approval: {
             turnId: run.turnId,
             userText: String(run.command_text ?? ""),
             viewClientId: run.inWorkshop
@@ -141,16 +140,18 @@ export async function executeModelTool(
             },
             lastAssistant: lastAssistantText(run.conversation_history),
           },
-          run.input.request.origin ?? null,
-          run.humanRequesterUserId,
-          run.findingDraftReply,
-        );
+          appLinkOrigin: run.input.request.origin ?? null,
+          humanRequesterUserId: run.humanRequesterUserId,
+          findingDraftReply: run.findingDraftReply,
+        });
 
-        if (result?.pending_approval && result?.approval_id) {
+        const metadata = toolResultMetadata(result);
+
+        if (metadata?.pending_approval && metadata?.approval_id) {
           await bindApprovalToConversation(
             run.supabase,
             run.resolvedTenantId,
-            String(result.approval_id),
+            String(metadata.approval_id),
             run.callerUserId || asUuidOrNull(run.resolvedUserId),
             run.approvalConversation,
           );
@@ -160,8 +161,9 @@ export async function executeModelTool(
 
     console.log(`[AGENT] Tool ${toolName} OK`);
   } catch (e: unknown) {
-    result = { error: (e as Error).message };
-    console.error(`[AGENT] Tool ${toolName} ERROR: ${(e as Error).message}`);
+    const message = errorMessage(e);
+    result = { error: message };
+    console.error(`[AGENT] Tool ${toolName} ERROR: ${message}`);
   }
 
   return { toolName, toolArgs, result };

@@ -179,3 +179,51 @@ for (const scenario of [
     },
   );
 }
+
+Deno.test(
+  "tool failures narrow Error, message objects and primitive rejection values",
+  async () => {
+    for (const error of [
+      new Error("failed"),
+      { message: "failed" },
+      "failed",
+      null,
+    ]) {
+      const { result, executed } = await runFixture({
+        body: { pin_skills_only: false, task_skills: [] },
+        maxRounds: 2,
+        executeTool: async () => {
+          throw error;
+        },
+        modelResponses: [
+          {
+            body: {
+              choices: [
+                {
+                  message: {
+                    role: "assistant",
+                    content: null,
+                    tool_calls: [
+                      {
+                        id: "read",
+                        type: "function",
+                        function: { name: "list_clients", arguments: "{}" },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      });
+      assert(result instanceof Response);
+      const payload = await result.json();
+      assertEquals(executed.length, 1);
+      assertEquals(
+        payload.tool_log[0].result,
+        error !== null && typeof error === "object" ? { error: "failed" } : {},
+      );
+    }
+  },
+);

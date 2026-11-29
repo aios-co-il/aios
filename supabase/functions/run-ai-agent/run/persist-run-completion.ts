@@ -1,3 +1,5 @@
+// Includes Supabase’s shared EdgeRuntime declaration for type checking; emits no runtime import.
+import type {} from "../../_shared/edge-runtime.d.ts";
 import type { RunState } from "./state.ts";
 import { summarizeAndStoreAgentMemory } from "../../_shared/agent-memory.ts";
 import { estimateLLMCostUSD } from "../llm/cost.ts";
