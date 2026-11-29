@@ -2,6 +2,7 @@ import {
   downloadAttachment,
   findInvoiceAttachment,
 } from "./gmail-attachments.ts";
+import { isOfKind, storedKind } from "./stored-kinds.ts";
 
 /** The part of a storage bucket this needs: called as the user, so storage rules decide who may upload where. */
 export type InvoiceBucket = {
@@ -18,25 +19,6 @@ export type FileToStore = { messageId: string; partId: string };
 /** Where the attachment was stored, or why it was not. */
 export type StoredFile = FileToStore &
   ({ filePath: string } | { error: string });
-
-/** The file kinds an invoice may be stored as, each with its extension. */
-const STORED_KINDS = [
-  { contentType: "application/pdf", extension: "pdf" },
-  { contentType: "image/png", extension: "png" },
-  { contentType: "image/jpeg", extension: "jpg" },
-  { contentType: "image/gif", extension: "gif" },
-  { contentType: "image/webp", extension: "webp" },
-  { contentType: "image/tiff", extension: "tiff" },
-  { contentType: "image/bmp", extension: "bmp" },
-];
-
-/** Extensions a name may carry for a kind above, besides the kind's own. */
-const EXTENSION_ALIASES = new Map([
-  ["jpeg", "jpg"],
-  ["tif", "tiff"],
-]);
-
-const NAME_EXTENSION = /\.([a-z0-9]+)$/i;
 
 /**
  * Copies the chosen attachments from Gmail into the tenant's invoice folder.
@@ -91,6 +73,9 @@ async function storeInvoiceFile(
   if (!kind) {
     throw new Error("The attachment is not a PDF or a supported picture");
   }
+  if (!isOfKind(bytes, kind)) {
+    throw new Error("The attachment's content is not the kind it claims");
+  }
   const filePath = `${tenantId}/gmail-invoices/${crypto.randomUUID()}.${kind.extension}`;
   const { error } = await bucket.upload(filePath, bytes, {
     contentType: kind.contentType,
@@ -100,20 +85,4 @@ async function storeInvoiceFile(
   }
 
   return filePath;
-}
-
-/**
- * The kind the file is stored as: by its type when that is a kind we keep,
- * else by its name's extension. The sender never picks the stored type
- * freely, and anything else is not stored. The full name stays on the row.
- */
-function storedKind(attachment: { filename: string; mimeType: string }) {
-  const named = NAME_EXTENSION.exec(attachment.filename)?.[1]?.toLowerCase();
-  const extension = named ? (EXTENSION_ALIASES.get(named) ?? named) : null;
-
-  return (
-    STORED_KINDS.find((kind) => kind.contentType === attachment.mimeType) ??
-    STORED_KINDS.find((kind) => kind.extension === extension) ??
-    null
-  );
 }

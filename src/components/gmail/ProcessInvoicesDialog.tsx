@@ -60,6 +60,8 @@ interface InvoiceResult {
   error?: string;
   skipped?: boolean;
   // UI state
+  /** The id the saved invoice gets: one per reviewed row, the same on each try. */
+  invoiceId?: string;
   selectedSupplierId?: string;
   saved?: boolean;
 }
@@ -112,6 +114,7 @@ export function ProcessInvoicesDialog({
     onSuccess: (data) => {
       const items = (data.results || []).map((r: InvoiceResult) => ({
         ...r,
+        invoiceId: crypto.randomUUID(),
         selectedSupplierId: r.matchedSupplierId || "",
         saved: false,
       }));
@@ -384,16 +387,17 @@ export function ProcessInvoicesDialog({
 
 /** The row as an invoice to save, when it is a valid, unsaved row with a supplier. */
 function invoiceToSave(result: InvoiceResult): Array<GmailInvoiceToSave> {
-  const { partId, selectedSupplierId: supplierId } = result;
+  const { invoiceId, partId, selectedSupplierId: supplierId } = result;
   if (result.error || result.skipped || result.saved) {
     return [];
   }
-  if (!partId || !supplierId) {
+  if (!invoiceId || !partId || !supplierId) {
     return [];
   }
 
   return [
     {
+      invoiceId,
       messageId: result.messageId,
       partId,
       supplierId,

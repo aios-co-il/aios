@@ -69,12 +69,20 @@ function fakeBucket(refusal: string | null = null) {
   return { bucket, uploads };
 }
 
-/** Gmail serving PAYLOAD for message m1 and "%PDF" for any attachment. */
-function fakeGmail(): typeof fetch {
+const JPEG_START = "\xff\xd8\xff\xe0";
+
+/**
+ * Gmail serving PAYLOAD for message m1. The picture attachment is a JPEG;
+ * every other attachment holds `content`, a PDF unless the test says else.
+ */
+function fakeGmail(content = "%PDF-1.7"): typeof fetch {
   return (input) => {
     const url = String(input);
+    if (url.includes("/attachments/att-jpg")) {
+      return Promise.resolve(Response.json({ data: btoa(JPEG_START) }));
+    }
     if (url.includes("/attachments/")) {
-      return Promise.resolve(Response.json({ data: btoa("%PDF") }));
+      return Promise.resolve(Response.json({ data: btoa(content) }));
     }
     if (url.includes("/messages/m1?")) {
       return Promise.resolve(Response.json({ payload: PAYLOAD }));
@@ -132,7 +140,7 @@ Deno.test(
       new RegExp(`^${TENANT}/gmail-invoices/[0-9a-f-]{36}\\.pdf$`),
     );
     assertEquals(uploads[0].contentType, "application/pdf");
-    assertEquals(new TextDecoder().decode(uploads[0].bytes), "%PDF");
+    assertEquals(new TextDecoder().decode(uploads[0].bytes), "%PDF-1.7");
     assertEquals(stored, [
       { messageId: "m1", partId: "1.1", filePath: uploads[0].path },
     ]);
@@ -189,6 +197,35 @@ Deno.test(
     assertEquals(
       stored.map((file) => "error" in file),
       [false, true],
+    );
+  },
+);
+
+Deno.test(
+  "a file whose content is not the kind it claims is not stored",
+  async () => {
+    const { bucket, uploads } = fakeBucket();
+    const silenced = console.error;
+    console.error = () => undefined;
+
+    const stored = await withRuntime(
+      { env: {}, fetch: fakeGmail("<html><script>") },
+      () =>
+        storeInvoiceFiles(bucket, "token", TENANT, [
+          { messageId: "m1", partId: "1.1" },
+          { messageId: "m1", partId: "2" },
+        ]),
+    ).finally(() => {
+      console.error = silenced;
+    });
+
+    assertEquals(
+      stored.map((file) => "error" in file),
+      [true, false],
+    );
+    assertEquals(
+      uploads.map((upload) => upload.contentType),
+      ["image/jpeg"],
     );
   },
 );

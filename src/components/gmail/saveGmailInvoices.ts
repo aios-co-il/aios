@@ -5,8 +5,16 @@ import {
 } from "@/components/forms/supplierInvoiceFiles";
 import { supabase } from "@/integrations/supabase/client";
 
-/** A reviewed row the user chose to save as a supplier invoice. */
+/** What Postgres answers when a row with the same id is already there. */
+const UNIQUE_VIOLATION = "23505";
+
+/**
+ * A reviewed row the user chose to save as a supplier invoice. `invoiceId` is
+ * the id its row gets; it is made once for the reviewed row and reused on each
+ * try, so a second try cannot write the invoice a second time.
+ */
 export type GmailInvoiceToSave = {
+  invoiceId: string;
   messageId: string;
   partId: string;
   supplierId: string;
@@ -81,8 +89,10 @@ export async function saveGmailInvoices(
 }
 
 /**
- * Writes one invoice and returns whether it was saved. The file is removed
+ * Writes one invoice and returns whether it is saved. The file is removed
  * only when the server refused the row; after a lost answer the row may exist.
+ * A row already there under this id was written by an earlier try whose
+ * answer was lost: it keeps that try's file, and this try's copy is removed.
  */
 async function insertInvoice(
   tenantId: string,
@@ -90,6 +100,7 @@ async function insertInvoice(
   filePath: string,
 ): Promise<boolean> {
   const { error, status } = await supabase.from("supplier_invoices").insert({
+    id: invoice.invoiceId,
     tenant_id: tenantId,
     supplier_id: invoice.supplierId,
     invoice_name: invoice.invoiceName,
@@ -102,6 +113,11 @@ async function insertInvoice(
     notes: invoice.notes,
   });
   if (!error) {
+    return true;
+  }
+  if (error.code === UNIQUE_VIOLATION) {
+    await removeOrphanedSupplierInvoiceFile(filePath);
+
     return true;
   }
   console.error("Gmail invoice was not saved:", error);

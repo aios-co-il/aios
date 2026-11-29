@@ -8,6 +8,7 @@ const TENANT = "tenant-1";
 
 function invoice(partId: string): GmailInvoiceToSave {
   return {
+    invoiceId: `invoice-${partId}`,
     messageId: "m1",
     partId,
     supplierId: "supplier-1",
@@ -47,6 +48,7 @@ describe("saveGmailInvoices", () => {
       },
     });
     expect(mocks.insert).toHaveBeenCalledWith({
+      id: "invoice-1",
       tenant_id: TENANT,
       supplier_id: "supplier-1",
       invoice_name: "חשבונית 1",
@@ -116,6 +118,46 @@ describe("saveGmailInvoices", () => {
 
     expect(mocks.removeFile).not.toHaveBeenCalled();
     expect(saved).toEqual([]);
+  });
+
+  test("a second try after a lost answer does not write the invoice twice", async () => {
+    mocks.invoke
+      .mockResolvedValueOnce({
+        data: {
+          results: [
+            { messageId: "m1", partId: "1", filePath: "tenant-1/first.pdf" },
+          ],
+        },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: {
+          results: [
+            { messageId: "m1", partId: "1", filePath: "tenant-1/second.pdf" },
+          ],
+        },
+        error: null,
+      });
+    mocks.insert
+      .mockResolvedValueOnce({
+        error: { message: "Failed to fetch" },
+        status: 0,
+      })
+      .mockResolvedValueOnce({
+        error: { message: "duplicate key", code: "23505" },
+        status: 409,
+      });
+
+    const firstTry = await saveGmailInvoices(TENANT, [invoice("1")]);
+    const secondTry = await saveGmailInvoices(TENANT, [invoice("1")]);
+
+    expect(firstTry).toEqual([]);
+    expect(secondTry).toEqual(["m1:1"]);
+    expect(mocks.insert.mock.calls.map(([row]) => row.id)).toEqual([
+      "invoice-1",
+      "invoice-1",
+    ]);
+    expect(mocks.removeFile.mock.calls).toEqual([[["tenant-1/second.pdf"]]]);
   });
 
   test("a failed store call saves nothing", async () => {
