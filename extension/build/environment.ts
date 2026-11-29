@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { parse } from "smol-toml";
 import { loadEnv } from "vite";
+import { SUPABASE_REMOTE } from "./supabaseRemote.ts";
 
 export type EnvironmentName = "production" | "staging";
 
@@ -37,12 +38,6 @@ const WEB_ENV = ".env";
 const PRODUCTION_ENV = "extension/.env.production";
 const SUPABASE_CONFIG = "supabase/config.toml";
 const STAGING_SOURCE = "the build environment or extension/.env.staging.local";
-
-/** The remote in supabase/config.toml that each environment runs on. */
-export const SUPABASE_REMOTE: Record<EnvironmentName, string> = {
-  production: "production",
-  staging: "develop",
-};
 
 /**
  * The values one build is made with. Each comes from the place the repo already keeps it,
