@@ -36,15 +36,15 @@ export async function handleRequestWithDependencies(
     });
   }
 
-  const rawBody = await readAgentRequestBody(req);
+  const bodyJson = await readAgentRequestBody(req);
 
   // Never trust a browser-supplied identity. A user JWT runs as that user, without
   // the caller phone (lead_data), WhatsApp target (wa_notify), whatsapp surface or
   // admin config — approvals are bound to the identity those fields would set.
   // Service-to-service calls keep their explicit user (./caller-trust.ts).
-  bindRunAgentCaller(rawBody, auth);
+  bindRunAgentCaller(bodyJson, auth);
 
-  if (rawBody.direct_tool && auth.kind !== "service") {
+  if (bodyJson.direct_tool && auth.kind !== "service") {
     return new Response(
       JSON.stringify({ error: "direct_tool is service-only" }),
       {
@@ -59,9 +59,9 @@ export async function handleRequestWithDependencies(
     SUPABASE_SERVICE_ROLE_KEY,
   );
 
-  if (rawBody.direct_tool) {
+  if (bodyJson.direct_tool) {
     return await dependencies.handleDirectTool(
-      validatedRequestBody(rawBody),
+      validatedRequestBody(bodyJson),
       supabase,
     );
   }
@@ -69,7 +69,7 @@ export async function handleRequestWithDependencies(
   const tenantDenied = await dependencies.runTenantDenied(
     supabase,
     auth,
-    rawBody,
+    bodyJson,
   );
 
   if (tenantDenied) {
@@ -79,18 +79,18 @@ export async function handleRequestWithDependencies(
     });
   }
 
-  const bodyJson = validatedRequestBody(rawBody);
-  fixContinuationText(bodyJson);
+  const validatedBody = validatedRequestBody(bodyJson);
+  fixContinuationText(validatedBody);
 
-  const wantStream = bodyJson.stream === true;
+  const wantStream = validatedBody.stream === true;
   const surface: Surface =
-    bodyJson.surface === "aios"
+    validatedBody.surface === "aios"
       ? "aios"
-      : bodyJson.surface === "task"
+      : validatedBody.surface === "task"
         ? "task"
-        : bodyJson.surface === "whatsapp"
+        : validatedBody.surface === "whatsapp"
           ? "whatsapp"
-          : bodyJson.surface === "grok_bot"
+          : validatedBody.surface === "grok_bot"
             ? "grok_bot"
             : "internal_chat";
 
@@ -99,11 +99,11 @@ export async function handleRequestWithDependencies(
   const engine = await dependencies.resolvePickAwareEngine(
     supabase,
     auth,
-    bodyJson,
+    validatedBody,
     async () =>
       !(await dependencies.internalBrainDenied(supabase, auth, {
-        tenantId: bodyJson.tenant_id,
-        agentId: bodyJson.agent_id,
+        tenantId: validatedBody.tenant_id,
+        agentId: validatedBody.agent_id,
       })),
   );
 
@@ -119,8 +119,8 @@ export async function handleRequestWithDependencies(
   // A picked model brain was checked against its own grant above.
   if (engine.kind === "internal") {
     const denied = await dependencies.internalBrainDenied(supabase, auth, {
-      tenantId: bodyJson.tenant_id,
-      agentId: bodyJson.agent_id,
+      tenantId: validatedBody.tenant_id,
+      agentId: validatedBody.agent_id,
     });
 
     if (denied) {
@@ -132,13 +132,13 @@ export async function handleRequestWithDependencies(
   // Read only when Carmen's own engine runs: the OpenRouter brain as its last link, under
   // that brain's own access rules.
   function internalTail() {
-    return dependencies.openRouterTail(supabase, auth, bodyJson);
+    return dependencies.openRouterTail(supabase, auth, validatedBody);
   }
 
   if (!wantStream) {
     return await dependencies.handleRunAgent(
       supabase,
-      bodyJson,
+      validatedBody,
       surface,
       undefined,
       brainEngine,
@@ -154,7 +154,7 @@ export async function handleRequestWithDependencies(
   return dependencies.createAgentStream({
     req,
     supabase,
-    bodyJson,
+    bodyJson: validatedBody,
     surface,
     authKind: auth.kind,
     brainEngine,
