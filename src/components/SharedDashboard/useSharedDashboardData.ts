@@ -65,10 +65,15 @@ function useDashboardQuery(
   });
 }
 
-/** The public-dashboard answer for one window, with each table's settings. */
-async function fetchSharedDashboard(
+/**
+ * The public-dashboard answer for one window, with each table's settings.
+ * `levels: "all"` adds Meta's ad set and ad rows, which the ad set and ad tabs
+ * read and the dashboard's sums leave out.
+ */
+export async function fetchSharedDashboard(
   shareToken: string,
   dates: SharedDashboardWindow,
+  levels?: "all",
 ) {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const apiKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -80,6 +85,7 @@ async function fetchSharedDashboard(
   const params = new URLSearchParams({
     token: shareToken,
     ...windowQuery(dates),
+    ...(levels ? { levels } : {}),
   });
   // A GET with query parameters; the function reads no body, so
   // supabase.functions.invoke would add nothing here.

@@ -18,10 +18,17 @@ export type TaggedRecord = SharedRecordRow & {
 /**
  * Whether the link reads only the rows its dashboards sum from this table
  * (CAMPAIGN_ROWS_ONLY_TYPES): Meta's ad set and ad rows were most of a large
- * link's rows, and no tab reads them.
+ * link's rows, so they are read only when the page asks for every level
+ * (`levels=all`), as its ad set and ad tabs do once opened.
  */
-export function readsCampaignRowsOnly(table: SharedRecordTable): boolean {
-  return CAMPAIGN_ROWS_ONLY_TYPES.includes(table.integration_type ?? "");
+export function readsCampaignRowsOnly(
+  table: SharedRecordTable,
+  searchParams: URLSearchParams,
+): boolean {
+  return (
+    searchParams.get("levels") !== "all" &&
+    CAMPAIGN_ROWS_ONLY_TYPES.includes(table.integration_type ?? "")
+  );
 }
 
 /**

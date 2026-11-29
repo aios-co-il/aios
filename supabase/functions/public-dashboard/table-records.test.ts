@@ -17,17 +17,30 @@ const ROW: SharedRecordRow = {
   created_at: "2026-09-02T00:00:00Z",
 };
 
+const TYPES = [
+  "facebook_insights",
+  "facebook_ecommerce",
+  "google_ads",
+  "tiktok",
+  "google_analytics",
+  null,
+];
+
 Deno.test("Meta tables read the rows the dashboards sum only", () => {
+  const params = new URLSearchParams({ token: "t" });
+
   assertEquals(
-    [
-      "facebook_insights",
-      "facebook_ecommerce",
-      "google_ads",
-      "tiktok",
-      "google_analytics",
-      null,
-    ].map((type) => readsCampaignRowsOnly(table(type))),
+    TYPES.map((type) => readsCampaignRowsOnly(table(type), params)),
     [true, true, false, false, false, false],
+  );
+});
+
+Deno.test("every level is read when the page asks for it", () => {
+  const params = new URLSearchParams({ token: "t", levels: "all" });
+
+  assertEquals(
+    TYPES.map((type) => readsCampaignRowsOnly(table(type), params)),
+    [false, false, false, false, false, false],
   );
 });
 

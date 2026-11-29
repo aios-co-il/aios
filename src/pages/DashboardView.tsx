@@ -139,7 +139,11 @@ import {
   shouldUseGoogleWooAttributionOverlay,
   summarizeGoogleAttributedWooOrders,
 } from "@/lib/wooAttribution";
-import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
+import {
+  type AdsEntityLevel,
+  shouldIncludeInAdsDashboardAggregate,
+} from "@/lib/adsEntityLevel";
+import { DashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/DashboardAdsLevels";
 import {
   LineChart,
   Line,
@@ -287,6 +291,8 @@ export default function DashboardView() {
   });
   const [platformFilter, setPlatformFilter] =
     useState<DashboardPlatformFilter>("all");
+  // The Facebook and Google Ads tables' level, as on the report.
+  const [adsLevel, setAdsLevel] = useState<AdsEntityLevel>("campaign");
   const didSetSeoDefaultRef = useRef(false);
 
   // Fetch dashboard
@@ -2054,6 +2060,17 @@ export default function DashboardView() {
                   formatCurrency={money.facebook.formatCurrency}
                   formatNumber={formatNumber}
                   formatUnitCost={money.facebook.formatUnitCost}
+                  renderTables={(campaignTables) => (
+                    <DashboardAdsLevels
+                      platform="facebook"
+                      records={displayAllRecords}
+                      tables={tables}
+                      level={adsLevel}
+                      onLevelChange={setAdsLevel}
+                      campaignTables={campaignTables}
+                      adPreviewOf={(tableId) => ({ tableId })}
+                    />
+                  )}
                 />
               )}
 
@@ -2066,6 +2083,17 @@ export default function DashboardView() {
                   formatUnitCost={money.google.formatUnitCost}
                   woo={useGoogleWooOverlay ? googleWooAttribution : null}
                   previous={comparePrevious ? previousTabs.google : null}
+                  renderTables={(campaignTables) => (
+                    <DashboardAdsLevels
+                      platform="google_ads"
+                      records={displayAllRecords}
+                      tables={tables}
+                      level={adsLevel}
+                      onLevelChange={setAdsLevel}
+                      campaignTables={campaignTables}
+                      adPreviewOf={(tableId) => ({ tableId })}
+                    />
+                  )}
                 />
               )}
 

@@ -16,8 +16,9 @@ export const ADS_TABLE_TYPES = [
 ] as const;
 
 /**
- * The ads tables whose ad set and ad rows no dashboard tab reads, so share
- * links and the weekly comparison read their campaign rows only. Google Ads
+ * The ads tables whose ad set and ad rows no dashboard sum reads, so share
+ * links and the weekly comparison read their campaign rows only; a share link
+ * reads every level only once its ad set and ad tabs ask. Google Ads
  * stays whole: the continents tab names and the weekly comparison's Google
  * goals read its ad group and ad rows. TikTok stays whole: the shared
  * dashboard's platform totals sum every TikTok row.

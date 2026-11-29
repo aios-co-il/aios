@@ -118,7 +118,8 @@ Deno.serve(async (req) => {
 
     // Fetch each table's records in parallel, filtered to the window in the
     // query (window-records.ts) so a cap never drops the window's oldest days,
-    // and for Meta tables to the rows the dashboards sum (table-records.ts).
+    // and for Meta tables to the rows the dashboards sum unless the page asks
+    // for every level (table-records.ts).
     const fetchTableRecords = async (table: any) => {
       const isAnalytics = table.integration_type === "google_analytics";
       const tableRecords = await fetchWindowRecords(
@@ -139,7 +140,7 @@ Deno.serve(async (req) => {
           tableId: table.id,
           startDate,
           endDate,
-          campaignRowsOnly: readsCampaignRowsOnly(table),
+          campaignRowsOnly: readsCampaignRowsOnly(table, url.searchParams),
         },
       );
 
