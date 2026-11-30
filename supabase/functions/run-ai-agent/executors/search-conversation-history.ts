@@ -1,7 +1,7 @@
 import type { ChatReadContext } from "../chat-scope/scoped-read.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { scopedChatRead } from "../chat-scope/scoped-read.ts";
-import { isGroupChat } from "../finding-draft/reply.ts";
+import { readWaChatScope } from "../whatsapp-origin.ts";
 import { readScopedChatRows } from "../chat-scope/rows.ts";
 import { chatScopeMeta } from "../chat-scope/responses.ts";
 
@@ -41,9 +41,19 @@ export async function executeSearchConversationHistory(
   // Default: stay inside the active WhatsApp chat_id (private or group).
   let scopeGroupId: string | null = null;
   let scopeNote = "current_chat";
-  if (!browseAll && waNotify?.chat_id) {
-    const chatId = String(waNotify.chat_id);
-    if (isGroupChat(waNotify)) {
+  const waScope = context.waChatScope ?? readWaChatScope(waNotify);
+  if (!browseAll && waScope && !waScope.chat_id) {
+    return {
+      count: 0,
+      mode: browseMode ? "browse" : "keyword_search",
+      error: "current_chat_unknown",
+      note: "לא זוהה הצ'אט הנוכחי — נסי browse_all_chats=true אם צריך חיפוש ארגוני.",
+    };
+  }
+  if (!browseAll && waScope?.chat_id) {
+    const chatId = waScope.chat_id;
+    const isGroupChat = /@g\.us/i.test(chatId) || waScope.is_group === true;
+    if (isGroupChat) {
       const { data: g, error } = await supabase
         .from("whatsapp_groups")
         .select("id")
@@ -112,7 +122,7 @@ export async function executeSearchConversationHistory(
     count: data.length,
     mode: browseMode ? "browse" : "keyword_search",
     scope: scopeNote,
-    chat_id: waNotify?.chat_id || null,
+    chat_id: waScope?.chat_id || null,
     note:
       data.length === 0
         ? browseMode

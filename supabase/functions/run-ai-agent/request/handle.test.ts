@@ -1,93 +1,8 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { handleRequestWithDependencies } from "./handle.ts";
-import {
-  REQUEST_DEPENDENCIES,
-  type RequestDependencies,
-} from "./dependencies.ts";
+import { REQUEST_DEPENDENCIES } from "./dependencies.ts";
+import { dependencies, request, USER } from "./handle.test-fixture.ts";
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
-
-const USER = "22222222-2222-4222-8222-222222222222";
-
-/** Makes dependencies observable without opening a network connection. */
-function dependencies(
-  log: Array<string>,
-  overrides: Partial<RequestDependencies> = {},
-): RequestDependencies {
-  const fixture = executorClient([]);
-
-  return {
-    ...REQUEST_DEPENDENCIES,
-    requireAuth: async () => {
-      log.push("auth");
-
-      return { kind: "user", userId: USER };
-    },
-    createClient: () => {
-      log.push("client");
-
-      return fixture.context.supabase;
-    },
-    runTenantDenied: async (client) => {
-      assertStrictEquals(client, fixture.context.supabase);
-      log.push("tenant");
-
-      return null;
-    },
-    resolvePickAwareEngine: async (client) => {
-      assertStrictEquals(client, fixture.context.supabase);
-      log.push("brain");
-
-      return { kind: "internal" };
-    },
-    internalBrainDenied: async (client) => {
-      assertStrictEquals(client, fixture.context.supabase);
-      log.push("grant");
-
-      return null;
-    },
-    openRouterTail: async () => {
-      log.push("tail");
-
-      return [];
-    },
-    handleDirectTool: async () => {
-      log.push("direct");
-
-      return new Response("direct");
-    },
-    handleRunAgent: async () => {
-      log.push("run");
-
-      return new Response("run");
-    },
-    createAgentStream: () => {
-      log.push("stream");
-
-      return new Response("stream");
-    },
-    ...overrides,
-  };
-}
-
-/** A browser request carrying intentionally forged service-only identity fields. */
-function request(extra: Record<string, unknown> = {}) {
-  return new Request("https://example.supabase.co/functions/v1/run-ai-agent", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      origin: "https://app.example",
-    },
-    body: JSON.stringify({
-      tenant_id: "tenant",
-      user_id: "forged",
-      command_text: "hello",
-      surface: "whatsapp",
-      lead_data: { phone: "forged" },
-      wa_notify: { chat_id: "forged" },
-      ...extra,
-    }),
-  });
-}
 
 Deno.test(
   "OPTIONS does not authenticate or read any request/tenant data",
@@ -236,5 +151,72 @@ Deno.test(
     );
     assertEquals(await response.text(), "direct");
     assertEquals(log, ["auth", "client", "direct"]);
+  },
+);
+
+Deno.test(
+  "validated request boundary retains guard order and chat scope",
+  async (t) => {
+    await t.step(
+      "malformed raw IDs reach the tenant guard before parsing",
+      async () => {
+        const log: Array<string> = [];
+        const response = await handleRequestWithDependencies(
+          request({ tenant_id: ["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] }),
+          dependencies(log, {
+            runTenantDenied: REQUEST_DEPENDENCIES.runTenantDenied,
+          }),
+        );
+        assertEquals(response.status, 403);
+        assertEquals(await response.json(), {
+          error: "Invalid tenant_id or agent_id",
+        });
+        assertEquals(log, ["auth", "client"]);
+      },
+    );
+
+    await t.step(
+      "service calls retain partial origins and new request fields",
+      async () => {
+        const response = await handleRequestWithDependencies(
+          request({
+            wa_notify: { chat_id: "972501234567@c.us" },
+            run_id: "run-1",
+          }),
+          dependencies([], {
+            requireAuth: async () => ({ kind: "service", userId: null }),
+            handleRunAgent: async (_client, body) => {
+              assertEquals(body.wa_notify, null);
+              assertEquals(body.wa_chat_scope, {
+                chat_id: "972501234567@c.us",
+                is_group: null,
+              });
+              assertEquals(body.run_id, "run-1");
+              return new Response("run");
+            },
+          }),
+        );
+        assertEquals(await response.text(), "run");
+      },
+    );
+
+    await t.step(
+      "a browser cannot supply a derived WhatsApp scope",
+      async () => {
+        const response = await handleRequestWithDependencies(
+          request({
+            wa_chat_scope: { chat_id: "972501234567@c.us", is_group: false },
+          }),
+          dependencies([], {
+            handleRunAgent: async (_client, body) => {
+              assertEquals(body.wa_notify, undefined);
+              assertEquals(body.wa_chat_scope, undefined);
+              return new Response("run");
+            },
+          }),
+        );
+        assertEquals(await response.text(), "run");
+      },
+    );
   },
 );

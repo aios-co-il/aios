@@ -163,16 +163,11 @@ Deno.test("run-ai-agent wires the device steps (AIO-686)", async (t) => {
   await t.step(
     "a continuation's text is fixed before anything reads the body",
     () => {
-      const fixed = at(boundary, "fixContinuationText(bodyJson);");
+      const fixed = at(boundary, "fixContinuationText(validatedBody);");
+      assert(fixed > at(boundary, "await dependencies.runTenantDenied("));
       assert(
-        fixed >
-          at(
-            boundary,
-            "const tenantDenied = await dependencies.runTenantDenied(",
-          ),
-      );
-      assert(
-        fixed < at(boundary, "const wantStream = bodyJson.stream === true;"),
+        fixed <
+          at(boundary, "const wantStream = validatedBody.stream === true;"),
       );
       assert(
         fixed < boundary.lastIndexOf("await dependencies.handleRunAgent("),

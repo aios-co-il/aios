@@ -22,6 +22,7 @@ export async function executeTool({
   callerManagedAgencyIds,
   callerPhone,
   waNotify,
+  waChatScope,
   surface,
   conversationId,
   approval = {},
@@ -57,6 +58,7 @@ export async function executeTool({
     userId,
     name,
     waNotify,
+    waChatScope,
     callerCampaignerId,
     agentId,
     callerRole,
@@ -88,6 +90,7 @@ export type ExecuteToolInput = {
   callerManagedAgencyIds?: Array<string> | null;
   callerPhone?: string | null;
   waNotify?: ToolExecutionContext["waNotify"];
+  waChatScope?: ToolExecutionContext["waChatScope"];
   surface?: string | null;
   conversationId?: string | null;
   approval?: ToolApproval;

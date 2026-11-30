@@ -131,3 +131,36 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "malformed private origins never widen a history query",
+  async (t) => {
+    for (const chat_id of [
+      "abc",
+      "abc@c.us",
+      "123@c.us",
+      "",
+      "972501234567@c.us.invalid",
+      "972501234567@lid.invalid",
+      "972501234567@example.com",
+    ]) {
+      await t.step(JSON.stringify(chat_id), async () => {
+        const f = history([[{ role: "owner" }]], { chat_id, is_group: false });
+        const result = await executeSearchConversationHistory(
+          {},
+          f.context,
+          f.read,
+        );
+        assertEquals(
+          "error" in result ? result.error : undefined,
+          "current_chat_unknown",
+        );
+        assertEquals(
+          f.calls.length,
+          1,
+          "only caller scope is read, never messages",
+        );
+      });
+    }
+  },
+);

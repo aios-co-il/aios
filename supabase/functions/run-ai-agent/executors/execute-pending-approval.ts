@@ -9,6 +9,7 @@ type ExecutePendingApprovalArgs = {
   tool_name?: string;
 };
 
+/** Executes only the approval matched in the caller's originating conversation. */
 export async function executeExecutePendingApproval(
   args: ExecutePendingApprovalArgs,
   context: ToolExecutionContext,
@@ -34,7 +35,7 @@ export async function executeExecutePendingApproval(
     userId: actorUserId,
     surface,
     conversationId,
-    waChatId: waNotify?.chat_id,
+    waChatId: waNotify?.chat_id ?? context.waChatScope?.chat_id,
     phone: callerPhone,
   });
   if (pick.kind !== "match" || (wantedId && wantedId !== pick.row.id)) {

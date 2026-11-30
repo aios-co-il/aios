@@ -1,3 +1,8 @@
+import {
+  firstChoiceMessage,
+  isChatCompletionMessage,
+  readChatUsage,
+} from "./completion-contracts.ts";
 import { devicePauseAnswer } from "../device-turn/turn.ts";
 import { runStopCheck } from "../../_shared/carmen/run-stop.ts";
 import { loadProviderChain } from "./load-provider-chain.ts";
@@ -70,18 +75,22 @@ export async function runModelLoop(
       emittedTexts.push(streamedText.trim());
     }
 
-    if (data?.usage) {
-      run.usageTokensIn +=
-        data.usage.prompt_tokens ?? data.usage.input_tokens ?? 0;
-      run.usageTokensOut +=
-        data.usage.completion_tokens ?? data.usage.output_tokens ?? 0;
+    const usage = readChatUsage(data);
+    if (usage) {
+      run.usageTokensIn += usage.input;
+      run.usageTokensOut += usage.output;
     }
 
-    const choice = data.choices?.[0];
-    const msg = choice?.message;
+    const msg = firstChoiceMessage(data);
 
     if (!msg) {
       break;
+    }
+
+    if (!isChatCompletionMessage(msg)) {
+      throw new Error(
+        `AI provider ${run.llm.label} returned a malformed message`,
+      );
     }
 
     run.messages.push(msg);
@@ -101,7 +110,7 @@ export async function runModelLoop(
         continue;
       }
 
-      run.finalOutput = msg.content || "";
+      run.finalOutput = typeof msg.content === "string" ? msg.content : "";
       console.log(
         `[AGENT] Done after ${round + 1} rounds, output length=${run.finalOutput.length}`,
       );

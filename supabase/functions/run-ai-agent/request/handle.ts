@@ -1,9 +1,9 @@
+import { runAgentRequestSchema, readAgentRequestBody } from "./body.ts";
 import { fixContinuationText } from "../device-turn/request.ts";
 import {
   REQUEST_DEPENDENCIES,
   type RequestDependencies,
 } from "./dependencies.ts";
-import type { AgentRequestBody } from "./types.ts";
 import { corsHeaders } from "../runtime.ts";
 import { bindRunAgentCaller } from "../caller-trust.ts";
 import { SUPABASE_URL } from "../runtime.ts";
@@ -58,15 +58,9 @@ export async function handleRequestWithDependencies(
     SUPABASE_SERVICE_ROLE_KEY,
   );
 
-  if (bodyJson.direct_tool) {
-    return await dependencies.handleDirectTool(bodyJson, supabase);
-  }
-
-  const tenantDenied = await dependencies.runTenantDenied(
-    supabase,
-    auth,
-    bodyJson,
-  );
+  const tenantDenied = bodyJson.direct_tool
+    ? null
+    : await dependencies.runTenantDenied(supabase, auth, bodyJson);
 
   if (tenantDenied) {
     return new Response(JSON.stringify({ error: tenantDenied }), {
@@ -75,17 +69,33 @@ export async function handleRequestWithDependencies(
     });
   }
 
-  fixContinuationText(bodyJson);
+  // Validate only after the tenant guard checks the original IDs (AIO-659).
+  const parsedBody = runAgentRequestSchema.safeParse(bodyJson);
+  if (!parsedBody.success) {
+    console.error("[AGENT] Invalid request body");
+    return new Response(JSON.stringify({ error: "Invalid request body" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+  const validatedBody = {
+    ...parsedBody.data,
+    command_text: parsedBody.data.command_text ?? "",
+  };
+  if (bodyJson.direct_tool) {
+    return await dependencies.handleDirectTool(validatedBody, supabase);
+  }
+  fixContinuationText(validatedBody);
 
-  const wantStream = bodyJson.stream === true;
+  const wantStream = validatedBody.stream === true;
   const surface: Surface =
-    bodyJson.surface === "aios"
+    validatedBody.surface === "aios"
       ? "aios"
-      : bodyJson.surface === "task"
+      : validatedBody.surface === "task"
         ? "task"
-        : bodyJson.surface === "whatsapp"
+        : validatedBody.surface === "whatsapp"
           ? "whatsapp"
-          : bodyJson.surface === "grok_bot"
+          : validatedBody.surface === "grok_bot"
             ? "grok_bot"
             : "internal_chat";
 
@@ -94,11 +104,11 @@ export async function handleRequestWithDependencies(
   const engine = await dependencies.resolvePickAwareEngine(
     supabase,
     auth,
-    bodyJson,
+    validatedBody,
     async () =>
       !(await dependencies.internalBrainDenied(supabase, auth, {
-        tenantId: bodyJson.tenant_id,
-        agentId: bodyJson.agent_id,
+        tenantId: validatedBody.tenant_id,
+        agentId: validatedBody.agent_id,
       })),
   );
 
@@ -114,8 +124,8 @@ export async function handleRequestWithDependencies(
   // A picked model brain was checked against its own grant above.
   if (engine.kind === "internal") {
     const denied = await dependencies.internalBrainDenied(supabase, auth, {
-      tenantId: bodyJson.tenant_id,
-      agentId: bodyJson.agent_id,
+      tenantId: validatedBody.tenant_id,
+      agentId: validatedBody.agent_id,
     });
 
     if (denied) {
@@ -127,13 +137,13 @@ export async function handleRequestWithDependencies(
   // Read only when Carmen's own engine runs: the OpenRouter brain as its last link, under
   // that brain's own access rules.
   function internalTail() {
-    return dependencies.openRouterTail(supabase, auth, bodyJson);
+    return dependencies.openRouterTail(supabase, auth, validatedBody);
   }
 
   if (!wantStream) {
     return await dependencies.handleRunAgent(
       supabase,
-      bodyJson,
+      validatedBody,
       surface,
       undefined,
       brainEngine,
@@ -149,20 +159,10 @@ export async function handleRequestWithDependencies(
   return dependencies.createAgentStream({
     req,
     supabase,
-    bodyJson,
+    bodyJson: validatedBody,
     surface,
     authKind: auth.kind,
     brainEngine,
     internalTail,
   });
-}
-
-/** Retains the existing JSON parse diagnostic and empty-object fallback. */
-async function readAgentRequestBody(req: Request): Promise<AgentRequestBody> {
-  try {
-    return await req.json();
-  } catch {
-    console.error("[AGENT] request JSON parsing failed");
-    return {} as AgentRequestBody;
-  }
 }
