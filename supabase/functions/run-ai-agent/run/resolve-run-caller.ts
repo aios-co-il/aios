@@ -142,7 +142,10 @@ async function resolveCallerPermissions(run: RunState): Promise<void> {
     surface: run.input.surface,
     automationId: run.automation_id,
   });
-  run.findingDraftReply = findingDraftReplyOf(run.command_text, run.wa_notify);
+  run.findingDraftReply = findingDraftReplyOf(
+    run.command_text,
+    run.wa_notify ?? run.input.bodyJson.wa_chat_scope,
+  );
   run.devEscalationTier = await loadDevEscalationTierFromDb(run.supabase, {
     tenantId: run.resolvedTenantId,
     agentId: run.agent_id || null,

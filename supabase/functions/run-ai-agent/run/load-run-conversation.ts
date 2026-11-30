@@ -90,6 +90,7 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
 async function tryConversationFastLane(run: RunState) {
   // A quick model answers small talk and what the org brief already covers before the full
   // setup (memory, skills, tools) runs; anything else falls through unchanged (fast-lane/).
+  const origin = run.wa_notify ?? run.input.bodyJson.wa_chat_scope;
   const fastLaneChannel =
     run.input.emit &&
     run.appChatTurn &&
@@ -98,8 +99,8 @@ async function tryConversationFastLane(run: RunState) {
       ? "app_chat"
       : // A team member (matched by the service-only caller phone) writing to Carmen 1:1.
         run.input.surface === "whatsapp" &&
-          run.wa_notify &&
-          !isGroupChat(run.wa_notify) &&
+          origin &&
+          !isGroupChat(origin) &&
           run.callerCampaignerId
         ? "whatsapp_staff"
         : null;

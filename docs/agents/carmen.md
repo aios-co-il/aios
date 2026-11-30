@@ -195,7 +195,7 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 
 ## Approvals (`agent_approval_queue`)
 
-- A partial WhatsApp delivery target retains its validated originating chat ID for approval binding and pending-approval selection.
+- A partial WhatsApp delivery target retains its validated originating chat for approval binding, pending-approval selection, private-chat fast-lane eligibility, and the group refusal on finding confirmations.
 - `run-ai-agent` rejects unsupported truthy automation IDs before execution; string and numeric IDs retain the automation restriction on approval decisions.
 
 - A chat "כן" runs only a pending row the same user requested in the same conversation (`context.conversation_key`) within 30 minutes. Otherwise Carmen lists the candidates with 4-digit codes (6 digits when two listed rows share 4), and "כן <קוד>" picks one; "לא <קוד>" lets the requester or an approver reject. Picker and tests: `run-ai-agent/approvals/`; role gate and claim: `_shared/carmen/approvals/`.
