@@ -140,6 +140,7 @@ import {
   summarizeGoogleAttributedWooOrders,
 } from "@/lib/wooAttribution";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
+import { useDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
 import {
   LineChart,
   Line,
@@ -504,6 +505,12 @@ export default function DashboardView() {
   });
 
   const displayAllRecords = allRecords ?? [];
+  // The Facebook and Google Ads tables' level, as on the report.
+  const adsLevels = useDashboardAdsLevels({
+    records: displayAllRecords,
+    tables,
+    adPreviewOf: (tableId) => ({ tableId }),
+  });
   const recordsInitialLoad = recordsPending && tables.length > 0;
 
   // Weekly comparison is independent of the dashboard's active date preset: it needs
@@ -2054,6 +2061,7 @@ export default function DashboardView() {
                   formatCurrency={money.facebook.formatCurrency}
                   formatNumber={formatNumber}
                   formatUnitCost={money.facebook.formatUnitCost}
+                  renderTables={adsLevels.renderTablesFor("facebook")}
                 />
               )}
 
@@ -2066,6 +2074,7 @@ export default function DashboardView() {
                   formatUnitCost={money.google.formatUnitCost}
                   woo={useGoogleWooOverlay ? googleWooAttribution : null}
                   previous={comparePrevious ? previousTabs.google : null}
+                  renderTables={adsLevels.renderTablesFor("google_ads")}
                 />
               )}
 

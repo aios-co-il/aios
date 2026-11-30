@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  skipToken,
+  useQuery,
+} from "@tanstack/react-query";
 import { RangeRefusedError, shareResponseError } from "@/lib/rangeRefusedError";
 import { attachTableSettings } from "./attachTableSettings";
 import {
@@ -45,30 +50,55 @@ function useDashboardQuery(
   shareToken: string | undefined,
   dates: SharedDashboardWindow,
 ) {
-  const { customFrom, customTo } = customDaysOf(dates);
   return useQuery({
-    // A preset keeps its own key; a custom range adds its days.
-    queryKey:
-      dates.dateFilter === "custom"
-        ? ["shared-dashboard", shareToken, "custom", customFrom, customTo]
-        : ["shared-dashboard", shareToken, dates.dateFilter],
-    queryFn:
-      shareToken && isWindowReady(dates)
-        ? () => fetchSharedDashboard(shareToken, dates)
-        : skipToken,
-    retry: false,
-    // Keep a warm cache so reopening / date flips don't flash a blank screen.
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
+    ...sharedDashboardQueryOptions(shareToken, dates),
     // The header stays up while a custom range is being picked.
     placeholderData: keepPreviousData,
   });
 }
 
-/** The public-dashboard answer for one window, with each table's settings. */
+/**
+ * The public-dashboard query for one window. `levels: "meta"` reads only the
+ * Meta tables' rows at every level, which the ad set and ad tabs list and the
+ * dashboard's own read leaves out; `enabled` false holds it back.
+ */
+export function sharedDashboardQueryOptions(
+  shareToken: string | undefined,
+  dates: SharedDashboardWindow,
+  { levels, enabled = true }: { levels?: "meta"; enabled?: boolean } = {},
+) {
+  const { customFrom, customTo } = customDaysOf(dates);
+  // A preset keeps its own key; a custom range adds its days.
+  const windowKey =
+    dates.dateFilter === "custom"
+      ? ["custom", customFrom, customTo]
+      : [dates.dateFilter];
+  return queryOptions({
+    queryKey: [
+      "shared-dashboard",
+      shareToken,
+      ...windowKey,
+      ...(levels ? [`levels-${levels}`] : []),
+    ],
+    queryFn:
+      enabled && shareToken && isWindowReady(dates)
+        ? () => fetchSharedDashboard(shareToken, dates, levels)
+        : skipToken,
+    retry: false,
+    // Keep a warm cache so reopening / date flips don't flash a blank screen.
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+  });
+}
+
+/**
+ * The public-dashboard answer for one window, with each table's settings.
+ * With `levels: "meta"` the answer holds only `tables` and the Meta records.
+ */
 async function fetchSharedDashboard(
   shareToken: string,
   dates: SharedDashboardWindow,
+  levels?: "meta",
 ) {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const apiKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -80,6 +110,7 @@ async function fetchSharedDashboard(
   const params = new URLSearchParams({
     token: shareToken,
     ...windowQuery(dates),
+    ...(levels ? { levels } : {}),
   });
   // A GET with query parameters; the function reads no body, so
   // supabase.functions.invoke would add nothing here.

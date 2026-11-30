@@ -18,9 +18,28 @@ export type TaggedRecord = SharedRecordRow & {
 /**
  * Whether the link reads only the rows its dashboards sum from this table
  * (CAMPAIGN_ROWS_ONLY_TYPES): Meta's ad set and ad rows were most of a large
- * link's rows, and no tab reads them.
+ * link's rows, so they are read only on the Meta-only read (`metaLevels`,
+ * `levels=meta`) that the ad set and ad tabs ask for once opened.
  */
-export function readsCampaignRowsOnly(table: SharedRecordTable): boolean {
+export function readsCampaignRowsOnly(
+  table: SharedRecordTable,
+  metaLevels: boolean,
+): boolean {
+  return !metaLevels && isCampaignRowsOnlyType(table);
+}
+
+/**
+ * The tables the Meta-only read (`levels=meta`) covers: the Meta tables, whose
+ * ad set and ad rows the link's own read leaves out.
+ */
+export function metaLevelTables<T extends SharedRecordTable>(
+  tables: ReadonlyArray<T>,
+): Array<T> {
+  return tables.filter(isCampaignRowsOnlyType);
+}
+
+/** Whether the table is one of CAMPAIGN_ROWS_ONLY_TYPES. */
+function isCampaignRowsOnlyType(table: SharedRecordTable): boolean {
   return CAMPAIGN_ROWS_ONLY_TYPES.includes(table.integration_type ?? "");
 }
 

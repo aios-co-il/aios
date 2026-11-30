@@ -114,6 +114,8 @@ import {
   sumWooRevenue,
 } from "@/lib/wooOrderRevenue";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
+import { useDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
+import { sharedDashboardQueryOptions } from "@/components/SharedDashboard/useSharedDashboardData";
 
 const PLATFORM_CONFIG: Record<string, { name: string; color: string }> = {
   facebook_insights: { name: "Facebook", color: "text-blue-600" },
@@ -254,6 +256,20 @@ export default function SharedDashboard({
 
   const tables = data?.tables || [];
   const rawRecords = data?.records || [];
+  // The internal dashboard's level tables. Ad previews open through a
+  // report's own share link only (ad-preview takes no dashboard token).
+  const adsLevels = useDashboardAdsLevels({
+    records: rawRecords,
+    tables,
+    adPreviewOf: () => null,
+  });
+  // Meta's ad set and ad rows are read only once their tab is open.
+  const metaLevels = useQuery(
+    sharedDashboardQueryOptions(shareToken, dates, {
+      levels: "meta",
+      enabled: platformFilter === "facebook" && adsLevels.level !== "campaign",
+    }),
+  );
 
   const { data: weeklyData, isPending: weeklyPending } = useQuery({
     queryKey: ["shared-dashboard", shareToken, "last_365_days", "weekly"],
@@ -1447,6 +1463,11 @@ export default function SharedDashboard({
               formatCurrency={money.facebook.formatCurrency}
               formatNumber={formatNumber}
               formatUnitCost={money.facebook.formatUnitCost}
+              renderTables={adsLevels.renderTablesFor("facebook", {
+                records: metaLevels.data?.records,
+                loading: metaLevels.isFetching,
+                failed: metaLevels.isError,
+              })}
             />
           )}
 
@@ -1459,6 +1480,7 @@ export default function SharedDashboard({
               formatUnitCost={money.google.formatUnitCost}
               woo={useGoogleWooOverlay ? googleWooAttribution : null}
               previous={comparePrevious ? previous.tabs.google : null}
+              renderTables={adsLevels.renderTablesFor("google_ads")}
             />
           )}
 

@@ -14,7 +14,11 @@ import {
 } from "./event-totals.ts";
 import { parseRequestRange } from "../_shared/share-links/request-range.ts";
 import { wooWindowIso } from "./request-range.ts";
-import { readsCampaignRowsOnly, tagTableRecords } from "./table-records.ts";
+import {
+  metaLevelTables,
+  readsCampaignRowsOnly,
+  tagTableRecords,
+} from "./table-records.ts";
 import { fetchWindowRecords } from "./window-records.ts";
 
 const corsHeaders = {
@@ -87,6 +91,9 @@ Deno.serve(async (req) => {
       });
     }
     const { startDate, endDate } = requestRange.window;
+    // The ad set and ad tabs ask for Meta's rows at every level, and nothing
+    // else: that read skips the other tables and the SEO / Woo / Maskyoo work.
+    const metaLevels = url.searchParams.get("levels") === "meta";
 
     // Fetch tables for this dashboard's client
     // NOTE: We intentionally do NOT filter by tenant_id here — integration tables
@@ -112,13 +119,17 @@ Deno.serve(async (req) => {
     );
     const skipFbInsights = hasFbEcommerce && hasFbInsights;
 
-    const tablesToProcess = skipFbInsights
+    const dedupedTables = skipFbInsights
       ? allTables.filter((t: any) => t.integration_type !== "facebook_insights")
       : allTables;
+    const tablesToProcess = metaLevels
+      ? metaLevelTables(dedupedTables)
+      : dedupedTables;
 
     // Fetch each table's records in parallel, filtered to the window in the
     // query (window-records.ts) so a cap never drops the window's oldest days,
-    // and for Meta tables to the rows the dashboards sum (table-records.ts).
+    // and for Meta tables to the rows the dashboards sum unless this is the
+    // Meta-only read of every level (table-records.ts).
     const fetchTableRecords = async (table: any) => {
       const isAnalytics = table.integration_type === "google_analytics";
       const tableRecords = await fetchWindowRecords(
@@ -139,7 +150,8 @@ Deno.serve(async (req) => {
           tableId: table.id,
           startDate,
           endDate,
-          campaignRowsOnly: readsCampaignRowsOnly(table),
+          campaignRowsOnly: readsCampaignRowsOnly(table, metaLevels),
+          allLevels: metaLevels,
         },
       );
 
@@ -171,6 +183,20 @@ Deno.serve(async (req) => {
     const allRecords = (
       await Promise.all(tablesToProcess.map(fetchTableRecords))
     ).flat();
+    const publicTables = allTables.map((t: any) => ({
+      id: t.id,
+      name: t.name,
+      integration_type: t.integration_type,
+      integration_settings: toPublicTableSettings(t.integration_settings),
+      category: t.category,
+    }));
+
+    if (metaLevels) {
+      return new Response(
+        JSON.stringify({ tables: publicTables, records: allRecords }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     // Resolve SEO / Woo / Maskyoo extras in parallel with each other.
     let ahrefsReports: Array<any> = [];
@@ -725,13 +751,7 @@ Deno.serve(async (req) => {
           // Required so shared Analytics keeps the leads/ecommerce choice.
           settings: dashboard.settings || {},
         },
-        tables: allTables.map((t: any) => ({
-          id: t.id,
-          name: t.name,
-          integration_type: t.integration_type,
-          integration_settings: toPublicTableSettings(t.integration_settings),
-          category: t.category,
-        })),
+        tables: publicTables,
         records: allRecords,
         woocommerce: {
           sites: wooSites,
