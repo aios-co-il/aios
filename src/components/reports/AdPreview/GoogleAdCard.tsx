@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import type { GoogleAdContent } from "@functions/sync-google-ads-data/ad-content.ts";
-import { googleAdCardView } from "./googleAdCard";
+import { googleAdCardView } from "./googleAdCardView";
 
 type Props = {
   content: GoogleAdContent;
