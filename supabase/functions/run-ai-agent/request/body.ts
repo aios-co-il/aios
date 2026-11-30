@@ -30,19 +30,21 @@ export const directToolSchema = z.object({
   args: z.record(z.unknown()).catch({}),
 });
 
-/**
- * A truthy non-string automation_id still marks an automation run
- * (isAutomationRun), so it is kept as text instead of being dropped.
- */
+/** Numeric IDs retain the automation marker; unsupported truthy values are rejected. */
 const automationId = z.preprocess(
   (value) =>
-    typeof value === "string" || !value ? value || undefined : String(value),
+    typeof value === "number"
+      ? value
+        ? String(value)
+        : undefined
+      : value || undefined,
   z.string().optional(),
 );
 
 /**
  * The run-ai-agent request body. Known fields of the wrong JSON type read as
  * absent; other fields pass through for the readers that take the raw body.
+ * Unsupported automation IDs reject the request so approval restrictions cannot disappear.
  */
 const runAgentRequestSchema = z
   .object({
@@ -88,16 +90,36 @@ export type RunAgentRequest = z.infer<typeof runAgentRequestSchema> & {
 
 /** Validate request fields and derive the originating WhatsApp chat scope. */
 export function parseRunAgentRequest(value: unknown): RunAgentRequest {
-  const parsed = runAgentRequestSchema.safeParse(value);
-  return parsed.success
-    ? {
-        ...parsed.data,
-        wa_chat_scope:
-          readWaChatScope(
-            value && typeof value === "object" && "wa_notify" in value
-              ? value.wa_notify
-              : undefined,
-          ) ?? undefined,
-      }
-    : {};
+  const parsed = runAgentRequestSchema.parse(value);
+  return {
+    ...parsed,
+    wa_chat_scope:
+      readWaChatScope(
+        value && typeof value === "object" && "wa_notify" in value
+          ? value.wa_notify
+          : undefined,
+      ) ?? undefined,
+  };
+}
+
+// IDs deliberately remain unnormalized until runTenantDenied checks them (AIO-659).
+const authorizationBodySchema = z
+  .object({
+    agent_id: z.unknown(),
+    tenant_id: z.unknown(),
+    direct_tool: z.unknown(),
+  })
+  .passthrough()
+  .catch({});
+
+/** Retains the existing JSON parse diagnostic and empty-object fallback. */
+export async function readAgentRequestBody(
+  req: Request,
+): Promise<Record<string, unknown>> {
+  try {
+    return authorizationBodySchema.parse(await req.json());
+  } catch {
+    console.error("[AGENT] request JSON parsing failed");
+    return {};
+  }
 }

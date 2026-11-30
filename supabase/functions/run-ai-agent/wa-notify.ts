@@ -44,10 +44,12 @@ export function readWaChatScope(value: unknown): WaChatScope | null {
   }
   const chatId = "chat_id" in value ? value.chat_id : undefined;
   const isGroup = "is_group" in value ? value.is_group : undefined;
-  const normalized =
+  const raw =
     typeof chatId === "string" || typeof chatId === "number"
-      ? normalizeCarmenChatId(String(chatId))
-      : null;
+      ? String(chatId).trim()
+      : "";
+  const knownSuffix = !raw.includes("@") || /@(?:c\.us|lid|g\.us)$/i.test(raw);
+  const normalized = knownSuffix ? normalizeCarmenChatId(raw) : null;
   const group = normalized ? isGroupChatId(normalized) : false;
   const valid =
     normalized && (group || /^\d{8,}@(?:c\.us|lid)$/i.test(normalized));

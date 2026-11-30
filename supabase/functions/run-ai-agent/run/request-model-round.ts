@@ -41,9 +41,7 @@ export async function requestModelRound(
         ? await res
             .clone()
             .json()
-            .then(
-              (d: unknown) => !isChatCompletionMessage(firstChoiceMessage(d)),
-            )
+            .then((d: unknown) => !isConnectedCompletion(firstChoiceMessage(d)))
             .catch(() => true)
         : false;
 
@@ -109,4 +107,14 @@ export async function requestModelRound(
   }
 
   return res;
+}
+
+/** Connected endpoints must provide content or a tool call; explicit null retains the silent-turn policy. */
+function isConnectedCompletion(value: unknown): boolean {
+  return (
+    isChatCompletionMessage(value) &&
+    (typeof value.content === "string" ||
+      value.content === null ||
+      !!value.tool_calls?.length)
+  );
 }

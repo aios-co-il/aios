@@ -142,6 +142,7 @@ Deno.test(
       "",
       "972501234567@c.us.invalid",
       "972501234567@lid.invalid",
+      "972501234567@example.com",
     ]) {
       await t.step(JSON.stringify(chat_id), async () => {
         const f = history([[{ role: "owner" }]], { chat_id, is_group: false });

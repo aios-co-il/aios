@@ -1,4 +1,4 @@
-import { parseRunAgentRequest } from "./body.ts";
+import { parseRunAgentRequest, readAgentRequestBody } from "./body.ts";
 import { z } from "npm:zod@3.25.76";
 import { fixContinuationText } from "../device-turn/request.ts";
 import {
@@ -60,18 +60,9 @@ export async function handleRequestWithDependencies(
     SUPABASE_SERVICE_ROLE_KEY,
   );
 
-  if (bodyJson.direct_tool) {
-    return await dependencies.handleDirectTool(
-      validatedRequestBody(bodyJson),
-      supabase,
-    );
-  }
-
-  const tenantDenied = await dependencies.runTenantDenied(
-    supabase,
-    auth,
-    bodyJson,
-  );
+  const tenantDenied = bodyJson.direct_tool
+    ? null
+    : await dependencies.runTenantDenied(supabase, auth, bodyJson);
 
   if (tenantDenied) {
     return new Response(JSON.stringify({ error: tenantDenied }), {
@@ -80,7 +71,14 @@ export async function handleRequestWithDependencies(
     });
   }
 
-  const validatedBody = validatedRequestBody(bodyJson);
+  const parsedBody = validatedRequestBody(bodyJson);
+  if (parsedBody instanceof Response) {
+    return parsedBody;
+  }
+  const validatedBody = parsedBody;
+  if (bodyJson.direct_tool) {
+    return await dependencies.handleDirectTool(validatedBody, supabase);
+  }
   fixContinuationText(validatedBody);
 
   const wantStream = validatedBody.stream === true;
@@ -163,30 +161,21 @@ export async function handleRequestWithDependencies(
   });
 }
 
-// IDs deliberately remain unnormalized until runTenantDenied checks them (AIO-659).
-const authorizationBodySchema = z
-  .object({
-    agent_id: z.unknown(),
-    tenant_id: z.unknown(),
-    direct_tool: z.unknown(),
-  })
-  .passthrough()
-  .catch({});
-
-/** Retains the existing JSON parse diagnostic and empty-object fallback. */
-async function readAgentRequestBody(
-  req: Request,
-): Promise<Record<string, unknown>> {
-  try {
-    return authorizationBodySchema.parse(await req.json());
-  } catch {
-    console.error("[AGENT] request JSON parsing failed");
-    return {};
-  }
-}
-
 /** Validate only after the tenant guard checks the original IDs (AIO-659). */
-function validatedRequestBody(raw: Record<string, unknown>): AgentRequestBody {
-  const parsed = parseRunAgentRequest(raw);
-  return { ...parsed, command_text: parsed.command_text ?? "" };
+function validatedRequestBody(
+  raw: Record<string, unknown>,
+): AgentRequestBody | Response {
+  try {
+    const parsed = parseRunAgentRequest(raw);
+    return { ...parsed, command_text: parsed.command_text ?? "" };
+  } catch (error) {
+    if (!(error instanceof z.ZodError)) {
+      throw error;
+    }
+    console.error("[AGENT] Invalid request body");
+    return new Response(JSON.stringify({ error: "Invalid request body" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 }

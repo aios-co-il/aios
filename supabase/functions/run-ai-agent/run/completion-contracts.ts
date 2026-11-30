@@ -17,7 +17,7 @@ const chatToolCallSchema = z
  */
 const chatCompletionMessageSchema = z
   .object({
-    role: z.string().optional().catch(undefined),
+    role: z.string().optional(),
     content: z.unknown(),
     tool_calls: z.array(chatToolCallSchema).nullish(),
   })

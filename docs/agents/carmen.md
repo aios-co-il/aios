@@ -66,7 +66,7 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 
 ## Brain connections (Carmen settings → מוחות, חיבורים ומפתחות AI)
 
-- Connected-brain completions with malformed messages follow the existing provider-failure path in `run-ai-agent/run/request-model-round.ts`; only the next already-permitted provider may run.
+- Connected-brain completions with malformed messages (including missing content and tool calls) follow the existing provider-failure path in `run-ai-agent/run/request-model-round.ts`; only the next already-permitted provider may run. Explicit null content retains the existing silent-turn policy, as do empty messages from non-connected providers.
 
 - One screen lists every brain in `agent_brain_routes`; its switch sets `active`, which is what the picker shows. Writes go only through the `carmen-brain-connections` edge function (tenant owners / agency owners, or a super admin acting in that tenant per `get_user_tenant_id`); members cannot write brain routes.
 - **Model brains** (`route_type = 'model'`, `provider = 'model'`): any OpenAI-compatible chat API, stored in `carmen_brain_connections` (`kind = 'chat_model'`) with a profile (system prompt, temperature, max tokens, description, color). They run **as Carmen**: agent-channel-send returns `stream: true` with `run_brain = <route slug>`, the client streams run-ai-agent with `brain_slug`, and run-ai-agent runs Carmen's normal loop (tools, knowledge, per-user permissions) on the brain's own endpoint and Vault key (`_shared/carmen/brain-engine/`). run-ai-agent re-reads the route, the user's grant for that slug and the keys itself; the body only names a slug. A brain runs as Carmen only with `client_data_ok` ("מותר לשלוח לו מידע של לקוחות"); otherwise Carmen replies how to enable it. A picked brain never falls back to paid providers. Threads are keyed by the route slug, not the provider.
@@ -194,6 +194,8 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - Prefer these tools over raw SQL for business actions (tasks, automations, leads, clients); raw SQL bypasses scoping and approvals.
 
 ## Approvals (`agent_approval_queue`)
+
+- `run-ai-agent` rejects unsupported truthy automation IDs before execution; string and numeric IDs retain the automation restriction on approval decisions.
 
 - A chat "כן" runs only a pending row the same user requested in the same conversation (`context.conversation_key`) within 30 minutes. Otherwise Carmen lists the candidates with 4-digit codes (6 digits when two listed rows share 4), and "כן <קוד>" picks one; "לא <קוד>" lets the requester or an approver reject. Picker and tests: `run-ai-agent/approvals/`; role gate and claim: `_shared/carmen/approvals/`.
 - The approver is the caller Carmen resolved. For a user JWT that is always the JWT user: `run-ai-agent` strips the service-only fields (`SERVICE_ONLY_RUN_FIELDS` in `run-ai-agent/caller-trust.ts`) and the `whatsapp` surface from non-service requests, so only WhatsApp webhooks and automations, which call with the service key, can act for a phone.

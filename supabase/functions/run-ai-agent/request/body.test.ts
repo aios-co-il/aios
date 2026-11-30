@@ -1,5 +1,9 @@
 import { describe, it } from "jsr:@std/testing@1/bdd";
-import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
+import {
+  assertEquals,
+  assertStrictEquals,
+  assertThrows,
+} from "jsr:@std/assert@1";
 import { parseRunAgentRequest } from "./body.ts";
 
 describe("request body", () => {
@@ -58,7 +62,7 @@ describe("request body", () => {
     });
   });
 
-  it("a truthy automation_id of any type still marks an automation run", () => {
+  it("string and numeric automation IDs retain their classification", () => {
     assertStrictEquals(
       parseRunAgentRequest({ automation_id: "a1" }).automation_id,
       "a1",
@@ -75,9 +79,9 @@ describe("request body", () => {
     }
   });
 
-  it("non-object bodies parse as empty and any truthy direct_tool is a direct call", () => {
+  it("non-object bodies are rejected and any truthy direct_tool is a direct call", () => {
     for (const value of [null, "x", [1]]) {
-      assertEquals(parseRunAgentRequest(value), {});
+      assertThrows(() => parseRunAgentRequest(value));
     }
     assertEquals(parseRunAgentRequest({ direct_tool: true }).direct_tool, {
       args: {},
