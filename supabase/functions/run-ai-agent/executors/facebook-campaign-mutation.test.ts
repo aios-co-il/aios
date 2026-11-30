@@ -10,7 +10,8 @@ import {
 describe("executeFacebookCampaignMutation", () => {
   it("does not queue a duplicate of another client's campaign", async () => {
     const fixture = executorClient(
-      (url) => {
+      (request) => {
+        const url = new URL(request.url);
         const select = url.searchParams.get("select");
         if (url.pathname.endsWith("/clients") && select === "agency_id") {
           return [{ agency_id: "a1" }];

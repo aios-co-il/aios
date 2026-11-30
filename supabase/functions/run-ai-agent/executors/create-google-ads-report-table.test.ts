@@ -9,7 +9,8 @@ import {
 describe("executeCreateGoogleAdsReportTable", () => {
   it("reads a manager's client only within the caller's tenants", async () => {
     const fixture = executorClient(
-      (url) => {
+      (request) => {
+        const url = new URL(request.url);
         if (url.pathname.endsWith("/clients")) {
           // PostgREST answers .single() with 406 when no row matches.
           return new Response(

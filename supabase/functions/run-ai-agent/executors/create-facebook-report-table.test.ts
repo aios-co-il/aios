@@ -10,7 +10,8 @@ import {
 describe("executeCreateFacebookReportTable", () => {
   it("refuses a campaigner not assigned to the client before any table work", async () => {
     const fixture = executorClient(
-      (url) => {
+      (request) => {
+        const url = new URL(request.url);
         if (url.pathname.endsWith("/clients")) {
           return [{ agency_id: "a1" }];
         }

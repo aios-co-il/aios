@@ -14,7 +14,8 @@ function noFallback(): never {
 describe("executeAnalyzeFacebookCampaign", () => {
   it("keeps a campaigner off the unchecked fallback when the live read fails", async () => {
     const fixture = executorClient(
-      (url) => {
+      (request) => {
+        const url = new URL(request.url);
         const select = url.searchParams.get("select");
         if (url.pathname.endsWith("/clients") && select === "tenant_id") {
           return [{ tenant_id: "t1" }];

@@ -25,7 +25,8 @@ function noSyncRequest(): never {
 describe("executeSyncFacebookInsights", () => {
   it("refuses a table_id whose client is not the campaigner's", async () => {
     const fixture = executorClient(
-      (url) => {
+      (request) => {
+        const url = new URL(request.url);
         if (url.pathname.endsWith("/crm_tables")) {
           return [tableRow("c9")];
         }
@@ -52,7 +53,10 @@ describe("executeSyncFacebookInsights", () => {
 
   it("refuses a campaigner a table with no client", async () => {
     const fixture = executorClient(
-      (url) => (url.pathname.endsWith("/crm_tables") ? [tableRow(null)] : []),
+      (request) =>
+        new URL(request.url).pathname.endsWith("/crm_tables")
+          ? [tableRow(null)]
+          : [],
       200,
       CAMPAIGNER_SCOPE,
     );
@@ -71,7 +75,10 @@ describe("executeSyncFacebookInsights", () => {
 
   it("refuses a table with no client to a non-manager with no campaigner identity", async () => {
     const fixture = executorClient(
-      (url) => (url.pathname.endsWith("/crm_tables") ? [tableRow(null)] : []),
+      (request) =>
+        new URL(request.url).pathname.endsWith("/crm_tables")
+          ? [tableRow(null)]
+          : [],
       200,
       {
         callerScope: {

@@ -16,7 +16,8 @@ function graph(url: URL) {
 }
 
 function database(linkedClientIds: Array<string>) {
-  return (url: URL) => {
+  return (request: Request) => {
+    const url = new URL(request.url);
     const select = url.searchParams.get("select");
     if (url.pathname.endsWith("/clients") && select === "tenant_id") {
       return [{ tenant_id: "t1" }];

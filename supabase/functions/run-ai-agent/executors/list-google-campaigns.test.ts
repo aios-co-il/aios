@@ -56,7 +56,8 @@ describe("executeListGoogleCampaigns", () => {
 
   it("lets a campaigner read a customer linked to an assigned client", async () => {
     const fixture = executorClient(
-      (url) => {
+      (request) => {
+        const url = new URL(request.url);
         const select = url.searchParams.get("select");
         if (url.pathname.endsWith("/clients") && select === "id") {
           return [{ id: "c1" }];
