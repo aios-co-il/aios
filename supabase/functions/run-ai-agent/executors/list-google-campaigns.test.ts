@@ -29,30 +29,28 @@ describe("executeListGoogleCampaigns", () => {
     assertEquals(integrationReads, []);
   });
 
-  it("asks a campaigner with no linked phone to add it before reading a customer", async () => {
-    const fixture = executorClient(() => [], 200, {
-      callerRole: "campaigner",
-      callerScope: {
-        callerCampaignerId: null,
-        isManagerRole: false,
-        isTeamManager: false,
-        managedAgencyIds: [],
-        accessibleTenantIds: ["t1", "shared"],
-      },
+  for (const args of [{ customer_id: "1234567890" }, { client_id: "c1" }]) {
+    it(`asks an unlinked campaigner to add their phone before reading ${Object.keys(args)[0]}`, async () => {
+      const fixture = executorClient(() => [], 200, {
+        callerRole: "campaigner",
+        callerScope: {
+          callerCampaignerId: null,
+          isManagerRole: false,
+          isTeamManager: false,
+          managedAgencyIds: [],
+          accessibleTenantIds: ["t1", "shared"],
+        },
+      });
+
+      const error = await assertRejects(
+        () => executeListGoogleCampaigns(args, fixture.context),
+        AccessDeniedError,
+      );
+
+      assertEquals(error.message.includes("אזור האישי"), true);
+      assertEquals(fixture.calls, []);
     });
-
-    const error = await assertRejects(
-      () =>
-        executeListGoogleCampaigns(
-          { customer_id: "1234567890" },
-          fixture.context,
-        ),
-      AccessDeniedError,
-    );
-
-    assertEquals(error.message.includes("אזור האישי"), true);
-    assertEquals(fixture.calls, []);
-  });
+  }
 
   it("lets a campaigner read a customer linked to an assigned client", async () => {
     const fixture = executorClient(

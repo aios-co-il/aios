@@ -4,7 +4,7 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import { withGoogleToken } from "../../_shared/google-oauth/integration-tokens.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { googleResolveClientCustomerId } from "../../_shared/client-report-sync.ts";
-import { assertCallerCanAccessGoogleCustomer } from "./client-ad-links.ts";
+import * as clientAccess from "./client-ad-links.ts";
 import { readGoogleAdsCampaignRow } from "../tool-contracts-admin.ts";
 
 type ListGoogleCampaignsArgs = {
@@ -20,6 +20,8 @@ export async function executeListGoogleCampaigns(
   context: ToolExecutionContext,
 ) {
   const { supabase, accessibleTenantIds, callerScope, callerRole } = context;
+
+  clientAccess.assertCampaignerIdentity(callerScope, callerRole);
 
   let customerId = args.customer_id
     ? String(args.customer_id).replace(/-/g, "")
@@ -39,7 +41,7 @@ export async function executeListGoogleCampaigns(
     return { error: "customer_id או client_id נדרש" };
   }
   if (args.customer_id) {
-    await assertCallerCanAccessGoogleCustomer(
+    await clientAccess.assertCallerCanAccessGoogleCustomer(
       supabase,
       customerId,
       callerScope,

@@ -47,13 +47,7 @@ export async function assertCallerCanAccessGoogleCustomer(
   scope: CallerScope,
   callerRole?: string | null,
 ): Promise<void> {
-  if (
-    !scope.isManagerRole &&
-    callerRole === "campaigner" &&
-    !scope.callerCampaignerId
-  ) {
-    throw new AccessDeniedError(UNLINKED_CAMPAIGNER_MESSAGE);
-  }
+  assertCampaignerIdentity(scope, callerRole);
   if (
     scope.isManagerRole ||
     (!scope.isTeamManager && !scope.callerCampaignerId)
@@ -79,4 +73,18 @@ export async function assertCallerCanAccessGoogleCustomer(
   throw new AccessDeniedError(
     "חשבון Google Ads זה לא משויך ללקוח שיש לך גישה אליו",
   );
+}
+
+/** Refuses unlinked campaigners before either client or account lookup. */
+export function assertCampaignerIdentity(
+  scope: CallerScope,
+  callerRole?: string | null,
+): void {
+  if (
+    !scope.isManagerRole &&
+    callerRole === "campaigner" &&
+    !scope.callerCampaignerId
+  ) {
+    throw new AccessDeniedError(UNLINKED_CAMPAIGNER_MESSAGE);
+  }
 }

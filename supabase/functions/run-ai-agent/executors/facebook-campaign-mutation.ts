@@ -128,7 +128,9 @@ async function campaignBelongsToClient(
     (await fbGetToken(supabase, tokenTenant)) ??
     (tokenTenant === tenantId ? null : await fbGetToken(supabase, tenantId));
   if (!token) {
-    return false;
+    throw new Error(
+      "campaign_ownership_verification_failed: missing Meta token",
+    );
   }
 
   const res = await fetch(
@@ -136,8 +138,15 @@ async function campaignBelongsToClient(
     { headers: { Authorization: `Bearer ${token}` } },
   );
   const campaign = await readMetaResponse(res);
-  if (!campaign.ok || campaign.value?.error) {
-    return false;
+  if (
+    !res.ok ||
+    !campaign.ok ||
+    campaign.value?.error ||
+    !campaign.value?.account_id
+  ) {
+    throw new Error(
+      "campaign_ownership_verification_failed: invalid Meta response",
+    );
   }
   return metaAccountLinksToClient(
     supabase,

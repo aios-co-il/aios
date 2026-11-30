@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
 import { executeFacebookCampaignMutation } from "./facebook-campaign-mutation.ts";
 import {
@@ -48,4 +48,53 @@ describe("executeFacebookCampaignMutation", () => {
     );
     assertEquals(queued, []);
   });
+  for (const failure of ["missing token", "Meta error", "missing account"]) {
+    it(`blocks approval with an operational error on ${failure}`, async () => {
+      const fixture = executorClient(
+        (request) => {
+          const url = new URL(request.url);
+          if (url.pathname.endsWith("/clients")) {
+            return [{ agency_id: "a1", tenant_id: "t1" }];
+          }
+          if (url.pathname.endsWith("/client_team")) {
+            return [{ id: "link" }];
+          }
+          if (url.pathname.endsWith("/tenant_integrations")) {
+            return failure === "missing token" ? [] : [{ api_key: "token" }];
+          }
+          throw new Error(`Unexpected fixture request: ${url.pathname}`);
+        },
+        200,
+        CAMPAIGNER_SCOPE,
+      );
+      let graphReads = 0;
+
+      await withGlobalFetch(
+        () => {
+          graphReads++;
+          return failure === "Meta error"
+            ? { error: { message: "Unavailable" } }
+            : { id: "555" };
+        },
+        () =>
+          assertRejects(
+            () =>
+              executeFacebookCampaignMutation(
+                { client_id: "c1", campaign_id: "555" },
+                { ...fixture.context, name: "duplicate_facebook_campaign" },
+              ),
+            Error,
+            "campaign_ownership_verification_failed",
+          ),
+      );
+
+      assertEquals(graphReads, failure === "missing token" ? 0 : 1);
+      assertEquals(
+        fixture.calls.filter((call) =>
+          call.url.includes("/agent_approval_queue"),
+        ),
+        [],
+      );
+    });
+  }
 });
