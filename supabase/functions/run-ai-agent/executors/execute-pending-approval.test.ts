@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { executeExecutePendingApproval } from "./execute-pending-approval.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
+import { partialApprovalOrigin } from "./approval-origin.test-fixture.ts";
 import { row, ID1, ID2 } from "../approvals/test-fixtures.ts";
 
 for (const approval_id of ["not-a-uuid", "1234", "   "]) {
@@ -43,8 +44,37 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "partial WhatsApp origins execute only the approval bound to the original chat",
+  async () => {
+    for (const chatId of ["972501234567@c.us", "120363123456789@g.us"]) {
+      const scenario = await approvalScenario(
+        ID1,
+        partialApprovalOrigin(chatId),
+      );
+      assertEquals(scenario.result.success, true);
+      assertEquals(scenario.executions.length, 1);
+    }
+  },
+);
+
+Deno.test(
+  "a partial origin cannot execute an approval bound to a different chat",
+  async () => {
+    const fixture = partialApprovalOrigin("972501234567@c.us", {
+      waChatScope: { chat_id: "972509999999@c.us", is_group: false },
+    });
+    const scenario = await approvalScenario(ID1, fixture);
+    assertEquals(scenario.result.success, false);
+    assertEquals(scenario.executions, []);
+  },
+);
+
 /** Exercise the real picker and executor HTTP boundary without external writes. */
-async function approvalScenario(approval_id?: string) {
+async function approvalScenario(
+  approval_id?: string,
+  fixtureOverride?: ReturnType<typeof partialApprovalOrigin>,
+) {
   const actor = "11111111-1111-4111-8111-111111111111";
   const pending = row(ID1, {
     requested_by: actor,
@@ -52,24 +82,26 @@ async function approvalScenario(approval_id?: string) {
     expires_at: null,
     context: { conversation_key: "conv:conversation" },
   });
-  const fixture = executorClient(
-    [],
-    200,
-    { actorUserId: actor, conversationId: "conversation" },
-    undefined,
-    (url) => {
-      if (url.pathname.endsWith("/agent_approval_queue")) {
-        return [pending];
-      }
-      if (url.pathname.endsWith("/user_roles")) {
-        return [{ role: "owner", tenant_id: "t1" }];
-      }
-      if (url.pathname.endsWith("/tenant_users")) {
-        return [{ id: "membership" }];
-      }
-      throw new Error("Unexpected picker request");
-    },
-  );
+  const fixture =
+    fixtureOverride ??
+    executorClient(
+      [],
+      200,
+      { actorUserId: actor, conversationId: "conversation" },
+      undefined,
+      (url) => {
+        if (url.pathname.endsWith("/agent_approval_queue")) {
+          return [pending];
+        }
+        if (url.pathname.endsWith("/user_roles")) {
+          return [{ role: "owner", tenant_id: "t1" }];
+        }
+        if (url.pathname.endsWith("/tenant_users")) {
+          return [{ id: "membership" }];
+        }
+        throw new Error("Unexpected picker request");
+      },
+    );
   const executions: Array<unknown> = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (_input, init) => {

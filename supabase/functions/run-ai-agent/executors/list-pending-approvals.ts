@@ -4,6 +4,7 @@ import { approvalDisplayCode } from "../approvals/codes.ts";
 
 type ListPendingApprovalsArgs = { limit?: number };
 
+/** Lists approvals with the caller's originating chat binding, even without a delivery target. */
 export async function executeListPendingApprovals(
   args: ListPendingApprovalsArgs,
   context: ToolExecutionContext,
@@ -23,7 +24,7 @@ export async function executeListPendingApprovals(
     userId: actorUserId,
     surface,
     conversationId,
-    waChatId: waNotify?.chat_id,
+    waChatId: waNotify?.chat_id ?? context.waChatScope?.chat_id,
     phone: callerPhone,
   });
   const approvals = pick.pickable.slice(0, args.limit || 10).map((r) => ({

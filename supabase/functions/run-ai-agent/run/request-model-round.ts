@@ -74,7 +74,8 @@ export async function requestModelRound(
         run.agent.tenant_id,
         from,
         run.llm.label,
-        failoverReason(res.status, err),
+        malformed ? "תגובה לא תקינה" : failoverReason(res.status, err),
+        malformed,
       ).catch(() => {});
       continue; // retry the same round on the next provider
     }
@@ -109,7 +110,7 @@ export async function requestModelRound(
   return res;
 }
 
-/** Connected endpoints must provide content or a tool call; explicit null retains the silent-turn policy. */
+/** Connected endpoints must provide content or a tool call; explicit null without tools retains the silent-turn policy. */
 function isConnectedCompletion(value: unknown): boolean {
   return (
     isChatCompletionMessage(value) &&

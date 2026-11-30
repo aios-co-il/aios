@@ -3,13 +3,15 @@ import { parseApprovalReply } from "../approvals/reply.ts";
 import { loadApprovalPick } from "../approvals/pick.ts";
 import { buildApprovalPickPromptRule } from "../approvals/chat-text.ts";
 
+/** Binds approval replies to the originating conversation before picking a pending row. */
 export async function pickRunApproval(
   run: RunState,
 ): Promise<Response | string | void> {
   run.approvalConversation = {
     surface: run.input.surface,
     conversationId: run.serverConversationId,
-    waChatId: run.wa_notify?.chat_id as string | null | undefined,
+    waChatId:
+      run.wa_notify?.chat_id ?? run.input.bodyJson.wa_chat_scope?.chat_id,
     phone: run.callerPhone,
   };
   const approvalReply = parseApprovalReply(String(run.command_text || ""));

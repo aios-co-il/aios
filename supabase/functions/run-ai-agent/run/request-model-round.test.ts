@@ -114,6 +114,22 @@ Deno.test(
         assertEquals(result.status, 200);
         const response = await result.json();
         assertEquals(response.success, true);
+        if (test.requests === 2) {
+          const alert = calls.find(
+            (call) =>
+              call.method === "POST" &&
+              new URL(call.url).pathname.endsWith("/integration_alerts_log"),
+          );
+          const notification = calls.find((call) =>
+            new URL(call.url).pathname.endsWith("/claude_notify_david"),
+          );
+          assert(alert);
+          assert(notification);
+          assert(JSON.stringify(alert.body).includes("לא תקינה"));
+          assert(!JSON.stringify(alert.body).includes("קרדיט"));
+          assert(!JSON.stringify(notification.body).includes("קרדיט"));
+        }
+
         if (test.answer !== null) {
           assertEquals(response.output, test.answer);
         } else {
