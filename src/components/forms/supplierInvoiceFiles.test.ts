@@ -70,12 +70,34 @@ describe("supplier invoice files", () => {
   });
 
   test("an invoice whose row was not deleted keeps its file", async () => {
-    mocks.eq.mockResolvedValueOnce({ error: DENIED });
+    mocks.deleteRow.mockResolvedValueOnce({ data: null, error: DENIED });
 
     await expect(
       deleteSupplierInvoice({ id: "invoice-1", file_path: "tenant-1/1.pdf" }),
     ).rejects.toEqual(DENIED);
     expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  test("a delete that removed no row is an error and keeps the file", async () => {
+    mocks.deleteRow.mockResolvedValueOnce({ data: [], error: null });
+
+    await expect(
+      deleteSupplierInvoice({ id: "invoice-1", file_path: "tenant-1/1.pdf" }),
+    ).rejects.toThrow("no row was deleted");
+    expect(mocks.remove).not.toHaveBeenCalled();
+  });
+
+  test("a file still stored after its removal is reported as left behind", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.exists.mockResolvedValueOnce({ data: true });
+
+    const deleted = await deleteSupplierInvoice({
+      id: "invoice-1",
+      file_path: "tenant-1/1.pdf",
+    });
+
+    expect(deleted).toEqual({ fileLeftInStorage: true });
+    expect(mocks.exists).toHaveBeenCalledWith("tenant-1/1.pdf");
   });
 
   test("an invoice without a file deletes only its row", async () => {
@@ -121,15 +143,22 @@ const DENIED = { message: "denied" };
 
 type StorageError = { message: string } | null;
 
+type DeletedRows = {
+  data: Array<{ id: string }> | null;
+  error: StorageError;
+};
+
 type Signed = { data: { signedUrl: string } | null; error: StorageError };
 
 const mocks = vi.hoisted(() => {
   const calls: Array<string> = [];
-  const eq = vi.fn(
-    async (_column: string, id: string): Promise<{ error: StorageError }> => {
-      calls.push(`delete row ${id}`);
-      return { error: null };
-    },
+  const deleteRow = vi.fn(async (id: string): Promise<DeletedRows> => {
+    calls.push(`delete row ${id}`);
+
+    return { data: [{ id }], error: null };
+  });
+  const exists = vi.fn<(path: string) => Promise<{ data: boolean }>>(
+    async () => ({ data: false }),
   );
   const upload = vi.fn(
     async (path: string): Promise<{ error: StorageError }> => {
@@ -147,14 +176,28 @@ const mocks = vi.hoisted(() => {
     data: { signedUrl: "https://signed.example/invoice" },
     error: null,
   }));
-  const bucket = vi.fn(() => ({ upload, remove, createSignedUrl }));
+  const bucket = vi.fn(() => ({ upload, remove, exists, createSignedUrl }));
 
-  return { calls, eq, upload, remove, createSignedUrl, bucket };
+  return {
+    calls,
+    deleteRow,
+    upload,
+    remove,
+    exists,
+    createSignedUrl,
+    bucket,
+  };
 });
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    from: () => ({ delete: () => ({ eq: mocks.eq }) }),
+    from: () => ({
+      delete: () => ({
+        eq: (_column: string, id: string) => ({
+          select: () => mocks.deleteRow(id),
+        }),
+      }),
+    }),
     storage: { from: mocks.bucket },
   },
 }));
