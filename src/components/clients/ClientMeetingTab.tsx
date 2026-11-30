@@ -99,7 +99,7 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
     );
   const hasConflict = startConflict || endConflict;
 
-  const handleScheduleMeeting = async () => {
+  async function handleScheduleMeeting() {
     await meetingScheduler.scheduleMeeting({
       contactName: client.name,
       contactEmail: client.email,
@@ -112,7 +112,7 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
         setSelectedTeamMembers([]);
       },
     });
-  };
+  }
 
   return (
     <div className="space-y-4" dir="rtl">

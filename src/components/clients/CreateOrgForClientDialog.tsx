@@ -157,7 +157,7 @@ export function CreateOrgForClientDialog({
 
   const selectedCount = countSelection(selection);
 
-  const toggleResource = (resource: ShareableResource, checked: boolean) => {
+  function toggleResource(resource: ShareableResource, checked: boolean) {
     const key = selectionKey(resource.kind);
     setSelection((prev) => {
       const current = new Set(prev[key]);
@@ -168,13 +168,13 @@ export function CreateOrgForClientDialog({
       }
       return { ...prev, [key]: Array.from(current) };
     });
-  };
+  }
 
-  const toggleSection = (kind: ShareableResourceKind, checked: boolean) => {
+  function toggleSection(kind: ShareableResourceKind, checked: boolean) {
     const key = selectionKey(kind);
     const ids = (groupedResources.get(kind) || []).map((r) => r.id);
     setSelection((prev) => ({ ...prev, [key]: checked ? ids : [] }));
-  };
+  }
 
   const mutation = useMutation({
     mutationFn: async () => {
