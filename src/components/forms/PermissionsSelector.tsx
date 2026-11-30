@@ -63,11 +63,11 @@ export function PermissionsSelector({
   onChange,
   idPrefix = "perm",
 }: PermissionsSelectorProps) {
-  const togglePermission = (moduleId: string) => {
+  function togglePermission(moduleId: string) {
     onChange({ ...value, [moduleId]: !value[moduleId] });
-  };
+  }
 
-  const toggleCategory = (categoryId: string, next: boolean) => {
+  function toggleCategory(categoryId: string, next: boolean) {
     const cat = PERMISSION_CATEGORIES.find((c) => c.id === categoryId);
     if (!cat) {
       return;
@@ -77,24 +77,24 @@ export function PermissionsSelector({
       merged[m.id] = next;
     });
     onChange(merged);
-  };
+  }
 
-  const isCategoryFullyChecked = (categoryId: string): boolean => {
+  function isCategoryFullyChecked(categoryId: string): boolean {
     const cat = PERMISSION_CATEGORIES.find((c) => c.id === categoryId);
     if (!cat) {
       return false;
     }
     return cat.modules.every((m) => value[m.id] === true);
-  };
+  }
 
-  const isCategoryPartiallyChecked = (categoryId: string): boolean => {
+  function isCategoryPartiallyChecked(categoryId: string): boolean {
     const cat = PERMISSION_CATEGORIES.find((c) => c.id === categoryId);
     if (!cat) {
       return false;
     }
     const checked = cat.modules.filter((m) => value[m.id] === true).length;
     return checked > 0 && checked < cat.modules.length;
-  };
+  }
 
   return (
     <div className="space-y-4">
