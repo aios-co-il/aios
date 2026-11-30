@@ -20,9 +20,10 @@
     "sync:rules": "node scripts/sync-cursor-rules.ts",
     "format": "prettier --log-level warn --write .",
     "format:check": "prettier --log-level warn --check .",
-    "prepare": "husky",
+    "prepare": "node scripts/setup-git-hooks.ts",
     "test": "vitest run",
-    "test:components": "vitest run"
+    "test:components": "vitest run",
+    "setup:hooks": "node scripts/setup-git-hooks.ts"
   },
   "dependencies": {
     "@blocknote/core": "^0.51.4",
