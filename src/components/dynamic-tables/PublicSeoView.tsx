@@ -154,7 +154,7 @@ export function PublicSeoView({
 
   // Historical GSC period maps — fallback for monthly / 3-month / yearly position changes
   // when Ahrefs comparison_data isn't cached on the report.
-  const buildPeriodMap = (rows?: Array<PublicGscKeyword>) => {
+  function buildPeriodMap(rows?: Array<PublicGscKeyword>) {
     const m = new Map<string, PublicGscKeyword>();
     for (const g of rows || []) {
       const name = String(g.keyword || "")
@@ -165,7 +165,7 @@ export function PublicSeoView({
       }
     }
     return m;
-  };
+  }
   const gscPrevMonthMap = useMemo(
     () => buildPeriodMap(gscMultiPeriod?.prevMonth),
     [gscMultiPeriod],

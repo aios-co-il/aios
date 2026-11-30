@@ -3,18 +3,20 @@ import { describe, expect, it } from "vitest";
 import { FacebookTrafficTable } from "./FacebookTrafficTable";
 import { groupFacebookReportCampaigns } from "./facebookReportCampaigns";
 
-const day = (campaign: string, data: Record<string, unknown>) => ({
-  data: {
-    date: "2026-10-20",
-    campaign_id: campaign,
-    campaign_name: campaign,
-    entity_level: "campaign",
-    campaign_type: "traffic",
-    impressions: 1000,
-    clicks: 50,
-    ...data,
-  },
-});
+function day(campaign: string, data: Record<string, unknown>) {
+  return {
+    data: {
+      date: "2026-10-20",
+      campaign_id: campaign,
+      campaign_name: campaign,
+      entity_level: "campaign",
+      campaign_type: "traffic",
+      impressions: 1000,
+      clicks: 50,
+      ...data,
+    },
+  };
+}
 
 /** Renders the traffic table the report builds from these stored rows. */
 function renderTraffic(records: Array<{ data: Record<string, unknown> }>) {
@@ -37,12 +39,14 @@ const websiteFollows = {
   new_followers: 2,
 };
 
-const headers = () =>
-  screen.getAllByRole("columnheader").map((cell) => cell.textContent);
-const cells = (name: string) =>
-  [...(screen.getByText(name).closest("tr")?.children ?? [])].map(
+function headers() {
+  return screen.getAllByRole("columnheader").map((cell) => cell.textContent);
+}
+function cells(name: string) {
+  return [...(screen.getByText(name).closest("tr")?.children ?? [])].map(
     (cell) => cell.textContent,
   );
+}
 
 describe("FacebookTrafficTable", () => {
   it("website traffic keeps clicks, CTR and cost per click only", () => {
@@ -137,12 +141,13 @@ describe("FacebookTrafficTable", () => {
       day("Live", { spend: 10, effective_status: "ACTIVE" }),
       day("Paused", { spend: 5, effective_status: "PAUSED" }),
     ]);
-    const switchOf = (name: string) =>
-      screen
+    function switchOf(name: string) {
+      return screen
         .getByText(name)
         .closest("tr")
         ?.querySelector('[role="img"]')
         ?.getAttribute("aria-label");
+    }
     expect(switchOf("Live")).toBe("פעיל");
     expect(switchOf("Paused")).toBe("כבוי");
   });

@@ -255,14 +255,14 @@ export function MaskyooCallsCard({
       }),
   });
 
-  const formatRange = () => {
+  function formatRange() {
     if (!range.from) {
       return "בחר טווח";
     }
     const f = format(range.from, "d.M.yy", { locale: he });
     const t = range.to ? format(range.to, "d.M.yy", { locale: he }) : f;
     return `${f} – ${t}`;
-  };
+  }
 
   const isLoading = parentLoading || snapshotsLoading;
 
