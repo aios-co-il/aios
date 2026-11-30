@@ -88,4 +88,34 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ["supabase/functions/run-ai-agent/executors/**/*.ts"],
+    ignores: ["**/*.test.ts", "**/*.test-fixture.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "warn",
+        {
+          patterns: [
+            {
+              group: ["**/supabase-clients.ts"],
+              importNames: ["serviceClient", "userClient", "anonClient"],
+              message:
+                "Reuse the executor context's authorized Supabase client.",
+            },
+            {
+              group: [
+                "**/*supabase-js*",
+                "**/*supabase-js*/**",
+                "@supabase/supabase-js",
+                "@supabase/supabase-js/**",
+              ],
+              importNames: ["createClient"],
+              message:
+                "Reuse the executor context's authorized Supabase client.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
