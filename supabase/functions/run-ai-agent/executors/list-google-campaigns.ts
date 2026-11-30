@@ -2,7 +2,6 @@ import type { GoogleAdsIntegrationProjection } from "./google-ads-auth-types.ts"
 
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { withGoogleToken } from "../../_shared/google-oauth/integration-tokens.ts";
-import { serviceClient } from "../../_shared/supabase-clients.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { googleResolveClientCustomerId } from "../../_shared/client-report-sync.ts";
 import { assertCallerCanAccessGoogleCustomer } from "./client-ad-links.ts";
@@ -64,7 +63,7 @@ export async function executeListGoogleCampaigns(
     );
     return { error: "כישלון בקריאת חיבור Google Ads" };
   }
-  const gadsInteg = await withGoogleToken(serviceClient(), storedGadsInteg);
+  const gadsInteg = await withGoogleToken(supabase, storedGadsInteg);
   const cfg = {
     ...(gadsInteg?.additional_config || {}),
     ...(gadsInteg?.settings || {}),

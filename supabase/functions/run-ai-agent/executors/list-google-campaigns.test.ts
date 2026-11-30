@@ -97,4 +97,40 @@ describe("executeListGoogleCampaigns", () => {
     );
     assertEquals(clientReads, []);
   });
+
+  it("reads stored tokens through the injected service client", async () => {
+    const fixture = executorClient(
+      (request) => {
+        const url = new URL(request.url);
+        if (url.pathname.endsWith("/tenant_integrations")) {
+          return [{ id: "gads-1", settings: null, api_key: null }];
+        }
+        if (url.pathname.endsWith("/rpc/google_integration_tokens")) {
+          return [
+            {
+              integration_id: "gads-1",
+              access_token: null,
+              refresh_token: null,
+            },
+          ];
+        }
+        throw new Error(`Unexpected fixture request: ${url.pathname}`);
+      },
+      200,
+      MANAGER_SCOPE,
+    );
+
+    const result = await executeListGoogleCampaigns(
+      { customer_id: "1234567890" },
+      fixture.context,
+    );
+
+    assertEquals(result, NO_CONNECTION);
+    const tokenReads = fixture.calls.filter((call) =>
+      call.url.endsWith("/rpc/google_integration_tokens"),
+    );
+    assertEquals(tokenReads.length, 1);
+    assertEquals(tokenReads[0].method, "POST");
+    assertEquals(tokenReads[0].body, { p_integration_ids: ["gads-1"] });
+  });
 });
