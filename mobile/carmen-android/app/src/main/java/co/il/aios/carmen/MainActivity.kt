@@ -16,7 +16,7 @@ import androidx.appcompat.widget.SwitchCompat
 
 /**
  * Carmen's home on the phone: her portrait, "דברו עם כרמן" for a live conversation right
- * away, and the "היי כרמן" listening switch. The system's chat opens from here.
+ * away, and the wake word listening switch ("היי כרמן" or "היי מיני מי"). The system's chat opens from here.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.home_settings_button).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        // First open after sign-in: turn on "היי כרמן" listening, as the app is for.
+        // First open after sign-in: turn on wake word listening, as the app is for.
         if (!ListeningPrefs.wasChosen(this)) withMic { WakeWordService.start(this) }
     }
 
