@@ -48,7 +48,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Table,
@@ -267,14 +266,12 @@ export default function Automations() {
       }
 
       // 2. Insert clone
-      const {
-        id: _id,
-        created_at,
-        updated_at,
-        source_automation_id,
-        source_tenant_id,
-        ...rest
-      } = src as any;
+      const rest = { ...(src as any) };
+      delete rest.id;
+      delete rest.created_at;
+      delete rest.updated_at;
+      delete rest.source_automation_id;
+      delete rest.source_tenant_id;
       const { data: clone, error: insErr } = await supabase
         .from("automations")
         .insert({

@@ -15,7 +15,6 @@ import {
   FileSpreadsheet,
   Pencil,
   Trash2,
-  ChevronDown,
   ChevronRight,
   Facebook,
   Building2,
@@ -24,7 +23,6 @@ import {
   Check,
   ChevronsUpDown,
   TrendingUp,
-  AlertTriangle,
   ShoppingCart,
   LayoutDashboard,
   Music2,
@@ -99,11 +97,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { useAgency } from "@/contexts/AgencyContext";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";

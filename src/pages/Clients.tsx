@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -296,7 +296,7 @@ export default function Clients() {
   };
 
   // For super admins: fetch all tenant IDs they own so we can show cross-tenant clients
-  const { data: superAdminTenantIds } = useQuery({
+  useQuery({
     queryKey: ["super-admin-tenant-ids", isSuperAdmin],
     queryFn: async () => {
       const {
@@ -375,27 +375,6 @@ export default function Clients() {
     staleTime: 60_000, // heavy list (all clients + joins) — avoid refetching on every remount/refocus
   });
 
-  // 🔒 SECURITY GUARD: Filter clients by current tenant and accessible agencies
-  const secureFilteredClients = useMemo(() => {
-    if (!clients || !tenantId) {
-      return [];
-    }
-
-    // 🔒 Strict tenant isolation: current tenant OR shared agency only
-    return clients.filter((client) => {
-      const isTenantMatch = client.tenant_id === tenantId;
-      if (isTenantMatch) {
-        return true;
-      }
-      // Allow cross-tenant only if agency is explicitly shared with this tenant
-      const agencyIds = (agencies || []).map((a: any) => a.id);
-      if (client.agency_id && agencyIds.includes(client.agency_id)) {
-        return true;
-      }
-      return false;
-    });
-  }, [clients, tenantId, userAgencyIds, isOwner, isSuperAdmin]);
-
   // Never show "no clients" while the list is still on its way.
   const clientsResolving =
     !clients && isQueryResolving(isPending, isLoading, isFetching);
@@ -403,7 +382,7 @@ export default function Clients() {
   const { data: campaigners } = useAssignableCampaigners({ activeOnly: true });
 
   // Fetch client-team mapping for campaigner filter (for managers/owners)
-  const { data: clientTeam } = useQuery({
+  useQuery({
     queryKey: ["client-team", tenantId],
     queryFn: async () => {
       if (!tenantId) {

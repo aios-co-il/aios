@@ -166,7 +166,7 @@ export default function Dashboard() {
     };
   }, [tenantId, queryClient]);
 
-  const { data: agencies } = useQuery({
+  useQuery({
     queryKey: ["agencies", tenantId],
     queryFn: async () => {
       if (!tenantId) {

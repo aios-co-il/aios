@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, ExternalLink, Trash2 } from "lucide-react";
+import { ExternalLink, Trash2 } from "lucide-react";
 import { ContactValue } from "@/components/contact/ContactValue";
 import { AddSalesPersonForm } from "@/components/forms/AddSalesPersonForm";
 import { EditSalesPersonDialog } from "@/components/forms/EditSalesPersonDialog";
