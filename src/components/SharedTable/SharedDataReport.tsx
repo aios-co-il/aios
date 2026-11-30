@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { useContinentsReportView } from "@/components/dynamic-tables/CampaignContinents/useContinentsReportView";
+import { useAdsLevelRecords } from "@/components/reports/AdsCampaignFilter/useAdsLevelRecords";
+import type { AdsEntityLevel } from "@/lib/adsEntityLevel";
 import type { SharedTableInfo, SharedTablePayload } from "./publicTableApi";
 import { SharedAdsSummary } from "./SharedAdsSummary";
 import { SharedAnalyticsDaily } from "./SharedAnalyticsDaily";
@@ -14,7 +16,6 @@ import { isAdsPlatform, isAnalyticsPlatform } from "./sharedIntegrationReport";
 import { SharedKpiCards } from "./SharedKpiCards";
 import { SharedReportHeader } from "./SharedReportHeader";
 import { useSharedKpiSummary } from "./useSharedKpiSummary";
-import { useSharedLevelRecords } from "./useSharedLevelRecords";
 import { useSharedPreviousPeriod } from "./useSharedPreviousPeriod";
 import type { SharedDateSelection } from "./useSharedTableData";
 
@@ -48,8 +49,13 @@ export function SharedDataReport({
   const isAnalytics = isAnalyticsPlatform(integrationType);
   const [comparePrevious, setComparePrevious] = useState(false);
   const allRecords = useMemo(() => data.records || [], [data.records]);
-  const { level, setLevel, levelRecords, campaignFilter, previousAtLevel } =
-    useSharedLevelRecords(allRecords, isAds);
+  const [level, setLevel] = useState<AdsEntityLevel>("campaign");
+  // The edge function applies the date window the internal report uses.
+  const { levelRecords, campaignFilter, previousAtLevel } = useAdsLevelRecords(
+    allRecords,
+    level,
+    isAds,
+  );
   const views = useContinentsReportView({
     integrationType,
     records: allRecords,

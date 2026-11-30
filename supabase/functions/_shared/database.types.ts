@@ -3938,6 +3938,7 @@ export type Database = {
           dev_escalation_tier: string | null
           enabled: boolean
           id: string
+          sensitive_screenshots: boolean
           surfaces: string[]
           tenant_id: string
           updated_at: string
@@ -3951,6 +3952,7 @@ export type Database = {
           dev_escalation_tier?: string | null
           enabled?: boolean
           id?: string
+          sensitive_screenshots?: boolean
           surfaces?: string[]
           tenant_id: string
           updated_at?: string
@@ -3964,6 +3966,7 @@ export type Database = {
           dev_escalation_tier?: string | null
           enabled?: boolean
           id?: string
+          sensitive_screenshots?: boolean
           surfaces?: string[]
           tenant_id?: string
           updated_at?: string
@@ -3998,6 +4001,7 @@ export type Database = {
           arguments: Json
           claimed_at: string | null
           completed_at: string | null
+          consumed_at: string | null
           conversation_id: string | null
           created_at: string
           decision: string | null
@@ -4016,6 +4020,7 @@ export type Database = {
           arguments?: Json
           claimed_at?: string | null
           completed_at?: string | null
+          consumed_at?: string | null
           conversation_id?: string | null
           created_at?: string
           decision?: string | null
@@ -4034,6 +4039,7 @@ export type Database = {
           arguments?: Json
           claimed_at?: string | null
           completed_at?: string | null
+          consumed_at?: string | null
           conversation_id?: string | null
           created_at?: string
           decision?: string | null
@@ -4058,6 +4064,48 @@ export type Database = {
           },
           {
             foreignKeyName: "carmen_device_actions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carmen_device_trusted_sites: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          id: string
+          origin: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          id?: string
+          origin: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          origin?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_device_trusted_sites_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_device_trusted_sites_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -5952,6 +6000,53 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      client_update_attachments: {
+        Row: {
+          client_id: string
+          created_at: string
+          created_by: string
+          file_name: string
+          id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+          update_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          created_by?: string
+          file_name: string
+          id?: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+          tenant_id: string
+          update_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          created_by?: string
+          file_name?: string
+          id?: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path?: string
+          tenant_id?: string
+          update_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_update_attachments_update_id_fkey"
+            columns: ["update_id"]
+            isOneToOne: false
+            referencedRelation: "client_updates"
             referencedColumns: ["id"]
           },
         ]
@@ -14261,6 +14356,7 @@ export type Database = {
           ai_extracted: boolean
           created_at: string
           file_name: string | null
+          file_path: string | null
           file_url: string | null
           id: string
           invoice_amount: number
@@ -14275,6 +14371,7 @@ export type Database = {
           ai_extracted?: boolean
           created_at?: string
           file_name?: string | null
+          file_path?: string | null
           file_url?: string | null
           id?: string
           invoice_amount?: number
@@ -14289,6 +14386,7 @@ export type Database = {
           ai_extracted?: boolean
           created_at?: string
           file_name?: string | null
+          file_path?: string | null
           file_url?: string | null
           id?: string
           invoice_amount?: number
@@ -17983,6 +18081,12 @@ export type Database = {
         Returns: number
       }
       carmen_normalize_staff_phone: { Args: { value: string }; Returns: string }
+      carmen_org_avatar_style: {
+        Args: { p_tenant_id: string }
+        Returns: {
+          setting_value: Json
+        }[]
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -18029,6 +18133,15 @@ export type Database = {
       carmen_round_try_lease: {
         Args: { p_seconds?: number; p_tenant_id: string }
         Returns: boolean
+      }
+      carmen_save_voice_conversation: {
+        Args: {
+          p_conversation_id?: string
+          p_messages: Json
+          p_tenant_id: string
+          p_title?: string
+        }
+        Returns: string
       }
       carmen_send_activation: {
         Args: { p_integration: string; p_phone: string; p_tenant: string }
@@ -18655,6 +18768,18 @@ export type Database = {
       graphify_search: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: Json
+      }
+      green_api_webhook_secret_name: {
+        Args: { p_integration_id: string; p_kind: string }
+        Returns: string
+      }
+      green_api_webhook_tokens: {
+        Args: { p_integration_id: string }
+        Returns: {
+          current_token: string
+          previous_token: string
+          set_at: string
+        }[]
       }
       has_finance_permission: { Args: { _user_id: string }; Returns: boolean }
       has_finance_write_permission: {
@@ -19348,6 +19473,10 @@ export type Database = {
         Args: { p_integration_id: string; p_kind: string; p_token: string }
         Returns: undefined
       }
+      store_green_api_webhook_token: {
+        Args: { p_integration_id: string; p_token: string }
+        Returns: undefined
+      }
       submit_signature_by_token:
         | {
             Args: { _ip?: string; _signature_data: string; _token: string }
@@ -19560,6 +19689,10 @@ export type Database = {
         Args: { p_group_tenant: string; p_link_tenant: string }
         Returns: boolean
       }
+      workshop_archive_project: {
+        Args: { p_item_id: string }
+        Returns: undefined
+      }
       workshop_assign_client: {
         Args: { p_client_id?: string; p_item_id: string }
         Returns: {
@@ -19586,6 +19719,15 @@ export type Database = {
         }
       }
       workshop_budget_short: { Args: { p_run_id: string }; Returns: boolean }
+      workshop_create_project: {
+        Args: {
+          p_client_id?: string
+          p_kind: string
+          p_tenant_id: string
+          p_title: string
+        }
+        Returns: string
+      }
       workshop_creative_stage: {
         Args: { p_client_id?: string; p_tenant_id: string }
         Returns: {
@@ -19697,6 +19839,10 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: string
+      }
+      workshop_rename_project: {
+        Args: { p_item_id: string; p_title: string }
+        Returns: undefined
       }
       workshop_set_mode: {
         Args: { p_item_id: string; p_mode: string }

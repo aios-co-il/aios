@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { MousePointerClick, Wallet } from "lucide-react";
 import { ReportTrendChart } from "@/components/report-ui/ReportTrendChart";
 import type { CampaignOffTable } from "@/lib/campaignOffState";
@@ -28,6 +28,8 @@ type Props = FacebookTabFormatters & {
   tables: Array<CampaignOffTable>;
   /** The previous period's campaigns; the tables compare with it while set. */
   previous?: DashboardFacebookCampaigns | null;
+  /** Wraps the campaign tables, as the ad set and ad tabs do; unset shows them. */
+  renderTables?: (campaignTables: ReactNode) => ReactNode;
 };
 
 /**
@@ -40,6 +42,7 @@ export function FacebookReportTab({
   records,
   tables,
   previous,
+  renderTables,
   ...formats
 }: Props) {
   const metaRecords = useMemo(
@@ -63,6 +66,40 @@ export function FacebookReportTab({
   if (all.length === 0) {
     return null;
   }
+
+  const campaignTables = (
+    <>
+      {ecommerce.length > 0 && (
+        <FacebookGoalTable
+          title="קמפיינים איקומרס - Facebook"
+          campaigns={ecommerce}
+          columns={salesColumns(ecommerce, formats)}
+          onOf={onOf}
+          previous={previousOf("ecommerce")}
+        />
+      )}
+      {leads.length > 0 && (
+        <FacebookGoalTable
+          title="קמפיינים לידים - Facebook"
+          campaigns={leads}
+          columns={leadsColumns(formats)}
+          onOf={onOf}
+          previous={previousOf("leads")}
+        />
+      )}
+      {traffic.length > 0 && (
+        <FacebookGoalTable
+          title="קמפיינים טראפיק - Facebook"
+          campaigns={traffic}
+          columns={trafficColumns(traffic, formats)}
+          onOf={onOf}
+          previous={previousOf("traffic")}
+          withTotal
+        />
+      )}
+    </>
+  );
+
   return (
     <div className="space-y-4">
       <FacebookKpiStrip
@@ -95,34 +132,7 @@ export function FacebookReportTab({
           />
         </div>
       )}
-      {ecommerce.length > 0 && (
-        <FacebookGoalTable
-          title="קמפיינים איקומרס - Facebook"
-          campaigns={ecommerce}
-          columns={salesColumns(ecommerce, formats)}
-          onOf={onOf}
-          previous={previousOf("ecommerce")}
-        />
-      )}
-      {leads.length > 0 && (
-        <FacebookGoalTable
-          title="קמפיינים לידים - Facebook"
-          campaigns={leads}
-          columns={leadsColumns(formats)}
-          onOf={onOf}
-          previous={previousOf("leads")}
-        />
-      )}
-      {traffic.length > 0 && (
-        <FacebookGoalTable
-          title="קמפיינים טראפיק - Facebook"
-          campaigns={traffic}
-          columns={trafficColumns(traffic, formats)}
-          onOf={onOf}
-          previous={previousOf("traffic")}
-          withTotal
-        />
-      )}
+      {renderTables ? renderTables(campaignTables) : campaignTables}
       <p className="px-1 text-xs text-muted-foreground">
         * נתוני רכישות וערך רכישות מבוססים על דיווח פייסבוק (כולל ייחוס צפייה
         וחלון 7 ימים). ה-ROAS הכללי בשורת הסה"כ מחושב לפי הכנסות WooCommerce /

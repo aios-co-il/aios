@@ -77,14 +77,29 @@ import type { Tables } from "./database.types.ts";
 import type { DbClient } from "./supabase-clients.ts";
 import { loadCarmenAgent } from "./carmen/load-carmen-agent.ts";
 import { USE_BRAIN_PICK } from "./carmen/brain-engine/stored-pick.ts";
-import { loadCallWords, loadCallerPersona } from "./carmen/persona-runtime.ts";
+import {
+  ORG_PERSONA_FIELD,
+  type PersonaSource,
+  callWordsOf,
+  loadPersona,
+} from "./carmen/persona-runtime.ts";
+import type { PersonaProfile } from "./carmen/personas.ts";
 import {
   DEFAULT_ASSISTANT_NAME,
   orgAssistantName,
   personalAssistantName,
 } from "./carmen/assistant-name.ts";
+import type { TurnPictureAttachment } from "../run-ai-agent/attachments/contract.ts";
+import {
+  type InboundPicture,
+  whatsappPictureBucket,
+  withInboundPicture,
+} from "./carmen/whatsapp-picture/turn.ts";
 
 const CARMEN_SESSION_IDLE_MINUTES_DEFAULT = 5;
+
+/** The request Carmen answers when a picture came with nothing but her call word. */
+const PICTURE_ONLY_TEXT = "[תמונה]";
 
 type CarmenSessionRow = Tables<"carmen_whatsapp_sessions">;
 
@@ -325,16 +340,15 @@ function carmenPersonaWords(
   return runsCarmen ? persona.words : [];
 }
 
-// The call words of the character the line's owner picked, and Carmen's agent
-// id (looked up only when there are call words to place). Only a personal line
-// (a secondary connection) has an owner here; the org's main Carmen line keeps
-// its own keywords, so `lineOwnerId` is null there (AIO-576).
+// The call words of the line's character, and Carmen's agent id (looked up
+// only when there are call words to place): a personal line's owner's pick
+// (AIO-576) or the organization's character on its main line (AIO-654).
 async function loadPersonaTrigger(
   supabase: DbClient,
   tenantId: string,
-  lineOwnerId: string | null,
+  linePersona: PersonaProfile | null,
 ): Promise<PersonaTrigger> {
-  const words = await loadCallWords(supabase, tenantId, lineOwnerId);
+  const words = callWordsOf(linePersona);
   const carmenAgentId = words.length
     ? ((await findCarmenAgent(supabase, tenantId))?.id ?? null)
     : null;
@@ -1375,14 +1389,16 @@ export async function runCarmenAI(
   senderName?: string | null,
   waNotify?: CarmenWaNotify | null,
   automationCtx?: CarmenAutomationContext | null,
-  /** The personal line's owner, whose character Carmen speaks as; null on the main line. */
-  personaUserId?: string | null,
+  /** Whose character Carmen speaks as: the personal line's owner, or the org on its main line. */
+  personaSource?: PersonaSource | null,
   /**
    * Whether the turn also runs on that owner's stored brain (AIO-654): asked
    * with the flag the in-app surfaces send, and resolved in run-ai-agent
    * (stored-brain-pick.ts) under the owner's own grants.
    */
   followOwnerBrain = false,
+  /** A picture sent with the message, stored in the org's folder (whatsapp-picture/, AIO-683). */
+  attachments: Array<TurnPictureAttachment> = [],
 ): Promise<string> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -1416,9 +1432,9 @@ export async function runCarmenAI(
     wa_notify: waNotify || null,
     // Admin-authored per-automation instructions (service-only in run-ai-agent).
     ...(automationCtx ? { carmen_automation: automationCtx } : {}),
-    // Whose character to speak as on a personal line (service-only in run-ai-agent).
-    ...(personaUserId ? { persona_user_id: personaUserId } : {}),
-    ...(personaUserId && followOwnerBrain ? { [USE_BRAIN_PICK]: true } : {}),
+    // Whose character to speak as (service-only in run-ai-agent).
+    ...personaRequestFields(personaSource ?? null, followOwnerBrain),
+    ...(attachments.length > 0 ? { attachments } : {}),
   });
 
   // Try once; retry once after 1s ONLY for transient failures (network error, 5xx,
@@ -1465,6 +1481,40 @@ export async function runCarmenAI(
       throw secondErr;
     }
   }
+}
+
+/**
+ * The run-ai-agent fields that name the turn's character: the personal line's
+ * owner (and their stored brain when the webhook vouched for them), or the
+ * organization on its main line, whose brain stays the agent's own.
+ */
+function personaRequestFields(
+  source: PersonaSource | null,
+  followOwnerBrain: boolean,
+): Record<string, string | boolean> {
+  if (source?.kind === "user") {
+    return {
+      persona_user_id: source.userId,
+      ...(followOwnerBrain ? { [USE_BRAIN_PICK]: true } : {}),
+    };
+  }
+  return source?.kind === "organization" ? { [ORG_PERSONA_FIELD]: true } : {};
+}
+
+/**
+ * Whose character a line speaks as: a personal (secondary) line its owner's
+ * pick, the organization's main line the organization's choice (AIO-654), and
+ * an ownerless personal line or a line Carmen does not answer on nobody's.
+ * Where the line wakes stays with the existing settings; this only names it.
+ */
+function linePersonaSource(
+  role: CarmenConnectionRole | undefined,
+  ownerId: string | null,
+): PersonaSource | null {
+  if (role === "secondary") {
+    return ownerId ? { kind: "user", userId: ownerId } : null;
+  }
+  return role === "none" ? null : { kind: "organization" };
 }
 
 export async function syncCarmenToAIConversation(
@@ -1635,6 +1685,11 @@ export interface CarmenContext {
   connectionRole?: CarmenConnectionRole;
   /** True when the inbound message was a voice note (transcribed audio). */
   isVoiceMessage?: boolean;
+  /**
+   * The picture sent with this message, not downloaded yet (AIO-683): read only when the
+   * turn reaches Carmen's brain, from the receiving line's own provider.
+   */
+  picture?: InboundPicture | null;
   /** Optional transport voice sender — when set and the inbound was voice,
    * Carmen's replies are mirrored as voice notes (text is always sent too). */
   sendVoice?: (chatId: string, text: string) => Promise<boolean>;
@@ -2061,13 +2116,13 @@ export async function handleCarmenMessage(
   }
 
   const normalizedMsg = (messageText || "").trim().toLowerCase();
-  // A personal line answers as its owner's character; the main Carmen line as the org's Carmen.
-  const personaUserId =
-    connectionRole === "secondary" ? (connectionUserId ?? null) : null;
+  // A personal line answers as its owner's character; the main line as the org's choice.
+  const personaSource = linePersonaSource(connectionRole, connectionUserId);
+  const linePersona = await loadPersona(supabase, tenantId, personaSource);
   const personaTrigger = await loadPersonaTrigger(
     supabase,
     tenantId,
-    personaUserId,
+    linePersona,
   );
 
   // Read configured timeout (defaults to 5 minutes). We need it both for find-active and start-session paths.
@@ -2692,20 +2747,31 @@ export async function handleCarmenMessage(
       );
       const mergedHistory = buildCarmenMergedHistory(recentContext, history);
       const isolationNote = `\n\n[בידוד שיחה] chat_id=${chatId}. עני רק בהקשר של השיחה הזו (סשן נוכחי). אל תגררי נושאים משיחות פרטיות/קבוצות אחרות או מימים קודמים אלא אם המשתמש ביקש במפורש לזכור.`;
-      carmenResponse = await runCarmenAI(
-        supabase,
-        activeSession.agent_id,
+      carmenResponse = await withInboundPicture(
+        whatsappPictureBucket(supabase),
         tenantId,
-        messageText + groupNotes + identityContext + isolationNote,
-        mergedHistory,
-        effectivePhone,
-        effectiveName,
-        waNotify,
-        // Only the automation that routes this session may contribute
-        // instructions — never another automation's.
-        routingAutomationId === earlyAutomation?.id ? automationCtx : null,
-        personaUserId,
-        followOwnerBrain === true,
+        ctx.picture,
+        (picture) =>
+          runCarmenAI(
+            supabase,
+            activeSession.agent_id,
+            tenantId,
+            messageText +
+              picture.note +
+              groupNotes +
+              identityContext +
+              isolationNote,
+            mergedHistory,
+            effectivePhone,
+            effectiveName,
+            waNotify,
+            // Only the automation that routes this session may contribute
+            // instructions — never another automation's.
+            routingAutomationId === earlyAutomation?.id ? automationCtx : null,
+            personaSource,
+            followOwnerBrain === true,
+            picture.attachments,
+          ),
       );
     } catch (err) {
       // AI failed twice (with retry). Stay silent — don't send "מצטערת..." to the user.
@@ -2898,11 +2964,9 @@ export async function handleCarmenMessage(
       agentName = orgAssistantName(agentRow);
     }
   }
-  // On the owner's own line the agent greets as their character (AIO-592).
-  if (personaUserId) {
-    const persona = await loadCallerPersona(supabase, tenantId, personaUserId);
-    agentName = personalAssistantName(persona?.displayName, agentName);
-  }
+  // The line's character names the agent: the owner's on their own line
+  // (AIO-592), the org's on the main line (AIO-654).
+  agentName = personalAssistantName(linePersona?.displayName, agentName);
 
   if (!agentId) {
     await routedSend(
@@ -3000,6 +3064,11 @@ export async function handleCarmenMessage(
     .replace(CARMEN_NAME_VARIANT_RE, "") // strip "קרמן"/"כארמן" voice spellings
     .trim();
 
+  // A picture sent with the keyword is the request itself: Carmen answers it.
+  if (ctx.picture && contentAfterKeyword.length <= 2) {
+    contentAfterKeyword = PICTURE_ONLY_TEXT;
+  }
+
   // If the user already asked a question after the keyword, answer it directly (single message).
   // Otherwise send a brief greeting only. Either way — save the assistant reply to history
   // so the echo-guard catches the provider mirroring it back.
@@ -3029,18 +3098,29 @@ export async function handleCarmenMessage(
     );
     const mergedHistory = buildCarmenMergedHistory(recentContext, []);
     const isolationNote = `\n\n[בידוד שיחה] chat_id=${chatId}. עני רק בהקשר של השיחה הזו (סשן נוכחי). אל תגררי נושאים משיחות פרטיות/קבוצות אחרות או מימים קודמים אלא אם המשתמש ביקש במפורש לזכור.`;
-    const carmenResponse = await runCarmenAI(
-      supabase,
-      agentId,
+    const carmenResponse = await withInboundPicture(
+      whatsappPictureBucket(supabase),
       tenantId,
-      contentAfterKeyword + groupNotes + identityContext + isolationNote,
-      mergedHistory,
-      phoneNumber,
-      senderName,
-      waNotify,
-      automationCtx,
-      personaUserId,
-      followOwnerBrain === true,
+      ctx.picture,
+      (picture) =>
+        runCarmenAI(
+          supabase,
+          agentId,
+          tenantId,
+          contentAfterKeyword +
+            picture.note +
+            groupNotes +
+            identityContext +
+            isolationNote,
+          mergedHistory,
+          phoneNumber,
+          senderName,
+          waNotify,
+          automationCtx,
+          personaSource,
+          followOwnerBrain === true,
+          picture.attachments,
+        ),
     );
 
     if (carmenResponse.includes(DUAL_CARMEN_SKIP)) {
@@ -3117,7 +3197,7 @@ export async function handleCarmenMessage(
         senderName,
         waNotify,
         automationCtx,
-        personaUserId,
+        personaSource,
         followOwnerBrain === true,
       );
     } catch (err) {

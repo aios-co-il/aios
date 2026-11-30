@@ -136,12 +136,12 @@ import { ReportDataFreshness } from "@/components/reports/ReportDataFreshness";
 import { ReportDataTrust } from "@/components/reports/ReportDataTrust";
 import { AdsEntityLevelTabs } from "@/components/reports/AdsEntityLevelTabs";
 import { filterRecordsByCampaign } from "@/components/reports/AdsCampaignFilter/adsCampaignFilter";
-import { useAdsCampaignFilter } from "@/components/reports/AdsCampaignFilter/useAdsCampaignFilter";
+import { useAdsLevelRecords } from "@/components/reports/AdsCampaignFilter/useAdsLevelRecords";
+import { AdsLevelEmptyState } from "@/components/reports/AdsLevelEmptyState";
 import { WeeklyCampaignComparison } from "@/components/reports/WeeklyCampaignComparison";
 import { AdsGoalTables } from "@/components/reports/AdsGoalTables/AdsGoalTables";
 import { weeklySourceModesForTable } from "@/lib/weeklyCampaignGoals";
 import {
-  ADS_ENTITY_LEVEL_LABELS,
   ADS_ENTITY_SEARCH_PLACEHOLDERS,
   filterRecordsByEntityLevel,
   recordMatchesEntitySearch,
@@ -592,18 +592,10 @@ export default function DynamicTableView({
       enabled: !!table?.id && isAdsReportTable && adsReportView === "weekly",
     });
 
-  const allEntityLevelRecords = useMemo(() => {
-    if (!isAdsReportTable) {
-      return displayRecords;
-    }
-    return filterRecordsByEntityLevel(displayRecords, adsEntityLevel);
-  }, [displayRecords, adsEntityLevel, isAdsReportTable]);
-
-  const adsCampaignFilter = useAdsCampaignFilter(
-    allEntityLevelRecords,
-    adsEntityLevel,
-  );
-  const entityLevelRecords = adsCampaignFilter.records;
+  const {
+    levelRecords: entityLevelRecords,
+    campaignFilter: adsCampaignFilter,
+  } = useAdsLevelRecords(displayRecords, adsEntityLevel, isAdsReportTable);
 
   // Filter records by entity search (campaign / ad set / ad name)
   const filteredRecords = useMemo(() => {
@@ -638,10 +630,7 @@ export default function DynamicTableView({
       return undefined;
     }
     return previousReportRecords(
-      filterRecordsByCampaign(
-        previousPeriod.records,
-        adsCampaignFilter.control.value,
-      ),
+      filterRecordsByCampaign(previousPeriod.records, adsCampaignFilter.value),
       adsEntityLevel,
       {
         searching: !!debouncedCampaignSearch.trim(),
@@ -651,7 +640,7 @@ export default function DynamicTableView({
   }, [
     previousPeriod.records,
     recordsPlaceholder,
-    adsCampaignFilter.control.value,
+    adsCampaignFilter.value,
     adsEntityLevel,
     debouncedCampaignSearch,
     filteredRecords,
@@ -3229,7 +3218,7 @@ export default function DynamicTableView({
               <AdsEntityLevelTabs
                 value={adsEntityLevel}
                 onChange={setAdsEntityLevel}
-                campaignFilter={adsCampaignFilter.control}
+                campaignFilter={adsCampaignFilter}
               />
             </div>
           )}
@@ -3237,18 +3226,17 @@ export default function DynamicTableView({
             adsEntityLevel !== "campaign" &&
             entityLevelRecords.length === 0 &&
             displayRecords.length > 0 && (
-              <Card className="mb-4 border-dashed">
-                <div
-                  className="p-6 text-center text-sm text-muted-foreground"
-                  dir="rtl"
-                >
-                  אין עדיין נתונים ברמת{" "}
-                  {ADS_ENTITY_LEVEL_LABELS[adsEntityLevel]}. הרץ{" "}
-                  <strong>סנכרן</strong>{" "}
-                  {hasGoogleAds ? "Google Ads" : "Facebook"} כדי לטעון את הרמה
-                  הזו.
-                </div>
-              </Card>
+              <AdsLevelEmptyState
+                level={adsEntityLevel}
+                className="mb-4"
+                hint={
+                  <>
+                    הרץ <strong>סנכרן</strong>{" "}
+                    {hasGoogleAds ? "Google Ads" : "Facebook"} כדי לטעון את הרמה
+                    הזו.
+                  </>
+                }
+              />
             )}
           {(hasAnyFacebook || hasGoogleAds) && filteredRecords && (
             <AdsGoalTables

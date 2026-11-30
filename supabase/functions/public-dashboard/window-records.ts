@@ -32,6 +32,14 @@ export const MAX_WINDOW_ROWS = 20_000;
 export const MAX_UNBOUNDED_ROWS = 4_000;
 
 /**
+ * The Meta-only read of every level (`allLevels`) is capped as crm-records
+ * caps the internal dashboard's read of the same table, so the link's ad set
+ * and ad tabs show the internal page's rows: those levels are most of a Meta
+ * table's rows and the smaller caps above would drop the older ones.
+ */
+export const MAX_ALL_LEVEL_ROWS = 100_000;
+
+/**
  * The PostgREST `or` filter that keeps a row whose day falls in the window,
  * or that has no day. Null when the window is all time. The days come from
  * `parseRequestRange`, so they are plain yyyy-MM-dd.
@@ -75,13 +83,18 @@ export async function fetchWindowRecords(
     startDate: string | null;
     endDate: string | null;
     campaignRowsOnly?: boolean;
+    allLevels?: boolean;
   },
 ): Promise<Array<SharedRecordRow>> {
   const windowFilter = recordWindowFilter(scope.startDate, scope.endDate);
   const filter = scope.campaignRowsOnly
     ? withDashboardCampaignRows(windowFilter)
     : windowFilter;
-  const maxRows = windowFilter ? MAX_WINDOW_ROWS : MAX_UNBOUNDED_ROWS;
+  const maxRows = scope.allLevels
+    ? MAX_ALL_LEVEL_ROWS
+    : windowFilter
+      ? MAX_WINDOW_ROWS
+      : MAX_UNBOUNDED_ROWS;
   const rows: Array<SharedRecordRow> = [];
   for (let from = 0; from < maxRows; from += PAGE_SIZE) {
     const { data, error } = await loadPage(filter, from, from + PAGE_SIZE - 1);

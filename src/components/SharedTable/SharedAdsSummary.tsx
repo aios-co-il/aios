@@ -2,11 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { AdsCampaignFilterControl } from "@/components/reports/AdsCampaignFilter/useAdsCampaignFilter";
 import { AdsGoalTables } from "@/components/reports/AdsGoalTables/AdsGoalTables";
 import { AdsEntityLevelTabs } from "@/components/reports/AdsEntityLevelTabs";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  ADS_ENTITY_LEVEL_LABELS,
-  type AdsEntityLevel,
-} from "@/lib/adsEntityLevel";
+import { AdsLevelEmptyState } from "@/components/reports/AdsLevelEmptyState";
+import type { AdsEntityLevel } from "@/lib/adsEntityLevel";
 import {
   savePublicManualRoi,
   sharedTableKey,
@@ -55,14 +52,7 @@ export function SharedAdsSummary({
         />
       )}
       {hasRows && level !== "campaign" && levelRecords.length === 0 && (
-        <Card className="border-dashed">
-          <CardContent
-            className="py-8 text-center text-sm text-muted-foreground"
-            dir="rtl"
-          >
-            אין עדיין נתונים ברמת {ADS_ENTITY_LEVEL_LABELS[level]} בקישור זה.
-          </CardContent>
-        </Card>
+        <AdsLevelEmptyState level={level} where="בקישור זה" />
       )}
       <AdsGoalTables
         table={table}

@@ -24,6 +24,12 @@ type DeviceToolDefinition = {
   parameters: DeviceToolParameters;
 };
 
+/**
+ * The most text one `browser_type` step types, in UTF-16 units: all of it is shown on the
+ * card, so the user reads what they approve.
+ */
+export const DEVICE_TYPE_TEXT_MAX = 1000;
+
 const SNAPSHOT_ID = {
   type: "string",
   description: "ה-snapshot_id שהחזיר browser_read_page האחרון",
@@ -49,11 +55,14 @@ export const DEVICE_TOOLS = {
   browser_navigate: {
     risk: "act",
     description:
-      "מעבר של הלשונית הפתוחה לכתובת אחרת. המשתמש מאשר כל מעבר בכרטיס בתוסף.",
+      "מעבר של הלשונית הפתוחה לכתובת אחרת. המשתמש מאשר כל מעבר בכרטיס בתוסף. התוצאה היא רק הכתובת שאליה הגיעה הלשונית והכותרת שלה; כדי לדעת מה כתוב בדף החדש קוראים אותו עם browser_read_page.",
     parameters: {
       type: "object",
       properties: {
-        url: { type: "string", description: "כתובת https מלאה לעבור אליה" },
+        url: {
+          type: "string",
+          description: "כתובת מלאה לעבור אליה, שמתחילה ב-https://",
+        },
       },
       required: ["url"],
     },
@@ -61,7 +70,7 @@ export const DEVICE_TOOLS = {
   browser_click: {
     risk: "act",
     description:
-      "לחיצה על אלמנט בלשונית הפתוחה, לפי ref מהקריאה האחרונה של הדף. המשתמש מאשר בכרטיס בתוסף.",
+      "לחיצה על אלמנט בלשונית הפתוחה, לפי ref מהקריאה האחרונה של אותו דף. המשתמש מאשר כל לחיצה בכרטיס בתוסף. התוצאה היא רק הכתובת, הכותרת והאם הדף השתנה; כדי לדעת מה מוצג אחרי הלחיצה קוראים שוב עם browser_read_page.",
     parameters: {
       type: "object",
       properties: { snapshot_id: SNAPSHOT_ID, ref: ELEMENT_REF },
@@ -71,13 +80,16 @@ export const DEVICE_TOOLS = {
   browser_type: {
     risk: "act",
     description:
-      "הקלדת טקסט בשדה בלשונית הפתוחה, לפי ref מהקריאה האחרונה של הדף. המשתמש רואה את הטקסט המלא ומאשר בכרטיס בתוסף. לא לשדות סיסמה, כרטיס אשראי, קוד חד-פעמי או קובץ.",
+      "הקלדת טקסט בשדה טקסט בלשונית הפתוחה, לפי ref מהקריאה האחרונה של אותו דף. המשתמש רואה את הטקסט המלא ומאשר כל הקלדה בכרטיס בתוסף. לא לשדות סיסמה, כרטיס אשראי, קוד חד-פעמי או קובץ, ולא בדף שיש בו שדה כזה. התוצאה היא רק הכתובת, הכותרת והאם הדף השתנה.",
     parameters: {
       type: "object",
       properties: {
         snapshot_id: SNAPSHOT_ID,
         ref: ELEMENT_REF,
-        text: { type: "string", description: "הטקסט המלא להקלדה" },
+        text: {
+          type: "string",
+          description: `הטקסט המלא להקלדה, עד ${DEVICE_TYPE_TEXT_MAX} תווים; הוא מחליף את מה שכתוב בשדה`,
+        },
       },
       required: ["snapshot_id", "ref", "text"],
     },
@@ -143,6 +155,59 @@ export const DEVICE_ACTION_STATUS = [
 ] as const;
 
 export type DeviceActionStatus = (typeof DEVICE_ACTION_STATUS)[number];
+
+/** The states a step can still leave; every other state is closed for good. */
+export const DEVICE_OPEN_STATUSES = [
+  "pending",
+  "claimed",
+] as const satisfies ReadonlyArray<DeviceActionStatus>;
+
+/** The fields a run-ai-agent request adds when the extension's panel is beside the chat. */
+export type DeviceRequestFields = {
+  /** The device tools the panel announced. */
+  device?: { tools: ReadonlyArray<DeviceToolName> };
+  /** The action whose outcome the panel reported: the request resumes its run. */
+  device_continuation?: string;
+};
+
+/** What a reply tells the site about a step waiting for the panel: its id and tool, nothing to act on. */
+export type DeviceActionReply = { action_id: string; tool: DeviceToolName };
+
+/** The tools a user may trust a site for from their card: a navigation always asks (card-rule.ts). */
+export const TRUSTABLE_TOOLS = [
+  "browser_click",
+  "browser_type",
+] as const satisfies ReadonlyArray<DeviceToolName>;
+
+/**
+ * What carmen-device-action's claim hands the panel, once: the step to run and what the
+ * server decided about it. The panel acts on nothing else (plan rule 3).
+ */
+export type DeviceClaimReply = {
+  tool: DeviceToolName;
+  /** Unread until the tool's flow checks them. */
+  arguments: unknown;
+  /**
+   * For a click or a type, the one origin the step may run on without a card: the user
+   * trusted it for this conversation and every page result of the run came from it.
+   * Null otherwise. The panel still checks the tab's real address and the page.
+   */
+  trusted_origin: string | null;
+  /** For a click or a type, the step's conversation, so the panel can key its own memory of what the user trusted; else null. */
+  conversation_id: string | null;
+  /**
+   * For a screenshot, whether the user holds the manager's permission to picture a page on
+   * the act floor or with a password or payment field: the card rule's
+   * `sensitiveScreenshotsAllowed`, read on the server; false for every other tool.
+   */
+  sensitive_screenshots_allowed: boolean;
+};
+
+/** The stream event, and the reply field, that carry a waiting step. */
+export const DEVICE_ACTION_EVENT = "device_action";
+
+/** The one error every refused continuation gets, so a caller learns nothing about a step not theirs. */
+export const DEVICE_STEP_UNAVAILABLE = "device_step_unavailable";
 
 /** How long a pending action, and the card asking about it, stays valid. */
 export const DEVICE_CARD_LIFE_MS = 2 * 60 * 1000;

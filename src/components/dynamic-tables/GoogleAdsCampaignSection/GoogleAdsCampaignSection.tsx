@@ -14,6 +14,8 @@ type Props = GoogleAdsFormatters & {
   woo?: WooGoogleAttributionSummary | null;
   /** The previous period's summary; the tables compare with it while set. */
   previous?: GoogleAdsCampaignSummary | null;
+  /** Wraps the campaign tables, as the ad set and ad tabs do; unset shows them. */
+  renderTables?: (campaignTables: ReactNode) => ReactNode;
 };
 
 /**
@@ -27,6 +29,7 @@ export function GoogleAdsCampaignSection({
   icon,
   woo,
   previous,
+  renderTables,
   ...formats
 }: Props) {
   const store = googleStoreTotals(summary.ecommerce, woo);
@@ -38,18 +41,8 @@ export function GoogleAdsCampaignSection({
   const trafficRows = summary.campaigns.filter((c) => c.goal === "traffic");
   const tableProps = { store, storeFromWoo: !!woo, mixed, icon, ...formats };
 
-  return (
-    <div className="space-y-4">
-      {woo && store.wooDiffers && (
-        <GoogleWooNotice ecommerce={summary.ecommerce} woo={woo} {...formats} />
-      )}
-      <GoogleAdsKpiCards
-        summary={summary}
-        store={store}
-        hasWoo={!!woo}
-        {...formats}
-      />
-
+  const campaignTables = (
+    <>
       {ecommerceRows.length > 0 && (
         <GoogleAdsCampaignTable
           rows={ecommerceRows}
@@ -89,6 +82,22 @@ export function GoogleAdsCampaignSection({
           {...tableProps}
         />
       )}
+    </>
+  );
+
+  return (
+    <div className="space-y-4">
+      {woo && store.wooDiffers && (
+        <GoogleWooNotice ecommerce={summary.ecommerce} woo={woo} {...formats} />
+      )}
+      <GoogleAdsKpiCards
+        summary={summary}
+        store={store}
+        hasWoo={!!woo}
+        {...formats}
+      />
+
+      {renderTables ? renderTables(campaignTables) : campaignTables}
 
       {summary.campaigns.length === 0 && (
         <div className="rounded-2xl border bg-card p-12 text-center text-muted-foreground shadow-elevation-1">

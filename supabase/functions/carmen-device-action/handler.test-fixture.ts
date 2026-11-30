@@ -1,8 +1,9 @@
 import { type DeviceActionDeps, handleDeviceAction } from "./handler.ts";
-import type { ActionDb } from "./rows.ts";
-
-export type FakeRow = Record<string, unknown>;
-export type FakeTables = Record<string, Array<FakeRow>>;
+import {
+  fakeDb,
+  type FakeRow,
+  type FakeTables,
+} from "./action-db.test-fixture.ts";
 
 export const ME = "11111111-1111-4111-8111-111111111111";
 export const COLLEAGUE = "22222222-2222-4222-8222-222222222222";
@@ -40,53 +41,6 @@ const USER_BY_TOKEN: Record<string, string> = {
 
 type Caller = Awaited<ReturnType<DeviceActionDeps["caller"]>>;
 
-/**
- * A stand-in for the Supabase client over in-memory rows: a query matches the rows that
- * pass every `.eq()` and `.gt()` filter and `visible`, which plays row-level security, and
- * `.update()` changes exactly those rows. `failing` names a table whose queries return an
- * error.
- */
-export function fakeDb(
-  tables: FakeTables,
-  visible: (row: FakeRow) => boolean = () => true,
-  failing?: string,
-): ActionDb {
-  /** One query on a table. */
-  function from(table: string) {
-    const filters = [visible];
-    let patch: FakeRow | null = null;
-    const query = {
-      select: () => query,
-      update(values: FakeRow) {
-        patch = values;
-        return query;
-      },
-      eq(column: string, value: unknown) {
-        filters.push((row) => row[column] === value);
-        return query;
-      },
-      gt(column: string, value: string) {
-        filters.push((row) => String(row[column]) > value);
-        return query;
-      },
-      maybeSingle() {
-        if (table === failing) {
-          return Promise.resolve({ data: null, error: { message: "boom" } });
-        }
-        const rows = (tables[table] ?? []).filter((row) =>
-          filters.every((passes) => passes(row)),
-        );
-        rows.forEach((row) => Object.assign(row, patch));
-        return Promise.resolve({ data: rows[0] ?? null, error: null });
-      },
-    };
-    return query;
-  }
-
-  // The fake implements only the calls rows.ts and run-stop.ts make, so it is not the full client type.
-  return { from } as unknown as ActionDb;
-}
-
 /** A pending read-page action of mine that expires in two minutes, with `overrides`. */
 export function actionRow(overrides: FakeRow = {}): FakeRow {
   return {
@@ -102,39 +56,43 @@ export function actionRow(overrides: FakeRow = {}): FakeRow {
   };
 }
 
+/** Me and my colleague, both members of TENANT and nothing else. */
+const MEMBERS: Array<FakeRow> = [
+  { tenant_id: TENANT, user_id: ME },
+  { tenant_id: TENANT, user_id: COLLEAGUE },
+];
+
 /**
- * Tables holding one action and the given stops, and deps over them: each caller reads only
- * their own rows. `failing` names a table whose queries fail. `callerReads` is a row the
- * caller's own read returns whatever the table holds: row-level security gone wrong, or a
- * row that changed after it was read.
+ * Tables holding one action, the run's other `steps`, the given stops and trusted sites,
+ * who belongs to which org (`members`, by default me and my colleague in TENANT) and the
+ * super admins, and deps over them. `failing` names a table whose queries fail
+ * (`super_admins` fails `is_super_admin`).
  */
 export function world(
   action: FakeRow = actionRow(),
   options: {
     stops?: Array<FakeRow>;
+    steps?: Array<FakeRow>;
+    trusted?: Array<FakeRow>;
+    members?: Array<FakeRow>;
+    superAdmins?: Array<string>;
     failing?: string;
-    callerReads?: FakeRow;
   } = {},
 ) {
   const tables: FakeTables = {
-    carmen_device_actions: [action],
+    carmen_device_actions: [action, ...(options.steps ?? [])],
     carmen_run_cancellations: options.stops ?? [],
+    carmen_device_trusted_sites: options.trusted ?? [],
+    tenant_users: options.members ?? MEMBERS,
+    super_admins: (options.superAdmins ?? []).map((user_id) => ({ user_id })),
   };
   const deps: DeviceActionDeps = {
     caller: (req) =>
       Promise.resolve(callerOf(req.headers.get("Authorization") ?? "")),
-    userDb: (authorization) =>
-      options.callerReads
-        ? fakeDb({ carmen_device_actions: [options.callerReads] })
-        : fakeDb(
-            tables,
-            (row) => row.user_id === USER_BY_TOKEN[authorization],
-            options.failing,
-          ),
     serviceDb: () => fakeDb(tables, undefined, options.failing),
     now: () => NOW,
   };
-  return { action, deps };
+  return { action, deps, tables };
 }
 
 /** A POST of `body` as the token's user. */

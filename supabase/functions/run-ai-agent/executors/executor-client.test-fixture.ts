@@ -4,7 +4,7 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 
 /** Uses the real query builder and intercepts HTTP without external writes. */
 export function executorClient(
-  responses: Array<unknown>,
+  responses: Array<unknown> | ((request: Request) => unknown),
   status = 200,
   overrides: Partial<ToolExecutionContext> = {},
   onRequest?: () => void,
@@ -23,7 +23,7 @@ export function executorClient(
       global: {
         fetch: async (input, init) => {
           const request = new Request(input, init);
-          const text = await request.text();
+          const text = await request.clone().text();
           calls.push({
             url: request.url,
             method: request.method,
@@ -32,10 +32,14 @@ export function executorClient(
           onRequest?.();
           const response = await (respond
             ? respond(new URL(request.url))
-            : responses.shift());
+            : typeof responses === "function"
+              ? responses(request)
+              : responses.shift());
+
           if (response instanceof Response) {
             return response;
           }
+
           return new Response(JSON.stringify(response), {
             status,
             headers: { "Content-Type": "application/json" },
@@ -68,5 +72,6 @@ export function executorClient(
     SUPABASE_SERVICE_ROLE_KEY: "test-key",
     ...overrides,
   };
+
   return { calls, context };
 }

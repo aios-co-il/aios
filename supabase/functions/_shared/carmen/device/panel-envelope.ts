@@ -19,7 +19,10 @@ export const PANEL_PROTOCOL_VERSION = 1;
 export const PANEL_MESSAGE_NAMESPACE = "carmen:";
 
 export const PANEL_MESSAGE = {
-  /** Site to panel: the Command Center is mounted and listening. */
+  /**
+   * Site to panel: the Command Center is mounted and listening. It names the site's
+   * signed-in user id, so the panel can tell the extension is signed in as someone else.
+   */
   hello: "carmen:hello",
   /** Panel to site: the hello was heard; capabilities and the tab follow. */
   ready: "carmen:ready",
@@ -33,7 +36,22 @@ export const PANEL_MESSAGE = {
   result: "carmen:result",
   /** Site to panel: the user stopped the run or wrote again; drop the action and its card. */
   cancel: "carmen:cancel",
+  /** Panel to site: the panel could not claim the action, and why; nothing ran and the run is not continued. */
+  claimFailed: "carmen:claim-failed",
 } as const;
+
+/**
+ * Why a claim failed, as the panel can tell: the extension has no session, the server
+ * refused the row (another user, or one who may not act in its org; the server says no
+ * more), or the call itself failed.
+ */
+export const PANEL_CLAIM_FAILURES = [
+  "signed_out",
+  "refused",
+  "failed",
+] as const;
+
+export type PanelClaimFailure = (typeof PANEL_CLAIM_FAILURES)[number];
 
 const TAB_CONTEXT_CAPABILITIES = ["tab-context"] as const;
 
@@ -59,12 +77,12 @@ const ACTION_TYPES: ReadonlyArray<string> = [
   PANEL_MESSAGE.cancel,
 ];
 
-/** A row id as PostgreSQL writes it: a hyphenated uuid and nothing else. */
-const ACTION_ID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A row or user id as PostgreSQL writes it: a hyphenated uuid and nothing else. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type PanelMessage =
-  | { type: PanelSignalType; v: number }
+  /** Only a hello carries `user_id`: an id to compare, never a token. */
+  | { type: PanelSignalType; v: number; user_id?: string }
   | {
       type: typeof PANEL_MESSAGE.capabilities;
       v: number;
@@ -75,7 +93,13 @@ export type PanelMessage =
       v: number;
       tab: BrowserTab | null;
     }
-  | { type: PanelActionType; v: number; action_id: string };
+  | { type: PanelActionType; v: number; action_id: string }
+  | {
+      type: typeof PANEL_MESSAGE.claimFailed;
+      v: number;
+      action_id: string;
+      reason: PanelClaimFailure;
+    };
 
 /** Reads a received value; null for another version, an unknown kind or a malformed payload. */
 export function parsePanelMessage(data: unknown): PanelMessage | null {
@@ -88,7 +112,7 @@ export function parsePanelMessage(data: unknown): PanelMessage | null {
     return null;
   }
   if (data.type === PANEL_MESSAGE.hello || data.type === PANEL_MESSAGE.ready) {
-    return panelSignal(data.type);
+    return panelSignal(data.type, "user_id" in data ? data.user_id : null);
   }
   if (data.type === PANEL_MESSAGE.tabContext && "tab" in data) {
     return panelTabContext(data.tab);
@@ -100,15 +124,39 @@ export function parsePanelMessage(data: unknown): PanelMessage | null {
   ) {
     return panelCapabilities(data.capabilities);
   }
-  if (
-    isActionType(data.type) &&
-    "action_id" in data &&
-    typeof data.action_id === "string" &&
-    ACTION_ID.test(data.action_id)
-  ) {
-    return panelActionRef(data.type, data.action_id);
+  const actionId = "action_id" in data ? rowId(data.action_id) : null;
+  if (isActionType(data.type) && actionId) {
+    return panelActionRef(data.type, actionId);
   }
-  return null;
+  const reason = "reason" in data ? data.reason : null;
+  return data.type === PANEL_MESSAGE.claimFailed &&
+    actionId &&
+    isClaimFailure(reason)
+    ? panelClaimFailed(actionId, reason)
+    : null;
+}
+
+/** A received id (an action's or a user's) when it is a uuid, else null. */
+function rowId(value: unknown): string | null {
+  return typeof value === "string" && UUID.test(value) ? value : null;
+}
+
+/** The message that tells the site the panel could not claim the action, and why. */
+export function panelClaimFailed(
+  actionId: string,
+  reason: PanelClaimFailure,
+): PanelMessage {
+  return {
+    type: PANEL_MESSAGE.claimFailed,
+    v: PANEL_PROTOCOL_VERSION,
+    action_id: actionId,
+    reason,
+  };
+}
+
+/** Narrows a received reason to one the panel sends. */
+function isClaimFailure(reason: unknown): reason is PanelClaimFailure {
+  return PANEL_CLAIM_FAILURES.some((known) => known === reason);
 }
 
 /** Whether a received value claims to be one of these messages, whatever its origin or shape. */
@@ -121,9 +169,14 @@ export function claimsPanelNamespace(data: unknown): boolean {
   );
 }
 
-/** A hello or ready message of this version. */
-export function panelSignal(type: PanelSignalType): PanelMessage {
-  return { type, v: PANEL_PROTOCOL_VERSION };
+/**
+ * A hello or ready message of this version. A hello carries the site's signed-in user id
+ * when it is a uuid; anything else given as the id is left out.
+ */
+export function panelSignal(type: PanelSignalType, userId?: unknown) {
+  const id = type === PANEL_MESSAGE.hello ? rowId(userId) : null;
+
+  return { type, v: PANEL_PROTOCOL_VERSION, ...(id ? { user_id: id } : {}) };
 }
 
 /**

@@ -1,50 +1,17 @@
-import { assertEquals, assertMatch, assertNotMatch } from "jsr:@std/assert@1";
-import { describe, it } from "jsr:@std/testing@1/bdd";
 import {
+  assertEquals,
+  assertNotMatch,
+  assertStringIncludes,
+} from "jsr:@std/assert@1";
+import { describe, it } from "jsr:@std/testing@1/bdd";
+import { withConsoleErrors } from "../testing/console-errors.ts";
+import {
+  callWordsOf,
   loadCallerPersona,
-  loadCallWords,
-  personaPromptSection,
+  loadPersona,
 } from "./persona-runtime.ts";
+import { db, row } from "./persona-runtime.test-fixture.ts";
 import { BUILTIN_PERSONAS } from "./personas.ts";
-
-interface Answer {
-  data: unknown;
-  error: { message: string } | null;
-}
-
-/** A client that answers each table's read with a fixed result, whatever the filters. */
-function db(tables: Record<string, Answer>) {
-  return {
-    from: (table: string) => {
-      const answer = tables[table] ?? { data: [], error: null };
-      const query = {
-        select: () => query,
-        eq: () => query,
-        maybeSingle: () => Promise.resolve(answer),
-        then: (resolve: (value: Answer) => unknown) => resolve(answer),
-      };
-      return query;
-    },
-  };
-}
-
-/** A stored character row. */
-function row(fields: Record<string, unknown>) {
-  return {
-    id: "row-1",
-    builtin_key: null,
-    owner_user_id: null,
-    display_name: "דמות",
-    call_words: [],
-    intro_line: null,
-    look: "orbs",
-    mood: null,
-    personality: null,
-    soul: null,
-    writing_style: null,
-    ...fields,
-  };
-}
 
 describe("loadCallerPersona", () => {
   it("is null without a pick, a user or an org", async () => {
@@ -130,39 +97,125 @@ describe("loadCallerPersona", () => {
   });
 });
 
-describe("loadCallWords", () => {
-  it("gives the picked character's call words, lowercased", async () => {
-    const client = db({
-      carmen_persona_choices: { data: { persona_key: "aios" }, error: null },
-    });
-    assertEquals(await loadCallWords(client, "t1", "u1"), ["aios", "איוס"]);
+describe("callWordsOf", () => {
+  it("gives the character's call words, lowercased", () => {
+    assertEquals(callWordsOf(BUILTIN_PERSONAS.aios), ["aios", "איוס"]);
   });
 
-  it("is empty without a line owner or a pick", async () => {
-    const none = db({ carmen_persona_choices: { data: null, error: null } });
-    assertEquals(await loadCallWords(none, "t1", null), []);
-    assertEquals(await loadCallWords(none, "t1", "u1"), []);
+  it("is empty without a character", () => {
+    assertEquals(callWordsOf(null), []);
   });
 });
 
-describe("personaPromptSection", () => {
-  it("names the character and keeps the rules", () => {
-    const section = personaPromptSection(BUILTIN_PERSONAS.minime);
-    assertMatch(section, /כ"מיני מי"/);
-    assertMatch(section, /אני מיני מי/);
-    assertMatch(section, /כללי האישור שלך לא משתנים/);
-    assertNotMatch(section, /אישיות והתנהגות/);
+describe("loadPersona", () => {
+  const minimeStyle = {
+    data: { setting_value: { style: "minime" } },
+    error: null,
+  };
+
+  it("gives a member's pick for a user source", async () => {
+    const client = db({
+      carmen_persona_choices: { data: { persona_key: "aios" }, error: null },
+      tenant_settings: minimeStyle,
+    });
+    assertEquals(
+      await loadPersona(client, "t1", { kind: "user", userId: "u1" }),
+      BUILTIN_PERSONAS.aios,
+    );
   });
 
-  it("adds personality, soul and writing style when set", () => {
-    const section = personaPromptSection({
-      ...BUILTIN_PERSONAS.carmen,
-      personality: "חדה וישירה",
-      soul: "שאף ליד לא ייפול",
-      writingStyle: "playful",
+  it("gives the Mini Me to the organization when its style is the Mini Me", async () => {
+    const client = db({ tenant_settings: minimeStyle });
+    assertEquals(
+      await loadPersona(client, "t1", { kind: "organization" }),
+      BUILTIN_PERSONAS.minime,
+    );
+  });
+
+  it("applies the organization's edit of the Mini Me, never a member's own version", async () => {
+    const client = db({
+      tenant_settings: minimeStyle,
+      carmen_personas: {
+        data: [
+          row({
+            id: "mine",
+            builtin_key: "minime",
+            owner_user_id: "u1",
+            display_name: "של חבר צוות",
+          }),
+          row({
+            id: "org",
+            builtin_key: "minime",
+            display_name: "מיני של הארגון",
+            call_words: ["מיני בוס"],
+          }),
+        ],
+        error: null,
+      },
     });
-    assertMatch(section, /אישיות והתנהגות: חדה וישירה/);
-    assertMatch(section, /נשמה \/ מטרת קיום: שאף ליד לא ייפול/);
-    assertMatch(section, /סגנון כתיבה: משחקי/);
+    const persona = await loadPersona(client, "t1", { kind: "organization" });
+    assertEquals(persona?.displayName, "מיני של הארגון");
+    assertEquals(persona?.callWords, ["מיני בוס"]);
+  });
+
+  it("keeps Carmen herself (null) for the orbs, the illustrated character and no setting", async () => {
+    for (const answer of [
+      { data: { setting_value: { style: "orbs" } }, error: null },
+      { data: { setting_value: { style: "character" } }, error: null },
+      { data: null, error: null },
+    ]) {
+      const client = db({ tenant_settings: answer });
+      assertEquals(
+        await loadPersona(client, "t1", { kind: "organization" }),
+        null,
+      );
+    }
+  });
+
+  it("keeps Carmen herself and logs when the organization's style cannot be read", async () => {
+    const client = db({
+      tenant_settings: { data: null, error: { message: "down" } },
+    });
+    const { result, logged } = await withConsoleErrors(() =>
+      loadPersona(client, "t1", { kind: "organization" }),
+    );
+    assertEquals(result, null);
+    assertStringIncludes(logged, "[persona] organization style lookup failed");
+    assertStringIncludes(logged, "down");
+  });
+
+  it("is nobody's without a source or an organization", async () => {
+    const client = db({ tenant_settings: minimeStyle });
+    assertEquals(await loadPersona(client, "t1", null), null);
+    assertEquals(
+      await loadPersona(client, null, { kind: "organization" }),
+      null,
+    );
+  });
+});
+
+describe("persona-runtime.ts and persona-rows.ts source", () => {
+  it("only reads: it writes no row, calls no function and sends nothing", async () => {
+    for (const file of ["./persona-runtime.ts", "./persona-rows.ts"]) {
+      const source = await Deno.readTextFile(new URL(file, import.meta.url));
+      assertNotMatch(
+        source,
+        /\.(insert|update|upsert|delete|rpc)\(|fetch\(|functions\.invoke/,
+      );
+      const imports = [...source.matchAll(/from "([^"]+)"/g)].map(
+        (match) => match[1],
+      );
+      assertEquals(
+        imports.every((path) =>
+          [
+            "../supabase-clients.ts",
+            "./personas.ts",
+            "./persona-rows.ts",
+          ].includes(path),
+        ),
+        true,
+        file,
+      );
+    }
   });
 });

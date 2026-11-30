@@ -28,9 +28,18 @@ export interface PictureStore {
  * size comes from the folder listing the workshop's file import already reads (storedFile).
  */
 export function commandCenterPictureStore(supabase: Db): PictureStore {
+  return bucketPictureStore(supabase, COMMAND_CENTER_FILES_BUCKET);
+}
+
+/**
+ * A private bucket read with the service client: the Command Center bucket, or the WhatsApp
+ * pictures' bucket for the webhooks' turns (`pictureBucketOf`). readPictureRequest has
+ * already held every path to the caller's own folder of that bucket.
+ */
+export function bucketPictureStore(supabase: Db, bucket: string): PictureStore {
   return {
     async sizeOf(path) {
-      const stored = await storedFile(supabase, path);
+      const stored = await storedFile(supabase, path, bucket);
       if ("error" in stored) {
         throw new Error(stored.error);
       }
@@ -38,7 +47,7 @@ export function commandCenterPictureStore(supabase: Db): PictureStore {
     },
     async bytesOf(path) {
       const { data, error } = await supabase.storage
-        .from(COMMAND_CENTER_FILES_BUCKET)
+        .from(bucket)
         .download(path);
       if (error || !data) {
         throw error ?? new Error("stored file has no body");
@@ -53,7 +62,9 @@ export function commandCenterPictureStore(supabase: Db): PictureStore {
  * false), so a turn that only gets the "cannot read pictures" line downloads nothing. A
  * picture that is too large, takes the message past its total weight, is not a picture by
  * its bytes or cannot be read is refused. One at a time, in the user's order: the worker
- * never holds more than the total weight, and the first pictures are the ones kept.
+ * never holds more than the total weight, and the first pictures are the ones kept. A
+ * picture already read (a browser screenshot, whose file is gone by now) is kept as it is,
+ * and its bytes count towards the weight.
  */
 export async function loadTurnPictures(
   store: PictureStore,
@@ -68,6 +79,11 @@ export async function loadTurnPictures(
   let weight = 0;
 
   for (const picture of turn.pictures) {
+    if (picture.dataUrl) {
+      weight += inlineBytes(picture.dataUrl);
+      pictures.push(picture);
+      continue;
+    }
     const read = await readPicture(store, picture, weight);
 
     if ("refusal" in read) {
@@ -120,6 +136,12 @@ async function readPicture(
   } catch (cause) {
     return { refusal: "unreadable", cause };
   }
+}
+
+/** About how many bytes an inline `data:` address holds: three for every four base64 characters. */
+function inlineBytes(dataUrl: string): number {
+  const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+  return Math.floor((base64.length * 3) / 4);
 }
 
 /** Why a picture of this size is refused after `weight` bytes of pictures, if it is. */
