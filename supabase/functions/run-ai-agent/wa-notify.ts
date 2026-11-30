@@ -31,30 +31,30 @@ export function readWaNotifyTarget(
   return parsed.success ? parsed.data : null;
 }
 
+const waChatScopeSchema = z.object({
+  chat_id: z
+    .union([z.string(), z.number()])
+    .transform((value) => String(value).trim())
+    .catch("")
+    .transform(normalizeScopeChatId),
+  is_group: z.boolean().nullable().catch(null),
+});
+
 /** Chat the request came from; null only when the request carried no wa_notify object. */
-export interface WaChatScope {
-  chat_id: string | null;
-  is_group: boolean | null;
-}
+export type WaChatScope = z.infer<typeof waChatScopeSchema>;
 
 /** Keeps the chat scope even when the delivery target is incomplete, so history search never widens. */
 export function readWaChatScope(value: unknown): WaChatScope | null {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return null;
-  }
-  const chatId = "chat_id" in value ? value.chat_id : undefined;
-  const isGroup = "is_group" in value ? value.is_group : undefined;
-  const raw =
-    typeof chatId === "string" || typeof chatId === "number"
-      ? String(chatId).trim()
-      : "";
+  const parsed = waChatScopeSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Reject unsupported suffixes before the shared normalizer can strip them. */
+function normalizeScopeChatId(raw: string): string | null {
   const knownSuffix = !raw.includes("@") || /@(?:c\.us|lid|g\.us)$/i.test(raw);
   const normalized = knownSuffix ? normalizeCarmenChatId(raw) : null;
   const group = normalized ? isGroupChatId(normalized) : false;
   const valid =
     normalized && (group || /^\d{8,}@(?:c\.us|lid)$/i.test(normalized));
-  return {
-    chat_id: valid ? normalized : null,
-    is_group: typeof isGroup === "boolean" ? isGroup : null,
-  };
+  return valid ? normalized : null;
 }

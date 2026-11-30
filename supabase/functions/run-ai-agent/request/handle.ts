@@ -5,7 +5,7 @@ import {
   REQUEST_DEPENDENCIES,
   type RequestDependencies,
 } from "./dependencies.ts";
-import type { AgentRequestBody } from "./types.ts";
+import type { RunBody } from "../run/contracts.ts";
 import { corsHeaders } from "../runtime.ts";
 import { bindRunAgentCaller } from "../caller-trust.ts";
 import { SUPABASE_URL } from "../runtime.ts";
@@ -75,6 +75,7 @@ export async function handleRequestWithDependencies(
   if (parsedBody instanceof Response) {
     return parsedBody;
   }
+  // The hoisted internalTail function needs a binding narrowed before capture.
   const validatedBody = parsedBody;
   if (bodyJson.direct_tool) {
     return await dependencies.handleDirectTool(validatedBody, supabase);
@@ -164,7 +165,7 @@ export async function handleRequestWithDependencies(
 /** Validate only after the tenant guard checks the original IDs (AIO-659). */
 function validatedRequestBody(
   raw: Record<string, unknown>,
-): AgentRequestBody | Response {
+): RunBody | Response {
   try {
     const parsed = parseRunAgentRequest(raw);
     return { ...parsed, command_text: parsed.command_text ?? "" };

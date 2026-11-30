@@ -2,7 +2,7 @@ import { toolResultMetadata } from "../tool-result-metadata.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import { resolveDirectCaller } from "./caller.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
-import type { DirectToolRequest } from "./types.ts";
+import type { DirectToolRequest } from "./handle.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { ToolExecutor } from "../tool-execution/route.ts";
 import { json } from "./response.ts";

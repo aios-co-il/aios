@@ -1,6 +1,6 @@
 import { z } from "npm:zod@3.25.76";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
-import type { AgentRequestBody } from "./types.ts";
+import type { RunBody } from "../run/contracts.ts";
 import type { Surface } from "../surface.ts";
 import type { RunInputs } from "../run/contracts.ts";
 
@@ -40,15 +40,9 @@ export function createAgentStream(
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       function emit(obj: unknown) {
-        if (obj && typeof obj === "object") {
-          recorder.observe({
-            type:
-              "type" in obj && typeof obj.type === "string"
-                ? obj.type
-                : undefined,
-            id: "id" in obj ? obj.id : undefined,
-            content: "content" in obj ? obj.content : undefined,
-          });
+        const event = recordedEventSchema.safeParse(obj);
+        if (event.success) {
+          recorder.observe(event.data);
         }
 
         try {
@@ -143,6 +137,13 @@ export function createAgentStream(
   });
 }
 
+// Only the recorder projection is parsed; the original event is forwarded intact.
+const recordedEventSchema = z.object({
+  type: z.string().optional().catch(undefined),
+  id: z.unknown(),
+  content: z.unknown(),
+});
+
 const finalRunPayloadSchema = z
   .object({
     success: z.boolean().optional().catch(undefined),
@@ -162,7 +163,7 @@ type FinalRunPayload = z.infer<typeof finalRunPayloadSchema>;
 export interface AgentStreamInput {
   req: Request;
   supabase: DbClient;
-  bodyJson: AgentRequestBody;
+  bodyJson: RunBody;
   surface: Surface;
   authKind: string;
   brainEngine?: RunInputs["brainEngine"];

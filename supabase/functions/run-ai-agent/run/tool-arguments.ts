@@ -8,6 +8,6 @@ export function parseToolArguments(raw: unknown): Record<string, unknown> {
     return toolArgumentsSchema.parse(JSON.parse(String(raw || "{}")));
   } catch {
     console.warn("[AGENT] Invalid tool arguments; using an empty object");
-    return {};
+    return toolArgumentsSchema.parse({});
   }
 }

@@ -1,4 +1,5 @@
 import { readWaChatScope, readWaNotifyTarget } from "../wa-notify.ts";
+import { directToolSchema } from "../direct-tools/handle.ts";
 import { z } from "npm:zod@3.25.76";
 
 const optionalString = z.string().optional().catch(undefined);
@@ -19,16 +20,6 @@ const contextMetadataSchema = z
     source: optionalString,
   })
   .passthrough();
-
-/** `direct_tool` (carmen-tools-mcp); each field is narrowed where it is used. */
-export const directToolSchema = z.object({
-  action: optionalString,
-  caller: z.unknown(),
-  approval_id: optionalString,
-  approved_by: z.unknown(),
-  name: z.unknown(),
-  args: z.record(z.unknown()).catch({}),
-});
 
 /** Numeric IDs retain the automation marker; unsupported truthy values are rejected. */
 const automationId = z.preprocess(
@@ -120,6 +111,6 @@ export async function readAgentRequestBody(
     return authorizationBodySchema.parse(await req.json());
   } catch {
     console.error("[AGENT] request JSON parsing failed");
-    return {};
+    return authorizationBodySchema.parse({});
   }
 }
