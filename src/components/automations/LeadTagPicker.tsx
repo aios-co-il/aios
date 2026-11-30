@@ -29,7 +29,9 @@ export default function LeadTagPicker({
     if (!name) {
       return;
     }
-    const existing = tags.find((t) => t.name.trim() === name);
+    const existing = tags.find(
+      (t) => t.name.trim().toLowerCase() === name.toLowerCase(),
+    );
     if (existing) {
       if (!value.includes(existing.id)) {
         onChange([...value, existing.id]);
@@ -43,7 +45,7 @@ export default function LeadTagPicker({
         setNewTagName("");
       },
       onError: (err) => {
-        console.error("[LeadActionConfig] create tag failed", err);
+        console.error("[LeadTagPicker] create tag failed", err);
         toast.error("שגיאה ביצירת התגית");
       },
     });

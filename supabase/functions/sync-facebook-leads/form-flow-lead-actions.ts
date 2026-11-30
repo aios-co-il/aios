@@ -3,20 +3,15 @@
 // the rest of the flow (messages, alerts) stays off for pulled leads, so an
 // old lead never triggers a notification replay.
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import { isLeadAction } from "../_shared/lead-actions/action-types.ts";
 import {
   executeLeadAction,
   type LeadActionResult,
 } from "../_shared/lead-actions/execute.ts";
-
-export interface FlowStep {
-  id: string;
-  automation_id: string;
-  step_type: string;
-  action_type: string | null;
-  parent_step_id: string | null;
-  configuration: unknown;
-}
+import {
+  type FlowStep,
+  formLeadActionSteps,
+  type LeadActionStep,
+} from "./form-lead-steps.ts";
 
 export interface FlowLeadActionOutcome {
   automation_id: string;
@@ -25,20 +20,30 @@ export interface FlowLeadActionOutcome {
   error?: string;
 }
 
-/** Steps a lead action can sit behind and still run on every lead. */
-const UNCONDITIONAL_STEP_TYPES = new Set(["trigger", "action", "delay"]);
-
-/** Runs the form's flow lead actions on one newly pulled lead. */
-export async function applyFormFlowLeadActions(
+/** The lead-action steps of the tenant's active flows this form triggers. */
+export async function loadFormLeadActionSteps(
   db: DbClient,
   tenantId: string,
   formId: string,
+): Promise<Array<LeadActionStep>> {
+  const { steps, formTriggerIds } = await loadFormFlowSteps(
+    db,
+    tenantId,
+    formId,
+  );
+  return formLeadActionSteps(steps, formTriggerIds);
+}
+
+/** Runs the given lead-action steps on one newly pulled lead. */
+export async function applyLeadActionSteps(
+  db: DbClient,
+  tenantId: string,
+  steps: Array<LeadActionStep>,
   leadId: string,
 ): Promise<Array<FlowLeadActionOutcome>> {
-  const steps = await loadFormFlowSteps(db, tenantId, formId);
   const outcomes: Array<FlowLeadActionOutcome> = [];
 
-  for (const step of unconditionalLeadActionSteps(steps)) {
+  for (const step of steps) {
     const outcome: FlowLeadActionOutcome = {
       automation_id: step.automation_id,
       step_id: step.id,
@@ -64,60 +69,24 @@ export async function applyFormFlowLeadActions(
   return outcomes;
 }
 
-/**
- * The lead-action steps whose path from the trigger passes no condition,
- * switch or loop: those would need the full flow engine to decide, so they
- * are left to leads that run the whole flow.
- */
-export function unconditionalLeadActionSteps(
-  steps: Array<FlowStep>,
-): Array<FlowStep & { action_type: "add_lead_tag" | "assign_agency" }> {
-  const byId = new Map(steps.map((s) => [s.id, s]));
-  return steps.filter(
-    (s): s is FlowStep & { action_type: "add_lead_tag" | "assign_agency" } =>
-      isLeadAction(s.action_type) && runsOnEveryLead(s, byId),
-  );
-}
-
-/** Whether no condition, switch or loop sits between the step and its root. */
-function runsOnEveryLead(step: FlowStep, byId: Map<string, FlowStep>): boolean {
-  const seen = new Set<string>();
-  let parentId = step.parent_step_id;
-  while (parentId) {
-    const parent = byId.get(parentId);
-    if (!parent || seen.has(parentId)) {
-      return false;
-    }
-    if (!UNCONDITIONAL_STEP_TYPES.has(parent.step_type)) {
-      return false;
-    }
-    seen.add(parentId);
-    parentId = parent.parent_step_id;
-  }
-  // A root step runs on every execution, as in trigger-automation.
-  return true;
-}
-
-/** All steps of the tenant's active flows triggered by this Facebook form. */
+/** All steps of the tenant's active flows this form triggers, and those triggers. */
 async function loadFormFlowSteps(
   db: DbClient,
   tenantId: string,
   formId: string,
-): Promise<Array<FlowStep>> {
+): Promise<{ steps: Array<FlowStep>; formTriggerIds: Set<string> }> {
+  const none = { steps: [], formTriggerIds: new Set<string>() };
   const { data: triggers, error: triggerError } = await db
     .from("automation_flow_steps")
-    .select("automation_id")
+    .select("id, automation_id")
     .eq("tenant_id", tenantId)
     .eq("step_type", "trigger")
     .eq("configuration->>facebook_form_id", formId);
   if (triggerError) {
     throw new Error(`Flow trigger lookup failed: ${triggerError.message}`);
   }
-  const candidateIds = [
-    ...new Set((triggers ?? []).map((t) => t.automation_id)),
-  ];
-  if (candidateIds.length === 0) {
-    return [];
+  if (!triggers?.length) {
+    return none;
   }
 
   const { data: active, error: activeError } = await db
@@ -125,13 +94,13 @@ async function loadFormFlowSteps(
     .select("id")
     .eq("tenant_id", tenantId)
     .eq("active", true)
-    .in("id", candidateIds);
+    .in("id", [...new Set(triggers.map((t) => t.automation_id))]);
   if (activeError) {
     throw new Error(`Flow lookup failed: ${activeError.message}`);
   }
   const automationIds = (active ?? []).map((a) => a.id);
   if (automationIds.length === 0) {
-    return [];
+    return none;
   }
 
   const { data: steps, error: stepsError } = await db
@@ -145,7 +114,14 @@ async function loadFormFlowSteps(
   if (stepsError) {
     throw new Error(`Flow steps lookup failed: ${stepsError.message}`);
   }
-  return steps ?? [];
+  return {
+    steps: steps ?? [],
+    formTriggerIds: new Set(
+      triggers
+        .filter((t) => automationIds.includes(t.automation_id))
+        .map((t) => t.id),
+    ),
+  };
 }
 
 /** A step's stored configuration as an object. */
