@@ -84,6 +84,8 @@ BEGIN
     RAISE EXCEPTION 'a super admin''s invoice for another tenant''s supplier must be refused';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  INSERT INTO public.supplier_invoices (tenant_id, supplier_id, invoice_name)
+  VALUES (v_own, v_own_supplier, 'QA super admin own supplier');
   RESET ROLE;
 
   SELECT supplier_id, invoice_name INTO v_supplier, v_name
