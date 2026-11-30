@@ -116,3 +116,75 @@ function providerRequest(calls: Array<CapturedRequest>) {
   });
   return { messages, toolNames };
 }
+
+Deno.test(
+  "connected completions are validated inside the permitted failover chain",
+  async (t) => {
+    for (const test of [
+      {
+        name: "invalid tool_calls",
+        message: { content: "Hello", tool_calls: false },
+        answer: "Recovered",
+        requests: 2,
+      },
+      {
+        name: "invalid tool function",
+        message: {
+          content: null,
+          tool_calls: [{ function: { name: 7, arguments: "{}" } }],
+        },
+        answer: "Recovered",
+        requests: 2,
+      },
+      {
+        name: "valid message",
+        message: { content: "Hello", tool_calls: null },
+        answer: "Hello",
+        requests: 1,
+      },
+    ]) {
+      await t.step(test.name, async () => {
+        const { result, calls } = await runFixture({
+          maxRounds: 1,
+          brainEngine: {
+            kind: "connections",
+            slug: "smart",
+            fallbackInternal: false,
+            targets: ["first", "second"].map((name) => ({
+              url: `https://${name}.example/chat/completions`,
+              key: "fake-key",
+              model: "test-model",
+              label: name,
+              provider: "openai" as const,
+              connectionId: name,
+            })),
+          },
+          modelResponses: [
+            { body: { choices: [{ message: test.message }] } },
+            {
+              body: {
+                choices: [
+                  { message: { role: "assistant", content: "Recovered" } },
+                ],
+              },
+            },
+          ],
+        });
+
+        assert(result instanceof Response);
+        assertEquals(result.status, 200);
+        const response = await result.json();
+        assertEquals(response.success, true);
+        assertEquals(response.output, test.answer);
+        assertEquals(
+          calls
+            .filter((call) =>
+              new URL(call.url).pathname.endsWith("/chat/completions"),
+            )
+            .map((call) => new URL(call.url).hostname),
+          ["first.example", "second.example"].slice(0, test.requests),
+        );
+      });
+    }
+  },
+);

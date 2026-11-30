@@ -1,4 +1,4 @@
-import { readConversationTurns } from "../run-request.ts";
+import { readConversationTurns } from "./conversation-history.ts";
 import { openRunDeviceTurn } from "./open-run-device-turn.ts";
 import { asksForPictures } from "../attachments/turn-pictures.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";

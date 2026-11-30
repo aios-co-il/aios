@@ -1,14 +1,8 @@
 import { describe, it } from "jsr:@std/testing@1/bdd";
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import {
-  embeddedName,
-  parseRunAgentRequest,
-  readConversationTurns,
-  readHistoryMessages,
-  readJsonRecord,
-} from "./run-request.ts";
+import { parseRunAgentRequest } from "./body.ts";
 
-describe("run-request", () => {
+describe("request body", () => {
   it("request body keeps typed fields and treats wrongly typed values as absent", () => {
     const body = parseRunAgentRequest({
       agent_id: 42,
@@ -102,55 +96,5 @@ describe("run-request", () => {
         .direct_tool?.args,
       {},
     );
-  });
-
-  it("conversation turns keep user/assistant entries and stringify content", () => {
-    assertEquals(
-      readConversationTurns([
-        { role: "user", content: "hi" },
-        { role: "system", content: "x" },
-        null,
-        { role: "assistant", content: 5 },
-        { role: "assistant" },
-      ]),
-      [
-        { role: "user", content: "hi" },
-        { role: "assistant", content: "5" },
-        { role: "assistant", content: "" },
-      ],
-    );
-    assertEquals(readConversationTurns({ role: "user" }), []);
-  });
-
-  it("history messages keep user/assistant content as stored", () => {
-    assertEquals(
-      readHistoryMessages([
-        { role: "user", content: [{ type: "text", text: "hi" }], extra: 1 },
-        { role: "tool", content: "x" },
-        ["user", "hi"],
-        { role: "assistant", content: "ok" },
-      ]),
-      [
-        { role: "user", content: [{ type: "text", text: "hi" }] },
-        { role: "assistant", content: "ok" },
-      ],
-    );
-  });
-
-  it("embedded names are read only from objects with a string name", () => {
-    assertStrictEquals(embeddedName({ name: "Acme" }), "Acme");
-    assertStrictEquals(embeddedName({ name: 5 }), undefined);
-    assertStrictEquals(embeddedName(null), undefined);
-    assertStrictEquals(embeddedName("column 'type' does not exist"), undefined);
-  });
-
-  it("JSON bodies read as objects; anything else is empty", () => {
-    assertEquals(readJsonRecord({ success: true, output: "x" }), {
-      success: true,
-      output: "x",
-    });
-    for (const value of [null, "x", [1], 3]) {
-      assertEquals(readJsonRecord(value), {});
-    }
   });
 });

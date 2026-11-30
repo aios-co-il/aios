@@ -1,4 +1,5 @@
-import { readJsonRecord, parseRunAgentRequest } from "../run-request.ts";
+import { parseRunAgentRequest } from "./body.ts";
+import { z } from "npm:zod@3.25.76";
 import { fixContinuationText } from "../device-turn/request.ts";
 import {
   REQUEST_DEPENDENCIES,
@@ -162,12 +163,22 @@ export async function handleRequestWithDependencies(
   });
 }
 
+// IDs deliberately remain unnormalized until runTenantDenied checks them (AIO-659).
+const authorizationBodySchema = z
+  .object({
+    agent_id: z.unknown(),
+    tenant_id: z.unknown(),
+    direct_tool: z.unknown(),
+  })
+  .passthrough()
+  .catch({});
+
 /** Retains the existing JSON parse diagnostic and empty-object fallback. */
 async function readAgentRequestBody(
   req: Request,
 ): Promise<Record<string, unknown>> {
   try {
-    return readJsonRecord(await req.json());
+    return authorizationBodySchema.parse(await req.json());
   } catch {
     console.error("[AGENT] request JSON parsing failed");
     return {};

@@ -5,7 +5,7 @@ import type { Database } from "../../_shared/database.types.ts";
 import { stub } from "jsr:@std/testing@1/mock";
 import { runOrchestratedAgent } from "./orchestrate.ts";
 import { CORE_TOOLS } from "./core-tools.ts";
-import type { RunBody, RunDependencies } from "./contracts.ts";
+import type { RunBody, RunDependencies, RunInputs } from "./contracts.ts";
 
 export type CapturedRequest = { url: string; method: string; body: unknown };
 
@@ -13,6 +13,7 @@ export interface FixtureOptions {
   executeTool?: RunDependencies["executeTool"];
   promptVersion?: "v1" | "v2";
   body?: Partial<RunBody>;
+  brainEngine?: RunInputs["brainEngine"];
   maxRounds?: number;
   settings?: Record<string, string>;
   skills?: Array<{ slug: string; system_prompt: string }>;
@@ -103,11 +104,6 @@ export async function runFixture(options: FixtureOptions = {}) {
     executed.push({ name: input.name, args: input.args });
     return options.executeTool?.(input) ?? { count: 0, memories: [] };
   }
-  /** No fast-lane answer for these full-run fixtures. */
-  async function noFastReply() {
-    return null;
-  }
-
   const url = "https://example.supabase.co";
 
   try {
@@ -122,6 +118,7 @@ export async function runFixture(options: FixtureOptions = {}) {
           ...options.body,
         },
         surface: "internal_chat",
+        brainEngine: options.brainEngine,
         request: {},
         emit: options.emit,
       },
@@ -134,7 +131,7 @@ export async function runFixture(options: FixtureOptions = {}) {
           },
         }),
         executeTool,
-        tryFastLane: noFastReply,
+        tryFastLane: async () => null,
         // These tenant-only runs do not persist an app conversation.
         saveConversationTurn: async () => {},
         corsHeaders: {

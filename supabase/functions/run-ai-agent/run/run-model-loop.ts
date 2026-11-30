@@ -2,7 +2,7 @@ import {
   firstChoiceMessage,
   isChatCompletionMessage,
   readChatUsage,
-} from "../run-loop-contracts.ts";
+} from "./completion-contracts.ts";
 import { devicePauseAnswer } from "../device-turn/turn.ts";
 import { runStopCheck } from "../../_shared/carmen/run-stop.ts";
 import { loadProviderChain } from "./load-provider-chain.ts";

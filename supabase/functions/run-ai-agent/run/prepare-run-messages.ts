@@ -1,5 +1,5 @@
-import { readHistoryMessages } from "../run-request.ts";
-import { readManusTask } from "../run-loop-contracts.ts";
+import { readHistoryMessages } from "./conversation-history.ts";
+import { z } from "npm:zod@3.25.76";
 import { invokeExecutorFunction } from "../executors/invoke-executor-function.ts";
 import { withBrowserTab } from "../../_shared/carmen/screen-context.ts";
 import { textOnlyTurn } from "../attachments/picture-turn.ts";
@@ -95,4 +95,17 @@ async function executeManusTask(
   }
 
   return run.finalOutput;
+}
+
+const manusTaskSchema = z
+  .object({
+    task_id: z.string().optional().catch(undefined),
+    task_url: z.string().optional().catch(undefined),
+    share_url: z.string().optional().catch(undefined),
+  })
+  .catch({});
+
+/** Decode the task identifiers and links returned by Manus. */
+function readManusTask(value: unknown) {
+  return manusTaskSchema.parse(value);
 }

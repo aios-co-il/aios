@@ -1,4 +1,4 @@
-import { readJsonRecord } from "../run-request.ts";
+import { z } from "npm:zod@3.25.76";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { AgentRequestBody } from "./types.ts";
 import type { Surface } from "../surface.ts";
@@ -75,7 +75,7 @@ export function createAgentStream(
           );
 
           try {
-            final = readJsonRecord(await resp.json());
+            final = finalRunPayloadSchema.parse(await resp.json());
           } catch {
             /* ignore */
           }
@@ -143,13 +143,21 @@ export function createAgentStream(
   });
 }
 
-interface FinalRunPayload {
-  device_action?: unknown;
-  success?: unknown;
-  output?: unknown;
-  tools_used?: unknown;
-  error?: unknown;
-}
+const finalRunPayloadSchema = z
+  .object({
+    success: z.boolean().optional().catch(undefined),
+    output: z.string().optional().catch(undefined),
+    tools_used: z.array(z.string()).optional().catch(undefined),
+    error: z.string().optional().catch(undefined),
+    device_action: z
+      .object({ action_id: z.string(), tool: z.string() })
+      .passthrough()
+      .optional()
+      .catch(undefined),
+  })
+  .catch({});
+
+type FinalRunPayload = z.infer<typeof finalRunPayloadSchema>;
 
 export interface AgentStreamInput {
   req: Request;

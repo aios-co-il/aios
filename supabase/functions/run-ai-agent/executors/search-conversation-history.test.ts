@@ -135,7 +135,14 @@ Deno.test(
 Deno.test(
   "malformed private origins never widen a history query",
   async (t) => {
-    for (const chat_id of ["abc", "abc@c.us", "123@c.us", ""]) {
+    for (const chat_id of [
+      "abc",
+      "abc@c.us",
+      "123@c.us",
+      "",
+      "972501234567@c.us.invalid",
+      "972501234567@lid.invalid",
+    ]) {
       await t.step(JSON.stringify(chat_id), async () => {
         const f = history([[{ role: "owner" }]], { chat_id, is_group: false });
         const result = await executeSearchConversationHistory(

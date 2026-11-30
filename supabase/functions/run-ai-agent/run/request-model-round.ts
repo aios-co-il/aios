@@ -1,4 +1,7 @@
-import { firstChoiceMessage } from "../run-loop-contracts.ts";
+import {
+  firstChoiceMessage,
+  isChatCompletionMessage,
+} from "./completion-contracts.ts";
 import { providerRefusedPictures } from "../attachments/picture-turn.ts";
 import { fetchChainLink } from "../llm/link-fetch.ts";
 import type { RunState } from "./state.ts";
@@ -38,7 +41,9 @@ export async function requestModelRound(
         ? await res
             .clone()
             .json()
-            .then((d: unknown) => !firstChoiceMessage(d))
+            .then(
+              (d: unknown) => !isChatCompletionMessage(firstChoiceMessage(d)),
+            )
             .catch(() => true)
         : false;
 

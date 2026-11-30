@@ -1,4 +1,4 @@
-import type { WaChatScope } from "../wa-notify.ts";
+import type { RunAgentRequest } from "../request/body.ts";
 import type { executeTool } from "../tool-execution/execute.ts";
 import type { tryFastLane } from "../fast-lane/run.ts";
 import type { saveConversationTurn } from "./save-conversation-turn.ts";
@@ -13,7 +13,7 @@ import type {
   BrainEngineTarget,
 } from "../../_shared/carmen/brain-engine/load.ts";
 import type { buildCarmenV2SystemPrompt } from "../../_shared/carmen-prompt-v2.ts";
-import type { ToolExecutionContext, ToolScope } from "../tool-context.ts";
+import type { ToolScope } from "../tool-context.ts";
 import type { messagesForProvider } from "../stream-completion.ts";
 import type {
   ToolDef,
@@ -36,29 +36,9 @@ export type { ConversationInput } from "../approvals/binding.ts";
 
 export type { LLMTarget } from "../llm/contracts.ts";
 
-/** Request fields already accepted by the legacy run boundary; no new coercion. */
-export interface RunBody extends Record<string, unknown> {
-  agent_id?: string;
+/** Validated request fields, with the empty command fallback applied by the HTTP handler. */
+export interface RunBody extends RunAgentRequest {
   command_text: string;
-  temperature?: number;
-  automation_id?: string;
-  user_name?: string;
-  lead_data?: Record<string, unknown>;
-  tenant_id?: string;
-  user_id?: string | null;
-  task_skills?: Array<string>;
-  task_mode?: string;
-  conversation_history?: Array<unknown>;
-  conversation_id?: string;
-  wa_notify?: ToolExecutionContext["waNotify"];
-  wa_chat_scope?: WaChatScope | null;
-  carmen_automation?: {
-    carmen_instructions?: unknown;
-  };
-  context_metadata?: {
-    source?: string;
-    [key: string]: unknown;
-  };
 }
 
 export interface RunInputs {

@@ -1,42 +1,34 @@
-import { readWaChatScope, readWaNotifyTarget } from "./wa-notify.ts";
+import { readWaChatScope, readWaNotifyTarget } from "../wa-notify.ts";
 import { z } from "npm:zod@3.25.76";
-import type { Json } from "../_shared/database.types.ts";
-
-export type JsonRecord = { [key: string]: Json | undefined };
-
-export const jsonSchema: z.ZodType<Json> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(jsonSchema),
-    z.record(jsonSchema),
-  ]),
-);
 
 const optionalString = z.string().optional().catch(undefined);
 const optionalBoolean = z.boolean().optional().catch(undefined);
-const optionalRecord = z.record(jsonSchema).optional().catch(undefined);
 
-const jsonRecordSchema = z.record(jsonSchema).catch({});
+/** Lead fields come from configurable forms and are rendered by name in the prompt. */
+const leadDataSchema = z.record(z.unknown());
 
-/** A JSON body read as an object; anything else reads as `{}`. */
-export function readJsonRecord(value: unknown): JsonRecord {
-  return jsonRecordSchema.parse(value);
-}
+const automationContextSchema = z
+  .object({
+    carmen_instructions: optionalString,
+  })
+  .passthrough();
+
+/** Screen sources validate their own source-specific fields in parseScreenContext. */
+const contextMetadataSchema = z
+  .object({
+    source: optionalString,
+  })
+  .passthrough();
 
 /** `direct_tool` (carmen-tools-mcp); each field is narrowed where it is used. */
-const directToolSchema = z.object({
-  action: z.unknown(),
+export const directToolSchema = z.object({
+  action: optionalString,
   caller: z.unknown(),
-  approval_id: z.unknown(),
+  approval_id: optionalString,
   approved_by: z.unknown(),
   name: z.unknown(),
-  args: z.record(jsonSchema).catch({}),
+  args: z.record(z.unknown()).catch({}),
 });
-
-export type DirectToolRequest = z.infer<typeof directToolSchema>;
 
 /**
  * A truthy non-string automation_id still marks an automation run
@@ -59,7 +51,7 @@ const runAgentRequestSchema = z
     temperature: z.number().optional().catch(undefined),
     automation_id: automationId,
     user_name: optionalString,
-    lead_data: optionalRecord,
+    lead_data: leadDataSchema.optional().catch(undefined),
     tenant_id: optionalString,
     user_id: z.string().nullish().catch(undefined),
     task_skills: z
@@ -76,9 +68,9 @@ const runAgentRequestSchema = z
     model_override: optionalString,
     pin_skills_only: optionalBoolean,
     active_skin: z.unknown(),
-    carmen_automation: optionalRecord,
+    carmen_automation: automationContextSchema.optional().catch(undefined),
     system_prompt_addon: optionalString,
-    context_metadata: optionalRecord,
+    context_metadata: contextMetadataSchema.optional().catch(undefined),
     stream: optionalBoolean,
     surface: optionalString,
     brain_slug: z.unknown(),
@@ -108,45 +100,4 @@ export function parseRunAgentRequest(value: unknown): RunAgentRequest {
           ) ?? undefined,
       }
     : {};
-}
-
-const embeddedNameSchema = z.object({ name: z.string() });
-
-/** `name` of a row whose select type is unresolved (bad column, ambiguous embed). */
-export function embeddedName(value: unknown): string | undefined {
-  const parsed = embeddedNameSchema.safeParse(value);
-  return parsed.success ? parsed.data.name : undefined;
-}
-
-const conversationTurnSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.unknown().transform((content) => String(content || "")),
-});
-
-export type ConversationTurn = z.output<typeof conversationTurnSchema>;
-
-const historyMessageSchema = z.object({
-  role: z.enum(["user", "assistant"]),
-  content: z.unknown(),
-});
-
-/** User/assistant entries of the history sent to the model, content as stored. */
-export function readHistoryMessages(
-  history: Array<unknown>,
-): Array<z.output<typeof historyMessageSchema>> {
-  return history.flatMap((entry) => {
-    const message = historyMessageSchema.safeParse(entry);
-    return message.success ? [message.data] : [];
-  });
-}
-
-/** User/assistant turns of a stored or client-sent history; other entries are dropped. */
-export function readConversationTurns(value: unknown): Array<ConversationTurn> {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value.flatMap((entry) => {
-    const turn = conversationTurnSchema.safeParse(entry);
-    return turn.success ? [turn.data] : [];
-  });
 }

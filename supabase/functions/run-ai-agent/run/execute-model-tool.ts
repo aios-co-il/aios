@@ -1,5 +1,5 @@
-import { parseToolArguments } from "../run-loop-contracts.ts";
-import type { ChatCompletionMessage } from "../run-loop-contracts.ts";
+import { parseToolArguments } from "./tool-arguments.ts";
+import type { ChatCompletionMessage } from "./completion-contracts.ts";
 import { errorMessage, toolResultMetadata } from "../tool-result-metadata.ts";
 import type { RunState } from "./state.ts";
 import { lastAssistantText } from "../../_shared/workshop/tapped-answers.ts";
