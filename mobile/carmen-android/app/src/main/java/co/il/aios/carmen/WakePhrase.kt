@@ -30,14 +30,14 @@ class WakePhraseMatcher(private val minConfidence: Double = DEFAULT_MIN_CONFIDEN
 
     companion object {
         const val DEFAULT_MIN_CONFIDENCE = 0.8
-        private val GREETINGS = listOf("hey", "hi")
+        private val GREETINGS = setOf("hey", "hi")
         private val WAKE_NAMES = listOf(listOf("carmen"), listOf("mini", "me"))
 
-        /** Each word alone, so a phrase heard in part, or a look-alike, does not land on a wake phrase. */
-        private val SINGLE_WORDS = listOf(
-            "hey", "hi", "carmen", "carmel", "karen",
-            "mini", "me", "many", "mommy", "money", "mimi", "meanie", "him",
-        )
+        /** Look-alikes of the wake names, so similar speech lands somewhere other than a wake phrase. */
+        private val DECOYS = listOf("carmel", "karen", "many", "mommy", "money", "mimi", "meanie", "him")
+
+        /** Each word alone too, so a phrase heard only in part does not land on a wake phrase. */
+        private val SINGLE_WORDS = GREETINGS + WAKE_NAMES.flatten() + DECOYS
 
         private val WAKE_PHRASES = GREETINGS.flatMap { greeting ->
             WAKE_NAMES.map { name -> (listOf(greeting) + name).joinToString(" ") }

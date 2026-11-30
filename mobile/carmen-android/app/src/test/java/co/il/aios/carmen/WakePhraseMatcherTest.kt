@@ -54,7 +54,9 @@ class WakePhraseMatcherTest {
 
     @Test
     fun `hey mini me inside a longer result wakes`() {
-        assertTrue(matcher.matches(words("[unk]" to 1.0, "hey" to 0.9, "mini" to 1.0, "me" to 1.0, "[unk]" to 1.0)))
+        val heard = words("[unk]" to 1.0, "hey" to 0.9, "mini" to 1.0, "me" to 1.0, "[unk]" to 1.0)
+
+        assertTrue(matcher.matches(heard))
     }
 
     @Test
