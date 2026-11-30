@@ -1,6 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ESLint } from "eslint";
-import { regressions } from "./check-lint-regressions.ts";
+import { comparisonBase, regressions } from "./check-lint-regressions.ts";
 
 /** Mirrors ESLint's diagnostic format so the gate compares counted lines. */
 function size(count: number) {
@@ -80,5 +84,57 @@ describe("lint regression gate", () => {
         (message) => message.ruleId === "no-restricted-imports",
       ),
     ).toBe(false);
+  });
+});
+
+describe("branch comparison", () => {
+  it("excludes upstream-only file reductions from a stale feature branch", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "lint-base-"));
+    /** Run Git in the isolated branch-history fixture. */
+    function git(args: Array<string>): string {
+      return execFileSync("git", args, {
+        cwd,
+        encoding: "utf8",
+        stdio: ["pipe", "pipe", "pipe"],
+      }).trim();
+    }
+    /** Commit fixture contents without relying on machine Git identity. */
+    function commit() {
+      git(["add", "."]);
+      git([
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.com",
+        "commit",
+        "-m",
+        "fixture",
+      ]);
+    }
+
+    try {
+      git(["init"]);
+      writeFileSync(join(cwd, "upstream.ts"), "void 0;\n".repeat(180));
+      commit();
+      const common = git(["rev-parse", "HEAD"]);
+      git(["branch", "target"]);
+      git(["checkout", "-b", "feature"]);
+      writeFileSync(join(cwd, "feature.ts"), "void 1;\n");
+      commit();
+      git(["checkout", "target"]);
+      writeFileSync(join(cwd, "upstream.ts"), "void 0;\n");
+      commit();
+      git(["checkout", "feature"]);
+
+      const base = comparisonBase("target", cwd);
+
+      expect(base).toBe(common);
+      expect(git(["diff", "--name-only", base, "HEAD"])).toBe("feature.ts");
+      expect(git(["diff", "--name-only", "target", "HEAD"])).toContain(
+        "upstream.ts",
+      );
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 });

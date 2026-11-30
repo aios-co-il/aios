@@ -47,12 +47,13 @@ function messageKey(message: Message): string {
 /** Lint changed source against the same active ESLint config at both revisions. */
 async function main() {
   const staged = process.argv[2] === "--staged";
-  const base = staged ? "HEAD" : process.argv[2];
-  if (!base || base.startsWith("-")) {
+  const requestedBase = staged ? "HEAD" : process.argv[2];
+  if (!requestedBase || requestedBase.startsWith("-")) {
     throw new Error(
       "Usage: node scripts/check-lint-regressions.ts <base-revision> | --staged",
     );
   }
+  const base = staged ? requestedBase : comparisonBase(requestedBase);
   const files = git([
     "diff",
     ...(staged ? ["--cached"] : []),
@@ -60,6 +61,7 @@ async function main() {
     "--diff-filter=ACMR",
     "-z",
     base,
+    ...(staged ? [] : ["HEAD"]),
   ])
     .split("\0")
     .filter((file) => /\.(?:[cm]?js|tsx?)$/.test(file));
@@ -89,10 +91,16 @@ async function main() {
   }
 }
 
+/** Exclude upstream-only changes when a branch is behind its target. */
+export function comparisonBase(base: string, cwd = process.cwd()): string {
+  return git(["merge-base", base, "HEAD"], cwd).trim();
+}
+
 /** Git arguments are passed directly, including paths containing spaces. */
-function git(args: Array<string>): string {
+function git(args: Array<string>, cwd = process.cwd()): string {
   return execFileSync("git", args, {
     encoding: "utf8",
+    cwd,
     maxBuffer: 32 * 1024 * 1024,
   });
 }
