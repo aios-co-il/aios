@@ -4,11 +4,11 @@ import {
   assertStrictEquals,
   assertThrows,
 } from "jsr:@std/assert@1";
-import { parseRunAgentRequest } from "./body.ts";
+import { runAgentRequestSchema } from "./body.ts";
 
 describe("request body", () => {
   it("request body keeps typed fields and treats wrongly typed values as absent", () => {
-    const body = parseRunAgentRequest({
+    const body = runAgentRequestSchema.parse({
       agent_id: 42,
       command_text: "hello",
       temperature: 0.4,
@@ -52,7 +52,7 @@ describe("request body", () => {
   });
 
   it("partial WhatsApp targets retain scope without a delivery target", () => {
-    const body = parseRunAgentRequest({
+    const body = runAgentRequestSchema.parse({
       wa_notify: { surface: "whatsapp", chat_id: "972501234567@c.us", x: 1 },
     });
     assertStrictEquals(body.wa_notify, null);
@@ -64,16 +64,16 @@ describe("request body", () => {
 
   it("string and numeric automation IDs retain their classification", () => {
     assertStrictEquals(
-      parseRunAgentRequest({ automation_id: "a1" }).automation_id,
+      runAgentRequestSchema.parse({ automation_id: "a1" }).automation_id,
       "a1",
     );
     assertStrictEquals(
-      parseRunAgentRequest({ automation_id: 7 }).automation_id,
+      runAgentRequestSchema.parse({ automation_id: 7 }).automation_id,
       "7",
     );
     for (const value of ["", 0, false, null, undefined]) {
       assertStrictEquals(
-        parseRunAgentRequest({ automation_id: value }).automation_id,
+        runAgentRequestSchema.parse({ automation_id: value }).automation_id,
         undefined,
       );
     }
@@ -81,23 +81,27 @@ describe("request body", () => {
 
   it("non-object bodies are rejected and any truthy direct_tool is a direct call", () => {
     for (const value of [null, "x", [1]]) {
-      assertThrows(() => parseRunAgentRequest(value));
+      assertThrows(() => runAgentRequestSchema.parse(value));
     }
-    assertEquals(parseRunAgentRequest({ direct_tool: true }).direct_tool, {
-      args: {},
-    });
+    assertEquals(
+      runAgentRequestSchema.parse({ direct_tool: true }).direct_tool,
+      {
+        args: {},
+      },
+    );
     assertStrictEquals(
-      parseRunAgentRequest({ direct_tool: 0 }).direct_tool,
+      runAgentRequestSchema.parse({ direct_tool: 0 }).direct_tool,
       undefined,
     );
-    const call = parseRunAgentRequest({
+    const call = runAgentRequestSchema.parse({
       direct_tool: { action: "call", name: "list_clients", args: { q: "a" } },
     }).direct_tool;
     assertStrictEquals(call?.action, "call");
     assertEquals(call?.args, { q: "a" });
     assertEquals(
-      parseRunAgentRequest({ direct_tool: { action: "list", args: "x" } })
-        .direct_tool?.args,
+      runAgentRequestSchema.parse({
+        direct_tool: { action: "list", args: "x" },
+      }).direct_tool?.args,
       {},
     );
   });

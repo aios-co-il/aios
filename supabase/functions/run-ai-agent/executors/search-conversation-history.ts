@@ -1,7 +1,7 @@
 import type { ChatReadContext } from "../chat-scope/scoped-read.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { scopedChatRead } from "../chat-scope/scoped-read.ts";
-import { readWaChatScope } from "../wa-notify.ts";
+import { readWaChatScope } from "../whatsapp-origin.ts";
 import { readScopedChatRows } from "../chat-scope/rows.ts";
 import { chatScopeMeta } from "../chat-scope/responses.ts";
 

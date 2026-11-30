@@ -1,11 +1,9 @@
-import { parseRunAgentRequest, readAgentRequestBody } from "./body.ts";
-import { z } from "npm:zod@3.25.76";
+import { runAgentRequestSchema, readAgentRequestBody } from "./body.ts";
 import { fixContinuationText } from "../device-turn/request.ts";
 import {
   REQUEST_DEPENDENCIES,
   type RequestDependencies,
 } from "./dependencies.ts";
-import type { RunBody } from "../run/contracts.ts";
 import { corsHeaders } from "../runtime.ts";
 import { bindRunAgentCaller } from "../caller-trust.ts";
 import { SUPABASE_URL } from "../runtime.ts";
@@ -71,12 +69,19 @@ export async function handleRequestWithDependencies(
     });
   }
 
-  const parsedBody = validatedRequestBody(bodyJson);
-  if (parsedBody instanceof Response) {
-    return parsedBody;
+  // Validate only after the tenant guard checks the original IDs (AIO-659).
+  const parsedBody = runAgentRequestSchema.safeParse(bodyJson);
+  if (!parsedBody.success) {
+    console.error("[AGENT] Invalid request body");
+    return new Response(JSON.stringify({ error: "Invalid request body" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
-  // The hoisted internalTail function needs a binding narrowed before capture.
-  const validatedBody = parsedBody;
+  const validatedBody = {
+    ...parsedBody.data,
+    command_text: parsedBody.data.command_text ?? "",
+  };
   if (bodyJson.direct_tool) {
     return await dependencies.handleDirectTool(validatedBody, supabase);
   }
@@ -160,23 +165,4 @@ export async function handleRequestWithDependencies(
     brainEngine,
     internalTail,
   });
-}
-
-/** Validate only after the tenant guard checks the original IDs (AIO-659). */
-function validatedRequestBody(
-  raw: Record<string, unknown>,
-): RunBody | Response {
-  try {
-    const parsed = parseRunAgentRequest(raw);
-    return { ...parsed, command_text: parsed.command_text ?? "" };
-  } catch (error) {
-    if (!(error instanceof z.ZodError)) {
-      throw error;
-    }
-    console.error("[AGENT] Invalid request body");
-    return new Response(JSON.stringify({ error: "Invalid request body" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
 }

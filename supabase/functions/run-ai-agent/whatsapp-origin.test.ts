@@ -4,8 +4,8 @@ import {
   readWaNotifyTarget,
   readWaChatScope,
   type WaNotifyTarget,
-} from "./wa-notify.ts";
-import { parseRunAgentRequest } from "./request/body.ts";
+} from "./whatsapp-origin.ts";
+import { runAgentRequestSchema } from "./request/body.ts";
 
 describe("WhatsApp targets", () => {
   it("readWaNotifyTarget keeps complete WhatsApp targets and drops malformed ones", () => {
@@ -41,7 +41,7 @@ describe("WhatsApp targets", () => {
   });
 
   it("a partial WhatsApp target keeps its chat scope while delivery is dropped", () => {
-    const body = parseRunAgentRequest({
+    const body = runAgentRequestSchema.parse({
       wa_notify: { surface: "whatsapp", chat_id: "972501234567@c.us" },
     });
     assertStrictEquals(body.wa_notify, null);
@@ -62,7 +62,10 @@ describe("WhatsApp targets", () => {
       chat_id: "972501234567@c.us",
       is_group: false,
     });
-    assertStrictEquals(parseRunAgentRequest({}).wa_chat_scope, undefined);
+    assertStrictEquals(
+      runAgentRequestSchema.parse({}).wa_chat_scope,
+      undefined,
+    );
   });
 
   it("private scope keeps canonical phones, LIDs and formatted phone normalization", () => {

@@ -4,7 +4,7 @@ import { resolveRunCaller } from "./resolve-run-caller.ts";
 import { CORE_TOOLS } from "./core-tools.ts";
 import { corsHeaders } from "../runtime.ts";
 import { executorClient } from "../executors/executor-client.test-fixture.ts";
-import { parseRunAgentRequest } from "../request/body.ts";
+import { runAgentRequestSchema } from "../request/body.ts";
 import type { RunDependencies } from "./contracts.ts";
 
 /** A service-origin turn after real request parsing and caller resolution, with all I/O intercepted. */
@@ -14,7 +14,7 @@ export async function originRun(
   tryFastLane?: RunDependencies["tryFastLane"],
 ) {
   const fixture = executorClient([], 200, {}, undefined, () => []);
-  const parsed = parseRunAgentRequest({
+  const parsed = runAgentRequestSchema.parse({
     agent_id: "agent",
     tenant_id: "t1",
     command_text: commandText,

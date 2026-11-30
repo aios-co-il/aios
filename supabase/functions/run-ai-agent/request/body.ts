@@ -1,4 +1,4 @@
-import { readWaChatScope, readWaNotifyTarget } from "../wa-notify.ts";
+import { readWaChatScope, readWaNotifyTarget } from "../whatsapp-origin.ts";
 import { directToolSchema } from "../direct-tools/handle.ts";
 import { z } from "npm:zod@3.25.76";
 
@@ -37,7 +37,7 @@ const automationId = z.preprocess(
  * absent; other fields pass through for the readers that take the raw body.
  * Unsupported automation IDs reject the request so approval restrictions cannot disappear.
  */
-const runAgentRequestSchema = z
+export const runAgentRequestSchema = z
   .object({
     agent_id: optionalString,
     command_text: optionalString,
@@ -57,7 +57,7 @@ const runAgentRequestSchema = z
     task_mode: optionalString,
     conversation_history: z.array(z.unknown()).optional().catch(undefined),
     conversation_id: optionalString,
-    wa_notify: z.unknown().transform(readWaNotifyTarget),
+    wa_notify: z.unknown(),
     model_override: optionalString,
     pin_skills_only: optionalBoolean,
     active_skin: z.unknown(),
@@ -73,25 +73,21 @@ const runAgentRequestSchema = z
       directToolSchema.optional().catch({ args: {} }),
     ),
   })
-  .passthrough();
+  .passthrough()
+  .transform(
+    (
+      parsed,
+    ): typeof parsed & {
+      wa_notify?: ReturnType<typeof readWaNotifyTarget>;
+      wa_chat_scope?: ReturnType<typeof readWaChatScope>;
+    } => ({
+      ...parsed,
+      wa_notify: readWaNotifyTarget(parsed.wa_notify),
+      wa_chat_scope: readWaChatScope(parsed.wa_notify) ?? undefined,
+    }),
+  );
 
-export type RunAgentRequest = z.infer<typeof runAgentRequestSchema> & {
-  wa_chat_scope?: ReturnType<typeof readWaChatScope>;
-};
-
-/** Validate request fields and derive the originating WhatsApp chat scope. */
-export function parseRunAgentRequest(value: unknown): RunAgentRequest {
-  const parsed = runAgentRequestSchema.parse(value);
-  return {
-    ...parsed,
-    wa_chat_scope:
-      readWaChatScope(
-        value && typeof value === "object" && "wa_notify" in value
-          ? value.wa_notify
-          : undefined,
-      ) ?? undefined,
-  };
-}
+export type RunAgentRequest = z.infer<typeof runAgentRequestSchema>;
 
 // IDs deliberately remain unnormalized until runTenantDenied checks them (AIO-659).
 const authorizationBodySchema = z

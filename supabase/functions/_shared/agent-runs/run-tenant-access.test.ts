@@ -242,7 +242,7 @@ Deno.test(
     assert(bindAt > 0, "Deno.serve must call bindRunAgentCaller");
     assert(guardAt > bindAt, "runTenantDenied must follow the binding");
     assert(
-      serve.indexOf("validatedRequestBody(bodyJson)") > guardAt,
+      serve.indexOf("runAgentRequestSchema.safeParse(bodyJson)") > guardAt,
       "request validation must follow the raw ID guard",
     );
 

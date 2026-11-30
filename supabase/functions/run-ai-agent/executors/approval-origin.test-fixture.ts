@@ -1,5 +1,5 @@
 import { executorClient } from "./executor-client.test-fixture.ts";
-import { parseRunAgentRequest } from "../request/body.ts";
+import { runAgentRequestSchema } from "../request/body.ts";
 import { approvalConversationKey } from "../approvals/binding.ts";
 import { row, ID1, DAVID } from "../approvals/test-fixtures.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -9,7 +9,7 @@ export function partialApprovalOrigin(
   chatId: string,
   overrides: Partial<ToolExecutionContext> = {},
 ) {
-  const body = parseRunAgentRequest({ wa_notify: { chat_id: chatId } });
+  const body = runAgentRequestSchema.parse({ wa_notify: { chat_id: chatId } });
   const expectedKey = approvalConversationKey({ waChatId: chatId });
   const pending = row(ID1, {
     created_at: new Date().toISOString(),

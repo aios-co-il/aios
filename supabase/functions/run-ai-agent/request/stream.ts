@@ -70,8 +70,8 @@ export function createAgentStream(
 
           try {
             final = finalRunPayloadSchema.parse(await resp.json());
-          } catch {
-            /* ignore */
+          } catch (error) {
+            console.error("[AGENT] Final response JSON parsing failed:", error);
           }
 
           emit({

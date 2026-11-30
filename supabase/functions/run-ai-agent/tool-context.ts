@@ -1,4 +1,4 @@
-import type { WaChatScope } from "./wa-notify.ts";
+import type { WaChatScope } from "./whatsapp-origin.ts";
 import type { AgentDatabaseClient } from "./database-contracts.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 import type { FindingDraftReply } from "./finding-draft/reply.ts";
