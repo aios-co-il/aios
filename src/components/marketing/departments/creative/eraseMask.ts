@@ -5,9 +5,11 @@ export type EraseMark =
   | { type: "stroke"; points: Array<ErasePoint>; radius: number }
   | { type: "rect"; x: number; y: number; width: number; height: number };
 
-const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+function clamp01(value: number) {
+  return Math.min(1, Math.max(0, value));
+}
 
-export const buildErasePrompt = (hint?: string): string => {
+export function buildErasePrompt(hint?: string): string {
   const what = hint?.trim();
   return [
     "INPAINT / ERASE. Delete only the masked (transparent) region.",
@@ -19,35 +21,35 @@ export const buildErasePrompt = (hint?: string): string => {
     "Keep every unmasked pixel: faces, composition, remaining Hebrew type, crop.",
     "If a reference shows red overlay marks, those marks AND the content under them must disappear.",
   ].join(" ");
-};
+}
 
-export const createKeepMask = (
+export function createKeepMask(
   width: number,
   height: number,
-): Uint8ClampedArray<ArrayBuffer> => {
+): Uint8ClampedArray<ArrayBuffer> {
   const data = new Uint8ClampedArray(
     Math.max(1, width) * Math.max(1, height) * 4,
   );
   data.fill(255);
   return data;
-};
+}
 
-export const maskHasCoverage = (data: Uint8ClampedArray): boolean => {
+export function maskHasCoverage(data: Uint8ClampedArray): boolean {
   for (let index = 3; index < data.length; index += 4) {
     if (data[index] < 128) {
       return true;
     }
   }
   return false;
-};
+}
 
-const erasePixel = (
+function erasePixel(
   data: Uint8ClampedArray,
   width: number,
   height: number,
   x: number,
   y: number,
-) => {
+) {
   if (x < 0 || y < 0 || x >= width || y >= height) {
     return;
   }
@@ -56,9 +58,9 @@ const erasePixel = (
   data[index + 1] = 0;
   data[index + 2] = 0;
   data[index + 3] = 0;
-};
+}
 
-const interpolate = (points: Array<ErasePoint>): Array<ErasePoint> => {
+function interpolate(points: Array<ErasePoint>): Array<ErasePoint> {
   if (points.length <= 1) {
     return points;
   }
@@ -77,14 +79,14 @@ const interpolate = (points: Array<ErasePoint>): Array<ErasePoint> => {
     }
   }
   return result;
-};
+}
 
-export const applyEraseMarks = <T extends ArrayBufferLike>(
+export function applyEraseMarks<T extends ArrayBufferLike>(
   data: Uint8ClampedArray<T>,
   width: number,
   height: number,
   marks: Array<EraseMark>,
-): Uint8ClampedArray<T> => {
+): Uint8ClampedArray<T> {
   for (const mark of marks) {
     if (mark.type === "rect") {
       const left = Math.floor(clamp01(mark.x) * width);
@@ -115,4 +117,4 @@ export const applyEraseMarks = <T extends ArrayBufferLike>(
     }
   }
   return data;
-};
+}

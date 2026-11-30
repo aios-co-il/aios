@@ -113,7 +113,7 @@ export function CreativeStudioChat({
         : [...list, { kind: "tool", text }];
     });
 
-  const handleAction = (action: StudioUiAction) => {
+  function handleAction(action: StudioUiAction) {
     if (action.item_id !== itemId) {
       return;
     }
@@ -122,9 +122,9 @@ export function CreativeStudioChat({
     } else {
       onUiAction(action);
     }
-  };
+  }
 
-  const resolveApproval = (index: number, approve: boolean) => {
+  function resolveApproval(index: number, approve: boolean) {
     setEntries((list) =>
       list.map((entry, i) => {
         if (i !== index || entry.kind !== "approval") {
@@ -136,9 +136,9 @@ export function CreativeStudioChat({
         return { ...entry, status: approve ? "done" : "dismissed" };
       }),
     );
-  };
+  }
 
-  const send = async (text: string) => {
+  async function send(text: string) {
     const message = text.trim();
     if (!message || busy) {
       return;
@@ -158,13 +158,13 @@ export function CreativeStudioChat({
     const controller = new AbortController();
     let stalled = false;
     let stallTimer: ReturnType<typeof setTimeout> | undefined;
-    const armStallTimer = () => {
+    function armStallTimer() {
       clearTimeout(stallTimer);
       stallTimer = setTimeout(() => {
         stalled = true;
         controller.abort();
       }, STUDIO_STALL_MS);
-    };
+    }
     armStallTimer();
     try {
       const {
@@ -256,9 +256,9 @@ export function CreativeStudioChat({
       setBusy(false);
       onTurnDone();
     }
-  };
+  }
 
-  const uploadFiles = async (files: Array<File>) => {
+  async function uploadFiles(files: Array<File>) {
     if (files.length === 0) {
       return;
     }
@@ -283,13 +283,13 @@ export function CreativeStudioChat({
     } finally {
       setUploading(false);
     }
-  };
+  }
 
-  const onDrop = (event: DragEvent) => {
+  function onDrop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
     void uploadFiles(Array.from(event.dataTransfer.files));
-  };
+  }
 
   return (
     <aside
