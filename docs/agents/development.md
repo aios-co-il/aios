@@ -12,7 +12,7 @@
 - The frontend uses hosted Supabase; check the current repository configuration before assuming a local backend exists or is required.
 - Treat `extension/` as a separate product with its own package configuration and `extension/bun.lock`; use its Bun setup when working there. It is optional for core frontend work.
 
-After creating a worktree with shared dependencies, run `pnpm setup:hooks` before committing; it installs and verifies that worktree’s Git hook shims. Dependency installation runs the same setup automatically.
+Run `pnpm install` in each new worktree before committing so dependencies are current and the existing `prepare` script installs its Git hooks. Claude session startup runs this automatically.
 
 ## Verification
 

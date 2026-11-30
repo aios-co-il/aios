@@ -49,8 +49,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/setup-git-hooks.ts\"",
-            "timeout": 30
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && pnpm install",
+            "timeout": 300
           }
         ]
       }
