@@ -59,6 +59,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { MAILING_ACTION_LABELS } from "@/components/automations/mailingActions";
+import { LEAD_ACTION_LABELS } from "@/components/automations/leadActions";
 
 const TRIGGER_LABELS: Record<string, string> = {
   carmen_whatsapp_session: "שיחת כרמן ב-WhatsApp",
@@ -91,6 +92,7 @@ const ACTION_LABELS: Record<string, string> = {
   create_task: "צור משימה",
   send_signature: "שלח הסכם (חתימה דיגיטלית)",
   ...MAILING_ACTION_LABELS,
+  ...LEAD_ACTION_LABELS,
 };
 
 export default function Automations() {

@@ -73,6 +73,8 @@ import { EmailActionConfig } from "./EmailActionConfig";
 import SendSignatureActionConfig from "./SendSignatureActionConfig";
 import MailingActionConfig from "./MailingActionConfig";
 import { MAILING_ACTION_OPTIONS, isMailingAction } from "./mailingActions";
+import LeadActionConfig from "./LeadActionConfig";
+import { LEAD_ACTION_OPTIONS, isLeadAction } from "./leadActions";
 import StatusFilterTriggerConfig from "./StatusFilterTriggerConfig";
 import { StatusStageSelect } from "./StatusStageSelect";
 import { StatusTriggersOption } from "./StatusTriggersOption";
@@ -199,6 +201,7 @@ const ACTION_OPTIONS = [
   { value: "add_client_update", label: "הוסף עדכון ללקוח" },
   { value: "create_manychat_subscriber", label: "צור subscriber ב-ManyChat" },
   { value: "update_status", label: "שנה סטטוס או שלב במשפך" },
+  ...LEAD_ACTION_OPTIONS,
   { value: "webhook", label: "Webhook" },
   { value: "email", label: "אימייל" },
   { value: "send_signature", label: "שלח הסכם (חתימה דיגיטלית)" },
@@ -1581,6 +1584,15 @@ export function StepConfigPanel({
             {node.action_type === "send_signature" && (
               <SendSignatureActionConfig
                 tenantId={tenantId}
+                configuration={node.configuration}
+                onConfigChange={handleConfigChange}
+              />
+            )}
+
+            {isLeadAction(node.action_type) && (
+              <LeadActionConfig
+                tenantId={tenantId}
+                actionType={node.action_type}
                 configuration={node.configuration}
                 onConfigChange={handleConfigChange}
               />

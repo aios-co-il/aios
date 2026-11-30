@@ -19887,6 +19887,8 @@ export type Database = {
         | "send_meta_whatsapp_message"
         | "send_signature"
         | "send_telegram"
+        | "add_lead_tag"
+        | "assign_agency"
       automation_trigger:
         | "task_assigned"
         | "task_status_changed"
@@ -20166,6 +20168,8 @@ export const Constants = {
         "send_meta_whatsapp_message",
         "send_signature",
         "send_telegram",
+        "add_lead_tag",
+        "assign_agency",
       ],
       automation_trigger: [
         "task_assigned",

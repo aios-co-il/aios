@@ -50,6 +50,7 @@ import {
   LucideIcon,
 } from "lucide-react";
 import { MAILING_ACTION_TYPES, MAILING_ACTIONS } from "./mailingActions";
+import { LEAD_ACTION_TYPES, LEAD_ACTIONS } from "./leadActions";
 
 // ─── Brand SVG components ────────────────────────────────────────────────────
 
@@ -362,6 +363,20 @@ const MAILING_NODE_ICONS: Record<string, NodeIconConfig> = Object.fromEntries(
       color: "#7c3aed",
       bgColor: "rgba(124,58,237,0.12)",
       borderColor: "rgba(124,58,237,0.35)",
+      category: "action_crm",
+    },
+  ]),
+);
+
+// Lead actions share the CRM green style; icons come from the registry.
+const LEAD_NODE_ICONS: Record<string, NodeIconConfig> = Object.fromEntries(
+  LEAD_ACTION_TYPES.map((t): [string, NodeIconConfig] => [
+    t,
+    {
+      icon: LEAD_ACTIONS[t].icon,
+      color: "#16a34a",
+      bgColor: "rgba(22,163,74,0.12)",
+      borderColor: "rgba(22,163,74,0.35)",
       category: "action_crm",
     },
   ]),
@@ -783,6 +798,7 @@ export const NODE_ICON_MAP: Record<string, NodeIconConfig> = {
     category: "action_crm",
   },
   ...MAILING_NODE_ICONS,
+  ...LEAD_NODE_ICONS,
   add_lead_update: {
     icon: MessageSquarePlus,
     color: "#16a34a",

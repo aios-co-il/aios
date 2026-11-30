@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { applyFormFlowLeadActions } from "./form-flow-lead-actions.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,6 +18,7 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
+    const db = serviceClient();
 
     const { tenant_id, integration_id, form_id, since_date, days, preview } =
       await req.json();
@@ -108,6 +111,7 @@ serve(async (req) => {
 
     let totalSynced = 0;
     let totalSkipped = 0;
+    let leadActionsApplied = 0;
     const errors: Array<string> = [];
 
     // Compute since timestamp (unix seconds)
@@ -380,6 +384,31 @@ serve(async (req) => {
                   console.error("Error applying tag to lead:", tagError);
                 }
               }
+
+              try {
+                const outcomes = await applyFormFlowLeadActions(
+                  db,
+                  integration.tenant_id,
+                  formId,
+                  newLead.id,
+                );
+                for (const outcome of outcomes) {
+                  if (outcome.error) {
+                    errors.push(
+                      `Lead ${leadgenId}: flow step ${outcome.step_id}: ${outcome.error}`,
+                    );
+                  } else {
+                    leadActionsApplied++;
+                  }
+                }
+              } catch (flowError) {
+                const message =
+                  flowError instanceof Error
+                    ? flowError.message
+                    : String(flowError);
+                console.error("Error applying flow lead actions:", message);
+                errors.push(`Lead ${leadgenId}: flow lead actions: ${message}`);
+              }
             }
           }
         } catch (formError) {
@@ -396,6 +425,7 @@ serve(async (req) => {
         success: true,
         synced: totalSynced,
         skipped: totalSkipped,
+        lead_actions_applied: leadActionsApplied,
         ...(preview ? { leads: previewLeads } : {}),
         errors: errors.length > 0 ? errors : undefined,
       }),
