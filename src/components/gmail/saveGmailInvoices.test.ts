@@ -22,6 +22,18 @@ function invoice(partId: string): GmailInvoiceToSave {
   };
 }
 
+/** The reviewed values of invoice("1"), as its row holds them. */
+const REVIEWED = {
+  supplier_id: "supplier-1",
+  invoice_name: "חשבונית 1",
+  invoice_amount: 100,
+  invoice_date: "2026-11-20",
+  invoice_month: "2026-11",
+  file_name: "1.pdf",
+  ai_extracted: true,
+  notes: "מקור: a@b.co | נושא: חשבונית",
+};
+
 describe("saveGmailInvoices", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -48,17 +60,10 @@ describe("saveGmailInvoices", () => {
       },
     });
     expect(mocks.insert).toHaveBeenCalledWith({
+      ...REVIEWED,
       id: "invoice-1",
       tenant_id: TENANT,
-      supplier_id: "supplier-1",
-      invoice_name: "חשבונית 1",
-      invoice_amount: 100,
-      invoice_date: "2026-11-20",
-      invoice_month: "2026-11",
       file_path: "tenant-1/a.pdf",
-      file_name: "1.pdf",
-      ai_extracted: true,
-      notes: "מקור: a@b.co | נושא: חשבונית",
     });
     expect(saved).toEqual(["m1:1"]);
   });
@@ -149,7 +154,9 @@ describe("saveGmailInvoices", () => {
       });
 
     const firstTry = await saveGmailInvoices(TENANT, [invoice("1")]);
-    const secondTry = await saveGmailInvoices(TENANT, [invoice("1")]);
+    const secondTry = await saveGmailInvoices(TENANT, [
+      { ...invoice("1"), invoiceAmount: 200 },
+    ]);
 
     expect(firstTry).toEqual([]);
     expect(secondTry).toEqual(["m1:1"]);
@@ -158,6 +165,29 @@ describe("saveGmailInvoices", () => {
       "invoice-1",
     ]);
     expect(mocks.removeFile.mock.calls).toEqual([[["tenant-1/second.pdf"]]]);
+    expect(mocks.update).toHaveBeenCalledWith(
+      { ...REVIEWED, invoice_amount: 200 },
+      { id: "invoice-1", tenant_id: TENANT },
+    );
+  });
+
+  test("an id already taken by a row that is not this tenant's is not saved", async () => {
+    mocks.invoke.mockResolvedValue({
+      data: {
+        results: [{ messageId: "m1", partId: "1", filePath: "tenant-1/a.pdf" }],
+      },
+      error: null,
+    });
+    mocks.insert.mockResolvedValue({
+      error: { message: "duplicate key", code: "23505" },
+      status: 409,
+    });
+    mocks.update.mockResolvedValueOnce({ data: [], error: null });
+
+    const saved = await saveGmailInvoices(TENANT, [invoice("1")]);
+
+    expect(saved).toEqual([]);
+    expect(mocks.removeFile).toHaveBeenCalledWith(["tenant-1/a.pdf"]);
   });
 
   test("a failed store call saves nothing", async () => {
@@ -170,9 +200,20 @@ describe("saveGmailInvoices", () => {
   });
 });
 
+type UpdatedRows = {
+  data: Array<{ id: string }> | null;
+  error: { message: string } | null;
+};
+
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   insert: vi.fn(),
+  update: vi.fn(
+    async (
+      _values: object,
+      row: { id: string; tenant_id: string },
+    ): Promise<UpdatedRows> => ({ data: [{ id: row.id }], error: null }),
+  ),
   removeFile: vi.fn(),
   fileExists: vi.fn(async () => ({ data: false })),
 }));
@@ -180,7 +221,16 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     functions: { invoke: mocks.invoke },
-    from: () => ({ insert: mocks.insert }),
+    from: () => ({
+      insert: mocks.insert,
+      update: (values: object) => ({
+        eq: (_id: string, id: string) => ({
+          eq: (_tenant: string, tenantId: string) => ({
+            select: () => mocks.update(values, { id, tenant_id: tenantId }),
+          }),
+        }),
+      }),
+    }),
     storage: {
       from: () => ({ remove: mocks.removeFile, exists: mocks.fileExists }),
     },

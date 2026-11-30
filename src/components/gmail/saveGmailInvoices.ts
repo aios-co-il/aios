@@ -88,11 +88,23 @@ export async function saveGmailInvoices(
   return saved;
 }
 
+/** The reviewed values of an invoice, as its row holds them. */
+function reviewedValues(invoice: GmailInvoiceToSave) {
+  return {
+    supplier_id: invoice.supplierId,
+    invoice_name: invoice.invoiceName,
+    invoice_amount: invoice.invoiceAmount,
+    invoice_date: invoice.invoiceDate,
+    invoice_month: invoice.invoiceMonth,
+    file_name: invoice.fileName,
+    ai_extracted: invoice.aiExtracted,
+    notes: invoice.notes,
+  };
+}
+
 /**
  * Writes one invoice and returns whether it is saved. The file is removed
  * only when the server refused the row; after a lost answer the row may exist.
- * A row already there under this id was written by an earlier try whose
- * answer was lost: it keeps that try's file, and this try's copy is removed.
  */
 async function insertInvoice(
   tenantId: string,
@@ -100,17 +112,10 @@ async function insertInvoice(
   filePath: string,
 ): Promise<boolean> {
   const { error, status } = await supabase.from("supplier_invoices").insert({
+    ...reviewedValues(invoice),
     id: invoice.invoiceId,
     tenant_id: tenantId,
-    supplier_id: invoice.supplierId,
-    invoice_name: invoice.invoiceName,
-    invoice_amount: invoice.invoiceAmount,
-    invoice_date: invoice.invoiceDate,
-    invoice_month: invoice.invoiceMonth,
     file_path: filePath,
-    file_name: invoice.fileName,
-    ai_extracted: invoice.aiExtracted,
-    notes: invoice.notes,
   });
   if (!error) {
     return true;
@@ -118,7 +123,7 @@ async function insertInvoice(
   if (error.code === UNIQUE_VIOLATION) {
     await removeOrphanedSupplierInvoiceFile(filePath);
 
-    return true;
+    return updateEarlierTry(tenantId, invoice);
   }
   console.error("Gmail invoice was not saved:", error);
   if (isRejectedWrite(status)) {
@@ -126,4 +131,29 @@ async function insertInvoice(
   }
 
   return false;
+}
+
+/**
+ * A row already there under this id was written by an earlier try whose
+ * answer was lost. It keeps that try's file and takes the values reviewed
+ * now, which the user may have changed since. Only this tenant's own row
+ * counts: when none was updated, the invoice is not saved.
+ */
+async function updateEarlierTry(
+  tenantId: string,
+  invoice: GmailInvoiceToSave,
+): Promise<boolean> {
+  const { data: updatedRows, error } = await supabase
+    .from("supplier_invoices")
+    .update(reviewedValues(invoice))
+    .eq("id", invoice.invoiceId)
+    .eq("tenant_id", tenantId)
+    .select("id");
+  if (error || updatedRows.length === 0) {
+    console.error("Gmail invoice from an earlier try was not updated:", error);
+
+    return false;
+  }
+
+  return true;
 }

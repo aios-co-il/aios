@@ -1401,6 +1401,7 @@ export default function Gmail() {
 
       {/* Process Invoices Dialog */}
       <ProcessInvoicesDialog
+        key={tenantId}
         open={processInvoicesOpen}
         onOpenChange={setProcessInvoicesOpen}
         messageIds={
