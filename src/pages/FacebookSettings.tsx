@@ -42,7 +42,6 @@ import {
   ListTree,
   Share2,
   Plus,
-  User as UserIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
@@ -85,9 +84,9 @@ export default function FacebookSettings() {
   // Fetch ALL Lead Ads integrations visible to this user in this tenant
   // (own + permission-shared). Each user can have their own per-user FB
   // connection alongside any shared/mirror connection from the agency owner.
-  const { data: leadAdsList = [], isLoading: loadingLeadAds } =
-    useUserIntegrations(currentTenant?.id, "facebook_lead_ads");
-  const { data: capiList = [], isLoading: loadingCapi } = useUserIntegrations(
+  const leadAdsList =
+    useUserIntegrations(currentTenant?.id, "facebook_lead_ads").data ?? [];
+  const { data: capiList = [] } = useUserIntegrations(
     currentTenant?.id,
     "facebook_capi",
   );

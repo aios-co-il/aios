@@ -29,7 +29,7 @@ export default function TelegramSettings() {
   const [botToken, setBotToken] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
 
-  const { data: botState, isLoading } = useQuery({
+  const { data: botState } = useQuery({
     queryKey: ["telegram-bot-state", currentTenantId],
     queryFn: async () => {
       if (!currentTenantId) {
