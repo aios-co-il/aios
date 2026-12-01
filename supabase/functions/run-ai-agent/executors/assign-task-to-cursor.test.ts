@@ -63,7 +63,7 @@ describe("executeAssignTaskToCursor", () => {
               if (request.url.includes("/functions/v1/")) {
                 assertEquals(
                   calls.map((call) => call.method),
-                  ["PATCH", "POST", "POST"],
+                  ["PATCH", "POST"],
                 );
                 assertEquals(
                   request.url,
@@ -103,18 +103,11 @@ describe("executeAssignTaskToCursor", () => {
         task,
         dispatch: scenario.expected,
       });
-      assertEquals(calls.length, 3);
+      assertEquals(calls.length, 2);
       assertEquals(calls[0].body, {
         assigned_agent: "Cursor",
         status: "open",
         notes: "note",
-      });
-      assertEquals(calls[1].body, {
-        task_id: "task",
-        user_id: null,
-        tenant_id: "t1",
-        content: "המשימה הוקצתה ל-Cursor — תור dispatch אוטומטי",
-        update_type: "agent_action",
       });
     });
   }

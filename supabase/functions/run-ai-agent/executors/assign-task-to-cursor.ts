@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import { requireUpdateEntityScope } from "../database-contracts.ts";
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -10,6 +14,8 @@ export async function executeAssignTaskToCursor(
   args: AssignTaskToCursorArgs,
   context: ToolExecutionContext,
 ) {
+  const input = assignTaskToCursorInputSchema.parse(args);
+
   const { supabase, tenantId, userId, accessibleTenantIds } = context;
 
   const patch: TablesUpdate<"tasks"> = {
@@ -22,20 +28,30 @@ export async function executeAssignTaskToCursor(
   const { data, error } = await supabase
     .from("tasks")
     .update(patch)
-    .eq("id", args.task_id)
+    .eq("id", input.task_id)
     .in("tenant_id", accessibleTenantIds)
     .select("id, title, status, assigned_agent")
     .single();
   if (error) {
     throw error;
   }
-  await supabase.from("task_updates").insert({
-    task_id: args.task_id,
-    user_id: userId,
-    tenant_id: tenantId,
-    content: "המשימה הוקצתה ל-Cursor — תור dispatch אוטומטי",
-    update_type: "agent_action",
-  });
+  if (userId !== null) {
+    await requireUpdateEntityScope(
+      supabase,
+      "tasks",
+      input.task_id,
+      accessibleTenantIds,
+    );
+    const { error: updateError } = await supabase.from("task_updates").insert({
+      task_id: input.task_id,
+      user_id: userId,
+      content: "המשימה הוקצתה ל-Cursor — תור dispatch אוטומטי",
+      update_type: "agent_action",
+    });
+    if (updateError) {
+      throw updateError;
+    }
+  }
   let dispatched: unknown = null;
   try {
     const {
@@ -66,3 +82,12 @@ export async function executeAssignTaskToCursor(
   }
   return { success: true, task: data, dispatch: dispatched };
 }
+
+/** Fields consumed by assignTaskToCursor; parse once before executing the tool. */
+const assignTaskToCursorInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    task_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "task_id is required" }),
+    ),
+  }),
+);

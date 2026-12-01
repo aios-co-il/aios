@@ -1,3 +1,4 @@
+import { createTaskInputSchema } from "./create-task-input.ts";
 import type { CreateTaskArgs } from "./task-creation.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { tryCreateCalendarEventForTask } from "./task-calendar.ts";
@@ -7,6 +8,8 @@ export async function executeCreateTask(
   args: CreateTaskArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createTaskInputSchema.parse(args);
+
   const {
     supabase,
     tenantId,
@@ -48,11 +51,11 @@ export async function executeCreateTask(
   }
   // A task for a client belongs to that client's agency — the campaigner's
   // own agency would file it under the wrong one on the tasks board.
-  if (args.client_id) {
+  if (input.client_id) {
     const { data: taskClient } = await supabase
       .from("clients")
       .select("agency_id")
-      .eq("id", args.client_id)
+      .eq("id", String(input.client_id))
       .maybeSingle();
     agencyId = taskClient?.agency_id || null;
   }
@@ -91,23 +94,25 @@ export async function executeCreateTask(
   // Service-role inserts do not receive the tasks.created_by auth.uid()
   // default, so persist it explicitly for attribution and notifications.
   const taskCreatorId = userId && userId !== "system" ? userId : null;
+  if (agencyId == null) {
+    throw new Error("tasks.agency_id is required");
+  }
   const { data, error } = await supabase
     .from("tasks")
     .insert({
-      title: args.title,
-      // The existing call lets the database reject an unresolved agency.
-      agency_id: agencyId as string,
+      title: input.title,
+      agency_id: agencyId,
       campaigner_id: campaignerId,
       tenant_id: tenantId,
-      priority: args.priority || 5,
+      priority: input.priority || 5,
       status: "open",
       task_type: "other",
-      client_id: args.client_id || null,
-      lead_id: args.lead_id || null,
-      due_date: args.due_date,
-      due_time: args.due_time,
-      notes: args.notes,
-      duration_minutes: args.duration_minutes || null,
+      client_id: input.client_id || null,
+      lead_id: input.lead_id || null,
+      due_date: input.due_date,
+      due_time: input.due_time,
+      notes: input.notes,
+      duration_minutes: input.duration_minutes || null,
       created_by: taskCreatorId,
     })
     .select("id, title, status")
@@ -116,14 +121,14 @@ export async function executeCreateTask(
     throw error;
   }
   // Auto-sync to Google Calendar — fire-and-forget; never fails the create_task call
-  if (data?.id && args.due_date && args.due_time && campaignerId) {
+  if (data?.id && input.due_date && input.due_time && campaignerId) {
     tryCreateCalendarEventForTask(
       supabase,
       data.id,
-      args.title,
-      args.due_date,
-      args.due_time,
-      args.duration_minutes ?? null,
+      input.title,
+      input.due_date ?? "",
+      input.due_time ?? "",
+      input.duration_minutes ?? null,
       campaignerId,
     ).catch((e) =>
       console.warn("[create_task] calendar sync uncaught:", e?.message),

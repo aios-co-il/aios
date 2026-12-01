@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { Constants } from "../../_shared/database.types.ts";
 import type { SearchTasksArgs } from "./task-queries.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
@@ -6,6 +9,8 @@ export async function executeSearchTasks(
   args: SearchTasksArgs,
   context: ToolExecutionContext,
 ) {
+  const input = searchTasksInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
   let query = supabase
@@ -17,8 +22,9 @@ export async function executeSearchTasks(
     .ilike("title", `%${args.search_term}%`)
     .order("created_at", { ascending: false })
     .limit(10);
-  if (args.status) {
-    query = query.eq("status", args.status);
+  const filterValue = input.status;
+  if (filterValue) {
+    query = query.eq("status", filterValue);
   }
   if (args.client_id) {
     query = query.eq("client_id", args.client_id);
@@ -37,3 +43,13 @@ export async function executeSearchTasks(
     })),
   };
 }
+
+/** Fields consumed by searchTasks; parse once before executing the tool. */
+const searchTasksInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    status: z.preprocess(
+      (value) => value || undefined,
+      z.enum(Constants.public.Enums.task_status).optional(),
+    ),
+  }),
+);
