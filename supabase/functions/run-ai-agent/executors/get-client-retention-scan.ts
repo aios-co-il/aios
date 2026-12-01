@@ -1,9 +1,5 @@
-import type { PulseCacheRow } from "./pulse-cache-types.ts";
-
-type RetentionPulseRow = Pick<
-  PulseCacheRow,
-  "client_id" | "status" | "flags" | "last_client_call_at" | "calculated_at"
->;
+import { retentionPulseRows } from "../pulse-rows.ts";
+import type { RetentionPulseRow } from "../tool-contracts-crm.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { buildRetentionScan } from "../../_shared/client-retention.ts";
@@ -93,7 +89,7 @@ export async function executeGetClientRetentionScan(
     if (pulseResult.error) {
       throw pulseResult.error;
     }
-    pulseRows = pulseResult.data || [];
+    pulseRows = retentionPulseRows(pulseResult.data || []);
   }
   const freshestPulse = new Map<string, RetentionPulseRow>();
   for (const row of pulseRows) {

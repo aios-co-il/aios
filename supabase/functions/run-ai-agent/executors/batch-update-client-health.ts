@@ -1,3 +1,8 @@
+import { z } from "npm:zod@3.25.76";
+import {
+  toolInputObjectSchema,
+  optionalToolTextSchema,
+} from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { RETENTION_BATCH_LIMIT } from "../../_shared/client-retention.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
@@ -53,10 +58,11 @@ export async function executeBatchUpdateClientHealth(
     error?: unknown;
   }> = [];
   for (const update of updates) {
+    const entry = batchHealthEntrySchema.parse(update);
     const clientId = update?.client_id;
-    const mood = update?.mood_status;
-    const note = typeof update?.note === "string" ? update.note.trim() : "";
-    if (!clientId || !mood || !note) {
+    const requestedMood = entry.mood_status;
+    const note = entry.note?.trim() || "";
+    if (!clientId || !requestedMood || !note) {
       results.push({
         client_id: clientId || null,
         success: false,
@@ -64,7 +70,10 @@ export async function executeBatchUpdateClientHealth(
       });
       continue;
     }
-    if (!["happy", "wavering", "churn_risk"].includes(mood)) {
+    const mood = (["happy", "wavering", "churn_risk"] as const).find(
+      (option) => option === requestedMood,
+    );
+    if (!mood) {
       results.push({
         client_id: clientId,
         success: false,
@@ -80,7 +89,7 @@ export async function executeBatchUpdateClientHealth(
         moodStatus: mood,
       });
       const commStatus =
-        update.communication_status ||
+        entry.communication_status ||
         (mood === "happy"
           ? "normal"
           : mood === "wavering"
@@ -133,3 +142,11 @@ export async function executeBatchUpdateClientHealth(
       "דווחי כמה עודכנו וכמה נכשלו. אסור לומר שנשלחה הודעה ללקוח.",
   };
 }
+
+const batchHealthEntrySchema = toolInputObjectSchema.pipe(
+  z.object({
+    mood_status: optionalToolTextSchema,
+    note: z.string().optional().catch(undefined),
+    communication_status: optionalToolTextSchema,
+  }),
+);

@@ -1,4 +1,4 @@
-import type { PulsePayload } from "../pulse-refresh/result.ts";
+import { readPulsePayload } from "../pulse-refresh/result.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { ToolExecutor } from "./route.ts";
 import { executeRefreshCampaignPulseTool } from "../executors/refresh-campaign-pulse.ts";
@@ -25,21 +25,23 @@ export function legacyRefreshCampaignPulseRoute(
   return executeRefreshCampaignPulseTool(
     args as Parameters<typeof executeRefreshCampaignPulseTool>[0],
     context,
-    (pulseArgs) =>
-      executeTool({
-        name: "get_latest_campaign_pulse",
-        args: pulseArgs,
-        supabase,
-        tenantId,
-        userId,
-        callerCampaignerId,
-        agentId,
-        callerRole,
-        callerManagedAgencyIds,
-        callerPhone,
-        waNotify,
-        surface,
-        conversationId,
-      }) as Promise<PulsePayload | null>,
+    async (pulseArgs) =>
+      readPulsePayload(
+        await executeTool({
+          name: "get_latest_campaign_pulse",
+          args: pulseArgs,
+          supabase,
+          tenantId,
+          userId,
+          callerCampaignerId,
+          agentId,
+          callerRole,
+          callerManagedAgencyIds,
+          callerPhone,
+          waNotify,
+          surface,
+          conversationId,
+        }),
+      ),
   );
 }
