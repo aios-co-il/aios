@@ -1,3 +1,8 @@
+import {
+  createClientInputSchema,
+  updateClientInputSchema,
+  updateClientStatusInputSchema,
+} from "./client-records-input.ts";
 import type { ClientToolContext } from "./client-contracts.ts";
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
@@ -22,23 +27,28 @@ export async function executeClientRecordTool(
   const { supabase, tenantId, accessibleTenantIds, callerScope } = context;
   switch (name) {
     case "create_client": {
+      const input = createClientInputSchema.parse(args);
+
       const { data: defaultAgency } = await supabase
         .from("agencies")
         .select("id")
         .in("tenant_id", accessibleTenantIds)
         .limit(1)
         .single();
+      const agencyId = input.agency_id || defaultAgency?.id;
+      if (agencyId == null) {
+        throw new Error("clients.agency_id is required");
+      }
       const { data, error } = await supabase
         .from("clients")
         .insert({
-          name: args.name,
-          contact_name: args.contact_name || null,
-          phone: args.phone || null,
-          email: args.email || null,
-          notes: args.notes || null,
+          name: input.name,
+          contact_name: input.contact_name || null,
+          phone: input.phone || null,
+          email: input.email || null,
+          notes: input.notes || null,
           tenant_id: tenantId,
-          // Preserve the existing database rejection when no agency resolves.
-          agency_id: (args.agency_id || defaultAgency?.id) as string,
+          agency_id: agencyId,
           status: "active",
         })
         .select("id, name, status")
@@ -49,33 +59,39 @@ export async function executeClientRecordTool(
       return { client_id: data.id, name: data.name, status: data.status };
     }
     case "update_client": {
-      await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+      const input = updateClientInputSchema.parse(args);
+
+      await assertCallerCanAccessClient(
+        supabase,
+        input.client_id ?? "",
+        callerScope,
+      );
       const updates: TablesUpdate<"clients"> = {};
       if (args.name) {
-        updates.name = args.name;
+        updates.name = String(args.name);
       }
-      if (args.contact_name !== undefined) {
-        updates.contact_name = args.contact_name;
+      if (input.contact_name !== undefined) {
+        updates.contact_name = input.contact_name;
       }
-      if (args.phone !== undefined) {
-        updates.phone = args.phone;
+      if (input.phone !== undefined) {
+        updates.phone = input.phone;
       }
-      if (args.email !== undefined) {
-        updates.email = args.email;
+      if (input.email !== undefined) {
+        updates.email = input.email;
       }
-      if (args.status) {
-        updates.status = args.status;
+      if (input.status) {
+        updates.status = input.status;
       }
-      if (args.notes !== undefined) {
-        updates.notes = args.notes;
+      if (input.notes !== undefined) {
+        updates.notes = input.notes;
       }
-      if (args.follow_up_date !== undefined) {
-        updates.follow_up_date = args.follow_up_date;
+      if (input.follow_up_date !== undefined) {
+        updates.follow_up_date = input.follow_up_date;
       }
       const { data, error } = await supabase
         .from("clients")
         .update(updates)
-        .eq("id", args.client_id)
+        .eq("id", input.client_id ?? "")
         .in("tenant_id", accessibleTenantIds)
         .select("id, name, status")
         .single();
@@ -85,11 +101,16 @@ export async function executeClientRecordTool(
       return data;
     }
     case "update_client_status": {
-      await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+      const input = updateClientStatusInputSchema.parse(args);
+
+      const clientId = input.client_id ?? "";
+      await assertCallerCanAccessClient(supabase, clientId, callerScope);
       const { data, error } = await supabase
         .from("clients")
-        .update({ status: args.status })
-        .eq("id", args.client_id)
+        .update({
+          status: input.status,
+        })
+        .eq("id", clientId)
         .in("tenant_id", accessibleTenantIds)
         .select("id, name, status")
         .single();
