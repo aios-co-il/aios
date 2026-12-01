@@ -267,26 +267,6 @@ export default function MenuManagement() {
     }),
   );
 
-  // Load group order
-  useQuery({
-    queryKey: ["menu-group-order", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return null;
-      }
-      const { data, error } = await supabase.rpc("get_effective_setting", {
-        _tenant_id: tenantId,
-        _setting_key: "menu_group_order",
-      });
-      if (error) {
-        console.error("Error fetching group order:", error);
-        return null;
-      }
-      return data;
-    },
-    enabled: !!tenantId,
-  });
-
   const { data: menuItems } = useQuery({
     queryKey: ["menu-items", tenantId],
     queryFn: async () => {
