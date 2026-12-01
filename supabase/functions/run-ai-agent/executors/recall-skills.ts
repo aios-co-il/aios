@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type RecallSkillsArgs = { query: string; limit?: number };
@@ -6,9 +9,11 @@ export async function executeRecallSkills(
   args: RecallSkillsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = recallSkillsInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
-  const limit = Math.min(args.limit || 5, 20);
+  const limit = Math.min(input.limit || 5, 20);
   const q = String(args.query || "").trim();
   // The tenant's own skills and the global skins every tenant has (scope = 'global').
   const pattern = JSON.stringify(`%${q}%`);
@@ -47,3 +52,10 @@ export async function executeRecallSkills(
   }
   return { count: data?.length || 0, skills: data || [] };
 }
+
+/** Fields consumed by recallSkills; parse once before executing the tool. */
+const recallSkillsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);
