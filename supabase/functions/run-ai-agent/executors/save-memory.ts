@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { saveAgentMemory } from "../../_shared/agent-memory.ts";
 
@@ -6,17 +9,19 @@ export async function executeSaveMemory(
   args: SaveMemoryArgs,
   context: ToolExecutionContext,
 ) {
+  const input = saveMemoryInputSchema.parse(args);
+
   const { supabase, tenantId, userId, agentId } = context;
 
-  const cat = args.category || "general";
+  const cat = input.category || "general";
   const { data, error } = await supabase
     .from("ai_memory")
     .upsert(
       {
         tenant_id: tenantId,
         user_id: userId && userId !== "system" ? userId : null,
-        key: args.key,
-        content: args.content,
+        key: input.key,
+        content: input.content,
         category: cat,
       },
       {
@@ -45,12 +50,12 @@ export async function executeSaveMemory(
     tenant_id: tenantId,
     agent_id: (agentId || null) as string,
     category: cat,
-    title: args.key,
-    summary: args.content,
+    title: input.key,
+    summary: input.content,
     importance: importanceMap[cat] ?? 60,
     metadata: {
       source: "save_memory",
-      key: args.key,
+      key: input.key,
       user_id: userId || "system",
     },
   }).catch((error) => {
@@ -70,3 +75,16 @@ type SaveMemoryArgs = {
     | "personal"
     | "instructions";
 };
+
+/** Fields consumed by saveMemory; parse once before executing the tool. */
+const saveMemoryInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    category: optionalToolTextSchema,
+    key: optionalToolTextSchema.pipe(
+      z.string({ required_error: "key is required" }),
+    ),
+    content: optionalToolTextSchema.pipe(
+      z.string({ required_error: "content is required" }),
+    ),
+  }),
+);

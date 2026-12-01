@@ -1,29 +1,22 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import { loadKbLiveRow } from "../kb-live-row.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
-
-type KnowledgeSourceClient = {
-  from(table: string): {
-    select(columns: string): {
-      eq(
-        column: string,
-        value: string | null,
-      ): {
-        maybeSingle(): PromiseLike<{ data: unknown; error: unknown }>;
-      };
-    };
-  };
-};
 
 /** Preserves the existing kb_open executor and side-effect order. */
 export async function executeKbOpen(
   args: KbOpenArgs,
   context: ToolExecutionContext,
 ) {
+  const input = kbOpenInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
   const { data: ptr, error: pErr } = await supabase
     .from("carmen_memory_pointers")
     .select("*")
-    .eq("id", args.pointer_id)
+    .eq("id", input.pointer_id)
     .in("tenant_id", accessibleTenantIds)
     .maybeSingle();
   if (pErr) {
@@ -46,17 +39,12 @@ export async function executeKbOpen(
     };
     const table = tableMap[ptr.entity_type as string] ?? ptr.entity_type;
     if (table) {
-      const { data, error } = await (
-        supabase as unknown as KnowledgeSourceClient
-      )
-        .from(table)
-        .select("*")
-        .eq("id", ptr.entity_id)
-        .maybeSingle();
-      if (error) {
-        console.error("[kb-open] source query failed", error);
-      }
-      live = data;
+      live = await loadKbLiveRow(
+        supabase,
+        table,
+        ptr.entity_id,
+        accessibleTenantIds,
+      );
     }
   } catch (error) {
     console.error("[kb-open] best-effort operation failed", error);
@@ -75,3 +63,12 @@ export async function executeKbOpen(
 }
 
 type KbOpenArgs = { pointer_id: string };
+
+/** Fields consumed by kbOpen; parse once before executing the tool. */
+const kbOpenInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    pointer_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "pointer_id is required" }),
+    ),
+  }),
+);
