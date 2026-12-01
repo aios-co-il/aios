@@ -254,7 +254,6 @@ function hexToLightBg(hex: string): string {
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, 0.15)`;
 }
 
-
 // Pure UI component - no drag logic
 function LeadCardContent({
   lead,

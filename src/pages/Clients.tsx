@@ -295,31 +295,6 @@ export default function Clients() {
     );
   };
 
-  // For super admins: fetch all tenant IDs they own so we can show cross-tenant clients
-  useQuery({
-    queryKey: ["super-admin-tenant-ids", isSuperAdmin],
-    queryFn: async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session?.user?.id) {
-        return [];
-      }
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("tenant_id")
-        .eq("user_id", session.user.id)
-        .eq("role", "owner")
-        .not("tenant_id", "is", null);
-      if (error) {
-        throw error;
-      }
-      return data?.map((r) => r.tenant_id).filter(Boolean) || [];
-    },
-    enabled: isSuperAdmin,
-    staleTime: 1000 * 60 * 10,
-  });
-
   const {
     data: clients,
     isLoading,
@@ -380,24 +355,6 @@ export default function Clients() {
     !clients && isQueryResolving(isPending, isLoading, isFetching);
 
   const { data: campaigners } = useAssignableCampaigners({ activeOnly: true });
-
-  // Fetch client-team mapping for campaigner filter (for managers/owners)
-  useQuery({
-    queryKey: ["client-team", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [] as Array<any>;
-      }
-      const { data, error } = await supabase
-        .from("client_team")
-        .select("client_id, campaigner_id");
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-    enabled: !!tenantId,
-  });
 
   // Get client IDs for the campaigner
   const { data: campaignerClientIds } = useQuery({

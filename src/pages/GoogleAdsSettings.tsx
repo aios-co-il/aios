@@ -43,10 +43,6 @@ import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useUserIntegrations } from "@/hooks/useUserIntegrations";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";
-import {
-  CLIENT_INTEGRATION_COLUMNS,
-  toClientIntegration,
-} from "@/lib/tenantIntegrationsClient";
 
 // Google Ads icon component
 const GoogleAdsIcon = ({ className = "h-6 w-6" }: { className?: string }) => (
@@ -115,27 +111,6 @@ export default function GoogleAdsSettings() {
   const hasOwnDirectConnection = (adsConnections as Array<any>).some(
     (i: any) => i._isOwn,
   );
-
-  // Fetch Google Ads integration (direct API)
-  useQuery({
-    queryKey: ["google-ads-integration", currentTenant?.id],
-    queryFn: async () => {
-      if (!currentTenant?.id) {
-        return null;
-      }
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select(CLIENT_INTEGRATION_COLUMNS)
-        .eq("tenant_id", currentTenant.id)
-        .eq("integration_type", "google_ads")
-        .maybeSingle();
-      if (error) {
-        throw error;
-      }
-      return data ? toClientIntegration(data) : null;
-    },
-    enabled: !!currentTenant?.id,
-  });
 
   // Fetch Make API integration (to get credentials)
   const { data: makeApiIntegration } = useQuery({
