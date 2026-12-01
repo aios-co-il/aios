@@ -90,6 +90,49 @@ describe("AdsCampaignPicker", () => {
     expect(screen.queryAllByRole("option")).toHaveLength(0);
   });
 
+  it("matches names only, never campaign keys", async () => {
+    const user = userEvent.setup();
+    renderPicker();
+
+    await user.click(
+      screen.getByRole("combobox", { name: "סינון לפי קמפיין" }),
+    );
+    await user.type(screen.getByPlaceholderText("חיפוש קמפיין..."), "c2");
+    expect(screen.getByText("לא נמצא קמפיין")).toBeInTheDocument();
+
+    await user.clear(screen.getByPlaceholderText("חיפוש קמפיין..."));
+    await user.type(screen.getByPlaceholderText("חיפוש קמפיין..."), "קמפיין");
+    expect(optionNames()).toEqual(["קמפיין חורף", "קמפיין קיץ"]);
+  });
+
+  it("opens with the picked campaign highlighted", async () => {
+    const user = userEvent.setup();
+    renderPicker("c3");
+
+    await user.click(
+      screen.getByRole("combobox", { name: "סינון לפי קמפיין" }),
+    );
+
+    expect(screen.getByRole("option", { name: "קמפיין קיץ" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("picks a found campaign with the keyboard", async () => {
+    const user = userEvent.setup();
+    const onChange = renderPicker();
+
+    await user.click(
+      screen.getByRole("combobox", { name: "סינון לפי קמפיין" }),
+    );
+    await user.type(screen.getByPlaceholderText("חיפוש קמפיין..."), "קמפיין");
+    await user.keyboard("{ArrowDown}{Enter}");
+
+    expect(onChange).toHaveBeenLastCalledWith("c3");
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+
   it("reports the found campaign's key, and null for every campaign", async () => {
     const user = userEvent.setup();
     const onChange = renderPicker("c1");

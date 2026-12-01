@@ -19,6 +19,9 @@ import type { AdsCampaignFilterControl } from "./useAdsCampaignFilter";
 
 const ALL_CAMPAIGNS_LABEL = "כל הקמפיינים";
 
+/** The all-campaigns row's cmdk value: non-empty and never a campaign key. */
+const ALL_CAMPAIGNS_VALUE = "__all_campaigns__";
+
 /**
  * Narrows the ad set and ad tabs to one campaign, searchable by name so long
  * campaign lists need no scrolling. Shown only when there is more than one
@@ -50,7 +53,6 @@ export function AdsCampaignPicker({
         <Button
           variant="outline"
           role="combobox"
-          aria-expanded={open}
           aria-label="סינון לפי קמפיין"
           dir="rtl"
           className="h-9 w-auto min-w-[12rem] max-w-xs justify-between bg-background font-normal"
@@ -59,18 +61,21 @@ export function AdsCampaignPicker({
           <ChevronsUpDown className="opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-72 p-0" align="start" dir="rtl">
-        <Command filter={matchesCampaignName}>
+      <PopoverContent className="p-0" align="start" dir="rtl">
+        <Command
+          filter={matchesCampaignName}
+          defaultValue={value ?? ALL_CAMPAIGNS_VALUE}
+        >
           <CommandInput placeholder="חיפוש קמפיין..." />
           <CommandList>
             <CommandEmpty>לא נמצא קמפיין</CommandEmpty>
             <CommandGroup>
               <CommandItem
-                value="__all_campaigns__"
+                value={ALL_CAMPAIGNS_VALUE}
                 keywords={[ALL_CAMPAIGNS_LABEL]}
                 onSelect={() => choose(null)}
               >
-                <CheckMark shown={value === null} />
+                <Check className={checkClass(value === null)} />
                 {ALL_CAMPAIGNS_LABEL}
               </CommandItem>
               {campaigns.map((campaign) => (
@@ -80,7 +85,7 @@ export function AdsCampaignPicker({
                   keywords={[campaign.name]}
                   onSelect={() => choose(campaign.key)}
                 >
-                  <CheckMark shown={value === campaign.key} />
+                  <Check className={checkClass(value === campaign.key)} />
                   <span className="truncate">{campaign.name}</span>
                 </CommandItem>
               ))}
@@ -106,9 +111,7 @@ function matchesCampaignName(
   return keywords.some((name) => name.toLowerCase().includes(query)) ? 1 : 0;
 }
 
-/** The tick beside the chosen row; hidden rows keep its space for alignment. */
-function CheckMark({ shown }: { shown: boolean }) {
-  return (
-    <Check className={cn("h-4 w-4", shown ? "opacity-100" : "opacity-0")} />
-  );
+/** The tick's classes; an unpicked row keeps its space so names align. */
+function checkClass(shown: boolean): string {
+  return cn("me-2 h-4 w-4", shown ? "opacity-100" : "opacity-0");
 }
