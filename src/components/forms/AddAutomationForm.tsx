@@ -36,6 +36,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Plus, Info, Copy, ExternalLink } from "lucide-react";
 import { MessageTemplateBuilder } from "./MessageTemplateBuilder";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import LeadActionConfig from "@/components/automations/LeadActionConfig";
+import {
+  LEAD_ACTION_OPTIONS,
+  LEAD_ACTION_TYPES,
+  isLeadAction,
+} from "@/components/automations/leadActions";
 import { WaProviderConnectionPicker } from "./WaProviderConnectionPicker";
 import {
   StatusStageMultiSelect,
@@ -84,7 +90,11 @@ const formSchema = z
       "add_client_update",
       "create_task",
       "create_lead",
+      ...LEAD_ACTION_TYPES,
     ]),
+    // Lead action fields
+    lead_tag_ids: z.array(z.string()).optional(),
+    lead_agency_id: z.string().optional(),
     // Green API connection selection
     green_api_integration_id: z.string().optional(),
     // Green API to campaigner fields
@@ -126,6 +136,12 @@ const formSchema = z
         return false;
       }
       if (data.action_type === "update_status" && !data.status_value) {
+        return false;
+      }
+      if (data.action_type === "add_lead_tag" && !data.lead_tag_ids?.length) {
+        return false;
+      }
+      if (data.action_type === "assign_agency" && !data.lead_agency_id) {
         return false;
       }
       return true;
@@ -210,6 +226,8 @@ export function AddAutomationForm() {
   });
 
   const actionType = form.watch("action_type");
+  const leadTagIds = form.watch("lead_tag_ids");
+  const leadAgencyId = form.watch("lead_agency_id");
 
   // Fetch ManyChat tags when action type is send_whatsapp or create_manychat_subscriber
   const { data: manychatTags, isLoading: isLoadingTags } = useQuery({
@@ -411,6 +429,10 @@ export function AddAutomationForm() {
       } else if (values.action_type === "create_lead") {
         // create_lead uses the incoming webhook data directly
         configuration = {};
+      } else if (values.action_type === "add_lead_tag") {
+        configuration = { tag_ids: values.lead_tag_ids || [] };
+      } else if (values.action_type === "assign_agency") {
+        configuration = { agency_id: values.lead_agency_id };
       }
 
       const selectedTriggers = values.trigger_types?.length
@@ -739,6 +761,11 @@ export function AddAutomationForm() {
                       </SelectItem>
                       <SelectItem value="create_task">צור משימה</SelectItem>
                       <SelectItem value="create_lead">צור ליד חדש</SelectItem>
+                      {LEAD_ACTION_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                       <SelectItem value="email" disabled>
                         אימייל (בקרוב)
                       </SelectItem>
@@ -751,6 +778,24 @@ export function AddAutomationForm() {
                 </FormItem>
               )}
             />
+
+            {isLeadAction(actionType) && (
+              <LeadActionConfig
+                tenantId={tenantId ?? undefined}
+                actionType={actionType}
+                configuration={{
+                  tag_ids: leadTagIds,
+                  agency_id: leadAgencyId,
+                }}
+                onConfigChange={(key, value) => {
+                  if (key === "tag_ids" && Array.isArray(value)) {
+                    form.setValue("lead_tag_ids", value);
+                  } else if (key === "agency_id" && typeof value === "string") {
+                    form.setValue("lead_agency_id", value);
+                  }
+                }}
+              />
+            )}
 
             {actionType === "webhook" && (
               <>

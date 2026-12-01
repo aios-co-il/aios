@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { CAMPAIGN_TABLE_TYPES } from "../../_shared/campaign-pulse.ts";
 import { selectPulseCriticalAlerts } from "../../_shared/campaign-pulse.ts";
 import { clientAdAccountIds } from "../../_shared/campaign-pulse.ts";
@@ -9,7 +9,7 @@ import { readReportSettings } from "../report-settings.ts";
  * clients in a pulse snapshot, limited to clients with an active campaign table.
  */
 export async function loadPulseCriticalIssues(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   accessibleTenantIds: Array<string>,
   rows: Array<{ client_id: string; client_name?: string | null }>,
 ) {

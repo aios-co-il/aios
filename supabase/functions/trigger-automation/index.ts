@@ -54,6 +54,8 @@ import {
   sendSignatureDocumentEmails,
 } from "../_shared/signature-automation.ts";
 import { executeMailingAction } from "../_shared/broadcast/mailing-actions/execute.ts";
+import { isLeadAction } from "../_shared/lead-actions/action-types.ts";
+import { executeLeadAction } from "../_shared/lead-actions/execute.ts";
 import {
   MAILING_ACTION_TYPES,
   type MailingActionType,
@@ -3805,6 +3807,16 @@ Deno.serve(async (req) => {
                     tenantId,
                   );
                   previousStepOutput = stepResponse;
+                } else if (isLeadAction(effectiveActionType)) {
+                  stepResponse = await executeLeadAction(
+                    supabase,
+                    tenantId,
+                    effectiveActionType,
+                    stepConfig,
+                    stepData,
+                    requestBody.trigger_type || automation.trigger_type,
+                  );
+                  previousStepOutput = stepResponse;
                 } else if (
                   (MAILING_ACTION_TYPES as ReadonlyArray<string>).includes(
                     effectiveActionType,
@@ -3960,6 +3972,15 @@ Deno.serve(async (req) => {
                 automation.configuration,
                 payloadData,
                 tenantId,
+              );
+            } else if (isLeadAction(automation.action_type)) {
+              response = await executeLeadAction(
+                supabase,
+                tenantId,
+                automation.action_type,
+                automation.configuration || {},
+                payloadData,
+                requestBody.trigger_type || automation.trigger_type,
               );
             } else if (automation.action_type === "send_signature") {
               response = await executeSendSignature(

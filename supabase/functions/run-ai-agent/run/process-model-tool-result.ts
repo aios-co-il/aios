@@ -6,14 +6,14 @@ import { skinForTool } from "../../_shared/workshop/artifacts.ts";
 import { pulseSurfacePrefersWhatsAppDigest } from "../../_shared/campaign-pulse.ts";
 import { REFRESH_PULSE_TOOL_NAME } from "../../_shared/carmen/pulse-tools.ts";
 import { buildPulseRefreshDigestReply } from "../pulse-refresh/note.ts";
-import type { ToolCall } from "../stream-completion.ts";
+import type { ChatCompletionMessage } from "./completion-contracts.ts";
 import type { ModelToolExecution, RoundToolState } from "./loop-contracts.ts";
 
 /** Records and emits a tool result before choosing deterministic reply shortcuts. */
 export function processModelToolResult(
   run: RunState,
   round: number,
-  tc: ToolCall,
+  tc: NonNullable<ChatCompletionMessage["tool_calls"]>[number],
   execution: ModelToolExecution,
   tools: RoundToolState,
 ): void {

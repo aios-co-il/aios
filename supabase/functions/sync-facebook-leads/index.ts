@@ -1,5 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serviceClient, userClient } from "../_shared/supabase-clients.ts";
+import type { TablesInsert } from "../_shared/database.types.ts";
+import {
+  applyLeadActionSteps,
+  loadFormLeadActionSteps,
+} from "./form-flow-lead-actions.ts";
+import type { LeadActionStep } from "./form-lead-steps.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,9 +19,7 @@ serve(async (req) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabase = serviceClient();
 
     const { tenant_id, integration_id, form_id, since_date, days, preview } =
       await req.json();
@@ -42,15 +46,7 @@ serve(async (req) => {
           },
         );
       }
-      const callerClient = createClient(
-        supabaseUrl,
-        Deno.env.get("SUPABASE_ANON_KEY")!,
-        {
-          global: {
-            headers: { Authorization: req.headers.get("Authorization") ?? "" },
-          },
-        },
-      );
+      const callerClient = userClient(req.headers.get("Authorization") ?? "");
       const { data: visible } = await callerClient
         .from("tenant_integrations")
         .select("id")
@@ -108,6 +104,9 @@ serve(async (req) => {
 
     let totalSynced = 0;
     let totalSkipped = 0;
+    let leadActionsApplied = 0;
+    // Each form's flow lead actions, loaded once per sync.
+    const formLeadSteps = new Map<string, Promise<Array<LeadActionStep>>>();
     const errors: Array<string> = [];
 
     // Compute since timestamp (unix seconds)
@@ -268,32 +267,34 @@ serve(async (req) => {
                 ? [formMapping.sales_person_id]
                 : []);
 
-            const leadRecord: Record<string, any> = {
-              company_name:
-                fieldData.company ||
-                fieldData.full_name ||
-                fieldData.first_name ||
-                "Facebook Lead",
-              source: "paid_ads",
-              status: "new",
-              tenant_id: integration.tenant_id,
-              agency_id: formMapping.agency_id || null,
-              sales_person_id:
-                salesPersonIds.length > 0 ? salesPersonIds[0] : null, // Primary for backwards compatibility
-              facebook_form_id: formId,
-              facebook_leadgen_id: leadgenId,
-              form_data: fieldData,
-              // fb_ lines let automation tests resolve {{fb_*}} template fields.
-              notes: [
-                `Facebook Lead ID: ${leadgenId}`,
-                `Form ID: ${formId}`,
-                `Source: Facebook Lead Ads`,
-                `Created: ${lead.created_time}`,
-                ...Object.entries(fieldData)
-                  .filter(([, v]) => v)
-                  .map(([k, v]) => `fb_${k}: ${v}`),
-              ].join("\n"),
-            };
+            // Field mappings below write any leads column by name.
+            const leadRecord: TablesInsert<"leads"> & Record<string, unknown> =
+              {
+                company_name:
+                  fieldData.company ||
+                  fieldData.full_name ||
+                  fieldData.first_name ||
+                  "Facebook Lead",
+                source: "paid_ads",
+                status: "new",
+                tenant_id: integration.tenant_id,
+                agency_id: formMapping.agency_id || null,
+                sales_person_id:
+                  salesPersonIds.length > 0 ? salesPersonIds[0] : null, // Primary for backwards compatibility
+                facebook_form_id: formId,
+                facebook_leadgen_id: leadgenId,
+                form_data: fieldData,
+                // fb_ lines let automation tests resolve {{fb_*}} template fields.
+                notes: [
+                  `Facebook Lead ID: ${leadgenId}`,
+                  `Form ID: ${formId}`,
+                  `Source: Facebook Lead Ads`,
+                  `Created: ${lead.created_time}`,
+                  ...Object.entries(fieldData)
+                    .filter(([, v]) => v)
+                    .map(([k, v]) => `fb_${k}: ${v}`),
+                ].join("\n"),
+              };
 
             // Apply custom field mappings
             for (const [fbField, systemField] of Object.entries(
@@ -380,6 +381,42 @@ serve(async (req) => {
                   console.error("Error applying tag to lead:", tagError);
                 }
               }
+
+              try {
+                const stepsKey = `${integration.tenant_id}:${formId}`;
+                if (!formLeadSteps.has(stepsKey)) {
+                  formLeadSteps.set(
+                    stepsKey,
+                    loadFormLeadActionSteps(
+                      supabase,
+                      integration.tenant_id,
+                      formId,
+                    ),
+                  );
+                }
+                const outcomes = await applyLeadActionSteps(
+                  supabase,
+                  integration.tenant_id,
+                  (await formLeadSteps.get(stepsKey)) ?? [],
+                  newLead.id,
+                );
+                for (const outcome of outcomes) {
+                  if (outcome.error) {
+                    errors.push(
+                      `Lead ${leadgenId}: flow step ${outcome.step_id}: ${outcome.error}`,
+                    );
+                  } else {
+                    leadActionsApplied++;
+                  }
+                }
+              } catch (flowError) {
+                const message =
+                  flowError instanceof Error
+                    ? flowError.message
+                    : String(flowError);
+                console.error("Error applying flow lead actions:", message);
+                errors.push(`Lead ${leadgenId}: flow lead actions: ${message}`);
+              }
             }
           }
         } catch (formError) {
@@ -396,6 +433,7 @@ serve(async (req) => {
         success: true,
         synced: totalSynced,
         skipped: totalSkipped,
+        lead_actions_applied: leadActionsApplied,
         ...(preview ? { leads: previewLeads } : {}),
         errors: errors.length > 0 ? errors : undefined,
       }),

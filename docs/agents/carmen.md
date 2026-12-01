@@ -39,6 +39,7 @@ A group is opted in by a `specific_group` scope or by open-member-groups mode on
 ## Chat tools scope (get_chat_history, search_conversation_history, get_recent_inbound_messages)
 
 - `run-ai-agent` reads `chat_messages` with the service role and scopes it itself (`run-ai-agent/chat-scope/`), from the verified caller and the WhatsApp chat of the turn, never from tool args.
+- `run-ai-agent/whatsapp-origin.ts` retains the originating chat scope when the delivery target is incomplete. An unknown or malformed private origin returns `current_chat_unknown` before history lookup unless `browse_all_chats` is explicitly requested; the caller's read permissions still apply.
 - owner/super_admin in this tenant (or a global role) read every chat. A group turn by anyone else reads only that group. Other staff read the client/lead threads they are responsible for plus their own private chat with Carmen. Unknown senders and runs with no user read nothing.
 - `green_api` rows follow the Chat page rule: `chat_allowed_connection_user_ids` = `get_chat_contacts` (own, org-wide and shared lines).
 
@@ -64,6 +65,8 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - ✅ Lovable removal COMPLETE — zero `lovable` references in app code. Required secrets: `OPENAI_API_KEY`, `TELEGRAM_BOT_TOKEN`. TikTok (`tiktok-connect`/`sync-tiktok-content`) is gated on `TIKTOK_ACCESS_TOKEN` and needs a proper direct TikTok integration to re-enable.
 
 ## Brain connections (Carmen settings → מוחות, חיבורים ומפתחות AI)
+
+- Connected-brain completions with malformed messages (including missing content and tool calls) follow the existing provider-failure path in `run-ai-agent/run/request-model-round.ts`; only the next already-permitted provider may run. Explicit null content without tool calls retains the existing silent-turn policy; null content with valid tool calls can execute them. Empty messages from non-connected providers retain their existing silent-turn behavior. Malformed-response failovers are reported as invalid responses rather than exhausted credit.
 
 - One screen lists every brain in `agent_brain_routes`; its switch sets `active`, which is what the picker shows. Writes go only through the `carmen-brain-connections` edge function (tenant owners / agency owners, or a super admin acting in that tenant per `get_user_tenant_id`); members cannot write brain routes.
 - **Model brains** (`route_type = 'model'`, `provider = 'model'`): any OpenAI-compatible chat API, stored in `carmen_brain_connections` (`kind = 'chat_model'`) with a profile (system prompt, temperature, max tokens, description, color). They run **as Carmen**: agent-channel-send returns `stream: true` with `run_brain = <route slug>`, the client streams run-ai-agent with `brain_slug`, and run-ai-agent runs Carmen's normal loop (tools, knowledge, per-user permissions) on the brain's own endpoint and Vault key (`_shared/carmen/brain-engine/`). run-ai-agent re-reads the route, the user's grant for that slug and the keys itself; the body only names a slug. A brain runs as Carmen only with `client_data_ok` ("מותר לשלוח לו מידע של לקוחות"); otherwise Carmen replies how to enable it. A picked brain never falls back to paid providers. Threads are keyed by the route slug, not the provider.
@@ -191,6 +194,9 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - Prefer these tools over raw SQL for business actions (tasks, automations, leads, clients); raw SQL bypasses scoping and approvals.
 
 ## Approvals (`agent_approval_queue`)
+
+- A partial WhatsApp delivery target retains its validated originating chat for approval binding, pending-approval selection, private-chat fast-lane eligibility, and the group refusal on finding confirmations.
+- `run-ai-agent` rejects unsupported truthy automation IDs before execution; string and numeric IDs retain the automation restriction on approval decisions.
 
 - A chat "כן" runs only a pending row the same user requested in the same conversation (`context.conversation_key`) within 30 minutes. Otherwise Carmen lists the candidates with 4-digit codes (6 digits when two listed rows share 4), and "כן <קוד>" picks one; "לא <קוד>" lets the requester or an approver reject. Picker and tests: `run-ai-agent/approvals/`; role gate and claim: `_shared/carmen/approvals/`.
 - The approver is the caller Carmen resolved. For a user JWT that is always the JWT user: `run-ai-agent` strips the service-only fields (`SERVICE_ONLY_RUN_FIELDS` in `run-ai-agent/caller-trust.ts`) and the `whatsapp` surface from non-service requests, so only WhatsApp webhooks and automations, which call with the service key, can act for a phone.

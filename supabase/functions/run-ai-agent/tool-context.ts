@@ -1,4 +1,5 @@
-import type { AgentDatabaseClient } from "./database-contracts.ts";
+import type { WaChatScope } from "./whatsapp-origin.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 import type { FindingDraftReply } from "./finding-draft/reply.ts";
 
@@ -70,9 +71,10 @@ export type ToolWhatsAppNotify = Partial<CarmenWaNotify> & {
 };
 
 export interface ToolExecutionContext extends ToolCaller, ToolScope {
-  supabase: AgentDatabaseClient;
+  supabase: DbClient;
   name: string;
   waNotify?: ToolWhatsAppNotify | null;
+  waChatScope?: WaChatScope | null;
   surface?: string | null;
   conversationId?: string | null;
   approval: ToolApproval;

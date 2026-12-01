@@ -53,11 +53,19 @@ export async function signSupplierInvoiceUrl(path: string): Promise<string> {
   return data.signedUrl;
 }
 
-/** Removes an invoice file from storage. */
+/**
+ * Removes an invoice file from storage. Storage answers a removal its policy
+ * blocked the same way as a real one, so the file is looked up afterwards.
+ */
 async function removeSupplierInvoiceFile(path: string): Promise<void> {
-  const { error } = await supabase.storage.from(BUCKET).remove([path]);
+  const files = supabase.storage.from(BUCKET);
+  const { error } = await files.remove([path]);
   if (error) {
     throw error;
+  }
+  const { data: isStillStored } = await files.exists(path);
+  if (isStillStored) {
+    throw new Error("supplier invoice file: still stored after removal");
   }
 }
 
@@ -85,17 +93,23 @@ export type DeletedSupplierInvoice = { fileLeftInStorage: boolean };
 
 /**
  * Deletes an invoice row, then its file, so no file outlives its invoice.
+ * A delete the database filtered out removes no row and gives no error, so
+ * the deleted row is read back; without it the file stays and this throws.
  * The result says when the row is gone but its file could not be removed.
  */
 export async function deleteSupplierInvoice(
   invoice: Pick<Tables<"supplier_invoices">, "id" | "file_path">,
 ): Promise<DeletedSupplierInvoice> {
-  const { error } = await supabase
+  const { data: deletedRows, error } = await supabase
     .from("supplier_invoices")
     .delete()
-    .eq("id", invoice.id);
+    .eq("id", invoice.id)
+    .select("id");
   if (error) {
     throw error;
+  }
+  if (deletedRows.length === 0) {
+    throw new Error("supplier invoice: no row was deleted");
   }
   if (!invoice.file_path) {
     return { fileLeftInStorage: false };

@@ -4,7 +4,7 @@ import { asUuidOrNull } from "../../_shared/uuid.ts";
 import { validateMetaAdPlatform } from "../../_shared/client-report-sync.ts";
 import { parseMetaAdAccountIdInput } from "../../_shared/client-report-sync.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { normalizeMetaAdAccountId } from "../../_shared/client-report-sync.ts";
 import { readMetaAdAccountBinding } from "../tool-storage-contracts.ts";
 import { metaAdAccountsEqual } from "../../_shared/client-report-sync.ts";
@@ -51,7 +51,7 @@ export async function prepareMetaAccountBinding(
     return { result: { error: "לקוח לא נמצא או מחוץ להרשאות" } };
   }
 
-  const db: AgentDatabaseClient = supabase;
+  const db: DbClient = supabase;
   const { data: fbTables } = await db
     .from("crm_tables")
     .select("id, name, integration_settings")

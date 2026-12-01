@@ -241,13 +241,16 @@ Deno.test(
     const guardAt = serve.indexOf("await dependencies.runTenantDenied(");
     assert(bindAt > 0, "Deno.serve must call bindRunAgentCaller");
     assert(guardAt > bindAt, "runTenantDenied must follow the binding");
+    assert(
+      serve.indexOf("runAgentRequestSchema.safeParse(bodyJson)") > guardAt,
+      "request validation must follow the raw ID guard",
+    );
 
     // Between the two, only the direct tool reads the body, and only for a service caller.
     const between = serve.slice(bindAt + bind.length, guardAt);
     assertEquals(between.match(/bodyJson(\.\w+)?/g), [
       "bodyJson.direct_tool",
       "bodyJson.direct_tool",
-      "bodyJson",
     ]);
     assertMatch(
       between,

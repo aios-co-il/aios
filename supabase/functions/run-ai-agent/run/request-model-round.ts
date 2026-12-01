@@ -1,3 +1,7 @@
+import {
+  firstChoiceMessage,
+  isChatCompletionMessage,
+} from "./completion-contracts.ts";
 import { providerRefusedPictures } from "../attachments/picture-turn.ts";
 import { fetchChainLink } from "../llm/link-fetch.ts";
 import type { RunState } from "./state.ts";
@@ -37,7 +41,7 @@ export async function requestModelRound(
         ? await res
             .clone()
             .json()
-            .then((d) => !d?.choices?.[0]?.message)
+            .then((d: unknown) => !isConnectedCompletion(firstChoiceMessage(d)))
             .catch(() => true)
         : false;
 
@@ -70,7 +74,8 @@ export async function requestModelRound(
         run.agent.tenant_id,
         from,
         run.llm.label,
-        failoverReason(res.status, err),
+        malformed ? "תגובה לא תקינה" : failoverReason(res.status, err),
+        malformed,
       ).catch(() => {});
       continue; // retry the same round on the next provider
     }
@@ -103,4 +108,14 @@ export async function requestModelRound(
   }
 
   return res;
+}
+
+/** Connected endpoints must provide content or a tool call; explicit null without tools retains the silent-turn policy. */
+function isConnectedCompletion(value: unknown): boolean {
+  return (
+    isChatCompletionMessage(value) &&
+    (typeof value.content === "string" ||
+      value.content === null ||
+      !!value.tool_calls?.length)
+  );
 }

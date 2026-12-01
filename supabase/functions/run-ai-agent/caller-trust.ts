@@ -20,6 +20,7 @@ export const SERVICE_ONLY_RUN_FIELDS: ReadonlyArray<string> = Object.freeze([
   "lead_data",
   // WhatsApp delivery target for subagent results and reminders.
   "wa_notify",
+  "wa_chat_scope",
   // The personal WhatsApp line's owner, whose agent character Carmen speaks as (AIO-576).
   "persona_user_id",
   // The turn arrived on the org's main WhatsApp line: Carmen speaks as the org's character (AIO-654).

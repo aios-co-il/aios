@@ -1,14 +1,14 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { llmEndpoint } from "../../_shared/llm-endpoint.ts";
 
-// Surface an automatic provider switch so David sees it (intel feed + WhatsApp).
-// Deduped to once per 30 min so a sustained outage doesn't spam the channel.
+/** Reports a provider switch once per tenant per 30 minutes; malformed responses never recommend buying credit. */
 export async function recordProviderFailover(
   supabase: DbClient,
   tenantId: string,
   fromLabel: string,
   toLabel: string,
   reason: string,
+  malformedResponse = false,
 ) {
   try {
     const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
@@ -39,7 +39,9 @@ export async function recordProviderFailover(
     }
 
     const { error: notifyError } = await supabase.rpc("claude_notify_david", {
-      p_message: `♻️ כרמן המשיכה לעבוד ללא הפרעה: הספק ${fromLabel} נגמר/נחסם ועברתי אוטומטית ל-${toLabel}. כדאי לטעון קרדיט לספק המקורי.`,
+      p_message: malformedResponse
+        ? `♻️ כרמן המשיכה לעבוד ללא הפרעה: הספק ${fromLabel} החזיר תשובה לא תקינה ועברתי אוטומטית ל-${toLabel}.`
+        : `♻️ כרמן המשיכה לעבוד ללא הפרעה: הספק ${fromLabel} נגמר/נחסם ועברתי אוטומטית ל-${toLabel}. כדאי לטעון קרדיט לספק המקורי.`,
     });
     if (notifyError) {
       throw new Error("notification");

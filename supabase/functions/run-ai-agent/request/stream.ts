@@ -1,5 +1,6 @@
+import { z } from "npm:zod@3.25.76";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
-import type { AgentRequestBody } from "./types.ts";
+import type { RunBody } from "../run/contracts.ts";
 import type { Surface } from "../surface.ts";
 import type { RunInputs } from "../run/contracts.ts";
 
@@ -39,7 +40,10 @@ export function createAgentStream(
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       function emit(obj: unknown) {
-        recorder.observe(obj as Parameters<typeof recorder.observe>[0]);
+        const event = recordedEventSchema.safeParse(obj);
+        if (event.success) {
+          recorder.observe(event.data);
+        }
 
         try {
           controller.enqueue(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
@@ -65,9 +69,9 @@ export function createAgentStream(
           );
 
           try {
-            final = await resp.json();
-          } catch {
-            /* ignore */
+            final = finalRunPayloadSchema.parse(await resp.json());
+          } catch (error) {
+            console.error("[AGENT] Final response JSON parsing failed:", error);
           }
 
           emit({
@@ -133,18 +137,33 @@ export function createAgentStream(
   });
 }
 
-interface FinalRunPayload {
-  device_action?: unknown;
-  success?: unknown;
-  output?: unknown;
-  tools_used?: unknown;
-  error?: unknown;
-}
+// Only the recorder projection is parsed; the original event is forwarded intact.
+const recordedEventSchema = z.object({
+  type: z.string().optional().catch(undefined),
+  id: z.unknown(),
+  content: z.unknown(),
+});
+
+const finalRunPayloadSchema = z
+  .object({
+    success: z.boolean().optional().catch(undefined),
+    output: z.string().optional().catch(undefined),
+    tools_used: z.array(z.string()).optional().catch(undefined),
+    error: z.string().optional().catch(undefined),
+    device_action: z
+      .object({ action_id: z.string(), tool: z.string() })
+      .passthrough()
+      .optional()
+      .catch(undefined),
+  })
+  .catch({});
+
+type FinalRunPayload = z.infer<typeof finalRunPayloadSchema>;
 
 export interface AgentStreamInput {
   req: Request;
   supabase: DbClient;
-  bodyJson: AgentRequestBody;
+  bodyJson: RunBody;
   surface: Surface;
   authKind: string;
   brainEngine?: RunInputs["brainEngine"];
