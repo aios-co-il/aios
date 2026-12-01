@@ -256,12 +256,13 @@ export default function SharedDashboard({
 
   const tables = data?.tables || [];
   const rawRecords = data?.records || [];
-  // The internal dashboard's level tables. Ad previews open through a
-  // report's own share link only (ad-preview takes no dashboard token).
+  // The internal dashboard's level tables; an ad name opens its preview
+  // through this dashboard's share link.
   const adsLevels = useDashboardAdsLevels({
     records: rawRecords,
     tables,
-    adPreviewOf: () => null,
+    adPreviewOf: (tableId) =>
+      shareToken ? { dashboardShareToken: shareToken, tableId } : null,
   });
   // Meta's ad set and ad rows are read only once their tab is open.
   const metaLevels = useQuery(

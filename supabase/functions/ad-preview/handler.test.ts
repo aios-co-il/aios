@@ -3,6 +3,7 @@ import { describe, it } from "jsr:@std/testing/bdd";
 import { handleAdPreview } from "./handler.ts";
 import {
   AD_ID,
+  DASHBOARD_SHARE_TOKEN,
   graphPreview,
   OTHER_TABLE_ID,
   PREVIEW_SRC,
@@ -39,6 +40,80 @@ describe("handleAdPreview", () => {
     );
 
     assertEquals(reply, { status: 200, body: { src: PREVIEW_SRC } });
+  });
+
+  it("returns the preview address through a dashboard share link serving the table", async () => {
+    const { deps } = setup();
+
+    const reply = await handleAdPreview(
+      {
+        dashboard_share_token: DASHBOARD_SHARE_TOKEN,
+        table_id: TABLE_ID,
+        ad_id: AD_ID,
+      },
+      deps,
+    );
+
+    assertEquals(reply, { status: 200, body: { src: PREVIEW_SRC } });
+  });
+
+  it("refuses a dashboard share link for a table of another dashboard, without calling Meta", async () => {
+    const { deps, graphCalls } = setup();
+
+    const reply = await handleAdPreview(
+      {
+        dashboard_share_token: DASHBOARD_SHARE_TOKEN,
+        table_id: OTHER_TABLE_ID,
+        ad_id: AD_ID,
+      },
+      deps,
+    );
+
+    assertEquals(reply, { status: 404, body: { error: "not_found" } });
+    assertEquals(graphCalls, []);
+  });
+
+  it("refuses an inactive dashboard share link", async () => {
+    const { deps, graphCalls } = setup({ dashboardShareActive: false });
+
+    const reply = await handleAdPreview(
+      {
+        dashboard_share_token: DASHBOARD_SHARE_TOKEN,
+        table_id: TABLE_ID,
+        ad_id: AD_ID,
+      },
+      deps,
+    );
+
+    assertEquals(reply, { status: 404, body: { error: "not_found" } });
+    assertEquals(graphCalls, []);
+  });
+
+  it("refuses a dashboard share link for an ad that is not one of the table's ad rows", async () => {
+    const { deps, graphCalls } = setup();
+
+    const reply = await handleAdPreview(
+      {
+        dashboard_share_token: DASHBOARD_SHARE_TOKEN,
+        table_id: TABLE_ID,
+        ad_id: "999",
+      },
+      deps,
+    );
+
+    assertEquals(reply, { status: 404, body: { error: "not_found" } });
+    assertEquals(graphCalls, []);
+  });
+
+  it("does not read a table share token as a dashboard share token", async () => {
+    const { deps } = setup();
+
+    const reply = await handleAdPreview(
+      { dashboard_share_token: SHARE_TOKEN, table_id: TABLE_ID, ad_id: AD_ID },
+      deps,
+    );
+
+    assertEquals(reply, { status: 404, body: { error: "not_found" } });
   });
 
   it("refuses a table the caller may not read, without calling Meta", async () => {
@@ -97,6 +172,12 @@ describe("handleAdPreview", () => {
       { table_id: TABLE_ID, ad_id: "1/../me" },
       { table_id: "not-a-uuid", ad_id: AD_ID },
       { share_token: "short", ad_id: AD_ID },
+      { dashboard_share_token: DASHBOARD_SHARE_TOKEN, ad_id: AD_ID },
+      {
+        dashboard_share_token: DASHBOARD_SHARE_TOKEN,
+        table_id: "not-a-uuid",
+        ad_id: AD_ID,
+      },
     ]) {
       const reply = await handleAdPreview(body, deps);
       assertEquals(reply, { status: 400, body: { error: "invalid_request" } });

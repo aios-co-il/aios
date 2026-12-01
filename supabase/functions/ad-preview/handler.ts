@@ -1,6 +1,7 @@
 /**
  * What ad-preview does for one request: finds the report table the caller may
- * read (as the signed-in user, or through an active share link), checks that
+ * read (as the signed-in user, through the table's active share link, or
+ * through an active dashboard share link that serves the table), checks that
  * the ad is one of that table's ad rows, and returns Meta's preview iframe
  * address for it. Every refusal reads the same to the caller ("not_found"),
  * so a share link viewer learns nothing about other tables or ads.
@@ -31,13 +32,23 @@ export type ReportTable = {
 
 /** How the caller reaches the table. */
 export type TableAccess =
-  { kind: "user"; tableId: string } | { kind: "share"; shareToken: string };
+  | { kind: "user"; tableId: string }
+  | { kind: "share"; shareToken: string }
+  | { kind: "dashboard"; shareToken: string; tableId: string };
 
 export interface AdPreviewStore {
   /** The table as the signed-in caller reads it (RLS); null when they may not. */
   tableForUser(tableId: string): Promise<ReportTable | null>;
   /** The table of an active share link; null for an unknown or inactive link. */
   tableForShare(shareToken: string): Promise<ReportTable | null>;
+  /**
+   * The table when an active dashboard share link serves it; null for an
+   * unknown or inactive link, or a table of another dashboard.
+   */
+  tableForDashboardShare(
+    shareToken: string,
+    tableId: string,
+  ): Promise<ReportTable | null>;
   /** Whether the table has an ad-level row for this ad. */
   hasAdRow(table: ReportTable, adId: string): Promise<boolean>;
   /** The Meta token the table syncs with; null without a connection. */
@@ -100,10 +111,26 @@ function parseRequest(
 
   const adId = stringField(body, "ad_id");
   const shareToken = stringField(body, "share_token");
+  const dashboardShareToken = stringField(body, "dashboard_share_token");
   const tableId = stringField(body, "table_id");
 
   if (!adId || !AD_ID.test(adId)) {
     return null;
+  }
+
+  if (dashboardShareToken) {
+    const valid =
+      SHARE_TOKEN.test(dashboardShareToken) && tableId && UUID.test(tableId);
+    return valid
+      ? {
+          adId,
+          access: {
+            kind: "dashboard",
+            shareToken: dashboardShareToken,
+            tableId,
+          },
+        }
+      : null;
   }
 
   if (shareToken) {
@@ -128,14 +155,26 @@ async function accessibleTable(
   store: AdPreviewStore,
   access: TableAccess,
 ): Promise<ReportTable | null> {
-  const table =
-    access.kind === "share"
-      ? await store.tableForShare(access.shareToken)
-      : await store.tableForUser(access.tableId);
+  const table = await tableOf(store, access);
 
   if (!table || !FACEBOOK_REPORT_TYPES.has(table.integrationType ?? "")) {
     return null;
   }
 
   return table;
+}
+
+/** The table as the caller's access path reaches it. */
+function tableOf(
+  store: AdPreviewStore,
+  access: TableAccess,
+): Promise<ReportTable | null> {
+  switch (access.kind) {
+    case "user":
+      return store.tableForUser(access.tableId);
+    case "share":
+      return store.tableForShare(access.shareToken);
+    case "dashboard":
+      return store.tableForDashboardShare(access.shareToken, access.tableId);
+  }
 }
