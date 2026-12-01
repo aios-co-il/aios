@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { AutomationFlowStepRow } from "../tool-contracts-marketing.ts";
 import { readAutomationStepSummary } from "../tool-storage-contracts.ts";
@@ -11,9 +14,11 @@ export async function executeGetAutomationDetails(
   args: GetAutomationDetailsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = getAutomationDetailsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
-  let automationId = args.automation_id;
+  let automationId = input.automation_id;
   if (!automationId && args.name_search) {
     const { data: found, error: lookupError } = await supabase
       .from("automations")
@@ -77,3 +82,10 @@ export async function executeGetAutomationDetails(
     steps_count: steps?.length || 0,
   };
 }
+
+/** Fields consumed by getAutomationDetails; parse once before executing the tool. */
+const getAutomationDetailsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    automation_id: optionalToolTextSchema,
+  }),
+);

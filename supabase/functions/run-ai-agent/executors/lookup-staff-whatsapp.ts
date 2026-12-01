@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { loadStaffWhatsappRoster } from "./staff-whatsapp-roster.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { formatStaffContact } from "../../_shared/staff-whatsapp.ts";
@@ -8,9 +11,11 @@ export async function executeLookupStaffWhatsapp(
   args: LookupStaffWhatsappArgs,
   context: ToolExecutionContext,
 ) {
+  const input = lookupStaffWhatsappInputSchema.parse(args);
+
   const { supabase, tenantId, accessibleTenantIds } = context;
 
-  const entityType = args.entity_type || "auto";
+  const entityType = input.entity_type || "auto";
   const onlyWithPhone = args.only_with_phone !== false;
   const limit = Math.min(Math.max(Number(args.limit) || 40, 1), 100);
   const search = String(args.search || "").trim();
@@ -49,3 +54,10 @@ type LookupStaffWhatsappArgs = {
   only_with_phone?: boolean;
   limit?: number;
 };
+
+/** Fields consumed by lookupStaffWhatsapp; parse once before executing the tool. */
+const lookupStaffWhatsappInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    entity_type: optionalToolTextSchema,
+  }),
+);

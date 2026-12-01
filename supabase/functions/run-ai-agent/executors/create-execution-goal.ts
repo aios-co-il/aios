@@ -1,3 +1,10 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  optionalToolTextSchema,
+  jsonPayloadSchema,
+} from "../tool-input-schemas.ts";
+import { successCriterionArgs } from "../goal-args.ts";
 import type { UnifiedGoalCreateArgs } from "../../_shared/goal-execution.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -35,6 +42,8 @@ export async function executeCreateExecutionGoal(
   args: CreateExecutionGoalArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createExecutionGoalInputSchema.parse(args);
+
   const { name, supabase, tenantId, actorUserId } = context;
 
   const title = String(args.title || "").trim();
@@ -46,23 +55,24 @@ export async function executeCreateExecutionGoal(
   const { goal, criteria } = await createUnifiedGoal(supabase, {
     tenantId,
     title,
-    description: args.description,
-    dueDate: args.due_date,
-    priority: args.priority,
-    completionCriteria: args.completion_criteria,
-    nextAction: args.next_action,
+    description: input.description,
+    dueDate: input.due_date,
+    priority: input.priority,
+    completionCriteria: input.completion_criteria,
+    nextAction: input.next_action,
     ownerUserId: actorUserId,
     actorUserId,
     autonomous,
-    objective: args.objective,
-    constraints: args.constraints,
-    scope: args.scope,
-    riskLevel: args.risk_level,
-    successCriteria: args.success_criteria,
+    objective: input.objective,
+    constraints: input.constraints,
+    scope: input.scope,
+    riskLevel: input.risk_level,
+    successCriteria: successCriterionArgs(args.success_criteria),
   });
   if (!autonomous && Array.isArray(args.milestones)) {
-    for (const [i, m] of args.milestones.entries()) {
-      if (m?.title) {
+    for (const [i, entry] of args.milestones.entries()) {
+      const m = goalMilestoneInputSchema.parse(entry);
+      if (m.title) {
         await addGoalMilestone(supabase, {
           tenantId,
           goalId: goal.id,
@@ -77,3 +87,26 @@ export async function executeCreateExecutionGoal(
   }
   return { goal, criteria, possible_duplicates: duplicates.slice(0, 5) };
 }
+
+/** Fields consumed by createExecutionGoal; parse once before executing the tool. */
+const createExecutionGoalInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    description: optionalToolTextSchema,
+    due_date: optionalToolTextSchema,
+    priority: optionalToolTextSchema,
+    completion_criteria: optionalToolTextSchema,
+    next_action: optionalToolTextSchema,
+    objective: optionalToolTextSchema,
+    constraints: z.record(jsonPayloadSchema).optional().catch(undefined),
+    scope: z.record(jsonPayloadSchema).optional().catch(undefined),
+    risk_level: optionalToolTextSchema,
+  }),
+);
+
+const goalMilestoneInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    title: z.unknown().optional(),
+    description: optionalToolTextSchema,
+    due_date: optionalToolTextSchema,
+  }),
+);

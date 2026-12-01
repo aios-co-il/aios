@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateGoalArgs = {
@@ -14,18 +17,20 @@ export async function executeCreateGoal(
   args: CreateGoalArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createGoalInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   const { data, error } = await supabase
     .from("goals")
     .insert({
       tenant_id: tenantId,
-      title: args.title,
-      description: args.description || null,
-      parent_goal_id: args.parent_goal_id || null,
-      due_date: args.due_date || null,
-      owner_type: args.owner_type || "agent",
-      owner_id: args.owner_id || null,
+      title: input.title,
+      description: input.description || null,
+      parent_goal_id: input.parent_goal_id || null,
+      due_date: input.due_date || null,
+      owner_type: input.owner_type || "agent",
+      owner_id: input.owner_id || null,
       status: "active",
       progress_percent: 0,
     })
@@ -36,3 +41,17 @@ export async function executeCreateGoal(
   }
   return { goal_id: data.id, title: data.title, status: data.status };
 }
+
+/** Fields consumed by createGoal; parse once before executing the tool. */
+const createGoalInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    title: optionalToolTextSchema.pipe(
+      z.string({ required_error: "title is required" }),
+    ),
+    description: optionalToolTextSchema,
+    parent_goal_id: optionalToolTextSchema,
+    due_date: optionalToolTextSchema,
+    owner_type: optionalToolTextSchema,
+    owner_id: optionalToolTextSchema,
+  }),
+);

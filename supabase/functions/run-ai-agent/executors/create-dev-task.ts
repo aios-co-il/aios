@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { resolveDevTaskActorUserId } from "../../_shared/dev-escalation-auth.ts";
 import { findDuplicateDevTasks } from "../../_shared/dev-tasks.ts";
@@ -28,6 +31,8 @@ export async function executeCreateDevTask(
   args: CreateDevTaskArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createDevTaskInputSchema.parse(args);
+
   const {
     supabase,
     tenantId,
@@ -41,16 +46,16 @@ export async function executeCreateDevTask(
 
   const brief = {
     title: String(args.title || "").trim(),
-    problem: args.problem,
-    expected_behavior: args.expected_behavior,
-    current_behavior: args.current_behavior,
-    scope: args.scope,
-    affected_areas: args.affected_areas,
-    constraints: args.constraints,
-    acceptance_criteria: args.acceptance_criteria,
-    base_branch: args.base_branch || "develop",
-    environment: args.environment || "staging",
-    requested_by: args.requested_by,
+    problem: input.problem,
+    expected_behavior: input.expected_behavior,
+    current_behavior: input.current_behavior,
+    scope: input.scope,
+    affected_areas: input.affected_areas,
+    constraints: input.constraints,
+    acceptance_criteria: input.acceptance_criteria,
+    base_branch: input.base_branch || "develop",
+    environment: input.environment || "staging",
+    requested_by: input.requested_by,
   };
   if (!brief.title) {
     throw new Error("title required");
@@ -72,17 +77,39 @@ export async function executeCreateDevTask(
   const task = await createDevTask(supabase, {
     tenantId,
     brief,
-    priority: args.priority,
-    assignedAgent: args.assigned_agent || "cursor",
+    priority: input.priority,
+    assignedAgent: input.assigned_agent || "cursor",
     requestedByUserId: devActorId,
     // In an AIOS chat a task belongs to this chat: only a yes here may approve it.
     sourceConversationId: approval.devTaskTurn?.appChatUser
       ? conversationId || null
-      : args.source_conversation_id || conversationId || null,
-    sourceMessage: args.source_message,
-    dedupOf: args.dedup_of || null,
+      : input.source_conversation_id || conversationId || null,
+    sourceMessage: input.source_message,
+    dedupOf: input.dedup_of || null,
     actorUserId: devActorId,
-    goalId: args.goal_id || null,
+    goalId: input.goal_id || null,
   });
   return { task, possible_duplicates: duplicates.slice(0, 5) };
 }
+
+/** Fields consumed by createDevTask; parse once before executing the tool. */
+const createDevTaskInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    problem: optionalToolTextSchema,
+    expected_behavior: optionalToolTextSchema,
+    current_behavior: optionalToolTextSchema,
+    scope: optionalToolTextSchema,
+    affected_areas: optionalToolTextSchema,
+    constraints: optionalToolTextSchema,
+    acceptance_criteria: optionalToolTextSchema,
+    base_branch: optionalToolTextSchema,
+    environment: optionalToolTextSchema,
+    requested_by: optionalToolTextSchema,
+    priority: optionalToolTextSchema,
+    assigned_agent: optionalToolTextSchema,
+    source_conversation_id: optionalToolTextSchema,
+    source_message: optionalToolTextSchema,
+    dedup_of: optionalToolTextSchema,
+    goal_id: optionalToolTextSchema,
+  }),
+);

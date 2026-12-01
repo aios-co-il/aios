@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ListAutomationsArgs = {
@@ -10,6 +13,8 @@ export async function executeListAutomations(
   args: ListAutomationsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listAutomationsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
   let q = supabase
@@ -17,7 +22,7 @@ export async function executeListAutomations(
     .select("id, name, description, active, trigger_type, is_flow, updated_at")
     .in("tenant_id", accessibleTenantIds)
     .order("name")
-    .limit(args.limit || 50);
+    .limit(input.limit || 50);
   if (args.active_only === true) {
     q = q.eq("active", true);
   }
@@ -30,3 +35,10 @@ export async function executeListAutomations(
   }
   return { count: data.length, automations: data };
 }
+
+/** Fields consumed by listAutomations; parse once before executing the tool. */
+const listAutomationsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);
