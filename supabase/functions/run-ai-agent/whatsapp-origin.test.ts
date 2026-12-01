@@ -40,6 +40,22 @@ describe("WhatsApp targets", () => {
     assertStrictEquals(readWaNotifyTarget(["x"]), null);
   });
 
+  it("a target from a line without an owner keeps its delivery", () => {
+    const target: WaNotifyTarget = {
+      surface: "whatsapp",
+      tenant_id: "t1",
+      automation_id: null,
+      connection_user_id: null,
+      chat_id: "972501234567@c.us",
+      phone_number: null,
+      is_group: false,
+    };
+
+    const body = runAgentRequestSchema.parse({ wa_notify: target });
+
+    assertEquals(body.wa_notify, target);
+  });
+
   it("a partial WhatsApp target keeps its chat scope while delivery is dropped", () => {
     const body = runAgentRequestSchema.parse({
       wa_notify: { surface: "whatsapp", chat_id: "972501234567@c.us" },
