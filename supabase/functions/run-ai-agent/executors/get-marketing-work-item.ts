@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import { relationName } from "../tool-contracts-crm.ts";
 import type { MarketingWorkItemListRow } from "../tool-contracts-marketing.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -10,6 +14,8 @@ export async function executeGetMarketingWorkItem(
   args: GetMarketingWorkItemArgs,
   context: ToolExecutionContext,
 ) {
+  const input = getMarketingWorkItemInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   const { data: item, error } = await supabase
@@ -17,7 +23,7 @@ export async function executeGetMarketingWorkItem(
     .select(
       "id, title, status, target_channel, client_id, pipeline_id, current_stage_id, payload, links, scheduled_date, created_at, updated_at, clients(name)",
     )
-    .eq("id", args.item_id)
+    .eq("id", input.item_id)
     .eq("tenant_id", tenantId)
     .maybeSingle()
     .returns<
@@ -49,8 +55,17 @@ export async function executeGetMarketingWorkItem(
     stages = sts || [];
   }
   return {
-    item: { ...item, client_name: item.clients?.name },
+    item: { ...item, client_name: relationName(item.clients) },
     current_stage: stage,
     pipeline_stages: stages,
   };
 }
+
+/** Fields consumed by getMarketingWorkItem; parse once before executing the tool. */
+const getMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    item_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "item_id is required" }),
+    ),
+  }),
+);

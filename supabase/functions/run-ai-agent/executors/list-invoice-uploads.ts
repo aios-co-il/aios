@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ListInvoiceUploadsArgs = {
@@ -10,6 +13,8 @@ export async function executeListInvoiceUploads(
   args: ListInvoiceUploadsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listInvoiceUploadsInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   let q = supabase
@@ -19,7 +24,7 @@ export async function executeListInvoiceUploads(
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
-    .limit(args.limit || 30);
+    .limit(input.limit || 30);
   if (args.status) {
     q = q.eq("status", args.status);
   }
@@ -29,3 +34,10 @@ export async function executeListInvoiceUploads(
   }
   return { count: data?.length || 0, invoices: data || [] };
 }
+
+/** Fields consumed by listInvoiceUploads; parse once before executing the tool. */
+const listInvoiceUploadsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);
