@@ -1,9 +1,9 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { errorMessage } from "../error-message.ts";
 
 /** Auto-creates a task event; no-ops without the campaigner's connected calendar. */
 export async function tryCreateCalendarEventForTask(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   taskId: string,
   title: string,
   dueDate: string,

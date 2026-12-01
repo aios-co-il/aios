@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { ConnectedClient } from "../helper-results.ts";
 import type { DisconnectedClient } from "../helper-results.ts";
 import { fbGetToken } from "./meta-token.ts";
@@ -14,7 +14,7 @@ import { fbAccountInsights } from "./meta-account-insights.ts";
 // the clients we connected live vs the ones that still need manual linking.
 /** Retains the existing fbTryConnectClients behavior. */
 export async function fbTryConnectClients(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   notConnected: Array<{
     client_id: string;

@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { expandClientSearchTerms } from "./client-search-terms.ts";
 import type { SearchClient } from "../helper-results.ts";
 import { readReportSettings } from "../report-settings.ts";
@@ -8,7 +8,7 @@ import { readReportSettings } from "../report-settings.ts";
  * all statuses (including ended). Used by search_entities / list_clients name search.
  */
 export async function searchClientsBroadly(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   accessibleTenantIds: Array<string>,
   searchTerm: string,
   opts: {

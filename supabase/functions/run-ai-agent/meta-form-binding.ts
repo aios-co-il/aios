@@ -1,4 +1,5 @@
-import type { AgentDatabaseClient, AgentRow } from "./database-contracts.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { AgentRow } from "./database-contracts.ts";
 import { readLeadTriggerConfiguration } from "./lead-trigger-configuration.ts";
 import { readMetaLeadSettings } from "./meta-lead-settings.ts";
 import { errorMessage } from "./error-message.ts";
@@ -16,7 +17,7 @@ export type MetaLeadForm = {
 
 /** Validate both settings documents before updating a trigger and its Meta form mapping. */
 export async function connectMetaFormToAutomation(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   automation: Pick<AgentRow<"automations">, "id" | "name" | "active"> & {
     tenant_id: string;
   },

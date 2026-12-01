@@ -1,6 +1,6 @@
 import { findOfferedDevTask } from "../dev-task-offer.ts";
 import { devTaskApprovalDecision } from "../../_shared/dev-task-approval.ts";
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /**
  * Why approve_dev_task / dispatch_dev_task may not act on this task now, in any chat (the user's
@@ -8,7 +8,7 @@ import type { AgentDatabaseClient } from "../database-contracts.ts";
  * when it may. A call with no user turn (a service or out-of-band call) is never a yes.
  */
 export async function devTaskApprovalRefusal(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   taskId: string,
   conversationId: string | null,

@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { fbResolveClientMetaReport } from "./meta-client-report.ts";
 
 // ===========================
@@ -17,7 +17,7 @@ import { fbResolveClientMetaReport } from "./meta-client-report.ts";
 
 /** Retains the existing fbResolveClientAdAccount behavior. */
 export async function fbResolveClientAdAccount(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   clientId: string,
 ): Promise<string | null> {

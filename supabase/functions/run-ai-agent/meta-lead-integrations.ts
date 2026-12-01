@@ -1,4 +1,5 @@
-import type { AgentDatabaseClient, AgentRow } from "./database-contracts.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { AgentRow } from "./database-contracts.ts";
 import {
   readMetaLeadSettings,
   type MetaLeadSettings,
@@ -6,7 +7,7 @@ import {
 
 /** One invalid integration must not prevent the tenant's other integrations from loading. */
 export async function metaLeadIntegrations(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
 ): Promise<Array<MetaLeadIntegration>> {
   const { data, error } = await supabase
