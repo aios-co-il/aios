@@ -171,7 +171,8 @@ describe("handleAdPreview", () => {
       { table_id: TABLE_ID },
       { table_id: TABLE_ID, ad_id: "1/../me" },
       { table_id: "not-a-uuid", ad_id: AD_ID },
-      { share_token: "short", ad_id: AD_ID },
+      { share_token: "ab", ad_id: AD_ID },
+      { share_token: "acme ab12", ad_id: AD_ID },
       { dashboard_share_token: DASHBOARD_SHARE_TOKEN, ad_id: AD_ID },
       {
         dashboard_share_token: DASHBOARD_SHARE_TOKEN,

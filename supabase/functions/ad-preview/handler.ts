@@ -19,7 +19,12 @@ const FACEBOOK_REPORT_TYPES = new Set([
 /** Meta ad ids are numeric; anything else never reaches the Graph URL. */
 const AD_ID = /^\d{1,32}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SHARE_TOKEN = /^[0-9a-zA-Z_-]{16,200}$/;
+/**
+ * Share tokens are readable slugs (`buildDefaultShareToken`, or a custom slug
+ * matching `SLUG_REGEX` in src/lib/share-slug.ts) or the legacy hex default;
+ * the share_token + is_active lookup is the real gate.
+ */
+const SHARE_TOKEN = /^[0-9a-zA-Z_-]{3,200}$/;
 
 /** The report table a preview is read for, as the store resolved it. */
 export type ReportTable = {

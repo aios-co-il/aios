@@ -3,9 +3,9 @@ import type { AdPreviewDeps, ReportTable } from "./handler.ts";
 
 export const TABLE_ID = "6f1d2b3c-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
 export const OTHER_TABLE_ID = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
-export const SHARE_TOKEN = "a".repeat(64);
-/** dashboard_shares tokens are 24 hex characters. */
-export const DASHBOARD_SHARE_TOKEN = "d".repeat(24);
+/** Share tokens are readable slugs, as buildDefaultShareToken makes them. */
+export const SHARE_TOKEN = "facebook-ab12";
+export const DASHBOARD_SHARE_TOKEN = "acme-ab12";
 export const AD_ID = "120210000000000001";
 export const TOKEN = "EAAB" + "x".repeat(40);
 export const PREVIEW_SRC =
