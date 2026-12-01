@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { fbResolveClientAdAccount } from "./meta-client-account.ts";
 import { fbGetToken } from "./meta-token.ts";
 import { FB_GRAPH_VERSION } from "./meta-api-version.ts";
@@ -6,7 +6,7 @@ import { readMetaResponse } from "../meta-response.ts";
 
 /** Live campaign list (id/name/status/objective). Returns null on any failure. */
 export async function fbLiveCampaignList(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   clientId: string,
 ) {

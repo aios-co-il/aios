@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import {
   AccessDeniedError,
   assertCallerCanAccessClient,
@@ -16,7 +16,7 @@ import { createAdScopeStore } from "../../_shared/ad-tools/store.ts";
 
 /** Whether the Meta ad account is linked to the client. */
 export async function metaAccountLinksToClient(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   accountId: unknown,
   clientId: string,
 ): Promise<boolean> {
@@ -42,7 +42,7 @@ export const UNLINKED_CAMPAIGNER_MESSAGE =
  * asked to add the phone in the personal area, which links them.
  */
 export async function assertCallerCanAccessGoogleCustomer(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   customerId: string,
   scope: CallerScope,
   callerRole?: string | null,

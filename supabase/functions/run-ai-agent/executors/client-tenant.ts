@@ -1,8 +1,8 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** Resolve which tenant owns a client (for FB token / shared integrations). */
 export async function resolveClientTenantId(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   clientId: string,
   fallbackTenantId: string,
 ): Promise<string> {

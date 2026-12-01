@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { fbResolveClientMetaReport } from "./meta-client-report.ts";
 import { fbGetToken } from "./meta-token.ts";
 import { readCampaignDays } from "../../_shared/reconcile/meta-campaign-days.ts";
@@ -13,7 +13,7 @@ import { errorMessage } from "../error-message.ts";
  * report judges the same rows (liveCampaignRows). Null on failure.
  */
 export async function fbLiveCampaignInsights(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   clientId: string,
   days: number,

@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { CampaignGoalTable } from "../../_shared/campaign-goal/campaign-goals.ts";
 import { errorMessage } from "../error-message.ts";
 import { readReportSettings } from "../report-settings.ts";
@@ -9,7 +9,7 @@ import { readReportSettings } from "../report-settings.ts";
  * client record gets a table with no settings, judged like a mixed report.
  */
 export async function fbResolveClientMetaReport(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   _tenantId: string,
   clientId: string,
 ): Promise<{ account: string; table: CampaignGoalTable } | null> {

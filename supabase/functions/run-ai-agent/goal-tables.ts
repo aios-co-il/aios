@@ -4,7 +4,7 @@
  * read the same columns.
  */
 import type { CampaignGoalTable } from "../_shared/campaign-goal/campaign-goals.ts";
-import type { AgentDatabaseClient } from "./database-contracts.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import { readReportSettings } from "./report-settings.ts";
 
 /** A report table with whether its campaigns are switched on (`campaign_active`). */
@@ -15,7 +15,7 @@ export type ReportGoalTable = CampaignGoalTable & { campaign_active?: boolean };
  * the read filters by id only. Throws on a read error.
  */
 export async function readCampaignGoalTables(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tableIds: ReadonlyArray<string>,
 ): Promise<Map<string, ReportGoalTable>> {
   const tables = new Map<string, ReportGoalTable>();
