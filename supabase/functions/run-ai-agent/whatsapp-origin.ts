@@ -13,7 +13,8 @@ const waNotifyTargetSchema: z.ZodType<WaNotifyTarget, z.ZodTypeDef, unknown> = z
     surface: z.literal("whatsapp"),
     tenant_id: z.string(),
     automation_id: z.string().nullable().default(null),
-    connection_user_id: z.string(),
+    // Lines without an owner (tenant_integrations.user_id is null) still deliver.
+    connection_user_id: z.string().nullable().default(null),
     chat_id: z.string(),
     phone_number: z.string().nullable().default(null),
     is_group: z.boolean(),
