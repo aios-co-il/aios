@@ -1,3 +1,4 @@
+import { facebookCampaignMutationInputSchema } from "./facebook-campaign-mutation-input.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { metaAccountLinksToClient } from "./client-ad-links.ts";
@@ -21,6 +22,8 @@ export async function executeFacebookCampaignMutation(
   args: FacebookCampaignMutationArgs,
   context: ToolExecutionContext,
 ) {
+  const input = facebookCampaignMutationInputSchema.parse(args);
+
   const {
     supabase,
     tenantId,
@@ -34,7 +37,7 @@ export async function executeFacebookCampaignMutation(
 
   await assertCallerCanAccessClient(
     supabase,
-    args.client_id as string,
+    input.client_id as string,
     callerScope,
   );
   if (!args.campaign_id) {
@@ -45,14 +48,14 @@ export async function executeFacebookCampaignMutation(
     !(await campaignBelongsToClient(
       context,
       args.campaign_id,
-      args.client_id ?? "",
+      input.client_id ?? "",
     ))
   ) {
     return { error: "הקמפיין לא שייך ללקוח הזה — אי אפשר לשכפל אותו" };
   }
   if (
     name === "toggle_facebook_campaign" &&
-    !["ACTIVE", "PAUSED"].includes(args.status as string)
+    !["ACTIVE", "PAUSED"].includes(input.status as string)
   ) {
     return { error: "status חייב להיות ACTIVE או PAUSED" };
   }
@@ -71,7 +74,7 @@ export async function executeFacebookCampaignMutation(
         : "קמפיין";
   const legacyTitles: Record<string, string> = {
     toggle_facebook_campaign:
-      args.status === "PAUSED"
+      input.status === "PAUSED"
         ? `כיבוי ${toggleLevel} FB ${args.campaign_id}`
         : `הדלקת ${toggleLevel} FB ${args.campaign_id}`,
     update_facebook_budget: `שינוי תקציב FB ${args.campaign_id} → ${args.daily_budget ?? args.lifetime_budget}`,
@@ -92,7 +95,7 @@ export async function executeFacebookCampaignMutation(
       context: {
         caller_role: callerRole,
         caller_phone: callerPhone,
-        client_id: args.client_id,
+        client_id: input.client_id,
       },
       status: "pending",
       expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),

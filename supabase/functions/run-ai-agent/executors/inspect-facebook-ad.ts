@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import { readMetaResponse } from "../meta-response.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { resolveClientTenantId } from "./client-tenant.ts";
@@ -12,15 +16,21 @@ export async function executeInspectFacebookAd(
   args: InspectFacebookAdArgs,
   context: ToolExecutionContext,
 ) {
+  const input = inspectFacebookAdInputSchema.parse(args);
+
   const { supabase, tenantId, callerScope } = context;
 
-  await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  await assertCallerCanAccessClient(
+    supabase,
+    input.client_id ?? "",
+    callerScope,
+  );
   if (!args.ad_id) {
     return { error: "ad_id_required" };
   }
   const tokenTenant = await resolveClientTenantId(
     supabase,
-    args.client_id,
+    input.client_id ?? "",
     tenantId,
   );
   let token = await fbGetToken(supabase, tokenTenant);
@@ -59,19 +69,21 @@ export async function executeInspectFacebookAd(
     const cr = await fetch(
       `https://graph.facebook.com/${FB_GRAPH_VERSION}/${ad.campaign_id}?fields=id,name,status,effective_status,daily_budget,lifetime_budget&access_token=${token}`,
     );
-    campaign = await cr.json().catch(() => null);
-    if (campaign?.error) {
-      campaign = null;
-    }
+    const parsed = await readMetaResponse(cr).catch((error) => {
+      console.warn("Campaign metadata lookup failed", error);
+      return null;
+    });
+    campaign = parsed?.ok ? parsed.value : null;
   }
   if (ad.adset_id) {
     const ar = await fetch(
       `https://graph.facebook.com/${FB_GRAPH_VERSION}/${ad.adset_id}?fields=id,name,status,effective_status,daily_budget,lifetime_budget,campaign_id&access_token=${token}`,
     );
-    adset = await ar.json().catch(() => null);
-    if (adset?.error) {
-      adset = null;
-    }
+    const parsed = await readMetaResponse(ar).catch((error) => {
+      console.warn("Ad set metadata lookup failed", error);
+      return null;
+    });
+    adset = parsed?.ok ? parsed.value : null;
   }
   return {
     ...summary,
@@ -107,3 +119,10 @@ export async function executeInspectFacebookAd(
       "לשכפול עם וריאציות קופי: fb_duplicate_ad_variants(client_id, source_ad_id, variants[{primary_text,headline}], count?, daily_budget?). מחזיר pending_approval — אל תבצעי בלי אישור.",
   };
 }
+
+/** Fields consumed by inspectFacebookAd; parse once before executing the tool. */
+const inspectFacebookAdInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema,
+  }),
+);

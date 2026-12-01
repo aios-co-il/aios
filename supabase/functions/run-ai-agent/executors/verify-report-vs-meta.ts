@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { listVerifyTables } from "../verify-tables.ts";
@@ -14,18 +17,24 @@ export async function executeVerifyReportVsMeta(
   args: VerifyReportVsMetaArgs,
   context: ToolExecutionContext,
 ) {
+  const input = verifyReportVsMetaInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, isManagerRole, callerScope } = context;
 
-  if (args.client_id) {
-    await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  if (input.client_id ?? "") {
+    await assertCallerCanAccessClient(
+      supabase,
+      input.client_id ?? "",
+      callerScope,
+    );
   } else if (!isManagerRole) {
     throw new Error("בדיקה לכל הלקוחות זמינה למנהלים בלבד — העבירי client_id");
   }
   const days = Math.min(Math.max(Number(args.days) || 7, 1), 30);
   const tables = await listVerifyTables(supabase, {
     tenantIds: accessibleTenantIds,
-    clientId: args.client_id || null,
-    agencyName: args.agency_name || null,
+    clientId: (input.client_id ?? "") || null,
+    agencyName: input.agency_name || null,
   });
   if (!tables.length) {
     return {
@@ -41,3 +50,11 @@ export async function executeVerifyReportVsMeta(
     fallbackTenantIds: accessibleTenantIds.slice(0, 1),
   });
 }
+
+/** Fields consumed by verifyReportVsMeta; parse once before executing the tool. */
+const verifyReportVsMetaInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema,
+    agency_name: optionalToolTextSchema,
+  }),
+);

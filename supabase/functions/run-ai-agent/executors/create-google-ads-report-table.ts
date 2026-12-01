@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { syncClientCardFromReportTable } from "../../_shared/client-report-sync.ts";
@@ -14,10 +17,12 @@ export async function executeCreateGoogleAdsReportTable(
   args: CreateGoogleAdsReportTableArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createGoogleAdsReportTableInputSchema.parse(args);
+
   const { supabase, tenantId, userId, accessibleTenantIds, callerScope } =
     context;
 
-  const client_id = args.client_id;
+  const client_id = input.client_id;
   const customer_id = String(args.customer_id || "").replace(/-/g, "");
   if (!client_id || !customer_id) {
     return { error: "client_id ו-customer_id נדרשים" };
@@ -114,3 +119,10 @@ export async function executeCreateGoogleAdsReportTable(
     next: "קראי ל-sync_google_ads_report עם table_id כדי למשוך נתונים",
   };
 }
+
+/** Fields consumed by createGoogleAdsReportTable; parse once before executing the tool. */
+const createGoogleAdsReportTableInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema,
+  }),
+);

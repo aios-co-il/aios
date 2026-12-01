@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import {
@@ -16,9 +19,15 @@ export async function executeAnalyzeFacebookCampaign(
   args: AnalyzeFacebookCampaignArgs,
   context: ToolExecutionContext,
 ) {
+  const input = analyzeFacebookCampaignInputSchema.parse(args);
+
   const { supabase, tenantId, accessibleTenantIds, callerScope } = context;
 
-  await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  await assertCallerCanAccessClient(
+    supabase,
+    input.client_id ?? "",
+    callerScope,
+  );
   if (!args.campaign_id) {
     return { error: "campaign_id_required" };
   }
@@ -26,7 +35,7 @@ export async function executeAnalyzeFacebookCampaign(
   const inline = await fbAnalyzeCampaignInline(
     supabase,
     tenantId,
-    args.client_id,
+    input.client_id ?? "",
     args.campaign_id,
   );
   // The fallback below cannot check that the campaign is the client's, so it
@@ -40,7 +49,7 @@ export async function executeAnalyzeFacebookCampaign(
   }
   const targetTenantId = await resolveClientTenantId(
     supabase,
-    args.client_id,
+    input.client_id ?? "",
     accessibleTenantIds[0],
   );
   const fnUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/fb-campaign-analyze`;
@@ -52,7 +61,7 @@ export async function executeAnalyzeFacebookCampaign(
     },
     body: JSON.stringify({
       tenant_id: targetTenantId,
-      client_id: args.client_id,
+      client_id: input.client_id ?? "",
       campaign_id: args.campaign_id,
     }),
   });
@@ -78,3 +87,10 @@ export async function executeAnalyzeFacebookCampaign(
     ? { error: "analyze_failed", details: inline }
     : { error: "analyze_failed", details: json };
 }
+
+/** Fields consumed by analyzeFacebookCampaign; parse once before executing the tool. */
+const analyzeFacebookCampaignInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema,
+  }),
+);

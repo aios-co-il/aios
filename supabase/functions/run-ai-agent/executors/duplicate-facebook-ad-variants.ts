@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { loadDuplicateAdSource } from "./duplicate-ad-source.ts";
 import {
   findPendingAdDuplicate,
@@ -13,6 +16,8 @@ export async function executeDuplicateFacebookAdVariants(
   args: DuplicateFacebookAdVariantsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = duplicateFacebookAdVariantsInputSchema.parse(args);
+
   const {
     supabase,
     tenantId,
@@ -23,7 +28,11 @@ export async function executeDuplicateFacebookAdVariants(
     callerScope,
   } = context;
 
-  await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  await assertCallerCanAccessClient(
+    supabase,
+    input.client_id ?? "",
+    callerScope,
+  );
   if (!args.source_ad_id) {
     return { error: "source_ad_id_required" };
   }
@@ -40,7 +49,7 @@ export async function executeDuplicateFacebookAdVariants(
   }
   const { source } = sourceResult;
   const toolInput = {
-    client_id: args.client_id,
+    client_id: input.client_id ?? "",
     source_ad_id: args.source_ad_id,
     count: variants.length,
     variants,
@@ -98,7 +107,7 @@ export async function executeDuplicateFacebookAdVariants(
       context: {
         caller_role: callerRole,
         caller_phone: callerPhone,
-        client_id: args.client_id,
+        client_id: input.client_id ?? "",
         source,
         variant_previews,
       },
@@ -130,3 +139,10 @@ export async function executeDuplicateFacebookAdVariants(
       'הציגי לדיוויד: מקור (שם מודעה + adset) + תקציר 4 הוריאציות + תקציב אם יש. בקשי אישור: "לאשר? (כן/לא)". רק אחרי כן — execute_pending_approval. אין מוטציה ב-Meta לפני אישור. אסור לטעון שבוצע בלי success מ-execute_pending_approval.',
   };
 }
+
+/** Fields consumed by duplicateFacebookAdVariants; parse once before executing the tool. */
+const duplicateFacebookAdVariantsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema,
+  }),
+);

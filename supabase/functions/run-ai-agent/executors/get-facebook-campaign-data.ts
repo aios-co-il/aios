@@ -1,3 +1,9 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  optionalToolTextSchema,
+  optionalToolNumberSchema,
+} from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { resolveClientTenantId } from "./client-tenant.ts";
@@ -13,38 +19,44 @@ export async function executeGetFacebookCampaignData(
   args: GetFacebookCampaignDataArgs,
   context: ToolExecutionContext,
 ) {
+  const input = getFacebookCampaignDataInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, callerScope } = context;
 
-  if (args.client_id) {
-    await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  if (input.client_id ?? "") {
+    await assertCallerCanAccessClient(
+      supabase,
+      input.client_id ?? "",
+      callerScope,
+    );
   }
-  const daysBack = args.days || 30;
+  const daysBack = input.days || 30;
   const sinceDate = new Date();
   sinceDate.setDate(sinceDate.getDate() - daysBack);
   const sinceDateStr = sinceDate.toISOString().split("T")[0];
 
-  if (!args.client_id) {
+  if (!(input.client_id ?? "")) {
     return { error: "client_id_required", message: "יש להעביר client_id" };
   }
 
   // LIVE first: pull campaign-level insights straight from Meta (synced tables can lag days/weeks).
   const clientTenantId = await resolveClientTenantId(
     supabase,
-    args.client_id,
+    input.client_id ?? "",
     accessibleTenantIds[0],
   );
   const liveInsights =
     (await fbLiveCampaignInsights(
       supabase,
       clientTenantId,
-      args.client_id,
+      input.client_id ?? "",
       daysBack,
     )) ||
     (clientTenantId !== accessibleTenantIds[0]
       ? await fbLiveCampaignInsights(
           supabase,
           accessibleTenantIds[0],
-          args.client_id,
+          input.client_id ?? "",
           daysBack,
         )
       : null);
@@ -60,7 +72,7 @@ export async function executeGetFacebookCampaignData(
   // Fallback: CRM dynamic tables that hold synced FB insights.
   const { data: campaignTables, error: rpcErr } = await supabase.rpc(
     "find_campaign_tables",
-    { p_client_ids: [args.client_id] },
+    { p_client_ids: [input.client_id ?? ""] },
   );
   if (rpcErr) {
     throw rpcErr;
@@ -89,3 +101,11 @@ export async function executeGetFacebookCampaignData(
     period: `${daysBack} days`,
   };
 }
+
+/** Fields consumed by getFacebookCampaignData; parse once before executing the tool. */
+const getFacebookCampaignDataInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema,
+    days: optionalToolNumberSchema,
+  }),
+);
