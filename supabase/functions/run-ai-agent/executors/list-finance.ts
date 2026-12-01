@@ -1,5 +1,14 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { financeEntries } from "../tool-contracts-crm.ts";
+import { Constants } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
-import type { FinanceListRow } from "../tool-contracts-marketing.ts";
+
+type FinanceListRow = Pick<
+  import("../../_shared/database.types.ts").Tables<"finance">,
+  "id" | "amount" | "type" | "notes" | "date" | "client_id"
+> & { clients: { name: string } | null };
 
 type ListFinanceArgs = {
   client_id?: string;
@@ -12,19 +21,22 @@ export async function executeListFinance(
   args: ListFinanceArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listFinanceInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
   let query = supabase
     .from("finance")
-    .select("id, amount, type, description, date, client_id, clients(name)")
+    .select("id, amount, type, notes, date, client_id, clients(name)")
     .in("tenant_id", accessibleTenantIds)
     .order("date", { ascending: false })
-    .limit(args.limit || 20);
+    .limit(input.limit || 20);
   if (args.client_id) {
     query = query.eq("client_id", args.client_id);
   }
-  if (args.type) {
-    query = query.eq("type", args.type);
+  const filterValue = input.type;
+  if (filterValue) {
+    query = query.eq("type", filterValue);
   }
   const { data, error } = await query.returns<Array<FinanceListRow>>();
   if (error) {
@@ -32,10 +44,18 @@ export async function executeListFinance(
   }
   return {
     count: data.length,
-    entries: data.map((f: FinanceListRow) => ({
-      ...f,
-      client_name: f.clients?.name,
-    })),
+    entries: financeEntries(data),
     note: "legacy finance table — prefer get_accounting_overview",
   };
 }
+
+/** Fields consumed by listFinance; parse once before executing the tool. */
+const listFinanceInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+    type: z.preprocess(
+      (value) => value || undefined,
+      z.enum(Constants.public.Enums.finance_type).optional(),
+    ),
+  }),
+);

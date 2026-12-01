@@ -1,3 +1,8 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { Constants } from "../../_shared/database.types.ts";
+import { marketingWorkItemListRows } from "../marketing-rows.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { MarketingWorkItemListRow } from "../tool-contracts-marketing.ts";
 import { readMarketingWorkItemPayload } from "../tool-storage-contracts.ts";
@@ -14,6 +19,8 @@ export async function executeListMarketingWorkItems(
   args: ListMarketingWorkItemsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listMarketingWorkItemsInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   let q = supabase
@@ -23,18 +30,18 @@ export async function executeListMarketingWorkItems(
     )
     .eq("tenant_id", tenantId)
     .order("updated_at", { ascending: false })
-    .limit(args.limit || 30);
+    .limit(input.limit || 30);
   if (args.client_id) {
     q = q.eq("client_id", args.client_id);
   }
-  if (args.status) {
-    q = q.eq("status", args.status as MarketingWorkItemListRow["status"]);
+  if (input.status) {
+    q = q.eq("status", input.status as MarketingWorkItemListRow["status"]);
   }
   const { data, error } = await q.returns<Array<MarketingWorkItemListRow>>();
   if (error) {
     throw error;
   }
-  let items: Array<MarketingWorkItemListRow> = data || [];
+  let items = marketingWorkItemListRows(data || []);
   if (args.department) {
     items = items.filter(
       (it) =>
@@ -64,3 +71,14 @@ export async function executeListMarketingWorkItems(
     }),
   };
 }
+
+/** Fields consumed by listMarketingWorkItems; parse once before executing the tool. */
+const listMarketingWorkItemsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+    status: z.preprocess(
+      (value) => value || undefined,
+      z.enum(Constants.public.Enums.marketing_item_status).optional(),
+    ),
+  }),
+);
