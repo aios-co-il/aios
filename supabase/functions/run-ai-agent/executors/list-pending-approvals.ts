@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { loadApprovalPick } from "../approvals/pick.ts";
 import { approvalDisplayCode } from "../approvals/codes.ts";
@@ -9,6 +12,8 @@ export async function executeListPendingApprovals(
   args: ListPendingApprovalsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listPendingApprovalsInputSchema.parse(args);
+
   const {
     supabase,
     tenantId,
@@ -27,7 +32,7 @@ export async function executeListPendingApprovals(
     waChatId: waNotify?.chat_id ?? context.waChatScope?.chat_id,
     phone: callerPhone,
   });
-  const approvals = pick.pickable.slice(0, args.limit || 10).map((r) => ({
+  const approvals = pick.pickable.slice(0, input.limit || 10).map((r) => ({
     code: approvalDisplayCode(r, pick.pickable),
     id: r.id,
     title: r.title,
@@ -47,3 +52,10 @@ export async function executeListPendingApprovals(
       : 'ל"כן" לבד אין בקשה אחת של המשתמש בשיחה הזו. כדי לאשר בקשה מהרשימה, המשתמש עונה "כן" ואחריו הקוד (למשל "כן 1234").',
   };
 }
+
+/** Fields consumed by listPendingApprovals; parse once before executing the tool. */
+const listPendingApprovalsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);

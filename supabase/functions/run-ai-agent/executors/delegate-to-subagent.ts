@@ -1,3 +1,9 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  optionalToolTextSchema,
+  toolStringListSchema,
+} from "../tool-input-schemas.ts";
 import { subagentNotify } from "./subagent-notify.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { spawnSubagent } from "../../_shared/subagent.ts";
@@ -20,6 +26,8 @@ export async function executeDelegateToSubagent(
   args: DelegateToSubagentArgs,
   context: ToolExecutionContext,
 ) {
+  const input = delegateToSubagentInputSchema.parse(args);
+
   const { supabase, tenantId, userId, agentId, waNotify } = context;
 
   if (!args.title || !args.prompt) {
@@ -30,8 +38,10 @@ export async function executeDelegateToSubagent(
     tenantId,
     title: args.title,
     prompt: args.prompt,
-    taskMode: args.task_mode || "background",
-    taskSkills: Array.isArray(args.task_skills) ? args.task_skills : undefined,
+    taskMode: input.task_mode || "background",
+    taskSkills: Array.isArray(input.task_skills)
+      ? input.task_skills
+      : undefined,
     priority: typeof args.priority === "number" ? args.priority : undefined,
     createdBy: userId !== "system" ? userId : null,
     // When the caller is on WhatsApp, propagate the chat target so the
@@ -40,3 +50,11 @@ export async function executeDelegateToSubagent(
     notify: subagentNotify(waNotify),
   });
 }
+
+/** Fields consumed by delegateToSubagent; parse once before executing the tool. */
+const delegateToSubagentInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    task_mode: optionalToolTextSchema,
+    task_skills: toolStringListSchema,
+  }),
+);
