@@ -16,6 +16,7 @@ Deno.test(
     // workshop tail, when the five approval-gated SEO actions followed them, when
     // create_agent_task said its repeating schedules are read in Israel time, and when
     // list_updates said it returns the names of the files attached to each entry.
+    // AIO-95: onboarding list/status schemas now use the generated onboarding enum.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -26,7 +27,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "f1af9508417b1a60b4808bd0967ed4e2e30452a0e1e96c38f670411e80f2e7e0",
+      "21ff124252e4837313504c11cb7c9e051c8240d3e69c97c4d53e225c473e1408",
     );
   },
 );

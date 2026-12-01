@@ -1,3 +1,4 @@
+import { Constants } from "../../_shared/database.types.ts";
 export const onboardingTools = [
   {
     name: "create_onboarding",
@@ -18,7 +19,13 @@ export const onboardingTools = [
     description: "רשימת תהליכי קליטת לקוחות",
     parameters: {
       type: "object",
-      properties: { status: { type: "string" }, limit: { type: "integer" } },
+      properties: {
+        status: {
+          type: "string",
+          enum: Constants.public.Enums.onboarding_status,
+        },
+        limit: { type: "integer" },
+      },
     },
   },
   {
@@ -30,7 +37,7 @@ export const onboardingTools = [
         onboarding_id: { type: "string" },
         status: {
           type: "string",
-          enum: ["pending", "in_progress", "completed", "cancelled"],
+          enum: Constants.public.Enums.onboarding_status,
         },
       },
       required: ["onboarding_id", "status"],

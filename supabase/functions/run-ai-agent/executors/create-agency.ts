@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateAgencyArgs = {
@@ -12,15 +15,17 @@ export async function executeCreateAgency(
   args: CreateAgencyArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createAgencyInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   const { data, error } = await supabase
     .from("agencies")
     .insert({
-      name: args.name,
-      contact_name: args.contact_name || null,
-      phone: args.phone || null,
-      email: args.email || null,
+      name: input.name,
+      contact_name: input.contact_name || null,
+      phone: input.phone || null,
+      email: input.email || null,
       tenant_id: tenantId,
     })
     .select("id, name")
@@ -30,3 +35,15 @@ export async function executeCreateAgency(
   }
   return { agency_id: data.id, name: data.name };
 }
+
+/** Fields consumed by createAgency; parse once before executing the tool. */
+const createAgencyInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    name: optionalToolTextSchema.pipe(
+      z.string({ required_error: "name is required" }),
+    ),
+    contact_name: optionalToolTextSchema,
+    phone: optionalToolTextSchema,
+    email: optionalToolTextSchema,
+  }),
+);

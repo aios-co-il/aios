@@ -1,0 +1,45 @@
+import { createLeadInputSchema } from "./lead-tools-input.ts";
+import type { LeadFields } from "./lead-update-fields.ts";
+import type { ToolExecutionContext } from "../tool-context.ts";
+
+/** Creates a lead after resolving its agency and required company name. */
+export async function executeCreateLead(
+  args: LeadFields & { contact_name: string },
+  context: Pick<
+    ToolExecutionContext,
+    "supabase" | "tenantId" | "accessibleTenantIds"
+  >,
+) {
+  const { supabase, tenantId, accessibleTenantIds } = context;
+  const input = createLeadInputSchema.parse(args);
+
+  const { data: agency } = await supabase
+    .from("agencies")
+    .select("id")
+    .in("tenant_id", accessibleTenantIds)
+    .limit(1)
+    .single();
+  const companyName = input.company_name || input.contact_name;
+  if (companyName == null) {
+    throw new Error("leads.company_name is required");
+  }
+  const { data, error } = await supabase
+    .from("leads")
+    .insert({
+      ...args,
+      status: "new",
+      agency_id: agency?.id,
+      tenant_id: tenantId,
+      company_name: companyName,
+    })
+    .select("id, company_name, contact_name, status")
+    .single();
+  if (error) {
+    throw error;
+  }
+  return {
+    lead_id: data.id,
+    company_name: data.company_name,
+    status: data.status,
+  };
+}

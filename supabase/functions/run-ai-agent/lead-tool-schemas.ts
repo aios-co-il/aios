@@ -1,3 +1,5 @@
+import { Constants } from "../_shared/database.types.ts";
+
 export const leadCreationTools = [
   // LEADS
   {
@@ -22,7 +24,13 @@ export const leadCreationTools = [
       "רשימת הלידים של הסוכנות עצמה (לקוחות פוטנציאליים של הסוכנות). לא הלידים של לקוחות הסוכנות: אלה מגיעים מהדוחות (get_latest_campaign_pulse, get_facebook_campaign_data).",
     parameters: {
       type: "object",
-      properties: { status: { type: "string" }, limit: { type: "integer" } },
+      properties: {
+        status: {
+          type: "string",
+          enum: Constants.public.Enums.onboarding_status,
+        },
+        limit: { type: "integer" },
+      },
     },
   },
   {

@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { Constants } from "../../_shared/database.types.ts";
 import type { ClientToolContext, ClientListArgs } from "./client-contracts.ts";
 import { resolveClientListScope } from "./client-list-scope.ts";
 import { searchClientsBroadly } from "./client-search.ts";
@@ -7,6 +11,8 @@ export async function listClients(
   args: ClientListArgs,
   context: ClientToolContext,
 ) {
+  const input = listClientsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, callerCampaignerId } = context;
   const scope = await resolveClientListScope(args, context);
   if ("empty" in scope) {
@@ -19,11 +25,12 @@ export async function listClients(
     .select("id, name, contact_name, phone, status, agency_id, agencies(name)")
     .in("tenant_id", accessibleTenantIds)
     .order("name")
-    .limit(args.limit || 50);
+    .limit(input.limit || 50);
 
   // Default status for auto-scoped campaigner queries: active + onboarding only
-  if (args.status) {
-    query = query.eq("status", args.status);
+  const filterValue = input.status;
+  if (filterValue) {
+    query = query.eq("status", filterValue);
   } else if (callerCampaignerId && !args.all_scopes && !explicitCampaigner) {
     query = query.in("status", ["active", "onboarding"]);
   }
@@ -39,9 +46,9 @@ export async function listClients(
     const broadRaw = await searchClientsBroadly(
       supabase,
       accessibleTenantIds,
-      args.name_search,
+      String(args.name_search),
       {
-        limit: Math.max(args.limit || 50, 50),
+        limit: Math.max(input.limit || 50, 50),
         agencyId: agencyIdsFilter?.length === 1 ? agencyIdsFilter[0] : null,
         clientIdsFilter,
       },
@@ -61,7 +68,7 @@ export async function listClients(
         : "name_search includes ended/paused clients and Meta/Google report / ad-account name matches.";
     return {
       count: broad.length,
-      clients: broad.slice(0, args.limit || 50).map((c) => ({
+      clients: broad.slice(0, input.limit || 50).map((c) => ({
         id: c.id,
         name: c.name,
         contact_name: c.contact_name,
@@ -97,3 +104,14 @@ export async function listClients(
       : undefined;
   return { count: enriched.length, clients: enriched, scope_note };
 }
+
+/** Fields consumed by listClients; parse once before executing the tool. */
+const listClientsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+    status: z.preprocess(
+      (value) => value || undefined,
+      z.enum(Constants.public.Enums.client_status).optional(),
+    ),
+  }),
+);
