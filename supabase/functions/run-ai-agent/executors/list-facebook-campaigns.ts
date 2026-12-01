@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import { crmRecordDay } from "../tool-contracts-crm.ts";
 type StoredCampaignStatus = {
   campaign_id?: string | number | null;
   campaign_name?: string | number | null;
@@ -31,27 +35,33 @@ export async function executeListFacebookCampaigns(
   args: ListFacebookCampaignsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listFacebookCampaignsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, callerScope } = context;
 
-  if (args.client_id) {
-    await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  if (input.client_id ?? "") {
+    await assertCallerCanAccessClient(
+      supabase,
+      input.client_id ?? "",
+      callerScope,
+    );
   }
-  if (!args.client_id) {
+  if (!(input.client_id ?? "")) {
     return { error: "client_id_required", message: "יש להעביר client_id" };
   }
   // LIVE first: read campaign status straight from Meta (synced tables can lag).
   const listTenantId = await resolveClientTenantId(
     supabase,
-    args.client_id,
+    input.client_id ?? "",
     accessibleTenantIds[0],
   );
   const liveList =
-    (await fbLiveCampaignList(supabase, listTenantId, args.client_id)) ||
+    (await fbLiveCampaignList(supabase, listTenantId, input.client_id ?? "")) ||
     (listTenantId !== accessibleTenantIds[0]
       ? await fbLiveCampaignList(
           supabase,
           accessibleTenantIds[0],
-          args.client_id,
+          input.client_id ?? "",
         )
       : null);
   if (liveList) {
@@ -68,7 +78,7 @@ export async function executeListFacebookCampaigns(
   // Fallback: CRM dynamic tables that hold synced FB insights with status.
   const { data: campaignTables, error: rpcErr } = await supabase.rpc(
     "find_campaign_tables",
-    { p_client_ids: [args.client_id] },
+    { p_client_ids: [input.client_id ?? ""] },
   );
   if (rpcErr) {
     throw rpcErr;
@@ -106,7 +116,7 @@ export async function executeListFacebookCampaigns(
     }
     const status =
       d.effective_status ?? d.campaign_status ?? d.configured_status ?? null;
-    const date = d.date || "";
+    const date = crmRecordDay(d) || "";
     const existing = map.get(cid);
     if (!existing || date > (existing.last_date || "")) {
       map.set(cid, {
@@ -124,3 +134,10 @@ export async function executeListFacebookCampaigns(
   );
   return { count: campaigns.length, campaigns };
 }
+
+/** Fields consumed by listFacebookCampaigns; parse once before executing the tool. */
+const listFacebookCampaignsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema,
+  }),
+);
