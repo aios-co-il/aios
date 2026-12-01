@@ -42,6 +42,7 @@ const websiteFollows = {
 function headers() {
   return screen.getAllByRole("columnheader").map((cell) => cell.textContent);
 }
+
 function cells(name: string) {
   return [...(screen.getByText(name).closest("tr")?.children ?? [])].map(
     (cell) => cell.textContent,

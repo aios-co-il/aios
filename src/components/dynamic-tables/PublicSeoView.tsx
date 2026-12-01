@@ -166,6 +166,7 @@ export function PublicSeoView({
     }
     return m;
   }
+
   const gscPrevMonthMap = useMemo(
     () => buildPeriodMap(gscMultiPeriod?.prevMonth),
     [gscMultiPeriod],

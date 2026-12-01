@@ -21,6 +21,7 @@ function formatCurrency(n: number) {
     maximumFractionDigits: 0,
   }).format(n);
 }
+
 function formatNumber(n: number) {
   return new Intl.NumberFormat("he-IL").format(n);
 }
