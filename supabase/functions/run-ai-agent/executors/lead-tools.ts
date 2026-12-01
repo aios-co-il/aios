@@ -1,3 +1,12 @@
+import { executeCreateLead } from "./create-lead.ts";
+import {
+  listLeadsInputSchema,
+  updateLeadStatusInputSchema,
+  addLeadUpdateInputSchema,
+  updateLeadInputSchema,
+  deleteLeadInputSchema,
+} from "./lead-tools-input.ts";
+import { requireUpdateEntityScope } from "../database-contracts.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 import { leadUpdateFields, type LeadFields } from "./lead-update-fields.ts";
@@ -24,43 +33,22 @@ export async function executeLeadTool(
   context: LeadToolContext,
 ) {
   const { name, args } = request;
-  const { supabase, tenantId, userId, accessibleTenantIds } = context;
+  const { supabase, userId, accessibleTenantIds } = context;
   switch (name) {
     case "create_lead": {
-      const { data: agency } = await supabase
-        .from("agencies")
-        .select("id")
-        .in("tenant_id", accessibleTenantIds)
-        .limit(1)
-        .single();
-      const { data, error } = await supabase
-        .from("leads")
-        .insert({
-          ...args,
-          status: "new",
-          agency_id: agency?.id,
-          tenant_id: tenantId,
-          company_name: args.company_name || args.contact_name,
-        })
-        .select("id, company_name, contact_name, status")
-        .single();
-      if (error) {
-        throw error;
-      }
-      return {
-        lead_id: data.id,
-        company_name: data.company_name,
-        status: data.status,
-      };
+      return executeCreateLead(args, context);
     }
     case "list_leads": {
-      return listLeads(supabase, accessibleTenantIds, args);
+      const input = listLeadsInputSchema.parse(args);
+      return listLeads(supabase, accessibleTenantIds, { ...args, ...input });
     }
     case "update_lead_status": {
+      const input = updateLeadStatusInputSchema.parse(args);
+
       const { data, error } = await supabase
         .from("leads")
-        .update({ status: args.status })
-        .eq("id", args.lead_id)
+        .update({ status: input.status })
+        .eq("id", input.lead_id)
         .in("tenant_id", accessibleTenantIds)
         .select("id, company_name, status")
         .single();
@@ -70,13 +58,23 @@ export async function executeLeadTool(
       return data;
     }
     case "add_lead_update": {
+      const input = addLeadUpdateInputSchema.parse(args);
+
+      await requireUpdateEntityScope(
+        supabase,
+        "leads",
+        input.lead_id,
+        accessibleTenantIds,
+      );
+      if (userId == null) {
+        throw new Error("lead_updates.user_id is required");
+      }
       const { data, error } = await supabase
         .from("lead_updates")
         .insert({
-          lead_id: args.lead_id,
+          lead_id: input.lead_id,
           user_id: userId,
-          tenant_id: tenantId,
-          content: args.content,
+          content: input.content,
         })
         .select("id")
         .single();
@@ -86,11 +84,13 @@ export async function executeLeadTool(
       return { update_id: data.id };
     }
     case "update_lead": {
+      const input = updateLeadInputSchema.parse(args);
+
       const updates = leadUpdateFields(args);
       const { data, error } = await supabase
         .from("leads")
         .update(updates)
-        .eq("id", args.lead_id)
+        .eq("id", input.lead_id)
         .in("tenant_id", accessibleTenantIds)
         .select("id, company_name, status")
         .single();
@@ -100,10 +100,12 @@ export async function executeLeadTool(
       return data;
     }
     case "delete_lead": {
+      const input = deleteLeadInputSchema.parse(args);
+
       const { data, error } = await supabase
         .from("leads")
         .update({ archived_at: new Date().toISOString(), archived_by: null })
-        .eq("id", args.lead_id)
+        .eq("id", input.lead_id)
         .in("tenant_id", accessibleTenantIds)
         .is("archived_at", null)
         .select("id")
@@ -114,7 +116,7 @@ export async function executeLeadTool(
       if (!data) {
         throw new Error("הליד לא נמצא או כבר בארכיון");
       }
-      return { success: true, archived_id: args.lead_id };
+      return { success: true, archived_id: input.lead_id };
     }
   }
 }
