@@ -113,4 +113,22 @@ Deno.test("delayStatusGuard", async (t) => {
   await t.step("is null when the step does not ask for it", () => {
     assertStrictEquals(delayStatusGuard({}, payload), null);
   });
+
+  await t.step("adds the step's stop response statuses", () => {
+    assertEquals(
+      delayStatusGuard(
+        {
+          delay_require_same_status: true,
+          delay_stop_response_statuses: ["not_relevant"],
+        },
+        { lead_id: "lead-1", new_status: "proposal_sent" },
+      ),
+      {
+        lead_id: "lead-1",
+        column: "status",
+        value: "proposal_sent",
+        stop_response_statuses: ["not_relevant"],
+      },
+    );
+  });
 });
