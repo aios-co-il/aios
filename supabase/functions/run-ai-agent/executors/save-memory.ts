@@ -11,7 +11,7 @@ export async function executeSaveMemory(
 ) {
   const input = saveMemoryInputSchema.parse(args);
 
-  const { supabase, tenantId, userId, agentId } = context;
+  const { supabase, tenantId, userId, actorUserId, agentId } = context;
 
   const cat = input.category || "general";
   const { data, error } = await supabase
@@ -19,7 +19,7 @@ export async function executeSaveMemory(
     .upsert(
       {
         tenant_id: tenantId,
-        user_id: userId && userId !== "system" ? userId : null,
+        user_id: actorUserId,
         key: input.key,
         content: input.content,
         category: cat,
