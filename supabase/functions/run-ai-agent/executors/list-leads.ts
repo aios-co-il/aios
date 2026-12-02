@@ -1,6 +1,33 @@
+import { z } from "npm:zod@3.25.76";
+import {
+  toolInputObjectSchema,
+  optionalToolTextSchema,
+  optionalToolNumberSchema,
+} from "../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../tool-context.ts";
+
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { jerusalemYmd } from "../../_shared/calendarTimeZone.ts";
 import { notRelevantStatusKeys } from "../../_shared/leads/not-relevant.ts";
+
+
+/** Lists leads within the resolved tenant scope. */
+export async function executeListLeads(
+  args: ListLeadsArgs,
+  context: Pick<ToolExecutionContext, "supabase" | "accessibleTenantIds">,
+) {
+  const { supabase, accessibleTenantIds } = context;
+  const input = listLeadsInputSchema.parse(args);
+
+  return listLeads(supabase, accessibleTenantIds, { ...args, ...input });
+}
+
+const listLeadsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+    status: optionalToolTextSchema,
+  }),
+);
 
 export type ListLeadsArgs = {
   status?: string;
