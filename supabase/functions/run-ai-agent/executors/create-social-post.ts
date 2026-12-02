@@ -20,7 +20,7 @@ export async function executeCreateSocialPost(
 ) {
   const input = createSocialPostInputSchema.parse(args);
 
-  const { supabase, tenantId, userId } = context;
+  const { supabase, tenantId, actorUserId } = context;
 
   // Insert into both social_media_posts (for publishing) and social_gantt_posts (for planning view)
   const postData = {
@@ -30,7 +30,7 @@ export async function executeCreateSocialPost(
     post_type: input.post_type || "image",
     media_urls: input.media_urls || [],
     status: "draft",
-    created_by: userId !== "system" ? userId : null,
+    created_by: actorUserId,
   };
   const { data, error } = await supabase
     .from("social_media_posts")
