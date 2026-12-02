@@ -1,5 +1,6 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
+  type LeadStatusGuard,
   leadStatusGuard,
   leadStillInStatus,
   parseLeadStatusGuard,
@@ -83,12 +84,12 @@ Deno.test("leadStillInStatus", async (t) => {
   });
 
   await t.step("is false once the lead got a stop response status", () => {
-    const stageGuard = {
+    const stageGuard: LeadStatusGuard = {
       lead_id: "lead-1",
       column: "status",
       value: "proposal_sent",
       stop_response_statuses: ["not_relevant"],
-    } as const;
+    };
 
     assertStrictEquals(
       leadStillInStatus(stageGuard, {
