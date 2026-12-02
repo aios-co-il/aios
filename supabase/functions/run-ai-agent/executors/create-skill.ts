@@ -19,13 +19,13 @@ export async function executeCreateSkill(
 ) {
   const input = createSkillInputSchema.parse(args);
 
-  const { supabase, tenantId, userId } = context;
+  const { supabase, tenantId, actorUserId } = context;
 
   const { data, error } = await supabase
     .from("ai_skills")
     .insert({
       tenant_id: tenantId,
-      user_id: userId !== "system" ? userId : null,
+      user_id: actorUserId,
       name: input.name,
       description: input.description,
       steps: input.body,
