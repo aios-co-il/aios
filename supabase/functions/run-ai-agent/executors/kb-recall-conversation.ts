@@ -33,7 +33,7 @@ export async function executeKbRecallConversation(
   }
   const { data, error } = await q
     .order("ref_date", { ascending: false, nullsFirst: false })
-    .limit(input.limit || 10);
+    .limit(input.limit ?? 10);
   if (error) {
     throw error;
   }

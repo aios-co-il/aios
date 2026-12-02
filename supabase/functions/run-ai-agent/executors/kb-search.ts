@@ -25,8 +25,8 @@ export async function executeKbSearch(
         p_tenant_id: tenantId,
         p_query_embedding: JSON.stringify(vec),
         p_category: input.category || undefined,
-        p_since_days: input.since_days || undefined,
-        p_limit: input.limit || 20,
+        p_since_days: input.since_days ?? undefined,
+        p_limit: input.limit ?? 20,
       });
       if (error) {
         console.error("[kb-search] semantic query failed", error);
@@ -54,7 +54,7 @@ export async function executeKbSearch(
   if (input.category) {
     q = q.eq("category", input.category ?? "");
   }
-  if (input.since_days) {
+  if (input.since_days !== undefined) {
     q = q.gte(
       "ref_date",
       new Date(Date.now() - (input.since_days ?? 0) * 86400000).toISOString(),
@@ -62,7 +62,7 @@ export async function executeKbSearch(
   }
   const { data, error } = await q
     .order("ref_date", { ascending: false, nullsFirst: false })
-    .limit(input.limit || 20);
+    .limit(input.limit ?? 20);
   if (error) {
     throw error;
   }

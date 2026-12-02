@@ -29,7 +29,7 @@ export async function executeKbListFolder(
   }
   const { data, error } = await q
     .order("ref_date", { ascending: false, nullsFirst: false })
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
   if (error) {
     throw error;
   }
