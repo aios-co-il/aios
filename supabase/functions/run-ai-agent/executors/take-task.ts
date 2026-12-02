@@ -2,6 +2,7 @@ import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { requireUpdateEntityScope } from "../database-contracts.ts";
+import { errorMessage } from "../error-message.ts";
 import type { TakeTaskArgs } from "./task-mutations.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
@@ -29,6 +30,7 @@ export async function executeTakeTask(
   if (error) {
     throw error;
   }
+  let activityError: string | undefined;
   if (userId !== null) {
     await requireUpdateEntityScope(
       supabase,
@@ -43,7 +45,11 @@ export async function executeTakeTask(
       update_type: "agent_action",
     });
     if (updateError) {
-      throw updateError;
+      activityError = errorMessage(updateError);
+      console.warn(
+        "[take_task] assignment saved but activity failed:",
+        activityError,
+      );
     }
   }
   if (isCursor) {
@@ -61,7 +67,11 @@ export async function executeTakeTask(
       console.warn("[take_task] dispatch-cursor-tasks:", e?.message),
     );
   }
-  return { success: true, task: data };
+  return {
+    success: true,
+    task: data,
+    ...(activityError && { activity_error: activityError }),
+  };
 }
 
 /** Fields consumed by takeTask; parse once before executing the tool. */

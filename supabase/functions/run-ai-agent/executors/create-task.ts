@@ -104,7 +104,7 @@ export async function executeCreateTask(
       agency_id: agencyId,
       campaigner_id: campaignerId,
       tenant_id: tenantId,
-      priority: input.priority || 5,
+      priority: input.priority ?? 5,
       status: "open",
       task_type: "other",
       client_id: input.client_id || null,

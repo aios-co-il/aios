@@ -140,3 +140,33 @@ Deno.test(
     );
   },
 );
+
+describe("task priority defaults", () => {
+  for (const priority of [undefined, "0", 0]) {
+    it(`preserves ${JSON.stringify(priority)} through the creation route`, async () => {
+      const fixture = executorClient(
+        [
+          { agency_id: "agency" },
+          { id: "task", title: "Task", status: "open" },
+        ],
+        200,
+        { callerCampaignerId: "campaigner" },
+      );
+      const route = bindToolRoute(executeCreateTask);
+
+      await route(
+        { title: "Task", client_id: "client", priority },
+        fixture.context,
+        async () => undefined,
+      );
+
+      const body = fixture.calls.find((call) => call.method === "POST")?.body;
+      assertEquals(
+        body !== null && typeof body === "object" && "priority" in body
+          ? body.priority
+          : undefined,
+        priority === undefined ? 5 : 0,
+      );
+    });
+  }
+});

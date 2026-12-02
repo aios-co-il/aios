@@ -49,7 +49,7 @@ export async function executeCreateAgentTask(
     tenant_id: tenantId,
     title: input.title,
     description: finalDescription,
-    priority: input.priority || 5,
+    priority: input.priority ?? 5,
     status: "pending",
     // A daily or weekly task is stored as a cron schedule in Israel time, so
     // the dispatcher runs it at its own hour.

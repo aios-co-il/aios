@@ -35,6 +35,7 @@ export async function executeAssignTaskToCursor(
   if (error) {
     throw error;
   }
+  let activityError: string | undefined;
   if (userId !== null) {
     await requireUpdateEntityScope(
       supabase,
@@ -49,7 +50,11 @@ export async function executeAssignTaskToCursor(
       update_type: "agent_action",
     });
     if (updateError) {
-      throw updateError;
+      activityError = errorMessage(updateError);
+      console.warn(
+        "[assign_task_to_cursor] assignment saved but activity failed:",
+        activityError,
+      );
     }
   }
   let dispatched: unknown = null;
@@ -80,7 +85,12 @@ export async function executeAssignTaskToCursor(
   } catch (e) {
     console.warn("[assign_task_to_cursor] dispatch failed:", errorMessage(e));
   }
-  return { success: true, task: data, dispatch: dispatched };
+  return {
+    success: true,
+    task: data,
+    dispatch: dispatched,
+    ...(activityError && { activity_error: activityError }),
+  };
 }
 
 /** Fields consumed by assignTaskToCursor; parse once before executing the tool. */

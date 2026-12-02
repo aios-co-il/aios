@@ -130,3 +130,53 @@ describe("executeAssignTaskToCursor", () => {
     );
   });
 });
+
+describe("assignment activity failures", () => {
+  it("reports the activity failure and still dispatches the saved assignment", async () => {
+    const task = {
+      id: "task",
+      title: "Task",
+      status: "open",
+      assigned_agent: "Cursor",
+    };
+    const fixture = executorClient(
+      [
+        task,
+        { id: "task" },
+        new Response(
+          JSON.stringify({ message: "activity unavailable", code: "XX000" }),
+          { status: 500, headers: { "Content-Type": "application/json" } },
+        ),
+        { dispatched: 1 },
+      ],
+      200,
+      { userId: "user" },
+    );
+
+    const result = await executeAssignTaskToCursor(
+      { task_id: "task" },
+      fixture.context,
+    );
+
+    assertEquals(result, {
+      success: true,
+      task,
+      dispatch: { dispatched: 1 },
+      activity_error: "activity unavailable",
+    });
+    assertEquals(
+      fixture.calls.map((call) => call.method),
+      ["PATCH", "GET", "POST", "POST"],
+    );
+    for (const call of fixture.calls.slice(0, 2)) {
+      assertEquals(
+        new URL(call.url).searchParams.get("tenant_id"),
+        "in.(t1,shared)",
+      );
+    }
+    assertEquals(
+      fixture.calls[3].url,
+      "https://example.supabase.co/functions/v1/dispatch-cursor-tasks",
+    );
+  });
+});
