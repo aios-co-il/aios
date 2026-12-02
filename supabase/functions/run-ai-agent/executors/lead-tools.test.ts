@@ -1,3 +1,4 @@
+import { leadToolRoute } from "../tool-execution/lead-tool-route.ts";
 import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 import { executorClient } from "./executor-client.test-fixture.ts";
 import { executeLeadTool } from "./lead-tools.ts";
@@ -136,12 +137,9 @@ Deno.test(
             200,
             { userId, actorUserId },
           );
-          const result = await executeLeadTool(
-            {
-              name: "add_lead_update",
-              args: { lead_id: "lead", content: "Progress" },
-            },
-            fixture.context,
+          const result = await leadToolRoute(
+            { lead_id: "lead", content: "Progress" },
+            { ...fixture.context, name: "add_lead_update" },
           );
           assertEquals(result, { update_id: "update" });
           assertEquals(
