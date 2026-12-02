@@ -24,7 +24,7 @@ export async function executeListInvoiceUploads(
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
-    .limit(input.limit || 30);
+    .limit(input.limit ?? 30);
   if (args.status) {
     q = q.eq("status", args.status);
   }

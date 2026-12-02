@@ -30,7 +30,7 @@ export async function executeListFinance(
     .select("id, amount, type, notes, date, client_id, clients(name)")
     .in("tenant_id", accessibleTenantIds)
     .order("date", { ascending: false })
-    .limit(input.limit || 20);
+    .limit(input.limit ?? 20);
   if (args.client_id) {
     query = query.eq("client_id", args.client_id);
   }

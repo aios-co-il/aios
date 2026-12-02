@@ -30,7 +30,7 @@ export async function executeListMarketingWorkItems(
     )
     .eq("tenant_id", tenantId)
     .order("updated_at", { ascending: false })
-    .limit(input.limit || 30);
+    .limit(input.limit ?? 30);
   if (args.client_id) {
     q = q.eq("client_id", args.client_id);
   }
