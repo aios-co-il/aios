@@ -6,7 +6,7 @@ type CreateSalesPersonArgs = {
   email?: string;
 };
 
-/** Preserves the existing create_sales_person executor and side-effect order. */
+/** Keeps legacy creation disabled until AIO-703 repairs its database contract. */
 export async function executeCreateSalesPerson(
   args: CreateSalesPersonArgs,
   context: ToolExecutionContext,

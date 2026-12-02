@@ -7,7 +7,7 @@ type CreateOnboardingArgs = {
   notes?: string;
 };
 
-/** Preserves the existing create_onboarding executor and side-effect order. */
+/** Keeps legacy creation disabled until AIO-703 repairs its database contract. */
 export async function executeCreateOnboarding(
   args: CreateOnboardingArgs,
   context: ToolExecutionContext,
