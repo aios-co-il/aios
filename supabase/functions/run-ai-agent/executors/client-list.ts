@@ -27,7 +27,7 @@ export async function listClients(
     .select("id, name, contact_name, phone, status, agency_id, agencies(name)")
     .or(tenantRowsFilterOf(context))
     .order("name")
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
 
   // Default status for auto-scoped campaigner queries: active + onboarding only
   const filterValue = input.status;
@@ -50,7 +50,7 @@ export async function listClients(
       context,
       String(args.name_search),
       {
-        limit: Math.max(input.limit || 50, 50),
+        limit: Math.max(input.limit ?? 50, 50),
         agencyId: agencyIdsFilter?.length === 1 ? agencyIdsFilter[0] : null,
         clientIdsFilter,
       },
@@ -70,7 +70,7 @@ export async function listClients(
         : "name_search includes ended/paused clients and Meta/Google report / ad-account name matches.";
     return {
       count: broad.length,
-      clients: broad.slice(0, input.limit || 50).map((c) => ({
+      clients: broad.slice(0, input.limit ?? 50).map((c) => ({
         id: c.id,
         name: c.name,
         contact_name: c.contact_name,

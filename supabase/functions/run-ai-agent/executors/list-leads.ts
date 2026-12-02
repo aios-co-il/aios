@@ -34,7 +34,7 @@ export async function listLeads(
     .select(LEAD_COLUMNS)
     .in("tenant_id", tenantIds)
     .order("created_at", { ascending: false })
-    .limit(Math.min(args.limit || 20, 100));
+    .limit(Math.min(args.limit ?? 20, 100));
   if (args.status) {
     query = query.eq("status", args.status);
   }
