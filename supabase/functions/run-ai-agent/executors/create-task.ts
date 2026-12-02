@@ -13,7 +13,7 @@ export async function executeCreateTask(
   const {
     supabase,
     tenantId,
-    userId,
+    actorUserId,
     callerCampaignerId,
     accessibleTenantIds,
   } = context;
@@ -24,11 +24,11 @@ export async function executeCreateTask(
   if (!campaignerId && callerCampaignerId) {
     campaignerId = callerCampaignerId;
   }
-  if (!campaignerId && userId && userId !== "system") {
+  if (!campaignerId && actorUserId) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("campaigner_id")
-      .eq("id", userId)
+      .eq("id", actorUserId)
       .single();
     campaignerId = profile?.campaigner_id;
   }
@@ -93,7 +93,6 @@ export async function executeCreateTask(
   // The authenticated/WhatsApp caller is the person who gave the task.
   // Service-role inserts do not receive the tasks.created_by auth.uid()
   // default, so persist it explicitly for attribution and notifications.
-  const taskCreatorId = userId && userId !== "system" ? userId : null;
   if (agencyId == null) {
     throw new Error("tasks.agency_id is required");
   }
@@ -113,7 +112,7 @@ export async function executeCreateTask(
       due_time: input.due_time,
       notes: input.notes,
       duration_minutes: input.duration_minutes ?? null,
-      created_by: taskCreatorId,
+      created_by: actorUserId,
     })
     .select("id, title, status")
     .single();

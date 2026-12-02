@@ -13,18 +13,16 @@ export async function executeTakeTask(
 ) {
   const input = takeTaskInputSchema.parse(args);
 
-  const { supabase, tenantId, userId, accessibleTenantIds } = context;
+  const { supabase, tenantId, actorUserId, accessibleTenantIds } = context;
 
   const agentName = input.agent_name || "carmen";
   const isCursor = String(agentName).toLowerCase().includes("cursor");
-  if (userId !== null) {
-    await requireUpdateEntityScope(
-      supabase,
-      "tasks",
-      input.task_id,
-      accessibleTenantIds,
-    );
-  }
+  await requireUpdateEntityScope(
+    supabase,
+    "tasks",
+    input.task_id,
+    accessibleTenantIds,
+  );
 
   const { data, error } = await supabase
     .from("tasks")
@@ -40,20 +38,18 @@ export async function executeTakeTask(
     throw error;
   }
   let activityError: string | undefined;
-  if (userId !== null) {
-    const { error: updateError } = await supabase.from("task_updates").insert({
-      task_id: input.task_id,
-      user_id: userId,
-      content: `הסוכן ${agentName} לקח בעלות על המשימה`,
-      update_type: "agent_action",
-    });
-    if (updateError) {
-      activityError = errorMessage(updateError);
-      console.warn(
-        "[take_task] assignment saved but activity failed:",
-        activityError,
-      );
-    }
+  const { error: updateError } = await supabase.from("task_updates").insert({
+    task_id: input.task_id,
+    user_id: actorUserId,
+    content: `הסוכן ${agentName} לקח בעלות על המשימה`,
+    update_type: "agent_action",
+  });
+  if (updateError) {
+    activityError = errorMessage(updateError);
+    console.warn(
+      "[take_task] assignment saved but activity failed:",
+      activityError,
+    );
   }
   if (isCursor) {
     fetch(

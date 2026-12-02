@@ -13,12 +13,9 @@ export async function executeCompleteTaskStep(
 ) {
   const input = completeTaskStepInputSchema.parse(args);
 
-  const { supabase, userId, accessibleTenantIds } = context;
+  const { supabase, actorUserId, accessibleTenantIds } = context;
 
   // Add agent_action update
-  if (userId == null) {
-    throw new Error("task_updates.user_id is required");
-  }
   await requireUpdateEntityScope(
     supabase,
     "tasks",
@@ -27,7 +24,7 @@ export async function executeCompleteTaskStep(
   );
   const { error: updateError } = await supabase.from("task_updates").insert({
     task_id: input.task_id,
-    user_id: userId,
+    user_id: actorUserId,
     content: input.step_description,
     update_type: "agent_action",
   });

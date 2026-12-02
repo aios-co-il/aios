@@ -24,7 +24,7 @@ describe("take task activity failures", () => {
         ),
       ],
       200,
-      { userId: "user" },
+      { userId: "system", actorUserId: null },
     );
     const dispatched: Array<string> = [];
     const previousUrl = Deno.env.get("SUPABASE_URL");
@@ -81,7 +81,7 @@ describe("take task scope failures", () => {
     ),
   ]) {
     it(`does not write or dispatch when scope ${response === null ? "is missing" : "cannot be read"}`, async () => {
-      const fixture = executorClient([response], 200, { userId: "user" });
+      const fixture = executorClient([response]);
       let failed = false;
 
       try {
@@ -98,6 +98,38 @@ describe("take task scope failures", () => {
         fixture.calls.map((call) => call.method),
         ["GET"],
       );
+    });
+  }
+});
+
+describe("take task activity attribution", () => {
+  const user = "22222222-2222-4222-8222-222222222222";
+  for (const userId of [user, null, "system"]) {
+    it(`records activity for ${userId ?? "a null user"}`, async () => {
+      const actorUserId = userId === user ? user : null;
+      const task = {
+        id: "task",
+        title: "Task",
+        status: "in_progress",
+        assigned_agent: "carmen",
+      };
+      const fixture = executorClient([{ id: "task" }, task, null], 200, {
+        userId,
+        actorUserId,
+      });
+
+      await executeTakeTask({ task_id: "task" }, fixture.context);
+
+      assertEquals(
+        fixture.calls.map((call) => call.method),
+        ["GET", "PATCH", "POST"],
+      );
+      assertEquals(fixture.calls[2].body, {
+        task_id: "task",
+        user_id: actorUserId,
+        content: "הסוכן carmen לקח בעלות על המשימה",
+        update_type: "agent_action",
+      });
     });
   }
 });

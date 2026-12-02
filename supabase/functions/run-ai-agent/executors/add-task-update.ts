@@ -14,7 +14,7 @@ export async function executeAddTaskUpdate(
 ) {
   const input = addTaskUpdateInputSchema.parse(args);
 
-  const { supabase, userId, callerScope, SUPABASE_URL } = context;
+  const { supabase, actorUserId, callerScope, SUPABASE_URL } = context;
 
   await assertCallerCanAccessEntityClient(
     supabase,
@@ -28,14 +28,11 @@ export async function executeAddTaskUpdate(
     input.task_id,
     context.accessibleTenantIds,
   );
-  if (userId == null) {
-    throw new Error("task_updates.user_id is required");
-  }
   const { data, error } = await supabase
     .from("task_updates")
     .insert({
       task_id: input.task_id,
-      user_id: userId,
+      user_id: actorUserId,
       content: input.content,
     })
     .select("id")
@@ -49,7 +46,7 @@ export async function executeAddTaskUpdate(
     triggerType: "task_update_added",
     data: {
       task_id: input.task_id,
-      user_id: userId,
+      user_id: actorUserId,
       update_content: input.content,
     },
   });

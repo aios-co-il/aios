@@ -12,7 +12,7 @@ export async function executeManageTaskCollaborators(
 ) {
   const input = manageTaskCollaboratorsInputSchema.parse(args);
 
-  const { supabase, userId, accessibleTenantIds, SUPABASE_URL } = context;
+  const { supabase, actorUserId, accessibleTenantIds, SUPABASE_URL } = context;
 
   if (args.action === "add") {
     const { data: taskRow, error: taskErr } = await supabase
@@ -46,7 +46,7 @@ export async function executeManageTaskCollaborators(
       data: {
         task_id: input.task_id,
         notify_campaigner_id: input.campaigner_id,
-        user_id: userId,
+        user_id: actorUserId,
       },
     });
     return { success: true, action: "added", collaborator_id: data.id };

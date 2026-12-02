@@ -16,6 +16,7 @@ describe("executeCreateTask", () => {
       200,
       {
         userId: USER,
+        actorUserId: USER,
         callerCampaignerId: "caller-campaigner",
       },
     );
@@ -66,7 +67,11 @@ describe("executeCreateTask", () => {
         { id: "task", title: "Call Michael", status: "open" },
       ],
       200,
-      { userId: USER, callerCampaignerId: "caller-campaigner" },
+      {
+        userId: USER,
+        actorUserId: USER,
+        callerCampaignerId: "caller-campaigner",
+      },
     );
     await executeCreateTask({ title: "Call Michael" }, fixture.context);
     assertEquals(
