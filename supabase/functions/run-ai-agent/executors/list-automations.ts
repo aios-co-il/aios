@@ -22,7 +22,7 @@ export async function executeListAutomations(
     .select("id, name, description, active, trigger_type, is_flow, updated_at")
     .in("tenant_id", accessibleTenantIds)
     .order("name")
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
   if (args.active_only === true) {
     q = q.eq("active", true);
   }

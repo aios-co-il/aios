@@ -27,7 +27,7 @@ export async function executeListClientMedia(
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
-    .limit(input.limit || 20);
+    .limit(input.limit ?? 20);
   if (args.client_id) {
     q = q.eq("client_id", args.client_id);
   }

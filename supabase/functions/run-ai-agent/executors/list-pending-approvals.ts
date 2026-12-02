@@ -32,7 +32,7 @@ export async function executeListPendingApprovals(
     waChatId: waNotify?.chat_id ?? context.waChatScope?.chat_id,
     phone: callerPhone,
   });
-  const approvals = pick.pickable.slice(0, input.limit || 10).map((r) => ({
+  const approvals = pick.pickable.slice(0, input.limit ?? 10).map((r) => ({
     code: approvalDisplayCode(r, pick.pickable),
     id: r.id,
     title: r.title,

@@ -18,7 +18,7 @@ export async function executeListWaGroups(
     .eq("tenant_id", tenantId)
     .eq("is_blocked", false)
     .order("group_name", { ascending: true })
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
   if (args.name_search) {
     q = q.ilike("group_name", `%${args.name_search}%`);
   }
