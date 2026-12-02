@@ -2,10 +2,10 @@ import { z } from "npm:zod@3.25.76";
 import {
   toolInputObjectSchema,
   optionalToolTextSchema,
-} from "../tool-input-schemas.ts";
-import type { ClientFields, ClientToolContext } from "./client-contracts.ts";
-import { Constants } from "../../_shared/database.types.ts";
-import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
+} from "../../tool-input-schemas.ts";
+import type { ClientFields, ClientToolContext } from "../client-contracts.ts";
+import { Constants } from "../../../_shared/database.types.ts";
+import { assertCallerCanAccessClient } from "../../../_shared/auth-helpers.ts";
 
 /** Updates client status after checking caller access. */
 export async function executeUpdateClientStatus(
