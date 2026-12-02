@@ -1,14 +1,15 @@
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { executeLeadTool } from "../executors/lead-tools.ts";
 
+/** Dispatches lead tools with the validated caller and tenant context. */
 export function leadToolRoute(
   args: Record<string, unknown>,
   context: ToolExecutionContext,
 ): unknown {
-  const { supabase, tenantId, userId, accessibleTenantIds, name } = context;
+  const { name } = context;
 
   return executeLeadTool(
     { name, args } as Parameters<typeof executeLeadTool>[0],
-    { supabase, tenantId, userId, accessibleTenantIds },
+    context,
   );
 }
