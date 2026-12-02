@@ -1,4 +1,8 @@
-import { createLeadInputSchema } from "./lead-tools-input.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  toolInputObjectSchema,
+  optionalToolTextSchema,
+} from "../tool-input-schemas.ts";
 import type { LeadFields } from "./lead-update-fields.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
@@ -43,3 +47,10 @@ export async function executeCreateLead(
     status: data.status,
   };
 }
+
+const createLeadInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    company_name: optionalToolTextSchema,
+    contact_name: optionalToolTextSchema,
+  }),
+);

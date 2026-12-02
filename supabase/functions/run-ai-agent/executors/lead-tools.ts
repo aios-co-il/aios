@@ -1,119 +1,45 @@
 import { executeCreateLead } from "./create-lead.ts";
-import {
-  listLeadsInputSchema,
-  updateLeadStatusInputSchema,
-  addLeadUpdateInputSchema,
-  updateLeadInputSchema,
-  deleteLeadInputSchema,
-} from "./lead-tools-input.ts";
-import { requireUpdateEntityScope } from "../database-contracts.ts";
-import type { DbClient } from "../../_shared/supabase-clients.ts";
-
-import { leadUpdateFields, type LeadFields } from "./lead-update-fields.ts";
-import { listLeads, type ListLeadsArgs } from "./list-leads.ts";
+import { executeListLeads } from "./list-leads.ts";
+import { executeUpdateLeadStatus } from "./update-lead-status.ts";
+import { executeAddLeadUpdate } from "./add-lead-update.ts";
+import { executeUpdateLead } from "./update-lead.ts";
+import { executeDeleteLead } from "./delete-lead.ts";
+import type { ToolExecutionContext } from "../tool-context.ts";
 
 type LeadRequest =
-  | { name: "create_lead"; args: LeadFields & { contact_name: string } }
-  | { name: "list_leads"; args: ListLeadsArgs }
-  | { name: "update_lead_status"; args: { lead_id: string; status: string } }
-  | { name: "add_lead_update"; args: { lead_id: string; content: string } }
-  | { name: "update_lead"; args: LeadFields & { lead_id: string } }
-  | { name: "delete_lead"; args: { lead_id: string } };
+  | { name: "create_lead"; args: Parameters<typeof executeCreateLead>[0] }
+  | { name: "list_leads"; args: Parameters<typeof executeListLeads>[0] }
+  | {
+      name: "update_lead_status";
+      args: Parameters<typeof executeUpdateLeadStatus>[0];
+    }
+  | {
+      name: "add_lead_update";
+      args: Parameters<typeof executeAddLeadUpdate>[0];
+    }
+  | { name: "update_lead"; args: Parameters<typeof executeUpdateLead>[0] }
+  | { name: "delete_lead"; args: Parameters<typeof executeDeleteLead>[0] };
 
-interface LeadToolContext {
-  supabase: DbClient;
-  tenantId: string;
-  actorUserId: string | null;
-  accessibleTenantIds: Array<string>;
-}
-
-/** Executes agency-lead operations after the dispatcher resolves caller scope. */
+/** Dispatches lead operations after the caller scope has been resolved. */
 export async function executeLeadTool(
   request: LeadRequest,
-  context: LeadToolContext,
+  context: Pick<
+    ToolExecutionContext,
+    "supabase" | "tenantId" | "actorUserId" | "accessibleTenantIds"
+  >,
 ) {
-  const { name, args } = request;
-  const { supabase, actorUserId, accessibleTenantIds } = context;
-  switch (name) {
-    case "create_lead": {
-      return executeCreateLead(args, context);
-    }
-    case "list_leads": {
-      const input = listLeadsInputSchema.parse(args);
-      return listLeads(supabase, accessibleTenantIds, { ...args, ...input });
-    }
-    case "update_lead_status": {
-      const input = updateLeadStatusInputSchema.parse(args);
-
-      const { data, error } = await supabase
-        .from("leads")
-        .update({ status: input.status })
-        .eq("id", input.lead_id)
-        .in("tenant_id", accessibleTenantIds)
-        .select("id, company_name, status")
-        .single();
-      if (error) {
-        throw error;
-      }
-      return data;
-    }
-    case "add_lead_update": {
-      const input = addLeadUpdateInputSchema.parse(args);
-
-      await requireUpdateEntityScope(
-        supabase,
-        "leads",
-        input.lead_id,
-        accessibleTenantIds,
-      );
-      const { data, error } = await supabase
-        .from("lead_updates")
-        .insert({
-          lead_id: input.lead_id,
-          user_id: actorUserId,
-          content: input.content,
-        })
-        .select("id")
-        .single();
-      if (error) {
-        throw error;
-      }
-      return { update_id: data.id };
-    }
-    case "update_lead": {
-      const input = updateLeadInputSchema.parse(args);
-
-      const updates = leadUpdateFields(args);
-      const { data, error } = await supabase
-        .from("leads")
-        .update(updates)
-        .eq("id", input.lead_id)
-        .in("tenant_id", accessibleTenantIds)
-        .select("id, company_name, status")
-        .single();
-      if (error) {
-        throw error;
-      }
-      return data;
-    }
-    case "delete_lead": {
-      const input = deleteLeadInputSchema.parse(args);
-
-      const { data, error } = await supabase
-        .from("leads")
-        .update({ archived_at: new Date().toISOString(), archived_by: null })
-        .eq("id", input.lead_id)
-        .in("tenant_id", accessibleTenantIds)
-        .is("archived_at", null)
-        .select("id")
-        .maybeSingle();
-      if (error) {
-        throw error;
-      }
-      if (!data) {
-        throw new Error("הליד לא נמצא או כבר בארכיון");
-      }
-      return { success: true, archived_id: input.lead_id };
-    }
+  switch (request.name) {
+    case "create_lead":
+      return executeCreateLead(request.args, context);
+    case "list_leads":
+      return executeListLeads(request.args, context);
+    case "update_lead_status":
+      return executeUpdateLeadStatus(request.args, context);
+    case "add_lead_update":
+      return executeAddLeadUpdate(request.args, context);
+    case "update_lead":
+      return executeUpdateLead(request.args, context);
+    case "delete_lead":
+      return executeDeleteLead(request.args, context);
   }
 }
