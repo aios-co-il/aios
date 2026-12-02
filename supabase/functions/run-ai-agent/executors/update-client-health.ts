@@ -24,7 +24,7 @@ export async function executeUpdateClientHealth(
   const {
     supabase,
     tenantId,
-    userId,
+    actorUserId,
     humanRequesterUserId,
     accessibleTenantIds,
     callerScope,
@@ -32,7 +32,7 @@ export async function executeUpdateClientHealth(
 
   await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
   // Resolve an actor user for audit/update visibility even in background "system" runs
-  let effectiveUserId = userId !== "system" ? userId : null;
+  let effectiveUserId = actorUserId;
   if (!effectiveUserId) {
     const { data: ownerRole } = await supabase
       .from("user_roles")
