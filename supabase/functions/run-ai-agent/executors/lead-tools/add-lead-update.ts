@@ -2,9 +2,9 @@ import { z } from "npm:zod@3.25.76";
 import {
   toolInputObjectSchema,
   optionalToolTextSchema,
-} from "../tool-input-schemas.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
-import { requireUpdateEntityScope } from "../database-contracts.ts";
+} from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
+import { requireUpdateEntityScope } from "../../database-contracts.ts";
 
 /** Records lead activity after checking the lead belongs to an accessible tenant. */
 export async function executeAddLeadUpdate(

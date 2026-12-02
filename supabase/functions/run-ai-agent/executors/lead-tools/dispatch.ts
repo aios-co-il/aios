@@ -4,7 +4,7 @@ import { executeUpdateLeadStatus } from "./update-lead-status.ts";
 import { executeAddLeadUpdate } from "./add-lead-update.ts";
 import { executeUpdateLead } from "./update-lead.ts";
 import { executeDeleteLead } from "./delete-lead.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
 
 type LeadRequest =
   | { name: "create_lead"; args: Parameters<typeof executeCreateLead>[0] }

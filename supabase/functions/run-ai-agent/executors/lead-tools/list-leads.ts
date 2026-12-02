@@ -3,8 +3,8 @@ import {
   toolInputObjectSchema,
   optionalToolTextSchema,
   optionalToolNumberSchema,
-} from "../tool-input-schemas.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
+} from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
 
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { jerusalemYmd } from "../../_shared/calendarTimeZone.ts";

@@ -1,5 +1,5 @@
 import type { ToolExecutionContext } from "../tool-context.ts";
-import { executeLeadTool } from "../executors/lead-tools.ts";
+import { executeLeadTool } from "../executors/lead-tools/dispatch.ts";
 
 /** Dispatches lead tools with the validated caller and tenant context. */
 export function leadToolRoute(

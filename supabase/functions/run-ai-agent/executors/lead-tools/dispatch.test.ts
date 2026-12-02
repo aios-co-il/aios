@@ -1,7 +1,7 @@
-import { leadToolRoute } from "../tool-execution/lead-tool-route.ts";
+import { leadToolRoute } from "../../tool-execution/lead-tool-route.ts";
 import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
-import { executorClient } from "./executor-client.test-fixture.ts";
-import { executeLeadTool } from "./lead-tools.ts";
+import { executorClient } from "../executor-client.test-fixture.ts";
+import { executeLeadTool } from "./dispatch.ts";
 
 Deno.test(
   "lead creation retains agency lookup, override order, and result contract",

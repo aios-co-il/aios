@@ -2,22 +2,20 @@ import { z } from "npm:zod@3.25.76";
 import {
   toolInputObjectSchema,
   optionalToolTextSchema,
-} from "../tool-input-schemas.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
-import { leadUpdateFields, type LeadFields } from "./lead-update-fields.ts";
+} from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
 
-/** Applies lead field changes within the resolved tenant scope. */
-export async function executeUpdateLead(
-  args: LeadFields & { lead_id: string },
+/** Updates lead status within the resolved tenant scope. */
+export async function executeUpdateLeadStatus(
+  args: { lead_id: string; status: string },
   context: Pick<ToolExecutionContext, "supabase" | "accessibleTenantIds">,
 ) {
   const { supabase, accessibleTenantIds } = context;
-  const input = updateLeadInputSchema.parse(args);
+  const input = updateLeadStatusInputSchema.parse(args);
 
-  const updates = leadUpdateFields(args);
   const { data, error } = await supabase
     .from("leads")
-    .update(updates)
+    .update({ status: input.status })
     .eq("id", input.lead_id)
     .in("tenant_id", accessibleTenantIds)
     .select("id, company_name, status")
@@ -28,8 +26,9 @@ export async function executeUpdateLead(
   return data;
 }
 
-const updateLeadInputSchema = toolInputObjectSchema.pipe(
+const updateLeadStatusInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    status: optionalToolTextSchema,
     lead_id: optionalToolTextSchema.pipe(
       z.string({ required_error: "lead_id is required" }),
     ),
