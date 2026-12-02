@@ -19,7 +19,7 @@ export async function executeListProducts(
     .select("id, name, description, price, active")
     .in("tenant_id", accessibleTenantIds)
     .order("name")
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
   if (error) {
     throw error;
   }

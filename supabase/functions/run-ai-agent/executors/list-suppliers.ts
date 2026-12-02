@@ -19,7 +19,7 @@ export async function executeListSuppliers(
     .select("id, name, type, phone, email")
     .in("tenant_id", accessibleTenantIds)
     .order("name")
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
   if (error) {
     throw error;
   }
