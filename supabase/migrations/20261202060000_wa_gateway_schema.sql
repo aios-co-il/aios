@@ -223,7 +223,9 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA wa_gateway FROM PUBLIC, anon, authenticate
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA wa_gateway TO service_role;
 GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA wa_gateway TO service_role;
 
--- New tables in this schema keep the same rule: nothing for anon or authenticated.
+-- New tables and sequences in this schema keep the same rule: nothing for anon or authenticated.
+-- Functions keep PostgreSQL's global EXECUTE default, but anon and authenticated cannot reach them
+-- because they have no USAGE on this schema.
 ALTER DEFAULT PRIVILEGES IN SCHEMA wa_gateway REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
 ALTER DEFAULT PRIVILEGES IN SCHEMA wa_gateway REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
 ALTER DEFAULT PRIVILEGES IN SCHEMA wa_gateway REVOKE ALL ON FUNCTIONS FROM PUBLIC, anon, authenticated;

@@ -29,7 +29,10 @@ SELECT 'row level security is on for every table',
 INSERT INTO wa_gateway_qa_results
 SELECT 'service role can use the schema',
   has_schema_privilege('service_role', 'wa_gateway', 'USAGE')
-  AND has_table_privilege('service_role', 'wa_gateway.instances', 'SELECT,INSERT,UPDATE,DELETE');
+  AND has_table_privilege('service_role', 'wa_gateway.instances', 'SELECT')
+  AND has_table_privilege('service_role', 'wa_gateway.instances', 'INSERT')
+  AND has_table_privilege('service_role', 'wa_gateway.instances', 'UPDATE')
+  AND has_table_privilege('service_role', 'wa_gateway.instances', 'DELETE');
 
 DO $test$
 DECLARE
