@@ -21,7 +21,7 @@ export async function executeRecallMemoryFts(
     tenant_id: tenantId,
     agent_id: (agentId || null) as string,
     query_text: input.query || "",
-    limit: input.limit || 5,
+    limit: input.limit ?? 5,
     min_importance: input.min_importance || 0,
   });
   return { count: items.length, memories: items };
