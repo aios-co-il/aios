@@ -13,7 +13,7 @@ export async function executeRecallSkills(
 
   const { supabase, tenantId } = context;
 
-  const limit = Math.min(input.limit || 5, 20);
+  const limit = Math.min(input.limit ?? 5, 20);
   const q = String(args.query || "").trim();
   // The tenant's own skills and the global skins every tenant has (scope = 'global').
   const pattern = JSON.stringify(`%${q}%`);

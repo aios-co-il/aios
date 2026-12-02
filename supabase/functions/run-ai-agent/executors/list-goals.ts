@@ -21,7 +21,7 @@ export async function executeListGoals(
     )
     .in("tenant_id", accessibleTenantIds)
     .order("created_at", { ascending: false })
-    .limit(input.limit || 20);
+    .limit(input.limit ?? 20);
   if (args.status) {
     query = query.eq("status", args.status);
   }
