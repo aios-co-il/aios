@@ -15,7 +15,7 @@ export async function executeCreateBroadcast(
 ) {
   const input = createBroadcastInputSchema.parse(args);
 
-  const { supabase, tenantId, userId } = context;
+  const { supabase, tenantId, actorUserId } = context;
 
   const filter = input.audience_filter;
   const audience_filter = {
@@ -61,7 +61,7 @@ export async function executeCreateBroadcast(
   }
   const insertData: TablesInsert<"broadcasts"> = {
     tenant_id: tenantId,
-    created_by: userId && userId !== "system" ? userId : null,
+    created_by: actorUserId,
     name: input.name,
     channel: "whatsapp",
     provider,
