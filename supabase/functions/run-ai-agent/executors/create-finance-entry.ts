@@ -8,7 +8,7 @@ type CreateFinanceEntryArgs = {
   date?: string;
 };
 
-/** Preserves the existing create_finance_entry executor and side-effect order. */
+/** Keeps legacy creation disabled until AIO-703 repairs its database contract. */
 export async function executeCreateFinanceEntry(
   args: CreateFinanceEntryArgs,
   context: ToolExecutionContext,
