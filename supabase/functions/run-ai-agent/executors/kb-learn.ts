@@ -36,7 +36,7 @@ export async function executeKbLearn(
         embedding as unknown as Database["public"]["Tables"]["carmen_memory_episodes"]["Insert"]["summary_embedding"],
       source_table: input.source_table || null,
       source_ids: input.source_ids || [],
-      importance: Math.max(1, Math.min(10, input.importance || 5)),
+      importance: Math.max(1, Math.min(10, input.importance ?? 5)),
       retention_score: 1.0,
       ref_date: new Date().toISOString(),
     })
