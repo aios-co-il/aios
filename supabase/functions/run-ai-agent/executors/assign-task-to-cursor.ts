@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import { requireUpdateEntityScope } from "../database-contracts.ts";
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -10,7 +14,9 @@ export async function executeAssignTaskToCursor(
   args: AssignTaskToCursorArgs,
   context: ToolExecutionContext,
 ) {
-  const { supabase, tenantId, userId, accessibleTenantIds } = context;
+  const input = assignTaskToCursorInputSchema.parse(args);
+
+  const { supabase, tenantId, actorUserId, accessibleTenantIds } = context;
 
   const patch: TablesUpdate<"tasks"> = {
     assigned_agent: "Cursor",
@@ -19,23 +25,37 @@ export async function executeAssignTaskToCursor(
   if (args.notes) {
     patch.notes = String(args.notes);
   }
+  await requireUpdateEntityScope(
+    supabase,
+    "tasks",
+    input.task_id,
+    accessibleTenantIds,
+  );
+
   const { data, error } = await supabase
     .from("tasks")
     .update(patch)
-    .eq("id", args.task_id)
+    .eq("id", input.task_id)
     .in("tenant_id", accessibleTenantIds)
     .select("id, title, status, assigned_agent")
     .single();
   if (error) {
     throw error;
   }
-  await supabase.from("task_updates").insert({
-    task_id: args.task_id,
-    user_id: userId,
-    tenant_id: tenantId,
+  let activityError: string | undefined;
+  const { error: updateError } = await supabase.from("task_updates").insert({
+    task_id: input.task_id,
+    user_id: actorUserId,
     content: "המשימה הוקצתה ל-Cursor — תור dispatch אוטומטי",
     update_type: "agent_action",
   });
+  if (updateError) {
+    activityError = errorMessage(updateError);
+    console.warn(
+      "[assign_task_to_cursor] assignment saved but activity failed:",
+      activityError,
+    );
+  }
   let dispatched: unknown = null;
   try {
     const {
@@ -64,5 +84,19 @@ export async function executeAssignTaskToCursor(
   } catch (e) {
     console.warn("[assign_task_to_cursor] dispatch failed:", errorMessage(e));
   }
-  return { success: true, task: data, dispatch: dispatched };
+  return {
+    success: true,
+    task: data,
+    dispatch: dispatched,
+    ...(activityError && { activity_error: activityError }),
+  };
 }
+
+/** Fields consumed by assignTaskToCursor; parse once before executing the tool. */
+const assignTaskToCursorInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    task_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "task_id is required" }),
+    ),
+  }),
+);

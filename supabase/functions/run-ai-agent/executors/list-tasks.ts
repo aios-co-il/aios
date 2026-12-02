@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { Constants } from "../../_shared/database.types.ts";
 import type { ListTasksArgs } from "./task-queries.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
@@ -7,6 +11,8 @@ export async function executeListTasks(
   args: ListTasksArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listTasksInputSchema.parse(args);
+
   const {
     supabase,
     callerCampaignerId,
@@ -22,9 +28,10 @@ export async function executeListTasks(
     )
     .in("tenant_id", accessibleTenantIds)
     .order("priority", { ascending: false })
-    .limit(args.limit || 20);
-  if (args.status) {
-    query = query.eq("status", args.status);
+    .limit(input.limit || 20);
+  const filterValue = input.status;
+  if (filterValue) {
+    query = query.eq("status", filterValue);
   }
   if (args.client_id) {
     if (callerCampaignerId && !bypassCampaignerScope) {
@@ -56,3 +63,14 @@ export async function executeListTasks(
     })),
   };
 }
+
+/** Fields consumed by listTasks; parse once before executing the tool. */
+const listTasksInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+    status: z.preprocess(
+      (value) => value || undefined,
+      z.enum(Constants.public.Enums.task_status).optional(),
+    ),
+  }),
+);

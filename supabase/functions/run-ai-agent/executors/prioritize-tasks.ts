@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { PrioritizeTasksArgs } from "./task-mutations.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { PrioritizedTaskRow } from "../tool-contracts-marketing.ts";
@@ -7,6 +10,8 @@ export async function executePrioritizeTasks(
   args: PrioritizeTasksArgs,
   context: ToolExecutionContext,
 ) {
+  const input = prioritizeTasksInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
   // Fetch open tasks with their goals
@@ -18,7 +23,7 @@ export async function executePrioritizeTasks(
     .in("tenant_id", accessibleTenantIds)
     .in("status", ["open", "in_progress"])
     .order("priority", { ascending: false })
-    .limit(args.limit || 30);
+    .limit(input.limit || 30);
   if (error) {
     throw error;
   }
@@ -60,3 +65,10 @@ export async function executePrioritizeTasks(
     .sort((a, b) => b.urgency_score - a.urgency_score);
   return { count: scored.length, prioritized_tasks: scored };
 }
+
+/** Fields consumed by prioritizeTasks; parse once before executing the tool. */
+const prioritizeTasksInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);
