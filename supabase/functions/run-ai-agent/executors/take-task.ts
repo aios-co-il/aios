@@ -17,6 +17,15 @@ export async function executeTakeTask(
 
   const agentName = input.agent_name || "carmen";
   const isCursor = String(agentName).toLowerCase().includes("cursor");
+  if (userId !== null) {
+    await requireUpdateEntityScope(
+      supabase,
+      "tasks",
+      input.task_id,
+      accessibleTenantIds,
+    );
+  }
+
   const { data, error } = await supabase
     .from("tasks")
     .update({
@@ -32,12 +41,6 @@ export async function executeTakeTask(
   }
   let activityError: string | undefined;
   if (userId !== null) {
-    await requireUpdateEntityScope(
-      supabase,
-      "tasks",
-      input.task_id,
-      accessibleTenantIds,
-    );
     const { error: updateError } = await supabase.from("task_updates").insert({
       task_id: input.task_id,
       user_id: userId,

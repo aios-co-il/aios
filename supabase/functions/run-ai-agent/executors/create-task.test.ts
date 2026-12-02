@@ -141,7 +141,7 @@ Deno.test(
   },
 );
 
-describe("task priority defaults", () => {
+describe("task numeric defaults", () => {
   for (const priority of [undefined, "0", 0]) {
     it(`preserves ${JSON.stringify(priority)} through the creation route`, async () => {
       const fixture = executorClient(
@@ -155,7 +155,12 @@ describe("task priority defaults", () => {
       const route = bindToolRoute(executeCreateTask);
 
       await route(
-        { title: "Task", client_id: "client", priority },
+        {
+          title: "Task",
+          client_id: "client",
+          priority,
+          duration_minutes: priority,
+        },
         fixture.context,
         async () => undefined,
       );
@@ -166,6 +171,12 @@ describe("task priority defaults", () => {
           ? body.priority
           : undefined,
         priority === undefined ? 5 : 0,
+      );
+      assertEquals(
+        body !== null && typeof body === "object" && "duration_minutes" in body
+          ? body.duration_minutes
+          : undefined,
+        priority === undefined ? null : 0,
       );
     });
   }

@@ -25,6 +25,15 @@ export async function executeAssignTaskToCursor(
   if (args.notes) {
     patch.notes = String(args.notes);
   }
+  if (userId !== null) {
+    await requireUpdateEntityScope(
+      supabase,
+      "tasks",
+      input.task_id,
+      accessibleTenantIds,
+    );
+  }
+
   const { data, error } = await supabase
     .from("tasks")
     .update(patch)
@@ -37,12 +46,6 @@ export async function executeAssignTaskToCursor(
   }
   let activityError: string | undefined;
   if (userId !== null) {
-    await requireUpdateEntityScope(
-      supabase,
-      "tasks",
-      input.task_id,
-      accessibleTenantIds,
-    );
     const { error: updateError } = await supabase.from("task_updates").insert({
       task_id: input.task_id,
       user_id: userId,

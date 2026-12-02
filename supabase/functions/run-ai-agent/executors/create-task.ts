@@ -112,7 +112,7 @@ export async function executeCreateTask(
       due_date: input.due_date,
       due_time: input.due_time,
       notes: input.notes,
-      duration_minutes: input.duration_minutes || null,
+      duration_minutes: input.duration_minutes ?? null,
       created_by: taskCreatorId,
     })
     .select("id, title, status")

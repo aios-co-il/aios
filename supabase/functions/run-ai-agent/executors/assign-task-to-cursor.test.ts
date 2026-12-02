@@ -141,8 +141,8 @@ describe("assignment activity failures", () => {
     };
     const fixture = executorClient(
       [
-        task,
         { id: "task" },
+        task,
         new Response(
           JSON.stringify({ message: "activity unavailable", code: "XX000" }),
           { status: 500, headers: { "Content-Type": "application/json" } },
@@ -166,7 +166,7 @@ describe("assignment activity failures", () => {
     });
     assertEquals(
       fixture.calls.map((call) => call.method),
-      ["PATCH", "GET", "POST", "POST"],
+      ["GET", "PATCH", "POST", "POST"],
     );
     for (const call of fixture.calls.slice(0, 2)) {
       assertEquals(
@@ -179,4 +179,31 @@ describe("assignment activity failures", () => {
       "https://example.supabase.co/functions/v1/dispatch-cursor-tasks",
     );
   });
+});
+
+describe("assignment scope failures", () => {
+  for (const response of [
+    null,
+    new Response(
+      JSON.stringify({ message: "scope unavailable", code: "XX000" }),
+      { status: 500, headers: { "Content-Type": "application/json" } },
+    ),
+  ]) {
+    it(`does not write or dispatch when scope ${response === null ? "is missing" : "cannot be read"}`, async () => {
+      const fixture = executorClient([response], 200, { userId: "user" });
+      let failed = false;
+
+      try {
+        await executeAssignTaskToCursor({ task_id: "task" }, fixture.context);
+      } catch {
+        failed = true;
+      }
+
+      assertEquals(failed, true);
+      assertEquals(
+        fixture.calls.map((call) => call.method),
+        ["GET"],
+      );
+    });
+  }
 });
