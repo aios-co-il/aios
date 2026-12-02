@@ -28,7 +28,7 @@ export async function executeDelegateToSubagent(
 ) {
   const input = delegateToSubagentInputSchema.parse(args);
 
-  const { supabase, tenantId, userId, agentId, waNotify } = context;
+  const { supabase, tenantId, actorUserId, agentId, waNotify } = context;
 
   if (!args.title || !args.prompt) {
     throw new Error("title and prompt are required");
@@ -43,7 +43,7 @@ export async function executeDelegateToSubagent(
       ? input.task_skills
       : undefined,
     priority: typeof args.priority === "number" ? args.priority : undefined,
-    createdBy: userId !== "system" ? userId : null,
+    createdBy: actorUserId,
     // When the caller is on WhatsApp, propagate the chat target so the
     // subagent can deliver its final result back to the same WA chat
     // instead of dying silently.
