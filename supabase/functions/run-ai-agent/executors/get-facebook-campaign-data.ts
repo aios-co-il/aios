@@ -30,7 +30,7 @@ export async function executeGetFacebookCampaignData(
       callerScope,
     );
   }
-  const daysBack = input.days || 30;
+  const daysBack = input.days ?? 30;
   const sinceDate = new Date();
   sinceDate.setDate(sinceDate.getDate() - daysBack);
   const sinceDateStr = sinceDate.toISOString().split("T")[0];

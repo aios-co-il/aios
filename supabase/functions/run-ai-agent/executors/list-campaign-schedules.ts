@@ -25,7 +25,7 @@ export async function executeListCampaignSchedules(
     )
     .eq("tenant_id", tenantId)
     .order("next_run_at", { ascending: true })
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
   if (args.client_id) {
     q = q.eq("client_id", args.client_id);
   }
