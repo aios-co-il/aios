@@ -3,8 +3,8 @@ import {
   toolInputObjectSchema,
   optionalToolTextSchema,
   nullableToolTextSchema,
-} from "../tool-input-schemas.ts";
-import type { ClientFields, ClientToolContext } from "./client-contracts.ts";
+} from "../../tool-input-schemas.ts";
+import type { ClientFields, ClientToolContext } from "../client-contracts.ts";
 
 /** Creates a client with the requested agency or the existing tenant fallback. */
 export async function executeCreateClient(

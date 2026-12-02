@@ -1,7 +1,7 @@
 import { executeCreateClient } from "./create-client.ts";
 import { executeUpdateClient } from "./update-client.ts";
 import { executeUpdateClientStatus } from "./update-client-status.ts";
-import type { ClientToolContext } from "./client-contracts.ts";
+import type { ClientToolContext } from "../client-contracts.ts";
 
 type ClientRecordRequest =
   | { name: "create_client"; args: Parameters<typeof executeCreateClient>[0] }

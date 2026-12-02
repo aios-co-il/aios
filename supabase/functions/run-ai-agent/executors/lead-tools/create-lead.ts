@@ -2,9 +2,9 @@ import { z } from "npm:zod@3.25.76";
 import {
   toolInputObjectSchema,
   optionalToolTextSchema,
-} from "../tool-input-schemas.ts";
+} from "../../tool-input-schemas.ts";
 import type { LeadFields } from "./lead-update-fields.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
 
 /** Creates a lead after resolving its agency and required company name. */
 export async function executeCreateLead(

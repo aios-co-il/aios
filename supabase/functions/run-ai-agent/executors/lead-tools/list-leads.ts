@@ -3,8 +3,8 @@ import {
   toolInputObjectSchema,
   optionalToolTextSchema,
   optionalToolNumberSchema,
-} from "../tool-input-schemas.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
+} from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
 
 /** Lists leads within the resolved tenant scope. */
 export async function executeListLeads(

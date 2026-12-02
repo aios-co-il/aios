@@ -3,10 +3,13 @@ import {
   toolInputObjectSchema,
   optionalToolTextSchema,
   nullableToolTextSchema,
-} from "../tool-input-schemas.ts";
-import type { ClientFields, ClientToolContext } from "./client-contracts.ts";
-import { Constants, type TablesUpdate } from "../../_shared/database.types.ts";
-import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
+} from "../../tool-input-schemas.ts";
+import type { ClientFields, ClientToolContext } from "../client-contracts.ts";
+import {
+  Constants,
+  type TablesUpdate,
+} from "../../../_shared/database.types.ts";
+import { assertCallerCanAccessClient } from "../../../_shared/auth-helpers.ts";
 
 /** Applies client field changes after checking caller access. */
 export async function executeUpdateClient(
