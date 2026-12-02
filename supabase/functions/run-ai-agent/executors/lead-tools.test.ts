@@ -121,3 +121,44 @@ Deno.test("lead writes propagate provider errors", async () => {
   assert(caught !== null && typeof caught === "object");
   assertObjectMatch(caught, { message: "write denied", code: "42501" });
 });
+
+Deno.test(
+  "lead updates preserve nullable actor attribution and tenant scope",
+  async (t) => {
+    const user = "22222222-2222-4222-8222-222222222222";
+    for (const userId of [user, null, "system"]) {
+      await t.step(
+        `records an update for ${userId ?? "a null user"}`,
+        async () => {
+          const actorUserId = userId === user ? user : null;
+          const fixture = executorClient(
+            [{ id: "lead" }, { id: "update" }],
+            200,
+            { userId, actorUserId },
+          );
+          const result = await executeLeadTool(
+            {
+              name: "add_lead_update",
+              args: { lead_id: "lead", content: "Progress" },
+            },
+            fixture.context,
+          );
+          assertEquals(result, { update_id: "update" });
+          assertEquals(
+            fixture.calls.map((call) => call.method),
+            ["GET", "POST"],
+          );
+          assertEquals(
+            new URL(fixture.calls[0].url).searchParams.get("tenant_id"),
+            "in.(t1,shared)",
+          );
+          assertEquals(fixture.calls[1].body, {
+            lead_id: "lead",
+            user_id: actorUserId,
+            content: "Progress",
+          });
+        },
+      );
+    }
+  },
+);

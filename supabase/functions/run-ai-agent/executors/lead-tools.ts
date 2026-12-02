@@ -22,7 +22,7 @@ type LeadRequest =
 interface LeadToolContext {
   supabase: DbClient;
   tenantId: string;
-  userId: string | null;
+  actorUserId: string | null;
   accessibleTenantIds: Array<string>;
 }
 
@@ -32,7 +32,7 @@ export async function executeLeadTool(
   context: LeadToolContext,
 ) {
   const { name, args } = request;
-  const { supabase, userId, accessibleTenantIds } = context;
+  const { supabase, actorUserId, accessibleTenantIds } = context;
   switch (name) {
     case "create_lead": {
       return executeCreateLead(args, context);
@@ -81,14 +81,11 @@ export async function executeLeadTool(
         input.lead_id,
         accessibleTenantIds,
       );
-      if (userId == null) {
-        throw new Error("lead_updates.user_id is required");
-      }
       const { data, error } = await supabase
         .from("lead_updates")
         .insert({
           lead_id: input.lead_id,
-          user_id: userId,
+          user_id: actorUserId,
           content: input.content,
         })
         .select("id")
