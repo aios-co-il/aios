@@ -26,7 +26,7 @@ export async function executeBatchUpdateClientHealth(
   const {
     supabase,
     tenantId,
-    userId,
+    actorUserId,
     humanRequesterUserId,
     accessibleTenantIds,
     callerScope,
@@ -39,7 +39,7 @@ export async function executeBatchUpdateClientHealth(
   if (updates.length > RETENTION_BATCH_LIMIT) {
     throw new Error(`אפשר לעדכן עד ${RETENTION_BATCH_LIMIT} לקוחות בקריאה אחת`);
   }
-  let batchUserId = userId !== "system" ? userId : null;
+  let batchUserId = actorUserId;
   if (!batchUserId) {
     const { data: ownerRole } = await supabase
       .from("user_roles")
