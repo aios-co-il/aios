@@ -19,7 +19,7 @@ export async function executeCreateGoogleAdsReportTable(
 ) {
   const input = createGoogleAdsReportTableInputSchema.parse(args);
 
-  const { supabase, tenantId, userId, accessibleTenantIds, callerScope } =
+  const { supabase, tenantId, actorUserId, accessibleTenantIds, callerScope } =
     context;
 
   const client_id = input.client_id;
@@ -88,7 +88,7 @@ export async function executeCreateGoogleAdsReportTable(
       },
       agency_id: client.agency_id || null,
       client_id,
-      created_by: userId !== "system" ? userId : null,
+      created_by: actorUserId,
     })
     .select("id, name, slug")
     .single();
