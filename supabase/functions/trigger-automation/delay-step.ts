@@ -5,6 +5,7 @@ import type { RunCaller } from "../_shared/automation-run-auth.ts";
 import {
   type LeadStatusGuard,
   leadStatusGuard,
+  stopStatuses,
 } from "../_shared/automation-delay/status-guard.ts";
 
 /** The longest delay a run waits out itself; longer delays pause the run. */
@@ -23,6 +24,8 @@ export type DelayStepConfig = {
   delay_amount?: unknown;
   delay_unit?: unknown;
   delay_require_same_status?: unknown;
+  /** Response statuses that also end the wait; read with the same-status check. */
+  delay_stop_response_statuses?: unknown;
 };
 
 /** A delay step's length in milliseconds: at least one unit, minutes by default. */
@@ -80,7 +83,12 @@ export function delayStatusGuard(
   config: DelayStepConfig,
   payload: Record<string, unknown>,
 ): LeadStatusGuard | null {
-  return config.delay_require_same_status === true
-    ? leadStatusGuard(payload)
-    : null;
+  if (config.delay_require_same_status !== true) {
+    return null;
+  }
+  const guard = leadStatusGuard(payload);
+  const stops = stopStatuses(config.delay_stop_response_statuses);
+  return guard && stops.length > 0
+    ? { ...guard, stop_response_statuses: stops }
+    : guard;
 }
