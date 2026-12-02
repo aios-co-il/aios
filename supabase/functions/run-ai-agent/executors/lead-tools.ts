@@ -47,7 +47,7 @@ export async function executeLeadTool(
         )
         .in("tenant_id", accessibleTenantIds)
         .order("created_at", { ascending: false })
-        .limit(input.limit || 20);
+        .limit(input.limit ?? 20);
       if (input.status) {
         query = query.eq("status", input.status ?? "");
       }

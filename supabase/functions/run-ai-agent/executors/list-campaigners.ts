@@ -19,7 +19,7 @@ export async function executeListCampaigners(
     .select("id, full_name, phone, email, role")
     .in("tenant_id", accessibleTenantIds)
     .order("full_name")
-    .limit(input.limit || 50);
+    .limit(input.limit ?? 50);
   if (error) {
     throw error;
   }

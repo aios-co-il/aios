@@ -26,7 +26,7 @@ export async function executeListOnboarding(
     .select("id, title, status, clients(name)")
     .in("tenant_id", accessibleTenantIds)
     .order("created_at", { ascending: false })
-    .limit(input.limit || 20);
+    .limit(input.limit ?? 20);
   const filterValue = input.status;
   if (filterValue) {
     query = query.eq("status", filterValue);

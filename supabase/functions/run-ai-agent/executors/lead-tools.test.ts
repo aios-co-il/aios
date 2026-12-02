@@ -63,7 +63,7 @@ Deno.test(
     const fixture = executorClient([[lead]]);
     assertEquals(
       await executeLeadTool(
-        { name: "list_leads", args: { limit: 0, status: "new" } },
+        { name: "list_leads", args: { status: "new" } },
         fixture.context,
       ),
       {
