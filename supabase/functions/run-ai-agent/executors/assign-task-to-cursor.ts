@@ -16,7 +16,7 @@ export async function executeAssignTaskToCursor(
 ) {
   const input = assignTaskToCursorInputSchema.parse(args);
 
-  const { supabase, tenantId, userId, accessibleTenantIds } = context;
+  const { supabase, tenantId, actorUserId, accessibleTenantIds } = context;
 
   const patch: TablesUpdate<"tasks"> = {
     assigned_agent: "Cursor",
@@ -25,14 +25,12 @@ export async function executeAssignTaskToCursor(
   if (args.notes) {
     patch.notes = String(args.notes);
   }
-  if (userId !== null) {
-    await requireUpdateEntityScope(
-      supabase,
-      "tasks",
-      input.task_id,
-      accessibleTenantIds,
-    );
-  }
+  await requireUpdateEntityScope(
+    supabase,
+    "tasks",
+    input.task_id,
+    accessibleTenantIds,
+  );
 
   const { data, error } = await supabase
     .from("tasks")
@@ -45,20 +43,18 @@ export async function executeAssignTaskToCursor(
     throw error;
   }
   let activityError: string | undefined;
-  if (userId !== null) {
-    const { error: updateError } = await supabase.from("task_updates").insert({
-      task_id: input.task_id,
-      user_id: userId,
-      content: "המשימה הוקצתה ל-Cursor — תור dispatch אוטומטי",
-      update_type: "agent_action",
-    });
-    if (updateError) {
-      activityError = errorMessage(updateError);
-      console.warn(
-        "[assign_task_to_cursor] assignment saved but activity failed:",
-        activityError,
-      );
-    }
+  const { error: updateError } = await supabase.from("task_updates").insert({
+    task_id: input.task_id,
+    user_id: actorUserId,
+    content: "המשימה הוקצתה ל-Cursor — תור dispatch אוטומטי",
+    update_type: "agent_action",
+  });
+  if (updateError) {
+    activityError = errorMessage(updateError);
+    console.warn(
+      "[assign_task_to_cursor] assignment saved but activity failed:",
+      activityError,
+    );
   }
   let dispatched: unknown = null;
   try {
