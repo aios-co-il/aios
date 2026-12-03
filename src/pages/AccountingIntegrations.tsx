@@ -2,9 +2,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { requireTenantId } from "@/lib/requireTenantId";
-import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTenant } from "@/contexts/TenantContext";
-import { useAgency } from "@/contexts/AgencyContext";
 import { useCrossTenantAgencyIds } from "@/hooks/useCrossTenantAgencyIds";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -74,9 +72,7 @@ const getMonthOptions = () => {
 };
 
 export default function AccountingIntegrations() {
-  const { tenantId } = useCurrentTenant();
   const { currentTenantId } = useTenant();
-  const { selectedAgency } = useAgency();
   const { crossTenantAgencyIds } = useCrossTenantAgencyIds();
   const queryClient = useQueryClient();
 
@@ -425,11 +421,6 @@ export default function AccountingIntegrations() {
       toast.success("סטטוס עודכן");
     },
   });
-
-  // Helpers to detect SEO clients (kept for legacy display purposes)
-  const isSeoClient = (c: any) =>
-    !!c?.is_seo_client ||
-    (Array.isArray(c?.services) && c.services.includes("seo"));
 
   // Build a synthetic "fixed monthly expense" line per client based on the
   // manually-edited `monthly_fixed_expense` field on the client. This shows
@@ -943,10 +934,6 @@ export default function AccountingIntegrations() {
                             clientFinanceExpensesMap.get(client.id) || [];
                           const oneTimeItems =
                             clientOneTimeMap.get(client.id) || [];
-                          const oneTimeTotal = oneTimeItems.reduce(
-                            (s: number, i: any) => s + (i.amount || 0),
-                            0,
-                          );
 
                           return (
                             <TableRow key={client.id}>

@@ -24,7 +24,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReportKpiCard } from "@/components/report-ui/ReportKpiCard";
 import { GoalReportOverview } from "@/components/report-ui/dashboard/GoalReportOverview";
 import { dashboardReportInput } from "@/components/report-ui/dashboard/dashboardReportInput";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
@@ -349,7 +348,6 @@ export default function SharedDashboard({
   const maskyooPeriodLabel = maskyooPeriod
     ? `${maskyooPeriod.start} – ${maskyooPeriod.end}`
     : undefined;
-  const hasSeoMaskyoo = maskyooSnapshots.length > 0;
   const hasSeoGsc = seoGscRecords.length > 0;
   const hasSeoGa = seoGaRecords.length > 0;
   const seoMonthly = (data as any)?.seo_monthly || null;

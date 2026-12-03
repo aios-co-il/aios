@@ -30,7 +30,7 @@ export default function Finance() {
   const { campaignerId, isCampaigner, isTeamManager, isOwner } = useUserRole();
 
   // Finance is strictly per active tenant — no cross-tenant sharing.
-  const { data: financeRecords, isLoading } = useQuery({
+  const { data: financeRecords } = useQuery({
     queryKey: ["finance", tenantId, selectedAgency],
     queryFn: async () => {
       if (!tenantId) {
