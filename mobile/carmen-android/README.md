@@ -1,10 +1,10 @@
 # Carmen Mobile — Android app
 
-A small native Kotlin app: say "היי כרמן" on the phone, hear typing and "אני כבר איתך", then talk live
+A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone, hear typing and "אני כבר איתך", then talk live
 with Carmen. Phase 1 (AIO-348) is the wake word; phase 2 (AIO-352) connects it to Carmen's brain
 through the same Realtime session the web Command Center uses. The home screen is Carmen herself, in
 the organization's style (the glass orb by default, the Mini Me, or her approved character, set on the web under
-Settings → Branding → סגנון כרמן), **דברו עם כרמן** for a live conversation by tap, and the "היי כרמן"
+Settings → Branding → סגנון כרמן), **דברו עם כרמן** for a live conversation by tap, and the wake word
 listening switch. The system's Command Center (chat and live conversation) opens from there in a
 web view. Sign-in (email or Google) and settings use the AIOS
 look of the web app's `/auth`. Test report and Go/No-Go:
@@ -38,11 +38,11 @@ the Production app needs one uninstall first.
 2. Open **Carmen** (or **Carmen Staging**) and sign in with your AIOS email and password, or with
    Google. Google returns to the app through `carmen-aios://auth/…` (Staging:
    `carmen-aios-staging://`), which must be in the Supabase Auth redirect list (`supabase/config.toml`).
-3. The home screen is Carmen. Allow microphone and notifications; "היי כרמן" listening turns on
-   the first time, and the **האזנה ל"היי כרמן"** switch turns it on or off.
+3. The home screen is Carmen. Allow microphone and notifications; wake word listening turns on
+   the first time, and the **האזנה ל"היי כרמן" או "היי מיני מי"** switch turns it on or off.
 4. In **הגדרות**, tap **הגדרות חיסכון בסוללה** and set Carmen to _Unrestricted_, and on Android
    14+ allow full-screen notifications, so the Carmen screen opens over the lock screen.
-5. Say "היי כרמן" or tap **דברו עם כרמן**: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
+5. Say "היי כרמן" (or "היי מיני מי") or tap **דברו עם כרמן**: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
    to end the conversation, or **זו הפעלת שווא** to record a false activation; 45 seconds of
    silence also ends it. **כתבו לכרמן** opens a typed chat, and **מרכז הפיקוד** the system's
    Command Center.
