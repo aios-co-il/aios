@@ -12,8 +12,9 @@ look of the web app's `/auth`. Test report and Go/No-Go:
 
 ## Get the APK
 
-- Every PR and `develop` push that touches this folder runs the **Carmen Android** workflow, which
-  uploads `carmen-wakeword-apk` as an artifact.
+- Every PR and `develop` push that touches this folder or the files the build reads (the workflow's
+  `paths`) runs the **Carmen Android** workflow, which uploads the Staging APK as artifact
+  `carmen-staging-apk`. On `main` it also uploads the Production APK as `carmen-production-apk`.
 - Or build locally with JDK 17+ and the Android SDK (platform 35):
   `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
 - Two variants (see `docs/ENVIRONMENTS.md` § Carmen Android app):
@@ -22,7 +23,7 @@ look of the web app's `/auth`. Test report and Go/No-Go:
     in CI, the repository variables `CARMEN_ANDROID_SUPABASE_URL` / `CARMEN_ANDROID_SUPABASE_KEY`.
     Debug-signed. Its Command Center is the Staging alias, which Vercel protects with a login.
   - **Production** (`./gradlew assembleProductionRelease`, "Carmen"): backend from the repo's
-    tracked `.env`, Command Center at `https://aios.co.il`. Needs the release key
+    tracked `.env` (`https://api.aios.co.il`), Command Center at `https://aios.co.il`. Needs the release key
     (`carmen.release.*` in `local.properties`, or `CARMEN_RELEASE_*` env vars); without it the build
     fails. CI builds it only from `main`.
 - The APK is about 5 MB (64-bit phones, code shrinking on); the offline speech model (~40 MB)
