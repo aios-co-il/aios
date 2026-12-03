@@ -97,7 +97,7 @@ export function ClientReportScheduleSettings({
     setMessage(schedule?.message || "");
   }, [schedule, target.id]);
 
-  const save = async () => {
+  async function save() {
     if (!sendWhatsApp && !sendEmail) {
       toast.error("יש לבחור לפחות ערוץ שליחה אחד");
       return;
@@ -163,7 +163,7 @@ export function ClientReportScheduleSettings({
     } finally {
       setSaving(false);
     }
-  };
+  }
 
   if (isLoading) {
     return <div className="h-20 rounded-lg border animate-pulse bg-muted/30" />;
