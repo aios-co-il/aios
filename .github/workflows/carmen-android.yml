@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - "mobile/carmen-android/**"
+      # The Production backend address and publishable key (webEnvValue in app/build.gradle.kts).
+      - ".env"
       - ".github/workflows/carmen-android.yml"
       # The site's files the build reads for the Mini Me (MiniMeResources in app/build.gradle.kts).
       - "src/components/carmen/MiniMe/images/**"
@@ -18,6 +20,8 @@ on:
     branches: [develop, main]
     paths:
       - "mobile/carmen-android/**"
+      # The Production backend address and publishable key (webEnvValue in app/build.gradle.kts).
+      - ".env"
       # The site's files the build reads for the Mini Me (MiniMeResources in app/build.gradle.kts).
       - "src/components/carmen/MiniMe/images/**"
       - "supabase/functions/_shared/carmen/personas.ts"
