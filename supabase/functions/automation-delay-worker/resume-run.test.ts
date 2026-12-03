@@ -56,6 +56,34 @@ Deno.test("resumePausedRun", async (t) => {
     assertEquals(d.calls.ran, 0);
   });
 
+  await t.step(
+    "cancels a stage wait once the lead got a stop response status",
+    async () => {
+      const stageRun: PausedRun = {
+        ...run,
+        status_guard: {
+          lead_id: "lead-1",
+          column: "status",
+          value: "proposal_sent",
+          stop_response_statuses: ["not_relevant"],
+        },
+      };
+      const d = deps({
+        leadStatus: () =>
+          Promise.resolve({
+            status: "proposal_sent",
+            response_status: "not_relevant",
+          }),
+      });
+
+      assertEquals(await resumePausedRun(stageRun, d.deps), {
+        status: "cancelled",
+        outcome: "lead_status_changed",
+      });
+      assertEquals(d.calls.ran, 0);
+    },
+  );
+
   await t.step("cancels when the lead was deleted", async () => {
     const d = deps({ leadStatus: () => Promise.resolve(null) });
     assertEquals(

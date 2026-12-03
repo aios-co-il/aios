@@ -7,6 +7,8 @@ export type LeadStatusGuard = {
   lead_id: string;
   column: "status" | "response_status";
   value: string;
+  /** Response statuses that end the run even while the guarded status holds. */
+  stop_response_statuses?: Array<string>;
 };
 
 /** The lead columns a guard compares against. */
@@ -60,13 +62,38 @@ export function parseLeadStatusGuard(stored: unknown): LeadStatusGuard | null {
   if (guard.column !== "status" && guard.column !== "response_status") {
     return null;
   }
-  return { lead_id: guard.lead_id, column: guard.column, value: guard.value };
+  const parsed: LeadStatusGuard = {
+    lead_id: guard.lead_id,
+    column: guard.column,
+    value: guard.value,
+  };
+  const stops = stopStatuses(guard.stop_response_statuses);
+  return stops.length > 0
+    ? { ...parsed, stop_response_statuses: stops }
+    : parsed;
 }
 
-/** True when the lead exists and still holds the guarded status. */
+/** The non-empty status keys of a stored or configured stop list. */
+export function stopStatuses(stored: unknown): Array<string> {
+  if (!Array.isArray(stored)) {
+    return [];
+  }
+  return stored.filter(
+    (key): key is string => typeof key === "string" && key !== "",
+  );
+}
+
+/**
+ * True when the lead exists, still holds the guarded status, and has none of
+ * the guard's stop response statuses.
+ */
 export function leadStillInStatus(
   guard: LeadStatusGuard,
   lead: LeadStatusRow | null,
 ): boolean {
-  return lead !== null && lead[guard.column] === guard.value;
+  if (lead === null || lead[guard.column] !== guard.value) {
+    return false;
+  }
+  const stops = guard.stop_response_statuses ?? [];
+  return lead.response_status === null || !stops.includes(lead.response_status);
 }

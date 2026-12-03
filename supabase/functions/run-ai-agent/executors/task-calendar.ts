@@ -62,7 +62,7 @@ export async function tryCreateCalendarEventForTask(
     }
 
     const start = new Date(`${dueDate}T${dueTime}`);
-    const end = new Date(start.getTime() + (durationMinutes || 30) * 60_000);
+    const end = new Date(start.getTime() + (durationMinutes ?? 30) * 60_000);
     const calResp = await fetch(
       "https://www.googleapis.com/calendar/v3/calendars/primary/events",
       {

@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { DELAY_UNITS } from "./delayUnits";
 
 /** The settings of a delay step, as stored in the step's configuration. */
@@ -15,21 +16,35 @@ type DelayConfiguration = {
   delay_value?: number;
   delay_unit?: string;
   delay_require_same_status?: boolean;
+  delay_stop_response_statuses?: Array<string>;
 };
 
 type DelayStepConfigProps = {
   configuration: DelayConfiguration | undefined;
   onChange: (
     key: keyof DelayConfiguration,
-    value: number | string | boolean,
+    value: number | string | boolean | Array<string>,
   ) => void;
 };
 
-/** Delay step settings: how long to wait, and whether the lead must keep its status. */
+/**
+ * Delay step settings: how long to wait, whether the lead must keep its status,
+ * and which response statuses end the wait.
+ */
 export function DelayStepConfig({
   configuration,
   onChange,
 }: DelayStepConfigProps) {
+  const { activeStatuses: responseStatuses } = useLeadStatuses();
+  const stops = configuration?.delay_stop_response_statuses ?? [];
+
+  function toggleStop(statusKey: string, checked: boolean) {
+    const next = checked
+      ? [...stops, statusKey]
+      : stops.filter((key) => key !== statusKey);
+    onChange("delay_stop_response_statuses", next);
+  }
+
   return (
     <>
       <div className="space-y-2">
@@ -87,6 +102,32 @@ export function DelayStepConfig({
           </p>
         </div>
       </div>
+      {configuration?.delay_require_same_status === true &&
+        responseStatuses.length > 0 && (
+          <fieldset className="space-y-2">
+            <legend className="text-right block text-sm font-medium">
+              לעצור גם אם הליד קיבל אחד מהסטטוסים
+            </legend>
+            {responseStatuses.map((status) => {
+              const id = `delay-stop-${status.status_key}`;
+              return (
+                <div
+                  key={status.status_key}
+                  className="flex items-center gap-2"
+                >
+                  <Checkbox
+                    id={id}
+                    checked={stops.includes(status.status_key)}
+                    onCheckedChange={(checked) =>
+                      toggleStop(status.status_key, checked === true)
+                    }
+                  />
+                  <Label htmlFor={id}>{status.label}</Label>
+                </div>
+              );
+            })}
+          </fieldset>
+        )}
     </>
   );
 }
