@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { invokeExecutorFunction } from "./invoke-executor-function.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessEntityClient } from "../../_shared/auth-helpers.ts";
@@ -12,12 +15,14 @@ export async function executeHideSocialComment(
   args: HideSocialCommentArgs & { message?: string },
   context: ToolExecutionContext,
 ) {
+  const input = hideSocialCommentInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, callerScope, name } = context;
 
   await assertCallerCanAccessEntityClient(
     supabase,
     "social_comments",
-    args.comment_row_id,
+    input.comment_row_id ?? "",
     callerScope,
   );
   if (args.confirmed !== true) {
@@ -28,8 +33,15 @@ export async function executeHideSocialComment(
   const result = await invokeExecutorFunction(supabase, "social-comments", {
     action,
     tenant_id: targetTenantId,
-    comment_row_id: args.comment_row_id,
+    comment_row_id: input.comment_row_id ?? "",
     message: args.message,
   });
   return result.data;
 }
+
+/** Fields consumed by hideSocialComment; parse once before executing the tool. */
+const hideSocialCommentInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    comment_row_id: optionalToolTextSchema,
+  }),
+);

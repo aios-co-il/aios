@@ -1,5 +1,3 @@
-import type { Database } from "../../_shared/database.types.ts";
-
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateFinanceEntryArgs = {
@@ -10,33 +8,14 @@ type CreateFinanceEntryArgs = {
   date?: string;
 };
 
-/** Preserves the existing create_finance_entry executor and side-effect order. */
+/** Keeps legacy creation disabled until AIO-703 repairs its database contract. */
 export async function executeCreateFinanceEntry(
   args: CreateFinanceEntryArgs,
   context: ToolExecutionContext,
 ) {
-  const { supabase, tenantId } = context;
-
-  const { data, error } = await supabase
-    .from("finance")
-    .insert({
-      amount: args.amount,
-      type: args.type,
-      description: args.description,
-      date: args.date || new Date().toISOString().split("T")[0],
-      client_id: args.client_id || null,
-      tenant_id: tenantId,
-    } as unknown as Database["public"]["Tables"]["finance"]["Insert"])
-    .select("id, amount, type, description")
-    .single()
-    .returns<
-      Pick<
-        Database["public"]["Tables"]["finance"]["Row"],
-        "id" | "amount" | "type"
-      >
-    >();
-  if (error) {
-    throw error;
-  }
-  return { finance_id: data.id, amount: data.amount, type: data.type };
+  void args;
+  void context;
+  throw new Error(
+    "create_finance_entry is unavailable: it cannot create finance entries (finance needs agency_id and has no description column). Tell the user to add the entry in the app.",
+  );
 }

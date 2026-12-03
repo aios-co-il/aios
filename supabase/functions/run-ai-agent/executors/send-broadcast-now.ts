@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 /** Preserves the existing send_broadcast_now executor and side-effect order. */
@@ -5,12 +8,14 @@ export async function executeSendBroadcastNow(
   args: SendBroadcastNowArgs,
   context: ToolExecutionContext,
 ) {
+  const input = sendBroadcastNowInputSchema.parse(args);
+
   const { supabase, tenantId, agentId, actorUserId } = context;
 
   const { data: bc, error: bcErr } = await supabase
     .from("broadcasts")
     .select("id, name, status, tenant_id")
-    .eq("id", args.broadcast_id)
+    .eq("id", input.broadcast_id)
     .eq("tenant_id", tenantId)
     .single();
   if (bcErr || !bc) {
@@ -48,3 +53,12 @@ export async function executeSendBroadcastNow(
 }
 
 type SendBroadcastNowArgs = { broadcast_id: string };
+
+/** Fields consumed by sendBroadcastNow; parse once before executing the tool. */
+const sendBroadcastNowInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    broadcast_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "broadcast_id is required" }),
+    ),
+  }),
+);

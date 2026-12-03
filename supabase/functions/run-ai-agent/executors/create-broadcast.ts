@@ -1,3 +1,9 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  optionalToolTextSchema,
+  jsonPayloadSchema,
+} from "../tool-input-schemas.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { TablesInsert } from "../../_shared/database.types.ts";
@@ -7,9 +13,11 @@ export async function executeCreateBroadcast(
   args: CreateBroadcastArgs,
   context: ToolExecutionContext,
 ) {
-  const { supabase, tenantId, userId } = context;
+  const input = createBroadcastInputSchema.parse(args);
 
-  const filter = args.audience_filter;
+  const { supabase, tenantId, actorUserId } = context;
+
+  const filter = input.audience_filter;
   const audience_filter = {
     ...(filter && typeof filter === "object" && !Array.isArray(filter)
       ? filter
@@ -18,7 +26,7 @@ export async function executeCreateBroadcast(
   };
   // Determine provider from tenant's default WA integration
   let provider = "green_api";
-  let integration_id = args.integration_id || null;
+  let integration_id = input.integration_id || null;
   if (!integration_id) {
     const { data: integ, error: integrationError } = await supabase
       .from("tenant_integrations")
@@ -53,12 +61,12 @@ export async function executeCreateBroadcast(
   }
   const insertData: TablesInsert<"broadcasts"> = {
     tenant_id: tenantId,
-    created_by: userId && userId !== "system" ? userId : null,
-    name: args.name,
+    created_by: actorUserId,
+    name: input.name,
     channel: "whatsapp",
     provider,
     integration_id,
-    body_text: args.body_text,
+    body_text: input.body_text,
     audience_filter,
     status: "draft",
   };
@@ -92,3 +100,13 @@ type CreateBroadcastArgs = {
   scheduled_at?: string;
   integration_id?: string;
 };
+
+/** Fields consumed by createBroadcast; parse once before executing the tool. */
+const createBroadcastInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    audience_filter: z.record(jsonPayloadSchema).optional().catch(undefined),
+    integration_id: optionalToolTextSchema,
+    name: optionalToolTextSchema,
+    body_text: optionalToolTextSchema,
+  }),
+);
