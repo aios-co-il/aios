@@ -8,14 +8,15 @@ export const overlayBoxDir = "ltr" as const;
 /** Forced RTL for every Hebrew copy layer — never `auto` (Latin tokens like AI/GEO flip the line). */
 export const hebrewTextDir = "rtl" as const;
 
-export const hebrewTextAlign = (
+export function hebrewTextAlign(
   align?: CreativeTextAlign | null,
-): CreativeTextAlign =>
-  align === "center" || align === "left" ? align : "right";
+): CreativeTextAlign {
+  return align === "center" || align === "left" ? align : "right";
+}
 
-export const overlayFlexJustify = (
+export function overlayFlexJustify(
   align?: CreativeTextAlign | null,
-): CSSProperties["justifyContent"] => {
+): CSSProperties["justifyContent"] {
   const resolved = hebrewTextAlign(align);
   if (resolved === "center") {
     return "center";
@@ -24,20 +25,24 @@ export const overlayFlexJustify = (
     return "flex-start";
   }
   return "flex-end";
-};
+}
 
-export const hebrewTextStyle = (
+export function hebrewTextStyle(
   align?: CreativeTextAlign | null,
-): CSSProperties => ({
-  direction: "rtl",
-  unicodeBidi: "isolate",
-  textAlign: hebrewTextAlign(align),
-});
+): CSSProperties {
+  return {
+    direction: "rtl",
+    unicodeBidi: "isolate",
+    textAlign: hebrewTextAlign(align),
+  };
+}
 
-export const overlayBoxStyle = (
+export function overlayBoxStyle(
   align?: CreativeTextAlign | null,
-): CSSProperties => ({
-  direction: "ltr",
-  justifyContent: overlayFlexJustify(align),
-  textAlign: hebrewTextAlign(align),
-});
+): CSSProperties {
+  return {
+    direction: "ltr",
+    justifyContent: overlayFlexJustify(align),
+    textAlign: hebrewTextAlign(align),
+  };
+}

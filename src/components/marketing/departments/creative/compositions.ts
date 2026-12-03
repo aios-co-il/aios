@@ -132,11 +132,11 @@ export const isCompositionId = (value: unknown): value is CompositionId =>
 export const compositionById = (id?: CompositionId | null): CompositionLayout =>
   (id && BY_ID[id]) || BY_ID.flush;
 
-export const pickCompositionId = (
+export function pickCompositionId(
   seed: string,
   used: Iterable<CompositionId> = [],
   options?: { exclude?: Iterable<CompositionId> },
-): CompositionId => {
+): CompositionId {
   const usedSet = new Set(used);
   const excluded = new Set(options?.exclude ?? []);
   const available = CREATIVE_COMPOSITIONS.filter(
@@ -154,14 +154,14 @@ export const pickCompositionId = (
     hash = (hash * 33 + char.charCodeAt(0)) >>> 0;
   }
   return pool[hash % pool.length].id;
-};
+}
 
 /** Lead-gen board is opt-in from the editor — auto generation uses poster layouts. */
 export const AUTO_COMPOSITION_EXCLUDE: Array<CompositionId> = ["offer"];
 
 export const DEFAULT_COMPOSITION_ID: CompositionId = "flush";
 
-export const pickVariationComposition = ({
+export function pickVariationComposition({
   seed,
   used = [],
   lockedId,
@@ -170,15 +170,15 @@ export const pickVariationComposition = ({
   used?: Iterable<CompositionId | undefined | null>;
   hasConcept?: boolean;
   lockedId?: CompositionId | null;
-}): CompositionId => {
+}): CompositionId {
   if (lockedId) {
     return lockedId;
   }
   const taken = [...used].filter(isCompositionId);
   return pickCompositionId(seed, taken, { exclude: AUTO_COMPOSITION_EXCLUDE });
-};
+}
 
-export const buildCompositionLock = (id?: CompositionId | null): string => {
+export function buildCompositionLock(id?: CompositionId | null): string {
   const selected = compositionById(id);
   if (selected.id === "offer") {
     return [
@@ -196,7 +196,7 @@ export const buildCompositionLock = (id?: CompositionId | null): string => {
     "Logo must sit in a quiet pocket that does not overlap headline or CTA. Never default to a bottom-corner watermark. The app does not overlay the mark — paint it into the PNG.",
     "Build the still from several designed elements, not one stock photo with type on top.",
   ].join(" ");
-};
+}
 
 export const layoutRectsOverlap = (
   a: { x: number; y: number; width: number; height: number },

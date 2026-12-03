@@ -10,17 +10,19 @@ import {
 } from "./cursorCreativeAgent.ts";
 import type { CreativeBrandKit } from "./brandKit.ts";
 
-const kit = (overrides: Partial<CreativeBrandKit> = {}): CreativeBrandKit => ({
-  logoUrl: "https://cdn.example/logo.png",
-  styleReferences: [{ url: "https://cdn.example/ref.jpg", name: "grade" }],
-  brandBook: {
-    name: "פרומו",
-    colors: ["#c00000", "#111111"],
-    notes: "",
-    source: "auto",
-  },
-  ...overrides,
-});
+function kit(overrides: Partial<CreativeBrandKit> = {}): CreativeBrandKit {
+  return {
+    logoUrl: "https://cdn.example/logo.png",
+    styleReferences: [{ url: "https://cdn.example/ref.jpg", name: "grade" }],
+    brandBook: {
+      name: "פרומו",
+      colors: ["#c00000", "#111111"],
+      notes: "",
+      source: "auto",
+    },
+    ...overrides,
+  };
+}
 
 test("formatConceptJobBrief uses the approved concept fields", () => {
   const block = formatConceptJobBrief({
