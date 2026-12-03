@@ -342,7 +342,8 @@ function applyLeadExportFilters(query: any, filters: LeadExportFilters): any {
   return query;
 }
 
-async function paginateQuery<T>(
+/** Reads every page of a query, 1,000 rows at a time, until a short page. */
+export async function paginateQuery<T>(
   runPage: (from: number, to: number) => Promise<Array<T>>,
 ): Promise<Array<T>> {
   const all: Array<T> = [];
