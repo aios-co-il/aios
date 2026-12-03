@@ -63,6 +63,11 @@ Deno.serve(async (req) => {
     return json(400, { error: String((e as Error).message || e) });
   }
 
+  const sourceOrg = await projectOrganization(token, sourceRef);
+  if (!sourceOrg) {
+    return json(401, { error: "Unauthorized" });
+  }
+
   try {
     assertAllowedTarget(
       targetRef,
@@ -76,10 +81,6 @@ Deno.serve(async (req) => {
     return json(403, { error: "Forbidden" });
   }
 
-  const sourceOrg = await projectOrganization(token, sourceRef);
-  if (!sourceOrg) {
-    return json(401, { error: "Unauthorized" });
-  }
   const targetOrg = await projectOrganization(token, targetRef);
   try {
     assertMigrationTarget(
