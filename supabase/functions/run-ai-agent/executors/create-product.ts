@@ -2,7 +2,7 @@ import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import {
   optionalToolTextSchema,
-  optionalToolNumberSchema,
+  toolNumberSchema,
 } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
@@ -45,6 +45,6 @@ const createProductInputSchema = toolInputObjectSchema.pipe(
       z.string({ required_error: "name is required" }),
     ),
     description: optionalToolTextSchema,
-    price: optionalToolNumberSchema,
+    price: toolNumberSchema.optional(),
   }),
 );

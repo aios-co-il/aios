@@ -127,11 +127,25 @@ Deno.test(
   "lead updates preserve nullable actor attribution and tenant scope",
   async (t) => {
     const user = "22222222-2222-4222-8222-222222222222";
-    for (const userId of [user, null, "system"]) {
+    const otherActor = "33333333-3333-4333-8333-333333333333";
+    for (const { userId, actorUserId, expectedActor } of [
+      {
+        userId: user,
+        actorUserId: user,
+        expectedActor: "22222222-2222-4222-8222-222222222222",
+      },
+      { userId: null, actorUserId: null, expectedActor: null },
+      { userId: "system", actorUserId: null, expectedActor: null },
+      {
+        userId: user,
+        actorUserId: otherActor,
+        expectedActor: "33333333-3333-4333-8333-333333333333",
+      },
+      { userId: user, actorUserId: null, expectedActor: null },
+    ]) {
       await t.step(
-        `records an update for ${userId ?? "a null user"}`,
+        `records an update for ${userId ?? "a null user"} attributed to ${actorUserId}`,
         async () => {
-          const actorUserId = userId === user ? user : null;
           const fixture = executorClient(
             [{ id: "lead" }, { id: "update" }],
             200,
@@ -152,7 +166,7 @@ Deno.test(
           );
           assertEquals(fixture.calls[1].body, {
             lead_id: "lead",
-            user_id: actorUserId,
+            user_id: expectedActor,
             content: "Progress",
           });
         },

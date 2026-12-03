@@ -1,5 +1,3 @@
-import { Constants } from "../_shared/database.types.ts";
-
 export const leadCreationTools = [
   // LEADS
   {
@@ -25,10 +23,7 @@ export const leadCreationTools = [
     parameters: {
       type: "object",
       properties: {
-        status: {
-          type: "string",
-          enum: Constants.public.Enums.onboarding_status,
-        },
+        status: { type: "string" },
         limit: { type: "integer" },
       },
     },

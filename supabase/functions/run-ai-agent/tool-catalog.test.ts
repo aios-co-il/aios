@@ -27,7 +27,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "21ff124252e4837313504c11cb7c9e051c8240d3e69c97c4d53e225c473e1408",
+      "48eb84aafe45cd1efdc6ca995e7027b5ef6688b72812ac815f7a7a72267a1512",
     );
   },
 );
