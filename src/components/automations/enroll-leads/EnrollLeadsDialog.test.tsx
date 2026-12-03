@@ -119,6 +119,17 @@ describe("EnrollLeadsDialog", () => {
     });
   });
 
+  it("asks to confirm again after the selection changes", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "הכנס 1 לידים" }));
+    await user.click(screen.getByRole("checkbox", { checked: false }));
+
+    expect(screen.getByRole("button", { name: "הכנס 2 לידים" })).toBeTruthy();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
   it("counts a failed call as failed", async () => {
     invoke.mockResolvedValue({ data: null, error: new Error("boom") });
     const user = userEvent.setup();

@@ -36,9 +36,9 @@ export function EnrollFilters({
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <Label>לידים בשלב</Label>
+        <Label id="enroll-stage-label">לידים בשלב</Label>
         <Select value={stage} onValueChange={onStageChange}>
-          <SelectTrigger>
+          <SelectTrigger aria-labelledby="enroll-stage-label">
             <SelectValue placeholder="בחר שלב במשפך" />
           </SelectTrigger>
           <SelectContent>

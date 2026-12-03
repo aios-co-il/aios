@@ -2,6 +2,7 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { paginateQuery } from "@/lib/exportLeads";
 
 import type { EnrollLead } from "./enrollLeads";
 
@@ -30,22 +31,26 @@ export function useEnrollCandidates(automationId: string, stage: string) {
   });
 }
 
-/** Active (not archived) leads of the tenant in the stage, newest first. */
-async function leadsInStage(
+/** Active (not archived) leads of the tenant in the stage, newest first, every page. */
+function leadsInStage(
   tenantId: string,
   stage: string,
 ): Promise<Array<EnrollLead>> {
-  const { data, error } = await supabase
-    .from("leads")
-    .select(LEAD_COLUMNS)
-    .eq("tenant_id", tenantId)
-    .eq("status", stage)
-    .is("archived_at", null)
-    .order("created_at", { ascending: false });
-  if (error) {
-    throw error;
-  }
-  return data;
+  return paginateQuery(async (from, to) => {
+    const { data, error } = await supabase
+      .from("leads")
+      .select(LEAD_COLUMNS)
+      .eq("tenant_id", tenantId)
+      .eq("status", stage)
+      .is("archived_at", null)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(from, to);
+    if (error) {
+      throw error;
+    }
+    return data;
+  });
 }
 
 /**
@@ -56,14 +61,19 @@ async function enrolledLeadIds(
   tenantId: string,
   automationId: string,
 ): Promise<Set<string>> {
-  const { data, error } = await supabase
-    .from("automation_executions")
-    .select("entity_id")
-    .eq("tenant_id", tenantId)
-    .eq("automation_id", automationId)
-    .not("entity_id", "is", null);
-  if (error) {
-    throw error;
-  }
-  return new Set(data.flatMap((row) => (row.entity_id ? [row.entity_id] : [])));
+  const rows = await paginateQuery(async (from, to) => {
+    const { data, error } = await supabase
+      .from("automation_executions")
+      .select("entity_id")
+      .eq("tenant_id", tenantId)
+      .eq("automation_id", automationId)
+      .not("entity_id", "is", null)
+      .order("id")
+      .range(from, to);
+    if (error) {
+      throw error;
+    }
+    return data;
+  });
+  return new Set(rows.flatMap((row) => (row.entity_id ? [row.entity_id] : [])));
 }

@@ -54,10 +54,17 @@ export function EnrollLeadsDialog({
     [candidates.data],
   );
 
-  // A new stage, filter or list starts from the default ticks again.
+  // A new stage, filter or list starts from the default ticks again, and
+  // needs a fresh confirm: the user confirms only the set they saw.
   useEffect(() => {
     setSelected(initialSelection(leads, enrolledLeadIds));
+    setConfirming(false);
   }, [leads, enrolledLeadIds]);
+
+  function changeSelection(next: Set<string>) {
+    setSelected(next);
+    setConfirming(false);
+  }
 
   function close(next: boolean) {
     if (isEnrolling) {
@@ -102,7 +109,7 @@ export function EnrollLeadsDialog({
                 leads={leads}
                 enrolledLeadIds={enrolledLeadIds}
                 selected={selected}
-                onSelectedChange={setSelected}
+                onSelectedChange={changeSelection}
               />
             )}
             {candidates.error && (

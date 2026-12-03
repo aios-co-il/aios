@@ -989,7 +989,6 @@ export default function FlowEditor({
           <LeadRunButtons
             automationId={automationId || ""}
             automationName={automationName}
-            nodes={allNodes}
           />
         )}
         <Button

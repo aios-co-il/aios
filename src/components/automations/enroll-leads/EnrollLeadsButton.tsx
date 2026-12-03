@@ -4,19 +4,12 @@ import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { EnrollLeadsDialog } from "./EnrollLeadsDialog";
-import { triggerStage } from "./enrollLeads";
-
-type EnrollLeadsButtonProps = {
-  automationId: string;
-  triggerConfigs: Array<Record<string, unknown> | null | undefined>;
-};
+import { useSavedTriggerStage } from "./useSavedTriggerStage";
 
 /** Flow editor button that opens the dialog for enrolling existing leads. */
-export function EnrollLeadsButton({
-  automationId,
-  triggerConfigs,
-}: EnrollLeadsButtonProps) {
+export function EnrollLeadsButton({ automationId }: { automationId: string }) {
   const [open, setOpen] = useState(false);
+  const savedStage = useSavedTriggerStage(automationId, open);
 
   return (
     <>
@@ -24,13 +17,13 @@ export function EnrollLeadsButton({
         <UserPlus className="h-4 w-4 ml-1" />
         הכנס לידים לפלואו
       </Button>
-      {/* Mounted only while open, so the default stage reads the saved trigger. */}
-      {open && (
+      {/* Mounted once the saved trigger is read, so it sets the default stage. */}
+      {open && !savedStage.isPending && (
         <EnrollLeadsDialog
           open
           onOpenChange={setOpen}
           automationId={automationId}
-          defaultStage={triggerStage(triggerConfigs)}
+          defaultStage={savedStage.data ?? null}
         />
       )}
     </>
