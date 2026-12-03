@@ -1,4 +1,4 @@
--- WA Gateway schema checks: no access for anon/authenticated, updatedAt trigger, cascades.
+-- WA Gateway schema checks: no access for anon/authenticated, media bucket, updatedAt trigger, cascades.
 -- Uses synthetic rows only and rolls back every write.
 BEGIN;
 CREATE TEMP TABLE wa_gateway_qa_results (test text, passed boolean) ON COMMIT DROP;
@@ -33,6 +33,19 @@ SELECT 'service role can use the schema',
   AND has_table_privilege('service_role', 'wa_gateway.instances', 'INSERT')
   AND has_table_privilege('service_role', 'wa_gateway.instances', 'UPDATE')
   AND has_table_privilege('service_role', 'wa_gateway.instances', 'DELETE');
+
+INSERT INTO wa_gateway_qa_results
+SELECT 'media bucket exists and is public-read',
+  EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'wa-gateway-media' AND public);
+
+INSERT INTO wa_gateway_qa_results
+SELECT 'no storage policy lets anon or authenticated write to the media bucket',
+  NOT EXISTS (
+    SELECT 1
+    FROM pg_policies
+    WHERE schemaname = 'storage' AND tablename = 'objects'
+      AND (qual ILIKE '%wa-gateway-media%' OR with_check ILIKE '%wa-gateway-media%')
+  );
 
 DO $test$
 DECLARE
