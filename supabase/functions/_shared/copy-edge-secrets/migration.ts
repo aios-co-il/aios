@@ -32,3 +32,26 @@ export function assertMigrationTarget(
     throw new Error("target project is in another organization");
   }
 }
+
+/**
+ * Target refs Production may copy into, from SECRET_COPY_TARGET_REFS (comma-separated).
+ * Unset or empty means no target is allowed, so the copier stays off by default.
+ */
+export function allowedTargetRefs(raw: string | undefined): Set<string> {
+  return new Set(
+    (raw ?? "")
+      .split(",")
+      .map((ref) => ref.trim())
+      .filter(Boolean),
+  );
+}
+
+/** Refuses any target the Production owner has not named in SECRET_COPY_TARGET_REFS. */
+export function assertAllowedTarget(
+  targetRef: string,
+  allowed: Set<string>,
+): void {
+  if (!allowed.has(targetRef)) {
+    throw new Error("target project is not allowed");
+  }
+}

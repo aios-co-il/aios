@@ -1,5 +1,7 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import {
+  allowedTargetRefs,
+  assertAllowedTarget,
   assertMigrationTarget,
   isPlatformManagedSecret,
   selectMigrationSecrets,
@@ -50,3 +52,33 @@ Deno.test("target must be another project in the same organization", () => {
     "another organization",
   );
 });
+
+Deno.test(
+  "no target is allowed unless SECRET_COPY_TARGET_REFS names it",
+  () => {
+    assertThrows(
+      () =>
+        assertAllowedTarget(
+          "nzuaubfalileuihehlso",
+          allowedTargetRefs(undefined),
+        ),
+      Error,
+      "not allowed",
+    );
+    assertThrows(
+      () =>
+        assertAllowedTarget("nzuaubfalileuihehlso", allowedTargetRefs(" , ")),
+      Error,
+      "not allowed",
+    );
+    const allowed = allowedTargetRefs(
+      " nzuaubfalileuihehlso ,otherrefotherrefother",
+    );
+    assertAllowedTarget("nzuaubfalileuihehlso", allowed);
+    assertThrows(
+      () => assertAllowedTarget("mzjsuvatrzhciojmbbbm", allowed),
+      Error,
+      "not allowed",
+    );
+  },
+);
