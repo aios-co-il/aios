@@ -186,7 +186,7 @@ How we keep them working:
 2. **Copy from Production, do not re-type.** The gated function `copy-edge-secrets-to-staging` runs on Production, reads allowlisted agent secrets from `Deno.env`, and writes them to Staging. WhatsApp / Meta / project keys stay out. David is not asked to paste keys.
 3. **Health probe.** Command Center calls `agent-channel-send` `action=channel_health`. If the key is rejected, the HUD shows a banner. After a copy, hashes of the allowlist should match Production; no function redeploy is required.
 4. **After a copy:** from Preview → Command Center, send a one-word ping on Cursor Direct or the table. Expect `agent_channel_sessions.external_url` and no 401.
-5. **Region move.** `copy-edge-secrets-to-project` copies every Production secret except the platform-managed `SUPABASE_*` ones to a replacement project in the same organization. The caller passes a Supabase access token that manages both projects; the response lists names copied and names missing, never values.
+5. **Region move.** `copy-edge-secrets-to-project` copies every Production secret except the platform-managed `SUPABASE_*` ones, Meta, WhatsApp and Manus included (unlike step 2), to a replacement project in the same organization. It copies only to a ref listed in the Production secret `SECRET_COPY_TARGET_REFS`; unset, it refuses every target. The caller passes a Supabase access token that manages both projects; the response lists names copied and names missing, never values. Unset `SECRET_COPY_TARGET_REFS` once the move is done.
 
 ## Carmen Android app
 

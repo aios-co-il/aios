@@ -1,7 +1,9 @@
 // Copy every Edge Function secret from this project to a replacement project in the
 // same organization, for a region move. It runs ON the source because only Deno.env
 // holds the values; the Management API returns names only. Values are never logged
-// or returned. The caller's Supabase access token must manage both projects.
+// or returned. The caller's Supabase access token must manage both projects, and the
+// target must be named in SECRET_COPY_TARGET_REFS, which only someone who can set
+// Production secrets can do; unset, the function copies nothing.
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
@@ -9,64 +11,23 @@ import {
   projectRefFromSupabaseUrl,
 } from "../_shared/copy-edge-secrets.ts";
 import {
+  allowedTargetRefs,
+  assertAllowedTarget,
   assertMigrationTarget,
   selectMigrationSecrets,
 } from "../_shared/copy-edge-secrets/migration.ts";
-
-const MANAGEMENT_API = "https://api.supabase.com/v1/projects";
-const USER_AGENT = "aios-copy-edge-secrets-to-project/1.0";
+import {
+  MANAGEMENT_API,
+  managementHeaders,
+  projectOrganization,
+  sourceSecretNames,
+} from "./management.ts";
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-}
-
-function managementHeaders(token: string): HeadersInit {
-  return {
-    Authorization: `Bearer ${token}`,
-    "Content-Type": "application/json",
-    "User-Agent": USER_AGENT,
-  };
-}
-
-/** The project's organization, or null when the token cannot manage it. */
-async function projectOrganization(
-  token: string,
-  ref: string,
-): Promise<string | null> {
-  const resp = await fetch(`${MANAGEMENT_API}/${ref}`, {
-    headers: managementHeaders(token),
-  });
-  if (!resp.ok) {
-    console.error(
-      "[copy-edge-secrets-to-project] project lookup failed",
-      ref,
-      resp.status,
-    );
-    return null;
-  }
-  const project = (await resp.json()) as { organization_id?: string };
-  return project.organization_id || null;
-}
-
-async function sourceSecretNames(
-  token: string,
-  ref: string,
-): Promise<Array<string> | null> {
-  const resp = await fetch(`${MANAGEMENT_API}/${ref}/secrets`, {
-    headers: managementHeaders(token),
-  });
-  if (!resp.ok) {
-    console.error(
-      "[copy-edge-secrets-to-project] secret list failed",
-      resp.status,
-    );
-    return null;
-  }
-  const rows = (await resp.json()) as Array<{ name?: string }>;
-  return rows.map((row) => String(row.name || ""));
 }
 
 Deno.serve(async (req) => {
@@ -106,6 +67,20 @@ Deno.serve(async (req) => {
   if (!sourceOrg) {
     return json(401, { error: "Unauthorized" });
   }
+
+  try {
+    assertAllowedTarget(
+      targetRef,
+      allowedTargetRefs(Deno.env.get("SECRET_COPY_TARGET_REFS")),
+    );
+  } catch {
+    console.error(
+      "[copy-edge-secrets-to-project] refused target not in SECRET_COPY_TARGET_REFS",
+      targetRef,
+    );
+    return json(403, { error: "Forbidden" });
+  }
+
   const targetOrg = await projectOrganization(token, targetRef);
   try {
     assertMigrationTarget(
@@ -138,11 +113,7 @@ Deno.serve(async (req) => {
     body: JSON.stringify(payload),
   });
   if (!setResp.ok) {
-    console.error(
-      "[copy-edge-secrets-to-project] set failed",
-      setResp.status,
-      (await setResp.text()).slice(0, 200),
-    );
+    console.error("[copy-edge-secrets-to-project] set failed", setResp.status);
     return json(502, {
       error: `target secrets set ${setResp.status}`,
       copied: [],
