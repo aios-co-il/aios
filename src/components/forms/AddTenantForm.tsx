@@ -69,13 +69,13 @@ export function AddTenantForm({
 
   // Use controlled or internal state
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const setOpen = (value: boolean) => {
+  function setOpen(value: boolean) {
     if (onOpenChange) {
       onOpenChange(value);
     } else {
       setInternalOpen(value);
     }
-  };
+  }
 
   const { data: tenants } = useQuery({
     queryKey: ["tenants"],
@@ -214,7 +214,7 @@ export function AddTenantForm({
     },
   });
 
-  const handleSwitchToNewTenant = async () => {
+  async function handleSwitchToNewTenant() {
     if (!newTenantId || !userId) {
       return;
     }
@@ -235,9 +235,9 @@ export function AddTenantForm({
       console.error("Error switching to new tenant:", error);
       toast.error("שגיאה במעבר לארגון החדש");
     }
-  };
+  }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     // Use parentTenantId prop if provided, otherwise use selectedParentTenant (if not empty)
     const finalParentId =
@@ -266,7 +266,7 @@ export function AddTenantForm({
       template_id: template?.source_tenant_id || undefined,
       terminology_preset_id: terminologyPresetId,
     });
-  };
+  }
 
   const formContent = (
     <form onSubmit={handleSubmit} className="space-y-4" dir="rtl">

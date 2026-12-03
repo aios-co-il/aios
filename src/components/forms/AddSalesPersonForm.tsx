@@ -193,9 +193,9 @@ export function AddSalesPersonForm() {
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     createMutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
