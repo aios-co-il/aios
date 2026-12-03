@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import type { NavigateToApp, PasswordSignInAttempt } from "../types";
 import { AUTH_REDIRECT } from "../authRedirect";
 import { authSessionQueryOptions } from "../authSessionQuery";
+import { signInWithMicrosoft } from "@/lib/microsoftSignIn";
 
 interface SignInActions {
   navigateToApp: NavigateToApp;
@@ -13,7 +14,7 @@ interface SignInActions {
   onPasswordSignInStart: () => PasswordSignInAttempt;
 }
 
-/** Own password drafts and mutation lifecycles for both sign-in methods. */
+/** Own password drafts and mutation lifecycles for password, Google and Microsoft sign-in. */
 export function useSignIn({
   email,
   navigateToApp,
@@ -37,17 +38,27 @@ export function useSignIn({
     gcTime: 0,
   });
 
+  const microsoftMutation = useMutation({
+    mutationFn: () => signInWithMicrosoft(AUTH_REDIRECT),
+    onError: showError,
+    retry: false,
+    gcTime: 0,
+  });
+
   return {
+    // An OAuth mutation that succeeded is leaving the page, so it stays pending.
     loading:
       passwordMutation.isPending ||
-      googleMutation.isPending ||
-      googleMutation.isSuccess,
+      [googleMutation, microsoftMutation].some(
+        (oauth) => oauth.isPending || oauth.isSuccess,
+      ),
     credentialError: isCredentialError(passwordMutation.error),
     clearCredentialError: passwordMutation.reset,
     password,
     setPassword,
     handleSignIn,
     handleGoogleSignIn,
+    handleMicrosoftSignIn,
   };
 
   /** Route only after the password mutation has established its session. */
@@ -125,6 +136,11 @@ export function useSignIn({
   /** Keep the OAuth mutation's variables independent of the form event. */
   function handleGoogleSignIn() {
     googleMutation.mutate();
+  }
+
+  /** Same lifecycle as Google: the button stays disabled until the redirect leaves the page. */
+  function handleMicrosoftSignIn() {
+    microsoftMutation.mutate();
   }
 }
 

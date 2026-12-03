@@ -14,6 +14,8 @@ import {
   AUTH_RETURN_PARAM,
   rememberAuthReturnPath,
 } from "@/lib/authReturnPath";
+import { useOAuthReturnError } from "@/hooks/useOAuthReturnError";
+import { useToast } from "@/hooks/use-toast";
 
 /** Compose local forms and shared session transitions. */
 export default function AuthPage() {
@@ -23,6 +25,14 @@ export default function AuthPage() {
 
   // Before the session restore below, so its navigation finds the path.
   useEffect(() => rememberAuthReturnPath(returnPath), [returnPath]);
+
+  const { toast } = useToast();
+  const showOAuthError = useCallback(
+    (message: string) =>
+      toast({ title: "שגיאה", description: message, variant: "destructive" }),
+    [toast],
+  );
+  useOAuthReturnError(showOAuthError);
 
   const { navigateToApp, cancelPending } = useAuthNavigation();
   const { email, setEmail, inviteBanner } = useInvitationDetails(
