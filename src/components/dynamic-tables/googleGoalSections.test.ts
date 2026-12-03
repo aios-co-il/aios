@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { GoogleCampaignGoal } from "../../../supabase/functions/_shared/campaign-goal/google-classify.ts";
 import { googleGoalSections } from "./googleGoalSections";
 
-const row = (
+function row(
   key: string,
   goal: GoogleCampaignGoal,
   conversions = 0,
   conversions_value = 0,
-) => ({ key, goal, conversions, conversions_value });
+) {
+  return { key, goal, conversions, conversions_value };
+}
 
 describe("googleGoalSections", () => {
   it("puts sales before leads and leaves out a goal without campaigns", () => {

@@ -14,13 +14,17 @@ interface PublicWooCommerceViewProps {
   orders: Array<any>;
 }
 
-const formatCurrency = (n: number) =>
-  new Intl.NumberFormat("he-IL", {
+function formatCurrency(n: number) {
+  return new Intl.NumberFormat("he-IL", {
     style: "currency",
     currency: "ILS",
     maximumFractionDigits: 0,
   }).format(n);
-const formatNumber = (n: number) => new Intl.NumberFormat("he-IL").format(n);
+}
+
+function formatNumber(n: number) {
+  return new Intl.NumberFormat("he-IL").format(n);
+}
 
 export function PublicWooCommerceView({
   sites,
