@@ -29,7 +29,6 @@ import { Label } from "@/components/ui/label";
 import {
   Save,
   History,
-  TestTube,
   MessageSquare,
   ZoomIn,
   ZoomOut,
@@ -42,7 +41,7 @@ import { AddStepMenu } from "./AddStepMenu";
 import { InsertableEdge, type InsertableEdgeData } from "./InsertableEdge";
 import { StepConfigPanel } from "./StepConfigPanel";
 import { ManualTriggerDialog } from "./ManualTriggerDialog";
-import { TestFlowWithLeadDialog } from "./TestFlowWithLeadDialog";
+import { LeadRunButtons } from "./LeadRunButtons";
 import { ExecutionHistoryPanel } from "./ExecutionHistoryPanel";
 
 // ─── React Flow node type registry ───────────────────────────────────────────
@@ -134,7 +133,6 @@ export default function FlowEditor({
   const [automationActive, setAutomationActive] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [showManualTrigger, setShowManualTrigger] = useState(false);
-  const [showTestWithLead, setShowTestWithLead] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [insertBetween, setInsertBetween] = useState<{
     sourceId: string;
@@ -988,14 +986,11 @@ export default function FlowEditor({
             </Button>
           )}
         {!isReadOnlyMirror && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowTestWithLead(true)}
-          >
-            <TestTube className="h-4 w-4 ml-1" />
-            בדוק עם ליד
-          </Button>
+          <LeadRunButtons
+            automationId={automationId || ""}
+            automationName={automationName}
+            nodes={allNodes}
+          />
         )}
         <Button
           variant="outline"
@@ -1075,12 +1070,6 @@ export default function FlowEditor({
       <ManualTriggerDialog
         open={showManualTrigger}
         onOpenChange={setShowManualTrigger}
-        automationId={automationId || ""}
-        automationName={automationName}
-      />
-      <TestFlowWithLeadDialog
-        open={showTestWithLead}
-        onOpenChange={setShowTestWithLead}
         automationId={automationId || ""}
         automationName={automationName}
       />
