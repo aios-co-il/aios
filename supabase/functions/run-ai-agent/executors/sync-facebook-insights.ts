@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 
@@ -11,18 +14,24 @@ export async function executeSyncFacebookInsights(
   args: SyncFacebookInsightsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = syncFacebookInsightsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, callerScope, name } = context;
 
-  let tableId = args.table_id as string | undefined;
+  let tableId = input.table_id as string | undefined;
   const integType =
     name === "sync_google_ads_report" ? "google_ads" : "facebook_insights";
-  if (!tableId && args.client_id) {
-    await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  if (!tableId && (input.client_id ?? "")) {
+    await assertCallerCanAccessClient(
+      supabase,
+      input.client_id ?? "",
+      callerScope,
+    );
     const { data: tbl } = await supabase
       .from("crm_tables")
       .select("id, name")
       .in("tenant_id", accessibleTenantIds)
-      .eq("client_id", args.client_id)
+      .eq("client_id", input.client_id ?? "")
       .eq("integration_type", integType)
       .maybeSingle();
     if (!tbl) {
@@ -85,3 +94,11 @@ export async function executeSyncFacebookInsights(
     sync: json,
   };
 }
+
+/** Fields consumed by syncFacebookInsights; parse once before executing the tool. */
+const syncFacebookInsightsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    table_id: optionalToolTextSchema,
+    client_id: optionalToolTextSchema,
+  }),
+);
