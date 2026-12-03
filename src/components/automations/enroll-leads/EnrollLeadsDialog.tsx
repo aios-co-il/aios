@@ -49,17 +49,17 @@ export function EnrollLeadsDialog({
     () => eligibleLeads(candidates.data?.leads ?? [], excluded),
     [candidates.data, excluded],
   );
-  const enrolledLeadIds = useMemo(
-    () => candidates.data?.enrolledLeadIds ?? new Set<string>(),
+  const reachedLeadIds = useMemo(
+    () => candidates.data?.reachedLeadIds ?? new Set<string>(),
     [candidates.data],
   );
 
   // A new stage, filter or list starts from the default ticks again, and
   // needs a fresh confirm: the user confirms only the set they saw.
   useEffect(() => {
-    setSelected(initialSelection(leads, enrolledLeadIds));
+    setSelected(initialSelection(leads, reachedLeadIds));
     setConfirming(false);
-  }, [leads, enrolledLeadIds]);
+  }, [leads, reachedLeadIds]);
 
   function changeSelection(next: Set<string>) {
     setSelected(next);
@@ -107,7 +107,7 @@ export function EnrollLeadsDialog({
             ) : (
               <EnrollLeadList
                 leads={leads}
-                enrolledLeadIds={enrolledLeadIds}
+                reachedLeadIds={reachedLeadIds}
                 selected={selected}
                 onSelectedChange={changeSelection}
               />
@@ -117,7 +117,7 @@ export function EnrollLeadsDialog({
             )}
             {confirming && (
               <p className="text-sm text-amber-700">
-                {`ההודעות הראשונות של הפלואו יישלחו עכשיו ל־${selected.size} לידים. להמשיך?`}
+                {confirmMessage(selected, reachedLeadIds)}
               </p>
             )}
           </div>
@@ -140,4 +140,19 @@ export function EnrollLeadsDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/**
+ * The confirm warning: how many leads get the first messages now, and how many
+ * of them already went through the flow and will get them again.
+ */
+function confirmMessage(
+  selected: ReadonlySet<string>,
+  reachedLeadIds: ReadonlySet<string>,
+): string {
+  const again = [...selected].filter((id) => reachedLeadIds.has(id)).length;
+  const repeat = again
+    ? ` ${again} מהם כבר עברו את הפלואו ויקבלו את ההודעות שוב.`
+    : "";
+  return `ההודעות הראשונות של הפלואו יישלחו עכשיו ל־${selected.size} לידים.${repeat} להמשיך?`;
 }

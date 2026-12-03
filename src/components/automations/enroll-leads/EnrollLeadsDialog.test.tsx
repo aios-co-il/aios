@@ -33,7 +33,7 @@ const candidates = {
     lead("b", "יוסי", "not_relevant"),
     lead("c", "רונית", null),
   ],
-  enrolledLeadIds: new Set(["c"]),
+  reachedLeadIds: new Set(["c"]),
 };
 
 vi.mock("./useEnrollCandidates", () => ({
@@ -88,11 +88,11 @@ describe("EnrollLeadsDialog", () => {
     });
   });
 
-  it("hides not-relevant leads and leaves leads enrolled before unticked", () => {
+  it("hides not-relevant leads and leaves leads the flow already reached unticked", () => {
     renderDialog();
 
     expect(screen.queryByText("יוסי")).toBeNull();
-    expect(screen.getByText("כבר נכנס לפלואו")).toBeTruthy();
+    expect(screen.getByText("כבר עבר את הפלואו")).toBeTruthy();
     expect(screen.getByRole("button", { name: "הכנס 1 לידים" })).toBeTruthy();
   });
 
@@ -128,6 +128,18 @@ describe("EnrollLeadsDialog", () => {
 
     expect(screen.getByRole("button", { name: "הכנס 2 לידים" })).toBeTruthy();
     expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("warns that a ticked lead the flow already reached gets the messages again", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole("checkbox", { checked: false }));
+    await user.click(screen.getByRole("button", { name: "הכנס 2 לידים" }));
+
+    expect(
+      screen.getByText(/1 מהם כבר עברו את הפלואו ויקבלו את ההודעות שוב/),
+    ).toBeTruthy();
   });
 
   it("counts a failed call as failed", async () => {

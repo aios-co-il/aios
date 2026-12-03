@@ -1,10 +1,9 @@
-/** Who may run one specific automation by id (trigger-automation's
- * `automationId` mode, used for tests, manual triggers and reruns).
+/** Who may start an automation run in trigger-automation.
  *
  * The service role (internal callers, cron, webhooks) always may. A signed-in
- * user may only when RLS would let them manage the automation: the owner of
- * its tenant, or a super admin (policy "Owners can manage automations").
- * `authorizeTenantCaller` covers the generic trigger-type path.
+ * user may when they belong to the run's tenant, or are a super admin. Running
+ * one automation by id (tests, enrolling leads, reruns) checks the automation's
+ * own tenant; the generic trigger-type path checks the body's tenant_id.
  */
 import type { DbClient } from "./supabase-clients.ts";
 import { isServiceKey } from "./timing-safe-equal.ts";
@@ -47,51 +46,7 @@ export function bearerToken(authHeader: string | null | undefined): string {
   return (authHeader || "").replace(/^Bearer\s+/i, "").trim();
 }
 
-export async function authorizeDirectAutomationRun(
-  supabase: Pick<DbClient, "auth" | "rpc">,
-  token: string,
-  serviceKey: string,
-  automationTenantId: string,
-): Promise<DirectRunDecision> {
-  if (isServiceKey(token, serviceKey)) {
-    return { allowed: true, caller: SERVICE_CALLER };
-  }
-
-  const userId = await callerUserId(supabase, token);
-  if (!userId) {
-    return { allowed: false, status: 401, error: "Unauthorized" };
-  }
-
-  const tenant = await supabase.rpc("get_user_tenant_id", { _user_id: userId });
-  if (tenant.error) {
-    throw tenant.error;
-  }
-  if (tenant.data === automationTenantId) {
-    const owner = await supabase.rpc("has_role", {
-      _user_id: userId,
-      _role: "owner",
-    });
-    if (owner.error) {
-      throw owner.error;
-    }
-    if (owner.data === true) {
-      return { allowed: true, caller: { kind: "user", userId } };
-    }
-  }
-
-  if (await isSuperAdmin(supabase, userId)) {
-    return { allowed: true, caller: { kind: "user", userId } };
-  }
-
-  return {
-    allowed: false,
-    status: 403,
-    error: "Only the tenant owner can run this automation directly",
-  };
-}
-
-/** Who may fire automations for a tenant by trigger type (the generic path,
- * where the body names the `tenant_id`). The service role always may; a
+/** Who may run automations of a tenant. The service role always may; a
  * signed-in user only for a tenant they belong to, or as a super admin.
  * `asCaller` builds a client acting as the caller, so membership is checked
  * the same way RLS checks it. */

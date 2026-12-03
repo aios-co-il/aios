@@ -58,7 +58,7 @@ describe("eligibleLeads", () => {
 });
 
 describe("initialSelection", () => {
-  it("leaves leads enrolled before unticked", () => {
+  it("leaves leads the flow already reached unticked", () => {
     const selected = initialSelection(
       [lead("a", null), lead("b", null)],
       new Set(["b"]),

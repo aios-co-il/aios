@@ -5,15 +5,15 @@ import type { EnrollLead } from "./enrollLeads";
 
 type EnrollLeadListProps = {
   leads: Array<EnrollLead>;
-  enrolledLeadIds: ReadonlySet<string>;
+  reachedLeadIds: ReadonlySet<string>;
   selected: ReadonlySet<string>;
   onSelectedChange: (selected: Set<string>) => void;
 };
 
-/** The leads that match, each with a tick box; leads enrolled before are marked. */
+/** The leads that match, each with a tick box; leads the flow already reached are marked. */
 export function EnrollLeadList({
   leads,
-  enrolledLeadIds,
+  reachedLeadIds,
   selected,
   onSelectedChange,
 }: EnrollLeadListProps) {
@@ -47,8 +47,8 @@ export function EnrollLeadList({
             <span className="flex-1 truncate">
               {lead.contact_name || lead.company_name || lead.phone || "ללא שם"}
             </span>
-            {enrolledLeadIds.has(lead.id) && (
-              <Badge variant="secondary">כבר נכנס לפלואו</Badge>
+            {reachedLeadIds.has(lead.id) && (
+              <Badge variant="secondary">כבר עבר את הפלואו</Badge>
             )}
           </label>
         </li>
