@@ -43,4 +43,11 @@ class AiosAccountTest {
     fun anOrganizationWithoutASlugOpensTheWebAppsHome() {
         assertEquals("https://aios.co.il", AiosAccount.commandCenterUrl("https://aios.co.il", null))
     }
+
+    @Test
+    fun theWebSessionKeyIsTheOneSupabaseJsReadsOnTheCustomDomain() {
+        // The Production web app is built with https://api.aios.co.il, so it reads this key.
+        assertEquals("sb-api-auth-token", AiosAccount.webStorageKey("https://api.aios.co.il"))
+        assertEquals("sb-staging-ref-auth-token", AiosAccount.webStorageKey("https://staging-ref.supabase.co"))
+    }
 }

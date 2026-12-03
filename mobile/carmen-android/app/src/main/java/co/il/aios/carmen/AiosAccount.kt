@@ -125,9 +125,8 @@ class AiosAccount(context: Context) {
     fun takeWebSession(): String? =
         prefs.getString(KEY_WEB_SESSION, null)?.also { prefs.edit { remove(KEY_WEB_SESSION) } }
 
-    /** supabase-js keeps its session in localStorage under `sb-<project ref>-auth-token`. */
-    fun webStorageKey(): String =
-        "sb-${BuildConfig.SUPABASE_URL.substringAfter("://").substringBefore('.')}-auth-token"
+    /** The web app's localStorage key for its session ([webStorageKey]); both use the same Supabase address. */
+    fun webStorageKey(): String = webStorageKey(BuildConfig.SUPABASE_URL)
 
     /**
      * The app organization's Carmen style, [CarmenLook.ORBS] unless it chose another one the app
@@ -401,6 +400,14 @@ class AiosAccount(context: Context) {
          */
         fun commandCenterUrl(webUrl: String, slug: String?): String =
             if (slug == null) webUrl else "$webUrl/t/$slug/command-center?$WEB_VIEW_FLAG"
+
+        /**
+         * supabase-js keeps its session in localStorage under `sb-<first label of its host>-auth-token`:
+         * `sb-api-auth-token` on `https://api.aios.co.il`. The key matches only while [supabaseUrl]
+         * is the address the web app is built with (`VITE_SUPABASE_URL`).
+         */
+        fun webStorageKey(supabaseUrl: String): String =
+            "sb-${supabaseUrl.substringAfter("://").substringBefore('.')}-auth-token"
 
         /** The site's name for the flag is `CARMEN_APP_PARAM` in `src/lib/carmenAppWebView.ts`. */
         private const val WEB_VIEW_FLAG = "carmen_app=1"
