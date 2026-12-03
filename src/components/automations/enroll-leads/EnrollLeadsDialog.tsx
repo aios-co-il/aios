@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { Enums } from "@/integrations/supabase/types";
 
 import { EnrollFilters } from "./EnrollFilters";
 import { EnrollLeadList } from "./EnrollLeadList";
@@ -19,7 +20,9 @@ import { useEnrollCandidates } from "./useEnrollCandidates";
 import { useEnrollLeads } from "./useEnrollLeads";
 
 /** Skipped by default: a lead marked not relevant should get no follow-up. */
-const DEFAULT_EXCLUDED = ["not_relevant"];
+const DEFAULT_EXCLUDED: Array<string> = [
+  "not_relevant" satisfies Enums<"lead_response_status">,
+];
 
 type EnrollLeadsDialogProps = {
   open: boolean;
