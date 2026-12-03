@@ -1,8 +1,6 @@
+import { createRefreshClient } from "../pulse-refresh/refresh-client.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
-import {
-  executeRefreshCampaignPulse,
-  type RefreshPulseContext,
-} from "../pulse-refresh/tool.ts";
+import { executeRefreshCampaignPulse } from "../pulse-refresh/tool.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 
 type REFRESHPULSETOOLNAMEArgs = {
@@ -30,7 +28,7 @@ export async function executeRefreshCampaignPulseTool(
   return await executeRefreshCampaignPulse(
     {
       args,
-      supabase: supabase as unknown as RefreshPulseContext["supabase"],
+      supabase: createRefreshClient(supabase),
       tenantId,
       surface,
       callerCampaignerId,
