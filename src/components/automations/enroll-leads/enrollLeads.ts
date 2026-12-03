@@ -49,13 +49,13 @@ export function eligibleLeads(
   );
 }
 
-/** The leads ticked when the list loads: every lead not enrolled before. */
+/** The leads ticked when the list loads: every lead the flow has not reached yet. */
 export function initialSelection(
   leads: Array<EnrollLead>,
-  enrolledLeadIds: ReadonlySet<string>,
+  reachedLeadIds: ReadonlySet<string>,
 ): Set<string> {
   return new Set(
-    leads.filter((lead) => !enrolledLeadIds.has(lead.id)).map((l) => l.id),
+    leads.filter((lead) => !reachedLeadIds.has(lead.id)).map((l) => l.id),
   );
 }
 
