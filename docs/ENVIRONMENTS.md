@@ -121,6 +121,10 @@ Each Supabase project's API can be reached on its `https://<ref>.supabase.co` ad
 - **Database:** cron jobs and SQL functions read the Vault secret `project_url`; a database without it, such as a fresh Preview branch, makes no call.
 - **Render worker:** `PUBLIC_API_URL` in the Droplet env adds the custom domain to the project's media hosts (`render-worker/README.md`).
 
+## WhatsApp gateway module
+
+The WhatsApp gateway module is its own site (repository `aios-co-il/wa-gateway`), opened from the AIOS menu item "שער ווטסאפ" (`/wa-gateway`). The `wa-gateway-sso` edge function signs the user in there with a one-time token for their AIOS account, so each environment's gateway site must use that same environment's Supabase project. The edge secret `WA_GATEWAY_URL` holds the gateway address of that environment; unset, the menu item shows an error and the function logs `WA_GATEWAY_URL is not set`.
+
 ## Staging outbound containment
 
 - The Staging deployer installs a guard **before** each function entrypoint loads. Copied `APP_ENV` values cannot turn it off. Production code executes without this wrapper.
