@@ -28,11 +28,40 @@ Deno.test(
 Deno.test(
   "product creation preserves omitted prices, zero and numeric text",
   async (t) => {
-    for (const price of [undefined, 0, "0", 12.5, "12.5"]) {
-      await t.step(String(price), async () => {
-        const expected = price === undefined ? undefined : Number(price);
+    await t.step("omitted price", async () => {
+      const fixture = executorClient([
+        { id: "product", name: "Product", price: 0 },
+      ]);
+      const result = await businessRecordRoutes.create_product(
+        { name: "Product" },
+        fixture.context,
+        executeTool,
+      );
+      assertEquals(result, {
+        product_id: "product",
+        name: "Product",
+        price: 0,
+      });
+      assertEquals(fixture.calls.length, 1);
+      assertEquals(fixture.calls[0].method, "POST");
+      assertEquals(new URL(fixture.calls[0].url).pathname, "/rest/v1/products");
+      assertEquals(fixture.calls[0].body, {
+        name: "Product",
+        description: null,
+        active: true,
+        tenant_id: "t1",
+      });
+    });
+
+    for (const { price, expected } of [
+      { price: 0, expected: 0 },
+      { price: "0", expected: 0 },
+      { price: 12.5, expected: 12.5 },
+      { price: "12.5", expected: 12.5 },
+    ]) {
+      await t.step(`${typeof price}: ${price}`, async () => {
         const fixture = executorClient([
-          { id: "product", name: "Product", price: expected ?? 0 },
+          { id: "product", name: "Product", price: expected },
         ]);
         const result = await businessRecordRoutes.create_product(
           { name: "Product", price },
@@ -42,7 +71,7 @@ Deno.test(
         assertEquals(result, {
           product_id: "product",
           name: "Product",
-          price: expected ?? 0,
+          price: expected,
         });
         assertEquals(fixture.calls.length, 1);
         assertEquals(fixture.calls[0].method, "POST");
@@ -55,7 +84,7 @@ Deno.test(
           description: null,
           active: true,
           tenant_id: "t1",
-          ...(expected === undefined ? {} : { price: expected }),
+          price: expected,
         });
       });
     }
