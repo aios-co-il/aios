@@ -12,7 +12,7 @@ echo "== dumping Tokyo"
 supabase db dump --db-url "$OLD_URL" -f "$W/schema.sql"
 supabase db dump --db-url "$OLD_URL" --data-only --use-copy -f "$W/data.sql"
 OLD_PGDUMP --schema=supabase_migrations --no-owner --no-privileges -f /w/migrations.sql
-OLD -At -c "set search_path = pg_catalog; select format('create policy %I on %I.%I as %s for %s to %s%s%s;', policyname, schemaname, tablename, permissive, cmd, array_to_string(roles, ', '), coalesce(' using ('||qual||')', ''), coalesce(' with check ('||with_check||')', '')) from pg_policies where schemaname = 'storage' union all select pg_get_triggerdef(t.oid)||';' from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'auth' and not t.tgisinternal" > "$W/extras.sql"
+OLD -At -c "select format('create policy %I on %I.%I as %s for %s to %s%s%s;', policyname, schemaname, tablename, permissive, cmd, array_to_string(roles, ', '), coalesce(' using ('||qual||')', ''), coalesce(' with check ('||with_check||')', '')) from pg_policies where schemaname = 'storage' union all select pg_get_triggerdef(t.oid)||';' from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'auth' and not t.tgisinternal" > "$W/extras.sql"
 fi
 ls -la "$W"/*.sql
 
