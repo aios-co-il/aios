@@ -13,7 +13,7 @@ NEW -q -o /dev/null -v oa="$OA" -v na="$NA" -v os="$OS" -v ns="$NS" <<'SQL'
 select cron.alter_job(jobid, command := replace(replace(command, :'oa', :'na'), :'os', :'ns'))
 from cron.job where position(:'oa' in command) > 0 or position(:'os' in command) > 0;
 SQL
-NEW -At -v oa="$OA" -v os="$OS" <<'SQL'
+NEW -At -v oa="$OA" -v os="$OS" -v na="$NA" -v ns="$NS" <<'SQL'
 select 'jobs still holding a Tokyo key: '||count(*) from cron.job where position(:'oa' in command) > 0 or position(:'os' in command) > 0;
-select 'jobs with any other JWT: '||count(*) from cron.job where command ~ 'eyJ' and command !~ 'nzuaubfalileuihehlso';
+select 'jobs with an unknown JWT: '||count(*) from cron.job where command ~ 'eyJ' and position(:'na' in command) = 0 and position(:'ns' in command) = 0;
 SQL
