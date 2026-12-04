@@ -36,8 +36,11 @@ begin
 end $$;
 SQL
 
-echo "== restoring into Frankfurt (one transaction)"
-NEW --single-transaction -q -o /dev/null -f /w/wipe.sql -f /w/schema.sql -f /w/data.sql -f /w/migrations.sql -f /w/extras.sql > "$W/restore.log" 2>&1 || { echo "RESTORE FAILED, Frankfurt unchanged:"; grep -m3 ERROR "$W/restore.log"; exit 1; }
+echo "== wiping Frankfurt"
+NEW --single-transaction -q -o /dev/null -f /w/wipe.sql > "$W/wipe.log" 2>&1 || { echo "WIPE FAILED:"; grep -m3 ERROR "$W/wipe.log"; exit 1; }
+echo "== restoring into Frankfurt (one transaction; too many locks to include the wipe)"
+echo "set session_replication_role = replica;" > "$W/pre.sql"
+NEW --single-transaction -q -o /dev/null -f /w/pre.sql -f /w/schema.sql -f /w/data.sql -f /w/migrations.sql -f /w/extras.sql > "$W/restore.log" 2>&1 || { echo "RESTORE FAILED (Frankfurt is empty, Tokyo untouched; rerun with --reuse-dump):"; grep -m3 ERROR "$W/restore.log"; exit 1; }
 echo "restore OK"
 
 echo "== refreshing Vault"
