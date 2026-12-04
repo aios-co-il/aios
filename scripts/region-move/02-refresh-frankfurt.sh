@@ -36,11 +36,14 @@ begin
 end $$;
 SQL
 
+DENY=$(NEW -At -c "select schemaname||'.'||tablename from pg_tables where schemaname in ('auth','storage') and not has_table_privilege(format('%I.%I', schemaname, tablename), 'INSERT')")
+python3 "$(dirname "$0")/filter_copy.py" "$W/data.sql" "$W/data_ok.sql" $DENY
+
 echo "== wiping Frankfurt"
 NEW --single-transaction -q -o /dev/null -f /w/wipe.sql > "$W/wipe.log" 2>&1 || { echo "WIPE FAILED:"; grep -m3 ERROR "$W/wipe.log"; exit 1; }
 echo "== restoring into Frankfurt (one transaction; too many locks to include the wipe)"
 echo "set session_replication_role = replica;" > "$W/pre.sql"
-NEW --single-transaction -q -o /dev/null -f /w/pre.sql -f /w/schema.sql -f /w/data.sql -f /w/migrations.sql -f /w/extras.sql > "$W/restore.log" 2>&1 || { echo "RESTORE FAILED (Frankfurt is empty, Tokyo untouched; rerun with --reuse-dump):"; grep -m3 ERROR "$W/restore.log"; exit 1; }
+NEW --single-transaction -q -o /dev/null -f /w/pre.sql -f /w/schema.sql -f /w/data_ok.sql -f /w/migrations.sql -f /w/extras.sql > "$W/restore.log" 2>&1 || { echo "RESTORE FAILED (Frankfurt is empty, Tokyo untouched; rerun with --reuse-dump):"; grep -m3 ERROR "$W/restore.log"; exit 1; }
 echo "restore OK"
 
 echo "== refreshing Vault"
