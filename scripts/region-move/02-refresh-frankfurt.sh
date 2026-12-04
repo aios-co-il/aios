@@ -3,7 +3,8 @@
 # schema + data (supabase db dump), migration history, storage policies and auth triggers
 # (outside the dump), then refreshes the Vault secrets. Cron jobs are handled by 04.
 set -euo pipefail
-. "$(dirname "$0")/env.sh"
+D="$(cd "$(dirname "$0")" && pwd)"
+. "$D/env.sh"
 cd "$W"
 
 if [ "${1:-}" != "--reuse-dump" ]; then
@@ -37,7 +38,7 @@ end $$;
 SQL
 
 DENY=$(NEW -At -c "select schemaname||'.'||tablename from pg_tables where schemaname in ('auth','storage') and not has_table_privilege(format('%I.%I', schemaname, tablename), 'INSERT')")
-python3 "$(dirname "$0")/filter_copy.py" "$W/data.sql" "$W/data_ok.sql" $DENY
+python3 "$D/filter_copy.py" "$W/data.sql" "$W/data_ok.sql" $DENY
 
 echo "== wiping Frankfurt"
 NEW --single-transaction -q -o /dev/null -f /w/wipe.sql > "$W/wipe.log" 2>&1 || { echo "WIPE FAILED:"; grep -m3 ERROR "$W/wipe.log"; exit 1; }
