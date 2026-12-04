@@ -79,7 +79,7 @@ redirect_uri = "https://nzuaubfalileuihehlso.supabase.co/auth/v1/callback"
 
 # Persistent branch: its config is only applied when a [remotes] block names its project ID.
 [remotes.develop]
-project_id = "efwzhyfpkocghdhhhaza"
+project_id = "qszirhxqrecaiilxnxxe"
 
 # Staging is served at staging.aios.co.il (and still at its Vercel branch address).
 # Without it in this list, sign-in with Google falls back to site_url. The list
