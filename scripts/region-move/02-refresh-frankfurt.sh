@@ -6,11 +6,13 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 cd "$W"
 
+if [ "${1:-}" != "--reuse-dump" ]; then
 echo "== dumping Tokyo"
 supabase db dump --db-url "$OLD_URL" -f "$W/schema.sql"
 supabase db dump --db-url "$OLD_URL" --data-only --use-copy -f "$W/data.sql"
 OLD_PGDUMP --schema=supabase_migrations --no-owner --no-privileges -f /w/migrations.sql
 OLD -At -c "set search_path = pg_catalog; select format('create policy %I on %I.%I as %s for %s to %s%s%s;', policyname, schemaname, tablename, permissive, cmd, array_to_string(roles, ', '), coalesce(' using ('||qual||')', ''), coalesce(' with check ('||with_check||')', '')) from pg_policies where schemaname = 'storage' union all select pg_get_triggerdef(t.oid)||';' from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'auth' and not t.tgisinternal" > "$W/extras.sql"
+fi
 ls -la "$W"/*.sql
 
 cat > "$W/wipe.sql" <<'SQL'
@@ -27,7 +29,8 @@ begin
     execute format('drop policy %I on %I.%I', r.policyname, r.schemaname, r.tablename);
   end loop;
   for r in select schemaname, tablename from pg_tables
-           where schemaname in ('auth', 'storage') and tablename not in ('schema_migrations', 'migrations') loop
+           where schemaname in ('auth', 'storage') and tablename not in ('schema_migrations', 'migrations')
+             and has_table_privilege(format('%I.%I', schemaname, tablename), 'DELETE') loop
     execute format('delete from %I.%I', r.schemaname, r.tablename);
   end loop;
 end $$;
