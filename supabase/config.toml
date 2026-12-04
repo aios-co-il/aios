@@ -1,4 +1,4 @@
-project_id = "zvoijyneresvkadpprel"
+project_id = "nzuaubfalileuihehlso"
 
 [db.seed]
 enabled = true
@@ -50,7 +50,7 @@ GOOGLE_CLIENT_SECRET = "env(GOOGLE_CLIENT_SECRET)"
 # Production overrides. Every branch, including `develop`, uses the base config above;
 # Production keeps its live Auth values (read from the live project on 2026-10-22); its secrets come from .env.production.
 [remotes.production]
-project_id = "zvoijyneresvkadpprel"
+project_id = "nzuaubfalileuihehlso"
 
 [remotes.production.auth]
 site_url = "https://aios.co.il"
@@ -74,7 +74,7 @@ otp_length = 8
 
 [remotes.production.auth.external.google]
 skip_nonce_check = false
-redirect_uri = "https://zvoijyneresvkadpprel.supabase.co/auth/v1/callback"
+redirect_uri = "https://nzuaubfalileuihehlso.supabase.co/auth/v1/callback"
 
 
 # Persistent branch: its config is only applied when a [remotes] block names its project ID.
