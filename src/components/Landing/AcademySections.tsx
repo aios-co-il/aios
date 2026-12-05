@@ -1,31 +1,51 @@
 import { Link } from "react-router-dom";
-import { ACADEMY_LESSONS, type AcademyLesson } from "./academyLessons";
+import { lessonsByCategory, type AcademyLesson } from "./academyLessons";
 
-/** Every lesson as a numbered row that opens its page. */
+/** The lessons under their category headings; empty categories stay hidden. */
 export function LessonList() {
   return (
     <section className="border-t bg-card">
-      <ol className="mx-auto max-w-6xl px-4 py-10 md:px-6">
-        {ACADEMY_LESSONS.map((lesson, index) => (
-          <li key={lesson.slug} className="border-b last:border-b-0">
-            <Link
-              to={`/academy/${lesson.slug}`}
-              className="group flex flex-wrap items-baseline gap-x-10 gap-y-2 py-7"
-            >
-              <span dir="ltr" className="w-14 text-3xl font-black text-primary">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h2 className="min-w-[min(240px,100%)] flex-1 text-2xl font-black group-hover:text-primary">
-                {lesson.title}
-              </h2>
-              <p className="min-w-[min(280px,100%)] flex-[2] text-lg leading-relaxed text-muted-foreground">
-                {lesson.summary}
-              </p>
-            </Link>
-          </li>
+      <div className="mx-auto max-w-6xl px-4 py-10 md:px-6">
+        {lessonsByCategory().map((category) => (
+          <section key={category.key} className="py-6">
+            <h2 className="text-sm font-bold text-primary">{category.label}</h2>
+            <ol className="mt-2">
+              {category.lessons.map((lesson, index) => (
+                <LessonRow key={lesson.slug} lesson={lesson} index={index} />
+              ))}
+            </ol>
+          </section>
         ))}
-      </ol>
+      </div>
     </section>
+  );
+}
+
+/** One numbered row that opens its lesson. */
+function LessonRow({
+  lesson,
+  index,
+}: {
+  lesson: AcademyLesson;
+  index: number;
+}) {
+  return (
+    <li className="border-b last:border-b-0">
+      <Link
+        to={`/academy/${lesson.slug}`}
+        className="group flex flex-wrap items-baseline gap-x-10 gap-y-2 py-7"
+      >
+        <span dir="ltr" className="w-14 text-3xl font-black text-primary">
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <h3 className="min-w-[min(240px,100%)] flex-1 text-2xl font-black group-hover:text-primary">
+          {lesson.title}
+        </h3>
+        <p className="min-w-[min(280px,100%)] flex-[2] text-lg leading-relaxed text-muted-foreground">
+          {lesson.summary}
+        </p>
+      </Link>
+    </li>
   );
 }
 

@@ -3,7 +3,17 @@ export interface LessonSection {
   paragraphs: Array<string>;
 }
 
+/** The academy's shelves, in the order the page shows them. */
+export const ACADEMY_CATEGORIES = [
+  { key: "marketing", label: "שיווק" },
+  { key: "sales", label: "מכירות" },
+  { key: "system", label: "שימוש במערכת" },
+] as const;
+
+export type AcademyCategoryKey = (typeof ACADEMY_CATEGORIES)[number]["key"];
+
 export interface AcademyLesson {
+  category: AcademyCategoryKey;
   /** URL segment, and the file stem under `/academy/` (`<slug>.mp4`, `.jpg`). */
   slug: string;
   title: string;
@@ -18,6 +28,7 @@ export interface AcademyLesson {
 export const ACADEMY_LESSONS: Array<AcademyLesson> = [
   {
     slug: "lead-response-time",
+    category: "sales",
     title: "ליד שמחכה הוא ליד שהולך",
     summary: "למה המהירות שבה עונים לליד שווה יותר מכל שיפור בקמפיין.",
     action:
@@ -58,4 +69,14 @@ export const ACADEMY_LESSONS: Array<AcademyLesson> = [
 /** The lesson a URL segment names, if there is one. */
 export function findLesson(slug: string | undefined) {
   return ACADEMY_LESSONS.find((lesson) => lesson.slug === slug);
+}
+
+/** The categories that have lessons, each with its lessons in order. */
+export function lessonsByCategory() {
+  return ACADEMY_CATEGORIES.map((category) => ({
+    ...category,
+    lessons: ACADEMY_LESSONS.filter(
+      (lesson) => lesson.category === category.key,
+    ),
+  })).filter((category) => category.lessons.length > 0);
 }
