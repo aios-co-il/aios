@@ -3,9 +3,12 @@ import { FreedomClosing } from "@/components/Landing/ClosingSections";
 import { PageHero } from "@/components/Landing/PageHero";
 import { PublicPage } from "@/components/Landing/PublicPage";
 import { BrandDot } from "@/components/Landing/SectionHeading";
+import { usePageTitle } from "@/components/Landing/usePageTitle";
 
 /** Public academy page (aios.co.il/academy): MiniMe's lessons. */
 export default function Academy() {
+  usePageTitle("האקדמיה של MiniMe: שיווק ומכירות בכמה דקות | AIOS");
+
   return (
     <PublicPage>
       <PageHero

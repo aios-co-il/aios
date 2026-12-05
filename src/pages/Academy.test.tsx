@@ -44,6 +44,7 @@ describe("Academy", () => {
       screen.getByLabelText(`סרטון השיעור: ${lesson.title}`),
     ).toBeInTheDocument();
     expect(screen.getByText(lesson.action)).toBeInTheDocument();
+    expect(document.title).toBe(`${lesson.title} | AIOS`);
   });
 
   it("sends an unknown lesson address back to the list", () => {
