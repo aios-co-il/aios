@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface SectionHeadingProps {
-  kicker: string;
+  /** Small label above the title. */
+  kicker?: string;
   title: ReactNode;
   /** Second title line, set in the muted tone. */
   subtitle?: ReactNode;
@@ -20,16 +21,12 @@ export function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <div className={cn("max-w-2xl", className)}>
-      <span
-        dir="ltr"
-        className="inline-block text-xs font-semibold tracking-[0.2em] text-muted-foreground"
-      >
-        {kicker}
-      </span>
-      <h2
-        data-orb-track=""
-        className="mt-4 text-4xl font-extrabold leading-[1.1] tracking-tight md:text-5xl"
-      >
+      {kicker && (
+        <span className="mb-4 inline-block text-sm font-bold text-primary">
+          {kicker}
+        </span>
+      )}
+      <h2 className="text-4xl font-black leading-[1.1] tracking-tight md:text-5xl">
         {title}
         {subtitle && (
           <>
