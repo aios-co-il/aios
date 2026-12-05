@@ -37,4 +37,23 @@ describe("SystemSection", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("מה קורה כשנכנס ליד?")).not.toBeInTheDocument();
   });
+
+  it("moves between modules with the arrow keys", async () => {
+    const user = userEvent.setup();
+    render(<SystemSection />);
+
+    await user.tab();
+    await user.keyboard("{ArrowLeft}");
+
+    const second = screen.getAllByRole("tab")[1];
+    expect(second).toHaveFocus();
+    expect(second).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName(
+      second.textContent ?? "",
+    );
+
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+
+    expect(screen.getAllByRole("tab").at(-1)).toHaveFocus();
+  });
 });

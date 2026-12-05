@@ -20,10 +20,10 @@ export function LineList({ lines, numbered = false }: LineListProps) {
               {String(index + 1).padStart(2, "0")}
             </span>
           )}
-          <h3 className="min-w-[240px] flex-1 text-2xl font-black">
+          <h3 className="min-w-[min(240px,100%)] flex-1 text-2xl font-black">
             {line.title}
           </h3>
-          <p className="min-w-[280px] flex-[2] text-lg leading-relaxed text-muted-foreground">
+          <p className="min-w-[min(280px,100%)] flex-[2] text-lg leading-relaxed text-muted-foreground">
             {line.desc}
           </p>
         </li>
