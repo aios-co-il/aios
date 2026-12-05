@@ -1,6 +1,5 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import "./landing.css";
 
 interface FloatingCard {
   label: string;
@@ -41,14 +40,14 @@ const FLOATING_CARDS: Array<FloatingCard> = [
 /** MiniMe resting while the system's finished tasks float around him. */
 export function HeroVisual() {
   return (
-    <div className="landing-visual relative mx-auto aspect-square w-full max-w-[560px]">
+    <div className="relative [container-type:inline-size] mx-auto aspect-square w-full max-w-[560px]">
       {FLOATING_CARDS.filter((card) => card.behind).map((card) => (
         <TaskCard key={card.label} card={card} />
       ))}
       <img
         src="/landing/minime-relax.png"
         alt="MiniMe נח על כיסא נוח בזמן שהמערכת עובדת"
-        className="landing-breathe absolute inset-[6%] z-10 h-[88%] w-[88%] object-contain"
+        className="absolute motion-safe:animate-landing-breathe inset-[6%] z-10 h-[88%] w-[88%] object-contain"
       />
       {FLOATING_CARDS.filter((card) => !card.behind).map((card) => (
         <TaskCard key={card.label} card={card} />
@@ -65,7 +64,9 @@ function TaskCard({ card }: { card: FloatingCard }) {
       className={cn(
         "absolute flex items-center gap-2 whitespace-nowrap rounded-xl border bg-card px-3 py-2.5 text-xs font-bold shadow-elevation-2 sm:px-4 sm:py-3 sm:text-sm",
         card.place,
-        card.behind ? "landing-dip z-0" : "landing-drift z-20",
+        card.behind
+          ? "z-0 motion-safe:animate-landing-dip"
+          : "z-20 motion-safe:animate-landing-drift",
       )}
     >
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground sm:h-6 sm:w-6">

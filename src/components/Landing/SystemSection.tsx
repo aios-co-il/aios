@@ -75,7 +75,7 @@ function ModuleAnswer({ module }: { module: SystemModule }) {
     <div
       key={module.key}
       role="tabpanel"
-      className="landing-rise flex min-h-[430px] min-w-0 flex-1 flex-col gap-3.5 p-4 md:p-7"
+      className="motion-safe:animate-landing-rise flex min-h-[430px] min-w-0 flex-1 flex-col gap-3.5 p-4 md:p-7"
     >
       <p className="max-w-[80%] self-start rounded-2xl rounded-ee-sm bg-foreground px-4 py-3 font-medium text-background">
         {module.question}

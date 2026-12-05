@@ -1,4 +1,4 @@
-import { ClosingSection } from "@/components/Landing/ClosingSections";
+import { FreedomClosing } from "@/components/Landing/ClosingSections";
 import { PageHero } from "@/components/Landing/PageHero";
 import { PublicPage } from "@/components/Landing/PublicPage";
 import { BrandDot } from "@/components/Landing/SectionHeading";
@@ -21,16 +21,7 @@ export default function Testimonials() {
         lead="AIOS חדשה, אבל הצוות שמאחוריה לא. ההמלצות כאן הן על דוד ועל מרקטינג קפטן, האנשים שמנהלים את השיווק שלך גם ב-AIOS."
       />
       <TestimonialsGrid />
-      <ClosingSection
-        title={
-          <>
-            בוא נבנה לך עסק
-            <br />
-            שנותן לך <span className="text-primary">חופש</span>.
-          </>
-        }
-        lead="שיחת היכרות של 20 דקות. תצא ממנה עם תמונה ברורה של מה אפשר לשחרר ממך."
-      />
+      <FreedomClosing />
     </PublicPage>
   );
 }

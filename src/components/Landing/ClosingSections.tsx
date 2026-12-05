@@ -25,6 +25,22 @@ export function PartnersStrip() {
   );
 }
 
+/** The homepage's closing call, reused on the testimonials page. */
+export function FreedomClosing() {
+  return (
+    <ClosingSection
+      title={
+        <>
+          בוא נבנה לך עסק
+          <br />
+          שנותן לך <span className="text-primary">חופש</span>.
+        </>
+      }
+      lead="שיחת היכרות של 20 דקות. תצא ממנה עם תמונה ברורה של מה אפשר לשחרר ממך."
+    />
+  );
+}
+
 interface ClosingSectionProps {
   title: ReactNode;
   lead: string;

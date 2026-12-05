@@ -1,5 +1,5 @@
 import {
-  ClosingSection,
+  FreedomClosing,
   PartnersStrip,
 } from "@/components/Landing/ClosingSections";
 import { HeroSection } from "@/components/Landing/HeroSection";
@@ -33,16 +33,7 @@ export default function Landing() {
       <StepsSection />
       <PartnersStrip />
       <FaqSection faqs={HOME_FAQS} />
-      <ClosingSection
-        title={
-          <>
-            בוא נבנה לך עסק
-            <br />
-            שנותן לך <span className="text-primary">חופש</span>.
-          </>
-        }
-        lead="שיחת היכרות של 20 דקות. תצא ממנה עם תמונה ברורה של מה אפשר לשחרר ממך."
-      />
+      <FreedomClosing />
     </PublicPage>
   );
 }
