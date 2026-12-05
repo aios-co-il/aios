@@ -9,9 +9,9 @@ export function LessonList() {
         {lessonsByCategory().map((category) => (
           <section key={category.key} className="py-6">
             <h2 className="text-sm font-bold text-primary">{category.label}</h2>
-            <ol className="mt-2">
-              {category.lessons.map((lesson, index) => (
-                <LessonRow key={lesson.slug} lesson={lesson} index={index} />
+            <ol className="mt-5 grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {category.lessons.map((lesson) => (
+                <LessonCard key={lesson.slug} lesson={lesson} />
               ))}
             </ol>
           </section>
@@ -21,27 +21,26 @@ export function LessonList() {
   );
 }
 
-/** One numbered row that opens its lesson. */
-function LessonRow({
-  lesson,
-  index,
-}: {
-  lesson: AcademyLesson;
-  index: number;
-}) {
+/** A lesson's cover, title and summary; the whole card opens the lesson. */
+function LessonCard({ lesson }: { lesson: AcademyLesson }) {
   return (
-    <li className="border-b last:border-b-0">
-      <Link
-        to={`/academy/${lesson.slug}`}
-        className="group flex flex-wrap items-baseline gap-x-10 gap-y-2 py-7"
-      >
-        <span dir="ltr" className="w-14 text-3xl font-black text-primary">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        <h3 className="min-w-[min(240px,100%)] flex-1 text-2xl font-black group-hover:text-primary">
+    <li>
+      <Link to={`/academy/${lesson.slug}`} className="group block">
+        <div className="relative overflow-hidden rounded-2xl bg-foreground">
+          <img
+            src={`/academy/${lesson.slug}.jpg`}
+            alt=""
+            loading="lazy"
+            className="aspect-video w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.03]"
+          />
+          <span className="absolute bottom-3 start-3 rounded-full bg-background/90 px-3 py-1 text-sm font-bold">
+            ▶ לצפייה
+          </span>
+        </div>
+        <h3 className="mt-4 text-2xl font-black leading-tight group-hover:text-primary">
           {lesson.title}
         </h3>
-        <p className="min-w-[min(280px,100%)] flex-[2] text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-2 leading-relaxed text-muted-foreground">
           {lesson.summary}
         </p>
       </Link>
