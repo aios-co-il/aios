@@ -1,0 +1,67 @@
+/* Motion for the public homepage hero. `cqw` keeps the dip proportional to
+   the visual on every screen width. */
+.landing-visual {
+  container-type: inline-size;
+}
+
+@keyframes landing-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes landing-dip {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.94);
+  }
+  50% {
+    transform: translateY(27cqw) scale(0.94);
+  }
+}
+
+@keyframes landing-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.landing-drift {
+  animation: landing-drift 6s ease-in-out infinite;
+}
+
+.landing-dip {
+  animation: landing-dip 9s ease-in-out infinite;
+}
+
+.landing-breathe {
+  animation: landing-breathe 5s ease-in-out infinite;
+}
+
+.landing-rise {
+  animation: landing-rise 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-drift,
+  .landing-dip,
+  .landing-breathe,
+  .landing-rise {
+    animation: none;
+  }
+}

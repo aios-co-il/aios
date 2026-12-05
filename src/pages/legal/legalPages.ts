@@ -8,7 +8,7 @@ export interface LegalPage {
 }
 
 /** The app's own title from index.html, restored when leaving a legal page. */
-export const DEFAULT_DOCUMENT_TITLE = "AIOS | כל השיווק והמכירות במקום אחד";
+export const DEFAULT_DOCUMENT_TITLE = "AIOS | בונים עסק שנותן לך חופש";
 
 export const PRIVACY_PAGE: LegalPage = {
   path: "/privacy",
