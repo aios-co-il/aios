@@ -14,11 +14,13 @@ export const NAV_LINKS: Array<LandingLink> = [
   { to: "/#together", label: "הגישה" },
   { to: "/#system", label: "המערכת" },
   { to: "/#workflow", label: "איך מתחילים" },
+  { to: "/academy", label: "אקדמיה" },
   { to: "/testimonials", label: "המלצות" },
   { to: "/white-label", label: "לסוכנויות ויועצים" },
 ];
 
 export const FOOTER_LINKS: Array<LandingLink> = [
+  { to: "/academy", label: "אקדמיה" },
   { to: "/testimonials", label: "המלצות" },
   { to: "/white-label", label: "לסוכנויות ויועצים" },
   { to: "/#faq", label: "שאלות ותשובות" },
