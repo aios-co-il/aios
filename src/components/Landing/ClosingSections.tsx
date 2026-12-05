@@ -1,86 +1,89 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpLeft } from "lucide-react";
-import { CarmenOrb } from "@/components/carmen/CarmenOrb";
+import { Button } from "@/components/ui/button";
 import { AiosLogo } from "@/components/brand/AiosLogo";
-import { TalkButton } from "./LandingNav";
+import { NavLink, TalkButton } from "./LandingNav";
 import { Reveal } from "./Reveal";
-import { BrandDot, SectionHeading } from "./SectionHeading";
-import { AUDIENCES, LEGAL_LINKS } from "./landingContent";
+import { FOOTER_LINKS, TAGLINE } from "./landingContent";
 
-/** Who AIOS is for. */
-export function AudienceSection() {
+/** A quiet pointer from the homepage to the partners page. */
+export function PartnersStrip() {
   return (
-    <section className="border-y bg-card">
-      <Reveal className="mx-auto max-w-6xl px-4 py-20 md:px-6 md:py-28">
-        <SectionHeading
-          kicker="06 / BUILT TO SCALE"
-          title="לעסק אחד."
-          subtitle="או למאה לקוחות."
-        />
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {AUDIENCES.map((item) => (
-            <div
-              key={item.title}
-              className="rounded-lg border bg-background p-6 transition-shadow hover:shadow-elevation-2"
-            >
-              <ArrowUpLeft className="h-5 w-5 text-primary" />
-              <h3 className="mt-6 text-xl font-bold">{item.title}</h3>
-              <p className="mt-2 text-muted-foreground">{item.desc}</p>
-            </div>
-          ))}
+    <section className="mx-auto max-w-6xl px-4 pb-20 md:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-5 border-y py-8">
+        <div className="min-w-[280px] flex-1">
+          <h2 className="text-2xl font-black">סוכנות שיווק או יועץ עסקי?</h2>
+          <p className="mt-2 text-lg text-muted-foreground">
+            אנחנו מנהלים גם בשמך: המערכת במיתוג שלך, והצוות שלנו מאחורי הקלעים.
+          </p>
         </div>
+        <Button asChild variant="secondary">
+          <Link to="/white-label">לעמוד השותפים ←</Link>
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The homepage's closing call, reused on the testimonials page. */
+export function FreedomClosing() {
+  return (
+    <ClosingSection
+      title={
+        <>
+          בוא נבנה לך עסק
+          <br />
+          שנותן לך <span className="text-primary">חופש</span>.
+        </>
+      }
+      lead="שיחת היכרות של 20 דקות. תצא ממנה עם תמונה ברורה של מה אפשר לשחרר ממך."
+    />
+  );
+}
+
+interface ClosingSectionProps {
+  title: ReactNode;
+  lead: string;
+}
+
+/** Final call to action on a navy panel. */
+export function ClosingSection({ title, lead }: ClosingSectionProps) {
+  return (
+    <section
+      id="talk"
+      className="contrast-surface dark bg-background text-foreground"
+    >
+      <Reveal className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 py-24 text-center">
+        <h2 className="text-4xl font-black leading-[1.06] tracking-tight md:text-6xl">
+          {title}
+        </h2>
+        <p className="text-lg leading-relaxed text-muted-foreground">{lead}</p>
+        <TalkButton size="lg" label="דברו איתנו בוואטסאפ" />
       </Reveal>
     </section>
   );
 }
 
-/** Final call to action on a navy panel with Carmen's orb. */
-export function ClosingSection() {
-  return (
-    <section id="contact" className="mx-auto max-w-6xl px-4 py-20 md:px-6">
-      <Reveal className="contrast-surface dark relative overflow-hidden rounded-lg bg-background px-6 py-16 text-center text-foreground md:py-20">
-        <CarmenOrb className="mx-auto h-20 w-20" />
-        <SectionHeading
-          kicker="READY FOR WHAT'S NEXT?"
-          title="בוא נדבר על"
-          subtitle={
-            <>
-              העסק שלך
-              <BrandDot />
-            </>
-          }
-          className="mx-auto mt-8"
-        >
-          אני כרמן. בוא נראה איך אפשר לחבר את כל השיווק והמכירות שלך למקום אחד.
-        </SectionHeading>
-        <div className="mt-8 flex justify-center">
-          <TalkButton size="lg" label="בואו נכיר" />
-        </div>
-      </Reveal>
-    </section>
-  );
-}
-
-/** Wordmark, copyright and legal links. */
+/** Wordmark, tagline, links and copyright; stacks and centres on phones. */
 export function LandingFooter() {
   return (
-    <footer className="border-t">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground md:flex-row md:px-6">
-        <AiosLogo orb className="text-2xl" />
-        <span>© {new Date().getFullYear()} AIOS</span>
-        <nav className="flex items-center gap-2.5" aria-label="מידע משפטי">
-          {LEGAL_LINKS.map((link, index) => (
-            <span key={link.to} className="flex items-center gap-2.5">
-              {index > 0 && <span aria-hidden="true">·</span>}
-              <Link to={link.to} className="hover:text-foreground">
-                {link.label}
-              </Link>
-            </span>
+    <footer className="contrast-surface dark border-t bg-background text-muted-foreground">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-9 text-center text-sm md:flex-row md:justify-between md:px-6 md:text-start">
+        <AiosLogo className="text-2xl" />
+        <span>{TAGLINE}</span>
+        <nav
+          aria-label="קישורי תחתית"
+          className="flex flex-wrap justify-center gap-x-5 gap-y-2"
+        >
+          {FOOTER_LINKS.map((link) => (
+            <NavLink
+              key={link.to}
+              link={link}
+              className="hover:text-foreground"
+            />
           ))}
         </nav>
-        <a href="#top" className="hover:text-foreground">
-          חזרה למעלה ↑
-        </a>
+        <span>© {new Date().getFullYear()} AIOS</span>
       </div>
     </footer>
   );

@@ -166,3 +166,22 @@ Deno.test(
     assertStrictEquals(calls[0][1].redirect, "error");
   },
 );
+Deno.test(
+  "a local stack's own http API stays usable; other http is blocked",
+  () => {
+    const local = "http://kong:8000";
+
+    assertStrictEquals(
+      outboundAllowed(`${local}/rest/v1/clients`, "GET", local),
+      true,
+    );
+    assertStrictEquals(
+      outboundAllowed("http://example.com/hook", "POST", local),
+      false,
+    );
+    assertStrictEquals(
+      outboundAllowed(`${local}/auth/v1/invite`, "POST", local),
+      false,
+    );
+  },
+);

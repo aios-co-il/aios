@@ -79,7 +79,7 @@ redirect_uri = "https://nzuaubfalileuihehlso.supabase.co/auth/v1/callback"
 
 # Persistent branch: its config is only applied when a [remotes] block names its project ID.
 [remotes.develop]
-project_id = "efwzhyfpkocghdhhhaza"
+project_id = "qszirhxqrecaiilxnxxe"
 
 # Staging is served at staging.aios.co.il (and still at its Vercel branch address).
 # Without it in this list, sign-in with Google falls back to site_url. The list
@@ -100,897 +100,1179 @@ additional_redirect_urls = [
 enabled = false
 
 [functions.public-table]
+entrypoint = "./functions/public-table/entry.ts"
 verify_jwt = false
 
 # Share links call it without a session; the JWT or share token is checked in code.
 [functions.ad-preview]
+entrypoint = "./functions/ad-preview/entry.ts"
 verify_jwt = false
 
 [functions.public-dashboard]
+entrypoint = "./functions/public-dashboard/entry.ts"
 verify_jwt = false
 
 # Share links call it without a session; access is checked in code.
 [functions.ga-event-users]
+entrypoint = "./functions/ga-event-users/entry.ts"
 verify_jwt = false
 
 [functions.public-seo-monthly]
+entrypoint = "./functions/public-seo-monthly/entry.ts"
 verify_jwt = false
 
 [functions.scheduled-report-worker]
+entrypoint = "./functions/scheduled-report-worker/entry.ts"
 verify_jwt = false
 
 
 [functions.run-agent-task]
+entrypoint = "./functions/run-agent-task/entry.ts"
 verify_jwt = false
 
 [functions.claude-mcp]
+entrypoint = "./functions/claude-mcp/entry.ts"
 verify_jwt = false
 
 # Cursor Cloud Agents MCP — custom bearer (CURSOR_MCP_BEARER), not a JWT.
 [functions.cursor-mcp]
+entrypoint = "./functions/cursor-mcp/entry.ts"
 verify_jwt = false
 
 # Creative department → dedicated Cursor Creative Agent (user JWT or job token).
 [functions.cursor-generate-creative]
+entrypoint = "./functions/cursor-generate-creative/entry.ts"
 verify_jwt = false
 
 # Grok Bot MCP — custom bearer (GROK_MCP_BEARER, falls back to CURSOR_MCP_BEARER).
 [functions.grok-mcp]
+entrypoint = "./functions/grok-mcp/entry.ts"
 verify_jwt = false
 
 # Channel gateway — Command Center Direct / Parliament. JWT is checked in-function.
 [functions.agent-channel-send]
+entrypoint = "./functions/agent-channel-send/entry.ts"
 verify_jwt = false
 
 # Carmen settings → מוחות: manager-only brain connections; keys go to Vault.
 [functions.carmen-brain-connections]
+entrypoint = "./functions/carmen-brain-connections/entry.ts"
 verify_jwt = false
 
 [functions.agent-channel-callback]
+entrypoint = "./functions/agent-channel-callback/entry.ts"
 verify_jwt = false
 
 [functions.agent-channel-mcp]
+entrypoint = "./functions/agent-channel-mcp/entry.ts"
 verify_jwt = false
 
 # Prod → Staging copy of allowlisted agent secrets. Management token checked in-function.
 [functions.copy-edge-secrets-to-staging]
+entrypoint = "./functions/copy-edge-secrets-to-staging/entry.ts"
 verify_jwt = false
 
 # Copies every edge secret to a replacement project in the same organization (region move). Caller passes a Supabase access token that manages both projects.
 [functions.copy-edge-secrets-to-project]
+entrypoint = "./functions/copy-edge-secrets-to-project/entry.ts"
 verify_jwt = false
 
 # Registers MCP servers for Carmen. Service role inside; resync copies edge secrets only.
 [functions.mcp-connect]
+entrypoint = "./functions/mcp-connect/entry.ts"
 verify_jwt = false
 
 [functions.dispatch-cursor-tasks]
+entrypoint = "./functions/dispatch-cursor-tasks/entry.ts"
 verify_jwt = false
 
 [functions.run-agent-parliament]
+entrypoint = "./functions/run-agent-parliament/entry.ts"
 verify_jwt = false
 
 # Carmen MCP — Grok Bot (external) talks to Carmen. Custom bearer CARMEN_MCP_BEARER.
 [functions.carmen-mcp]
+entrypoint = "./functions/carmen-mcp/entry.ts"
 verify_jwt = false
 
 # Carmen's tools without her LLM, for coding agents (Claude/Cursor Direct). Validates its own
 # CARMEN_TOOLS_MCP_BEARER (header or ?key=); claude.ai connectors cannot send a Supabase JWT.
 [functions.carmen-tools-mcp]
+entrypoint = "./functions/carmen-tools-mcp/entry.ts"
 verify_jwt = false
 
 # Shared read-only architecture graph MCP. It validates its own bearer token.
 [functions.system-graph-mcp]
+entrypoint = "./functions/system-graph-mcp/entry.ts"
 verify_jwt = false
 
 # Manus MCP server — called by mcp-connect with a custom bearer token,
 # not a Supabase JWT. Must stay false.
 [functions.manus-mcp]
+entrypoint = "./functions/manus-mcp/entry.ts"
 verify_jwt = false
 
 [functions.claude-notify]
+entrypoint = "./functions/claude-notify/entry.ts"
 verify_jwt = false
 
 # Called from Postgres (carmen_send_activation) with the CLAUDE_MCP_BEARER
 # shared secret, not a Supabase JWT. Must stay false.
 [functions.carmen-activate-phone]
+entrypoint = "./functions/carmen-activate-phone/entry.ts"
 verify_jwt = false
 
 [functions.carmen-introduce-group]
+entrypoint = "./functions/carmen-introduce-group/entry.ts"
 verify_jwt = true
 
 [functions.carmen-admin-mcp]
+entrypoint = "./functions/carmen-admin-mcp/entry.ts"
 verify_jwt = false
 
 [functions.send-manus-wa-voice]
+entrypoint = "./functions/send-manus-wa-voice/entry.ts"
 verify_jwt = false
 
 [functions.meta-whatsapp-auth]
+entrypoint = "./functions/meta-whatsapp-auth/entry.ts"
 verify_jwt = true
 
 [functions.send-meta-whatsapp-message]
+entrypoint = "./functions/send-meta-whatsapp-message/entry.ts"
 verify_jwt = true
 
 [functions.meta-whatsapp-templates]
+entrypoint = "./functions/meta-whatsapp-templates/entry.ts"
 verify_jwt = true
 
 [functions.meta-whatsapp-warm]
+entrypoint = "./functions/meta-whatsapp-warm/entry.ts"
 verify_jwt = true
 
 [functions.meta-whatsapp-webhook]
+entrypoint = "./functions/meta-whatsapp-webhook/entry.ts"
 verify_jwt = false
 
 [functions.carmen-report-insight]
+entrypoint = "./functions/carmen-report-insight/entry.ts"
 verify_jwt = true
 
 [functions.carmen-speak]
+entrypoint = "./functions/carmen-speak/entry.ts"
 verify_jwt = true
 
 [functions.dev-task-center]
+entrypoint = "./functions/dev-task-center/entry.ts"
 verify_jwt = true
 
 [functions.goal-execution-center]
+entrypoint = "./functions/goal-execution-center/entry.ts"
 verify_jwt = true
 
 [functions.openai-billing-status]
+entrypoint = "./functions/openai-billing-status/entry.ts"
 verify_jwt = true
 
 [functions.test-facebook-lead-webhook]
+entrypoint = "./functions/test-facebook-lead-webhook/entry.ts"
 verify_jwt = false
 
 [functions.auto-sync-new-lead]
+entrypoint = "./functions/auto-sync-new-lead/entry.ts"
 verify_jwt = false
 
 [functions.signup-tenant]
+entrypoint = "./functions/signup-tenant/entry.ts"
 verify_jwt = false
 
 [functions.delete-user]
+entrypoint = "./functions/delete-user/entry.ts"
 verify_jwt = true
 
 [functions.set-user-active]
+entrypoint = "./functions/set-user-active/entry.ts"
 verify_jwt = true
 
 [functions.invite-user]
+entrypoint = "./functions/invite-user/entry.ts"
 verify_jwt = true
 
 [functions.cleanup-empty-leads]
+entrypoint = "./functions/cleanup-empty-leads/entry.ts"
 verify_jwt = false
 
 [functions.webhook-lead-intake]
+entrypoint = "./functions/webhook-lead-intake/entry.ts"
 verify_jwt = false
 
 [functions.automation-lead-webhook]
+entrypoint = "./functions/automation-lead-webhook/entry.ts"
 verify_jwt = false
 
 [functions.landing-lead-intake]
+entrypoint = "./functions/landing-lead-intake/entry.ts"
 verify_jwt = false
 
 # The landing settings panel connects a site's custom domain to Vercel (a user JWT).
 [functions.landing-domain]
+entrypoint = "./functions/landing-domain/entry.ts"
 verify_jwt = true
 
 [functions.automation-flow-webhook]
+entrypoint = "./functions/automation-flow-webhook/entry.ts"
 verify_jwt = false
 
 [functions.webhook-task-intake]
+entrypoint = "./functions/webhook-task-intake/entry.ts"
 verify_jwt = false
 
 [functions.google-calendar-auth]
+entrypoint = "./functions/google-calendar-auth/entry.ts"
 verify_jwt = false
 
 [functions.google-calendar-webhook]
+entrypoint = "./functions/google-calendar-webhook/entry.ts"
 verify_jwt = false
 
 [functions.google-calendar-sync]
+entrypoint = "./functions/google-calendar-sync/entry.ts"
 verify_jwt = false
 
 [functions.google-calendar-watch]
+entrypoint = "./functions/google-calendar-watch/entry.ts"
 verify_jwt = false
 
 [functions.cron-renew-calendar-watches]
+entrypoint = "./functions/cron-renew-calendar-watches/entry.ts"
 verify_jwt = false
 
 [functions.add-calendar-event]
+entrypoint = "./functions/add-calendar-event/entry.ts"
 verify_jwt = true
 
 [functions.crm-tables]
+entrypoint = "./functions/crm-tables/entry.ts"
 verify_jwt = true
 
 [functions.crm-fields]
+entrypoint = "./functions/crm-fields/entry.ts"
 verify_jwt = true
 
 [functions.crm-records]
+entrypoint = "./functions/crm-records/entry.ts"
 verify_jwt = true
 
 [functions.sync-manychat-subscribers]
+entrypoint = "./functions/sync-manychat-subscribers/entry.ts"
 verify_jwt = true
 
 [functions.manychat-webhook]
+entrypoint = "./functions/manychat-webhook/entry.ts"
 verify_jwt = false
 
 [functions.send-green-api-message]
+entrypoint = "./functions/send-green-api-message/entry.ts"
 verify_jwt = true
 
 [functions.send-meeting-invitation]
+entrypoint = "./functions/send-meeting-invitation/entry.ts"
 verify_jwt = true
 
 [functions.green-api-webhook]
+entrypoint = "./functions/green-api-webhook/entry.ts"
 verify_jwt = false
 
 [functions.configure-green-api]
+entrypoint = "./functions/configure-green-api/entry.ts"
 verify_jwt = true
 
 [functions.facebook-lead-webhook]
+entrypoint = "./functions/facebook-lead-webhook/entry.ts"
 verify_jwt = false
 
 [functions.facebook-capi-event]
+entrypoint = "./functions/facebook-capi-event/entry.ts"
 verify_jwt = true
 
 [functions.facebook-auth]
+entrypoint = "./functions/facebook-auth/entry.ts"
 verify_jwt = false
 
 [functions.sync-facebook-leads]
+entrypoint = "./functions/sync-facebook-leads/entry.ts"
 verify_jwt = true
 
 [functions.cron-sync-facebook-leads]
+entrypoint = "./functions/cron-sync-facebook-leads/entry.ts"
 verify_jwt = false
 
 [functions.check-overdue-tasks]
+entrypoint = "./functions/check-overdue-tasks/entry.ts"
 verify_jwt = false
 
 [functions.cron-sync-facebook-insights]
+entrypoint = "./functions/cron-sync-facebook-insights/entry.ts"
 verify_jwt = false
 
 [functions.transcribe-voice]
+entrypoint = "./functions/transcribe-voice/entry.ts"
 verify_jwt = true
 
 [functions.send-green-api-file]
+entrypoint = "./functions/send-green-api-file/entry.ts"
 verify_jwt = true
 
 [functions.google-ads-auth]
+entrypoint = "./functions/google-ads-auth/entry.ts"
 verify_jwt = false
 
 [functions.sync-google-ads-data]
+entrypoint = "./functions/sync-google-ads-data/entry.ts"
 verify_jwt = true
 
 [functions.google-analytics-auth]
+entrypoint = "./functions/google-analytics-auth/entry.ts"
 verify_jwt = false
 
 [functions.sync-google-analytics-data]
+entrypoint = "./functions/sync-google-analytics-data/entry.ts"
 verify_jwt = true
 
 [functions.google-search-console-auth]
+entrypoint = "./functions/google-search-console-auth/entry.ts"
 verify_jwt = false
 
 [functions.sync-google-search-console-data]
+entrypoint = "./functions/sync-google-search-console-data/entry.ts"
 verify_jwt = true
 
 [functions.ahrefs-auth]
+entrypoint = "./functions/ahrefs-auth/entry.ts"
 verify_jwt = true
 
 [functions.sync-ahrefs-data]
+entrypoint = "./functions/sync-ahrefs-data/entry.ts"
 verify_jwt = true
 
 [functions.import-leads-from-sheets]
+entrypoint = "./functions/import-leads-from-sheets/entry.ts"
 verify_jwt = true
 
 [functions.sync-tasks-to-calendar]
+entrypoint = "./functions/sync-tasks-to-calendar/entry.ts"
 verify_jwt = true
 
 [functions.merge-duplicate-leads]
+entrypoint = "./functions/merge-duplicate-leads/entry.ts"
 verify_jwt = true
 
 [functions.create-sumit-payment]
+entrypoint = "./functions/create-sumit-payment/entry.ts"
 verify_jwt = true
 
 [functions.webhook-google-ads-sync]
+entrypoint = "./functions/webhook-google-ads-sync/entry.ts"
 verify_jwt = false
 
 [functions.make-api]
+entrypoint = "./functions/make-api/entry.ts"
 verify_jwt = true
 
 [functions.sync-facebook-ecommerce]
+entrypoint = "./functions/sync-facebook-ecommerce/entry.ts"
 verify_jwt = true
 
 [functions.webhook-google-analytics-sync]
+entrypoint = "./functions/webhook-google-analytics-sync/entry.ts"
 verify_jwt = false
 
 [functions.webhook-maskyoo-intake]
+entrypoint = "./functions/webhook-maskyoo-intake/entry.ts"
 verify_jwt = false
 
 [functions.start-sync-job]
+entrypoint = "./functions/start-sync-job/entry.ts"
 verify_jwt = true
 
 [functions.run-sync-job]
+entrypoint = "./functions/run-sync-job/entry.ts"
 verify_jwt = false
 
 [functions.run-ai-agent]
+entrypoint = "./functions/run-ai-agent/entry.ts"
 verify_jwt = false
 
 # One workshop picture per request (run-ai-agent calls it with the service role key).
 [functions.workshop-image]
+entrypoint = "./functions/workshop-image/entry.ts"
 verify_jwt = false
 
 [functions.campaign-pulse-snapshot]
+entrypoint = "./functions/campaign-pulse-snapshot/entry.ts"
 verify_jwt = false
 
 [functions.process-chat-invite]
+entrypoint = "./functions/process-chat-invite/entry.ts"
 verify_jwt = false
 
 [functions.gmail-auth]
+entrypoint = "./functions/gmail-auth/entry.ts"
 verify_jwt = false
 
 [functions.gmail-api]
+entrypoint = "./functions/gmail-api/entry.ts"
 verify_jwt = true
 
 [functions.process-job-queue]
+entrypoint = "./functions/process-job-queue/entry.ts"
 verify_jwt = false
 
 [functions.make-paycall-call]
+entrypoint = "./functions/make-paycall-call/entry.ts"
 verify_jwt = true
 
 [functions.paycall-webhook]
+entrypoint = "./functions/paycall-webhook/entry.ts"
 verify_jwt = false
 
 [functions.sync-woocommerce-data]
+entrypoint = "./functions/sync-woocommerce-data/entry.ts"
 verify_jwt = true
 
 [functions.make-maskyoo-call]
+entrypoint = "./functions/make-maskyoo-call/entry.ts"
 verify_jwt = true
 
 [functions.sync-maskyoo-cdr]
+entrypoint = "./functions/sync-maskyoo-cdr/entry.ts"
 verify_jwt = true
 
 [functions.get-maskyoo-recording]
+entrypoint = "./functions/get-maskyoo-recording/entry.ts"
 verify_jwt = true
 
 [functions.maskyoo-webhook]
+entrypoint = "./functions/maskyoo-webhook/entry.ts"
 verify_jwt = false
 
 [functions.make-pbx-call]
+entrypoint = "./functions/make-pbx-call/entry.ts"
 verify_jwt = true
 
 [functions.pbx-webhook]
+entrypoint = "./functions/pbx-webhook/entry.ts"
 verify_jwt = false
 
 [functions.cron-sync-woocommerce]
+entrypoint = "./functions/cron-sync-woocommerce/entry.ts"
 verify_jwt = false
 
 [functions.cron-sync-ahrefs]
+entrypoint = "./functions/cron-sync-ahrefs/entry.ts"
 verify_jwt = false
 
 [functions.cron-sync-gsc-keywords]
+entrypoint = "./functions/cron-sync-gsc-keywords/entry.ts"
 verify_jwt = false
 
 [functions.marketing-seo-publish-due]
+entrypoint = "./functions/marketing-seo-publish-due/entry.ts"
 verify_jwt = false
 
 [functions.marketing-seo-intake]
+entrypoint = "./functions/marketing-seo-intake/entry.ts"
 verify_jwt = true
 
 [functions.marketing-seo-plan]
+entrypoint = "./functions/marketing-seo-plan/entry.ts"
 verify_jwt = true
 
 [functions.marketing-seo-materialize]
+entrypoint = "./functions/marketing-seo-materialize/entry.ts"
 verify_jwt = true
 
 [functions.marketing-seo-generate-entry]
+entrypoint = "./functions/marketing-seo-generate-entry/entry.ts"
 verify_jwt = true
 
 [functions.marketing-seo-chat]
+entrypoint = "./functions/marketing-seo-chat/entry.ts"
 verify_jwt = true
 
 [functions.cron-lead-alert-failure-watch]
+entrypoint = "./functions/cron-lead-alert-failure-watch/entry.ts"
 verify_jwt = false
 
 [functions.test-wordpress-connection]
+entrypoint = "./functions/test-wordpress-connection/entry.ts"
 verify_jwt = true
 
 # Public webhook — Manus WhatsApp Gateway authenticates via its own webhook
 # secret (x-webhook-secret), not a Supabase JWT. Must stay false.
 [functions.manus-wa-webhook]
+entrypoint = "./functions/manus-wa-webhook/entry.ts"
 verify_jwt = false
 
 [functions.manus-wa-status]
+entrypoint = "./functions/manus-wa-status/entry.ts"
 verify_jwt = true
 
 [functions.manus-wa-sync-groups]
+entrypoint = "./functions/manus-wa-sync-groups/entry.ts"
 verify_jwt = true
 
 [functions.trigger-automation]
+entrypoint = "./functions/trigger-automation/entry.ts"
 verify_jwt = true
 
 # Called only by the task DB trigger and pg_cron. It validates task state from
 # the database and uses idempotency markers before dispatching any message.
 [functions.task-notification-worker]
+entrypoint = "./functions/task-notification-worker/entry.ts"
 verify_jwt = true
 
 [functions.client-follow-up-worker]
+entrypoint = "./functions/client-follow-up-worker/entry.ts"
 verify_jwt = true
 
 # Resumes flow runs paused by a delay step (AIO-611). Called every minute by
 # pg_cron with the service key; the function accepts no other caller.
 [functions.automation-delay-worker]
+entrypoint = "./functions/automation-delay-worker/entry.ts"
 verify_jwt = true
 
 # Carmen's manager round (AIO-251): called every 15 minutes by the
 # carmen-manager-round-15m cron; refuses any caller but the service role.
 [functions.carmen-manager-round]
+entrypoint = "./functions/carmen-manager-round/entry.ts"
 verify_jwt = true
 
 # An owner runs one manager-round check now from the settings screen (AIO-597);
 # checks the signed-in user owns the tenant, then calls carmen-manager-round.
 [functions.carmen-manager-round-run]
+entrypoint = "./functions/carmen-manager-round-run/entry.ts"
 verify_jwt = true
 
 # The extension's panel claims and completes a device action with the user's
 # session (AIO-667); the row is read as the caller (RLS), then written with the
 # service key.
 [functions.carmen-device-action]
+entrypoint = "./functions/carmen-device-action/entry.ts"
 verify_jwt = true
 
 # A signed-in person approves client-card drafts from the card-drafts page;
 # the findings are read as the caller (RLS), then written with the service key.
 [functions.carmen-card-drafts-approve]
+entrypoint = "./functions/carmen-card-drafts-approve/entry.ts"
 verify_jwt = true
 
 [functions.run-ai-agent-v2]
+entrypoint = "./functions/run-ai-agent-v2/entry.ts"
 verify_jwt = true
 
 # Broadcast module — public endpoints (no Supabase JWT):
 # unsubscribe is clicked from an email; resend-webhook is called by Resend.
 [functions.broadcast-unsubscribe]
+entrypoint = "./functions/broadcast-unsubscribe/entry.ts"
 verify_jwt = false
 
 [functions.resend-webhook]
+entrypoint = "./functions/resend-webhook/entry.ts"
 verify_jwt = false
 
 # Chrome-extension recording ingest — requires the user's session JWT.
 [functions.ingest-extension-recording]
+entrypoint = "./functions/ingest-extension-recording/entry.ts"
 verify_jwt = true
 
 # Carmen meeting bot (Recall.ai) — Zoom / Meet / Teams.
 [functions.dispatch-meeting-bot]
+entrypoint = "./functions/dispatch-meeting-bot/entry.ts"
 verify_jwt = true
 
 [functions.meeting-bot-webhook]
+entrypoint = "./functions/meeting-bot-webhook/entry.ts"
 verify_jwt = false
 
 # Cron-driven retry for bot sessions the webhook could not finish.
 [functions.meeting-bot-reconcile]
+entrypoint = "./functions/meeting-bot-reconcile/entry.ts"
 verify_jwt = false
 
 # Streams a finished session's video into Storage; service role only (AIO-588).
 [functions.meeting-bot-store-video]
+entrypoint = "./functions/meeting-bot-store-video/entry.ts"
 verify_jwt = true
 
 # Authenticated dry-run/apply endpoint for existing recording calendar matches.
 [functions.match-recordings-calendar]
+entrypoint = "./functions/match-recordings-calendar/entry.ts"
 verify_jwt = true
 
 # Names old meetings and assigns clients from their summaries (AIO-563).
 [functions.backfill-meeting-details]
+entrypoint = "./functions/backfill-meeting-details/entry.ts"
 verify_jwt = true
 
 [functions.publishing-feed]
+entrypoint = "./functions/publishing-feed/entry.ts"
 verify_jwt = false
 
 # Serves generated article images to public magazine pages and crawlers.
 [functions.publishing-image]
+entrypoint = "./functions/publishing-image/entry.ts"
 verify_jwt = false
 
 [functions.domain-connections]
+entrypoint = "./functions/domain-connections/entry.ts"
 verify_jwt = true
 
 # Cron-invoked health probe for the Command Center (called with the anon key).
 [functions.carmen-health-probe]
+entrypoint = "./functions/carmen-health-probe/entry.ts"
 verify_jwt = true
 
 # Mints ephemeral OpenAI Realtime tokens for the Command Center voice chat.
 [functions.carmen-realtime-session]
+entrypoint = "./functions/carmen-realtime-session/entry.ts"
 verify_jwt = true
 
 # Carmen's phone line: ElevenLabs webhooks (shared secret header, or a signed post-call).
 [functions.carmen-phone]
+entrypoint = "./functions/carmen-phone/entry.ts"
 verify_jwt = false
 
 [functions.send-signature-request]
+entrypoint = "./functions/send-signature-request/entry.ts"
 verify_jwt = true
 
 [functions.send-signature-from-template]
+entrypoint = "./functions/send-signature-from-template/entry.ts"
 verify_jwt = true
 
 [functions.submit-signature]
+entrypoint = "./functions/submit-signature/entry.ts"
 verify_jwt = false
 
 [functions.generate-signed-pdf]
+entrypoint = "./functions/generate-signed-pdf/entry.ts"
 verify_jwt = false
 
 # Public signing uses document-bound tokens validated inside the function.
 [functions.get-signature-document]
+entrypoint = "./functions/get-signature-document/entry.ts"
 verify_jwt = false
 
 [functions.add-manychat-tag]
+entrypoint = "./functions/add-manychat-tag/entry.ts"
 verify_jwt = true
 
 [functions.agent-heartbeat]
+entrypoint = "./functions/agent-heartbeat/entry.ts"
 verify_jwt = true
 
 [functions.agent-profile-avatar]
+entrypoint = "./functions/agent-profile-avatar/entry.ts"
 verify_jwt = true
 
 [functions.ahrefs-webhook]
+entrypoint = "./functions/ahrefs-webhook/entry.ts"
 verify_jwt = true
 
 [functions.ai-detection-scan]
+entrypoint = "./functions/ai-detection-scan/entry.ts"
 verify_jwt = true
 
 [functions.ai-generate-social-image]
+entrypoint = "./functions/ai-generate-social-image/entry.ts"
 verify_jwt = true
 
 [functions.analytics-identify]
+entrypoint = "./functions/analytics-identify/entry.ts"
 verify_jwt = true
 
 [functions.analytics-script]
+entrypoint = "./functions/analytics-script/entry.ts"
 verify_jwt = true
 
 [functions.analytics-track]
+entrypoint = "./functions/analytics-track/entry.ts"
 verify_jwt = true
 
 [functions.autonomous-goal-worker]
+entrypoint = "./functions/autonomous-goal-worker/entry.ts"
 verify_jwt = true
 
 [functions.broadcast-dispatch]
+entrypoint = "./functions/broadcast-dispatch/entry.ts"
 verify_jwt = true
 
 [functions.broadcast-list-materialize]
+entrypoint = "./functions/broadcast-list-materialize/entry.ts"
 verify_jwt = true
 
 [functions.broadcast-test-send]
+entrypoint = "./functions/broadcast-test-send/entry.ts"
 verify_jwt = true
 
 [functions.broadcast-enqueue]
+entrypoint = "./functions/broadcast-enqueue/entry.ts"
 verify_jwt = true
 
 [functions.broadcast-list-sync-cron]
+entrypoint = "./functions/broadcast-list-sync-cron/entry.ts"
 verify_jwt = true
 
 [functions.bulk-sync-leads-to-manychat]
+entrypoint = "./functions/bulk-sync-leads-to-manychat/entry.ts"
 verify_jwt = true
 
 [functions.campaign-pulse-manual-trigger]
+entrypoint = "./functions/campaign-pulse-manual-trigger/entry.ts"
 verify_jwt = true
 
 [functions.campaign-scheduler-cron]
+entrypoint = "./functions/campaign-scheduler-cron/entry.ts"
 verify_jwt = true
 
 [functions.carmen-approval-execute]
+entrypoint = "./functions/carmen-approval-execute/entry.ts"
 verify_jwt = true
 
 [functions.carmen-fb-tools]
+entrypoint = "./functions/carmen-fb-tools/entry.ts"
 verify_jwt = true
 
 [functions.carmen-google-tools]
+entrypoint = "./functions/carmen-google-tools/entry.ts"
 verify_jwt = true
 
 [functions.carmen-learn-from-session]
+entrypoint = "./functions/carmen-learn-from-session/entry.ts"
 verify_jwt = true
 
 [functions.carmen-memory-backfill]
+entrypoint = "./functions/carmen-memory-backfill/entry.ts"
 verify_jwt = true
 
 [functions.carmen-memory-consolidate]
+entrypoint = "./functions/carmen-memory-consolidate/entry.ts"
 verify_jwt = true
 
 [functions.carmen-memory-worker]
+entrypoint = "./functions/carmen-memory-worker/entry.ts"
 verify_jwt = true
 
 [functions.carmen-reconcile-worker]
+entrypoint = "./functions/carmen-reconcile-worker/entry.ts"
 verify_jwt = true
 
 [functions.carmen-save-media]
+entrypoint = "./functions/carmen-save-media/entry.ts"
 verify_jwt = true
 
 [functions.check-meeting-reminders]
+entrypoint = "./functions/check-meeting-reminders/entry.ts"
 verify_jwt = true
 
 [functions.clone-automation-to-tenant]
+entrypoint = "./functions/clone-automation-to-tenant/entry.ts"
 verify_jwt = true
 
 [functions.clone-entity-to-tenant]
+entrypoint = "./functions/clone-entity-to-tenant/entry.ts"
 verify_jwt = true
 
 [functions.convert-tenant-type]
+entrypoint = "./functions/convert-tenant-type/entry.ts"
 verify_jwt = true
 
 [functions.convert-unknown-contact]
+entrypoint = "./functions/convert-unknown-contact/entry.ts"
 verify_jwt = true
 
 [functions.create-org-for-client]
+entrypoint = "./functions/create-org-for-client/entry.ts"
 verify_jwt = true
 
 [functions.create-task-calendar-event]
+entrypoint = "./functions/create-task-calendar-event/entry.ts"
 verify_jwt = true
 
 [functions.create-tenant-with-owner]
+entrypoint = "./functions/create-tenant-with-owner/entry.ts"
 verify_jwt = true
 
 [functions.cron-sync-facebook-ecommerce]
+entrypoint = "./functions/cron-sync-facebook-ecommerce/entry.ts"
 verify_jwt = true
 
 [functions.cron-sync-google-ads]
+entrypoint = "./functions/cron-sync-google-ads/entry.ts"
 verify_jwt = true
 
 [functions.cron-sync-google-analytics]
+entrypoint = "./functions/cron-sync-google-analytics/entry.ts"
 verify_jwt = true
 
 [functions.cron-sync-tiktok-content]
+entrypoint = "./functions/cron-sync-tiktok-content/entry.ts"
 verify_jwt = true
 
 [functions.debug-blueprint]
+entrypoint = "./functions/debug-blueprint/entry.ts"
 verify_jwt = true
 
 [functions.debug-facebook-ecommerce]
+entrypoint = "./functions/debug-facebook-ecommerce/entry.ts"
 verify_jwt = true
 
 [functions.delete-calendar-event]
+entrypoint = "./functions/delete-calendar-event/entry.ts"
 verify_jwt = true
 
 [functions.delete-tenant]
+entrypoint = "./functions/delete-tenant/entry.ts"
 verify_jwt = true
 
 [functions.dispatch-agent-tasks]
+entrypoint = "./functions/dispatch-agent-tasks/entry.ts"
 verify_jwt = true
 
 [functions.duplicate-client]
+entrypoint = "./functions/duplicate-client/entry.ts"
 verify_jwt = true
 
 [functions.extract-invoice-data]
+entrypoint = "./functions/extract-invoice-data/entry.ts"
 verify_jwt = true
 
 [functions.facebook-subscribe-page]
+entrypoint = "./functions/facebook-subscribe-page/entry.ts"
 verify_jwt = true
 
 [functions.fb-campaign-analyze]
+entrypoint = "./functions/fb-campaign-analyze/entry.ts"
 verify_jwt = true
 
 [functions.fb-campaign-control]
+entrypoint = "./functions/fb-campaign-control/entry.ts"
 verify_jwt = true
 
 [functions.fb-campaign-monitor]
+entrypoint = "./functions/fb-campaign-monitor/entry.ts"
 verify_jwt = true
 
 [functions.fetch-ahrefs-snapshot]
+entrypoint = "./functions/fetch-ahrefs-snapshot/entry.ts"
 verify_jwt = true
 
 [functions.fetch-elementor-submissions]
+entrypoint = "./functions/fetch-elementor-submissions/entry.ts"
 verify_jwt = true
 
 [functions.fetch-gsc-data]
+entrypoint = "./functions/fetch-gsc-data/entry.ts"
 verify_jwt = true
 
 [functions.generate-ai-prompts]
+entrypoint = "./functions/generate-ai-prompts/entry.ts"
 verify_jwt = true
 
 [functions.generate-channel-avatar]
+entrypoint = "./functions/generate-channel-avatar/entry.ts"
 verify_jwt = true
 
 [functions.generate-publishing-articles]
+entrypoint = "./functions/generate-publishing-articles/entry.ts"
 verify_jwt = true
 
 [functions.get-calendar-events]
+entrypoint = "./functions/get-calendar-events/entry.ts"
 verify_jwt = true
 
 [functions.get-chat-history]
+entrypoint = "./functions/get-chat-history/entry.ts"
 verify_jwt = true
 
 [functions.get-facebook-ad-accounts]
+entrypoint = "./functions/get-facebook-ad-accounts/entry.ts"
 verify_jwt = true
 
 [functions.get-facebook-forms]
+entrypoint = "./functions/get-facebook-forms/entry.ts"
 verify_jwt = true
 
 [functions.get-manychat-tags]
+entrypoint = "./functions/get-manychat-tags/entry.ts"
 verify_jwt = true
 
 [functions.github-agent]
+entrypoint = "./functions/github-agent/entry.ts"
 verify_jwt = true
 
 [functions.goal-brain-callback]
+entrypoint = "./functions/goal-brain-callback/entry.ts"
 verify_jwt = true
 
 [functions.grant-super-admin]
+entrypoint = "./functions/grant-super-admin/entry.ts"
 verify_jwt = true
 
 [functions.import-broadcast-list-sheet]
+entrypoint = "./functions/import-broadcast-list-sheet/entry.ts"
 verify_jwt = true
 
 [functions.import-clients-from-sheets]
+entrypoint = "./functions/import-clients-from-sheets/entry.ts"
 verify_jwt = true
 
 [functions.list-ahrefs-projects]
+entrypoint = "./functions/list-ahrefs-projects/entry.ts"
 verify_jwt = true
 
 [functions.list-ai-models]
+entrypoint = "./functions/list-ai-models/entry.ts"
 verify_jwt = true
 
 [functions.list-user-tenants]
+entrypoint = "./functions/list-user-tenants/entry.ts"
 verify_jwt = true
 
 [functions.manage-manus-wa]
+entrypoint = "./functions/manage-manus-wa/entry.ts"
 verify_jwt = true
 
 [functions.manage-user-roles]
+entrypoint = "./functions/manage-user-roles/entry.ts"
 verify_jwt = true
 
 [functions.manus-api]
+entrypoint = "./functions/manus-api/entry.ts"
 verify_jwt = true
 
 [functions.manus-notify]
+entrypoint = "./functions/manus-notify/entry.ts"
 verify_jwt = true
 
 [functions.manus-webhook]
+entrypoint = "./functions/manus-webhook/entry.ts"
 verify_jwt = true
 
 [functions.marketing-copy-plan]
+entrypoint = "./functions/marketing-copy-plan/entry.ts"
 verify_jwt = true
 
 [functions.marketing-creative-plan]
+entrypoint = "./functions/marketing-creative-plan/entry.ts"
 verify_jwt = true
 
 [functions.marketing-run-pipeline]
+entrypoint = "./functions/marketing-run-pipeline/entry.ts"
 verify_jwt = true
 
 [functions.marketing-run-stage]
+entrypoint = "./functions/marketing-run-stage/entry.ts"
 verify_jwt = true
 
 [functions.normalize-lead-phones]
+entrypoint = "./functions/normalize-lead-phones/entry.ts"
 verify_jwt = true
 
 [functions.notify-team-message]
+entrypoint = "./functions/notify-team-message/entry.ts"
 verify_jwt = true
 
 [functions.oneoff-psg-import]
+entrypoint = "./functions/oneoff-psg-import/entry.ts"
 verify_jwt = true
 
 [functions.process-invoice-emails]
+entrypoint = "./functions/process-invoice-emails/entry.ts"
 verify_jwt = true
 
 [functions.process-user-invitation]
+entrypoint = "./functions/process-user-invitation/entry.ts"
 verify_jwt = true
 
 [functions.refresh-recording-playback]
+entrypoint = "./functions/refresh-recording-playback/entry.ts"
 verify_jwt = true
 
 [functions.replay-agent-run]
+entrypoint = "./functions/replay-agent-run/entry.ts"
 verify_jwt = true
 
 [functions.report-error]
+entrypoint = "./functions/report-error/entry.ts"
 verify_jwt = true
 
 [functions.reset-user-password]
+entrypoint = "./functions/reset-user-password/entry.ts"
 verify_jwt = true
 
 [functions.resolve-meta-page-from-ad-account]
+entrypoint = "./functions/resolve-meta-page-from-ad-account/entry.ts"
 verify_jwt = true
 
 [functions.resolve-seo-gsc-integration]
+entrypoint = "./functions/resolve-seo-gsc-integration/entry.ts"
 verify_jwt = true
 
 [functions.resume-agent-run]
+entrypoint = "./functions/resume-agent-run/entry.ts"
 verify_jwt = true
 
 [functions.resync-all-leads-to-manychat]
+entrypoint = "./functions/resync-all-leads-to-manychat/entry.ts"
 verify_jwt = true
 
 [functions.run-agent-eval]
+entrypoint = "./functions/run-agent-eval/entry.ts"
 verify_jwt = true
 
 [functions.run-agent-supervisor]
+entrypoint = "./functions/run-agent-supervisor/entry.ts"
 verify_jwt = true
 
 [functions.send-chat-message]
+entrypoint = "./functions/send-chat-message/entry.ts"
 verify_jwt = true
 
 [functions.send-manus-wa-file]
+entrypoint = "./functions/send-manus-wa-file/entry.ts"
 verify_jwt = true
 
 [functions.send-manus-wa-message]
+entrypoint = "./functions/send-manus-wa-message/entry.ts"
 verify_jwt = true
 
 [functions.send-meeting-notification]
+entrypoint = "./functions/send-meeting-notification/entry.ts"
 verify_jwt = true
 
 [functions.send-resend-email]
+entrypoint = "./functions/send-resend-email/entry.ts"
 verify_jwt = true
 
 [functions.send-temporary-password]
+entrypoint = "./functions/send-temporary-password/entry.ts"
 verify_jwt = true
 
 [functions.serpapi-auth]
+entrypoint = "./functions/serpapi-auth/entry.ts"
 verify_jwt = true
 
 [functions.serpapi-search]
+entrypoint = "./functions/serpapi-search/entry.ts"
 verify_jwt = true
 
 [functions.social-comments]
+entrypoint = "./functions/social-comments/entry.ts"
 verify_jwt = true
 
 [functions.social-gantt-generate]
+entrypoint = "./functions/social-gantt-generate/entry.ts"
 verify_jwt = true
 
 [functions.social-media-publish]
+entrypoint = "./functions/social-media-publish/entry.ts"
 verify_jwt = true
 
 [functions.social-pages-sync]
+entrypoint = "./functions/social-pages-sync/entry.ts"
 verify_jwt = true
 
 [functions.social-publish]
+entrypoint = "./functions/social-publish/entry.ts"
 verify_jwt = true
 
 [functions.stop-sync-job]
+entrypoint = "./functions/stop-sync-job/entry.ts"
 verify_jwt = true
 
 [functions.summarize-recording]
+entrypoint = "./functions/summarize-recording/entry.ts"
 verify_jwt = true
 
 [functions.sync-facebook-insights]
+entrypoint = "./functions/sync-facebook-insights/entry.ts"
 verify_jwt = true
 
 [functions.sync-meta-ads-data]
+entrypoint = "./functions/sync-meta-ads-data/entry.ts"
 verify_jwt = true
 
 [functions.sync-tiktok-content]
+entrypoint = "./functions/sync-tiktok-content/entry.ts"
 verify_jwt = true
 
 [functions.telegram-poll]
+entrypoint = "./functions/telegram-poll/entry.ts"
 verify_jwt = true
 
 [functions.telegram-send]
+entrypoint = "./functions/telegram-send/entry.ts"
 verify_jwt = true
 
 [functions.telegram-verify-bot]
+entrypoint = "./functions/telegram-verify-bot/entry.ts"
 verify_jwt = true
 
 [functions.test-campaign-monitor]
+entrypoint = "./functions/test-campaign-monitor/entry.ts"
 verify_jwt = true
 
 [functions.tiktok-connect]
+entrypoint = "./functions/tiktok-connect/entry.ts"
 verify_jwt = true
 
 [functions.tiktok-disconnect]
+entrypoint = "./functions/tiktok-disconnect/entry.ts"
 verify_jwt = true
 
 [functions.toggle-facebook-campaign]
+entrypoint = "./functions/toggle-facebook-campaign/entry.ts"
 verify_jwt = true
 
 [functions.transcribe-recording]
+entrypoint = "./functions/transcribe-recording/entry.ts"
 verify_jwt = true
 
 [functions.unified-api-proxy]
+entrypoint = "./functions/unified-api-proxy/entry.ts"
 verify_jwt = true
 
 [functions.unified-calendar-proxy]
+entrypoint = "./functions/unified-calendar-proxy/entry.ts"
 verify_jwt = true
 
 [functions.unified-connections]
+entrypoint = "./functions/unified-connections/entry.ts"
 verify_jwt = true
 
 [functions.update-calendar-event]
+entrypoint = "./functions/update-calendar-event/entry.ts"
 verify_jwt = true
 
 [functions.update-user-agencies]
+entrypoint = "./functions/update-user-agencies/entry.ts"
 verify_jwt = true
 
 [functions.update-user-role]
+entrypoint = "./functions/update-user-role/entry.ts"
 verify_jwt = true
 
 [functions.verify-leads-manychat]
+entrypoint = "./functions/verify-leads-manychat/entry.ts"
 verify_jwt = true
 
 [functions.webhook-meta-leads]
+entrypoint = "./functions/webhook-meta-leads/entry.ts"
 verify_jwt = true
 
 # Meta Data Deletion Request Callback; Meta posts a signed_request verified inside the function.
 [functions.meta-data-deletion]
+entrypoint = "./functions/meta-data-deletion/entry.ts"
 verify_jwt = false
