@@ -3,6 +3,7 @@ import { CarmenRedirect } from "@/components/carmen-command/CarmenRedirect";
 import { TenantAppShell } from "@/components/layout/TenantAppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
+import { chatIntegrationRoutes } from "./chatIntegrationRoutes";
 const DashboardRouter = lazy(() => import("@/pages/DashboardRouter"));
 
 const CarmenCommandCenter = lazy(() => import("@/pages/CarmenCommandCenter"));
@@ -40,13 +41,6 @@ const DynamicTableView = lazy(() => import("@/pages/DynamicTableView"));
 const DashboardView = lazy(() => import("@/pages/DashboardView"));
 const Chat = lazy(() => import("@/pages/Chat"));
 const CardDrafts = lazy(() => import("@/pages/CardDrafts"));
-const ManyChatSettings = lazy(() => import("@/pages/ManyChatSettings"));
-const ChatIntegrations = lazy(() => import("@/pages/ChatIntegrations"));
-const GreenAPISettings = lazy(() => import("@/pages/GreenAPISettings"));
-const ManusWhatsAppSettings = lazy(
-  () => import("@/pages/ManusWhatsAppSettings"),
-);
-const MetaWhatsAppSettings = lazy(() => import("@/pages/MetaWhatsAppSettings"));
 const LLMSettings = lazy(() => import("@/pages/LLMSettings"));
 const FacebookSettings = lazy(() => import("@/pages/FacebookSettings"));
 const FacebookCallback = lazy(() => import("@/pages/FacebookCallback"));
@@ -81,7 +75,6 @@ const SkinsManager = lazy(() => import("@/pages/SkinsManager"));
 const TelephonySettings = lazy(() => import("@/pages/TelephonySettings"));
 const MaskyooSettings = lazy(() => import("@/pages/MaskyooSettings"));
 const PbxSettings = lazy(() => import("@/pages/PbxSettings"));
-const TelegramSettings = lazy(() => import("@/pages/TelegramSettings"));
 const GithubAgent = lazy(() => import("@/pages/GithubAgent"));
 const WordPressSettings = lazy(() => import("@/pages/WordPressSettings"));
 const LandingPageSubmissions = lazy(
@@ -196,16 +189,8 @@ export function tenantRoutes() {
         <Route path="chat" element={<Chat />} />
         <Route path="chat/:clientId" element={<Chat />} />
         <Route path="card-drafts" element={<CardDrafts />} />
-        <Route path="chat-integrations" element={<ChatIntegrations />} />
-        <Route path="manychat-settings" element={<ManyChatSettings />} />
-        <Route path="green-api-settings" element={<GreenAPISettings />} />
-        <Route path="manus-wa-settings" element={<ManusWhatsAppSettings />} />
-        <Route
-          path="meta-whatsapp-settings"
-          element={<MetaWhatsAppSettings />}
-        />
+        {chatIntegrationRoutes()}
         <Route path="llm-settings" element={<LLMSettings />} />
-        <Route path="telegram-settings" element={<TelegramSettings />} />
         <Route path="integrations" element={<Integrations />} />
         <Route path="integrations/facebook" element={<FacebookSettings />} />
         <Route path="facebook-settings" element={<FacebookSettings />} />
