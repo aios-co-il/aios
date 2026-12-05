@@ -35,7 +35,7 @@ Still open, with the recommendation:
 - **Landing-pages repo:** Next.js 16, React 19 and Zod 4. `magazines/` is a second app in that repo with its own Vercel project; it reads its articles from the AIOS `publishing-feed` edge function and caches them for 60 seconds (`magazines/src/lib/feed.ts`). The site follows that pattern. Client landing pages are static page folders in git; Carmen writes them through the Workshop (`_shared/workshop/landing/`) and publishes through a PR.
 - **Claude → AIOS:** `carmen-tools-mcp` exposes Carmen's tools as an MCP server for coding agents. It runs each tool with the service role as a configured user, so a tool call carries no user JWT.
 - **Approvals:** `agent_approval_queue` + `carmen-approval-execute` already exist; use them for publish approval cards.
-- **Zod versions differ:** this repo is on Zod 3, landing-pages on Zod 4. The section schemas use only what both accept.
+- **Zod cannot be one file for all three readers:** edge code imports it as `npm:zod@3`, the app as `zod`, and landing-pages runs Zod 4. The section schemas are therefore plain data with their own small checker (3.2).
 
 ---
 
@@ -55,7 +55,7 @@ Still open, with the recommendation:
   - `post`: a post or academy lesson (title, slug, category, summary, cover image, video, Markdown body, SEO title/description).
   - `theme`: design tokens (colors, fonts, type scale, radius, spacing).
   - `chrome`: header and footer (links, buttons, the "דברו עם MiniMe" text).
-- **Section schemas in Zod**, one per section type (`hero`, `problem`, `steps`, `system`, `testimonials`, `faq`, `founder`, `video`, `closing` …), with the **defaults** (today's content) beside them, in `supabase/functions/_shared/site/`. They serve:
+- **Section schemas as a tree of fields**, one per section type (`hero`, `pageHero`, `lines`, `columns`, `system`, `video`, `founder`, `banner`, `faq`, `closing`, `testimonials`, `lessonList`), with the **defaults** (today's content) beside them, in `supabase/functions/_shared/site/`. A field names its kind (text, image, link, list …), its label and its limits; the folder imports nothing from outside itself, so the edge functions, the app and the site app read the same files. The tree serves:
   1. validation on write (edge),
   2. generating the editing form in the UI (fields by type: short text, long text, image, video, link, list),
   3. describing the structure to Claude (`site_get_schema`),
@@ -82,7 +82,7 @@ Still open, with the recommendation:
 
 ### 3.4 Write path: one shared module
 
-- `supabase/functions/_shared/site/` holds the only code that writes content. For every write it resolves the actor, checks `user_can_edit_site`, validates with the Zod schemas, then calls the RPC with the service role, filtered by the actor's tenant.
+- `supabase/functions/_shared/site/` holds the only code that writes content. For every write it resolves the actor, checks `user_can_edit_site`, validates with the section schemas, then calls the RPC with the service role, filtered by the actor's tenant.
 - Because only this module can reach the write RPCs, no caller can save content that skipped validation, and the editing screen and the tools pass the same permission check.
 - The edge function `site-editor` serves the editing screen; the actor is the user of the request's JWT. Actions:
   - `get` (draft + published + schema; the defaults when no document exists)
@@ -161,9 +161,9 @@ Example of the result: "Claude, change the main headline to X, make the green da
 PRs in this repo target `develop`. PRs in `landing-pages` target `main`; they touch shared code, so a person merges them.
 
 1. **`aios` — schemas and defaults (no behaviour change):**
-   - Zod schemas for every section of the five marketing paths, plus `theme` and `chrome`.
+   - Field schemas for every section of the five marketing paths, plus `post`, `theme` and `chrome`.
    - Defaults built from the current content.
-   - Test: the defaults pass the schemas, and their text equals the current content files.
+   - Test: the defaults pass the schemas, and their text equals what the five live pages show.
 2. **`landing-pages` — the `site/` app:**
    - Its own Vercel project.
    - The five paths render from the copied schemas and defaults, with titles and Open Graph tags.
