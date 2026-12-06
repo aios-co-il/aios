@@ -1,21 +1,10 @@
-import { Route } from "react-router-dom";
-import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { Navigate, Route } from "react-router-dom";
 
-const Academy = lazyWithRetry(() => import("@/pages/Academy"));
-const AcademyLesson = lazyWithRetry(() => import("@/pages/AcademyLesson"));
-const Landing = lazyWithRetry(() => import("@/pages/Landing"));
-const Testimonials = lazyWithRetry(() => import("@/pages/Testimonials"));
-const WhiteLabel = lazyWithRetry(() => import("@/pages/WhiteLabel"));
-
-/** Public marketing pages: the homepage and its inner pages. */
+/**
+ * The marketing pages (`/`, `/testimonials`, `/white-label`, `/academy`) are the site app in the
+ * landing-pages repo; vercel.json rewrites them to it on aios.co.il and staging.aios.co.il. Where
+ * no rewrite applies (a branch Preview), `/` opens sign-in, which sends a signed-in visitor home.
+ */
 export function marketingRoutes() {
-  return (
-    <>
-      <Route path="/" element={<Landing />} />
-      <Route path="/testimonials" element={<Testimonials />} />
-      <Route path="/academy" element={<Academy />} />
-      <Route path="/academy/:slug" element={<AcademyLesson />} />
-      <Route path="/white-label" element={<WhiteLabel />} />
-    </>
-  );
+  return <Route path="/" element={<Navigate to="/auth" replace />} />;
 }
