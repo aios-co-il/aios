@@ -7,15 +7,19 @@
 -- policies, and the token functions are service-role only, so only
 -- microsoft-auth (later the Graph functions) touches the tokens, and
 -- get_user_microsoft_connection tells the app the address and account type
--- alone. It is keyed by user, as gmail_tokens is: a connection follows its
--- user across tenants, and tenant_id records the tenant it was made from.
+-- alone. It is keyed by user, as gmail_tokens is: one Microsoft account per
+-- AIOS user, whichever tenant they work in; tenant_id records the tenant it
+-- was made from, and deleting that tenant deletes the connection.
 --
 -- account_type is 'work' (Microsoft 365, work/school) or 'personal'
 -- (outlook.com); Teams and OneDrive for Business need a work account.
 -- last_refresh_error records why a token refresh failed, so the UI can ask
 -- the user to reconnect.
 --
--- No data changes.
+-- No data changes. An earlier draft of this PR created microsoft_tokens,
+-- with plaintext tokens, on its Preview branch; it is dropped here.
+
+drop table if exists public.microsoft_tokens;
 
 create table if not exists public.microsoft_connections (
   id uuid primary key default gen_random_uuid(),

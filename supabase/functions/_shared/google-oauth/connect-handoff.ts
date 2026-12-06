@@ -115,7 +115,7 @@ export async function refuseFormerMember(
 }
 
 /** Whether `complete` was refused. */
-export function isCompleteRefusal<T extends CompleteRequest>(
+export function isCompleteRefusal<T extends object>(
   result: T | CompleteRefusal,
 ): result is CompleteRefusal {
   return "status" in result;

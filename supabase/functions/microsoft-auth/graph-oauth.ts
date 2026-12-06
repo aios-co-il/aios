@@ -4,6 +4,7 @@
  * app serves work/school (Microsoft 365) and personal (outlook.com) accounts
  * through the `common` authority.
  */
+import { callbackUri } from "../_shared/google-oauth/exchange-code.ts";
 import { base64UrlDecode } from "./base64url.ts";
 
 const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
@@ -45,7 +46,7 @@ export type MicrosoftTokenSet = {
 
 export type MicrosoftAccount = {
   email: string | null;
-  msTenantId: string | null;
+  msTenantId: string;
   accountType: "work" | "personal";
 };
 
@@ -57,14 +58,14 @@ export function microsoftOAuthConfig(
 ): MicrosoftOAuthConfig {
   const clientId = env("MICROSOFT_CLIENT_ID");
   const clientSecret = env("MICROSOFT_CLIENT_SECRET");
-  const supabaseUrl = env("SUPABASE_URL");
-  if (!clientId || !clientSecret || !supabaseUrl) {
+  if (!clientId || !clientSecret) {
     throw new Error("Microsoft OAuth is not configured");
   }
+  // Served from the same API origin as the Google callbacks (PUBLIC_API_URL, else SUPABASE_URL).
   return {
     clientId,
     clientSecret,
-    redirectUri: `${supabaseUrl}/functions/v1/microsoft-auth`,
+    redirectUri: callbackUri("microsoft-auth", null),
   };
 }
 
@@ -156,19 +157,18 @@ export function exchangeCode(
 /**
  * The signed-in account from the ID token. The token comes straight from
  * Microsoft's token endpoint over TLS, so its claims are read without
- * verifying the signature.
+ * verifying the signature. Throws when the token or its tenant claim is
+ * missing, so a connect never stores a guessed account type.
  */
 export function accountFromIdToken(idToken: string | null): MicrosoftAccount {
-  let claims: Record<string, unknown> = {};
   const payload = idToken?.split(".")[1];
-  if (payload) {
-    try {
-      claims = JSON.parse(base64UrlDecode(payload));
-    } catch (e) {
-      console.error("Microsoft id_token could not be read", e);
-    }
+  if (!payload) {
+    throw new Error("Microsoft returned no id_token");
   }
-  const msTenantId = typeof claims.tid === "string" ? claims.tid : null;
+  const claims: Record<string, unknown> = JSON.parse(base64UrlDecode(payload));
+  if (typeof claims.tid !== "string") {
+    throw new Error("Microsoft id_token has no tenant (tid) claim");
+  }
   const email =
     (typeof claims.email === "string" && claims.email) ||
     (typeof claims.preferred_username === "string" &&
@@ -176,8 +176,8 @@ export function accountFromIdToken(idToken: string | null): MicrosoftAccount {
     null;
   return {
     email,
-    msTenantId,
+    msTenantId: claims.tid,
     accountType:
-      msTenantId === PERSONAL_ACCOUNT_TENANT_ID ? "personal" : "work",
+      claims.tid === PERSONAL_ACCOUNT_TENANT_ID ? "personal" : "work",
   };
 }

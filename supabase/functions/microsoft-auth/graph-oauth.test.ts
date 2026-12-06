@@ -1,4 +1,9 @@
-import { assert, assertEquals, assertRejects } from "jsr:@std/assert";
+import {
+  assert,
+  assertEquals,
+  assertRejects,
+  assertThrows,
+} from "jsr:@std/assert";
 import {
   accountFromIdToken,
   buildAuthorizeUrl,
@@ -109,3 +114,8 @@ Deno.test(
     );
   },
 );
+
+Deno.test("an id_token without a tenant claim is refused", () => {
+  assertThrows(() => accountFromIdToken(idToken({ email: "a@contoso.com" })));
+  assertThrows(() => accountFromIdToken(null));
+});

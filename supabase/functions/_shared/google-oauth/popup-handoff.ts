@@ -87,8 +87,8 @@ function popupErrorPage(
  * An HTML page that posts the message to the opener on the target origin
  * only, shows the text, and closes. microsoft-auth's callback uses it too.
  */
-export function popupPage(
-  message: unknown,
+export function popupPage<T extends { type: string; state: string }>(
+  message: T,
   target: string,
   text: string,
   title = "Google",

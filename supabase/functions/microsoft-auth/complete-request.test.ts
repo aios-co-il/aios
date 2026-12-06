@@ -1,9 +1,10 @@
 import { assert, assertEquals } from "jsr:@std/assert";
+import { isCompleteRefusal } from "../_shared/google-oauth/connect-handoff.ts";
+import { readMicrosoftCompleteRequest } from "./complete-request.ts";
 import {
-  isMicrosoftCompleteRefusal,
-  readMicrosoftCompleteRequest,
-} from "./complete-request.ts";
-import { signOAuthState } from "../_shared/google-oauth/oauth-state.ts";
+  oauthStateKey,
+  signOAuthState,
+} from "../_shared/google-oauth/oauth-state.ts";
 import { microsoftStateKey } from "./graph-oauth.ts";
 
 const owner = "11111111-1111-4111-8111-111111111111";
@@ -29,11 +30,11 @@ async function body(userId: string) {
 
 Deno.test("complete accepts the user who started the connect", async () => {
   const request = await readMicrosoftCompleteRequest(
-    microsoftStateKey("secret"),
     await body(owner),
     owner,
+    microsoftStateKey("secret"),
   );
-  assert(!isMicrosoftCompleteRefusal(request));
+  assert(!isCompleteRefusal(request));
   assertEquals(request.userId, owner);
   assertEquals(request.tenantId, tenantId);
 });
@@ -42,11 +43,11 @@ Deno.test(
   "complete refuses a consent link that another user started",
   async () => {
     const request = await readMicrosoftCompleteRequest(
-      microsoftStateKey("secret"),
       await body(other),
       owner,
+      microsoftStateKey("secret"),
     );
-    assert(isMicrosoftCompleteRefusal(request));
+    assert(isCompleteRefusal(request));
     assertEquals(request.status, 403);
   },
 );
@@ -54,20 +55,34 @@ Deno.test(
 Deno.test("complete refuses a missing PKCE verifier", async () => {
   const { code, state } = await body(owner);
   const request = await readMicrosoftCompleteRequest(
-    microsoftStateKey("secret"),
     { code, state },
     owner,
+    microsoftStateKey("secret"),
   );
-  assert(isMicrosoftCompleteRefusal(request));
+  assert(isCompleteRefusal(request));
   assertEquals(request.status, 400);
 });
 
 Deno.test("complete refuses a forged state", async () => {
   const request = await readMicrosoftCompleteRequest(
-    microsoftStateKey("other"),
     await body(owner),
     owner,
+    microsoftStateKey("other"),
   );
-  assert(isMicrosoftCompleteRefusal(request));
+  assert(isCompleteRefusal(request));
+  assertEquals(request.status, 400);
+});
+
+Deno.test("complete refuses a state signed for Google", async () => {
+  const state = await signOAuthState(
+    { userId: owner, tenantId, origin: null, addNew: false },
+    oauthStateKey("secret"),
+  );
+  const request = await readMicrosoftCompleteRequest(
+    { code: "code", state, codeVerifier },
+    owner,
+    microsoftStateKey("secret"),
+  );
+  assert(isCompleteRefusal(request));
   assertEquals(request.status, 400);
 });

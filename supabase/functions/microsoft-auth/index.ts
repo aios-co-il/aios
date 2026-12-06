@@ -8,10 +8,8 @@ import { allowedAppOrigin } from "../_shared/google-oauth/app-origin.ts";
 import { handleCallback } from "./callback.ts";
 import { completeConnection } from "./complete.ts";
 import { signOAuthState } from "../_shared/google-oauth/oauth-state.ts";
-import {
-  isMicrosoftCompleteRefusal,
-  readMicrosoftCompleteRequest,
-} from "./complete-request.ts";
+import { isCompleteRefusal } from "../_shared/google-oauth/connect-handoff.ts";
+import { readMicrosoftCompleteRequest } from "./complete-request.ts";
 import {
   buildAuthorizeUrl,
   CODE_CHALLENGE_PATTERN,
@@ -117,11 +115,11 @@ async function complete(
 ): Promise<Response> {
   const config = microsoftOAuthConfig();
   const request = await readMicrosoftCompleteRequest(
-    microsoftStateKey(config.clientSecret),
     body,
     userId,
+    microsoftStateKey(config.clientSecret),
   );
-  if (isMicrosoftCompleteRefusal(request)) {
+  if (isCompleteRefusal(request)) {
     return json({ error: request.error }, request.status);
   }
   const refusal = await completeConnection(config, request);

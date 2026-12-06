@@ -1,13 +1,4 @@
-// Unpadded base64url, as JWTs and the OAuth state use it.
-
-/** Bytes as unpadded base64url. */
-export function base64UrlEncode(bytes: Uint8Array): string {
-  let bin = "";
-  for (const b of bytes) {
-    bin += String.fromCharCode(b);
-  }
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
+// Unpadded base64url, as the ID token (a JWT) uses it.
 
 /** Bytes from unpadded base64url. */
 export function base64UrlToBytes(text: string): Uint8Array<ArrayBuffer> {

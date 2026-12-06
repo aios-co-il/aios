@@ -31,7 +31,7 @@ export async function completeConnection(
     p_expires_at: tokens.expiresAt.toISOString(),
     p_scopes: tokens.scope,
     p_microsoft_email: account.email ?? "",
-    p_ms_tenant_id: account.msTenantId ?? "",
+    p_ms_tenant_id: account.msTenantId,
     p_account_type: account.accountType,
   });
   if (error) {

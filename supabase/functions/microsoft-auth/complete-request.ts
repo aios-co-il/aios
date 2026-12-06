@@ -20,9 +20,9 @@ export type MicrosoftCompleteRequest = {
 
 /** The code, verifier, user and tenant for the signed-in user, or why `complete` is refused. */
 export async function readMicrosoftCompleteRequest(
-  stateKey: string,
   body: Record<string, unknown>,
   sessionUserId: string,
+  stateKey: string,
 ): Promise<MicrosoftCompleteRequest | CompleteRefusal> {
   const { codeVerifier } = body;
   if (
@@ -42,11 +42,4 @@ export async function readMicrosoftCompleteRequest(
     return { status: 400, error: "This connect link has no organization" };
   }
   return { code: request.code, codeVerifier, userId, tenantId };
-}
-
-/** Whether `complete` was refused. */
-export function isMicrosoftCompleteRefusal(
-  result: MicrosoftCompleteRequest | CompleteRefusal,
-): result is CompleteRefusal {
-  return "status" in result;
 }
