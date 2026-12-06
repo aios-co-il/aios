@@ -1,8 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { format, subDays } from "date-fns";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { stubRadixPointer } from "@/test/stubRadixPointer";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { stubResizeObserver } from "@/test/stubResizeObserver";
 import { withTestQuery } from "@/test/withTestQuery";
 import { SharedDataReport } from "./SharedDataReport";
@@ -70,8 +69,6 @@ function renderReport() {
     ),
   );
 }
-
-beforeAll(stubRadixPointer);
 
 beforeEach(stubResizeObserver);
 
