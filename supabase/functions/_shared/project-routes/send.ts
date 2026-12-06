@@ -3,16 +3,16 @@
  * in carmen_project_requests (where the answer goes) and queued in claude_session_messages,
  * which the claude-session worker sends into the project coordinator's cloud session.
  */
-import type { DbClient } from "../../_shared/supabase-clients.ts";
-import { followupStore } from "../../_shared/agent-channel/claude-session-store.ts";
+import type { DbClient } from "../supabase-clients.ts";
+import { followupStore } from "../agent-channel/claude-session-store.ts";
 import {
   continuesSessions,
   deliverFollowup,
   fitsFollowup,
   UnconfirmedFollowupError,
-} from "../../_shared/agent-channel/claude-session.ts";
-import type { CarmenWaNotify } from "../../_shared/carmen-session-identity.ts";
-import type { ProjectRoute } from "./match.ts";
+} from "../agent-channel/claude-session.ts";
+import type { CarmenWaNotify } from "../carmen-session-identity.ts";
+import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 
 /** How a hand-off ended: sent, not sent, or taken by the worker without a verdict. */
@@ -42,9 +42,7 @@ export async function loadProjectRoutes(
 ): Promise<Array<ProjectRoute>> {
   const { data, error } = await sb
     .from("carmen_project_routes")
-    .select(
-      "id, tenant_id, owner_user_id, trigger_word, aliases, label, description, cloud_session_id, allowed_phones",
-    )
+    .select(PROJECT_ROUTE_COLUMNS)
     .eq("tenant_id", tenantId)
     .eq("owner_user_id", userId)
     .eq("active", true)

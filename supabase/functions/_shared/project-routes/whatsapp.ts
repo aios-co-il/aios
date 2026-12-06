@@ -3,12 +3,12 @@
  * automation that serves that chat: the same line and route run-agent-task uses for a
  * subagent's result.
  */
-import type { DbClient } from "../_shared/supabase-clients.ts";
-import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
+import type { DbClient } from "../supabase-clients.ts";
+import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import {
   findCarmenSessionAutomation,
   sendCarmenReplyViaActionStep,
-} from "../_shared/carmen.ts";
+} from "../carmen.ts";
 
 /** WhatsApp keeps a message readable up to about this length. */
 const MAX_WHATSAPP_CHARS = 3_500;
@@ -31,7 +31,7 @@ export async function sendWhatsAppAnswer(
     null;
   if (!automationId) {
     console.error(
-      `[carmen-project-reply] no Carmen automation serves chat ${target.chat_id}`,
+      `[project-routes] no Carmen automation serves chat ${target.chat_id}`,
     );
     return false;
   }

@@ -5,8 +5,8 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../../_shared/carmen-session-identity.ts";
 import type { ProjectRoute } from "./match.ts";
-import { sendToProject } from "./send.ts";
-import { whatsAppProjectConversation } from "./conversation.ts";
+import { sendToProject } from "../../_shared/project-routes/send.ts";
+import { whatsAppProjectConversation } from "../../_shared/project-routes/conversation.ts";
 
 /**
  * Sends the message and returns the line Carmen tells the user. A failure on the way (a write

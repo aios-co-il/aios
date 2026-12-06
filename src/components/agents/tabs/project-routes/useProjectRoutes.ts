@@ -19,6 +19,7 @@ export type ProjectRouteDraft = Pick<
   | "description"
   | "cloud_session_id"
   | "allowed_phones"
+  | "allowed_groups"
 >;
 
 /** The query key of one org's routes. */

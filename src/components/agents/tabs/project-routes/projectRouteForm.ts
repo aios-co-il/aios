@@ -1,6 +1,6 @@
 import type { ProjectRouteDraft, ProjectRouteRow } from "./useProjectRoutes";
 
-/** The form's text fields; lists are comma-separated. */
+/** The form's fields; text lists are comma-separated, groups are their chat ids. */
 export type ProjectRouteForm = {
   trigger_word: string;
   label: string;
@@ -8,7 +8,14 @@ export type ProjectRouteForm = {
   description: string;
   cloud_session_id: string;
   allowed_phones: string;
+  allowed_groups: Array<string>;
 };
+
+/** The form's free-text fields. */
+export type ProjectRouteTextField = Exclude<
+  keyof ProjectRouteForm,
+  "allowed_groups"
+>;
 
 export const EMPTY_PROJECT_ROUTE_FORM: ProjectRouteForm = {
   trigger_word: "",
@@ -17,6 +24,7 @@ export const EMPTY_PROJECT_ROUTE_FORM: ProjectRouteForm = {
   description: "",
   cloud_session_id: "",
   allowed_phones: "",
+  allowed_groups: [],
 };
 
 /** A saved route as the form shows it. */
@@ -28,6 +36,7 @@ export function formOfRoute(route: ProjectRouteRow): ProjectRouteForm {
     description: route.description ?? "",
     cloud_session_id: route.cloud_session_id,
     allowed_phones: route.allowed_phones.join(", "),
+    allowed_groups: route.allowed_groups,
   };
 }
 
@@ -58,6 +67,7 @@ export function draftOfForm(
       description: form.description.trim() || null,
       cloud_session_id: session,
       allowed_phones: listOf(form.allowed_phones),
+      allowed_groups: form.allowed_groups,
     },
   };
 }

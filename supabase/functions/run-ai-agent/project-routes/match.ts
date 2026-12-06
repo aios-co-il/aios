@@ -3,18 +3,9 @@
  * stage, Carmen's contact_project tool and their tests share it.
  */
 
-/** A carmen_project_routes row, as the server reads it. */
-export type ProjectRoute = {
-  id: string;
-  tenant_id: string;
-  owner_user_id: string;
-  trigger_word: string;
-  aliases: Array<string>;
-  label: string;
-  description: string | null;
-  cloud_session_id: string;
-  allowed_phones: Array<string>;
-};
+import type { ProjectRoute } from "../../_shared/project-routes/route.ts";
+
+export type { ProjectRoute };
 
 /** What separates a trigger word from the message: space, punctuation or a dash. */
 const SEPARATOR = "[\\s,:.!?\\-–—]";
