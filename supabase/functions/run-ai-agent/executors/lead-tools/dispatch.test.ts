@@ -1,6 +1,7 @@
+import { leadToolRoute } from "../../tool-execution/lead-tool-route.ts";
 import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
-import { executorClient } from "./executor-client.test-fixture.ts";
-import { executeLeadTool } from "./lead-tools.ts";
+import { executorClient } from "../executor-client.test-fixture.ts";
+import { executeLeadTool } from "./dispatch.ts";
 
 Deno.test(
   "lead creation retains agency lookup, override order, and result contract",
@@ -62,7 +63,7 @@ Deno.test(
     const fixture = executorClient([[lead]]);
     assertEquals(
       await executeLeadTool(
-        { name: "list_leads", args: { limit: 0, status: "new" } },
+        { name: "list_leads", args: { status: "new" } },
         fixture.context,
       ),
       {
@@ -121,3 +122,55 @@ Deno.test("lead writes propagate provider errors", async () => {
   assert(caught !== null && typeof caught === "object");
   assertObjectMatch(caught, { message: "write denied", code: "42501" });
 });
+
+Deno.test(
+  "lead updates preserve nullable actor attribution and tenant scope",
+  async (t) => {
+    const user = "22222222-2222-4222-8222-222222222222";
+    const otherActor = "33333333-3333-4333-8333-333333333333";
+    for (const { userId, actorUserId, expectedActor } of [
+      {
+        userId: user,
+        actorUserId: user,
+        expectedActor: "22222222-2222-4222-8222-222222222222",
+      },
+      { userId: null, actorUserId: null, expectedActor: null },
+      { userId: "system", actorUserId: null, expectedActor: null },
+      {
+        userId: user,
+        actorUserId: otherActor,
+        expectedActor: "33333333-3333-4333-8333-333333333333",
+      },
+      { userId: user, actorUserId: null, expectedActor: null },
+    ]) {
+      await t.step(
+        `records an update for ${userId ?? "a null user"} attributed to ${actorUserId}`,
+        async () => {
+          const fixture = executorClient(
+            [{ id: "lead" }, { id: "update" }],
+            200,
+            { userId, actorUserId },
+          );
+          const result = await leadToolRoute(
+            { lead_id: "lead", content: "Progress" },
+            { ...fixture.context, name: "add_lead_update" },
+          );
+          assertEquals(result, { update_id: "update" });
+          assertEquals(
+            fixture.calls.map((call) => call.method),
+            ["GET", "POST"],
+          );
+          assertEquals(
+            new URL(fixture.calls[0].url).searchParams.get("tenant_id"),
+            "in.(t1,shared)",
+          );
+          assertEquals(fixture.calls[1].body, {
+            lead_id: "lead",
+            user_id: expectedActor,
+            content: "Progress",
+          });
+        },
+      );
+    }
+  },
+);

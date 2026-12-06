@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { searchClientsBroadly } from "../executors/client-search.ts";
 
@@ -13,6 +16,8 @@ export async function executeSearchEntities(
   args: SearchEntitiesArgs,
   context: ToolExecutionContext,
 ) {
+  const input = searchEntitiesInputSchema.parse(args);
+
   const {
     supabase,
     callerCampaignerId,
@@ -63,14 +68,14 @@ export async function executeSearchEntities(
       }
     }
     const agencyFilter =
-      args.agency_id ||
+      (input.agency_id ?? "") ||
       (isTeamManager && !args.all_scopes && managedAgencyIds.length === 1
         ? managedAgencyIds[0]
         : null);
     const results = await searchClientsBroadly(
       supabase,
       accessibleTenantIds,
-      args.search_term,
+      input.search_term,
       {
         limit: 20,
         agencyId: agencyFilter,
@@ -78,7 +83,7 @@ export async function executeSearchEntities(
           isTeamManager &&
           !args.all_scopes &&
           managedAgencyIds.length > 1 &&
-          !args.agency_id
+          !(input.agency_id ?? "")
             ? null
             : clientIdsFilter,
       },
@@ -87,7 +92,7 @@ export async function executeSearchEntities(
       isTeamManager &&
       !args.all_scopes &&
       managedAgencyIds.length > 0 &&
-      !args.agency_id
+      !(input.agency_id ?? "")
         ? results.filter(
             (r) => r.agency_id && managedAgencyIds.includes(r.agency_id),
           )
@@ -109,10 +114,10 @@ export async function executeSearchEntities(
     .from(table)
     .select(selectCols)
     .in("tenant_id", accessibleTenantIds)
-    .ilike(nameField, `%${args.search_term}%`)
+    .ilike(nameField, `%${input.search_term}%`)
     .limit(20);
-  if (args.entity_type === "lead" && args.agency_id) {
-    q = q.eq("agency_id", args.agency_id);
+  if (args.entity_type === "lead" && (input.agency_id ?? "")) {
+    q = q.eq("agency_id", input.agency_id ?? "");
   }
   const { data, error } = await q;
   if (error) {
@@ -120,3 +125,13 @@ export async function executeSearchEntities(
   }
   return { count: data.length, results: data };
 }
+
+/** Fields consumed by searchEntities; parse once before executing the tool. */
+const searchEntitiesInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    agency_id: optionalToolTextSchema,
+    search_term: optionalToolTextSchema.pipe(
+      z.string({ required_error: "search_term is required" }),
+    ),
+  }),
+);
