@@ -1,5 +1,4 @@
--- AIOS × Claude, stage 0 (plan: https://claude.ai/artifact/VnmGopWTyDAZR6P4AYZTi9): AIOS wakes a
--- tenant's own Claude scheduled task ("routine") by POSTing to its API trigger (/fire). The
+-- AIOS × Claude, stage 0: AIOS wakes a tenant's own Claude scheduled task ("routine") by POSTing to its API trigger (/fire). The
 -- routine runs on the tenant's Claude account and answers through AIOS.
 --
 -- Additive only, beside the existing paths: claude_session_messages, the claude-session
@@ -14,8 +13,9 @@
 -- tenant_pa_memory:       the PA's lasting memory per org, since every fire opens a new session.
 --
 -- claude_routine_fire(link, text, source) sends the POST with pg_net and logs it;
--- claude_fire_log_collect() fills each pending row from pg_net's response. Both are
--- service-role only. A link can name only Vault secrets called claude_fire_url_* and
+-- claude_fire_log_collect() fills each pending row from pg_net's response and marks a pending
+-- link active after its first successful fire. Both are service-role only; stage 0 calls the
+-- collector by hand, and the worker that calls both comes with stage 1. A link can name only Vault secrets called claude_fire_url_* and
 -- claude_fire_token_*, so a fire never sends another Vault secret anywhere.
 --
 -- Triggers fired: the updated_at triggers below on UPDATE of the new tables.
@@ -43,14 +43,17 @@ CREATE TRIGGER trg_tenant_claude_settings_updated_at
 
 ALTER TABLE public.tenant_claude_settings ENABLE ROW LEVEL SECURITY;
 
--- Members read their own org's switch.
+-- Members read their own org's switch; a super admin also reads the org they act in.
 DROP POLICY IF EXISTS tenant_claude_settings_select ON public.tenant_claude_settings;
 CREATE POLICY tenant_claude_settings_select
   ON public.tenant_claude_settings
   FOR SELECT TO authenticated
   USING (
     public.user_is_tenant_member(tenant_id)
-    OR public.is_super_admin((SELECT auth.uid()))
+    OR (
+      public.is_super_admin((SELECT auth.uid()))
+      AND tenant_id = public.get_user_tenant_id((SELECT auth.uid()))
+    )
   );
 
 -- Only a super admin turns the switch on or off, in an org they belong to or act in.
@@ -58,7 +61,13 @@ DROP POLICY IF EXISTS tenant_claude_settings_write ON public.tenant_claude_setti
 CREATE POLICY tenant_claude_settings_write
   ON public.tenant_claude_settings
   FOR ALL TO authenticated
-  USING (public.is_super_admin((SELECT auth.uid())))
+  USING (
+    public.is_super_admin((SELECT auth.uid()))
+    AND (
+      public.user_is_tenant_member(tenant_id)
+      OR tenant_id = public.get_user_tenant_id((SELECT auth.uid()))
+    )
+  )
   WITH CHECK (
     public.is_super_admin((SELECT auth.uid()))
     AND (
@@ -96,6 +105,10 @@ CREATE TABLE IF NOT EXISTS public.tenant_claude_links (
 
 COMMENT ON TABLE public.tenant_claude_links IS
   'A Claude routine (API trigger) per org user for AIOS × Claude. Fire URL and token are Vault secrets named here.';
+
+-- Lets a route's foreign key pin its link to the same org.
+CREATE UNIQUE INDEX IF NOT EXISTS tenant_claude_links_tenant_id_uq
+  ON public.tenant_claude_links (tenant_id, id);
 
 -- One routine per user per org.
 CREATE UNIQUE INDEX IF NOT EXISTS tenant_claude_links_user_uq
@@ -138,7 +151,7 @@ GRANT ALL ON public.tenant_claude_links TO service_role;
 CREATE TABLE IF NOT EXISTS public.tenant_claude_routes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  link_id uuid REFERENCES public.tenant_claude_links(id) ON DELETE CASCADE,
+  link_id uuid,
   -- The word a message starts with to wake this target ("PA", "CTO", "שיווק").
   wake_word text NOT NULL,
   label text NOT NULL,
@@ -151,11 +164,14 @@ CREATE TABLE IF NOT EXISTS public.tenant_claude_routes (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT tenant_claude_routes_wake_word_chk CHECK (wake_word ~ '^[^\s]{1,32}$'),
   CONSTRAINT tenant_claude_routes_label_chk CHECK (char_length(label) BETWEEN 1 AND 32),
-  CONSTRAINT tenant_claude_routes_link_chk CHECK ((delivery = 'routine_fire') = (link_id IS NOT NULL))
+  CONSTRAINT tenant_claude_routes_link_chk CHECK ((delivery = 'routine_fire') = (link_id IS NOT NULL)),
+  -- A route reaches only a link of its own org.
+  CONSTRAINT tenant_claude_routes_link_fk FOREIGN KEY (tenant_id, link_id)
+    REFERENCES public.tenant_claude_links (tenant_id, id) ON DELETE CASCADE
 );
 
 COMMENT ON TABLE public.tenant_claude_routes IS
-  'Wake words and allowed phones for AIOS × Claude targets. Beside carmen_project_routes (aios#1624), not replacing it.';
+  'Wake words and allowed phones for AIOS × Claude targets. Beside carmen_project_routes (aios#1624), not replacing it; stage 1 routes WhatsApp through it.';
 
 -- One wake word per org, whatever its case.
 CREATE UNIQUE INDEX IF NOT EXISTS tenant_claude_routes_wake_word_uq
@@ -298,8 +314,9 @@ GRANT ALL ON public.tenant_pa_memory TO service_role;
 -- ── claude_routine_fire ────────────────────────────────────────────────────────────────────
 
 -- Fires the link's routine with p_text when its org has claude_byo_enabled, and returns the
--- claude_fire_log id. Raises when the switch is off, the link is disabled or missing, or a
--- Vault secret is missing. The POST is async (pg_net); claude_fire_log_collect() fills the result.
+-- claude_fire_log id. A pending link may fire (its test fire activates it). Raises when the
+-- switch is off, the link is disabled or missing, its user left the org, or a Vault secret is
+-- missing or not a routine fire URL. The POST is async (pg_net); claude_fire_log_collect() fills the result.
 CREATE OR REPLACE FUNCTION public.claude_routine_fire(
   p_link_id uuid,
   p_text text,
@@ -327,6 +344,12 @@ BEGIN
   END IF;
   IF v_link.status = 'disabled' THEN
     RAISE EXCEPTION 'claude_routine_fire: link % is disabled', p_link_id;
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tenant_users tu
+    WHERE tu.tenant_id = v_link.tenant_id AND tu.user_id = v_link.user_id
+  ) THEN
+    RAISE EXCEPTION 'claude_routine_fire: link % user is not a member of its org', p_link_id;
   END IF;
   IF NOT COALESCE(
     (SELECT s.claude_byo_enabled FROM public.tenant_claude_settings s WHERE s.tenant_id = v_link.tenant_id),
@@ -370,8 +393,25 @@ GRANT EXECUTE ON FUNCTION public.claude_routine_fire(uuid, text, text) TO servic
 
 -- ── claude_fire_log_collect ────────────────────────────────────────────────────────────────
 
--- Copies pg_net's response into each pending fire row (status, session, latency, error) and
--- returns how many rows it settled. pg_net keeps responses for a few hours, so a row still
+-- Parses a response body as JSON, or returns NULL when it is not JSON.
+CREATE OR REPLACE FUNCTION public.claude_fire_try_jsonb(p_body text)
+RETURNS jsonb
+LANGUAGE plpgsql
+IMMUTABLE
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+  RETURN p_body::jsonb;
+EXCEPTION WHEN others THEN
+  RETURN NULL;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.claude_fire_try_jsonb(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claude_fire_try_jsonb(text) TO service_role;
+
+-- Copies pg_net's response into each pending fire row (status, session, latency, error), marks
+-- a pending link active after a successful fire, and returns how many rows it settled. pg_net keeps responses for a few hours, so a row still
 -- pending after an hour is marked failed.
 CREATE OR REPLACE FUNCTION public.claude_fire_log_collect()
 RETURNS integer
@@ -387,21 +427,26 @@ BEGIN
     UPDATE public.claude_fire_log l
     SET
       http_status = r.status_code,
-      status = CASE WHEN r.status_code = 200 THEN 'ok' ELSE 'failed' END,
-      session_id = CASE WHEN r.status_code = 200
-        THEN (r.content::jsonb ->> 'claude_code_session_id') END,
-      session_url = CASE WHEN r.status_code = 200
-        THEN (r.content::jsonb ->> 'claude_code_session_url') END,
+      status = CASE WHEN r.status_code BETWEEN 200 AND 299 THEN 'ok' ELSE 'failed' END,
+      session_id = public.claude_fire_try_jsonb(r.content) ->> 'claude_code_session_id',
+      session_url = public.claude_fire_try_jsonb(r.content) ->> 'claude_code_session_url',
       error = CASE
         WHEN r.error_msg IS NOT NULL THEN left(r.error_msg, 500)
-        WHEN r.status_code <> 200 THEN left(r.content, 500)
+        WHEN r.status_code NOT BETWEEN 200 AND 299 THEN left(r.content, 500)
       END,
       responded_at = r.created,
       latency_ms = GREATEST(0, (extract(epoch FROM (r.created - l.fired_at)) * 1000)::integer)
     FROM net._http_response r
     WHERE l.status = 'sent'
       AND r.id = l.net_request_id
-    RETURNING l.id
+    RETURNING l.id, l.link_id, l.status
+  ),
+  activated AS (
+    UPDATE public.tenant_claude_links k
+    SET status = 'active'
+    FROM settled s
+    WHERE s.status = 'ok' AND k.id = s.link_id AND k.status = 'pending'
+    RETURNING k.id
   )
   SELECT count(*) INTO v_settled FROM settled;
 
