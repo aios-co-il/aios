@@ -9,6 +9,7 @@ import { whatsAppProjectConversation } from "./conversation.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import { sendToProject } from "./send.ts";
 import { sendWhatsAppAnswer } from "./whatsapp.ts";
+import { resolveGroupSender, senderLabel } from "./group-sender.ts";
 import { fingerprintText, isRepeatGroupTurn } from "../group-repeat/claim.ts";
 
 /** One group message, as the WhatsApp webhook resolved it. */
@@ -111,7 +112,13 @@ async function forward(
   message: GroupMessage,
   text: string,
 ): Promise<void> {
-  const content = message.senderName ? `${message.senderName}: ${text}` : text;
+  const sender = await resolveGroupSender(sb, {
+    tenantId: message.tenantId,
+    authorPhone: message.authorPhone,
+    senderName: message.senderName,
+  });
+  const who = senderLabel(sender);
+  const content = `${who}: ${text}`;
   const conversationId = await whatsAppProjectConversation(sb, {
     tenantId: message.tenantId,
     userId: route.owner_user_id,
@@ -125,7 +132,7 @@ async function forward(
     automation_id: null,
     connection_user_id: message.connectionUserId,
     chat_id: message.groupChatId,
-    phone_number: message.authorPhone || null,
+    phone_number: sender.phone ?? (message.authorPhone || null),
     is_group: true,
   };
   const result = await sendToProject(sb, {
@@ -134,7 +141,7 @@ async function forward(
     tenantId: message.tenantId,
     userId: route.owner_user_id,
     conversationId,
-    callerName: message.senderName,
+    callerName: who,
     replyWhatsapp,
   });
   console.log(
