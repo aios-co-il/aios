@@ -2033,7 +2033,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           connectionUserId,
           senderPhone: carmenTargetPhone,
           messageText,
-          linePhone: sourcePhoneNumber,
+          // The configured line phone: an outgoing @lid sender carries no real phone.
+          linePhone: myPhone || sourcePhoneNumber,
           outgoing: isOutgoingFromPhone,
         });
         if (direct.handled) {
