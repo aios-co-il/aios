@@ -25,11 +25,43 @@ export function orgVoiceKeyAllowed(
 
 /**
  * Dictation (speech to text, `transcribe-voice`) is open to every signed-in
- * user on the org key, in every environment. Live voice and speech keep
+ * user on the org key, in every environment, as long as they belong to a tenant
+ * and have quota left today (`claim_voice_transcription`). Live voice and speech keep
  * `orgVoiceKeyAllowed`.
  */
 export function orgTranscribeKeyAllowed(
   email: string | null | undefined,
 ): boolean {
   return !!email;
+}
+
+/** Largest audio file `transcribe-voice` accepts (Whisper's own cap is 25 MB). */
+export const MAX_TRANSCRIBE_AUDIO_BYTES = 10 * 1024 * 1024;
+
+/** Default org-key transcriptions per user per UTC day; env `TRANSCRIBE_DAILY_LIMIT` overrides. */
+export const DEFAULT_TRANSCRIBE_DAILY_LIMIT = 100;
+
+/** The daily org-key quota from `TRANSCRIBE_DAILY_LIMIT`, or the default when unset or not a positive integer. */
+export function transcribeDailyLimit(raw: string | undefined): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_TRANSCRIBE_DAILY_LIMIT;
+}
+
+/**
+ * The refusal for a `claim_voice_transcription` result ('ok', 'no_tenant' or
+ * 'limit'), or null for 'ok'. Any other value throws.
+ */
+export function transcribeClaimRefusal(
+  claim: string | null,
+): { status: number; error: string } | null {
+  if (claim === "ok") {
+    return null;
+  }
+  if (claim === "no_tenant") {
+    return { status: 403, error: "tenant_membership_required" };
+  }
+  if (claim === "limit") {
+    return { status: 429, error: "daily_limit_reached" };
+  }
+  throw new Error(`unexpected claim_voice_transcription result: ${claim}`);
 }
