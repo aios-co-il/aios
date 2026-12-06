@@ -1,6 +1,6 @@
 import type { CheckAdAccountsHealthArgs } from "./ad-report-inputs.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** Loads own and specifically shared clients with the existing health fallback behavior. */
 export async function loadAccountHealthClients(
@@ -8,7 +8,7 @@ export async function loadAccountHealthClients(
   context: ToolExecutionContext,
 ) {
   const { supabase, tenantId } = context;
-  const db: AgentDatabaseClient = supabase;
+  const db: DbClient = supabase;
   const healthSel = "id, name, agency_id, meta_ads_account_id, agencies(name)";
 
   /** Retains the original healthClients helper. */

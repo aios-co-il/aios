@@ -168,7 +168,12 @@ Deno.test("trigger-automation: source guards", async (t) => {
         "let runCaller: AutomationRunCaller | null = null;",
       );
       assert(declared > 0);
-      assert(declared < automation.indexOf("authorizeDirectAutomationRun("));
+      // Both the by-id path and the generic path check the caller with it.
+      assertStrictEquals(
+        automation.split("await authorizeTenantCaller(").length - 1,
+        2,
+      );
+      assert(declared < automation.indexOf("await authorizeTenantCaller("));
       assertStrictEquals(
         automation.split(
           "runCaller = automationRunCaller(requestBody, decision.caller);",

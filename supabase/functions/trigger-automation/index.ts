@@ -70,11 +70,8 @@ import {
 } from "../_shared/automation-status.ts";
 // clearer error when ManyChat wa_id ghost on deleted contact — 2026-08-09
 
-import {
-  authorizeDirectAutomationRun,
-  authorizeTenantCaller,
-  bearerToken,
-} from "../_shared/automation-run-auth.ts";
+import { authorizeTenantCaller } from "../_shared/automation-run-auth.ts";
+import { skipLogMessage } from "../_shared/automations/skipped-run-log.ts";
 import { serviceClient, userClient } from "../_shared/supabase-clients.ts";
 import {
   delayMs,
@@ -1605,8 +1602,9 @@ Deno.serve(async (req) => {
     // service role asked: automation-delay-worker is the one caller.
     let resumeAfterStepId: string | null = null;
 
-    // Running one automation by id (tests, manual triggers, reruns) is limited
-    // to the service role and to users who may manage that automation.
+    // Running one automation by id (tests, enrolling leads, reruns) is limited
+    // to the service role and to members of the automation's own tenant
+    // (AIO-707): any member may enroll leads, not only the owner.
     if (requestBody?.automationId) {
       const { data: target } = await supabase
         .from("automations")
@@ -1614,9 +1612,10 @@ Deno.serve(async (req) => {
         .eq("id", requestBody.automationId)
         .maybeSingle();
       const decision = target
-        ? await authorizeDirectAutomationRun(
+        ? await authorizeTenantCaller(
             supabase,
-            bearerToken(req.headers.get("Authorization")),
+            userClient,
+            req.headers.get("Authorization"),
             supabaseKey,
             target.tenant_id,
           )
@@ -2387,7 +2386,7 @@ Deno.serve(async (req) => {
               await supabase.from("automation_logs").insert({
                 automation_id: automation.id,
                 success: true,
-                error_message: "דולג: duplicate_facebook_leadgen",
+                error_message: skipLogMessage("duplicate_facebook_leadgen"),
                 payload: payloadData,
                 response: { skipped: "duplicate_facebook_leadgen" },
                 execution_time_ms: Date.now() - startTime,
@@ -2467,7 +2466,9 @@ Deno.serve(async (req) => {
               await supabase.from("automation_logs").insert({
                 automation_id: automation.id,
                 success: false,
-                error_message: `דולג: trigger_config_mismatch (${incomingTriggerTypeForMatch || "unknown"})`,
+                error_message: skipLogMessage(
+                  `trigger_config_mismatch (${incomingTriggerTypeForMatch || "unknown"})`,
+                ),
                 payload: payloadData,
                 execution_time_ms: Date.now() - startTime,
               });

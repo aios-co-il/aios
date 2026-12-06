@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { buildInsightRecord } from "../fbInsights.ts";
 import {
   customConversionLeads,
-  fetchLeadCustomConversionIds,
+  fetchAccountCustomConversions,
 } from "./customConversionLeads.ts";
 
 // איימי בכור's custom conversions: a purchase and a lead conversion that both
@@ -42,7 +42,7 @@ function storedLeads(
     {},
     undefined,
     undefined,
-    leadIds,
+    leadIds && { leadIds, rules: new Map() },
   );
   return record.leads;
 }
@@ -140,14 +140,14 @@ Deno.test("leads the sync stores from custom conversions", async (t) => {
   });
 });
 
-Deno.test("fetchLeadCustomConversionIds", async (t) => {
+Deno.test("fetchAccountCustomConversions", async (t) => {
   const realFetch = globalThis.fetch;
   /** Run the read against a stubbed Graph response, restoring fetch after. */
   async function readWith(body: unknown) {
     globalThis.fetch = () =>
       Promise.resolve(new Response(JSON.stringify(body)));
     try {
-      return await fetchLeadCustomConversionIds("act_1", "token");
+      return await fetchAccountCustomConversions("act_1", "token");
     } finally {
       globalThis.fetch = realFetch;
     }
@@ -163,7 +163,26 @@ Deno.test("fetchLeadCustomConversionIds", async (t) => {
         { id: OTHER_CC, custom_event_type: "OTHER" },
       ],
     });
-    assertEquals(ids, new Set([LEAD_CC, "r1", "c1"]));
+    assertEquals(ids?.leadIds, new Set([LEAD_CC, "r1", "c1"]));
+  });
+
+  await t.step("keys each conversion by its rule", async () => {
+    const conversions = await readWith({
+      data: [
+        {
+          id: LEAD_CC,
+          custom_event_type: "LEAD",
+          pixel_rule:
+            '{"and":[{"event":{"eq":"PageView"}},{"URL":{"i_contains":"a.co\\/thanks"}}]}',
+        },
+      ],
+    });
+    assertEquals(
+      conversions?.rules.get(
+        '{"and":[{"event":{"eq":"PageView"}},{"URL":{"i_contains":"a.co/thanks"}}]}',
+      ),
+      [LEAD_CC],
+    );
   });
 
   await t.step("a refused read returns null", async () => {

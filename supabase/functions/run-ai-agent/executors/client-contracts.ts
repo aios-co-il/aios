@@ -1,9 +1,9 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { ToolScope } from "../tool-context.ts";
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 
 export interface ClientToolContext extends ToolScope {
-  supabase: AgentDatabaseClient;
+  supabase: DbClient;
   tenantId: string;
   callerCampaignerId?: string | null;
   humanRequesterUserId?: string | null;

@@ -1,8 +1,8 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** Reads the same latest uncleared override for each pulse client. */
 export async function loadPulseManualOverrides(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   pulseClientIds: Array<string>,
 ) {

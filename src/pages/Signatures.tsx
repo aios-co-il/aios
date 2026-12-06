@@ -37,7 +37,6 @@ import {
   Trash2,
   CheckCircle,
   Clock,
-  XCircle,
   Copy,
   ExternalLink,
   Link,
@@ -73,6 +72,11 @@ import {
   detectMediaKind,
 } from "@/components/signatures/signatureDocumentMedia";
 import { SignatureOriginalFileLink } from "@/components/signatures/SignatureOriginalFileLink";
+import { SignerNames } from "@/components/signatures/SignerNames";
+import {
+  statusIcons,
+  statusLabels,
+} from "@/components/signatures/signatureStatus";
 import { SignedSignatureReview } from "@/components/signatures/SignedSignatureReview";
 
 interface Recipient {
@@ -86,32 +90,6 @@ interface Recipient {
   contactSource?: string;
   signaturePosition: SignaturePosition | null;
 }
-
-const statusLabels: Record<string, { label: string; color: string }> = {
-  draft: { label: "טיוטה", color: "bg-muted text-muted-foreground" },
-  pending: {
-    label: "ממתין לחתימה",
-    color:
-      "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-  },
-  partially_signed: {
-    label: "חתום חלקית",
-    color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
-  },
-  completed: {
-    label: "הושלם",
-    color: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-  },
-  cancelled: { label: "בוטל", color: "bg-destructive/10 text-destructive" },
-};
-
-const statusIcons: Record<string, any> = {
-  draft: FileText,
-  pending: Clock,
-  partially_signed: Clock,
-  completed: CheckCircle,
-  cancelled: XCircle,
-};
 
 const eventLabels: Record<string, string> = {
   sent: "נשלח במייל",
@@ -209,7 +187,7 @@ export default function Signatures() {
       }
       const { data, error } = await supabase
         .from("signature_documents")
-        .select("*")
+        .select("*, signature_recipients(name, signed_at)")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false });
       if (error) {
@@ -1335,6 +1313,7 @@ export default function Signatures() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-right">שם המסמך</TableHead>
+                    <TableHead className="text-right">חותם</TableHead>
                     <TableHead className="text-right">סוג</TableHead>
                     <TableHead className="text-right">סטטוס</TableHead>
                     <TableHead className="text-right">תאריך יצירה</TableHead>
@@ -1355,6 +1334,9 @@ export default function Signatures() {
                               תבנית
                             </Badge>
                           )}
+                        </TableCell>
+                        <TableCell>
+                          <SignerNames signers={doc.signature_recipients} />
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">

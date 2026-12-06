@@ -5,19 +5,20 @@ import {
 import { emailTestSendAllowed, envTestEmails } from "./staging-email-test.ts";
 import { isSupabaseApiHost } from "./public-api/hosts.ts";
 
-/** Installed before an Edge entrypoint loads, only by the Staging deployer.
- * Independent of APP_ENV and copied database data. No production opt-out flag.
+/** Installed before an Edge entrypoint loads, outside Production only
+ * (outbound-guard/install.ts). Independent of APP_ENV and copied database data.
  */
 export function outboundAllowed(url, method, ownOrigin) {
   const target = new URL(url);
-  if (target.protocol !== "https:") {
-    return false;
-  }
+  // Checked before the https rule: a local stack serves its own API over http.
   if (target.origin === ownOrigin) {
     // Automated Supabase Auth invitations also send real email.
     return !/^\/auth\/v1\/(invite|recover|signup|resend|otp)(\/|$)/.test(
       target.pathname,
     );
+  }
+  if (target.protocol !== "https:") {
+    return false;
   }
   // Copied integration URLs must never invoke Production services, even with GET:
   // no other project's supabase.co host and no api*.aios.co.il custom domain.

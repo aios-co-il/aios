@@ -63,8 +63,9 @@ function environmentName(mode: string): EnvironmentName {
 
 /**
  * Production comes from tracked files only, never the shell or a local override, so the
- * build is the same on every machine. The web app's .env holds the project address and
- * the publishable key; the extension's file holds the custom API domain it calls.
+ * build is the same on every machine. The web app's .env holds the publishable key and the
+ * address the Android app calls; the extension's file holds the address it calls. Both are the
+ * custom API domain, so the host permissions name that one origin.
  */
 function productionBackend(): Backend {
   const web = readEnvFile(WEB_ENV);

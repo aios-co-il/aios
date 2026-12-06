@@ -1,60 +1,74 @@
 import { ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PlanetOrbits } from "./PlanetOrbits";
+import { HeroVisual } from "./HeroVisual";
 import { TalkButton } from "./LandingNav";
 import { BrandDot } from "./SectionHeading";
+import { HERO_POINTS, INTEGRATIONS } from "./landingContent";
 
-const HERO_POINTS = [
-  "בינה מלאכותית שעובדת בשבילך",
-  "אנשי מקצוע שמפקחים על כל שלב",
-  "מערכת אחת לשיווק ולמכירות",
-];
-
-/** Headline, calls to action and the logo with orbiting channel spheres. */
+/** Headline, calls to action and MiniMe resting while the work gets done. */
 export function HeroSection() {
   return (
-    <section
-      id="top"
-      className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 md:grid-cols-2 md:px-6 md:pb-28 md:pt-24"
-    >
-      <div>
-        <h1 className="text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl">
-          כל השיווק והמכירות
-          <br />
-          במקום אחד
-          <BrandDot />
-        </h1>
-        <div className="mt-6 h-1 w-14 rounded-full bg-primary" />
-        <p
-          data-orb-track=""
-          className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground"
-        >
-          AIOS היא מערכת מבוססת בינה מלאכותית שמנהלת לך את כל השיווק והמכירות —
-          יחד עם צוות מומחים שמכוון, מפקח ואחראי על התוצאות. לא עוד תוכנה
-          שמפעילים לבד, אלא שירות ומערכת בעבודה אחת.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <TalkButton size="lg" label="בוא נדבר על העסק שלך" />
-          <Button asChild size="lg" variant="outline">
-            <a href="#system">
-              תראה איך זה עובד
-              <ArrowDown />
-            </a>
-          </Button>
+    <>
+      <section
+        id="top"
+        className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-14 pt-12 md:grid-cols-2 md:px-6 md:pb-20 md:pt-20"
+      >
+        <div>
+          <h1 className="text-5xl font-black leading-[1.03] tracking-tight md:text-7xl">
+            בונים עסק
+            <br />
+            שנותן לך <span className="text-primary">חופש</span>
+            <BrandDot />
+          </h1>
+          <div className="mt-6 h-1 w-14 rounded-full bg-primary" />
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
+            מערכת הפעלה לשיווק ומכירות מבוססת בינה מלאכותית,
+            <br />
+            <strong className="text-xl font-black text-foreground">
+              מנוהלת על ידי בעלי מקצוע.
+            </strong>
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <TalkButton size="lg" label="בוא נדבר על העסק שלך" />
+            <Button asChild size="lg" variant="secondary">
+              <a href="#system">
+                תראה איך זה עובד
+                <ArrowDown />
+              </a>
+            </Button>
+          </div>
+          <ul className="mt-8 flex flex-col gap-2.5 font-medium">
+            {HERO_POINTS.map((point) => (
+              <li key={point} className="flex items-center gap-2.5">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                {point}
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium">
-          {HERO_POINTS.map((point) => (
-            <li
-              key={point}
-              className="flex items-center gap-2 whitespace-nowrap"
-            >
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-              {point}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <PlanetOrbits />
-    </section>
+        <HeroVisual />
+      </section>
+      <IntegrationsStrip />
+    </>
+  );
+}
+
+/** The channels and tools AIOS plugs into, as quiet wordmarks. */
+function IntegrationsStrip() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pb-10 md:px-6">
+      <ul className="flex flex-wrap items-center justify-center gap-x-9 gap-y-3 border-t pt-6">
+        <li className="text-sm text-muted-foreground">מתחבר למה שכבר יש לך:</li>
+        {INTEGRATIONS.map((name) => (
+          <li
+            key={name}
+            dir="ltr"
+            className="text-lg font-bold text-muted-foreground/70"
+          >
+            {name}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
