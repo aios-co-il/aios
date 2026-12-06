@@ -55,6 +55,7 @@ import { calendarCancellationTools } from "./tool-schemas/calendar-cancellation.
 import { meetingsTools } from "./tool-schemas/meetings.ts";
 import { seoTools } from "./tool-schemas/seo.ts";
 import { seoActionTools } from "./tool-schemas/seo-actions.ts";
+import { siteTools } from "./tool-schemas/site.ts";
 import { WORKSHOP_TOOLS } from "../_shared/workshop-tools.ts";
 
 export const ALL_TOOLS = [
@@ -115,5 +116,6 @@ export const ALL_TOOLS = [
   ...projectTools,
   ...seoTools,
   ...seoActionTools,
+  ...siteTools,
   ...WORKSHOP_TOOLS,
 ];

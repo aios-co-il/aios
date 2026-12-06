@@ -65,6 +65,8 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     join_meeting_for_client: "external_send",
     // A public post on the client's website
     publish_seo_article: "external_send",
+    // Publishing the AIOS marketing site (docs/site-cms-plan.md decision 1)
+    site_publish: "external_send",
     // Messages to staff
     send_whatsapp_to_staff: "notify_staff",
     send_message_to_campaigner: "notify_staff",

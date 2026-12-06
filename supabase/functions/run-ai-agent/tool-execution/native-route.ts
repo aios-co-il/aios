@@ -1,4 +1,5 @@
 import { seoToolRoute } from "./seo-route.ts";
+import { siteToolRoute } from "./site-route.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { isVideoDirectorTool } from "../../_shared/video-director-tools.ts";
 import { executeVideoDirectorTool } from "../../_shared/video-director-tools.ts";
@@ -107,5 +108,5 @@ export function nativeToolRoute(
     };
   }
 
-  return seoToolRoute(args, context);
+  return siteToolRoute(args, context) ?? seoToolRoute(args, context);
 }
