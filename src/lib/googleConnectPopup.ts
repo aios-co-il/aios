@@ -88,8 +88,8 @@ export function popupConnectResult(
   return { code: { provider: attempt.provider, code, state } };
 }
 
-/** The redirect URI's origin when it is https (or http on a local host), else null. */
-function callbackOrigin(redirectUri: string | null): string | null {
+/** The redirect URI's origin when it is https (or http on a local host), else null; the Microsoft connect uses it too. */
+export function callbackOrigin(redirectUri: string | null): string | null {
   // zod checks the URL without URL.canParse, which Safari before 17 and Chrome before 120 lack.
   const parsed = z.string().url().safeParse(redirectUri);
   if (!parsed.success) {

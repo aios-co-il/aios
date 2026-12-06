@@ -79,6 +79,24 @@ Deno.test(
     );
   },
 );
+Deno.test("Microsoft token exchange works without allowing Graph", () => {
+  assertStrictEquals(
+    outboundAllowed(
+      "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "POST",
+      own,
+    ),
+    true,
+  );
+  assertStrictEquals(
+    outboundAllowed(
+      "https://graph.microsoft.com/v1.0/me/sendMail",
+      "POST",
+      own,
+    ),
+    false,
+  );
+});
 Deno.test("own database, analytics reads and inference stay usable", () => {
   for (const [url, method] of [
     [`${own}/rest/v1/clients`, "POST"],

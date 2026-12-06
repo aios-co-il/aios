@@ -3,6 +3,7 @@ import { CarmenRedirect } from "@/components/carmen-command/CarmenRedirect";
 import { TenantAppShell } from "@/components/layout/TenantAppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
+import { mailRoutes } from "./mailRoutes";
 const DashboardRouter = lazy(() => import("@/pages/DashboardRouter"));
 
 const CarmenCommandCenter = lazy(() => import("@/pages/CarmenCommandCenter"));
@@ -69,9 +70,6 @@ const ZoomSettings = lazy(() => import("@/pages/ZoomSettings"));
 const Recordings = lazy(() => import("@/pages/Recordings"));
 const AutomationFlow = lazy(() => import("@/pages/AutomationFlow"));
 const TeamChat = lazy(() => import("@/pages/TeamChat"));
-const GmailSettings = lazy(() => import("@/pages/GmailSettings"));
-const Gmail = lazy(() => import("@/pages/Gmail"));
-const Signatures = lazy(() => import("@/pages/Signatures"));
 const ManusSettings = lazy(() => import("@/pages/ManusSettings"));
 const ManusTasksPage = lazy(() => import("@/pages/ManusTasksPage"));
 const AgentHub = lazy(() => import("@/pages/AgentHub"));
@@ -233,9 +231,7 @@ export function tenantRoutes() {
         <Route path="zoom-settings" element={<ZoomSettings />} />
         <Route path="recordings" element={<Recordings />} />
         <Route path="team-chat" element={<TeamChat />} />
-        <Route path="gmail-settings" element={<GmailSettings />} />
-        <Route path="gmail" element={<Gmail />} />
-        <Route path="signatures" element={<Signatures />} />
+        {mailRoutes()}
         <Route path="manus-settings" element={<ManusSettings />} />
         <Route path="manus-tasks" element={<ManusTasksPage />} />
         <Route

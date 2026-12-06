@@ -527,6 +527,11 @@ verify_jwt = false
 entrypoint = "./functions/gmail-api/entry.ts"
 verify_jwt = true
 
+# Microsoft redirects the OAuth callback here without a Supabase JWT.
+[functions.microsoft-auth]
+entrypoint = "./functions/microsoft-auth/entry.ts"
+verify_jwt = false
+
 [functions.process-job-queue]
 entrypoint = "./functions/process-job-queue/entry.ts"
 verify_jwt = false

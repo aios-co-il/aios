@@ -26,13 +26,14 @@ export function outboundAllowed(url, method, ownOrigin) {
     return false;
   }
   const verb = method.toUpperCase();
-  // Google report connections must be able to refresh their existing tokens.
-  // The subsequent API call is still checked separately by this guard.
-  if (
-    verb === "POST" &&
-    target.hostname === "oauth2.googleapis.com" &&
-    target.pathname === "/token"
-  ) {
+  // Google report connections refresh their tokens and Microsoft connects
+  // exchange their code (AIO-330) at these endpoints. The API calls that
+  // follow, Graph included, are still checked separately by this guard.
+  const tokenPaths = {
+    "oauth2.googleapis.com": "/token",
+    "login.microsoftonline.com": "/common/oauth2/v2.0/token",
+  };
+  if (verb === "POST" && tokenPaths[target.hostname] === target.pathname) {
     return true;
   }
   if (

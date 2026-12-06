@@ -49,7 +49,12 @@ export async function popupCallbackResponse(
   }
 
   return popupPage(
-    { type: CONNECT_CODE_MESSAGE, provider, code, state: rawState },
+    {
+      type: CONNECT_CODE_MESSAGE,
+      provider,
+      code,
+      state: rawState,
+    } satisfies PopupMessage,
     appReturnOrigin(state.origin),
     FINISHING_TEXT,
   );
@@ -67,23 +72,33 @@ function popupErrorPage(
   error: string,
 ): Response {
   return popupPage(
-    { type: CONNECT_ERROR_MESSAGE, provider, state: rawState, error },
+    {
+      type: CONNECT_ERROR_MESSAGE,
+      provider,
+      state: rawState,
+      error,
+    } satisfies PopupMessage,
     appReturnOrigin(origin),
     FAILED_TEXT,
   );
 }
 
-/** An HTML page that posts the message to the opener on the target origin, shows the text, and closes. */
-function popupPage(
-  message: PopupMessage,
+/**
+ * An HTML page that posts the message to the opener on the target origin
+ * only, shows the text, and closes. microsoft-auth's callback uses it too.
+ */
+export function popupPage<T extends { type: string; state: string }>(
+  message: T,
   target: string,
   text: string,
+  title = "Google",
 ): Response {
   return new Response(
     `<!DOCTYPE html>
 <html>
   <head>
-    <title>Google</title>
+    <meta charset="utf-8" />
+    <title>${title}</title>
     <script>
       window.opener?.postMessage(${scriptJson(message)}, ${scriptJson(target)});
       setTimeout(() => window.close(), 1000);
