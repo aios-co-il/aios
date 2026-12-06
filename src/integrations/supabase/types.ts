@@ -16175,9 +16175,11 @@ export type Database = {
           campaign_pulse_last_sent_at: string | null
           campaign_pulse_phone: string | null
           campaign_pulse_preview_phone: string | null
+          campaign_pulse_weekly_digest_enabled: boolean
           client_retention_last_sent_at: string | null
           enabled: boolean
           health_digest_last_sent_at: string | null
+          instant_alerts_claimed_until: string | null
           interval_hours: number
           max_concurrent_tasks: number
           pulse_alert_rules: Json
@@ -16194,9 +16196,11 @@ export type Database = {
           campaign_pulse_last_sent_at?: string | null
           campaign_pulse_phone?: string | null
           campaign_pulse_preview_phone?: string | null
+          campaign_pulse_weekly_digest_enabled?: boolean
           client_retention_last_sent_at?: string | null
           enabled?: boolean
           health_digest_last_sent_at?: string | null
+          instant_alerts_claimed_until?: string | null
           interval_hours?: number
           max_concurrent_tasks?: number
           pulse_alert_rules?: Json
@@ -16213,9 +16217,11 @@ export type Database = {
           campaign_pulse_last_sent_at?: string | null
           campaign_pulse_phone?: string | null
           campaign_pulse_preview_phone?: string | null
+          campaign_pulse_weekly_digest_enabled?: boolean
           client_retention_last_sent_at?: string | null
           enabled?: boolean
           health_digest_last_sent_at?: string | null
+          instant_alerts_claimed_until?: string | null
           interval_hours?: number
           max_concurrent_tasks?: number
           pulse_alert_rules?: Json
@@ -18661,6 +18667,10 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: boolean
       }
+      claim_instant_pulse_alerts_run: {
+        Args: { p_seconds?: number; p_tenant_id: string }
+        Returns: boolean
+      }
       claim_next_job: {
         Args: { p_job_types?: string[] }
         Returns: {
@@ -19786,6 +19796,10 @@ export type Database = {
         Args: { p_provider: string; p_tenant_id: string }
         Returns: undefined
       }
+      release_instant_pulse_alerts_run: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
+      }
       release_manychat_destination_lock: {
         Args: { p_destination_key: string }
         Returns: undefined
@@ -20039,6 +20053,10 @@ export type Database = {
             }
             Returns: Json
           }
+      sunday_digest_slot_open: {
+        Args: { p_last_sent_at: string; p_now: string; p_window_end: string }
+        Returns: boolean
+      }
       sync_lead_origin_tags_for_lead: {
         Args: { p_lead_id: string }
         Returns: undefined

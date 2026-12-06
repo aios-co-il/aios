@@ -1,4 +1,4 @@
-import { getSpendFromData } from "./campaign-goal/ads-metrics.ts";
+import { getSpendFromData, roasOf } from "./campaign-goal/ads-metrics.ts";
 import { reportCampaignGoalOf } from "./campaign-goal/campaign-goals.ts";
 import {
   latestCampaignStatuses,
@@ -232,7 +232,7 @@ function aggregate(rows, reportGoal) {
     reach,
     frequency: frequencyWeight ? frequencyWeighted / frequencyWeight : null,
     efficiency: hasOutcomes && outcomes > 0 ? spend / outcomes : null,
-    roas: reportGoal === "ecommerce" && spend > 0 ? revenue / spend : null,
+    roas: reportGoal === "ecommerce" ? roasOf(spend, revenue, outcomes) : null,
     freshest,
   };
 }
