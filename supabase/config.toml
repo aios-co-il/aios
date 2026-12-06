@@ -523,6 +523,10 @@ verify_jwt = false
 entrypoint = "./functions/gmail-auth/entry.ts"
 verify_jwt = false
 
+[functions.gmail-invoice-import]
+entrypoint = "./functions/gmail-invoice-import/entry.ts"
+verify_jwt = true
+
 [functions.gmail-api]
 entrypoint = "./functions/gmail-api/entry.ts"
 verify_jwt = true

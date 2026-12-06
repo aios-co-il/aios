@@ -1,7 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import { gmailGoogleClient } from "../_shared/google-oauth/google-client.ts";
-import { invoiceAttachments, toStandardBase64 } from "./gmail-attachments.ts";
+import {
+  invoiceAttachments,
+  toStandardBase64,
+} from "../_shared/gmail-invoices/gmail-attachments.ts";
+import {
+  gmailAccessToken,
+  gmailTokenSaver,
+} from "../_shared/gmail-invoices/gmail-token.ts";
 import { invoiceRequestSchema } from "./request.ts";
 import { storeInvoiceFiles } from "./store-files.ts";
 
@@ -10,41 +16,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
-
-async function refreshTokenIfNeeded(supabaseService: any, tokenData: any) {
-  const expiresAt = new Date(tokenData.expires_at);
-  if (expiresAt > new Date(Date.now() + 60000)) {
-    return tokenData.access_token;
-  }
-
-  const { clientId, clientSecret } = gmailGoogleClient();
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: tokenData.refresh_token,
-      grant_type: "refresh_token",
-    }),
-  });
-  const tokens = await res.json();
-  if (!tokens.access_token) {
-    throw new Error("Token refresh failed");
-  }
-
-  const newExpires = new Date(Date.now() + tokens.expires_in * 1000);
-  await supabaseService
-    .from("gmail_tokens")
-    .update({
-      access_token: tokens.access_token,
-      expires_at: newExpires.toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("user_id", tokenData.user_id);
-
-  return tokens.access_token;
-}
 
 function parseEmailHeader(payload: any, headerName: string): string {
   return (
@@ -92,7 +63,10 @@ serve(async (req) => {
       throw new Error("Gmail not connected");
     }
 
-    const accessToken = await refreshTokenIfNeeded(serviceClient, tokenData);
+    const accessToken = await gmailAccessToken(
+      tokenData,
+      gmailTokenSaver(serviceClient),
+    );
     const request = invoiceRequestSchema.safeParse(await req.json());
     if (!request.success) {
       console.warn(

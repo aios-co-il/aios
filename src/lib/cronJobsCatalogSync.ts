@@ -6,6 +6,14 @@ const AFTER_SYNC_AUTOMATIONS =
   "אחרי הסנכרון רצות האוטומציות שהוגדרו על הנתונים החדשים, והן יכולות לשלוח.";
 
 export const SYNC_CRON_JOBS: Record<string, CronJobMeta> = {
+  "gmail-invoice-import-daily": {
+    label: "קליטת חשבוניות ספקים מ-Gmail",
+    description:
+      "כל יום ב-04:30 UTC: קורא מיילים חדשים בתווית החשבוניות של מי שהפעיל קליטה אוטומטית, ושומר אותם כחשבוניות ספקים עם הקובץ.",
+    category: "sync",
+    icon: "🧾",
+    sends: "dashboard",
+  },
   "sync-facebook-insights-twice-daily": {
     label: "סנכרון Facebook Insights",
     description:
