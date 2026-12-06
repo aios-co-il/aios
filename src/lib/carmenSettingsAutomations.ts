@@ -30,13 +30,17 @@ export type SettingsAutomationKey = (typeof SETTINGS_AUTOMATION_KEYS)[number];
 export type HeartbeatAutomationFields = {
   enabled: boolean | null;
   campaign_pulse_enabled: boolean | null;
+  campaign_pulse_weekly_digest_enabled: boolean | null;
   pulse_alert_rules: unknown;
 } | null;
 
 /** The columns of tenant_heartbeat_settings one switch writes. */
 export type HeartbeatAutomationPatch =
   | { enabled: boolean }
-  | { campaign_pulse_enabled: boolean }
+  | {
+      campaign_pulse_enabled?: boolean;
+      campaign_pulse_weekly_digest_enabled: boolean;
+    }
   | { pulse_alert_rules: JsonObject };
 
 /** Instant alerts have no scheduled job of their own; they ride on the pulse snapshot. */
@@ -47,7 +51,8 @@ const INSTANT_ALERTS_META: CronJobMeta = {
   category: "carmen",
   icon: "⚡",
   sends: "whatsapp",
-  sendsNote: "פועלות רק כשבדיקת הדופק השבועית מופעלת.",
+  sendsNote:
+    "פועלות כשבדיקת הדופק מופעלת בהגדרות Heartbeat, גם כשהסיכום השבועי כבוי.",
 };
 
 const SETTINGS_JOBS: Record<
@@ -91,7 +96,10 @@ export function settingsAutomationEnabled(
     case "heartbeat":
       return fields?.enabled === true;
     case "weekly_pulse":
-      return fields?.campaign_pulse_enabled === true;
+      return (
+        fields?.campaign_pulse_enabled === true &&
+        fields.campaign_pulse_weekly_digest_enabled !== false
+      );
     case "instant_pulse_alerts":
       return (
         parsePulseAlertRules(fields?.pulse_alert_rules).instant_wa_enabled ===
@@ -119,8 +127,15 @@ export function settingsAutomationPatch(
   switch (key) {
     case "heartbeat":
       return { enabled: on };
+    // Off stops the Sunday digest only; instant alerts and the health digest
+    // stay on campaign_pulse_enabled. On also turns the pulse on.
     case "weekly_pulse":
-      return { campaign_pulse_enabled: on };
+      return on
+        ? {
+            campaign_pulse_enabled: true,
+            campaign_pulse_weekly_digest_enabled: true,
+          }
+        : { campaign_pulse_weekly_digest_enabled: false };
     case "instant_pulse_alerts":
       return { pulse_alert_rules: { ...stored, instant_wa_enabled: on } };
     case "manager_round": {
