@@ -122,3 +122,15 @@ Deno.test("applyFieldMappings", async (t) => {
     assertEquals(leadRecord, { notes: "Form ID: 1\ncity: חיפה" });
   });
 });
+
+Deno.test("dedupe phone matches the stored phone", async (t) => {
+  await t.step("uses the same answer when two fields map to phone", () => {
+    const answers = { phone_number: "0501111111", alternate: "0502222222" };
+    const mappings = { phone_number: "phone", alternate: "phone" };
+    const leadRecord: Record<string, unknown> = {};
+
+    applyFieldMappings(leadRecord, answers, mappings);
+
+    assertEquals(leadContactFields(answers, mappings).phone, leadRecord.phone);
+  });
+});

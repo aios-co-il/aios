@@ -25,18 +25,22 @@ export function formFieldMappings(formMapping: unknown): FieldMappings {
   );
 }
 
-/** The first answered form field the mapping sends to `column`. */
+/**
+ * The last answered form field the mapping sends to `column`: the value
+ * applyFieldMappings leaves in that column, so dedupe compares what is stored.
+ */
 export function mappedFieldValue(
   fieldData: Record<string, string>,
   fieldMappings: FieldMappings,
   column: string,
 ): string {
+  let value = "";
   for (const [fbField, target] of Object.entries(fieldMappings)) {
     if (target === column && fieldData[fbField]) {
-      return fieldData[fbField];
+      value = fieldData[fbField];
     }
   }
-  return "";
+  return value;
 }
 
 /** The phone and email dedupe checks use: the mapped field, else the standard keys. */

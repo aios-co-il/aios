@@ -1,4 +1,4 @@
-import { usePageTitle } from "@/components/Landing/usePageTitle";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import type { LegalPage } from "./legalPages";
 
 /**
