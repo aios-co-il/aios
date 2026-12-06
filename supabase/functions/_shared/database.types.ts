@@ -13456,6 +13456,109 @@ export type Database = {
           },
         ]
       }
+      site_document_revisions: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_kind: string
+          content: Json
+          created_at: string
+          document_id: string
+          id: number
+          tenant_id: string
+          version: number
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_kind: string
+          content: Json
+          created_at?: string
+          document_id: string
+          id?: never
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_kind?: string
+          content?: Json
+          created_at?: string
+          document_id?: string
+          id?: never
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_document_revisions_document_fkey"
+            columns: ["document_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_documents"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      site_documents: {
+        Row: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          draft: Json
+          id?: string
+          kind: string
+          published?: Json | null
+          published_at?: string | null
+          published_by?: string | null
+          published_version?: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          draft?: Json
+          id?: string
+          kind?: string
+          published?: Json | null
+          published_at?: string | null
+          published_by?: string | null
+          published_version?: number | null
+          site_id?: string
+          slug?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_documents_site_fkey"
+            columns: ["site_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_sites"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
       site_events: {
         Row: {
           event_category: string | null
@@ -13523,6 +13626,53 @@ export type Database = {
           },
         ]
       }
+      site_media: {
+        Row: {
+          alt: string
+          created_at: string
+          height: number | null
+          id: string
+          kind: string
+          path: string
+          site_id: string
+          tenant_id: string
+          uploaded_by: string | null
+          width: number | null
+        }
+        Insert: {
+          alt?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          kind: string
+          path: string
+          site_id: string
+          tenant_id: string
+          uploaded_by?: string | null
+          width?: number | null
+        }
+        Update: {
+          alt?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          kind?: string
+          path?: string
+          site_id?: string
+          tenant_id?: string
+          uploaded_by?: string | null
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_media_site_fkey"
+            columns: ["site_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_sites"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
       site_pageviews: {
         Row: {
           id: string
@@ -13587,6 +13737,44 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "site_visitors"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_preview_tokens: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          site_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          site_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          site_id?: string
+          tenant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_preview_tokens_site_fkey"
+            columns: ["site_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_sites"
+            referencedColumns: ["id", "tenant_id"]
           },
         ]
       }
@@ -13682,6 +13870,35 @@ export type Database = {
             columns: ["visitor_id"]
             isOneToOne: false
             referencedRelation: "site_visitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_sites: {
+        Row: {
+          created_at: string
+          id: string
+          key: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -19473,6 +19690,111 @@ export type Database = {
         Returns: boolean
       }
       signature_png_is_valid: { Args: { _value: string }; Returns: boolean }
+      site_assert_editor: {
+        Args: { _actor_id: string; _actor_kind: string; _tenant_id: string }
+        Returns: undefined
+      }
+      site_publish: {
+        Args: {
+          _actor_id: string
+          _actor_kind: string
+          _document_id: string
+          _expected_version: number
+          _tenant_id: string
+        }
+        Returns: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "site_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      site_raise_missing_or_conflict: {
+        Args: { _document_id: string; _tenant_id: string }
+        Returns: undefined
+      }
+      site_rollback: {
+        Args: {
+          _actor_id: string
+          _actor_kind: string
+          _document_id: string
+          _expected_version: number
+          _tenant_id: string
+          _to_version: number
+        }
+        Returns: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "site_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      site_save_draft: {
+        Args: {
+          _actor_id: string
+          _actor_kind: string
+          _content: Json
+          _expected_version: number
+          _kind: string
+          _site_id: string
+          _slug: string
+          _tenant_id: string
+        }
+        Returns: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "site_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       store_google_token_in_vault: {
         Args: { p_integration_id: string; p_kind: string; p_token: string }
         Returns: undefined
@@ -19555,6 +19877,10 @@ export type Database = {
       user_can_annotate_lead: { Args: { _lead_id: string }; Returns: boolean }
       user_can_delete_users_for_tenant: {
         Args: { check_tenant_id: string }
+        Returns: boolean
+      }
+      user_can_edit_site: {
+        Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
       }
       user_can_link_whatsapp_chat: {

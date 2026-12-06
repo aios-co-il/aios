@@ -5,6 +5,7 @@ import { cpSync, existsSync } from "fs";
 import { componentTagger } from "lovable-tagger";
 import { meetingBotPicture } from "./vite-plugins/meetingBotPicture";
 import { prerenderLegalPages } from "./vite-plugins/prerenderLegalPages";
+import { appEntryFile } from "./vite-plugins/appEntryFile";
 
 /** Copy pdf.js CMap + standard font assets so Hebrew PDFs render correctly in production. */
 function pdfjsAssetsPlugin() {
@@ -50,6 +51,7 @@ export default defineConfig(({ mode }) => ({
     pdfjsAssetsPlugin(),
     prerenderLegalPages(),
     meetingBotPicture(),
+    appEntryFile(),
     mode === "development" && componentTagger(),
   ].filter(Boolean),
   resolve: {
