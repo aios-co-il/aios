@@ -16574,6 +16574,38 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_transcription_usage: {
+        Row: {
+          request_count: number
+          tenant_id: string
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          request_count?: number
+          tenant_id: string
+          updated_at?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          request_count?: number
+          tenant_id?: string
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_transcription_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wa_lid_map: {
         Row: {
           connection_user_id: string | null
@@ -18275,6 +18307,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      claim_voice_transcription: {
+        Args: { p_daily_limit: number; p_user_id: string }
+        Returns: string
       }
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
