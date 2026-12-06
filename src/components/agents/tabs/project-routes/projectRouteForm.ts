@@ -1,0 +1,79 @@
+import type { ProjectRouteDraft, ProjectRouteRow } from "./useProjectRoutes";
+
+/** The form's text fields; lists are comma-separated. */
+export type ProjectRouteForm = {
+  trigger_word: string;
+  label: string;
+  aliases: string;
+  description: string;
+  cloud_session_id: string;
+  allowed_phones: string;
+};
+
+export const EMPTY_PROJECT_ROUTE_FORM: ProjectRouteForm = {
+  trigger_word: "",
+  label: "",
+  aliases: "",
+  description: "",
+  cloud_session_id: "",
+  allowed_phones: "",
+};
+
+/** A saved route as the form shows it. */
+export function formOfRoute(route: ProjectRouteRow): ProjectRouteForm {
+  return {
+    trigger_word: route.trigger_word,
+    label: route.label,
+    aliases: route.aliases.join(", "),
+    description: route.description ?? "",
+    cloud_session_id: route.cloud_session_id,
+    allowed_phones: route.allowed_phones.join(", "),
+  };
+}
+
+/**
+ * The row to save, or the reason the form cannot be saved. A session id may be pasted as the
+ * cse_… id or a claude.ai/code link; the worker takes it as session_….
+ */
+export function draftOfForm(
+  form: ProjectRouteForm,
+): { draft: ProjectRouteDraft } | { error: string } {
+  const trigger = form.trigger_word.trim();
+  if (!/^\S{1,32}$/.test(trigger)) {
+    return { error: "מילת ההפעלה היא מילה אחת, עד 32 תווים" };
+  }
+  const label = form.label.trim() || trigger;
+  if (label.length > 32) {
+    return { error: "התווית עד 32 תווים" };
+  }
+  const session = sessionIdOf(form.cloud_session_id);
+  if (!session) {
+    return { error: "מזהה סשן לא תקין (session_… או cse_…)" };
+  }
+  return {
+    draft: {
+      trigger_word: trigger,
+      label,
+      aliases: listOf(form.aliases),
+      description: form.description.trim() || null,
+      cloud_session_id: session,
+      allowed_phones: listOf(form.allowed_phones),
+    },
+  };
+}
+
+/** The session id as the Claude CLI takes it, or null when the text holds none. */
+function sessionIdOf(text: string): string | null {
+  const path = text.trim().replace(/[?#].*$/, "");
+  const last = path.split("/").filter(Boolean).at(-1) ?? "";
+  const id = last.replace(/^cse_/, "session_");
+  return /^session_[A-Za-z0-9]+$/.test(id) ? id : null;
+}
+
+/** The non-empty items of a comma-separated list. */
+function listOf(text: string): Array<string> {
+  return text
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}

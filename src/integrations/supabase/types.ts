@@ -4804,6 +4804,123 @@ export type Database = {
           },
         ]
       }
+      carmen_project_requests: {
+        Row: {
+          channel: string
+          conversation_id: string
+          created_at: string
+          error: string | null
+          id: string
+          last_reply_at: string | null
+          reply_whatsapp: Json | null
+          route_id: string
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          channel: string
+          conversation_id: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_reply_at?: string | null
+          reply_whatsapp?: Json | null
+          route_id: string
+          status?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          conversation_id?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_reply_at?: string | null
+          reply_whatsapp?: Json | null
+          route_id?: string
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carmen_project_routes: {
+        Row: {
+          active: boolean
+          aliases: string[]
+          allowed_phones: string[]
+          cloud_session_id: string
+          created_at: string
+          description: string | null
+          id: string
+          label: string
+          owner_user_id: string
+          tenant_id: string
+          trigger_word: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          aliases?: string[]
+          allowed_phones?: string[]
+          cloud_session_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          label: string
+          owner_user_id?: string
+          tenant_id: string
+          trigger_word: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          aliases?: string[]
+          allowed_phones?: string[]
+          cloud_session_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          label?: string
+          owner_user_id?: string
+          tenant_id?: string
+          trigger_word?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_routes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carmen_pronunciations: {
         Row: {
           created_at: string
@@ -18389,6 +18506,10 @@ export type Database = {
       }
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
+        Returns: Json
+      }
+      claude_project_reply: {
+        Args: { p_content: string; p_request_id: string }
         Returns: Json
       }
       cleanup_old_events: { Args: never; Returns: number }

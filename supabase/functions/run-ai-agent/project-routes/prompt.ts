@@ -1,0 +1,48 @@
+/**
+ * The message a Claude project receives from Carmen (aios#1624): the user's words, then how to
+ * answer. The answer goes through claude_project_reply on the same Supabase project, which
+ * writes it to the conversation that asked and sends it to the WhatsApp chat it came from. Pure.
+ */
+
+/** Where a request came from, in the words the project reads. */
+const CHANNEL_NAME = {
+  app: "the AIOS app (chat or voice)",
+  whatsapp: "WhatsApp",
+} as const;
+
+/** The prompt sent into the project's session. */
+export function buildProjectPrompt(args: {
+  label: string;
+  content: string;
+  requestId: string;
+  conversationId: string;
+  tenantId: string;
+  channel: keyof typeof CHANNEL_NAME;
+  callerName: string | null;
+  supabaseProjectRef: string;
+}): string {
+  const from = args.callerName ? ` from ${args.callerName}` : "";
+  const project = args.supabaseProjectRef
+    ? ` (Supabase project ${args.supabaseProjectRef})`
+    : "";
+  return [
+    args.content,
+    "",
+    `--- AIOS · Carmen ${args.label} ---`,
+    `Sent through Carmen${from}, via ${CHANNEL_NAME[args.channel]}.`,
+    `request_id: ${args.requestId}`,
+    `conversation_id: ${args.conversationId}`,
+    `tenant_id: ${args.tenantId}`,
+    "",
+    `Answer in Hebrew. To reply into that Carmen conversation${project}, run:`,
+    `select public.claude_project_reply('${args.requestId}'::uuid, '<your answer>');`,
+    "Double any single quote inside the answer. You may call it more than once (a short",
+    "acknowledgement, then the result); each call shows in the chat and goes back to the",
+    "channel the request came from.",
+  ].join("\n");
+}
+
+/** The project ref of a https://<ref>.supabase.co URL, "" for any other address. */
+export function projectRefOf(url: string | undefined): string {
+  return url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? "";
+}

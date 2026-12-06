@@ -80,7 +80,10 @@ A second service in this folder (`src/claude-session`, AIO-600). Claude Direct s
 - Only a conversation's ordinary messages continue a session. A one-off prompt (a parliament seat, a meeting summary) gets its own session, and that session never takes the conversation's next message.
 - The worker runs on one Claude account and can only reach that account's cloud sessions. It serves the tenants whose Claude Direct routine belongs to that account; another account's session fails and falls back to a new session.
 
-It needs no render-worker keys: only `WORKER_ENV`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optionally `WORKER_ID` and `POLL_MS` (1000). One container per environment, as above.
+- The worker listens on Supabase Realtime for new `claude_session_messages` rows and claims at once; it also polls every `POLL_MS` in case an event is missed or the socket is down (`src/claude-session/realtime.ts`).
+- Carmen's project messages (`via = 'project'`, aios#1624) share this queue; see `docs/agents/carmen.md` § Carmen → the user's Claude projects.
+
+It needs no render-worker keys: only `WORKER_ENV`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optionally `WORKER_ID` and `POLL_MS` (2000). One container per environment, as above.
 
 ```bash
 docker build -f render-worker/Dockerfile.claude-session -t aios-claude-session:staging .
