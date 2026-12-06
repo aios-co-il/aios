@@ -1,4 +1,5 @@
-import type { AgentDatabaseClient, AgentRow } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
+import type { AgentRow } from "../database-contracts.ts";
 
 export type NormalizedAdVariant = {
   primary_text: string;
@@ -32,7 +33,7 @@ type PendingAdDuplicate = Pick<
 
 /** Reuses the same newest pending approval for the source ad before any new insert. */
 export async function findPendingAdDuplicate(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   sourceAdId: string,
 ) {

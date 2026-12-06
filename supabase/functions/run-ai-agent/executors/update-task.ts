@@ -1,3 +1,10 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  optionalToolTextSchema,
+  nullableToolTextSchema,
+  optionalToolNumberSchema,
+} from "../tool-input-schemas.ts";
 import type { UpdateTaskArgs } from "./task-mutations.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessEntityClient } from "../../_shared/auth-helpers.ts";
@@ -10,12 +17,14 @@ export async function executeUpdateTask(
   args: UpdateTaskArgs,
   context: ToolExecutionContext,
 ) {
+  const input = updateTaskInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, callerScope } = context;
 
   await assertCallerCanAccessEntityClient(
     supabase,
     "tasks",
-    args.task_id,
+    input.task_id ?? "",
     callerScope,
   );
   const { data: before } = await supabase
@@ -23,47 +32,47 @@ export async function executeUpdateTask(
     .select(
       "id, title, due_date, due_time, duration_minutes, campaigner_id, google_calendar_event_id",
     )
-    .eq("id", args.task_id)
+    .eq("id", input.task_id)
     .in("tenant_id", accessibleTenantIds)
     .maybeSingle();
   const updates: TablesUpdate<"tasks"> = {};
-  if (args.title) {
-    updates.title = args.title;
+  if (input.title) {
+    updates.title = input.title;
   }
-  if (args.due_date !== undefined) {
-    updates.due_date = args.due_date;
+  if (input.due_date !== undefined) {
+    updates.due_date = input.due_date;
   }
-  if (args.due_time !== undefined) {
-    updates.due_time = args.due_time;
+  if (input.due_time !== undefined) {
+    updates.due_time = input.due_time;
   }
-  if (args.priority !== undefined) {
-    updates.priority = args.priority;
+  if (input.priority !== undefined) {
+    updates.priority = input.priority;
   }
-  if (args.notes !== undefined) {
-    updates.notes = args.notes;
+  if (input.notes !== undefined) {
+    updates.notes = input.notes;
   }
-  if (args.client_id !== undefined) {
-    updates.client_id = args.client_id;
+  if (input.client_id !== undefined) {
+    updates.client_id = input.client_id;
     // Keep the agency stamp on the client the task now belongs to.
-    if (args.client_id) {
+    if (input.client_id) {
       const { data: movedClient } = await supabase
         .from("clients")
         .select("agency_id")
-        .eq("id", args.client_id)
+        .eq("id", input.client_id ?? "")
         .maybeSingle();
       if (movedClient?.agency_id) {
         updates.agency_id = movedClient.agency_id;
       }
     }
   }
-  if (args.lead_id !== undefined) {
-    updates.lead_id = args.lead_id;
+  if (input.lead_id !== undefined) {
+    updates.lead_id = input.lead_id;
   }
-  if (args.campaigner_id !== undefined) {
-    updates.campaigner_id = args.campaigner_id;
+  if (input.campaigner_id !== undefined) {
+    updates.campaigner_id = input.campaigner_id;
   }
-  if (args.duration_minutes !== undefined) {
-    updates.duration_minutes = args.duration_minutes;
+  if (input.duration_minutes !== undefined) {
+    updates.duration_minutes = input.duration_minutes;
   }
   if (args.status) {
     updates.status = mapHumanTaskStatus(args.status);
@@ -71,7 +80,7 @@ export async function executeUpdateTask(
   const { data, error } = await supabase
     .from("tasks")
     .update(updates)
-    .eq("id", args.task_id)
+    .eq("id", input.task_id)
     .in("tenant_id", accessibleTenantIds)
     .select(
       "id, title, status, due_date, due_time, campaigner_id, google_calendar_event_id, duration_minutes",
@@ -83,7 +92,7 @@ export async function executeUpdateTask(
 
   // Sync Google Calendar when schedule fields change
   const dateChanged =
-    args.due_date !== undefined || args.due_time !== undefined;
+    input.due_date !== undefined || input.due_time !== undefined;
   if (dateChanged && data) {
     const dueDate = data.due_date;
     const dueTime = data.due_time;
@@ -109,7 +118,7 @@ export async function executeUpdateTask(
         await tryCreateCalendarEventForTask(
           supabase,
           data.id,
-          args.title || data.title || before?.title || "משימה",
+          input.title || data.title || before?.title || "משימה",
           dueDate,
           dueTime,
           data.duration_minutes,
@@ -122,3 +131,21 @@ export async function executeUpdateTask(
   }
   return data;
 }
+
+/** Fields consumed by updateTask; parse once before executing the tool. */
+const updateTaskInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    task_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "task_id is required" }),
+    ),
+    title: optionalToolTextSchema,
+    due_date: nullableToolTextSchema,
+    due_time: nullableToolTextSchema,
+    priority: optionalToolNumberSchema,
+    notes: nullableToolTextSchema,
+    client_id: nullableToolTextSchema,
+    lead_id: nullableToolTextSchema,
+    campaigner_id: nullableToolTextSchema,
+    duration_minutes: optionalToolNumberSchema.nullable(),
+  }),
+);

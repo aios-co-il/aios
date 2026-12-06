@@ -1,3 +1,5 @@
+import { bindToolRoute } from "../tool-execution/route.ts";
+import { describe, it } from "jsr:@std/testing/bdd";
 import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
 import { executeCreateAgentTask } from "./create-agent-task.ts";
 import type { ToolWhatsAppNotify } from "../tool-context.ts";
@@ -93,3 +95,26 @@ Deno.test(
     assertEquals(result.scheduled_at_utc, "2099-01-02T14:00:00Z");
   },
 );
+
+describe("agent task priority defaults", () => {
+  for (const priority of [undefined, "0", 0]) {
+    it(`preserves ${JSON.stringify(priority)} through the creation route`, async () => {
+      const fixture = executorClient(
+        [{ id: "task", title: "Task", status: "pending" }],
+        200,
+        { agentId: "agent" },
+      );
+      const route = bindToolRoute(executeCreateAgentTask);
+
+      await route(
+        { title: "Task", priority },
+        fixture.context,
+        async () => undefined,
+      );
+
+      const body = fixture.calls[0].body;
+      assert(body !== null && typeof body === "object");
+      assertObjectMatch(body, { priority: priority === undefined ? 5 : 0 });
+    });
+  }
+});

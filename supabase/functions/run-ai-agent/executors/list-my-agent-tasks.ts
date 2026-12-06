@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ListMyAgentTasksArgs } from "./task-queries.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
@@ -6,6 +9,8 @@ export async function executeListMyAgentTasks(
   args: ListMyAgentTasksArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listMyAgentTasksInputSchema.parse(args);
+
   const { supabase, tenantId, agentId } = context;
 
   let q = supabase
@@ -15,7 +20,7 @@ export async function executeListMyAgentTasks(
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
-    .limit(args.limit || 10);
+    .limit(input.limit || 10);
   if (agentId) {
     q = q.eq("agent_id", agentId);
   }
@@ -67,3 +72,10 @@ export async function executeListMyAgentTasks(
     }),
   };
 }
+
+/** Fields consumed by listMyAgentTasks; parse once before executing the tool. */
+const listMyAgentTasksInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);

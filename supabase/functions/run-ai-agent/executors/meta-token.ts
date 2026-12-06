@@ -1,8 +1,8 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** Preserves the existing fbGetToken behavior at its extracted boundary. */
 export async function fbGetToken(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
 ): Promise<string | null> {
   let { data } = await supabase

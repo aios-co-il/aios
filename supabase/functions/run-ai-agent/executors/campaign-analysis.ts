@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { resolveClientTenantId } from "./client-tenant.ts";
 import { fbGetToken } from "./meta-token.ts";
 import { FB_GRAPH_VERSION } from "./meta-api-version.ts";
@@ -13,7 +13,7 @@ export const CAMPAIGN_NOT_OF_CLIENT = "campaign_not_linked_to_client";
 
 /** Deep single-campaign analysis + ad-level CPL (inline Graph; no edge-fn dependency). */
 export async function fbAnalyzeCampaignInline(
-  supabase: AgentDatabaseClient,
+  supabase: DbClient,
   tenantId: string,
   clientId: string,
   campaignId: string,

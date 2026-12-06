@@ -1,4 +1,4 @@
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 import { leadUpdateFields, type LeadFields } from "./lead-update-fields.ts";
 
@@ -11,7 +11,7 @@ type LeadRequest =
   | { name: "delete_lead"; args: { lead_id: string } };
 
 interface LeadToolContext {
-  supabase: AgentDatabaseClient;
+  supabase: DbClient;
   tenantId: string;
   userId: string | null;
   accessibleTenantIds: Array<string>;

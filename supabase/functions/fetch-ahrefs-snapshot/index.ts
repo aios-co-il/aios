@@ -30,7 +30,7 @@ function isServiceRoleAuth(
     const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
     const payload = JSON.parse(atob(padded));
     const projectRef =
-      Deno.env.get("SUPABASE_PROJECT_ID") || "zvoijyneresvkadpprel";
+      Deno.env.get("SUPABASE_PROJECT_ID") || "nzuaubfalileuihehlso";
     return (
       payload?.role === "service_role" &&
       (!payload?.ref || payload.ref === projectRef)

@@ -1,3 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import { requireUpdateEntityScope } from "../database-contracts.ts";
 import type { AddTaskUpdateArgs } from "./task-mutations.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessEntityClient } from "../../_shared/auth-helpers.ts";
@@ -8,21 +12,28 @@ export async function executeAddTaskUpdate(
   args: AddTaskUpdateArgs,
   context: ToolExecutionContext,
 ) {
-  const { supabase, tenantId, userId, callerScope, SUPABASE_URL } = context;
+  const input = addTaskUpdateInputSchema.parse(args);
+
+  const { supabase, actorUserId, callerScope, SUPABASE_URL } = context;
 
   await assertCallerCanAccessEntityClient(
     supabase,
     "tasks",
-    args.task_id,
+    input.task_id,
     callerScope,
+  );
+  await requireUpdateEntityScope(
+    supabase,
+    "tasks",
+    input.task_id,
+    context.accessibleTenantIds,
   );
   const { data, error } = await supabase
     .from("task_updates")
     .insert({
-      task_id: args.task_id,
-      user_id: userId,
-      tenant_id: tenantId,
-      content: args.content,
+      task_id: input.task_id,
+      user_id: actorUserId,
+      content: input.content,
     })
     .select("id")
     .single();
@@ -34,10 +45,22 @@ export async function executeAddTaskUpdate(
     serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") as string,
     triggerType: "task_update_added",
     data: {
-      task_id: args.task_id,
-      user_id: userId,
-      update_content: args.content,
+      task_id: input.task_id,
+      user_id: actorUserId,
+      update_content: input.content,
     },
   });
   return { update_id: data.id };
 }
+
+/** Fields consumed by addTaskUpdate; parse once before executing the tool. */
+const addTaskUpdateInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    task_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "task_id is required" }),
+    ),
+    content: optionalToolTextSchema.pipe(
+      z.string({ required_error: "content is required" }),
+    ),
+  }),
+);

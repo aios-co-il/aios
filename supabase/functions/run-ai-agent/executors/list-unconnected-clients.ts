@@ -1,5 +1,5 @@
 import type { ToolExecutionContext } from "../tool-context.ts";
-import type { AgentDatabaseClient } from "../database-contracts.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 type ListUnconnectedClientsArgs = unknown;
 
@@ -11,7 +11,7 @@ export async function executeListUnconnectedClients(
   const { supabase, accessibleTenantIds } = context;
 
   // Get active clients that don't have a facebook_insights table
-  const db: AgentDatabaseClient = supabase;
+  const db: DbClient = supabase;
   const { data: allClients, error: clientsErr } = await db
     .from("clients")
     .select("id, name, agency_id, agencies(name)")

@@ -1,4 +1,5 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { bindToolRoute } from "../tool-execution/route.ts";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
 import { executeCreateTask, pickCampaignerAgency } from "./create-task.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
@@ -15,6 +16,7 @@ describe("executeCreateTask", () => {
       200,
       {
         userId: USER,
+        actorUserId: USER,
         callerCampaignerId: "caller-campaigner",
       },
     );
@@ -65,7 +67,11 @@ describe("executeCreateTask", () => {
         { id: "task", title: "Call Michael", status: "open" },
       ],
       200,
-      { userId: USER, callerCampaignerId: "caller-campaigner" },
+      {
+        userId: USER,
+        actorUserId: USER,
+        callerCampaignerId: "caller-campaigner",
+      },
     );
     await executeCreateTask({ title: "Call Michael" }, fixture.context);
     assertEquals(
@@ -85,4 +91,98 @@ describe("executeCreateTask", () => {
     assertEquals(pickCampaignerAgency([]), null);
     assertEquals(pickCampaignerAgency(null), null);
   });
+});
+
+Deno.test(
+  "task input schema normalizes numeric title and quoted priority before insert",
+  async () => {
+    const fixture = executorClient(
+      [{ agency_id: "agency" }, { id: "task", title: "7", status: "open" }],
+      200,
+      { callerCampaignerId: "campaigner" },
+    );
+    const route = bindToolRoute(executeCreateTask);
+
+    await route(
+      { title: 7, priority: "3", client_id: "client" },
+      fixture.context,
+      async () => undefined,
+    );
+
+    const payload = fixture.calls[1].body;
+    assertEquals(payload, {
+      title: "7",
+      agency_id: "agency",
+      campaigner_id: "campaigner",
+      tenant_id: "t1",
+      priority: 3,
+      status: "open",
+      task_type: "other",
+      client_id: "client",
+      lead_id: null,
+      duration_minutes: null,
+      created_by: null,
+    });
+  },
+);
+
+Deno.test(
+  "a missing resolved agency fails before any task insert",
+  async () => {
+    const fixture = executorClient([[], null, null], 200, {
+      callerCampaignerId: "campaigner",
+    });
+
+    await assertRejects(
+      () => executeCreateTask({ title: "Task" }, fixture.context),
+      Error,
+      "tasks.agency_id is required",
+    );
+
+    assertEquals(
+      fixture.calls.map((call) => call.method),
+      ["GET", "GET", "GET"],
+    );
+  },
+);
+
+describe("task numeric defaults", () => {
+  for (const priority of [undefined, "0", 0]) {
+    it(`preserves ${JSON.stringify(priority)} through the creation route`, async () => {
+      const fixture = executorClient(
+        [
+          { agency_id: "agency" },
+          { id: "task", title: "Task", status: "open" },
+        ],
+        200,
+        { callerCampaignerId: "campaigner" },
+      );
+      const route = bindToolRoute(executeCreateTask);
+
+      await route(
+        {
+          title: "Task",
+          client_id: "client",
+          priority,
+          duration_minutes: priority,
+        },
+        fixture.context,
+        async () => undefined,
+      );
+
+      const body = fixture.calls.find((call) => call.method === "POST")?.body;
+      assertEquals(
+        body !== null && typeof body === "object" && "priority" in body
+          ? body.priority
+          : undefined,
+        priority === undefined ? 5 : 0,
+      );
+      assertEquals(
+        body !== null && typeof body === "object" && "duration_minutes" in body
+          ? body.duration_minutes
+          : undefined,
+        priority === undefined ? null : 0,
+      );
+    });
+  }
 });

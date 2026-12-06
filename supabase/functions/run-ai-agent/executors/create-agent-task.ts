@@ -1,3 +1,10 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  optionalToolTextSchema,
+  optionalToolNumberSchema,
+  toolStringListSchema,
+} from "../tool-input-schemas.ts";
 import type { TablesInsert } from "../../_shared/database.types.ts";
 import { recurringScheduleFor } from "./recurring-schedule.ts";
 import type { CreateAgentTaskArgs } from "./task-creation.ts";
@@ -8,6 +15,8 @@ export async function executeCreateAgentTask(
   args: CreateAgentTaskArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createAgentTaskInputSchema.parse(args);
+
   const { waNotify, supabase, tenantId, agentId, callerPhone, actorUserId } =
     context;
 
@@ -15,10 +24,8 @@ export async function executeCreateAgentTask(
   // If this looks like a reminder and we know the caller's WhatsApp phone,
   // inject explicit reminder-delivery instructions so when the dispatcher
   // fires the task, the agent knows where to send the reminder.
-  const skillsArr: Array<string> = Array.isArray(args.task_skills)
-    ? args.task_skills
-    : [];
-  const titleStr = String(args.title || "");
+  const skillsArr = input.task_skills ?? [];
+  const titleStr = String(input.title || "");
   const descStr = String(args.description || "");
   const looksLikeReminder =
     skillsArr.includes("reminder") ||
@@ -33,25 +40,28 @@ export async function executeCreateAgentTask(
     finalDescription = (descStr ? descStr : titleStr) + instruction;
   }
   const recurring = recurringScheduleFor(args, new Date());
+  const resolvedAgentId = agentId || input.agent_id;
+  if (resolvedAgentId == null) {
+    throw new Error("agent_tasks.agent_id is required");
+  }
   const taskData: TablesInsert<"agent_tasks"> = {
-    // Preserve database rejection when neither caller nor args supplies an agent.
-    agent_id: (agentId || args.agent_id) as string,
+    agent_id: resolvedAgentId,
     tenant_id: tenantId,
-    title: args.title,
+    title: input.title,
     description: finalDescription,
-    priority: args.priority || 5,
+    priority: input.priority ?? 5,
     status: "pending",
     // A daily or weekly task is stored as a cron schedule in Israel time, so
     // the dispatcher runs it at its own hour.
-    schedule_type: recurring ? "recurring" : args.schedule_type || "once",
-    scheduled_at: args.scheduled_at || null,
+    schedule_type: recurring ? "recurring" : input.schedule_type || "once",
+    scheduled_at: input.scheduled_at || null,
     cron_expression:
-      recurring?.cron_expression ?? (args.cron_expression || null),
+      recurring?.cron_expression ?? (input.cron_expression || null),
     ...(recurring && {
       timezone: recurring.timezone,
       next_run: recurring.next_run,
     }),
-    task_skills: args.task_skills ? JSON.stringify(args.task_skills) : null,
+    task_skills: input.task_skills ? JSON.stringify(input.task_skills) : null,
     task_mode: "agent",
     enabled: true,
     created_by: actorUserId,
@@ -111,3 +121,18 @@ export async function executeCreateAgentTask(
       : "נשמר ללא תזמון.",
   };
 }
+
+/** Fields consumed by createAgentTask; parse once before executing the tool. */
+const createAgentTaskInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    task_skills: toolStringListSchema,
+    title: optionalToolTextSchema.pipe(
+      z.string({ required_error: "title is required" }),
+    ),
+    agent_id: optionalToolTextSchema,
+    priority: optionalToolNumberSchema,
+    schedule_type: optionalToolTextSchema,
+    scheduled_at: optionalToolTextSchema,
+    cron_expression: optionalToolTextSchema,
+  }),
+);

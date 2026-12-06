@@ -1,5 +1,5 @@
 -- Supplier invoices name a supplier of their own tenant
--- (20261130100000_supplier_invoice_same_tenant_supplier, AIO-608): a finance
+-- (20261201090000_supplier_invoice_same_tenant_supplier, AIO-608): a finance
 -- writer adds and edits invoices for their tenant's suppliers, and can neither
 -- add an invoice for another tenant's supplier nor move one to it. A super
 -- admin acting in the tenant meets the same rule. Synthetic users, tenants
