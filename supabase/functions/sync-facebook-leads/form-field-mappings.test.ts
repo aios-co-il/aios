@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert";
 
 import {
+  applyFieldMappings,
   formFieldMappings,
   formLeadFields,
   leadContactFields,
@@ -89,5 +90,35 @@ Deno.test("formLeadFields", async (t) => {
       phone: "+972501234567",
       email: "",
     });
+  });
+});
+
+Deno.test("applyFieldMappings", async (t) => {
+  await t.step("fills name and phone from Hebrew keys", () => {
+    const leadRecord: Record<string, unknown> = { notes: "Form ID: 1" };
+
+    applyFieldMappings(
+      leadRecord,
+      hebrewAnswers,
+      formFieldMappings(hebrewForm),
+    );
+
+    assertEquals(leadRecord, {
+      notes: "Form ID: 1",
+      contact_name: "דנה כהן",
+      phone: "+972501234567",
+    });
+  });
+
+  await t.step("appends notes and skips skipped or empty fields", () => {
+    const leadRecord: Record<string, unknown> = { notes: "Form ID: 1" };
+
+    applyFieldMappings(
+      leadRecord,
+      { city: "חיפה", age: "30", job: "" },
+      { city: "notes", age: "skip", job: "industry" },
+    );
+
+    assertEquals(leadRecord, { notes: "Form ID: 1\ncity: חיפה" });
   });
 });

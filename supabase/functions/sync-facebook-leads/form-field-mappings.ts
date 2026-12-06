@@ -5,6 +5,9 @@
 /** Form field name → lead column, or "notes" / "skip". */
 export type FieldMappings = Record<string, string>;
 
+/** The contact fields the dedupe checks compare. */
+export type LeadContact = { phone: string; email: string };
+
 /** The mapping saved in a form's settings, or none. */
 export function formFieldMappings(formMapping: unknown): FieldMappings {
   if (!formMapping || typeof formMapping !== "object") {
@@ -40,7 +43,7 @@ export function mappedFieldValue(
 export function leadContactFields(
   fieldData: Record<string, string>,
   fieldMappings: FieldMappings,
-): { phone: string; email: string } {
+): LeadContact {
   return {
     phone:
       mappedFieldValue(fieldData, fieldMappings, "phone") ||
@@ -58,7 +61,26 @@ export function leadContactFields(
 export function formLeadFields(
   formMapping: unknown,
   fieldData: Record<string, string>,
-): { fieldMappings: FieldMappings; phone: string; email: string } {
+): LeadContact & { fieldMappings: FieldMappings } {
   const fieldMappings = formFieldMappings(formMapping);
   return { fieldMappings, ...leadContactFields(fieldData, fieldMappings) };
+}
+
+/** Copies each answered, mapped form field into its lead column; "notes" appends a line. */
+export function applyFieldMappings(
+  leadRecord: { notes?: string | null } & Record<string, unknown>,
+  fieldData: Record<string, string>,
+  fieldMappings: FieldMappings,
+): void {
+  for (const [fbField, column] of Object.entries(fieldMappings)) {
+    const value = fieldData[fbField];
+    if (column === "skip" || !value) {
+      continue;
+    }
+    if (column === "notes") {
+      leadRecord.notes = `${leadRecord.notes || ""}\n${fbField}: ${value}`;
+    } else {
+      leadRecord[column] = value;
+    }
+  }
 }

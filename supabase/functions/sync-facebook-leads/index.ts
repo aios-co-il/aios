@@ -6,7 +6,7 @@ import {
   loadFormLeadActionSteps,
 } from "./form-flow-lead-actions.ts";
 import type { LeadActionStep } from "./form-lead-steps.ts";
-import { formLeadFields } from "./form-field-mappings.ts";
+import { applyFieldMappings, formLeadFields } from "./form-field-mappings.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -201,7 +201,7 @@ serve(async (req) => {
               continue;
             }
 
-            const mapped = formLeadFields(formMapping, fieldData);
+            const formFields = formLeadFields(formMapping, fieldData);
 
             // Check if this lead already exists by leadgen_id
             const { data: existingByLeadgenId } = await supabase
@@ -217,8 +217,10 @@ serve(async (req) => {
             }
 
             // Check by phone number (normalize to last 9 digits)
-            if (mapped.phone) {
-              const normalizedPhone = mapped.phone.replace(/\D/g, "").slice(-9);
+            if (formFields.phone) {
+              const normalizedPhone = formFields.phone
+                .replace(/\D/g, "")
+                .slice(-9);
               if (normalizedPhone.length >= 9) {
                 const { data: existingByPhone } = await supabase
                   .from("leads")
@@ -241,12 +243,12 @@ serve(async (req) => {
             }
 
             // Check by email
-            if (mapped.email) {
+            if (formFields.email) {
               const { data: existingByEmail } = await supabase
                 .from("leads")
                 .select("id")
                 .eq("tenant_id", integration.tenant_id)
-                .ilike("email", mapped.email)
+                .ilike("email", formFields.email)
                 .maybeSingle();
 
               if (existingByEmail) {
@@ -291,24 +293,7 @@ serve(async (req) => {
                 ].join("\n"),
               };
 
-            // Apply custom field mappings
-            for (const [fbField, systemField] of Object.entries(
-              mapped.fieldMappings,
-            )) {
-              if (systemField === "skip" || !systemField) {
-                continue;
-              }
-
-              const value = fieldData[fbField];
-              if (value) {
-                if (systemField === "notes") {
-                  leadRecord.notes =
-                    (leadRecord.notes || "") + `\n${fbField}: ${value}`;
-                } else {
-                  leadRecord[systemField as string] = value;
-                }
-              }
-            }
+            applyFieldMappings(leadRecord, fieldData, formFields.fieldMappings);
 
             // Fallback mappings for common fields
             if (!leadRecord.contact_name) {
@@ -318,15 +303,8 @@ serve(async (req) => {
                 fieldData.name ||
                 null;
             }
-            if (!leadRecord.email && fieldData.email) {
-              leadRecord.email = fieldData.email;
-            }
-            if (
-              !leadRecord.phone &&
-              (fieldData.phone_number || fieldData.phone)
-            ) {
-              leadRecord.phone = fieldData.phone_number || fieldData.phone;
-            }
+            leadRecord.email ||= formFields.email || null;
+            leadRecord.phone ||= formFields.phone || null;
 
             // Insert the lead
             const { data: newLead, error: insertError } = await supabase
