@@ -1,0 +1,75 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import {
+  findProjectByName,
+  parseProjectTrigger,
+  type ProjectRoute,
+} from "./match.ts";
+
+/** A route with the fields matching reads. */
+function route(
+  trigger: string,
+  label: string,
+  aliases: Array<string> = [],
+): ProjectRoute {
+  return {
+    id: `route-${trigger}`,
+    tenant_id: "tenant",
+    owner_user_id: "david",
+    trigger_word: trigger,
+    aliases,
+    label,
+    description: null,
+    cloud_session_id: "session_abc",
+    allowed_phones: [],
+  };
+}
+
+const ROUTES = [
+  route("PA", "PA", ["העוזר האישי"]),
+  route("CTO", "CTO"),
+  route("שיווק", "שיווק", ["marketing"]),
+];
+
+Deno.test("parseProjectTrigger", async (t) => {
+  await t.step("routes a message that opens with a word, in any case", () => {
+    assertEquals(
+      parseProjectTrigger("pa: מה יש לי מחר?", ROUTES)?.route.label,
+      "PA",
+    );
+    assertEquals(
+      parseProjectTrigger("  CTO תפתח טיקט", ROUTES)?.content,
+      "תפתח טיקט",
+    );
+    assertEquals(
+      parseProjectTrigger("שיווק - מה המצב", ROUTES)?.content,
+      "מה המצב",
+    );
+  });
+
+  await t.step("ignores a word that is only the start of another word", () => {
+    assertEquals(parseProjectTrigger("Pancake recipe", ROUTES), null);
+    assertEquals(parseProjectTrigger("CTOs are busy", ROUTES), null);
+  });
+
+  await t.step(
+    "ignores the word inside the message, or with nothing after it",
+    () => {
+      assertEquals(parseProjectTrigger("תשאלי את PA", ROUTES), null);
+      assertEquals(parseProjectTrigger("PA", ROUTES), null);
+    },
+  );
+});
+
+Deno.test("findProjectByName", async (t) => {
+  await t.step("matches the word, the label or an alias", () => {
+    assertEquals(findProjectByName("ה-PA", ROUTES)?.trigger_word, "PA");
+    assertEquals(findProjectByName("[CTO]", ROUTES)?.trigger_word, "CTO");
+    assertEquals(findProjectByName("Marketing", ROUTES)?.trigger_word, "שיווק");
+    assertEquals(findProjectByName("העוזר האישי", ROUTES)?.trigger_word, "PA");
+  });
+
+  await t.step("finds nothing for an unknown or empty name", () => {
+    assertEquals(findProjectByName("כספים", ROUTES), null);
+    assertEquals(findProjectByName("  ", ROUTES), null);
+  });
+});

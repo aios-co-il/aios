@@ -1,6 +1,8 @@
 package co.il.aios.carmen
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Outline
 import android.net.Uri
@@ -37,6 +39,9 @@ class ChatActivity : AppCompatActivity() {
     private lateinit var scroll: ScrollView
     private lateinit var input: EditText
     private lateinit var send: ImageButton
+    private lateinit var mic: ImageButton
+    private lateinit var dictation: ChatDictation
+    private var transcribing = false
     private lateinit var strip: LinearLayout
     private lateinit var stripScroll: HorizontalScrollView
 
@@ -56,6 +61,10 @@ class ChatActivity : AppCompatActivity() {
         ActivityResultContracts.PickMultipleVisualMedia(PictureLimits.CONTRACT.maxPictures.coerceAtLeast(2)),
     ) { uris -> onPicked(uris) }
 
+    private val askMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startDictation() else Toast.makeText(this, R.string.chat_mic_denied, Toast.LENGTH_LONG).show()
+    }
+
     private val picturesChanged: () -> Unit = {
         showAttached()
         refreshSendButton()
@@ -69,6 +78,9 @@ class ChatActivity : AppCompatActivity() {
         scroll = findViewById(R.id.chat_scroll)
         input = findViewById(R.id.chat_input)
         send = findViewById(R.id.chat_send)
+        mic = findViewById(R.id.chat_mic)
+        dictation = ChatDictation(this) { runOnUiThread { stopDictation() } }
+        mic.setOnClickListener { onMicTapped() }
         strip = findViewById(R.id.chat_pictures)
         stripScroll = findViewById(R.id.chat_pictures_scroll)
         CarmenLook.showAvatar(findViewById(R.id.chat_avatar))
@@ -89,6 +101,16 @@ class ChatActivity : AppCompatActivity() {
         showAttached()
         CarmenChat.messages.forEach(::addBubble)
         if (CarmenChat.messages.isEmpty()) addBubble(CarmenChat.Message(CarmenChat.Role.CARMEN, voice.line(getString(R.string.chat_greeting))))
+    }
+
+    /** Leaving the screen drops a recording in progress and gives the microphone back. */
+    override fun onStop() {
+        if (dictation.recording) {
+            dictation.cancel()
+            WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
+            refreshMic()
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -170,6 +192,72 @@ class ChatActivity : AppCompatActivity() {
         val stopMode = CarmenChat.busy && input.text.isNullOrBlank() && CarmenChat.pending.pictures.isEmpty()
         send.setImageResource(if (stopMode) R.drawable.ic_stop else R.drawable.ic_send)
         send.contentDescription = getString(if (stopMode) R.string.chat_stop else R.string.chat_send)
+    }
+
+    /** The mic button: starts dictation (asking for the microphone once), or ends it. */
+    private fun onMicTapped() {
+        when {
+            transcribing -> return
+            dictation.recording -> stopDictation()
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> startDictation()
+            else -> askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    /** The wake word steps aside while the chat records, as it does for the Command Center. */
+    private fun startDictation() {
+        WakeWordService.send(this, WakeWordService.ACTION_APP_MIC)
+        runCatching { dictation.start() }.onFailure {
+            Log.w(TAG, "Starting dictation failed", it)
+            WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
+            Toast.makeText(this, R.string.chat_mic_failed, Toast.LENGTH_SHORT).show()
+        }
+        refreshMic()
+    }
+
+    /** Ends the recording and puts its text in the input, after what was already typed. */
+    private fun stopDictation() {
+        if (!dictation.recording) return
+        val audio = dictation.stop()
+        WakeWordService.send(this, WakeWordService.ACTION_APP_MIC_DONE)
+        if (audio == null) {
+            refreshMic()
+            return
+        }
+        transcribing = true
+        refreshMic()
+        val account = AiosAccount(applicationContext)
+        thread(name = "carmen-chat-dictation") {
+            val result = runCatching { account.transcribe(audio) }
+            audio.delete()
+            runOnUiThread {
+                transcribing = false
+                if (isDestroyed) return@runOnUiThread
+                result.onSuccess { text ->
+                    input.setText(ChatDictation.appended(input.text.toString(), text))
+                    input.setSelection(input.length())
+                }.onFailure {
+                    Log.w(TAG, "Dictation failed", it)
+                    Toast.makeText(this, R.string.chat_dictation_failed, Toast.LENGTH_SHORT).show()
+                }
+                refreshMic()
+            }
+        }
+    }
+
+    /** Mic while idle, stop while recording, dimmed while the recording is transcribed. */
+    private fun refreshMic() {
+        val recording = dictation.recording
+        mic.setImageResource(if (recording) R.drawable.ic_stop else R.drawable.ic_mic)
+        mic.contentDescription = getString(
+            when {
+                recording -> R.string.chat_dictate_stop
+                transcribing -> R.string.chat_dictating
+                else -> R.string.chat_dictate
+            },
+        )
+        mic.isEnabled = !transcribing
+        mic.alpha = if (transcribing) 0.4f else 1f
     }
 
     /** Opens the photo picker for pictures only, unless the message already holds as many as it may. */
@@ -327,6 +415,7 @@ class ChatActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private companion object {
+        const val TAG = "ChatActivity"
         const val STRIP_THUMBNAIL_DP = 56
         // Four of these fit a narrow phone's bubble in one row.
         const val BUBBLE_THUMBNAIL_DP = 64

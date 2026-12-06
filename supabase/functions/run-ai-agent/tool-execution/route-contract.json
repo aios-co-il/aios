@@ -202,5 +202,6 @@
   "send_message_to_campaigner": "executeSendMessageToCampaigner",
   "get_maskyoo_calls_report": "executeGetMaskyooCallsReport",
   "sync_maskyoo_cdr": "executeSyncMaskyooCdr",
-  "refresh_campaign_pulse": "executeRefreshCampaignPulseTool"
+  "refresh_campaign_pulse": "executeRefreshCampaignPulseTool",
+  "contact_project": "executeContactProject"
 }

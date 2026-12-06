@@ -1,5 +1,8 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
-import { computeGoalMetricsFromRecords } from "./campaign-pulse.ts";
+import {
+  classifyCampaignPulseStatus,
+  computeGoalMetricsFromRecords,
+} from "./campaign-pulse.ts";
 
 Deno.test("google ecommerce rows count conversions as purchases", () => {
   const metrics = computeGoalMetricsFromRecords(
@@ -88,7 +91,8 @@ Deno.test(
         revenue: 300,
       });
       assertStrictEquals(metrics.revenue, 0);
-      assertStrictEquals(metrics.efficiency, 0);
+      // A purchase with no report revenue leaves ROAS unmeasured.
+      assertStrictEquals(metrics.efficiency, null);
     });
 
     await t.step("a zero spend field falls back to cost", () => {
@@ -99,3 +103,32 @@ Deno.test(
     });
   },
 );
+
+Deno.test("purchases without revenue are not a critical ROAS", async (t) => {
+  const metrics = metricsOf("ecommerce", {
+    spend: 400,
+    purchases: 6,
+    purchase_value: 0,
+  });
+
+  await t.step("the client's ROAS is unmeasured, not 0", () => {
+    assertStrictEquals(metrics.outcomes, 6);
+    assertStrictEquals(metrics.efficiency, null);
+  });
+
+  await t.step("the client is healthy, not critical", () => {
+    const { status, flags } = classifyCampaignPulseStatus({
+      activeTables: [{ integration_type: "facebook", campaign_active: true }],
+      hasConfiguredCampaignTable: true,
+      recentRecordCount: 7,
+      isEcommerce: true,
+      spend7: metrics.spend,
+      leads7: 0,
+      purchases7: metrics.outcomes,
+      roas: metrics.efficiency,
+      cplChangePct: null,
+    });
+    assertStrictEquals(flags.includes("ROAS נמוך מ-1"), false);
+    assertStrictEquals(status === "critical", false);
+  });
+});

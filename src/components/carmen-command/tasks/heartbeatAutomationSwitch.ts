@@ -22,7 +22,9 @@ export async function loadHeartbeatAutomations(
 ): Promise<HeartbeatAutomationRow> {
   const { data, error } = await supabase
     .from("tenant_heartbeat_settings")
-    .select("enabled, campaign_pulse_enabled, pulse_alert_rules, updated_at")
+    .select(
+      "enabled, campaign_pulse_enabled, campaign_pulse_weekly_digest_enabled, pulse_alert_rules, updated_at",
+    )
     .eq("tenant_id", tenantId)
     .maybeSingle();
   if (error) {

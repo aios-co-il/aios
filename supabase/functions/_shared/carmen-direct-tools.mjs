@@ -4,8 +4,8 @@ import { isDevEscalationTool } from "./dev-escalation-auth.mjs";
 import { DEVICE_TOOL_NAMES } from "./carmen/device/contract.ts";
 
 /**
- * Never exposed directly: agent spawning (loops / token burn), self-approval, and the
- * device tools, which act in a signed-in user's own browser through the extension's panel.
+ * Never exposed directly: agent spawning (loops / token burn), self-approval, messages into
+ * the user's Claude projects, and the device tools, which act in a signed-in user's own browser through the extension's panel.
  */
 export const DIRECT_BLOCKED_TOOLS = Object.freeze([
   "search_agent_tools",
@@ -18,6 +18,8 @@ export const DIRECT_BLOCKED_TOOLS = Object.freeze([
   "assign_task_to_cursor",
   "execute_pending_approval",
   "reject_pending_approval",
+  // Speaks as the user inside their own Claude project (aios#1624).
+  "contact_project",
   ...DEVICE_TOOL_NAMES,
 ]);
 
