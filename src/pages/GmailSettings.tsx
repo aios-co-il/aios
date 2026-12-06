@@ -30,6 +30,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
+import { GmailInvoiceImportCard } from "@/components/gmail/GmailInvoiceImportCard";
 
 /** gmail-auth `init`: the consent screen to open. */
 const gmailInitSchema = z.object({ authUrl: z.string().url() });
@@ -138,13 +139,11 @@ export default function GmailSettings() {
   const [availableLabelsList, setAvailableLabelsList] = useState<
     Array<{ id: string; name: string; type: string }>
   >([]);
-  const [loadingLabelsList, setLoadingLabelsList] = useState(false);
 
   const fetchLabelsList = async () => {
     if (availableLabelsList.length > 0) {
       return;
     }
-    setLoadingLabelsList(true);
     try {
       const { data, error } = await supabase.functions.invoke("gmail-api", {
         body: { action: "listLabels" },
@@ -155,8 +154,6 @@ export default function GmailSettings() {
       setAvailableLabelsList(data.labels || []);
     } catch {
       toast.error("שגיאה בטעינת תגיות");
-    } finally {
-      setLoadingLabelsList(false);
     }
   };
 
@@ -329,6 +326,8 @@ export default function GmailSettings() {
           )}
         </CardContent>
       </Card>
+
+      {connectionStatus?.connected && <GmailInvoiceImportCard />}
 
       {/* Categories */}
       <Card>

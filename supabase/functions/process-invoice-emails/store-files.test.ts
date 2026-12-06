@@ -1,6 +1,6 @@
 import { assertEquals, assertMatch } from "jsr:@std/assert@1";
 import { withRuntime } from "../_shared/testing/served-handler.ts";
-import { invoiceAttachments } from "./gmail-attachments.ts";
+import { invoiceAttachments } from "../_shared/gmail-invoices/gmail-attachments.ts";
 import { invoiceRequestSchema } from "./request.ts";
 import { type InvoiceBucket, storeInvoiceFiles } from "./store-files.ts";
 
