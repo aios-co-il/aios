@@ -15,6 +15,7 @@ export function buildProjectPrompt(args: {
   label: string;
   content: string;
   requestId: string;
+  routeId: string;
   conversationId: string;
   tenantId: string;
   channel: keyof typeof CHANNEL_NAME;
@@ -39,6 +40,10 @@ export function buildProjectPrompt(args: {
     "Double any single quote inside the answer. You may call it more than once (a short",
     "acknowledgement, then the result); each call shows in the chat and goes back to the",
     "channel the request came from.",
+    "",
+    `route_id: ${args.routeId}. Keep it in this project's memory: a new coordinator of this`,
+    "project takes Carmen's requests over by running, with its own session id,",
+    `select public.claude_project_attach('${args.routeId}'::uuid, '<session id>');`,
   ].join("\n");
 }
 
