@@ -138,3 +138,46 @@ Deno.test("a sales ad set's custom conversion is not a lead result", () => {
   );
   assertEquals(map.s1, [`offsite_conversion.fb_pixel_custom.${MEN_CC}`]);
 });
+
+Deno.test(
+  "a campaign whose ad sets optimize for different conversions keeps every lead",
+  () => {
+    const OTHER_CC = "999";
+    const leadTypes = buildResultLeadTypeMap(
+      [MEN_CC, OTHER_CC].map((id) => ({
+        campaign_id: "m1",
+        optimization_goal: "OFFSITE_CONVERSIONS",
+        promoted_object: { custom_conversion_id: id },
+      })),
+      { m1: "OUTCOME_LEADS" },
+    );
+    assertEquals(leadTypes.m1, undefined);
+    const record = buildInsightRecord(
+      {
+        date_start: "2026-11-30",
+        campaign_id: "m1",
+        campaign_name: "mixed",
+        spend: "100",
+        actions: [
+          { action_type: `offsite_conversion.custom.${MEN_CC}`, value: "10" },
+          { action_type: `offsite_conversion.custom.${OTHER_CC}`, value: "20" },
+        ],
+      },
+      {
+        m1: {
+          id: "m1",
+          name: "mixed",
+          objective: "OUTCOME_LEADS",
+          effective_status: "ACTIVE",
+          configured_status: "ACTIVE",
+        },
+      },
+      leadTypes,
+      { m1: "OFFSITE_CONVERSIONS" },
+      undefined,
+      undefined,
+      { leadIds: new Set([MEN_CC, OTHER_CC]), rules: new Map() },
+    );
+    assertEquals(record.leads, 30);
+  },
+);

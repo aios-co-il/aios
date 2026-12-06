@@ -579,29 +579,33 @@ export function resolveResultLeadTypes(
 
 /**
  * Build campaign_id → result action_type(s) map from a list of ad sets
- * (each `{ campaign_id, optimization_goal, promoted_object }`). Keeps the first
- * resolvable result per campaign. `campaignObjectives` supplies the campaign
- * objective as a fallback signal for the resolver.
+ * (each `{ campaign_id, optimization_goal, promoted_object }`).
+ * `campaignObjectives` supplies the objective as a signal for the resolver.
  */
 export function buildResultLeadTypeMap(
   adsets: Array<any>,
   campaignObjectives: Record<string, string | null | undefined> = {},
 ): Record<string, Array<string>> {
   const map: Record<string, Array<string>> = {};
+  // A campaign whose ad sets optimize for different results has no single
+  // Result: its rows keep the fallback, which counts every lead signal.
+  const mixed = new Set<string>();
   for (const as of adsets || []) {
     const cid = String(as?.campaign_id || "");
-    if (!cid || map[cid]) {
-      continue;
-    }
     const types = resolveResultLeadTypes(
       as?.promoted_object,
       as?.optimization_goal,
       campaignObjectives[cid],
     );
-    if (types && types.length > 0) {
-      map[cid] = types;
+    if (!cid || !types?.length) {
+      continue;
     }
+    if (map[cid] && map[cid].join() !== types.join()) {
+      mixed.add(cid);
+    }
+    map[cid] ??= types;
   }
+  mixed.forEach((cid) => delete map[cid]);
   return map;
 }
 
@@ -642,11 +646,6 @@ export function buildInsightRecord(
   const actionTypeSet = new Set(
     allActions.map((a: any) => String(a.action_type || "")),
   );
-
-  const getActionCount = (actionTypes: Array<string>) =>
-    allActions
-      .filter((a: any) => actionTypes.includes(String(a.action_type || "")))
-      .reduce((sum: number, a: any) => sum + (parseInt(a.value) || 0), 0);
 
   const getActionValue = (actionTypes: Array<string>) =>
     actionValues
@@ -846,9 +845,9 @@ export function buildInsightRecord(
     ADD_TO_CART_ACTION_TYPE_PRIORITY,
   );
 
-  const purchases = getActionCount(effectivePurchaseTypes);
+  const purchases = sumByTypes(effectivePurchaseTypes);
   const purchaseValue = getActionValue(effectivePurchaseTypes);
-  const addToCart = getActionCount(effectiveAddToCartTypes);
+  const addToCart = sumByTypes(effectiveAddToCartTypes);
   const roas = spend > 0 ? purchaseValue / spend : 0;
 
   const campaignStatus = campaignStatuses[insight.campaign_id];
