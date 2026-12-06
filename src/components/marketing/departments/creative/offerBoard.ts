@@ -56,22 +56,22 @@ const layer = (partial: Omit<CreativeLayer, "id">): CreativeLayer => ({
 });
 
 /** Character-per-line fit used by Canva-class editors before measureText. */
-export const fitFontSize = (
+export function fitFontSize(
   text: string,
   boxWidthPct: number,
   maxPx: number,
   minPx: number,
-): number => {
+): number {
   const longest = Math.max(...text.split("\n").map((line) => line.length), 1);
   const pxPerChar = ((boxWidthPct / 100) * 1080) / longest;
   return Math.round(Math.min(maxPx, Math.max(minPx, pxPerChar * 0.9)));
-};
+}
 
-export const wrapLines = (
+export function wrapLines(
   text: string,
   maxChars: number,
   maxLines = 3,
-): string => {
+): string {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: Array<string> = [];
   let current = "";
@@ -97,9 +97,9 @@ export const wrapLines = (
     lines.push(current);
   }
   return lines.slice(0, maxLines).join("\n");
-};
+}
 
-export const fitCta = (text: string, max = 26): string => {
+export function fitCta(text: string, max = 26): string {
   const value = text.replace(/\s+/g, " ").trim();
   if (value.length <= max) {
     return value;
@@ -107,9 +107,9 @@ export const fitCta = (text: string, max = 26): string => {
   const cut = value.slice(0, max);
   const space = cut.lastIndexOf(" ");
   return `${(space > 10 ? cut.slice(0, space) : cut).trim()}…`;
-};
+}
 
-export const parseOfferBullets = (copyText: string): Array<string> => {
+export function parseOfferBullets(copyText: string): Array<string> {
   const fromMarks = copyText
     .split("\n")
     .map((line) => line.trim())
@@ -120,9 +120,9 @@ export const parseOfferBullets = (copyText: string): Array<string> => {
     return fromMarks.slice(0, 4);
   }
   return [];
-};
+}
 
-export const footerModules = (bullets: Array<string> = []) => {
+export function footerModules(bullets: Array<string> = []) {
   const usable = bullets.filter(
     (item) => item.length >= 2 && item.length <= 16,
   );
@@ -133,9 +133,9 @@ export const footerModules = (bullets: Array<string> = []) => {
     icon: iconForLabel(label, index),
     label,
   }));
-};
+}
 
-const iconForLabel = (label: string, index: number): OfferIconName => {
+function iconForLabel(label: string, index: number): OfferIconName {
   const value = label.toLowerCase();
   if (/חיפוש|search|\bai\b|גוגל|צ['׳]אט/.test(value)) {
     return "search";
@@ -156,15 +156,15 @@ const iconForLabel = (label: string, index: number): OfferIconName => {
     return "phone";
   }
   return OFFER_ICON_NAMES[index % OFFER_ICON_NAMES.length];
-};
+}
 
-const iconX = (index: number, count: number) => {
+function iconX(index: number, count: number) {
   const slot = OFFER_BOARD_SLOTS.icon;
   const start = (100 - slot.gutter * (count - 1) - slot.width) / 2;
   return start + index * slot.gutter;
-};
+}
 
-export const buildOfferBoardLayers = ({
+export function buildOfferBoardLayers({
   headline,
   sub,
   bullets,
@@ -182,7 +182,7 @@ export const buildOfferBoardLayers = ({
   palette: OfferPalette;
   logoUrl?: string;
   format: CreativeFormat;
-}): Array<CreativeLayer> => {
+}): Array<CreativeLayer> {
   const story = format === "9:16" || format === "4:5";
   const marks = (bullets ?? []).filter(Boolean).slice(0, 3);
   const modules = footerModules(bullets);
@@ -383,4 +383,4 @@ export const buildOfferBoardLayers = ({
   );
 
   return layers;
-};
+}

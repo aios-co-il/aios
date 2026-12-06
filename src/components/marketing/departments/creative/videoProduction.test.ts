@@ -6,19 +6,21 @@ import {
   productionProgress,
 } from "./videoProduction.ts";
 
-const frame = (overrides: Partial<StoryboardFrame>): StoryboardFrame => ({
-  id: "a",
-  order: 1,
-  title: "",
-  shot: "Medium shot",
-  visualPrompt: "a café",
-  overlayText: "",
-  voiceover: "",
-  duration: 4,
-  x: 0,
-  y: 100,
-  ...overrides,
-});
+function frame(overrides: Partial<StoryboardFrame>): StoryboardFrame {
+  return {
+    id: "a",
+    order: 1,
+    title: "",
+    shot: "Medium shot",
+    visualPrompt: "a café",
+    overlayText: "",
+    voiceover: "",
+    duration: 4,
+    x: 0,
+    y: 100,
+    ...overrides,
+  };
+}
 
 const settings = {
   sceneEngine: "mock" as const,

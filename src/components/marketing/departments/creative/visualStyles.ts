@@ -186,12 +186,12 @@ export const isVisualStyleId = (
 ): value is CreativeVisualStyleId =>
   typeof value === "string" && value in STYLE_BY_ID;
 
-export const getVisualStyleId = (
+export function getVisualStyleId(
   payload: Record<string, unknown> | null | undefined,
-): CreativeVisualStyleId => {
+): CreativeVisualStyleId {
   const value = payload?.visual_style;
   return isVisualStyleId(value) ? value : DEFAULT_VISUAL_STYLE_ID;
-};
+}
 
 export const visualStyleById = (
   id: CreativeVisualStyleId,
@@ -240,10 +240,10 @@ export const buildStaticQualityLock = (options?: {
   selectedStyle?: boolean;
 }) => (options?.selectedStyle ? STATIC_QUALITY_SELECTED : STATIC_QUALITY);
 
-export const buildVisualStyleLock = (
+export function buildVisualStyleLock(
   payload: Record<string, unknown> | null | undefined,
   options?: { storyboard?: boolean; styleId?: CreativeVisualStyleId },
-): string => {
+): string {
   const selected = options?.styleId
     ? visualStyleById(options.styleId)
     : getVisualStyle(payload);
@@ -258,11 +258,11 @@ export const buildVisualStyleLock = (
     selected.lock,
     STATIC_QUALITY_SELECTED,
   ].join("\n");
-};
+}
 
-export const imageSizeForFormat = (
+export function imageSizeForFormat(
   format?: string,
-): "1024x1024" | "1024x1536" | "1536x1024" => {
+): "1024x1024" | "1024x1536" | "1536x1024" {
   if (format === "9:16" || format === "4:5") {
     return "1024x1536";
   }
@@ -270,4 +270,4 @@ export const imageSizeForFormat = (
     return "1536x1024";
   }
   return "1024x1024";
-};
+}

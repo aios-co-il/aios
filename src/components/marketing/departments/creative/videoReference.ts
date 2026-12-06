@@ -41,12 +41,14 @@ export interface ReferenceRun {
   } | null;
 }
 
-export const isReferenceRunActive = (
+export function isReferenceRunActive(
   run?: Pick<ReferenceRun, "status"> | null,
-) => run?.status === "queued" || run?.status === "running";
+) {
+  return run?.status === "queued" || run?.status === "running";
+}
 
 /** Storage path for an uploaded reference: tenant/client/item/reference/reference-<ts>.<ext>. */
-export const referenceVideoPath = ({
+export function referenceVideoPath({
   tenantId,
   clientId,
   itemId,
@@ -58,13 +60,13 @@ export const referenceVideoPath = ({
   itemId: string;
   fileName: string;
   now?: number;
-}) => {
+}) {
   const ext =
     (fileName.split(".").pop() || "mp4")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "") || "mp4";
   return `${tenantId}/${clientId ?? "general"}/${itemId}/reference/reference-${now}.${ext}`;
-};
+}
 
 /** Proposed frames → new storyboard frames (fresh ids, in order). */
 export function proposalToFrames(

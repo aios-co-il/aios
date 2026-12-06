@@ -27,7 +27,7 @@ export function CreativeJobReferences({
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
-  const upload = async (files: FileList | null) => {
+  async function upload(files: FileList | null) {
     if (!files?.length) {
       return;
     }
@@ -60,7 +60,7 @@ export function CreativeJobReferences({
         inputRef.current.value = "";
       }
     }
-  };
+  }
 
   return (
     <div className="space-y-2" dir="rtl">

@@ -444,25 +444,25 @@ export function CreativeStoryboardEditor({
   const updateFrames = (next: Array<StoryboardFrame>) =>
     onChange(renumber(next));
 
-  const saveFrameDraft = () => {
+  function saveFrameDraft() {
     if (!frameDraft) {
       return;
     }
     onChange(
       frames.map((frame) => (frame.id === frameDraft.id ? frameDraft : frame)),
     );
-  };
+  }
 
-  const insertAt = (index: number) => {
+  function insertAt(index: number) {
     const frame = makeStoryboardFrame(index + 1);
     const next = [...ordered];
     next.splice(index, 0, frame);
     updateFrames(next);
     setSelectedFrameId(frame.id);
     setSceneOpen(true);
-  };
+  }
 
-  const duplicateFrame = () => {
+  function duplicateFrame() {
     if (!frameDraft) {
       return;
     }
@@ -479,9 +479,9 @@ export function CreativeStoryboardEditor({
     next.splice(index + 1, 0, copy);
     updateFrames(next);
     setSelectedFrameId(copy.id);
-  };
+  }
 
-  const removeFrame = () => {
+  function removeFrame() {
     if (!frameDraft) {
       return;
     }
@@ -490,17 +490,17 @@ export function CreativeStoryboardEditor({
     if (next.length === 0) {
       setSceneOpen(false);
     }
-  };
+  }
 
-  const toggleLock = (frameId: string) => {
+  function toggleLock(frameId: string) {
     onChange(
       frames.map((frame) =>
         frame.id === frameId ? { ...frame, locked: !frame.locked } : frame,
       ),
     );
-  };
+  }
 
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
+  function onDragEnd({ active, over }: DragEndEvent) {
     if (!over || active.id === over.id) {
       return;
     }
@@ -510,22 +510,22 @@ export function CreativeStoryboardEditor({
       return;
     }
     updateFrames(arrayMove(ordered, from, to));
-  };
+  }
 
-  const selectFrame = (frameId: string) => {
+  function selectFrame(frameId: string) {
     setSelectedFrameId(frameId);
     setInstruction("");
     setSceneOpen(true);
-  };
+  }
 
-  const run = async (kind: "edit" | "version", action: () => Promise<void>) => {
+  async function run(kind: "edit" | "version", action: () => Promise<void>) {
     setBusy(kind);
     try {
       await action();
     } finally {
       setBusy(null);
     }
-  };
+  }
 
   const draftClipUrl = frameDraft ? clips?.urls[frameDraft.id] : undefined;
 
