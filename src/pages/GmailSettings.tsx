@@ -138,13 +138,11 @@ export default function GmailSettings() {
   const [availableLabelsList, setAvailableLabelsList] = useState<
     Array<{ id: string; name: string; type: string }>
   >([]);
-  const [loadingLabelsList, setLoadingLabelsList] = useState(false);
 
   const fetchLabelsList = async () => {
     if (availableLabelsList.length > 0) {
       return;
     }
-    setLoadingLabelsList(true);
     try {
       const { data, error } = await supabase.functions.invoke("gmail-api", {
         body: { action: "listLabels" },
@@ -155,8 +153,6 @@ export default function GmailSettings() {
       setAvailableLabelsList(data.labels || []);
     } catch {
       toast.error("שגיאה בטעינת תגיות");
-    } finally {
-      setLoadingLabelsList(false);
     }
   };
 
@@ -537,7 +533,7 @@ function AllowedLabelsSection({
         throw error;
       }
       setAvailableLabels(data.labels || []);
-    } catch (e) {
+    } catch {
       toast.error("שגיאה בטעינת תגיות");
     } finally {
       setLoadingLabels(false);

@@ -15,15 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  Phone,
-  Settings,
-  Save,
-  Loader2,
-  ArrowRight,
-  RefreshCw,
-  Copy,
-} from "lucide-react";
+import { Phone, Settings, Save, Loader2, ArrowRight, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";

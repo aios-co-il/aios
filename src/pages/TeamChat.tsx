@@ -54,7 +54,6 @@ import {
   Users,
   UserPlus,
   X,
-  Smile,
   Trash2,
   ListTodo,
   Paperclip,
@@ -2280,7 +2279,6 @@ function TeamMessageInput({
 
 // =================== MemberNotifyRow ===================
 function MemberNotifyRow({
-  member,
   profile,
   settings,
   onSettingsChange,
@@ -3237,7 +3235,6 @@ function EditChannelDialog({
   const [deleting, setDeleting] = useState(false);
   const [newChatId, setNewChatId] = useState("");
   const [newDisplayName, setNewDisplayName] = useState("");
-  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (open) {
@@ -4253,7 +4250,7 @@ export default function TeamChat() {
       gain2.connect(audioCtx.destination);
       osc2.start(audioCtx.currentTime);
       osc2.stop(audioCtx.currentTime + 0.8);
-    } catch (e) {
+    } catch {
       // Audio not supported or blocked
     }
   }, []);
