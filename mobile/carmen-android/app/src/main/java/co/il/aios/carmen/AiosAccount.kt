@@ -3,6 +3,8 @@ package co.il.aios.carmen
 import android.content.Context
 import androidx.core.content.edit
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -255,6 +257,28 @@ class AiosAccount(context: Context) {
             .post(body.toString().toRequestBody(JSON))
             .build()
         return client.newCall(request).execute()
+    }
+
+    /**
+     * Sends a dictation recording to `transcribe-voice` as the signed-in user and returns the
+     * text. Throws on failure.
+     */
+    fun transcribe(audio: java.io.File): String {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .addFormDataPart("audio", ChatDictation.FILE_NAME, audio.asRequestBody(ChatDictation.CONTENT_TYPE.toMediaType()))
+            .build()
+        val request = Request.Builder()
+            .url("${BuildConfig.SUPABASE_URL}/functions/v1/transcribe-voice")
+            .header("apikey", BuildConfig.SUPABASE_KEY)
+            .header("Authorization", "Bearer ${session().accessToken}")
+            .post(body)
+            .build()
+        uploadHttp.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException("transcribe-voice: ${response.code} ${text.take(200)}")
+            return ChatDictation.transcript(text)
+        }
     }
 
     /**

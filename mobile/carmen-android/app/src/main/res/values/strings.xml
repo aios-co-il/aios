@@ -34,6 +34,12 @@
     <string name="chat_picture_failed">לא הצלחתי לצרף את התמונה. נסו שוב.</string>
     <string name="chat_picture_remove">הסרת התמונה</string>
     <string name="chat_pictures_sent">תמונות מצורפות: {count}</string>
+    <string name="chat_dictate">הכתבה</string>
+    <string name="chat_dictate_stop">סיום ההכתבה</string>
+    <string name="chat_dictating">מתמללים את ההכתבה…</string>
+    <string name="chat_dictation_failed">לא הצלחתי לתמלל. נסו שוב.</string>
+    <string name="chat_mic_denied">כדי להכתיב צריך לאשר גישה למיקרופון</string>
+    <string name="chat_mic_failed">לא הצלחתי לפתוח את המיקרופון</string>
     <string name="call_name">שיחה עם {name}</string>
     <string name="call_tile_name">כרמן · מנהלת השיווק</string>
     <string name="mute">השתקת המיקרופון</string>
