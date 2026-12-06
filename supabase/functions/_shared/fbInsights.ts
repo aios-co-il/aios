@@ -37,6 +37,10 @@ import {
   ruleConversionResultType,
 } from "./fb-insights/customConversionRules.ts";
 import {
+  STANDARD_INTENT_LEAD_TYPES,
+  standardIntentLeads,
+} from "./fb-insights/intentLeads.ts";
+import {
   fetchInstagramFollows,
   INSTAGRAM_FOLLOWS_FIELD,
   instagramFollowsKey,
@@ -361,23 +365,6 @@ export function buildCampaignOptimizationGoalMap(
   );
 }
 
-// Standard FB Pixel "intent" events that landing pages frequently use INSTEAD of
-// the standard `Lead` event — each means "user submitted info / asked to be
-// contacted / scheduled / subscribed". We treat them as leads.
-export const STANDARD_INTENT_LEAD_TYPES = [
-  "complete_registration",
-  "offsite_conversion.fb_pixel_complete_registration",
-  "omni_complete_registration",
-  "contact",
-  "offsite_conversion.fb_pixel_contact",
-  "submit_application",
-  "offsite_conversion.fb_pixel_submit_application",
-  "schedule",
-  "offsite_conversion.fb_pixel_schedule",
-  "subscribe",
-  "offsite_conversion.fb_pixel_subscribe",
-];
-
 /**
  * Traffic and awareness objectives: their leads are only details left or
  * messages, as for a sales campaign.
@@ -519,9 +506,16 @@ export function resolveResultLeadTypes(
     return ["click_to_call_native_call_placed"];
   }
 
-  // 1) Pixel Custom Conversion rule (optimized for a specific custom conversion).
+  // 1) Optimized for a custom conversion by its id. Insights report it as
+  //    `offsite_conversion.custom.<id>` (בינת הופמן's webinar ad sets counted
+  //    0 under the pixel custom-event name alone). Only a lead campaign counts
+  //    it: a sales or traffic conversion is often a purchase thank-you page.
   if (po.custom_conversion_id) {
-    return ["offsite_conversion.fb_pixel_custom." + po.custom_conversion_id];
+    const pixelCustom =
+      "offsite_conversion.fb_pixel_custom." + po.custom_conversion_id;
+    return metaObjectiveGoal(obj) === "leads"
+      ? ["offsite_conversion.custom." + po.custom_conversion_id, pixelCustom]
+      : [pixelCustom];
   }
   // 1b) A lead campaign's custom conversion given by its URL rule. Sales and
   //     traffic URL rules are often purchase thank-you pages: they keep their path.
@@ -585,29 +579,33 @@ export function resolveResultLeadTypes(
 
 /**
  * Build campaign_id → result action_type(s) map from a list of ad sets
- * (each `{ campaign_id, optimization_goal, promoted_object }`). Keeps the first
- * resolvable result per campaign. `campaignObjectives` supplies the campaign
- * objective as a fallback signal for the resolver.
+ * (each `{ campaign_id, optimization_goal, promoted_object }`).
+ * `campaignObjectives` supplies the objective as a signal for the resolver.
  */
 export function buildResultLeadTypeMap(
   adsets: Array<any>,
   campaignObjectives: Record<string, string | null | undefined> = {},
 ): Record<string, Array<string>> {
   const map: Record<string, Array<string>> = {};
+  // A campaign whose ad sets optimize for different results has no single
+  // Result: its rows keep the fallback, which counts every lead signal.
+  const mixed = new Set<string>();
   for (const as of adsets || []) {
     const cid = String(as?.campaign_id || "");
-    if (!cid || map[cid]) {
-      continue;
-    }
     const types = resolveResultLeadTypes(
       as?.promoted_object,
       as?.optimization_goal,
       campaignObjectives[cid],
     );
-    if (types && types.length > 0) {
-      map[cid] = types;
+    if (!cid || !types?.length) {
+      continue;
     }
+    if (map[cid] && map[cid].join() !== types.join()) {
+      mixed.add(cid);
+    }
+    map[cid] ??= types;
   }
+  mixed.forEach((cid) => delete map[cid]);
   return map;
 }
 
@@ -648,11 +646,6 @@ export function buildInsightRecord(
   const actionTypeSet = new Set(
     allActions.map((a: any) => String(a.action_type || "")),
   );
-
-  const getActionCount = (actionTypes: Array<string>) =>
-    allActions
-      .filter((a: any) => actionTypes.includes(String(a.action_type || "")))
-      .reduce((sum: number, a: any) => sum + (parseInt(a.value) || 0), 0);
 
   const getActionValue = (actionTypes: Array<string>) =>
     actionValues
@@ -711,7 +704,9 @@ export function buildInsightRecord(
     ? 0
     : customConversionLeads(allActions, customConversions?.leadIds ?? null);
   // Standard intent events fired on landing pages (Complete Registration / etc.)
-  const _standardIntentValue = sumByTypes(STANDARD_INTENT_LEAD_TYPES);
+  const _standardIntentValue = standardIntentLeads((type) =>
+    sumByTypes([type]),
+  );
 
   // FB's aggregate `lead` action_type is the deduplicated total across all lead
   // sources (form + pixel + custom). Use it as a final fallback.
@@ -850,9 +845,9 @@ export function buildInsightRecord(
     ADD_TO_CART_ACTION_TYPE_PRIORITY,
   );
 
-  const purchases = getActionCount(effectivePurchaseTypes);
+  const purchases = sumByTypes(effectivePurchaseTypes);
   const purchaseValue = getActionValue(effectivePurchaseTypes);
-  const addToCart = getActionCount(effectiveAddToCartTypes);
+  const addToCart = sumByTypes(effectiveAddToCartTypes);
   const roas = spend > 0 ? purchaseValue / spend : 0;
 
   const campaignStatus = campaignStatuses[insight.campaign_id];

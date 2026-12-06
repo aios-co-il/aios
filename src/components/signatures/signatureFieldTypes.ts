@@ -9,6 +9,8 @@ export type SignatureFieldType =
   | "full_name"
   | "company_name"
   | "phone"
+  | "email"
+  | "number"
   | "address"
   | "date"
   | "id_number";
@@ -38,6 +40,8 @@ export const SIGNATURE_FIELD_OPTIONS: Array<{
   { type: "full_name", label: "שם מלא", width: 24, height: 5 },
   { type: "company_name", label: "שם החברה", width: 26, height: 5 },
   { type: "phone", label: "טלפון", width: 20, height: 5 },
+  { type: "email", label: "מייל", width: 26, height: 5 },
+  { type: "number", label: "מספר", width: 18, height: 5 },
   { type: "address", label: "כתובת", width: 30, height: 6 },
   { type: "date", label: "תאריך", width: 14, height: 5 },
   { type: "id_number", label: "ח.פ / ת.ז", width: 18, height: 5 },
