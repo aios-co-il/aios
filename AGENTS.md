@@ -25,8 +25,8 @@ This is the canonical instruction file for all coding agents; `CLAUDE.md` is a r
 
 - Target `develop` for feature PRs, including through `create-pr`; draft status is optional.
 - Every PR has a Linear issue; follow the PR title format in `docs/git-conventions.md` and set the issue to **In Review** when the PR is open.
-- A human merges every PR; hand off with the PR link and stop. In interactive sessions the next step starts when David writes, never on a scheduled check-in or poll; Routines follow `docs/agents/autonomic-issues.md`. Creating a PR, passing checks, or completing a task is not merge approval.
-- `develop` merges through its merge queue: a human adding a PR to the queue is the merge approval. Agents never add a PR to the queue, enable auto-merge, or set merge-triggering labels.
+- A human merges every PR to `main`; hand off with the PR link and stop. In interactive sessions the next step starts when David writes, never on a scheduled check-in or poll; Routines follow `docs/agents/autonomic-issues.md`. Creating a PR, passing checks, or completing a task is not merge approval.
+- `develop` merges through its merge queue. A human adding a PR to the queue is the merge approval; so is the `agent-merge` label, which an agent adds to its own PR to `develop` only after `CODING_STANDARDS.md` step 3 passes on the current head, under `docs/agents/releases.md`. Agents never enable auto-merge or add a PR to the queue any other way.
 
 ## Read before the relevant task
 
