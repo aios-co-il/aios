@@ -5,6 +5,7 @@ import {
   isSignatureFieldType,
   isStampSignatureType,
 } from "../components/signatures/signatureFieldTypes.ts";
+import { fieldValueError } from "./signatureFieldValidation.ts";
 
 const LEGACY_SIGNATURE = "__signature";
 
@@ -80,6 +81,7 @@ export function hasAnySignature(
   );
 }
 
+/** Fields that block submit: required and empty, filled with a value that does not fit the field type, or a missing signature or stamp. */
 export function missingRequiredForSubmit(
   fields: Array<DocumentField>,
   values: Record<string, string>,
@@ -87,7 +89,9 @@ export function missingRequiredForSubmit(
 ): Array<DocumentField> {
   const ordered = sortFieldsReadingOrder(fields);
   const missing = ordered.filter(
-    (field) => isFieldRequired(field) && !isFieldFilled(field, values),
+    (field) =>
+      (isFieldRequired(field) && !isFieldFilled(field, values)) ||
+      fieldValueError(field.type, values[field.id]) !== null,
   );
 
   if (!hasAnySignature(fields, values)) {

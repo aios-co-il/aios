@@ -19468,6 +19468,10 @@ export type Database = {
         Args: { p_item_id: string; p_patch: Json }
         Returns: Json
       }
+      signature_field_value_is_valid: {
+        Args: { _type: string; _value: string }
+        Returns: boolean
+      }
       signature_png_is_valid: { Args: { _value: string }; Returns: boolean }
       store_google_token_in_vault: {
         Args: { p_integration_id: string; p_kind: string; p_token: string }
