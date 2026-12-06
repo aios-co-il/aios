@@ -1,17 +1,10 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Webhook,
   Facebook,
   MessageCircle,
-  ArrowLeft,
   Settings,
   TrendingUp,
   Calculator,
@@ -21,20 +14,16 @@ import {
   Brain,
   Phone,
   Globe,
-  ShoppingCart,
   Link2,
   Video,
   Send,
   Music2,
 } from "lucide-react";
 import { useZoomIntegration } from "@/components/ZoomSettings/useZoomSettings";
+import { useMicrosoftIntegrationCard } from "@/components/MicrosoftSettings/useMicrosoftIntegrationCard";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  fetchMicrosoftStatus,
-  MICROSOFT_STATUS_QUERY_KEY,
-} from "@/lib/microsoftConnection";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useHasIntegrationAccess } from "@/hooks/useUserIntegrations";
@@ -317,11 +306,7 @@ export default function Integrations() {
     },
   });
 
-  const { data: microsoftStatus } = useQuery({
-    queryKey: MICROSOFT_STATUS_QUERY_KEY,
-    queryFn: fetchMicrosoftStatus,
-  });
-
+  const microsoftCard = useMicrosoftIntegrationCard();
   // Check WordPress / WooCommerce integration status
   const { data: wordpressSite } = useQuery({
     queryKey: ["wordpress-site-integration", currentTenantId],
@@ -688,15 +673,7 @@ export default function Integrations() {
       route: "gmail-settings",
       gradient: "bg-gradient-to-r from-red-500 to-red-700",
     },
-    {
-      icon: <Mail className="h-6 w-6" />,
-      title: "Microsoft 365",
-      description: "חיבור חשבון Microsoft עסקי או Outlook פרטי",
-      features: ["Outlook מייל ויומן", "Teams", "OneDrive", "אנשי קשר"],
-      isConnected: !!microsoftStatus?.connected,
-      route: "microsoft-settings",
-      gradient: "bg-gradient-to-r from-sky-500 to-blue-700",
-    },
+    microsoftCard,
     {
       icon: <Brain className="h-6 w-6" />,
       title: "Manus AI",
