@@ -13,7 +13,7 @@ import {
   groupMessageInvokesCarmen,
   handleCarmenMessage,
 } from "../_shared/carmen.ts";
-import { routeWhatsAppDirect } from "../_shared/agent-channel/whatsapp-direct.ts";
+import { routePrivateMessage } from "../_shared/project-routes/private.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
@@ -2023,11 +2023,11 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const senderName = (payload.senderName || payload.fromName || null) as
       string | null;
 
-    // Direct channels: "קלוד ..." / "קרסר ..." from the owner's own phone skip Carmen
-    // and go straight to Claude Direct / Cursor Direct. Replies come back to this chat.
+    // A project word ("CTO ...") from a phone listed on its route, or "קלוד"/"קרסר" from the
+    // owner, skip Carmen (project-routes/private.ts). Replies come back to this chat.
     if (!pairedFromGreenApi) {
       try {
-        const direct = await routeWhatsAppDirect({
+        const direct = await routePrivateMessage(supabase, {
           tenantId,
           integrationId: integ.id,
           connectionUserId,

@@ -3,9 +3,9 @@ import {
   mayRouteToProject,
   projectCallerOf,
 } from "../project-routes/authorize.ts";
-import { findProjectByName } from "../project-routes/match.ts";
+import { findProjectByName } from "../../_shared/project-routes/match.ts";
 import { loadProjectRoutes } from "../../_shared/project-routes/send.ts";
-import { handOffToProject } from "../project-routes/hand-off.ts";
+import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
 import { readWaNotifyTarget } from "../whatsapp-origin.ts";
 
 type ContactProjectArgs = { project?: unknown; message?: unknown };
