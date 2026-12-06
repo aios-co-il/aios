@@ -44,6 +44,12 @@ import {
   missingRequiredForSubmit,
   nextFieldToFill,
 } from "@/lib/signatureFieldGuide";
+import {
+  fieldValueError,
+  sanitizeFieldInput,
+} from "@/lib/signatureFieldValidation";
+import { fieldInputAttributes } from "@/components/SignDocument/fieldInputAttributes";
+import { signingError } from "@/components/SignDocument/signingError";
 
 interface SigningRecipient {
   id: string;
@@ -65,39 +71,6 @@ interface SigningRecipient {
 
 const LEGACY_SIGNATURE = "__signature";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-async function signingError(
-  data: { error?: string } | null,
-  error: Error | null,
-) {
-  let message = data?.error;
-  // Function errors carry the validation response in their Response context.
-  const context = (error as { context?: Response } | null)?.context;
-  if (!message && context) {
-    message = (
-      await context
-        .clone()
-        .json()
-        .catch(() => ({}))
-    ).error;
-  }
-  const labels: Record<string, string> = {
-    document_not_signable:
-      "המסמך בוטל או שאינו זמין עוד לחתימה. רענן את העמוד.",
-    missing_required_field: "יש למלא את כל שדות החובה במסמך.",
-    missing_stamp_details: "יש לאשר שם חברה וח.פ / ת.ז בחותמת.",
-    invalid_signature: "נא לצייר חתימה לפני האישור.",
-    not_found_or_already_signed:
-      "הקישור כבר טופל או שאינו תקין. רענן את העמוד.",
-    not_found_or_already_processed:
-      "הקישור כבר טופל או שאינו תקין. רענן את העמוד.",
-  };
-  if (message || error) {
-    throw new Error(
-      labels[message ?? ""] || message || error?.message || "הפעולה נכשלה",
-    );
-  }
-}
 
 export default function SignDocument() {
   const { token } = useParams<{ token: string }>();
@@ -305,7 +278,7 @@ export default function SignDocument() {
   const signMutation = useMutation({
     mutationFn: async () => {
       if (missingRequired.length || !primarySignature) {
-        throw new Error("יש למלא את כל שדות החובה ולחתום");
+        throw new Error("יש למלא נכון את כל שדות החובה ולחתום");
       }
       const submittedValues = { ...fieldValues };
       for (const field of myFields) {
@@ -358,7 +331,12 @@ export default function SignDocument() {
     if (missingRequired.length) {
       setShowMissing(true);
       goToField(missingRequired[0]);
-      toast.error("יש למלא את השדות החסרים — לחץ על שדה כדי לעבור אליו");
+      toast.error(
+        fieldValueError(
+          missingRequired[0].type,
+          fieldValues[missingRequired[0].id],
+        ) ?? "יש למלא את השדות החסרים — לחץ על שדה כדי לעבור אליו",
+      );
       return;
     }
     signMutation.mutate();
@@ -508,12 +486,13 @@ export default function SignDocument() {
         goToField(next);
       }
     };
+    const input = fieldInputAttributes(field.type, fieldValues[field.id]);
     const props = {
       value: fieldValues[field.id] ?? "",
       onChange: (
         event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
       ) => {
-        const value = event.target.value;
+        const value = sanitizeFieldInput(field.type, event.target.value);
         setFieldValues((values) => ({ ...values, [field.id]: value }));
         setGuideFieldId(field.id);
         setGuideStarted(true);
@@ -521,6 +500,11 @@ export default function SignDocument() {
       onFocus: () => {
         setGuideFieldId(field.id);
         setGuideStarted(true);
+      },
+      onBlur: () => {
+        if (input.error) {
+          toast.error(input.error);
+        }
       },
       onKeyDown: (
         event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -537,13 +521,9 @@ export default function SignDocument() {
       placeholder: `${field.label || getFieldLabel(field.type)}${isFieldRequired(field) ? " *" : ""}`,
       "aria-label": field.label || getFieldLabel(field.type),
       required: isFieldRequired(field),
-      className: `w-full h-full min-h-0 rounded-sm resize-none bg-white/95 border-primary px-1 py-0 leading-tight ${
-        field.type === "phone" || field.type === "id_number"
-          ? "text-left"
-          : "text-right"
-      }`,
+      ...input.attributes,
+      className: `w-full h-full min-h-0 rounded-sm resize-none bg-white/95 px-1 py-0 leading-tight ${input.className}`,
       style: { fontSize },
-      dir: field.type === "phone" || field.type === "id_number" ? "ltr" : "rtl",
     };
     return (
       <div
@@ -577,7 +557,7 @@ export default function SignDocument() {
         ) : field.type === "address" ? (
           <Textarea {...props} />
         ) : (
-          <Input {...props} type={field.type === "phone" ? "tel" : "text"} />
+          <Input {...props} type={input.type} />
         )}
       </div>
     );
@@ -673,10 +653,18 @@ export default function SignDocument() {
                             id={field.id}
                             value={fieldValues[field.id] || ""}
                             onFocus={() => setGuideFieldId(field.id)}
+                            {...fieldInputAttributes(
+                              field.type,
+                              fieldValues[field.id],
+                            ).attributes}
+                            type={fieldInputAttributes(field.type, "").type}
                             onChange={(event) =>
                               setFieldValues((values) => ({
                                 ...values,
-                                [field.id]: event.target.value,
+                                [field.id]: sanitizeFieldInput(
+                                  field.type,
+                                  event.target.value,
+                                ),
                               }))
                             }
                             onKeyDown={(event) => {
@@ -719,7 +707,8 @@ export default function SignDocument() {
           {showMissing && missingRequired.length > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-destructive">
-                חסרים {missingRequired.length} שדות — לחץ כדי לעבור אליהם
+                {missingRequired.length} שדות חסרים או שגויים — לחץ כדי לעבור
+                אליהם
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {missingRequired.map((field) => (
@@ -816,7 +805,12 @@ export default function SignDocument() {
                   <Input
                     id="stamp-company-id"
                     value={draftCompanyId}
-                    onChange={(event) => setDraftCompanyId(event.target.value)}
+                    onChange={(event) =>
+                      setDraftCompanyId(
+                        sanitizeFieldInput("id_number", event.target.value),
+                      )
+                    }
+                    inputMode="numeric"
                     dir="ltr"
                     required
                   />

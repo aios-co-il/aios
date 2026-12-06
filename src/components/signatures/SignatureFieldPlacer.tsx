@@ -1,13 +1,6 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Minus, Plus, X, Crosshair } from "lucide-react";
 import { isFieldRequired } from "@/lib/signatureFieldGuide";
 import {
@@ -23,6 +16,7 @@ import {
 import { SignatureDocumentViewer } from "./SignatureDocumentViewer";
 import { SignaturePageNavigation } from "./SignaturePageNavigation";
 import { SignaturePageThumbnails } from "./SignaturePageThumbnails";
+import { SignatureFillFieldSettings } from "./SignatureFillFieldSettings";
 import type { SignatureMediaKind } from "./signatureDocumentMedia";
 import { detectMediaKind } from "./signatureDocumentMedia";
 
@@ -226,14 +220,11 @@ export default function SignatureFieldPlacer({
     };
   };
 
-  const setAutofill = (
-    fieldId: string,
-    autofill: DocumentField["autofill"],
-  ) => {
+  function updateField(fieldId: string, patch: Partial<DocumentField>) {
     onFieldsChange(
-      fieldsRef.current.map((f) => (f.id === fieldId ? { ...f, autofill } : f)),
+      fieldsRef.current.map((f) => (f.id === fieldId ? { ...f, ...patch } : f)),
     );
-  };
+  }
 
   const toggleRequired = (fieldId: string) => {
     onFieldsChange(
@@ -555,24 +546,12 @@ export default function SignatureFieldPlacer({
                   </label>
                   {selectedField &&
                     !isSignatureFieldType(selectedField.type) && (
-                      <Select
-                        value={selectedField.autofill || "none"}
-                        onValueChange={(value) =>
-                          setAutofill(
-                            selectedField.id,
-                            value as DocumentField["autofill"],
-                          )
+                      <SignatureFillFieldSettings
+                        field={selectedField}
+                        onChange={(patch) =>
+                          updateField(selectedField.id, patch)
                         }
-                      >
-                        <SelectTrigger className="h-7 w-36 text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">נשאר ריק</SelectItem>
-                          <SelectItem value="full_name">שם הליד</SelectItem>
-                          <SelectItem value="company_name">שם החברה</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      />
                     )}
                 </div>
               )}
