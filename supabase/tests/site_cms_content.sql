@@ -1,4 +1,4 @@
--- Site CMS content (20261206140000_site_cms_content): who may edit a site, and
+-- Site CMS content (20261206164000_site_cms_content): who may edit a site, and
 -- what the write RPCs do. anon and authenticated read no table and execute no
 -- write RPC; user_can_edit_site is true for the tenant's owner, a holder of
 -- site_editor in that tenant, and a super admin acting in it, and false for a
