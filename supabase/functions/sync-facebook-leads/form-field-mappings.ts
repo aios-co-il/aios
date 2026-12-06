@@ -1,0 +1,64 @@
+// A Facebook form's saved field mapping: which form field fills which lead
+// column. The form settings store it as `field_mappings`, keyed by the form's
+// own field names (Hebrew keys included).
+
+/** Form field name → lead column, or "notes" / "skip". */
+export type FieldMappings = Record<string, string>;
+
+/** The mapping saved in a form's settings, or none. */
+export function formFieldMappings(formMapping: unknown): FieldMappings {
+  if (!formMapping || typeof formMapping !== "object") {
+    return {};
+  }
+  const saved = (formMapping as { field_mappings?: unknown }).field_mappings;
+  if (!saved || typeof saved !== "object") {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(saved).filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === "string" && entry[1] !== "",
+    ),
+  );
+}
+
+/** The first answered form field the mapping sends to `column`. */
+export function mappedFieldValue(
+  fieldData: Record<string, string>,
+  fieldMappings: FieldMappings,
+  column: string,
+): string {
+  for (const [fbField, target] of Object.entries(fieldMappings)) {
+    if (target === column && fieldData[fbField]) {
+      return fieldData[fbField];
+    }
+  }
+  return "";
+}
+
+/** The phone and email dedupe checks use: the mapped field, else the standard keys. */
+export function leadContactFields(
+  fieldData: Record<string, string>,
+  fieldMappings: FieldMappings,
+): { phone: string; email: string } {
+  return {
+    phone:
+      mappedFieldValue(fieldData, fieldMappings, "phone") ||
+      fieldData.phone_number ||
+      fieldData.phone ||
+      "",
+    email:
+      mappedFieldValue(fieldData, fieldMappings, "email") ||
+      fieldData.email ||
+      "",
+  };
+}
+
+/** A pulled lead's saved mapping plus the phone and email its dedupe checks use. */
+export function formLeadFields(
+  formMapping: unknown,
+  fieldData: Record<string, string>,
+): { fieldMappings: FieldMappings; phone: string; email: string } {
+  const fieldMappings = formFieldMappings(formMapping);
+  return { fieldMappings, ...leadContactFields(fieldData, fieldMappings) };
+}
