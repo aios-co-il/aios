@@ -1,10 +1,13 @@
-// Runs in `.github/workflows/agent-merge.yml` on a pull_request_target event.
-// Turns auto-merge on for a labelled PR to develop that qualifies (the merge queue takes it
-// once required checks pass), and takes it out of the queue and auto-merge when the label
-// goes or the PR stops qualifying. Decisions use the PR as it is now, not the event copy.
+// Runs in `agent-merge.yml` for each open PR at the commit `agent-merge-request.yml` saw: turns
+// auto-merge on for a labelled, qualifying PR and revokes it otherwise, from the PR's current state.
 import { readFileSync } from "node:fs";
 import { gitHubClient } from "./agent-merge-api.ts";
-import { AGENT_MERGE_LABEL, agentMergeBlocker } from "./agent-merge.ts";
+import {
+  AGENT_MERGE_LABEL,
+  type MergeState,
+  agentMergeBlocker,
+  setByThisWorkflow,
+} from "./agent-merge.ts";
 
 interface PullRequest {
   number: number;
@@ -17,13 +20,9 @@ interface PullRequest {
   head: { sha: string; repo: { full_name: string } | null };
 }
 
-interface PullRequestEvent {
-  pull_request: { number: number; base: { repo: { full_name: string } } };
-}
-
-interface MergeState {
-  isInMergeQueue: boolean;
-  autoMergeRequest: { enabledAt: string } | null;
+interface WorkflowRunEvent {
+  repository: { full_name: string };
+  workflow_run: { head_sha: string };
 }
 
 const token = process.env.GITHUB_TOKEN;
@@ -33,10 +32,10 @@ if (!token || !eventPath) {
   process.exit(1);
 }
 
-const event = JSON.parse(readFileSync(eventPath, "utf8")) as PullRequestEvent;
-const repo = event.pull_request.base.repo.full_name;
-const number = event.pull_request.number;
+const event = JSON.parse(readFileSync(eventPath, "utf8")) as WorkflowRunEvent;
+const repo = event.repository.full_name;
 const [owner, name] = repo.split("/");
+let number = 0;
 
 const { github, graphql } = gitHubClient(token);
 
@@ -46,15 +45,19 @@ function currentPullRequest(): Promise<PullRequest> {
 
 async function mergeState(): Promise<MergeState> {
   const data = await graphql<{ repository: { pullRequest: MergeState } }>(
-    "query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { isInMergeQueue autoMergeRequest { enabledAt } } } }",
+    "query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { isInMergeQueue autoMergeRequest { enabledBy { login } } mergeQueueEntry { enqueuer { login } } } } }",
     { owner, name, number },
   );
   return data.repository.pullRequest;
 }
 
 // Takes the PR out of the merge queue if it is there, else cancels a pending auto-merge.
-async function revoke(pr: PullRequest): Promise<void> {
+// With onlyOurs, leaves alone a PR a person queued or set to auto-merge.
+async function revoke(pr: PullRequest, onlyOurs: boolean): Promise<void> {
   const state = await mergeState();
+  if (onlyOurs && !setByThisWorkflow(state)) {
+    return;
+  }
   if (state.isInMergeQueue) {
     await graphql(
       "mutation($id: ID!) { dequeuePullRequest(input: { id: $id }) { clientMutationId } }",
@@ -93,12 +96,12 @@ async function changedFiles(): Promise<{
   }
 }
 
-async function main(): Promise<void> {
+async function decide(): Promise<void> {
   const pr = await currentPullRequest();
   const labelled = pr.labels.some((label) => label.name === AGENT_MERGE_LABEL);
 
   if (!labelled || pr.state !== "open") {
-    await revoke(pr);
+    await revoke(pr, true);
     return;
   }
 
@@ -114,7 +117,7 @@ async function main(): Promise<void> {
   });
 
   if (blocker) {
-    await revoke(pr);
+    await revoke(pr, false);
     await github(
       `/repos/${repo}/issues/${number}/labels/${AGENT_MERGE_LABEL}`,
       {
@@ -124,7 +127,8 @@ async function main(): Promise<void> {
     console.log(
       `::error::#${number} ${blocker}; removed ${AGENT_MERGE_LABEL}, a human merges it`,
     );
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
 
   // A push or retarget during the scan gets its own run; this one only approves what it checked.
@@ -148,6 +152,17 @@ async function main(): Promise<void> {
   console.log(
     `#${number} qualifies; auto-merge on, the merge queue takes it when checks pass`,
   );
+}
+
+// The open PRs whose head is the commit the request run saw; usually exactly one.
+async function main(): Promise<void> {
+  const prs = (await github(
+    `/repos/${repo}/commits/${event.workflow_run.head_sha}/pulls`,
+  )) as Array<{ number: number; state: string }>;
+  for (const pr of prs.filter((candidate) => candidate.state === "open")) {
+    number = pr.number;
+    await decide();
+  }
 }
 
 main().catch((error: unknown) => {
