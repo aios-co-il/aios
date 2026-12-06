@@ -62,3 +62,20 @@ export function agentMergeBlocker(pr: AgentMergeCandidate): string | null {
   }
   return null;
 }
+
+export interface MergeState {
+  isInMergeQueue: boolean;
+  autoMergeRequest: { enabledBy: { login: string } | null } | null;
+  mergeQueueEntry: { enqueuer: { login: string } | null } | null;
+}
+
+// The login GitHub shows for a workflow's GITHUB_TOKEN.
+const WORKFLOW_LOGIN = "github-actions";
+
+// True when this workflow, not a person, queued the PR or turned its auto-merge on.
+export function setByThisWorkflow(state: MergeState): boolean {
+  return (
+    state.autoMergeRequest?.enabledBy?.login === WORKFLOW_LOGIN ||
+    state.mergeQueueEntry?.enqueuer?.login === WORKFLOW_LOGIN
+  );
+}

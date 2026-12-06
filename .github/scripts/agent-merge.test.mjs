@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { agentMergeBlocker, blockedFiles } from "./agent-merge.ts";
+import {
+  agentMergeBlocker,
+  blockedFiles,
+  setByThisWorkflow,
+} from "./agent-merge.ts";
 
 const eligible = {
   baseRef: "develop",
@@ -59,4 +63,30 @@ test("refuses a PR whose file list is incomplete or over GitHub's cap", () => {
       changedFileCount: 3000,
     }),
   ).toMatch(/cannot all be checked/);
+});
+
+test("revokes only what this workflow set, never a person's queue entry or auto-merge", () => {
+  function by(login) {
+    return {
+      isInMergeQueue: true,
+      autoMergeRequest: null,
+      mergeQueueEntry: { enqueuer: { login } },
+    };
+  }
+  expect(setByThisWorkflow(by("github-actions"))).toBe(true);
+  expect(setByThisWorkflow(by("davidcastelnuovo"))).toBe(false);
+  expect(
+    setByThisWorkflow({
+      isInMergeQueue: false,
+      autoMergeRequest: { enabledBy: { login: "github-actions" } },
+      mergeQueueEntry: null,
+    }),
+  ).toBe(true);
+  expect(
+    setByThisWorkflow({
+      isInMergeQueue: false,
+      autoMergeRequest: null,
+      mergeQueueEntry: null,
+    }),
+  ).toBe(false);
 });
