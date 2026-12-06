@@ -1,5 +1,5 @@
 -- Sunday digest claims and the instant-alert run lock
--- (20261206190000_pulse_weekly_digest_switch). Rolled back.
+-- (20261206200000_pulse_weekly_digest_switch). Rolled back.
 BEGIN;
 DO $test$
 DECLARE
