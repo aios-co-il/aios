@@ -15,6 +15,15 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+/** 413 for audio over MAX_TRANSCRIBE_AUDIO_BYTES, logged with its size. */
+function audioTooLarge(bytes: number): Response {
+  console.warn("[transcribe-voice] rejected: audio too large", { bytes });
+  return new Response(JSON.stringify({ error: "audio_too_large" }), {
+    status: 413,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 // Speech-to-text via OpenAI Whisper.
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -22,6 +31,12 @@ serve(async (req) => {
   }
 
   try {
+    // Refuse an oversized upload before reading it into memory.
+    const declaredBytes = Number(req.headers.get("content-length") ?? "0");
+    if (declaredBytes > MAX_TRANSCRIBE_AUDIO_BYTES + 64 * 1024) {
+      return audioTooLarge(declaredBytes);
+    }
+
     const formData = await req.formData();
     const audioFile = formData.get("audio") as File;
     const inputMode = String(formData.get("input_mode") || "");
@@ -34,13 +49,7 @@ serve(async (req) => {
     }
 
     if (audioFile.size > MAX_TRANSCRIBE_AUDIO_BYTES) {
-      console.warn("[transcribe-voice] rejected: audio too large", {
-        bytes: audioFile.size,
-      });
-      return new Response(JSON.stringify({ error: "audio_too_large" }), {
-        status: 413,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return audioTooLarge(audioFile.size);
     }
 
     // Personal-key users are billed on their own key; every other signed-in

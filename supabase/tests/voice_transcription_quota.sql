@@ -28,15 +28,19 @@ BEGIN
     ('third claim hits the limit', public.claim_voice_transcription(member, 2) = 'limit');
 
   SELECT request_count INTO counted FROM public.voice_transcription_usage
-    WHERE tenant_id = tenant_a AND user_id = member;
+    WHERE user_id = member AND tenant_id = tenant_a;
   INSERT INTO voice_quota_results VALUES
-    ('usage counts under the oldest membership, without the refused claim', counted = 2);
+    ('usage is recorded under the oldest membership, without the refused claim', counted = 2);
 
   INSERT INTO public.user_active_tenant (user_id, tenant_id) VALUES (member, tenant_b);
   INSERT INTO voice_quota_results VALUES
-    ('the active tenant is charged first', public.claim_voice_transcription(member, 2) = 'ok'),
-    ('the active tenant row exists', EXISTS (
-      SELECT 1 FROM public.voice_transcription_usage WHERE tenant_id = tenant_b AND user_id = member));
+    ('switching tenant does not reset the quota', public.claim_voice_transcription(member, 2) = 'limit');
+
+  DELETE FROM public.voice_transcription_usage WHERE user_id = member;
+  PERFORM public.claim_voice_transcription(member, 2);
+  INSERT INTO voice_quota_results VALUES
+    ('the active tenant is recorded first', EXISTS (
+      SELECT 1 FROM public.voice_transcription_usage WHERE user_id = member AND tenant_id = tenant_b));
 END;
 $test$;
 

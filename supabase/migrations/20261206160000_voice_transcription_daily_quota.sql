@@ -1,22 +1,25 @@
 -- Dictation (transcribe-voice) on the org OpenAI key: only tenant members, and
 -- at most a daily number of transcriptions per user. Read and written only by
 -- the edge function through claim_voice_transcription (service role).
+-- The quota is the user's across all their tenants (AIOS pays the org key), so
+-- the key is (user_id, usage_date); tenant_id records the tenant of the first
+-- claim that day.
 CREATE TABLE IF NOT EXISTS public.voice_transcription_usage (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   usage_date date NOT NULL,
   request_count integer NOT NULL DEFAULT 0,
   updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (tenant_id, user_id, usage_date)
+  PRIMARY KEY (user_id, usage_date)
 );
 
 -- No policies: clients never read or write usage; the service role bypasses RLS.
 ALTER TABLE public.voice_transcription_usage ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.voice_transcription_usage FROM PUBLIC, anon, authenticated;
 
--- Reserves one org-key transcription for the user today (UTC) under their
--- tenant: the active tenant when they are a member of it, else their oldest
--- membership. Returns 'ok', 'no_tenant' (no membership) or 'limit' (today's
+-- Reserves one of the user's org-key transcriptions for today (UTC). The user
+-- must be a tenant member; the day's row records the active tenant when they
+-- are a member of it, else their oldest membership. Returns 'ok', 'no_tenant' (no membership) or 'limit' (today's
 -- quota used up). The insert-or-increment is one statement, so concurrent
 -- calls cannot pass the limit.
 CREATE OR REPLACE FUNCTION public.claim_voice_transcription(p_user_id uuid, p_daily_limit integer)
@@ -47,7 +50,7 @@ BEGIN
 
   INSERT INTO voice_transcription_usage AS u (tenant_id, user_id, usage_date, request_count)
   VALUES (v_tenant, p_user_id, (now() AT TIME ZONE 'utc')::date, 1)
-  ON CONFLICT (tenant_id, user_id, usage_date) DO UPDATE
+  ON CONFLICT (user_id, usage_date) DO UPDATE
     SET request_count = u.request_count + 1, updated_at = now()
     WHERE u.request_count < p_daily_limit
   RETURNING u.request_count INTO v_count;
