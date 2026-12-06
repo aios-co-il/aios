@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { mayRouteToProject, projectCallerOf } from "./authorize.ts";
-import type { ProjectRoute } from "./match.ts";
+import type { ProjectRoute } from "../../_shared/project-routes/route.ts";
 import type { CarmenWaNotify } from "../../_shared/carmen-session-identity.ts";
 
 const ROUTE: ProjectRoute = {

@@ -6,9 +6,9 @@
  * - on WhatsApp: a private chat from a phone the route lists, matched to the owner.
  * Automations, groups, other users and other phones never reach a project. Pure.
  */
-import { normalizeNotifyPhone } from "../../_shared/carmen-notify-target.ts";
+import { phoneListed } from "../../_shared/project-routes/phones.ts";
 import type { CarmenWaNotify } from "../../_shared/carmen-session-identity.ts";
-import type { ProjectRoute } from "./match.ts";
+import type { ProjectRoute } from "../../_shared/project-routes/route.ts";
 
 /** The verified caller of a turn, as run-ai-agent resolved it. */
 export type ProjectCaller =
@@ -67,16 +67,4 @@ export function mayRouteToProject(
     return true;
   }
   return !caller.isGroup && phoneListed(caller.phone, route.allowed_phones);
-}
-
-/** Whether the phone is one of the listed ones, compared in full international form. */
-function phoneListed(
-  phone: string | null,
-  listed: ReadonlyArray<string>,
-): boolean {
-  const sender = normalizeNotifyPhone(phone);
-  if (!sender || sender.length < 9) {
-    return false;
-  }
-  return listed.some((entry) => normalizeNotifyPhone(entry) === sender);
 }
