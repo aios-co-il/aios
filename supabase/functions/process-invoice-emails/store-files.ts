@@ -1,8 +1,11 @@
 import {
   downloadAttachment,
   findInvoiceAttachment,
-} from "./gmail-attachments.ts";
-import { isOfKind, storedKind } from "./stored-kinds.ts";
+} from "../_shared/gmail-invoices/gmail-attachments.ts";
+import {
+  isOfKind,
+  storedKind,
+} from "../_shared/gmail-invoices/stored-kinds.ts";
 
 /** The part of a storage bucket this needs: called as the user, so storage rules decide who may upload where. */
 export type InvoiceBucket = {
