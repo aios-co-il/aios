@@ -280,6 +280,13 @@ Carmen must support voice on **both** her surfaces — keep this true going forw
 - Who approves follows `_shared/carmen/approvals/risk-classes.ts`: scans, SERP checks and drafts are `money`, publishing is `external_send`, keyword edits are `internal_write`. Coding agents get the same queue: the tools gate themselves, so they are not in `DIRECT_APPROVAL_TOOLS`.
 - `ai-detection-scan` and `serpapi-search` accept the service role: the scan checks a signed-in user's tenant membership (`authorizeTenantPublisher`); a service-role search names the tenant whose provider pays (`tenant_id`).
 
+## Site editing tools (`site_*`, docs/site-cms-plan.md §3.7)
+
+- Thirteen tools edit the AIOS marketing site as the requesting user, who needs `site_editor` (`user_can_edit_site`). Handlers are in `_shared/site-write/tools/`; run-ai-agent routes them in `tool-execution/site-route.ts`. A call from `carmen-tools-mcp` (surface `agent_direct`) is recorded as `claude`, any other as `carmen`.
+- Every write reads the document, refuses when it moved past `expected_version`, and saves a draft through `saveDraft`, the same validation as the editing screen. Nothing goes live from a tool.
+- `site_publish` queues an `agent_direct_tool` row naming the draft's version, with a preview link; risk class `external_send`. The approved run publishes that version and keeps the card's actor kind; a draft changed after the card is a version conflict.
+- Preview links need the `SITE_ORIGIN` edge secret (the site app's address in that environment).
+
 ## Pulse refresh (AIO-237)
 
 - **Rules:** Carmen's pulse rules live in `run-ai-agent/pulse-refresh/rules-block.ts`. `run-ai-agent` appends them after the V1/V2 prompt and every skin, so they win over a tenant `pulse_check` or `ecommerce_pulse` row by placement; `pin_skills_only` sessions get no block. Bump `CARMEN_PULSE_RULES_VERSION` on any change to the rules or their placement; the `pulse_rules=` log line names the version a run got.

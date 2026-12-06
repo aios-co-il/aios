@@ -61,13 +61,22 @@ export async function resolveEditor(
   if (!tenantId) {
     throw new SiteWriteError("forbidden", "no active organization");
   }
+  return editorInTenant(db, userId, tenantId, actorKind);
+}
 
-  const { data: allowed, error: checkError } = await db.rpc(
-    "user_can_edit_site",
-    { _user_id: userId, _tenant_id: tenantId },
-  );
-  if (checkError) {
-    throw new Error(`permission check failed: ${checkError.message}`);
+/** The editor for `userId` in `tenantId`, or a forbidden error. */
+export async function editorInTenant(
+  db: DbClient,
+  userId: string,
+  tenantId: string,
+  actorKind: ActorKind,
+): Promise<Editor> {
+  const { data: allowed, error } = await db.rpc("user_can_edit_site", {
+    _user_id: userId,
+    _tenant_id: tenantId,
+  });
+  if (error) {
+    throw new Error(`permission check failed: ${error.message}`);
   }
   if (!allowed) {
     throw new SiteWriteError("forbidden", "site_editor permission required");
