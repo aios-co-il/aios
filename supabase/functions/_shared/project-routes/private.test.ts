@@ -22,6 +22,8 @@ function message(text: string, senderPhone = "972521234567"): PrivateMessage {
     connectionUserId: "line-owner",
     senderPhone,
     messageText: text,
+    linePhone: "972501112222",
+    outgoing: false,
   };
 }
 
@@ -97,6 +99,32 @@ Deno.test("routePrivateToProject", async (t) => {
       assertEquals(await routePrivateToProject(db, message("כרמן מה שלומך?")), {
         handled: false,
       });
+    },
+  );
+
+  await t.step(
+    "takes the line's own listed phone writing to itself",
+    async () => {
+      const { db } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO תבדוק"),
+        linePhone: "972521234567",
+        outgoing: true,
+      });
+      assert(routed.handled);
+    },
+  );
+
+  await t.step(
+    "ignores a message the line itself sent to a listed phone",
+    async () => {
+      const { db, writes } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO תבדוק"),
+        outgoing: true,
+      });
+      assertEquals(routed, { handled: false });
+      assertEquals(writes, []);
     },
   );
 });

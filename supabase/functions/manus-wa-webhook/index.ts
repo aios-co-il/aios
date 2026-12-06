@@ -2023,8 +2023,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const senderName = (payload.senderName || payload.fromName || null) as
       string | null;
 
-    // A project word ("CTO ...") from a phone listed on its route, or "קלוד"/"קרסר" from the
-    // owner, skip Carmen (project-routes/private.ts). Replies come back to this chat.
+    // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
+    // ack goes back to this chat (project-routes/private.ts).
     if (!pairedFromGreenApi) {
       try {
         const direct = await routePrivateMessage(supabase, {
@@ -2033,29 +2033,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           connectionUserId,
           senderPhone: carmenTargetPhone,
           messageText,
+          linePhone: sourcePhoneNumber,
+          outgoing: isOutgoingFromPhone,
         });
         if (direct.handled) {
-          if (direct.ack) {
-            await fetch(
-              `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
-                },
-                body: JSON.stringify({
-                  integrationId: integ.id,
-                  tenantId,
-                  phoneNumber: carmenTargetPhone,
-                  senderUserId: connectionUserId,
-                  message: direct.ack,
-                }),
-              },
-            ).catch((err) =>
-              console.error("[manus-wa] direct ack error:", err),
-            );
-          }
           return ok({ received: true, direct: direct.provider });
         }
       } catch (err) {

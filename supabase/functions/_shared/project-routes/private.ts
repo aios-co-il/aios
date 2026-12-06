@@ -18,6 +18,10 @@ export type PrivateMessage = {
   connectionUserId: string | null;
   senderPhone: string;
   messageText: string;
+  /** The line's own phone; null when unknown. */
+  linePhone: string | null;
+  /** Sent from the line's phone. senderPhone is then the recipient, so only a chat with itself counts. */
+  outgoing: boolean;
 };
 
 /** What the webhook does with the message: nothing, or send the ack and stop. */
@@ -30,10 +34,38 @@ export async function routePrivateMessage(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   const project = await routePrivateToProject(sb, message);
-  if (project.handled) {
-    return project;
+  const routed = project.handled ? project : await routeWhatsAppDirect(message);
+  if (routed.handled && routed.ack) {
+    await sendAck(message, routed.ack);
   }
-  return await routeWhatsAppDirect(message);
+  return routed;
+}
+
+/** Sends the ack to the chat; a failed send is logged, the hand-off already happened. */
+async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
+  const response = await fetch(
+    `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
+      },
+      body: JSON.stringify({
+        integrationId: message.integrationId,
+        tenantId: message.tenantId,
+        phoneNumber: message.senderPhone,
+        senderUserId: message.connectionUserId,
+        message: ack,
+      }),
+    },
+  ).catch((err: unknown) => {
+    console.error("[project-routes] private ack error:", err);
+    return null;
+  });
+  if (response && !response.ok) {
+    console.error(`[project-routes] private ack failed: ${response.status}`);
+  }
 }
 
 /** Hands the message to the project its word names, when its sender is listed there. */
@@ -41,6 +73,10 @@ export async function routePrivateToProject(
   sb: DbClient,
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
+  const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
+  if (message.outgoing && !toItself) {
+    return { handled: false };
+  }
   const { data, error } = await sb
     .from("carmen_project_routes")
     .select(PROJECT_ROUTE_COLUMNS)
