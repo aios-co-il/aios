@@ -1,0 +1,29 @@
+# Temporary diagnostic, never merged: does the agent-merge workflow start under pull_request?
+name: Agent merge probe
+
+on:
+  pull_request:
+    types: [opened, synchronize, labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: agent-merge-probe-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: contains(github.event.pull_request.labels.*.name, 'agent-merge') || github.event.label.name == 'agent-merge' || github.event.action != 'labeled'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+      - run: node --version && ls .github/scripts
