@@ -31,6 +31,18 @@ const ROUTES = [
 ];
 
 Deno.test("parseProjectTrigger", async (t) => {
+  await t.step("reads past Carmen's name opening the message", () => {
+    assertEquals(
+      parseProjectTrigger("מיני מי CTO תבדוק את ה-CI", ROUTES)?.content,
+      "תבדוק את ה-CI",
+    );
+    assertEquals(
+      parseProjectTrigger("היי כרמן, PA מה יש לי מחר?", ROUTES)?.route.label,
+      "PA",
+    );
+    assertEquals(parseProjectTrigger("כרמן מה שלומך?", ROUTES), null);
+  });
+
   await t.step("routes a message that opens with a word, in any case", () => {
     assertEquals(
       parseProjectTrigger("pa: מה יש לי מחר?", ROUTES)?.route.label,

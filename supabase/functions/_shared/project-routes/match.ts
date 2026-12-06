@@ -1,23 +1,30 @@
 /**
  * Which of a user's Claude projects a message names (aios#1624). Pure: run-ai-agent's trigger
- * stage, Carmen's contact_project tool and their tests share it.
+ * stage, Carmen's contact_project tool and the WhatsApp private-chat hand-off share it.
  */
 
-import type { ProjectRoute } from "../../_shared/project-routes/route.ts";
+import type { ProjectRoute } from "./route.ts";
 
 export type { ProjectRoute };
 
 /** What separates a trigger word from the message: space, punctuation or a dash. */
 const SEPARATOR = "[\\s,:.!?\\-–—]";
 
+/** Carmen's name opening the message ("מיני מי CTO …", "היי כרמן, PA …"), read past. */
+const LEADING_ADDRESS = new RegExp(
+  `^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|${SEPARATOR})${SEPARATOR}*`,
+  "iu",
+);
+
 /**
  * The project a message starts with ("PA תבדוק...", "cto: ...") and the text after the word.
  * Null when no route's word opens the message, or nothing follows it.
  */
 export function parseProjectTrigger(
-  text: string,
+  message: string,
   routes: ReadonlyArray<ProjectRoute>,
 ): { route: ProjectRoute; content: string } | null {
+  const text = message.replace(LEADING_ADDRESS, "");
   for (const route of routes) {
     const word = escapeRegExp(route.trigger_word);
     const match = text.match(
