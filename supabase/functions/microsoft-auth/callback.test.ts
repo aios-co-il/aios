@@ -58,3 +58,17 @@ Deno.test("callback names the admin-consent case", async () => {
   });
   assertEquals(page.includes('"error":"admin_consent_required"'), true);
 });
+
+Deno.test(
+  "callback with a forged state reports to an allowed claimed origin",
+  async () => {
+    const state = await signState("other", {
+      userId,
+      tenantId,
+      origin: "https://staging.aios.co.il",
+    });
+    const page = await callback({ code: "the-code", state });
+    assert(!page.includes("the-code"));
+    assert(page.includes(', "https://staging.aios.co.il")'));
+  },
+);

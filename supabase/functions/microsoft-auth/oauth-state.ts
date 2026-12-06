@@ -97,3 +97,24 @@ export async function verifyState(
     return null;
   }
 }
+
+/**
+ * The app origin an unverified state claims, or null. Only for choosing where
+ * a callback error goes: callers pass it through appReturnOrigin's allowlist
+ * and never trust the state's user or tenant without verifyState.
+ */
+export function claimedStateOrigin(state: string): string | null {
+  const [body] = state.split(".");
+  try {
+    const parsed: unknown = JSON.parse(base64UrlDecode(body ?? ""));
+    return typeof parsed === "object" &&
+      parsed !== null &&
+      "origin" in parsed &&
+      typeof parsed.origin === "string"
+      ? parsed.origin
+      : null;
+  } catch (error) {
+    console.warn("microsoft-auth: unreadable state", String(error));
+    return null;
+  }
+}

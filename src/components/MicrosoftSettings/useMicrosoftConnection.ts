@@ -48,12 +48,23 @@ export function useMicrosoftConnection(tenantId: string | null | undefined) {
       if (!data?.authUrl) {
         throw new Error("microsoft-auth returned no authUrl");
       }
+      const popup = window.open(
+        data.authUrl,
+        "microsoft-auth",
+        "width=600,height=700",
+      );
+      if (!popup) {
+        throw new Error("Microsoft consent popup was blocked");
+      }
       attempt.current = microsoftConnectAttempt(data.authUrl, codeVerifier);
-      window.open(data.authUrl, "microsoft-auth", "width=600,height=700");
     },
     onError: (e) => {
       console.error("Microsoft connect failed", e);
-      toast.error("שגיאה בחיבור Microsoft");
+      toast.error(
+        e.message === "Microsoft consent popup was blocked"
+          ? "החלון הקופץ נחסם. נא לאפשר חלונות קופצים ולנסות שוב."
+          : "שגיאה בחיבור Microsoft",
+      );
     },
   });
 

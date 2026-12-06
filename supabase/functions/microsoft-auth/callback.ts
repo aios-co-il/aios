@@ -10,7 +10,7 @@ import {
   MICROSOFT_ERROR_MESSAGE,
   type MicrosoftPopupMessage,
 } from "./handoff-contract.ts";
-import { verifyState } from "./oauth-state.ts";
+import { claimedStateOrigin, verifyState } from "./oauth-state.ts";
 
 const FINISHING_TEXT = "מסיים את החיבור... החלון ייסגר אוטומטית.";
 
@@ -31,7 +31,7 @@ export async function handleCallback(url: URL): Promise<Response> {
         state: rawState,
         error: INVALID_STATE_ERROR,
       },
-      appReturnOrigin(null),
+      appReturnOrigin(claimedStateOrigin(rawState)),
       FAILED_TEXT,
     );
   }
@@ -40,7 +40,6 @@ export async function handleCallback(url: URL): Promise<Response> {
   const providerError = url.searchParams.get("error");
   if (providerError || !code) {
     const description = url.searchParams.get("error_description") ?? "";
-    // Organisations that block user consent answer with an admin-consent error.
     console.warn("Microsoft consent declined:", providerError, description);
     // AADSTS65001/90094/90095: the user's organisation requires an admin to approve the app.
     const error = /AADSTS(65001|90094|90095)/.test(description)

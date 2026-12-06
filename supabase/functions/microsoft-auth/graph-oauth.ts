@@ -4,6 +4,7 @@
  * app serves work/school (Microsoft 365) and personal (outlook.com) accounts
  * through the `common` authority.
  */
+import { base64UrlDecode } from "./base64url.ts";
 
 const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
 
@@ -39,8 +40,6 @@ export type MicrosoftAccount = {
   msTenantId: string | null;
   accountType: "work" | "personal";
 };
-
-import { base64UrlDecode } from "./base64url.ts";
 
 type FetchFn = typeof fetch;
 
