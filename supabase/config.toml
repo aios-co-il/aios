@@ -56,8 +56,11 @@ project_id = "nzuaubfalileuihehlso"
 site_url = "https://aios.co.il"
 # carmen-aios://: the Carmen Android app (Production variant) returns here after Google sign-in;
 # chromiumapp.org: the Chrome extension's Production build (extension/build/extensionKey.ts).
+# aios.co.il/**: password reset (/auth?type=recovery), sign-in and chat invite links return to a path;
+# without it Supabase falls back to site_url and drops the path and query.
 additional_redirect_urls = [
   "https://aios.co.il",
+  "https://aios.co.il/**",
   "https://*.aios.co.il",
   "carmen-aios://auth/**",
   "https://mcbbbameikghbbjfjgofafahfilhnhpb.chromiumapp.org/auth",

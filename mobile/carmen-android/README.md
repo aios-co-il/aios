@@ -44,7 +44,7 @@ the Production app needs one uninstall first.
    14+ allow full-screen notifications, so the Carmen screen opens over the lock screen.
 5. Say "היי כרמן" (or "היי מיני מי") or tap **דברו עם כרמן**: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
    to end the conversation, or **זו הפעלת שווא** to record a false activation; 45 seconds of
-   silence also ends it. **כתבו לכרמן** opens a typed chat, and **מרכז הפיקוד** the system's
+   silence also ends it. **כתבו לכרמן** opens a typed chat (its mic button dictates into the input), and **מרכז הפיקוד** the system's
    Command Center.
 
 Stop listening from the switch or from the notification's **עצור האזנה** action.
@@ -67,6 +67,7 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
 | Home screen: portrait, talk button, listening switch               | `MainActivity.kt`                              |
 | Typed chat with Carmen (same brain as the system chat)             | `ChatActivity.kt`                              |
+| Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
 | Settings and test screen                                           | `SettingsActivity.kt`                          |

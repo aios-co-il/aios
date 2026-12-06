@@ -142,6 +142,29 @@ test("filled stamp without company details stays missing", () => {
   expect(missing.map((item) => item.id)).toStrictEqual(["stamp"]);
 });
 
+test("filled values that do not fit their type block submit", () => {
+  const fields = [
+    field({ id: "id", type: "id_number", required: true }),
+    field({ id: "mail", type: "email", required: false }),
+    field({ id: "sig", type: "signature", required: true }),
+  ];
+  const signed = { sig: "data:image/png;base64,xx" };
+
+  const invalid = missingRequiredForSubmit(
+    fields,
+    { ...signed, id: "51ab", mail: "ABC" },
+    { name: "", companyId: "" },
+  );
+  const valid = missingRequiredForSubmit(
+    fields,
+    { ...signed, id: "515123456", mail: "a@b.co" },
+    { name: "", companyId: "" },
+  );
+
+  expect(invalid.map((item) => item.id)).toStrictEqual(["id", "mail"]);
+  expect(valid).toStrictEqual([]);
+});
+
 test("fieldFillLabel falls back to the placement label", () => {
   expect(fieldFillLabel(field({ id: "t", type: "text" }))).toBe("מילוי");
   expect(
