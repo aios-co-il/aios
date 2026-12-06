@@ -33,6 +33,7 @@ import { campaignScheduleRoutes } from "./routes/campaign-schedule.ts";
 import { broadcastRoutes } from "./routes/broadcast.ts";
 import { calendarToolRoutes } from "./routes/calendar-tool.ts";
 import { billingToolRoutes } from "./routes/billing-tool.ts";
+import { projectRoutes } from "./routes/project.ts";
 import type { ToolRoute } from "./route.ts";
 
 /** Exact legacy switch keys, composed by responsibility. */
@@ -72,4 +73,5 @@ export const TOOL_ROUTES: Record<string, ToolRoute> = {
   ...broadcastRoutes,
   ...calendarToolRoutes,
   ...billingToolRoutes,
+  ...projectRoutes,
 };

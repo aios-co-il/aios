@@ -4804,6 +4804,123 @@ export type Database = {
           },
         ]
       }
+      carmen_project_requests: {
+        Row: {
+          channel: string
+          conversation_id: string
+          created_at: string
+          error: string | null
+          id: string
+          last_reply_at: string | null
+          reply_whatsapp: Json | null
+          route_id: string
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          channel: string
+          conversation_id: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_reply_at?: string | null
+          reply_whatsapp?: Json | null
+          route_id: string
+          status?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          conversation_id?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_reply_at?: string | null
+          reply_whatsapp?: Json | null
+          route_id?: string
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carmen_project_routes: {
+        Row: {
+          active: boolean
+          aliases: string[]
+          allowed_phones: string[]
+          cloud_session_id: string
+          created_at: string
+          description: string | null
+          id: string
+          label: string
+          owner_user_id: string
+          tenant_id: string
+          trigger_word: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          aliases?: string[]
+          allowed_phones?: string[]
+          cloud_session_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          label: string
+          owner_user_id?: string
+          tenant_id: string
+          trigger_word: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          aliases?: string[]
+          allowed_phones?: string[]
+          cloud_session_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          label?: string
+          owner_user_id?: string
+          tenant_id?: string
+          trigger_word?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_routes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carmen_pronunciations: {
         Row: {
           created_at: string
@@ -7434,6 +7551,53 @@ export type Database = {
           },
           {
             foreignKeyName: "gmail_category_rules_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gmail_invoice_imports: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          label_name: string
+          last_error: string | null
+          last_imported_count: number | null
+          last_run_at: string | null
+          last_success_at: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          label_name?: string
+          last_error?: string | null
+          last_imported_count?: number | null
+          last_run_at?: string | null
+          last_success_at?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          label_name?: string
+          last_error?: string | null
+          last_imported_count?: number | null
+          last_run_at?: string | null
+          last_success_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gmail_invoice_imports_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -14572,47 +14736,65 @@ export type Database = {
         Row: {
           ai_extracted: boolean
           created_at: string
+          currency: string | null
           file_name: string | null
           file_path: string | null
           file_url: string | null
+          gmail_message_id: string | null
+          gmail_part_id: string | null
           id: string
           invoice_amount: number
           invoice_date: string | null
           invoice_month: string
           invoice_name: string
+          invoice_number: string | null
+          needs_review: boolean
           notes: string | null
           supplier_id: string
           tenant_id: string
+          vat_amount: number | null
         }
         Insert: {
           ai_extracted?: boolean
           created_at?: string
+          currency?: string | null
           file_name?: string | null
           file_path?: string | null
           file_url?: string | null
+          gmail_message_id?: string | null
+          gmail_part_id?: string | null
           id?: string
           invoice_amount?: number
           invoice_date?: string | null
           invoice_month?: string
           invoice_name?: string
+          invoice_number?: string | null
+          needs_review?: boolean
           notes?: string | null
           supplier_id: string
           tenant_id: string
+          vat_amount?: number | null
         }
         Update: {
           ai_extracted?: boolean
           created_at?: string
+          currency?: string | null
           file_name?: string | null
           file_path?: string | null
           file_url?: string | null
+          gmail_message_id?: string | null
+          gmail_part_id?: string | null
           id?: string
           invoice_amount?: number
           invoice_date?: string | null
           invoice_month?: string
           invoice_name?: string
+          invoice_number?: string | null
+          needs_review?: boolean
           notes?: string | null
           supplier_id?: string
           tenant_id?: string
+          vat_amount?: number | null
         }
         Relationships: [
           {
@@ -16791,6 +16973,38 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_transcription_usage: {
+        Row: {
+          request_count: number
+          tenant_id: string
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          request_count?: number
+          tenant_id: string
+          updated_at?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          request_count?: number
+          tenant_id?: string
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_transcription_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wa_lid_map: {
         Row: {
           connection_user_id: string | null
@@ -18493,8 +18707,16 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_voice_transcription: {
+        Args: { p_daily_limit: number; p_user_id: string }
+        Returns: string
+      }
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
+        Returns: Json
+      }
+      claude_project_reply: {
+        Args: { p_content: string; p_request_id: string }
         Returns: Json
       }
       cleanup_old_events: { Args: never; Returns: number }
@@ -19685,6 +19907,10 @@ export type Database = {
         Args: { p_item_id: string; p_patch: Json }
         Returns: Json
       }
+      signature_field_value_is_valid: {
+        Args: { _type: string; _value: string }
+        Returns: boolean
+      }
       signature_png_is_valid: { Args: { _value: string }; Returns: boolean }
       site_assert_editor: {
         Args: { _actor_id: string; _actor_kind: string; _tenant_id: string }
@@ -20334,6 +20560,8 @@ export type Database = {
         | "creative"
         | "dev"
         | "other"
+        | "software"
+        | "advertising"
       task_status: "open" | "in_progress" | "done"
       task_type: "campaign" | "collection" | "creative" | "other"
       tenant_status: "active" | "inactive" | "suspended" | "trial"
@@ -20627,6 +20855,8 @@ export const Constants = {
         "creative",
         "dev",
         "other",
+        "software",
+        "advertising",
       ],
       task_status: ["open", "in_progress", "done"],
       task_type: ["campaign", "collection", "creative", "other"],

@@ -12,6 +12,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTerminology } from "@/hooks/useTerminology";
+import { SUPPLIER_TYPE_LABELS } from "@/lib/supplierTypes";
 
 export default function Suppliers() {
   const [editingSupplier, setEditingSupplier] = useState<any>(null);
@@ -91,12 +92,8 @@ export default function Suppliers() {
 
   const getTypeText = (type: string) => {
     const types: Record<string, string> = {
+      ...SUPPLIER_TYPE_LABELS,
       campaigner: t("role_campaigner"),
-      media: "מדיה",
-      design: "עיצוב",
-      creative: "קריאייטיב",
-      dev: "פיתוח",
-      other: "אחר",
     };
     return types[type] || type;
   };

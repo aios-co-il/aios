@@ -42,7 +42,7 @@ describe("saveGmailInvoices", () => {
     mocks.removeFile.mockResolvedValue({ error: null });
   });
 
-  test("files are stored for the saved rows only, then each invoice gets its path", async () => {
+  test("files are stored for the saved rows only, then each invoice gets its path and Gmail ids", async () => {
     mocks.invoke.mockResolvedValue({
       data: {
         results: [{ messageId: "m1", partId: "1", filePath: "tenant-1/a.pdf" }],
@@ -64,6 +64,8 @@ describe("saveGmailInvoices", () => {
       id: "invoice-1",
       tenant_id: TENANT,
       file_path: "tenant-1/a.pdf",
+      gmail_message_id: "m1",
+      gmail_part_id: "1",
     });
     expect(saved).toEqual(["m1:1"]);
   });
