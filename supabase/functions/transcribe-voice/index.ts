@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiTranscribe, aiCleanTranscript, hasAiKey } from "../_shared/ai.ts";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
-import { orgVoiceKeyAllowed } from "../_shared/carmen/voice-access.ts";
+import { orgTranscribeKeyAllowed } from "../_shared/carmen/voice-access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,21 +27,16 @@ serve(async (req) => {
       });
     }
 
-    // Personal-key users are billed on their own key; see orgVoiceKeyAllowed.
+    // Personal-key users are billed on their own key; every other signed-in
+    // user dictates on the org key (orgTranscribeKeyAllowed).
     const caller = await getCaller(req.headers.get("Authorization") || "");
     const userKey = caller ? await getUserOpenAIKey(caller.id) : null;
-    const isOwner = orgVoiceKeyAllowed(caller?.email, Deno.env.get("APP_ENV"));
-    if (!userKey && !isOwner) {
-      return new Response(
-        JSON.stringify({
-          error: "personal_key_required",
-          message: "כדי להשתמש בקול של כרמן יש להזין API key אישי בפרופיל",
-        }),
-        {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    if (!userKey && !orgTranscribeKeyAllowed(caller?.email)) {
+      console.warn("[transcribe-voice] rejected: not signed in");
+      return new Response(JSON.stringify({ error: "unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     if (!userKey && !(await hasAiKey())) {
