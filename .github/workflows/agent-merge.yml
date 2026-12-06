@@ -8,10 +8,11 @@
 name: Agent merge to develop
 
 on:
+  # No branch filter: a labelled PR retargeted away from develop must be revoked too.
   pull_request_target:
-    branches: [develop]
     types:
       [
+        edited,
         labeled,
         unlabeled,
         synchronize,

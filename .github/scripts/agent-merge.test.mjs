@@ -6,6 +6,8 @@ const eligible = {
   baseRepo: "aios-co-il/aios",
   headRepo: "aios-co-il/aios",
   draft: false,
+  listedFileCount: 2,
+  changedFileCount: 2,
   files: ["src/App.tsx", "supabase/migrations/20261206000000_x.sql"],
 };
 
@@ -44,4 +46,17 @@ test("matches root files exactly, not by prefix", () => {
       "docs/agents-overview.md",
     ]),
   ).toEqual([]);
+});
+
+test("refuses a PR whose file list is incomplete or over GitHub's cap", () => {
+  expect(agentMergeBlocker({ ...eligible, listedFileCount: 1 })).toMatch(
+    /cannot all be checked/,
+  );
+  expect(
+    agentMergeBlocker({
+      ...eligible,
+      listedFileCount: 3000,
+      changedFileCount: 3000,
+    }),
+  ).toMatch(/cannot all be checked/);
 });
