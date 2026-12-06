@@ -144,6 +144,24 @@ BEGIN
   INSERT INTO public.claude_session_messages
     (tenant_id, conversation_id, cloud_session_id, via, status, prompt)
   VALUES (v_tenant, v_conversation, 'session_abc123', 'project', 'queued', 'hi');
+
+  -- A replaced coordinator takes its route over (20261206230000_claude_project_attach).
+  RESET ROLE;
+  PERFORM public.claude_project_attach(v_route, 'session_newCoordinator1');
+  IF (SELECT cloud_session_id FROM public.carmen_project_routes WHERE id = v_route)
+      <> 'session_newCoordinator1' THEN
+    RAISE EXCEPTION 'attach must point the route at the new session';
+  END IF;
+  BEGIN
+    PERFORM public.claude_project_attach(v_route, '--resume x');
+    RAISE EXCEPTION 'attach must refuse a value that is not a session id';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'claude_project_attach:%' THEN RAISE; END IF;
+  END;
+  IF has_function_privilege('authenticated',
+      'public.claude_project_attach(uuid, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'attach must stay service-only';
+  END IF;
 END;
 $test$;
 
