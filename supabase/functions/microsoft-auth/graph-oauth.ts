@@ -61,10 +61,21 @@ export function microsoftOAuthConfig(
   };
 }
 
-/** The Microsoft consent URL for the given signed state and scopes. */
+/** A PKCE S256 code challenge: 43 base64url characters. */
+export const CODE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+/** A PKCE code verifier (RFC 7636 § 4.1). */
+export const CODE_VERIFIER_PATTERN = /^[A-Za-z0-9._~-]{43,128}$/;
+
+/**
+ * The Microsoft consent URL for the given signed state, the browser's PKCE
+ * challenge and the scopes. Only the browser that holds the matching verifier
+ * can complete the code.
+ */
 export function buildAuthorizeUrl(
   config: MicrosoftOAuthConfig,
   state: string,
+  codeChallenge: string,
   scopes: Array<string> = BASE_SCOPES,
 ): string {
   const params = new URLSearchParams({
@@ -74,6 +85,8 @@ export function buildAuthorizeUrl(
     response_mode: "query",
     scope: scopes.join(" "),
     prompt: "select_account",
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
     state,
   });
   return `${AUTHORITY}/authorize?${params}`;
@@ -112,16 +125,22 @@ async function tokenRequest(
   };
 }
 
-/** Exchanges the callback's authorization code for tokens. */
+/** Exchanges an authorization code, with the PKCE verifier the browser kept, for tokens. */
 export function exchangeCode(
   config: MicrosoftOAuthConfig,
   code: string,
+  codeVerifier: string,
   fetchFn: FetchFn = fetch,
   now: number = Date.now(),
 ): Promise<MicrosoftTokenSet> {
   return tokenRequest(
     config,
-    { grant_type: "authorization_code", code, scope: BASE_SCOPES.join(" ") },
+    {
+      grant_type: "authorization_code",
+      code,
+      code_verifier: codeVerifier,
+      scope: BASE_SCOPES.join(" "),
+    },
     fetchFn,
     now,
   );

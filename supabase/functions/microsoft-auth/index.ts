@@ -8,8 +8,15 @@ import {
   serviceClient,
   userClient,
 } from "../_shared/supabase-clients.ts";
+import { allowedAppOrigin } from "../_shared/google-oauth/app-origin.ts";
 import { handleCallback } from "./callback.ts";
-import { buildAuthorizeUrl, microsoftOAuthConfig } from "./graph-oauth.ts";
+import { completeConnection } from "./complete.ts";
+import { isCompleteRefusal, readCompleteRequest } from "./complete-request.ts";
+import {
+  buildAuthorizeUrl,
+  CODE_CHALLENGE_PATTERN,
+  microsoftOAuthConfig,
+} from "./graph-oauth.ts";
 import { signState } from "./oauth-state.ts";
 import type { MicrosoftConnectionStatus } from "./types.ts";
 
@@ -19,7 +26,12 @@ Deno.serve(async (req) => {
   }
   const url = new URL(req.url);
   if (req.method === "GET") {
-    return await handleCallback(url);
+    try {
+      return await handleCallback(url);
+    } catch (error) {
+      console.error("microsoft-auth callback failed:", error);
+      return new Response("Microsoft connection failed", { status: 500 });
+    }
   }
   try {
     return await handleAction(req);
@@ -29,7 +41,7 @@ Deno.serve(async (req) => {
   }
 });
 
-/** Runs an authenticated action: init (consent URL), status or disconnect. */
+/** Runs an authenticated action: init (consent URL), complete (store the tokens), status or disconnect. */
 async function handleAction(req: Request): Promise<Response> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
@@ -44,10 +56,17 @@ async function handleAction(req: Request): Promise<Response> {
     return json({ error: "Unauthorized" }, 401);
   }
 
-  const body = await req.json().catch(() => ({}));
+  const body: Record<string, unknown> = await req
+    .json()
+    .catch((error: unknown) => {
+      console.warn("microsoft-auth: unreadable body", String(error));
+      return {};
+    });
   switch (body.action) {
     case "init":
-      return await initConnection(user.id, body.tenantId);
+      return await initConnection(user.id, body, req.headers.get("origin"));
+    case "complete":
+      return await complete(user.id, body);
     case "status":
       return await connectionStatus(caller);
     case "disconnect":
@@ -57,21 +76,50 @@ async function handleAction(req: Request): Promise<Response> {
   }
 }
 
-/** Returns the Microsoft consent URL, after checking the caller belongs to the tenant. */
+/** Returns the Microsoft consent URL for the browser's PKCE challenge, after checking the caller belongs to the tenant. */
 async function initConnection(
   userId: string,
-  tenantId: unknown,
+  body: Record<string, unknown>,
+  requestOrigin: string | null,
 ): Promise<Response> {
+  const { tenantId, codeChallenge } = body;
   if (typeof tenantId !== "string") {
     return json({ error: "Missing tenantId" }, 400);
+  }
+  if (
+    typeof codeChallenge !== "string" ||
+    !CODE_CHALLENGE_PATTERN.test(codeChallenge)
+  ) {
+    return json({ error: "Missing or invalid codeChallenge" }, 400);
   }
   const access = await tenantUserAccess(serviceClient(), tenantId, userId);
   if (!access.member && !access.superAdmin) {
     return json({ error: "Forbidden" }, 403);
   }
   const config = microsoftOAuthConfig();
-  const state = await signState(config.clientSecret, userId, tenantId);
-  return json({ authUrl: buildAuthorizeUrl(config, state) });
+  const state = await signState(config.clientSecret, {
+    userId,
+    tenantId,
+    origin: allowedAppOrigin(requestOrigin),
+  });
+  return json({ authUrl: buildAuthorizeUrl(config, state, codeChallenge) });
+}
+
+/** Stores the tokens for a code the signed-in user's own connect returned. */
+async function complete(
+  userId: string,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const config = microsoftOAuthConfig();
+  const request = await readCompleteRequest(config.clientSecret, body, userId);
+  if (isCompleteRefusal(request)) {
+    return json({ error: request.error }, request.status);
+  }
+  const refusal = await completeConnection(config, request);
+  if (refusal) {
+    return json({ error: refusal.error }, refusal.status);
+  }
+  return json({ success: true });
 }
 
 /** The caller's connected Microsoft address and account type; never the tokens. */

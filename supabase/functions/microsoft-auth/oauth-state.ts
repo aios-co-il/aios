@@ -6,7 +6,15 @@ import {
   base64UrlToBytes,
 } from "./base64url.ts";
 
-export type OAuthState = { userId: string; tenantId: string; exp: number };
+/** Who started the connect, for which tenant, and the app origin the popup reports back to. */
+export type OAuthState = {
+  userId: string;
+  tenantId: string;
+  origin: string | null;
+  exp: number;
+};
+
+export type OAuthStateInput = Omit<OAuthState, "exp">;
 
 /** How long a user has to finish the Microsoft consent screen. */
 const STATE_TTL_MS = 15 * 60 * 1000;
@@ -22,14 +30,13 @@ async function hmacKey(secret: string, usage: Array<KeyUsage>) {
   );
 }
 
-/** Signs the user and tenant into the OAuth state so the callback can trust them. */
+/** Signs the user, tenant and app origin into the OAuth state so the callback and `complete` can trust them. */
 export async function signState(
   secret: string,
-  userId: string,
-  tenantId: string,
+  input: OAuthStateInput,
   now: number = Date.now(),
 ): Promise<string> {
-  const payload: OAuthState = { userId, tenantId, exp: now + STATE_TTL_MS };
+  const payload: OAuthState = { ...input, exp: now + STATE_TTL_MS };
   const body = base64UrlEncode(
     new TextEncoder().encode(JSON.stringify(payload)),
   );
@@ -74,6 +81,7 @@ export async function verifyState(
     if (
       typeof parsed.userId !== "string" ||
       typeof parsed.tenantId !== "string" ||
+      (parsed.origin !== null && typeof parsed.origin !== "string") ||
       typeof parsed.exp !== "number" ||
       parsed.exp < now
     ) {
@@ -82,6 +90,7 @@ export async function verifyState(
     return {
       userId: parsed.userId,
       tenantId: parsed.tenantId,
+      origin: parsed.origin ?? null,
       exp: parsed.exp,
     };
   } catch {

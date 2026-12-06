@@ -25,12 +25,18 @@ function idToken(claims: Record<string, unknown>): string {
   return `${part({ alg: "none" })}.${part(claims)}.sig`;
 }
 
+const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+
+const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+
 Deno.test("authorize URL uses the common authority and offline access", () => {
-  const url = new URL(buildAuthorizeUrl(config, "s"));
+  const url = new URL(buildAuthorizeUrl(config, "s", challenge));
   assertEquals(url.pathname, "/common/oauth2/v2.0/authorize");
   assertEquals(url.searchParams.get("redirect_uri"), config.redirectUri);
   assertEquals(url.searchParams.get("state"), "s");
   assert(url.searchParams.get("scope")?.includes("offline_access"));
+  assertEquals(url.searchParams.get("code_challenge"), challenge);
+  assertEquals(url.searchParams.get("code_challenge_method"), "S256");
 });
 
 Deno.test("config throws when a credential is missing", () => {
@@ -67,8 +73,10 @@ Deno.test("personal account falls back to preferred_username", () => {
 
 Deno.test("exchangeCode maps the token response", async () => {
   const now = 1_700_000_000_000;
-  const fakeFetch = (() =>
-    Promise.resolve(
+  let sent = new URLSearchParams();
+  const fakeFetch = ((_url: string, init: RequestInit) => {
+    sent = init.body as URLSearchParams;
+    return Promise.resolve(
       new Response(
         JSON.stringify({
           access_token: "at",
@@ -78,8 +86,10 @@ Deno.test("exchangeCode maps the token response", async () => {
           id_token: "x.y.z",
         }),
       ),
-    )) as typeof fetch;
-  const tokens = await exchangeCode(config, "code", fakeFetch, now);
+    );
+  }) as typeof fetch;
+  const tokens = await exchangeCode(config, "code", verifier, fakeFetch, now);
+  assertEquals(sent.get("code_verifier"), verifier);
   assertEquals(tokens.accessToken, "at");
   assertEquals(tokens.refreshToken, "rt");
   assertEquals(tokens.expiresAt.getTime(), now + 3_600_000);
@@ -94,6 +104,8 @@ Deno.test(
           status: 400,
         }),
       )) as typeof fetch;
-    await assertRejects(() => exchangeCode(config, "code", fakeFetch));
+    await assertRejects(() =>
+      exchangeCode(config, "code", verifier, fakeFetch),
+    );
   },
 );

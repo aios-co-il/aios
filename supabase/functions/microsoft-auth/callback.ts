@@ -1,93 +1,91 @@
-// Microsoft's OAuth redirect: verify the signed state, store the tokens and
-// close the popup with the outcome.
-import { serviceClient } from "../_shared/supabase-clients.ts";
+// Microsoft's OAuth redirect: verify the signed state and hand the code to
+// the app window that started the connect, which completes it with its own
+// session and PKCE verifier (complete.ts). Nothing is stored here.
+import { appReturnOrigin } from "../_shared/google-oauth/app-origin.ts";
+import { microsoftOAuthConfig } from "./graph-oauth.ts";
 import {
-  accountFromIdToken,
-  exchangeCode,
-  microsoftOAuthConfig,
-} from "./graph-oauth.ts";
+  ADMIN_CONSENT_ERROR,
+  INVALID_STATE_ERROR,
+  MICROSOFT_CODE_MESSAGE,
+  MICROSOFT_ERROR_MESSAGE,
+  type MicrosoftPopupMessage,
+} from "./handoff-contract.ts";
 import { verifyState } from "./oauth-state.ts";
 
-/** Microsoft redirects here after consent: verify state, store tokens, tell the opener window. */
+const FINISHING_TEXT = "מסיים את החיבור... החלון ייסגר אוטומטית.";
+
+const FAILED_TEXT = "החיבור ל-Microsoft לא הושלם. החלון ייסגר אוטומטית.";
+
+/** Microsoft redirects here after consent: post the code, or why there is none, to the app origin the state names. */
 export async function handleCallback(url: URL): Promise<Response> {
-  const providerError = url.searchParams.get("error");
-  if (providerError) {
-    // Organisations that block user consent answer with an admin-consent error.
-    console.error(
-      "Microsoft consent declined:",
-      providerError,
-      url.searchParams.get("error_description"),
-    );
-    return popupPage(false, consentErrorText(url));
-  }
-  try {
-    const config = microsoftOAuthConfig();
-    const state = await verifyState(
-      config.clientSecret,
-      url.searchParams.get("state") ?? "",
-    );
-    const code = url.searchParams.get("code");
-    if (!state || !code) {
-      console.error("microsoft-auth callback: invalid state or missing code");
-      return popupPage(false, "הקישור פג תוקף. נסו להתחבר שוב.");
-    }
-    const tokens = await exchangeCode(config, code);
-    const account = accountFromIdToken(tokens.idToken);
-    const { error } = await serviceClient().from("microsoft_tokens").upsert(
+  const rawState = url.searchParams.get("state") ?? "";
+  const state = await verifyState(
+    microsoftOAuthConfig().clientSecret,
+    rawState,
+  );
+  if (!state) {
+    console.warn("microsoft-auth callback: invalid or expired state");
+    return popupPage(
       {
-        user_id: state.userId,
-        tenant_id: state.tenantId,
-        access_token: tokens.accessToken,
-        refresh_token: tokens.refreshToken,
-        expires_at: tokens.expiresAt.toISOString(),
-        scopes: tokens.scope,
-        microsoft_email: account.email,
-        ms_tenant_id: account.msTenantId,
-        account_type: account.accountType,
-        last_refresh_error: null,
-        updated_at: new Date().toISOString(),
+        type: MICROSOFT_ERROR_MESSAGE,
+        state: rawState,
+        error: INVALID_STATE_ERROR,
       },
-      { onConflict: "user_id" },
+      appReturnOrigin(null),
+      FAILED_TEXT,
     );
-    if (error) {
-      throw error;
-    }
-    return popupPage(true, "Microsoft התחבר בהצלחה!");
-  } catch (error) {
-    console.error("microsoft-auth callback failed:", error);
-    return popupPage(false, "החיבור ל-Microsoft נכשל. נסו שוב.");
   }
+  const target = appReturnOrigin(state.origin);
+  const code = url.searchParams.get("code");
+  const providerError = url.searchParams.get("error");
+  if (providerError || !code) {
+    const description = url.searchParams.get("error_description") ?? "";
+    // Organisations that block user consent answer with an admin-consent error.
+    console.warn("Microsoft consent declined:", providerError, description);
+    // AADSTS65001/90094/90095: the user's organisation requires an admin to approve the app.
+    const error = /AADSTS(65001|90094|90095)/.test(description)
+      ? ADMIN_CONSENT_ERROR
+      : (providerError ?? "missing_code");
+    return popupPage(
+      { type: MICROSOFT_ERROR_MESSAGE, state: rawState, error },
+      target,
+      FAILED_TEXT,
+    );
+  }
+  return popupPage(
+    { type: MICROSOFT_CODE_MESSAGE, code, state: rawState },
+    target,
+    FINISHING_TEXT,
+  );
 }
 
-/** Hebrew text for a declined consent, naming the admin-approval case. */
-function consentErrorText(url: URL): string {
-  const description = url.searchParams.get("error_description") ?? "";
-  // AADSTS65001/90094: the user's organisation requires an admin to approve the app.
-  if (/AADSTS(65001|90094|90095)/.test(description)) {
-    return "הארגון שלכם דורש אישור מנהל מערכת ב-Microsoft 365 לפני החיבור.";
-  }
-  return "החיבור ל-Microsoft בוטל.";
-}
-
-/** The popup's closing page; it posts only the outcome type, no data. */
-function popupPage(ok: boolean, message: string): Response {
-  const type = ok ? "microsoft_connected" : "microsoft_error";
+/** A page that posts the message to the opener on the app origin only, shows the text, and closes. */
+function popupPage(
+  message: MicrosoftPopupMessage,
+  target: string,
+  text: string,
+): Response {
   const html = `<!DOCTYPE html>
 <html dir="rtl">
   <head>
     <meta charset="utf-8" />
     <title>Microsoft</title>
     <script>
-      window.opener?.postMessage({ type: "${type}" }, "*");
-      setTimeout(() => window.close(), ${ok ? 1000 : 4000});
+      window.opener?.postMessage(${scriptJson(message)}, ${scriptJson(target)});
+      setTimeout(() => window.close(), 1000);
     </script>
   </head>
   <body style="font-family: system-ui; text-align: center; padding: 50px;">
-    <h1>${ok ? "✅" : "⚠️"} ${message}</h1>
+    <p>${text}</p>
   </body>
 </html>`;
   return new Response(html, {
-    status: ok ? 200 : 400,
+    status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
+}
+
+/** JSON safe inside an inline <script>: `<` is escaped so a value cannot close the tag. */
+function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
