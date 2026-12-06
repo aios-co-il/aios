@@ -123,6 +123,16 @@ Example of the result: "Claude, change the main headline to X, make the green da
 - **Recommendation:** landing pages stay static in git (speed, SEO, a custom domain per client). The CMS is the editing source, and "publish" runs the existing path, `workshop_build_landing_page` → Vercel preview → `workshop_publish_landing_page`. The repo already merges a change to a single page folder automatically, so in practice there is no human in the code.
 - The Workshop copywriter (`workshop_save_landing_copy/style`) writes into the same documents instead of its own payload.
 
+### 3.9 Drawer: one global page builder (not scheduled)
+
+David, 2026-12-06: editing should not be limited to the marketing site's fixed pages. Any page built later, such as a new landing page, should be editable section by section from the same screen, with no per-page work.
+
+- One section library for every page: the marketing site and the landing pages render the same section types from one schema, so a section Carmen or the Workshop builds is editable the moment it exists.
+- Pages are documents, not routes in code: creating a page (from a template, by Carmen, or empty) adds a document with its sections; the editing screen lists every page of every site the org owns.
+- Adding, moving, hiding and duplicating sections, and new sections from the library, work the same on any page (the Claude/Carmen `site_*` tools already do this per document).
+- Builds on 3.8: the landing-pages schema and this one become one source before this starts.
+- Not built now; plan it as its own phase set when David schedules it.
+
 ---
 
 ## 4. Phases (a separate PR for each, to `develop`)
