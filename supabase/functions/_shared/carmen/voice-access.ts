@@ -24,10 +24,10 @@ export function orgVoiceKeyAllowed(
 }
 
 /**
- * Dictation (speech to text, `transcribe-voice`) is open to every signed-in
- * user on the org key, in every environment, as long as they belong to a tenant
- * and have quota left today (`claim_voice_transcription`). Live voice and speech keep
- * `orgVoiceKeyAllowed`.
+ * Dictation (speech to text, `transcribe-voice`) may try the org key for any
+ * signed-in user, in every environment; the function then requires a tenant
+ * membership and quota left today (`claim_voice_transcription`). Live voice
+ * and speech keep `orgVoiceKeyAllowed`.
  */
 export function orgTranscribeKeyAllowed(
   email: string | null | undefined,
