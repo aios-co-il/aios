@@ -37,6 +37,10 @@ import {
   ruleConversionResultType,
 } from "./fb-insights/customConversionRules.ts";
 import {
+  STANDARD_INTENT_LEAD_TYPES,
+  standardIntentLeads,
+} from "./fb-insights/intentLeads.ts";
+import {
   fetchInstagramFollows,
   INSTAGRAM_FOLLOWS_FIELD,
   instagramFollowsKey,
@@ -360,24 +364,6 @@ export function buildCampaignOptimizationGoalMap(
     (adset) => adset.optimization_goal,
   );
 }
-
-// Standard FB Pixel "intent" events that landing pages frequently use INSTEAD of
-// the standard `Lead` event — each means "user submitted info / asked to be
-// contacted / scheduled / subscribed". We treat them as leads.
-// Each inner list names one event; Meta reports it under every name there, so
-// an event counts as its largest name, never their sum.
-const STANDARD_INTENT_EVENTS: ReadonlyArray<ReadonlyArray<string>> = [
-  [
-    "complete_registration",
-    "offsite_conversion.fb_pixel_complete_registration",
-    "omni_complete_registration",
-  ],
-  ["contact", "offsite_conversion.fb_pixel_contact"],
-  ["submit_application", "offsite_conversion.fb_pixel_submit_application"],
-  ["schedule", "offsite_conversion.fb_pixel_schedule"],
-  ["subscribe", "offsite_conversion.fb_pixel_subscribe"],
-];
-export const STANDARD_INTENT_LEAD_TYPES = STANDARD_INTENT_EVENTS.flat();
 
 /**
  * Traffic and awareness objectives: their leads are only details left or
@@ -719,9 +705,8 @@ export function buildInsightRecord(
     ? 0
     : customConversionLeads(allActions, customConversions?.leadIds ?? null);
   // Standard intent events fired on landing pages (Complete Registration / etc.)
-  const _standardIntentValue = STANDARD_INTENT_EVENTS.reduce(
-    (sum, names) => sum + Math.max(...names.map((name) => sumByTypes([name]))),
-    0,
+  const _standardIntentValue = standardIntentLeads((type) =>
+    sumByTypes([type]),
   );
 
   // FB's aggregate `lead` action_type is the deduplicated total across all lead
