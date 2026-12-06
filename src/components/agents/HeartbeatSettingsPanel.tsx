@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { MANAGER_ROUND_RUN_KIND } from "../../../supabase/functions/_shared/manager-round/run-kind.ts";
 import { PulseAlertRulesButton } from "./PulseAlertRulesButton";
+import { PulseDeliverySwitches } from "./PulseDeliverySwitches";
 import { CarmenReportRecipientsSection } from "./CarmenReportRecipients/CarmenReportRecipientsSection";
 
 const DEFAULT_ALLOWED_ACTIONS = ["reminders", "status_update", "daily_summary"];
@@ -53,6 +54,7 @@ type HeartbeatSettingsInput = {
   active_hours_end: number;
   allowed_actions: Array<string>;
   campaign_pulse_enabled?: boolean;
+  campaign_pulse_weekly_digest_enabled?: boolean;
   campaign_pulse_deliver_to_campaigners?: boolean;
   campaign_pulse_deliver_to_team_managers?: boolean;
   // The full stored JSON: alert rules plus keys this screen does not edit.
@@ -172,7 +174,7 @@ export function HeartbeatSettingsPanel() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <Label className="text-xs font-medium">
-                בדיקת דופק שבועית + קישור לדשבורד (ראשון 07:30)
+                בדיקת דופק: התראות מיידיות, תקינות וסיכום שבועי
               </Label>
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 נתוני הדשבורד מתרעננים 5 פעמים ביום (כל 3 שעות, 07:00–19:00
@@ -192,54 +194,17 @@ export function HeartbeatSettingsPanel() {
               }}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2">
-              <div className="min-w-0">
-                <Label className="text-xs font-medium">שליחה לקמפיינרים</Label>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  דופק scoped לפי client_team
-                </p>
-              </div>
-              <Switch
-                className="shrink-0"
-                checked={
-                  heartbeatSettings?.campaign_pulse_deliver_to_campaigners ===
-                  true
-                }
-                onCheckedChange={(deliverToCampaigners) => {
-                  saveHeartbeatSettings.mutate({
-                    ...coreSettings(),
-                    ...campaignPulseSettings(),
-                    ...campaignPulseDelivery(),
-                    campaign_pulse_deliver_to_campaigners: deliverToCampaigners,
-                  });
-                }}
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2">
-              <div className="min-w-0">
-                <Label className="text-xs font-medium">שליחה למנהלי PMM</Label>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  דופק scoped לפי סוכנות — כבוי כברירת מחדל
-                </p>
-              </div>
-              <Switch
-                className="shrink-0"
-                checked={
-                  heartbeatSettings?.campaign_pulse_deliver_to_team_managers ===
-                  true
-                }
-                onCheckedChange={(deliverToManagers) => {
-                  saveHeartbeatSettings.mutate({
-                    ...coreSettings(),
-                    ...campaignPulseSettings(),
-                    ...campaignPulseDelivery(),
-                    campaign_pulse_deliver_to_team_managers: deliverToManagers,
-                  });
-                }}
-              />
-            </div>
-          </div>
+          <PulseDeliverySwitches
+            settings={heartbeatSettings}
+            save={(patch) =>
+              saveHeartbeatSettings.mutate({
+                ...coreSettings(),
+                ...campaignPulseSettings(),
+                ...campaignPulseDelivery(),
+                ...patch,
+              })
+            }
+          />
           <CarmenReportRecipientsSection />
           <PulseAlertRulesButton
             stored={heartbeatSettings?.pulse_alert_rules}

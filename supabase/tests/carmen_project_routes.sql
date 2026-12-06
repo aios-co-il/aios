@@ -1,0 +1,150 @@
+-- Carmen → Claude projects (20261206190000_carmen_project_routes, aios#1624): only a super
+-- admin writes routes, only for their own user; nobody else reads them; requests and the reply
+-- function stay service-only; the worker queue takes project messages. Synthetic users and
+-- tenants inside one transaction that is rolled back.
+BEGIN;
+
+-- Signs in as the user; the caller then switches to the authenticated role.
+CREATE FUNCTION pg_temp.qa_sign_in(p_user uuid)
+RETURNS void
+LANGUAGE sql
+AS $fn$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+$fn$;
+
+DO $test$
+DECLARE
+  v_tag text := replace(gen_random_uuid()::text, '-', '');
+  v_admin uuid := gen_random_uuid();
+  v_other_admin uuid := gen_random_uuid();
+  v_owner uuid := gen_random_uuid();
+  v_tenant uuid;
+  v_route uuid;
+  v_conversation uuid;
+  v_rows integer;
+BEGIN
+  INSERT INTO auth.users (id, email)
+  SELECT u, 'qa-project-route-' || u || '@example.invalid'
+  FROM unnest(ARRAY[v_admin, v_other_admin, v_owner]) AS u;
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK projects', 'qa-pr-' || v_tag) RETURNING id INTO v_tenant;
+  INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES
+    (v_tenant, v_admin, 'owner'),
+    (v_tenant, v_other_admin, 'owner'),
+    (v_tenant, v_owner, 'owner');
+  INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES
+    (v_admin, NULL, 'super_admin'),
+    (v_other_admin, NULL, 'super_admin');
+
+  -- A super admin adds a route for their own user.
+  PERFORM pg_temp.qa_sign_in(v_admin);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO public.carmen_project_routes
+    (tenant_id, owner_user_id, trigger_word, label, cloud_session_id, allowed_phones)
+  VALUES (v_tenant, v_admin, 'PA', 'PA', 'session_abc123', ARRAY['0521234567'])
+  RETURNING id INTO v_route;
+
+  -- The same word in another case is the same route.
+  BEGIN
+    INSERT INTO public.carmen_project_routes
+      (tenant_id, owner_user_id, trigger_word, label, cloud_session_id)
+    VALUES (v_tenant, v_admin, 'pa', 'PA2', 'session_abc123');
+    RAISE EXCEPTION 'a second PA route for the same user must be refused';
+  EXCEPTION WHEN unique_violation THEN NULL;
+  END;
+
+  -- Not for another user: a route speaks as its owner inside their projects.
+  BEGIN
+    INSERT INTO public.carmen_project_routes
+      (tenant_id, owner_user_id, trigger_word, label, cloud_session_id)
+    VALUES (v_tenant, v_owner, 'CTO', 'CTO', 'session_abc123');
+    RAISE EXCEPTION 'a super admin adding a route for another user must be refused';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
+  -- An org owner who is not a super admin adds no route, even their own.
+  PERFORM pg_temp.qa_sign_in(v_owner);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    INSERT INTO public.carmen_project_routes
+      (tenant_id, owner_user_id, trigger_word, label, cloud_session_id)
+    VALUES (v_tenant, v_owner, 'CTO', 'CTO', 'session_abc123');
+    RAISE EXCEPTION 'owner: adding a route must be refused';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  SELECT count(*) INTO v_rows FROM public.carmen_project_routes;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'owner: reads % routes, expected none', v_rows;
+  END IF;
+  RESET ROLE;
+
+  -- Another super admin neither reads nor changes the route.
+  PERFORM pg_temp.qa_sign_in(v_other_admin);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_rows FROM public.carmen_project_routes;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'other super admin: reads % routes, expected none', v_rows;
+  END IF;
+  UPDATE public.carmen_project_routes SET cloud_session_id = 'session_evil' WHERE id = v_route;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'other super admin: changed the route';
+  END IF;
+  RESET ROLE;
+
+  -- The owner of the route cannot hand it to another user.
+  PERFORM pg_temp.qa_sign_in(v_admin);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    UPDATE public.carmen_project_routes SET owner_user_id = v_owner WHERE id = v_route;
+    RAISE EXCEPTION 'moving a route to another user must be refused';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  -- Requests are service-only, and so is the reply function.
+  BEGIN
+    PERFORM count(*) FROM public.carmen_project_requests;
+    RAISE EXCEPTION 'authenticated: reading project requests must be refused';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.claude_project_reply(gen_random_uuid(), 'hi');
+    RAISE EXCEPTION 'authenticated: claude_project_reply must be refused';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+
+  -- The reply function refuses a request that does not exist, before any call.
+  BEGIN
+    PERFORM public.claude_project_reply(gen_random_uuid(), 'hi');
+    RAISE EXCEPTION 'claude_project_reply: an unknown request must be refused';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'claude_project_reply: request % not found' THEN
+      RAISE;
+    END IF;
+  END;
+
+  -- A route lists groups by their WhatsApp chat id only.
+  UPDATE public.carmen_project_routes
+  SET allowed_groups = ARRAY['120363000000000001@g.us']
+  WHERE id = v_route;
+  BEGIN
+    UPDATE public.carmen_project_routes
+    SET allowed_groups = ARRAY['972521234567@c.us']
+    WHERE id = v_route;
+    RAISE EXCEPTION 'a private chat id must be refused as a group';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  -- The worker's queue takes project messages.
+  INSERT INTO public.ai_conversations (tenant_id, user_id, title, messages)
+  VALUES (v_tenant, v_admin, 'QA', '[]'::jsonb) RETURNING id INTO v_conversation;
+  INSERT INTO public.claude_session_messages
+    (tenant_id, conversation_id, cloud_session_id, via, status, prompt)
+  VALUES (v_tenant, v_conversation, 'session_abc123', 'project', 'queued', 'hi');
+END;
+$test$;
+
+ROLLBACK;

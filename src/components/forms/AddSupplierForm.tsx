@@ -32,6 +32,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Plus } from "lucide-react";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { SUPPLIER_TYPE_LABELS, SUPPLIER_TYPES } from "@/lib/supplierTypes";
 
 const formSchema = z.object({
   name: z.string().min(1, "שם הספק הוא שדה חובה"),
@@ -139,12 +140,11 @@ export function AddSupplierForm() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="campaigner">קמפיינר</SelectItem>
-                      <SelectItem value="media">מדיה</SelectItem>
-                      <SelectItem value="design">עיצוב</SelectItem>
-                      <SelectItem value="creative">קריאייטיב</SelectItem>
-                      <SelectItem value="dev">פיתוח</SelectItem>
-                      <SelectItem value="other">אחר</SelectItem>
+                      {SUPPLIER_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {SUPPLIER_TYPE_LABELS[type]}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

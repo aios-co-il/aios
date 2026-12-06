@@ -14,6 +14,11 @@ import {
   handleCarmenMessage,
 } from "../_shared/carmen.ts";
 import { routeWhatsAppDirect } from "../_shared/agent-channel/whatsapp-direct.ts";
+import { routeGroupToProject } from "../_shared/project-routes/group.ts";
+import {
+  fingerprintText,
+  isRepeatGroupTurn,
+} from "../_shared/group-repeat/claim.ts";
 import { aiTranscribe, aiCleanTranscript } from "../_shared/ai.ts";
 import {
   VOICE_STATUSES,
@@ -1690,69 +1695,28 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       // Claim a short-lived semantic fingerprint before Carmen runs so those
       // retries cannot produce two replies. Include the resolved author (or LID)
       // so two different people asking the same question remain independent.
-      if (groupMessageInvokesCarmen(messageText)) {
-        const fingerprintInput = [
-          groupTenantId,
+      if (
+        groupMessageInvokesCarmen(messageText) &&
+        (await isRepeatGroupTurn(supabase, "carmen_group_turn", {
+          tenantId: groupTenantId,
+          parts: [
+            groupTenantId,
+            groupChatId,
+            authorPhone || authorRaw || "unknown",
+            fingerprintText(messageText),
+          ],
+        }))
+      ) {
+        console.log("[manus-wa group] semantic duplicate dropped", {
           groupChatId,
-          authorPhone || authorRaw || "unknown",
-          messageText.trim().replace(/\s+/g, " ").toLowerCase(),
-        ].join("|");
-        const digestBytes = await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(fingerprintInput),
-        );
-        const digest = Array.from(new Uint8Array(digestBytes))
-          .map((byte) => byte.toString(16).padStart(2, "0"))
-          .join("");
-        const minuteBucket = Math.floor(Date.now() / 60_000);
-        const currentFingerprint = `${digest}:${minuteBucket}`;
-        const previousFingerprint = `${digest}:${minuteBucket - 1}`;
-
-        const { data: previousClaim } = await supabase
-          .from("processed_webhook_messages")
-          .select("external_message_id")
-          .eq("provider", "carmen_group_turn")
-          .eq("tenant_id", groupTenantId)
-          .eq("external_message_id", previousFingerprint)
-          .maybeSingle();
-        if (previousClaim) {
-          console.log("[manus-wa group] semantic duplicate dropped", {
-            groupChatId,
-            authorPhone,
-            messageId,
-          });
-          return ok({
-            received: true,
-            duplicate: true,
-            dedup: "group_fingerprint",
-          });
-        }
-
-        const { error: fingerprintError } = await supabase
-          .from("processed_webhook_messages")
-          .insert({
-            provider: "carmen_group_turn",
-            tenant_id: groupTenantId,
-            external_message_id: currentFingerprint,
-          });
-        if (fingerprintError?.code === "23505") {
-          console.log("[manus-wa group] semantic duplicate dropped", {
-            groupChatId,
-            authorPhone,
-            messageId,
-          });
-          return ok({
-            received: true,
-            duplicate: true,
-            dedup: "group_fingerprint",
-          });
-        }
-        if (fingerprintError) {
-          console.error(
-            "[manus-wa group] semantic dedup claim failed (continuing):",
-            fingerprintError,
-          );
-        }
+          authorPhone,
+          messageId,
+        });
+        return ok({
+          received: true,
+          duplicate: true,
+          dedup: "group_fingerprint",
+        });
       }
 
       let carmenOutcome: string | null = null;
@@ -1919,6 +1883,21 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             bindErr,
           );
         }
+      }
+
+      // A group bound to a Claude project sends every message there, without Carmen (aios#1624).
+      if (
+        !isOutgoingFromPhone &&
+        (await routeGroupToProject(supabase, {
+          tenantId: groupTenantId,
+          connectionUserId,
+          groupChatId,
+          authorPhone: authorPhone || null,
+          senderName,
+          messageText,
+        }))
+      ) {
+        return ok({ received: true, group: true, project: true });
       }
 
       try {

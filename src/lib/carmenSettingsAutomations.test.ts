@@ -10,6 +10,7 @@ import { selectRows } from "./carmenTaskRows";
 const stored = {
   enabled: true,
   campaign_pulse_enabled: false,
+  campaign_pulse_weekly_digest_enabled: true,
   pulse_alert_rules: {
     instant_wa_enabled: false,
     no_contact_days: 21,
@@ -67,13 +68,32 @@ describe("settingsAutomationPatch", () => {
     });
   });
 
-  test("heartbeat and weekly pulse write only their column", () => {
+  test("heartbeat writes only its column", () => {
     expect(settingsAutomationPatch(stored, "heartbeat", false)).toEqual({
       enabled: false,
     });
+  });
+
+  test("the weekly pulse switch stops only the Sunday digest", () => {
+    expect(settingsAutomationPatch(stored, "weekly_pulse", false)).toEqual({
+      campaign_pulse_weekly_digest_enabled: false,
+    });
     expect(settingsAutomationPatch(stored, "weekly_pulse", true)).toEqual({
       campaign_pulse_enabled: true,
+      campaign_pulse_weekly_digest_enabled: true,
     });
+  });
+
+  test("the weekly pulse card is off when its digest is off, pulse on", () => {
+    const rows = mapSettingsAutomations(
+      {
+        ...stored,
+        campaign_pulse_enabled: true,
+        campaign_pulse_weekly_digest_enabled: false,
+      },
+      null,
+    );
+    expect(rows.find((r) => r.id === "weekly_pulse")?.enabled).toBe(false);
   });
 
   test("a route segment that names none of them is refused", () => {

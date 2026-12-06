@@ -44,6 +44,21 @@ Staging is served at `https://staging.aios.co.il`, the Staging Auth `site_url` (
 
 `after-lead-aios-crm.vercel.app` is a **Production** alias, not Staging.
 
+### Marketing site
+
+The marketing paths (`/`, `/testimonials`, `/white-label`, `/academy`, `/academy/<slug>`, their files under `/landing/`, and `/api/preview`, which the editing screen's preview pane opens) are the `site/` app of `aios-co-il/landing-pages` (docs/site-cms-plan.md §3.6). This app's `vercel.json` rewrites them by host, ahead of the SPA fallback:
+
+| App host                       | Site project        | Site host                         | Reads           |
+| ------------------------------ | ------------------- | --------------------------------- | --------------- |
+| `aios.co.il`, `www.aios.co.il` | `aios-site`         | `https://site.aios.co.il`         | AIOS Production |
+| `staging.aios.co.il`           | `aios-site-staging` | `https://site-staging.aios.co.il` | AIOS Staging    |
+
+- **Staging arrangement:** landing-pages has only `main`, so Staging is a second Vercel project on the same repo and Root Directory (`site`), deployed from `main`, whose variables point at Staging: `AIOS_API_URL=https://api-staging.aios.co.il` and `AIOS_SITE_ID` = the Staging `site_sites` id. A host switch inside one project was rejected: its page cache is per path, so two hosts would share one cache. Each project sets `SITE_ASSET_PREFIX` to its own host, so its `/_next/` files load from there.
+- Both site hosts are attached explicitly, which wins over the `*.aios.co.il` wildcard of the landing pages.
+- Vercel answers a path from a file before any rewrite, so the build serves the SPA from `dist/app.html` and removes `dist/index.html` on Vercel (`vite-plugins/appEntryFile.ts`). Where no host rule applies (a branch Preview), `/` opens `/auth`.
+- A signed-in visitor to `/` is sent to `/auth` by a script on the site's home page (the session is in this origin's storage under the rewrite), and `/auth` sends them to their app home.
+- Edge secret `SITE_ORIGIN` (per Supabase environment: the site host above) lets the Claude/Carmen site tools return preview links; the app's `VITE_SITE_ORIGIN` does the same for the editing screen's preview pane.
+
 ### Landing pages
 
 The separate repo `aios-co-il/landing-pages` (Vercel project `landing-pages`) holds each org's pages as `landing-pages/<tenants.subdomain>/<slug>/` and serves them on `https://<subdomain>.aios.co.il/<slug>` through the wildcard domain `*.aios.co.il`. Hosts attached to `after-lead` (the apex, `www`, `staging`) take precedence over the wildcard. Each site's `site.json` names its org and client; the repo's only database access is the anon call to `landing_page_client_matches`, which its checks run against AIOS Production before a page is published.

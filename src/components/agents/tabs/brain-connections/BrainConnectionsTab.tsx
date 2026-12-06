@@ -3,6 +3,8 @@ import { Loader2, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { useUserRole } from "@/hooks/useUserRole";
+import { ProjectRoutesCard } from "../project-routes/ProjectRoutesCard";
 import { groupLabel } from "@/lib/agentChannelRouting";
 import type {
   BrainConnection,
@@ -34,6 +36,7 @@ export function BrainConnectionsTab() {
     tenantId ?? null,
   );
   const test = useTestBrainConnection(tenantId ?? null);
+  const { isSuperAdmin } = useUserRole();
   const [modelDialog, setModelDialog] = useState<{
     conn: BrainConnection | null;
   } | null>(null);
@@ -121,6 +124,7 @@ export function BrainConnectionsTab() {
           {byType(type).map(card)}
         </div>
       ))}
+      {isSuperAdmin && <ProjectRoutesCard tenantId={tenantId} />}
       {modelDialog && (
         <ModelBrainDialog
           tenantId={tenantId}

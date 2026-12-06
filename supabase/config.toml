@@ -56,8 +56,11 @@ project_id = "nzuaubfalileuihehlso"
 site_url = "https://aios.co.il"
 # carmen-aios://: the Carmen Android app (Production variant) returns here after Google sign-in;
 # chromiumapp.org: the Chrome extension's Production build (extension/build/extensionKey.ts).
+# aios.co.il/**: password reset (/auth?type=recovery), sign-in and chat invite links return to a path;
+# without it Supabase falls back to site_url and drops the path and query.
 additional_redirect_urls = [
   "https://aios.co.il",
+  "https://aios.co.il/**",
   "https://*.aios.co.il",
   "carmen-aios://auth/**",
   "https://mcbbbameikghbbjfjgofafahfilhnhpb.chromiumapp.org/auth",
@@ -214,6 +217,10 @@ verify_jwt = false
 
 [functions.claude-notify]
 entrypoint = "./functions/claude-notify/entry.ts"
+verify_jwt = false
+
+[functions.carmen-project-reply]
+entrypoint = "./functions/carmen-project-reply/entry.ts"
 verify_jwt = false
 
 # Called from Postgres (carmen_send_activation) with the CLAUDE_MCP_BEARER
@@ -520,6 +527,10 @@ verify_jwt = false
 entrypoint = "./functions/gmail-auth/entry.ts"
 verify_jwt = false
 
+[functions.gmail-invoice-import]
+entrypoint = "./functions/gmail-invoice-import/entry.ts"
+verify_jwt = true
+
 [functions.gmail-api]
 entrypoint = "./functions/gmail-api/entry.ts"
 verify_jwt = true
@@ -718,6 +729,16 @@ verify_jwt = true
 [functions.publishing-feed]
 entrypoint = "./functions/publishing-feed/entry.ts"
 verify_jwt = false
+
+# Public feed of a site's published CMS content, read by the site app in landing-pages.
+[functions.site-feed]
+entrypoint = "./functions/site-feed/entry.ts"
+verify_jwt = false
+
+# The site editing screen's API: reads and writes CMS content as the signed-in site editor.
+[functions.site-editor]
+entrypoint = "./functions/site-editor/entry.ts"
+verify_jwt = true
 
 # Serves generated article images to public magazine pages and crawlers.
 [functions.publishing-image]
