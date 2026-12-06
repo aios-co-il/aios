@@ -124,14 +124,14 @@ Deno.test("ruleConversionResultType", async (t) => {
   await t.step("a named custom event keeps the event path", () => {
     const rule =
       '{"and":[{"event":{"eq":"NewLead"}},{"URL":{"i_contains":"x"}}]}';
-    assertEquals(ruleConversionResultType(rule), null);
+    assertEquals(ruleConversionResultType(rule, "leads"), null);
   });
 
   await t.step(
     "a rule without a URL condition is not a conversion rule",
     () => {
       assertEquals(
-        ruleConversionResultType('{"event":{"eq":"PageView"}}'),
+        ruleConversionResultType('{"event":{"eq":"PageView"}}', "leads"),
         null,
       );
     },

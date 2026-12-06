@@ -34,7 +34,7 @@ import {
 import {
   expandRuleResultTypes,
   extractPixelRuleEvent,
-  leadRuleResultType,
+  ruleConversionResultType,
 } from "./fb-insights/customConversionRules.ts";
 import {
   fetchInstagramFollows,
@@ -523,10 +523,11 @@ export function resolveResultLeadTypes(
   if (po.custom_conversion_id) {
     return ["offsite_conversion.fb_pixel_custom." + po.custom_conversion_id];
   }
-  // 1b) A lead campaign's custom conversion given by its URL rule.
-  const ruleResult = leadRuleResultType(po.pixel_rule, obj);
-  if (ruleResult) {
-    return [ruleResult];
+  // 1b) A lead campaign's custom conversion given by its URL rule. Sales and
+  //     traffic URL rules are often purchase thank-you pages: they keep their path.
+  const rule = ruleConversionResultType(po.pixel_rule, metaObjectiveGoal(obj));
+  if (rule) {
+    return [rule];
   }
   // 2) Custom pixel event (e.g. trackCustom('NewLead')) — the common case here.
   //    Meta exposes the event name either as `custom_event_str` or embedded in

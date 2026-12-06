@@ -1,5 +1,3 @@
-import { metaObjectiveGoal } from "../meta-ads/campaign-objectives.ts";
-
 /**
  * Marks a result that is a custom conversion defined by a URL rule. An ad set
  * optimized for one carries the rule in `promoted_object.pixel_rule`, not the
@@ -15,27 +13,19 @@ const CUSTOM_CONVERSION_PREFIX = "offsite_conversion.custom.";
 export type CustomConversionRules = Map<string, Array<string>>;
 
 /**
- * The result marker for a lead campaign's URL-rule custom conversion, whatever
- * its event type: Meta's Result is that conversion, not the pixel Lead event or
- * a "PageView" custom event. Sales and traffic URL rules are often purchase
- * thank-you pages, so those campaigns keep their path (null).
+ * The result marker for a lead campaign's URL-rule custom conversion, or null
+ * when the rule is not one. A rule on a named custom event keeps the event
+ * path: only page-view or event-less rules with a URL condition qualify. Other
+ * campaign goals keep their path too: a sales or traffic URL rule is often a
+ * purchase thank-you page.
  */
-export function leadRuleResultType(
+export function ruleConversionResultType(
   pixelRule: unknown,
-  objective: string,
+  campaignGoal: string | null,
 ): string | null {
-  if (metaObjectiveGoal(objective) !== "leads") {
+  if (campaignGoal !== "leads") {
     return null;
   }
-  return ruleConversionResultType(pixelRule);
-}
-
-/**
- * The result marker for a promoted object's URL-rule custom conversion, or
- * null when the rule is not one. A rule on a named custom event keeps the
- * event path: only page-view or event-less rules with a URL condition qualify.
- */
-export function ruleConversionResultType(pixelRule: unknown): string | null {
   const ruleEvent = extractPixelRuleEvent(pixelRule);
   if (ruleEvent && ruleEvent !== "PageView") {
     return null;
