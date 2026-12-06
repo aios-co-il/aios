@@ -11,6 +11,14 @@ import {
   themeField,
 } from "../site/documents.ts";
 import type { Issue } from "../site/parse.ts";
+import type {
+  DocumentKind,
+  EditorState,
+  SiteDocument,
+  SiteWriteErrorCode,
+} from "./types.ts";
+
+export type { DocumentKind, SiteDocument };
 import { sectionField } from "../site/section-types.ts";
 import { SITE_DEFAULTS } from "../site/defaults/index.ts";
 
@@ -19,8 +27,6 @@ export const AIOS_SITE_KEY = "aios";
 
 export type ActorKind = "user" | "claude" | "carmen";
 
-export type DocumentKind = "page" | "post" | "theme" | "chrome";
-
 /** Who is writing, and in which tenant. */
 export interface Editor {
   userId: string;
@@ -28,12 +34,10 @@ export interface Editor {
   actorKind: ActorKind;
 }
 
-export type SiteDocument = Tables<"site_documents">;
-
 /** A refusal the caller shows as it is: forbidden, not found, conflict or invalid content. */
 export class SiteWriteError extends Error {
   constructor(
-    readonly code: "forbidden" | "not_found" | "conflict" | "invalid",
+    readonly code: SiteWriteErrorCode,
     message: string,
     readonly issues: Array<Issue> = [],
   ) {
@@ -100,7 +104,10 @@ export async function ensureSite(
 }
 
 /** The site's documents, the defaults a missing document shows, and the schema of each kind. */
-export async function readEditorState(db: DbClient, editor: Editor) {
+export async function readEditorState(
+  db: DbClient,
+  editor: Editor,
+): Promise<EditorState> {
   const site = await ensureSite(db, editor);
   const { data: documents, error } = await db
     .from("site_documents")
