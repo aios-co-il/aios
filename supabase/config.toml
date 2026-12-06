@@ -219,6 +219,10 @@ verify_jwt = false
 entrypoint = "./functions/claude-notify/entry.ts"
 verify_jwt = false
 
+[functions.carmen-project-reply]
+entrypoint = "./functions/carmen-project-reply/entry.ts"
+verify_jwt = false
+
 # Called from Postgres (carmen_send_activation) with the CLAUDE_MCP_BEARER
 # shared secret, not a Supabase JWT. Must stay false.
 [functions.carmen-activate-phone]

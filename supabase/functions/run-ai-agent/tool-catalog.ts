@@ -33,6 +33,7 @@ import { accountingPaymentsTools } from "./tool-schemas/accounting-payments.ts";
 import { clientUpdatesTools } from "./tool-schemas/client-updates.ts";
 import { goalsTools } from "./tool-schemas/goals.ts";
 import { goalProgressTools } from "./tool-schemas/goal-progress.ts";
+import { projectTools } from "./tool-schemas/projects.ts";
 import { taskOwnershipTools } from "./tool-schemas/task-ownership.ts";
 import { taskProgressTools } from "./tool-schemas/task-progress.ts";
 import { facebookAccountsTools } from "./tool-schemas/facebook-accounts.ts";
@@ -111,6 +112,7 @@ export const ALL_TOOLS = [
   ...calendarTools,
   ...calendarCancellationTools,
   ...meetingsTools,
+  ...projectTools,
   ...seoTools,
   ...seoActionTools,
   ...WORKSHOP_TOOLS,

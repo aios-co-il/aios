@@ -1,4 +1,5 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
+import type { ProjectRoute } from "../project-routes/match.ts";
 import type { PersonaSource } from "../../_shared/carmen/persona-runtime.ts";
 import type { PersonaSpeaker } from "../../_shared/carmen/persona-speaker.ts";
 import type * as types from "./contracts.ts";
@@ -86,6 +87,8 @@ export class RunState {
   declare serverConversationId: string | null;
   declare turnStartedAt: string;
   declare appChatTurn: boolean;
+  /** The caller's own Claude projects, when this turn may reach them (project-routes/). */
+  declare projectRoutes: Array<ProjectRoute>;
   declare serverConversationHistory: Array<{
     role: "user" | "assistant";
     content: string;

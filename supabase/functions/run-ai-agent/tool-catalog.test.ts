@@ -8,14 +8,15 @@ import { seoActionTools } from "./tool-schemas/seo-actions.ts";
 Deno.test(
   "catalog preserves every schema and its develop ordering",
   async () => {
-    assertEquals(ALL_TOOLS.length, 251);
+    assertEquals(ALL_TOOLS.length, 252);
     // Captured from the original develop catalog before extraction (2fe5ef954), then recaptured
     // when the landing page kind added its two tools and its kind to workshop_start_project
     // (AIO-607), then workshop_import_landing_page, when workshop_import_file let a direct
     // brain put its files on the board, when the five read-only SEO tools joined before the
     // workshop tail, when the five approval-gated SEO actions followed them, when
     // create_agent_task said its repeating schedules are read in Israel time, and when
-    // list_updates said it returns the names of the files attached to each entry.
+    // list_updates said it returns the names of the files attached to each entry, and when
+    // contact_project joined before the SEO tools (aios#1624).
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -26,7 +27,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "f1af9508417b1a60b4808bd0967ed4e2e30452a0e1e96c38f670411e80f2e7e0",
+      "1d37daa027160a5adda10445d5ebabfeeafba1981bf971a94886d898f5d0ba07",
     );
   },
 );
