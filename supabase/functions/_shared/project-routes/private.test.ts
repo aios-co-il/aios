@@ -127,4 +127,18 @@ Deno.test("routePrivateToProject", async (t) => {
       assertEquals(writes, []);
     },
   );
+
+  await t.step(
+    "ignores an outgoing message when the line phone is unknown (@lid sender)",
+    async () => {
+      const { db, writes } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO תבדוק"),
+        linePhone: null,
+        outgoing: true,
+      });
+      assertEquals(routed, { handled: false });
+      assertEquals(writes, []);
+    },
+  );
 });
