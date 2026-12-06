@@ -364,19 +364,20 @@ export function buildCampaignOptimizationGoalMap(
 // Standard FB Pixel "intent" events that landing pages frequently use INSTEAD of
 // the standard `Lead` event — each means "user submitted info / asked to be
 // contacted / scheduled / subscribed". We treat them as leads.
-export const STANDARD_INTENT_LEAD_TYPES = [
-  "complete_registration",
-  "offsite_conversion.fb_pixel_complete_registration",
-  "omni_complete_registration",
-  "contact",
-  "offsite_conversion.fb_pixel_contact",
-  "submit_application",
-  "offsite_conversion.fb_pixel_submit_application",
-  "schedule",
-  "offsite_conversion.fb_pixel_schedule",
-  "subscribe",
-  "offsite_conversion.fb_pixel_subscribe",
+// Each inner list names one event; Meta reports it under every name there, so
+// an event counts as its largest name, never their sum.
+const STANDARD_INTENT_EVENTS: ReadonlyArray<ReadonlyArray<string>> = [
+  [
+    "complete_registration",
+    "offsite_conversion.fb_pixel_complete_registration",
+    "omni_complete_registration",
+  ],
+  ["contact", "offsite_conversion.fb_pixel_contact"],
+  ["submit_application", "offsite_conversion.fb_pixel_submit_application"],
+  ["schedule", "offsite_conversion.fb_pixel_schedule"],
+  ["subscribe", "offsite_conversion.fb_pixel_subscribe"],
 ];
+export const STANDARD_INTENT_LEAD_TYPES = STANDARD_INTENT_EVENTS.flat();
 
 /**
  * Traffic and awareness objectives: their leads are only details left or
@@ -519,9 +520,16 @@ export function resolveResultLeadTypes(
     return ["click_to_call_native_call_placed"];
   }
 
-  // 1) Pixel Custom Conversion rule (optimized for a specific custom conversion).
+  // 1) Optimized for a custom conversion by its id. Insights report it as
+  //    `offsite_conversion.custom.<id>` (בינת הופמן's webinar ad sets counted
+  //    0 under the pixel custom-event name alone). Only a lead campaign counts
+  //    it: a sales or traffic conversion is often a purchase thank-you page.
   if (po.custom_conversion_id) {
-    return ["offsite_conversion.fb_pixel_custom." + po.custom_conversion_id];
+    const pixelCustom =
+      "offsite_conversion.fb_pixel_custom." + po.custom_conversion_id;
+    return metaObjectiveGoal(obj) === "leads"
+      ? ["offsite_conversion.custom." + po.custom_conversion_id, pixelCustom]
+      : [pixelCustom];
   }
   // 1b) A lead campaign's custom conversion given by its URL rule. Sales and
   //     traffic URL rules are often purchase thank-you pages: they keep their path.
@@ -711,7 +719,10 @@ export function buildInsightRecord(
     ? 0
     : customConversionLeads(allActions, customConversions?.leadIds ?? null);
   // Standard intent events fired on landing pages (Complete Registration / etc.)
-  const _standardIntentValue = sumByTypes(STANDARD_INTENT_LEAD_TYPES);
+  const _standardIntentValue = STANDARD_INTENT_EVENTS.reduce(
+    (sum, names) => sum + Math.max(...names.map((name) => sumByTypes([name]))),
+    0,
+  );
 
   // FB's aggregate `lead` action_type is the deduplicated total across all lead
   // sources (form + pixel + custom). Use it as a final fallback.

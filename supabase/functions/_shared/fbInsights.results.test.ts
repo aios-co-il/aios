@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { buildInsightRecord, buildResultLeadTypeMap } from "../fbInsights.ts";
-import type { AccountCustomConversions } from "./customConversionLeads.ts";
+import { buildInsightRecord, buildResultLeadTypeMap } from "./fbInsights.ts";
+import type { AccountCustomConversions } from "./fb-insights/customConversionLeads.ts";
 
 // בינת הופמן's webinar campaigns as the production sync read them on
 // 2026-12-06. Rows are Meta's daily insights; Ads Manager's Result is the
@@ -79,34 +79,37 @@ const usaDay = [
   { action_type: `offsite_conversion.custom.${WEBINAR_CC}`, value: "6" },
 ];
 
-Deno.test("an ad set optimized for a custom conversion by its id", async (t) => {
-  await t.step("counts the conversion the account lists", () => {
-    const leads = storedLeads(
-      MEN_COPY,
-      {
-        pixel_id: "1447995845688669",
-        custom_conversion_id: MEN_CC,
-        custom_event_type: "LEAD",
-        pixel_rule: MEN_RULE,
-      },
-      menCopyDay,
-    );
-    assertEquals(leads, 15);
-  });
+Deno.test(
+  "an ad set optimized for a custom conversion by its id",
+  async (t) => {
+    await t.step("counts the conversion the account lists", () => {
+      const leads = storedLeads(
+        MEN_COPY,
+        {
+          pixel_id: "1447995845688669",
+          custom_conversion_id: MEN_CC,
+          custom_event_type: "LEAD",
+          pixel_rule: MEN_RULE,
+        },
+        menCopyDay,
+      );
+      assertEquals(leads, 15);
+    });
 
-  await t.step("counts a conversion shared from another account", () => {
-    const leads = storedLeads(
-      USA,
-      {
-        pixel_id: "1447995845688669",
-        custom_conversion_id: WEBINAR_CC,
-        custom_event_type: "OTHER",
-      },
-      usaDay,
-    );
-    assertEquals(leads, 6);
-  });
-});
+    await t.step("counts a conversion shared from another account", () => {
+      const leads = storedLeads(
+        USA,
+        {
+          pixel_id: "1447995845688669",
+          custom_conversion_id: WEBINAR_CC,
+          custom_event_type: "OTHER",
+        },
+        usaDay,
+      );
+      assertEquals(leads, 6);
+    });
+  },
+);
 
 Deno.test(
   "a lead campaign without a known result counts Complete Registration once",
@@ -121,3 +124,17 @@ Deno.test(
     assertEquals(storedLeads(MEN_COPY, {}, actions), 15);
   },
 );
+
+Deno.test("a sales ad set's custom conversion is not a lead result", () => {
+  const map = buildResultLeadTypeMap(
+    [
+      {
+        campaign_id: "s1",
+        optimization_goal: "OFFSITE_CONVERSIONS",
+        promoted_object: { custom_conversion_id: MEN_CC },
+      },
+    ],
+    { s1: "OUTCOME_SALES" },
+  );
+  assertEquals(map.s1, [`offsite_conversion.fb_pixel_custom.${MEN_CC}`]);
+});
