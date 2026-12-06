@@ -20054,11 +20054,7 @@ export type Database = {
             Returns: Json
           }
       sunday_digest_slot_open: {
-        Args: {
-          p_last_sent_at: string
-          p_now: string
-          p_window_end: string
-        }
+        Args: { p_last_sent_at: string; p_now: string; p_window_end: string }
         Returns: boolean
       }
       sync_lead_origin_tags_for_lead: {
