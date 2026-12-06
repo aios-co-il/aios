@@ -18732,6 +18732,10 @@ export type Database = {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json
       }
+      claude_project_attach: {
+        Args: { p_route_id: string; p_session_id: string }
+        Returns: Json
+      }
       claude_project_reply: {
         Args: { p_content: string; p_request_id: string }
         Returns: Json
