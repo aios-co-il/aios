@@ -57,6 +57,8 @@ async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
         phoneNumber: message.senderPhone,
         senderUserId: message.connectionUserId,
         message: ack,
+        // To the route's own listed phone, never a client: kept off client cards.
+        sendKind: "staff_alert",
       }),
     },
   ).catch((err: unknown) => {
