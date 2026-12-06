@@ -21,6 +21,8 @@ export async function findOpenCloudSession(
     .eq("tenant_id", scope.tenantId)
     .eq("conversation_id", scope.conversationId)
     .eq("status", "sent")
+    // A Carmen project's session (aios#1624) is never a Claude Direct conversation's to continue.
+    .neq("via", "project")
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -54,11 +56,15 @@ export async function recordOpenedCloudSession(
   }
 }
 
-/** The follow-up queue of one conversation's open cloud session. */
+/**
+ * The follow-up queue of one conversation's open cloud session. Carmen's project messages
+ * (aios#1624) queue with via "project", so they never open a session for Claude Direct.
+ */
 export function followupStore(
   sb: DbClient,
   scope: SessionScope,
   cloudSessionId: string,
+  via: "worker" | "project" = "worker",
 ): FollowupStore {
   /** Moves a row out of one status; true when this call moved it. */
   async function close(
@@ -92,7 +98,7 @@ export function followupStore(
           tenant_id: scope.tenantId,
           conversation_id: scope.conversationId,
           cloud_session_id: cloudSessionId,
-          via: "worker",
+          via,
           status: "queued",
           prompt,
         })
