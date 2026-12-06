@@ -45,6 +45,7 @@ const MODULE_ROUTE_PERMISSIONS: Record<string, ModulePermission> = {
   "manychat-settings": "manychat_settings",
   "green-api-settings": "green_api_settings",
   "manus-wa-settings": "manus_wa_settings",
+  "wa-gateway": "chat_integrations",
   "meta-whatsapp-settings": "chat_integrations",
   "llm-settings": "lead_integrations",
   "telegram-settings": "lead_integrations",
