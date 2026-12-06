@@ -647,11 +647,6 @@ export function buildInsightRecord(
     allActions.map((a: any) => String(a.action_type || "")),
   );
 
-  const getActionCount = (actionTypes: Array<string>) =>
-    allActions
-      .filter((a: any) => actionTypes.includes(String(a.action_type || "")))
-      .reduce((sum: number, a: any) => sum + (parseInt(a.value) || 0), 0);
-
   const getActionValue = (actionTypes: Array<string>) =>
     actionValues
       .filter((a: any) => actionTypes.includes(String(a.action_type || "")))
@@ -850,9 +845,9 @@ export function buildInsightRecord(
     ADD_TO_CART_ACTION_TYPE_PRIORITY,
   );
 
-  const purchases = getActionCount(effectivePurchaseTypes);
+  const purchases = sumByTypes(effectivePurchaseTypes);
   const purchaseValue = getActionValue(effectivePurchaseTypes);
-  const addToCart = getActionCount(effectiveAddToCartTypes);
+  const addToCart = sumByTypes(effectiveAddToCartTypes);
   const roas = spend > 0 ? purchaseValue / spend : 0;
 
   const campaignStatus = campaignStatuses[insight.campaign_id];
