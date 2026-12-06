@@ -3,6 +3,7 @@ import {
   MICROSOFT_CODE_MESSAGE,
   MICROSOFT_ERROR_MESSAGE,
 } from "@functions/microsoft-auth/handoff-contract.ts";
+import { callbackOrigin } from "./googleConnectPopup";
 
 /** One connect attempt: the PKCE verifier only this window holds, and what the popup's message must match. */
 export type MicrosoftConnectAttempt = {
@@ -35,11 +36,10 @@ export function microsoftConnectAttempt(
   codeVerifier: string,
 ): MicrosoftConnectAttempt {
   const params = new URL(authUrl).searchParams;
-  const redirectUri = params.get("redirect_uri");
   return {
     codeVerifier,
     state: params.get("state"),
-    callbackOrigin: redirectUri ? new URL(redirectUri).origin : null,
+    callbackOrigin: callbackOrigin(params.get("redirect_uri")),
   };
 }
 

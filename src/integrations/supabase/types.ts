@@ -11295,9 +11295,8 @@ export type Database = {
           },
         ]
       }
-      microsoft_tokens: {
+      microsoft_connections: {
         Row: {
-          access_token: string
           account_type: string
           created_at: string
           expires_at: string
@@ -11305,14 +11304,12 @@ export type Database = {
           last_refresh_error: string | null
           microsoft_email: string | null
           ms_tenant_id: string | null
-          refresh_token: string
           scopes: string
           tenant_id: string
           updated_at: string
           user_id: string
         }
         Insert: {
-          access_token: string
           account_type: string
           created_at?: string
           expires_at: string
@@ -11320,14 +11317,12 @@ export type Database = {
           last_refresh_error?: string | null
           microsoft_email?: string | null
           ms_tenant_id?: string | null
-          refresh_token: string
           scopes?: string
           tenant_id: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          access_token?: string
           account_type?: string
           created_at?: string
           expires_at?: string
@@ -11335,7 +11330,6 @@ export type Database = {
           last_refresh_error?: string | null
           microsoft_email?: string | null
           ms_tenant_id?: string | null
-          refresh_token?: string
           scopes?: string
           tenant_id?: string
           updated_at?: string
@@ -11343,7 +11337,7 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "microsoft_tokens_tenant_id_fkey"
+            foreignKeyName: "microsoft_connections_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -19088,6 +19082,18 @@ export type Database = {
         Args: { _auth_user_id: string; _email: string }
         Returns: undefined
       }
+      microsoft_connection_tokens: {
+        Args: { p_user_id: string }
+        Returns: {
+          access_token: string
+          expires_at: string
+          refresh_token: string
+        }[]
+      }
+      microsoft_token_secret_name: {
+        Args: { p_kind: string; p_user_id: string }
+        Returns: string
+      }
       migrate_storyboard_to_video_scenes: {
         Args: { p_item_id?: string }
         Returns: number
@@ -19539,6 +19545,24 @@ export type Database = {
       }
       store_green_api_webhook_token: {
         Args: { p_integration_id: string; p_token: string }
+        Returns: undefined
+      }
+      store_microsoft_connection: {
+        Args: {
+          p_access_token: string
+          p_account_type: string
+          p_expires_at: string
+          p_microsoft_email: string
+          p_ms_tenant_id: string
+          p_refresh_token: string
+          p_scopes: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      store_microsoft_token_in_vault: {
+        Args: { p_kind: string; p_token: string; p_user_id: string }
         Returns: undefined
       }
       submit_signature_by_token:

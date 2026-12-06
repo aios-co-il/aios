@@ -1,6 +1,7 @@
 import { assert, assertEquals } from "jsr:@std/assert";
 import { handleCallback } from "./callback.ts";
-import { signState } from "./oauth-state.ts";
+import { signOAuthState } from "../_shared/google-oauth/oauth-state.ts";
+import { microsoftStateKey } from "./graph-oauth.ts";
 
 const userId = "11111111-1111-4111-8111-111111111111";
 
@@ -24,11 +25,15 @@ async function callback(params: Record<string, string>) {
 Deno.test(
   "callback hands the code to the app origin in the state",
   async () => {
-    const state = await signState("secret", {
-      userId,
-      tenantId,
-      origin: "https://staging.aios.co.il",
-    });
+    const state = await signOAuthState(
+      {
+        userId,
+        tenantId,
+        origin: "https://staging.aios.co.il",
+        addNew: false,
+      },
+      microsoftStateKey("secret"),
+    );
     const page = await callback({ code: "the-code", state });
     assert(page.includes('"type":"microsoft_connect_code"'));
     assert(page.includes('"code":"the-code"'));
@@ -38,11 +43,15 @@ Deno.test(
 );
 
 Deno.test("callback with a forged state hands over no code", async () => {
-  const state = await signState("other", {
-    userId,
-    tenantId,
-    origin: "https://evil.example",
-  });
+  const state = await signOAuthState(
+    {
+      userId,
+      tenantId,
+      origin: "https://evil.example",
+      addNew: false,
+    },
+    microsoftStateKey("other"),
+  );
   const page = await callback({ code: "the-code", state });
   assert(!page.includes("the-code"));
   assert(page.includes('"error":"invalid_state"'));
@@ -50,7 +59,10 @@ Deno.test("callback with a forged state hands over no code", async () => {
 });
 
 Deno.test("callback names the admin-consent case", async () => {
-  const state = await signState("secret", { userId, tenantId, origin: null });
+  const state = await signOAuthState(
+    { userId, tenantId, origin: null, addNew: false },
+    microsoftStateKey("secret"),
+  );
   const page = await callback({
     state,
     error: "access_denied",
@@ -62,11 +74,15 @@ Deno.test("callback names the admin-consent case", async () => {
 Deno.test(
   "callback with a forged state reports to an allowed claimed origin",
   async () => {
-    const state = await signState("other", {
-      userId,
-      tenantId,
-      origin: "https://staging.aios.co.il",
-    });
+    const state = await signOAuthState(
+      {
+        userId,
+        tenantId,
+        origin: "https://staging.aios.co.il",
+        addNew: false,
+      },
+      microsoftStateKey("other"),
+    );
     const page = await callback({ code: "the-code", state });
     assert(!page.includes("the-code"));
     assert(page.includes(', "https://staging.aios.co.il")'));

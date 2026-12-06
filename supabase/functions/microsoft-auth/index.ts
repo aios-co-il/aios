@@ -1,24 +1,24 @@
-// Microsoft 365 / Outlook OAuth: connect, status and disconnect for the
-// signed-in user (AIO-322). Tokens live in microsoft_tokens, which only the
-// service role reads.
+// Microsoft 365 / Outlook OAuth: connect, complete, status and disconnect for the
+// signed-in user (AIO-330). The connection lives in microsoft_connections and
+// its tokens in Vault, which only the service role reads.
 import { corsHeaders } from "../_shared/cors.ts";
 import { tenantUserAccess } from "../_shared/auth/tenant-access.ts";
-import {
-  type DbClient,
-  serviceClient,
-  userClient,
-} from "../_shared/supabase-clients.ts";
+import { serviceClient, userClient } from "../_shared/supabase-clients.ts";
 import { allowedAppOrigin } from "../_shared/google-oauth/app-origin.ts";
 import { handleCallback } from "./callback.ts";
 import { completeConnection } from "./complete.ts";
-import { isCompleteRefusal, readCompleteRequest } from "./complete-request.ts";
+import { signOAuthState } from "../_shared/google-oauth/oauth-state.ts";
+import {
+  isMicrosoftCompleteRefusal,
+  readMicrosoftCompleteRequest,
+} from "./complete-request.ts";
 import {
   buildAuthorizeUrl,
   CODE_CHALLENGE_PATTERN,
   microsoftOAuthConfig,
+  microsoftStateKey,
 } from "./graph-oauth.ts";
-import { signState } from "./oauth-state.ts";
-import type { MicrosoftConnectionStatus } from "./types.ts";
+import { connectionStatus, disconnect } from "./connection.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -68,9 +68,10 @@ async function handleAction(req: Request): Promise<Response> {
     case "complete":
       return await complete(user.id, body);
     case "status":
-      return await connectionStatus(caller);
+      return json(await connectionStatus(caller));
     case "disconnect":
-      return await disconnect(user.id);
+      await disconnect(user.id);
+      return json({ success: true });
     default:
       return json({ error: "Invalid action" }, 400);
   }
@@ -97,11 +98,15 @@ async function initConnection(
     return json({ error: "Forbidden" }, 403);
   }
   const config = microsoftOAuthConfig();
-  const state = await signState(config.clientSecret, {
-    userId,
-    tenantId,
-    origin: allowedAppOrigin(requestOrigin),
-  });
+  const state = await signOAuthState(
+    {
+      userId,
+      tenantId,
+      origin: allowedAppOrigin(requestOrigin),
+      addNew: false,
+    },
+    microsoftStateKey(config.clientSecret),
+  );
   return json({ authUrl: buildAuthorizeUrl(config, state, codeChallenge) });
 }
 
@@ -111,47 +116,17 @@ async function complete(
   body: Record<string, unknown>,
 ): Promise<Response> {
   const config = microsoftOAuthConfig();
-  const request = await readCompleteRequest(config.clientSecret, body, userId);
-  if (isCompleteRefusal(request)) {
+  const request = await readMicrosoftCompleteRequest(
+    microsoftStateKey(config.clientSecret),
+    body,
+    userId,
+  );
+  if (isMicrosoftCompleteRefusal(request)) {
     return json({ error: request.error }, request.status);
   }
   const refusal = await completeConnection(config, request);
   if (refusal) {
     return json({ error: refusal.error }, refusal.status);
-  }
-  return json({ success: true });
-}
-
-/** The caller's connected Microsoft address and account type; never the tokens. */
-async function connectionStatus(caller: DbClient): Promise<Response> {
-  const { data, error } = await caller
-    .rpc("get_user_microsoft_connection")
-    .maybeSingle();
-  if (error) {
-    throw error;
-  }
-  const status: MicrosoftConnectionStatus = {
-    connected: !!data,
-    microsoft_email: data?.microsoft_email ?? null,
-    account_type: accountType(data?.account_type),
-    needs_reconnect: data?.needs_reconnect ?? false,
-  };
-  return json(status);
-}
-
-/** The stored account type, narrowed to the values the table allows. */
-function accountType(value: string | undefined) {
-  return value === "work" || value === "personal" ? value : null;
-}
-
-/** Deletes the caller's Microsoft tokens. */
-async function disconnect(userId: string): Promise<Response> {
-  const { error } = await serviceClient()
-    .from("microsoft_tokens")
-    .delete()
-    .eq("user_id", userId);
-  if (error) {
-    throw error;
   }
   return json({ success: true });
 }

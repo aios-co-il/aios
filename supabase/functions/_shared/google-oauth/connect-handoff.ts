@@ -27,17 +27,25 @@ export type TenantCompleteRequest = CompleteRequest & { tenantId: string };
 /** Why `complete` is refused, with the status to answer. */
 export type CompleteRefusal = { status: 400 | 401 | 403; error: string };
 
-/** The code and the verified state for the signed-in user, or why `complete` is refused. */
+/**
+ * The code and the verified state for the signed-in user, or why `complete`
+ * is refused. `secret` is the state signing key; Google's unless another
+ * provider (microsoft-auth) passes its own.
+ */
 export async function readCompleteRequest(
   body: unknown,
   sessionUserId: string,
+  secret?: string,
 ): Promise<CompleteRequest | CompleteRefusal> {
   const parsed = completeBodySchema.safeParse(body);
   if (!parsed.success) {
     return { status: 400, error: "Missing code or state" };
   }
 
-  const state = await verifyOAuthState(parsed.data.state, oauthStateSecret());
+  const state = await verifyOAuthState(
+    parsed.data.state,
+    secret ?? oauthStateSecret(),
+  );
   if (!state) {
     return {
       status: 400,

@@ -12,6 +12,14 @@ const AUTHORITY = "https://login.microsoftonline.com/common/oauth2/v2.0";
 export const PERSONAL_ACCOUNT_TENANT_ID =
   "9188040d-6c67-4c5b-b112-36a304b66dad";
 
+/**
+ * The OAuth state signing key for the Microsoft app secret, so the key is
+ * never the secret itself and differs from Google's.
+ */
+export function microsoftStateKey(clientSecret: string): string {
+  return `microsoft-oauth-state:${clientSecret}`;
+}
+
 /** Sign-in scopes; later phases (mail, calendar, …) add theirs to this list (AIO-322). */
 export const BASE_SCOPES = [
   "openid",

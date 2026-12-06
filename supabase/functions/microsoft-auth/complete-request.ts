@@ -1,54 +1,52 @@
-// Binds a Microsoft connect to the signed-in session. Microsoft's redirect
-// reaches the callback without an AIOS session, so the callback only hands
-// the code to the app window that started the connect; the app, signed in,
-// sends it back to `complete` with its PKCE verifier. The code is exchanged
-// only when the state names that same user, so a consent link sent to
-// someone else can never connect their Microsoft account into the sender's.
+// Binds a Microsoft connect to the signed-in session, through the shared
+// complete step of the Google connects (_shared/google-oauth/connect-handoff.ts):
+// the code is exchanged only when the signed state names the signed-in user,
+// so a consent link sent to someone else can never connect their Microsoft
+// account into the sender's. Microsoft adds the browser's PKCE verifier.
+import {
+  type CompleteRefusal,
+  isCompleteRefusal,
+  readCompleteRequest,
+} from "../_shared/google-oauth/connect-handoff.ts";
 import { CODE_VERIFIER_PATTERN } from "./graph-oauth.ts";
-import { type OAuthState, verifyState } from "./oauth-state.ts";
 
-/** A connect the signed-in user may complete. */
-export type CompleteRequest = {
+/** A Microsoft connect the signed-in user may complete. */
+export type MicrosoftCompleteRequest = {
   code: string;
   codeVerifier: string;
-  state: OAuthState;
+  userId: string;
+  tenantId: string;
 };
 
-/** Why `complete` is refused, with the status to answer. */
-export type CompleteRefusal = { status: 400 | 403; error: string };
-
-/** The code, verifier and verified state for the signed-in user, or why `complete` is refused. */
-export async function readCompleteRequest(
-  secret: string,
+/** The code, verifier, user and tenant for the signed-in user, or why `complete` is refused. */
+export async function readMicrosoftCompleteRequest(
+  stateKey: string,
   body: Record<string, unknown>,
   sessionUserId: string,
-): Promise<CompleteRequest | CompleteRefusal> {
-  const { code, state, codeVerifier } = body;
+): Promise<MicrosoftCompleteRequest | CompleteRefusal> {
+  const { codeVerifier } = body;
   if (
-    typeof code !== "string" ||
-    !code ||
-    typeof state !== "string" ||
     typeof codeVerifier !== "string" ||
     !CODE_VERIFIER_PATTERN.test(codeVerifier)
   ) {
-    console.warn("microsoft-auth complete: missing code, state or verifier");
-    return { status: 400, error: "Missing code, state or verifier" };
+    console.warn("microsoft-auth complete: missing or invalid verifier");
+    return { status: 400, error: "Missing or invalid codeVerifier" };
   }
-  const verified = await verifyState(secret, state);
-  if (!verified) {
-    console.warn("microsoft-auth complete: invalid or expired state");
-    return { status: 400, error: "This connect link is invalid or expired" };
+  const request = await readCompleteRequest(body, sessionUserId, stateKey);
+  if (isCompleteRefusal(request)) {
+    console.warn("microsoft-auth complete refused:", request.error);
+    return request;
   }
-  if (verified.userId !== sessionUserId) {
-    console.warn("microsoft-auth complete: state names another user");
-    return { status: 403, error: "This connect was started by another user" };
+  const { userId, tenantId } = request.state;
+  if (!tenantId) {
+    return { status: 400, error: "This connect link has no organization" };
   }
-  return { code, codeVerifier, state: verified };
+  return { code: request.code, codeVerifier, userId, tenantId };
 }
 
 /** Whether `complete` was refused. */
-export function isCompleteRefusal(
-  result: CompleteRequest | CompleteRefusal,
+export function isMicrosoftCompleteRefusal(
+  result: MicrosoftCompleteRequest | CompleteRefusal,
 ): result is CompleteRefusal {
   return "status" in result;
 }
