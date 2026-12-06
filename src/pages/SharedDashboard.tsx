@@ -114,7 +114,7 @@ import {
   sumWooRevenue,
 } from "@/lib/wooOrderRevenue";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
-import { useDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
+import { useSharedDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
 import { sharedDashboardQueryOptions } from "@/components/SharedDashboard/useSharedDashboardData";
 
 const PLATFORM_CONFIG: Record<string, { name: string; color: string }> = {
@@ -256,13 +256,11 @@ export default function SharedDashboard({
 
   const tables = data?.tables || [];
   const rawRecords = data?.records || [];
-  // The internal dashboard's level tables; an ad name opens its preview
-  // through this dashboard's share link.
-  const adsLevels = useDashboardAdsLevels({
+  // The internal dashboard's level tables, with ad previews.
+  const adsLevels = useSharedDashboardAdsLevels({
     records: rawRecords,
     tables,
-    adPreviewOf: (tableId) =>
-      shareToken ? { dashboardShareToken: shareToken, tableId } : null,
+    shareToken,
   });
   // Meta's ad set and ad rows are read only once their tab is open.
   const metaLevels = useQuery(
