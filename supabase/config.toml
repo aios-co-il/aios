@@ -719,6 +719,11 @@ verify_jwt = true
 entrypoint = "./functions/publishing-feed/entry.ts"
 verify_jwt = false
 
+# Public feed of a site's published CMS content, read by the site app in landing-pages.
+[functions.site-feed]
+entrypoint = "./functions/site-feed/entry.ts"
+verify_jwt = false
+
 # Serves generated article images to public magazine pages and crawlers.
 [functions.publishing-image]
 entrypoint = "./functions/publishing-image/entry.ts"
