@@ -1,6 +1,5 @@
 /** The page for agencies and business consultants (aios.co.il/white-label). */
 import type { PageDocument } from "../documents.ts";
-import { DEFAULT_SEO } from "./shared.ts";
 import {
   WHITE_LABEL_AUDIENCES,
   WHITE_LABEL_MODELS,
@@ -8,7 +7,11 @@ import {
 
 /** The system under the partner's brand, and marketing run in their name. */
 export const WHITE_LABEL_PAGE: PageDocument = {
-  seo: DEFAULT_SEO,
+  seo: {
+    title: "AIOS במיתוג שלך: לסוכנויות שיווק ויועצים עסקיים | AIOS",
+    description:
+      "AIOS בווייט לייבל: מערכת השיווק והמכירות במיתוג שלך, וצוות מנהלי שיווק שעובד מאחורי הקלעים בשביל הלקוחות שלך.",
+  },
   sections: [
     {
       id: "top",

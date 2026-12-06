@@ -1,12 +1,13 @@
 /** The academy page (aios.co.il/academy). */
 import type { PageDocument } from "../documents.ts";
-import { DEFAULT_SEO, FREEDOM_CLOSING } from "./shared.ts";
+import { FREEDOM_CLOSING } from "./shared.ts";
 
 /** MiniMe's lessons under their categories. */
 export const ACADEMY_PAGE: PageDocument = {
   seo: {
     title: "האקדמיה של MiniMe: שיווק ומכירות בכמה דקות | AIOS",
-    description: DEFAULT_SEO.description,
+    description:
+      "שיעורי וידאו קצרים בשיווק ומכירות לבעלי עסקים: פולואפ ללידים, הוק-סיפור-הצעה, פירמידת השוק ו-AI בעסק. האקדמיה של MiniMe מבית AIOS.",
   },
   sections: [
     {
