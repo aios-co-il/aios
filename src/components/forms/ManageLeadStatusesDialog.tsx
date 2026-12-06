@@ -64,17 +64,17 @@ function SortableStatusRow({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const handleSave = () => {
+  function handleSave() {
     if (label !== status.label || color !== status.color) {
       onUpdate(status.id, label, color);
     }
     setIsEditing(false);
-  };
+  }
 
-  const handleColorChange = (newColor: string) => {
+  function handleColorChange(newColor: string) {
     setColor(newColor);
     onUpdate(status.id, label, newColor);
-  };
+  }
 
   return (
     <div
@@ -174,7 +174,7 @@ export function ManageLeadStatusesDialog({
     }),
   );
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
 
     if (over && active.id !== over.id) {
@@ -193,31 +193,31 @@ export function ManageLeadStatusesDialog({
 
       updateSortOrders.mutate(updates);
     }
-  };
+  }
 
-  const handleUpdate = (id: string, label: string, color: string) => {
+  function handleUpdate(id: string, label: string, color: string) {
     updateStatus.mutate({ id, label, color });
-  };
+  }
 
-  const handleDelete = (id: string) => {
+  function handleDelete(id: string) {
     deleteStatus.mutate(id);
-  };
+  }
 
-  const handleAdd = () => {
+  function handleAdd() {
     if (!newLabel.trim()) {
       return;
     }
     createStatus.mutate({ label: newLabel.trim(), color: newColor });
     setNewLabel("");
     setNewColor("#3b82f6");
-  };
+  }
 
-  const handleOpenChange = (isOpen: boolean) => {
+  function handleOpenChange(isOpen: boolean) {
     setOpen(isOpen);
     if (isOpen && onDialogOpen) {
       onDialogOpen();
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

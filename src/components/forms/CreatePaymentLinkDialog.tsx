@@ -44,9 +44,8 @@ interface CreatePaymentLinkDialogProps {
   } | null;
 }
 
-export const CreatePaymentLinkDialog: React.FC<
-  CreatePaymentLinkDialogProps
-> = ({ open, onOpenChange, client }) => {
+export function CreatePaymentLinkDialog(props: CreatePaymentLinkDialogProps) {
+  const { open, onOpenChange, client } = props;
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
   const [amount, setAmount] = useState<string>(
@@ -115,18 +114,18 @@ export const CreatePaymentLinkDialog: React.FC<
     },
   });
 
-  const handleCopyLink = async () => {
+  async function handleCopyLink() {
     if (paymentUrl && (await copyToClipboard(paymentUrl, "הקישור הועתק!"))) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
-  };
+  }
 
-  const handleClose = () => {
+  function handleClose() {
     setPaymentUrl(null);
     setCopied(false);
     onOpenChange(false);
-  };
+  }
 
   if (!client) {
     return null;
@@ -280,4 +279,4 @@ export const CreatePaymentLinkDialog: React.FC<
       </DialogContent>
     </Dialog>
   );
-};
+}

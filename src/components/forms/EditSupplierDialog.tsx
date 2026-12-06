@@ -124,9 +124,9 @@ export function EditSupplierDialog({
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
+  function onSubmit(values: z.infer<typeof formSchema>) {
     mutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

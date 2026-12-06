@@ -129,7 +129,7 @@ export function ShareIntegrationTenantsDialog({
     },
   });
 
-  const handleToggle = (targetTenantId: string) => {
+  function handleToggle(targetTenantId: string) {
     const currentlyHasAccess = currentAccess.includes(targetTenantId);
     const isPending =
       pendingChanges[targetTenantId] !== undefined
@@ -143,14 +143,14 @@ export function ShareIntegrationTenantsDialog({
       tenantIdToToggle: targetTenantId,
       grant: newState,
     });
-  };
+  }
 
-  const isChecked = (targetTenantId: string) => {
+  function isChecked(targetTenantId: string) {
     if (pendingChanges[targetTenantId] !== undefined) {
       return pendingChanges[targetTenantId];
     }
     return currentAccess.includes(targetTenantId);
-  };
+  }
 
   const isLoading = tenantsLoading || accessLoading;
 

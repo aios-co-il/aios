@@ -450,9 +450,9 @@ export function EditAutomationDialog({
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     updateAutomationMutation.mutate(values);
-  };
+  }
 
   const actionType = form.watch("action_type");
   const statusEntity = form.watch("status_entity");

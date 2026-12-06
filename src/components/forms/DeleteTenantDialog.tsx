@@ -73,11 +73,11 @@ export function DeleteTenantDialog({
     },
   });
 
-  const handleDelete = () => {
+  function handleDelete() {
     if (tenant && confirmText === tenant.name) {
       deleteMutation.mutate(tenant.id);
     }
-  };
+  }
 
   const isConfirmed = confirmText === tenant?.name;
 
