@@ -129,7 +129,7 @@ David, 2026-12-06: editing should not be limited to the marketing site's fixed p
 
 - One section library for every page: the marketing site and the landing pages render the same section types from one schema, so a section Carmen or the Workshop builds is editable the moment it exists.
 - Pages are documents, not routes in code: creating a page (from a template, by Carmen, or empty) adds a document with its sections; the editing screen lists every page of every site the org owns.
-- Adding, moving, hiding and duplicating sections, and new sections from the library, work the same on any page (the Claude/Carmen `site_*` tools already do this per document).
+- Adding, moving, hiding and duplicating sections, and new sections from the library, work the same on any page. The Claude/Carmen `site_*` tools already add, move and hide sections per document; duplicating is only in the editing screen today, so the builder adds it as a tool.
 - Builds on 3.8: the landing-pages schema and this one become one source before this starts.
 - Not built now; plan it as its own phase set when David schedules it.
 
