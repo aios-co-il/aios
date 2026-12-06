@@ -56,7 +56,8 @@ export function fieldValueError(
   type: SignatureFieldType,
   value: string | undefined,
 ): string | null {
-  const trimmed = value?.trim() ?? "";
+  // Trim spaces only, as btrim does on the server, so both sides judge the same text.
+  const trimmed = value?.replace(/^ +| +$/g, "") ?? "";
   if (!trimmed) {
     return null;
   }

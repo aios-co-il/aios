@@ -56,8 +56,8 @@ $test$;
 INSERT INTO signature_validation_results SELECT 'submit stays closed to anon',
   NOT has_function_privilege('anon','public.submit_signature_by_token(uuid,text,text,jsonb)','EXECUTE');
 
-DO $$ BEGIN IF EXISTS(SELECT 1 FROM signature_validation_results WHERE NOT passed) THEN
-  RAISE EXCEPTION 'Signature validation regression failed: %', (SELECT jsonb_agg(to_jsonb(r)) FROM signature_validation_results r WHERE NOT passed);
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM signature_validation_results WHERE passed IS NOT TRUE) THEN
+  RAISE EXCEPTION 'Signature validation regression failed: %', (SELECT jsonb_agg(to_jsonb(r)) FROM signature_validation_results r WHERE passed IS NOT TRUE);
 END IF; END $$;
 SELECT * FROM signature_validation_results;
 ROLLBACK;

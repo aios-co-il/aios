@@ -35,6 +35,11 @@ describe("fieldValueError", () => {
     expect(fieldValueError("text", "ABC")).toBeNull();
   });
 
+  test("trims spaces only, as the server does", () => {
+    expect(fieldValueError("id_number", " 515123456 ")).toBeNull();
+    expect(fieldValueError("id_number", "515123456\t")).not.toBeNull();
+  });
+
   test("empty values are left to the required check", () => {
     expect(fieldValueError("email", "  ")).toBeNull();
     expect(fieldValueError("id_number", undefined)).toBeNull();
