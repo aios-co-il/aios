@@ -18,11 +18,17 @@ export const AGENT_MERGE_BLOCKED_PATHS = [
   "CODING_STANDARDS.md",
 ];
 
+// GitHub lists at most this many files of a PR; a longer list may be cut short.
+export const PR_FILE_LIST_CAP = 3000;
+
 export interface AgentMergeCandidate {
   baseRef: string;
   baseRepo: string;
   headRepo: string | null;
   draft: boolean;
+  // Entries the files API returned, and the PR's own count; a gap means paths were missed.
+  listedFileCount: number;
+  changedFileCount: number;
   files: Array<string>;
 }
 
@@ -43,6 +49,12 @@ export function agentMergeBlocker(pr: AgentMergeCandidate): string | null {
   }
   if (pr.draft) {
     return "is a draft";
+  }
+  if (
+    pr.changedFileCount >= PR_FILE_LIST_CAP ||
+    pr.listedFileCount !== pr.changedFileCount
+  ) {
+    return `lists ${pr.listedFileCount} of ${pr.changedFileCount} changed files, so its paths cannot all be checked`;
   }
   const blocked = blockedFiles(pr.files);
   if (blocked.length > 0) {

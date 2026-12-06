@@ -1,21 +1,29 @@
 // Runs in `.github/workflows/agent-merge.yml` on a pull_request_target event.
-// Turns develop's auto-merge on for a labelled, eligible PR (the merge queue takes it
-// once required checks pass), and off when the label goes or the PR stops qualifying.
+// Turns auto-merge on for a labelled PR to develop that qualifies (the merge queue takes it
+// once required checks pass), and takes it out of the queue and auto-merge when the label
+// goes or the PR stops qualifying. Decisions use the PR as it is now, not the event copy.
 import { readFileSync } from "node:fs";
+import { gitHubClient } from "./agent-merge-api.ts";
 import { AGENT_MERGE_LABEL, agentMergeBlocker } from "./agent-merge.ts";
 
+interface PullRequest {
+  number: number;
+  node_id: string;
+  draft: boolean;
+  state: string;
+  changed_files: number;
+  labels: Array<{ name: string }>;
+  base: { ref: string; repo: { full_name: string } };
+  head: { sha: string; repo: { full_name: string } | null };
+}
+
 interface PullRequestEvent {
-  action: string;
-  label?: { name: string };
-  pull_request: {
-    number: number;
-    node_id: string;
-    draft: boolean;
-    auto_merge: unknown;
-    labels: Array<{ name: string }>;
-    base: { ref: string; repo: { full_name: string } };
-    head: { repo: { full_name: string } | null };
-  };
+  pull_request: { number: number; base: { repo: { full_name: string } } };
+}
+
+interface MergeState {
+  isInMergeQueue: boolean;
+  autoMergeRequest: { enabledAt: string } | null;
 }
 
 const token = process.env.GITHUB_TOKEN;
@@ -26,55 +34,53 @@ if (!token || !eventPath) {
 }
 
 const event = JSON.parse(readFileSync(eventPath, "utf8")) as PullRequestEvent;
-const pr = event.pull_request;
-const repo = pr.base.repo.full_name;
+const repo = event.pull_request.base.repo.full_name;
+const number = event.pull_request.number;
+const [owner, name] = repo.split("/");
 
-async function github(path: string, init: RequestInit = {}): Promise<unknown> {
-  const response = await fetch(`https://api.github.com${path}`, {
-    ...init,
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: "application/vnd.github+json",
-      "content-type": "application/json",
-    },
-  });
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(
-      `${init.method ?? "GET"} ${path}: ${response.status} ${JSON.stringify(body)}`,
+const { github, graphql } = gitHubClient(token);
+
+function currentPullRequest(): Promise<PullRequest> {
+  return github(`/repos/${repo}/pulls/${number}`) as Promise<PullRequest>;
+}
+
+async function mergeState(): Promise<MergeState> {
+  const data = await graphql<{ repository: { pullRequest: MergeState } }>(
+    "query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { isInMergeQueue autoMergeRequest { enabledAt } } } }",
+    { owner, name, number },
+  );
+  return data.repository.pullRequest;
+}
+
+// Takes the PR out of the merge queue if it is there, else cancels a pending auto-merge.
+async function revoke(pr: PullRequest): Promise<void> {
+  const state = await mergeState();
+  if (state.isInMergeQueue) {
+    await graphql(
+      "mutation($id: ID!) { dequeuePullRequest(input: { id: $id }) { clientMutationId } }",
+      { id: pr.node_id },
     );
-  }
-  return body;
-}
-
-async function graphql(query: string): Promise<void> {
-  const body = (await github("/graphql", {
-    method: "POST",
-    body: JSON.stringify({ query, variables: { id: pr.node_id } }),
-  })) as { errors?: Array<{ message: string }> };
-  if (body.errors?.length) {
-    throw new Error(body.errors.map((error) => error.message).join("; "));
+    console.log(`#${number} taken out of the merge queue`);
+  } else if (state.autoMergeRequest) {
+    await graphql(
+      "mutation($id: ID!) { disablePullRequestAutoMerge(input: { pullRequestId: $id }) { clientMutationId } }",
+      { id: pr.node_id },
+    );
+    console.log(`#${number} auto-merge turned off`);
   }
 }
 
-function enableAutoMerge(): Promise<void> {
-  return graphql(
-    "mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { clientMutationId } }",
-  );
-}
-
-function disableAutoMerge(): Promise<void> {
-  return graphql(
-    "mutation($id: ID!) { disablePullRequestAutoMerge(input: { pullRequestId: $id }) { clientMutationId } }",
-  );
-}
-
-async function changedFiles(): Promise<Array<string>> {
+async function changedFiles(): Promise<{
+  files: Array<string>;
+  entries: number;
+}> {
   const files: Array<string> = [];
+  let entries = 0;
   for (let page = 1; ; page++) {
     const batch = (await github(
-      `/repos/${repo}/pulls/${pr.number}/files?per_page=100&page=${page}`,
+      `/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`,
     )) as Array<{ filename: string; previous_filename?: string }>;
+    entries += batch.length;
     for (const file of batch) {
       files.push(file.filename);
       if (file.previous_filename) {
@@ -82,57 +88,65 @@ async function changedFiles(): Promise<Array<string>> {
       }
     }
     if (batch.length < 100) {
-      return files;
+      return { files, entries };
     }
   }
 }
 
 async function main(): Promise<void> {
+  const pr = await currentPullRequest();
   const labelled = pr.labels.some((label) => label.name === AGENT_MERGE_LABEL);
 
-  if (!labelled) {
-    if (
-      event.action === "unlabeled" &&
-      event.label?.name === AGENT_MERGE_LABEL &&
-      pr.auto_merge
-    ) {
-      await disableAutoMerge();
-      console.log(`Label removed: auto-merge turned off for #${pr.number}`);
-    }
+  if (!labelled || pr.state !== "open") {
+    await revoke(pr);
     return;
   }
 
+  const { files, entries } = await changedFiles();
   const blocker = agentMergeBlocker({
     baseRef: pr.base.ref,
     baseRepo: repo,
     headRepo: pr.head.repo?.full_name ?? null,
     draft: pr.draft,
-    files: await changedFiles(),
+    listedFileCount: entries,
+    changedFileCount: pr.changed_files,
+    files,
   });
 
   if (blocker) {
-    if (pr.auto_merge) {
-      await disableAutoMerge();
-    }
+    await revoke(pr);
     await github(
-      `/repos/${repo}/issues/${pr.number}/labels/${AGENT_MERGE_LABEL}`,
+      `/repos/${repo}/issues/${number}/labels/${AGENT_MERGE_LABEL}`,
       {
         method: "DELETE",
       },
     );
     console.log(
-      `::error::#${pr.number} ${blocker}; removed ${AGENT_MERGE_LABEL}, a human merges it`,
+      `::error::#${number} ${blocker}; removed ${AGENT_MERGE_LABEL}, a human merges it`,
     );
     process.exit(1);
   }
 
-  if (pr.auto_merge) {
-    console.log(`#${pr.number} still qualifies; auto-merge stays on`);
+  // A push or retarget during the scan gets its own run; this one only approves what it checked.
+  const after = await currentPullRequest();
+  if (after.head.sha !== pr.head.sha || after.base.ref !== pr.base.ref) {
+    console.log(
+      `#${number} changed during the check; the run for that change decides`,
+    );
     return;
   }
-  await enableAutoMerge();
+
+  const state = await mergeState();
+  if (state.isInMergeQueue || state.autoMergeRequest) {
+    console.log(`#${number} still qualifies; it stays queued for merge`);
+    return;
+  }
+  await graphql(
+    "mutation($id: ID!, $head: GitObjectID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $head }) { clientMutationId } }",
+    { id: pr.node_id, head: pr.head.sha },
+  );
   console.log(
-    `#${pr.number} qualifies; auto-merge on, the merge queue takes it when checks pass`,
+    `#${number} qualifies; auto-merge on, the merge queue takes it when checks pass`,
   );
 }
 
