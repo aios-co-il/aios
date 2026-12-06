@@ -49,6 +49,8 @@ export function ProjectRoutesCard({ tenantId }: { tenantId: string }) {
                 [{route.label}]{" "}
                 <span className="text-sm text-muted-foreground">
                   מילה: {route.trigger_word}
+                  {route.allowed_groups.length > 0 &&
+                    ` · קבוצות: ${route.allowed_groups.length}`}
                 </span>
               </div>
               <div className="truncate text-xs text-muted-foreground" dir="ltr">

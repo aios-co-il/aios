@@ -4872,6 +4872,7 @@ export type Database = {
         Row: {
           active: boolean
           aliases: string[]
+          allowed_groups: string[]
           allowed_phones: string[]
           cloud_session_id: string
           created_at: string
@@ -4886,6 +4887,7 @@ export type Database = {
         Insert: {
           active?: boolean
           aliases?: string[]
+          allowed_groups?: string[]
           allowed_phones?: string[]
           cloud_session_id: string
           created_at?: string
@@ -4900,6 +4902,7 @@ export type Database = {
         Update: {
           active?: boolean
           aliases?: string[]
+          allowed_groups?: string[]
           allowed_phones?: string[]
           cloud_session_id?: string
           created_at?: string
@@ -18523,6 +18526,10 @@ export type Database = {
         Returns: {
           setting_value: Json
         }[]
+      }
+      carmen_project_group_ids_valid: {
+        Args: { p_groups: string[] }
+        Returns: boolean
       }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }

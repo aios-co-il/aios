@@ -126,6 +126,18 @@ BEGIN
     END IF;
   END;
 
+  -- A route lists groups by their WhatsApp chat id only.
+  UPDATE public.carmen_project_routes
+  SET allowed_groups = ARRAY['120363000000000001@g.us']
+  WHERE id = v_route;
+  BEGIN
+    UPDATE public.carmen_project_routes
+    SET allowed_groups = ARRAY['972521234567@c.us']
+    WHERE id = v_route;
+    RAISE EXCEPTION 'a private chat id must be refused as a group';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
   -- The worker's queue takes project messages.
   INSERT INTO public.ai_conversations (tenant_id, user_id, title, messages)
   VALUES (v_tenant, v_admin, 'QA', '[]'::jsonb) RETURNING id INTO v_conversation;

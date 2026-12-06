@@ -9,6 +9,7 @@ describe("draftOfForm", () => {
       aliases: "העוזר האישי, , עוזר",
       cloud_session_id: "cse_015S56BiWFoBLGHLp7t82RBB",
       allowed_phones: "0521234567",
+      allowed_groups: ["120363000000000001@g.us"],
     });
     expect(result).toEqual({
       draft: {
@@ -18,6 +19,7 @@ describe("draftOfForm", () => {
         description: null,
         cloud_session_id: "session_015S56BiWFoBLGHLp7t82RBB",
         allowed_phones: ["0521234567"],
+        allowed_groups: ["120363000000000001@g.us"],
       },
     });
   });

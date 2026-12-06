@@ -1,6 +1,6 @@
-import type { DbClient } from "../../_shared/supabase-clients.ts";
-import { insertMessage } from "../../_shared/agent-channel/store.ts";
-import type { ProjectRoute } from "./match.ts";
+import type { DbClient } from "../supabase-clients.ts";
+import { insertMessage } from "../agent-channel/store.ts";
+import type { ProjectRoute } from "./route.ts";
 
 /**
  * The conversation a WhatsApp request and its answers are kept in: one per user and project,

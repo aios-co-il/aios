@@ -8,7 +8,9 @@ import {
   EMPTY_PROJECT_ROUTE_FORM,
   formOfRoute,
   type ProjectRouteForm,
+  type ProjectRouteTextField,
 } from "./projectRouteForm";
+import { ProjectRouteGroups } from "./ProjectRouteGroups";
 import { showWriteFailure } from "./showWriteFailure";
 import {
   useProjectRouteMutations,
@@ -16,7 +18,7 @@ import {
 } from "./useProjectRoutes";
 
 const FIELDS: Array<{
-  key: keyof ProjectRouteForm;
+  key: ProjectRouteTextField;
   label: string;
   placeholder: string;
   ltr?: boolean;
@@ -95,6 +97,11 @@ export function ProjectRouteEditor({
           />
         </div>
       ))}
+      <ProjectRouteGroups
+        tenantId={tenantId}
+        selected={form.allowed_groups}
+        onChange={(groups) => setForm({ ...form, allowed_groups: groups })}
+      />
       <div className="flex gap-2">
         <Button size="sm" disabled={save.isPending} onClick={submit}>
           שמירה

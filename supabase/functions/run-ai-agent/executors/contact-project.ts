@@ -4,7 +4,7 @@ import {
   projectCallerOf,
 } from "../project-routes/authorize.ts";
 import { findProjectByName } from "../project-routes/match.ts";
-import { loadProjectRoutes } from "../project-routes/send.ts";
+import { loadProjectRoutes } from "../../_shared/project-routes/send.ts";
 import { handOffToProject } from "../project-routes/hand-off.ts";
 import { readWaNotifyTarget } from "../whatsapp-origin.ts";
 
