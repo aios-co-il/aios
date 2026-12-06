@@ -71,6 +71,36 @@
       "destination": "https://site.aios.co.il/api/preview"
     },
     {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/llms.txt"
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -141,6 +171,36 @@
       "destination": "https://site.aios.co.il/api/preview"
     },
     {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/llms.txt"
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -209,6 +269,36 @@
         }
       ],
       "destination": "https://site-staging.aios.co.il/api/preview"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/llms.txt"
     },
     {
       "source": "/((?!assets/).*)",
