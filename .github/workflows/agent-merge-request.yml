@@ -24,4 +24,8 @@ jobs:
   signal:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "PR #${{ github.event.pull_request.number }} ${{ github.event.action }}"
+      - name: Name the PR event
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_ACTION: ${{ github.event.action }}
+        run: echo "PR ${PR_NUMBER} ${PR_ACTION}"
