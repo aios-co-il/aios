@@ -13740,6 +13740,44 @@ export type Database = {
           },
         ]
       }
+      site_preview_tokens: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          site_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          site_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          site_id?: string
+          tenant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_preview_tokens_site_fkey"
+            columns: ["site_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_sites"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
       site_sessions: {
         Row: {
           browser: string | null

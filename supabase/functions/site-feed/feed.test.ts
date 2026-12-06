@@ -33,11 +33,26 @@ function oneSite(
         {
           kind: "page",
           slug: "home",
-          published: { seo: { title: "AIOS" } },
-          published_version: 3,
-          published_at: "2026-12-06T10:00:00Z",
+          version: 3,
+          publishedAt: "2026-12-06T10:00:00Z",
+          content: { seo: { title: "AIOS" } },
         },
       ]);
+    },
+    draftDocuments(site) {
+      reads.push(`drafts:${site.id}:${site.tenant_id}`);
+      return Promise.resolve([
+        {
+          kind: "page",
+          slug: "home",
+          version: 4,
+          publishedAt: null,
+          content: { draft: true },
+        },
+      ]);
+    },
+    isPreviewToken(_site, token) {
+      return Promise.resolve(token === "good");
     },
     ...overrides,
   };
@@ -102,6 +117,37 @@ describe("handleSiteFeed", () => {
       assertEquals(response.status, 400);
       assertEquals(source.reads, []);
     }
+  });
+
+  it("answers with uncached drafts to a valid preview token", async () => {
+    const source = oneSite();
+
+    const response = await handleSiteFeed(
+      new Request(`${feedUrl(SITE_ID)}&preview=good`),
+      source,
+    );
+    const body = await response.json();
+
+    assertEquals(response.status, 200);
+    assertEquals(response.headers.get("Cache-Control"), "private, no-store");
+    assertEquals(body.preview, true);
+    assertEquals(body.documents[0].content, { draft: true });
+    assertEquals(source.reads, [
+      `site:${SITE_ID}`,
+      `drafts:${SITE_ID}:${TENANT_ID}`,
+    ]);
+  });
+
+  it("refuses an invalid preview token without reading drafts", async () => {
+    const source = oneSite();
+
+    const response = await handleSiteFeed(
+      new Request(`${feedUrl(SITE_ID)}&preview=bad`),
+      source,
+    );
+
+    assertEquals(response.status, 403);
+    assertEquals(source.reads, [`site:${SITE_ID}`]);
   });
 
   it("answers only GET", async () => {
