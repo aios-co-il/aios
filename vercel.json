@@ -61,6 +61,16 @@
       "destination": "https://site.aios.co.il/landing/:path*"
     },
     {
+      "source": "/api/preview",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/api/preview"
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -121,6 +131,16 @@
       "destination": "https://site.aios.co.il/landing/:path*"
     },
     {
+      "source": "/api/preview",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/api/preview"
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -179,6 +199,16 @@
         }
       ],
       "destination": "https://site-staging.aios.co.il/landing/:path*"
+    },
+    {
+      "source": "/api/preview",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/api/preview"
     },
     {
       "source": "/((?!assets/).*)",

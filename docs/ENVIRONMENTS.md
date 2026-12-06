@@ -46,7 +46,7 @@ Staging is served at `https://staging.aios.co.il`, the Staging Auth `site_url` (
 
 ### Marketing site
 
-The marketing paths (`/`, `/testimonials`, `/white-label`, `/academy`, `/academy/<slug>`, and their files under `/landing/`) are the `site/` app of `aios-co-il/landing-pages` (docs/site-cms-plan.md §3.6). This app's `vercel.json` rewrites them by host, ahead of the SPA fallback:
+The marketing paths (`/`, `/testimonials`, `/white-label`, `/academy`, `/academy/<slug>`, their files under `/landing/`, and `/api/preview`, which the editing screen's preview pane opens) are the `site/` app of `aios-co-il/landing-pages` (docs/site-cms-plan.md §3.6). This app's `vercel.json` rewrites them by host, ahead of the SPA fallback:
 
 | App host                       | Site project        | Site host                         | Reads           |
 | ------------------------------ | ------------------- | --------------------------------- | --------------- |
