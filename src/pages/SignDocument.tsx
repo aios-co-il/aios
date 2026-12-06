@@ -501,11 +501,6 @@ export default function SignDocument() {
         setGuideFieldId(field.id);
         setGuideStarted(true);
       },
-      onBlur: () => {
-        if (input.error) {
-          toast.error(input.error);
-        }
-      },
       onKeyDown: (
         event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
       ) => {
@@ -522,7 +517,7 @@ export default function SignDocument() {
       "aria-label": field.label || getFieldLabel(field.type),
       required: isFieldRequired(field),
       ...input.attributes,
-      className: `w-full h-full min-h-0 rounded-sm resize-none bg-white/95 px-1 py-0 leading-tight ${input.className}`,
+      className: `w-full h-full min-h-0 rounded-sm resize-none bg-white/95 px-1 py-0 leading-tight ${input.attributes.className}`,
       style: { fontSize },
     };
     return (

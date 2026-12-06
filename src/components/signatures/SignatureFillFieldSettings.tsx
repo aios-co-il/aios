@@ -8,7 +8,9 @@ import {
 
 import {
   type DocumentField,
+  type SignatureFieldType,
   SIGNATURE_FIELD_OPTIONS,
+  getFieldLabel,
   isSignatureFieldType,
 } from "./signatureFieldTypes";
 
@@ -30,9 +32,7 @@ export function SignatureFillFieldSettings({
   onChange,
 }: {
   field: DocumentField;
-  onChange: (
-    patch: Pick<DocumentField, "type"> | Pick<DocumentField, "autofill">,
-  ) => void;
+  onChange: (patch: Partial<DocumentField>) => void;
 }) {
   return (
     <>
@@ -41,7 +41,7 @@ export function SignatureFillFieldSettings({
         onValueChange={(type) => {
           const option = FILL_TYPES.find((fillType) => fillType.type === type);
           if (option) {
-            onChange({ type: option.type });
+            onChange(typeChange(field, option.type));
           }
         }}
       >
@@ -78,4 +78,22 @@ export function SignatureFillFieldSettings({
       </Select>
     </>
   );
+}
+
+const AUTOFILL_TYPES: Record<string, Array<SignatureFieldType>> = {
+  full_name: ["text", "full_name", "first_name", "last_name"],
+  company_name: ["text", "company_name"],
+};
+
+/** A type change that refreshes a default label and drops an autofill source the new type cannot hold. */
+function typeChange(field: DocumentField, type: SignatureFieldType) {
+  const label =
+    field.label === getFieldLabel(field.type)
+      ? getFieldLabel(type)
+      : field.label;
+  const keepsAutofill =
+    !field.autofill ||
+    field.autofill === "none" ||
+    AUTOFILL_TYPES[field.autofill]?.includes(type);
+  return { type, label, autofill: keepsAutofill ? field.autofill : "none" };
 }
