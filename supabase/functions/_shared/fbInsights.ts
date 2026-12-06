@@ -27,9 +27,15 @@ import {
 import { ADS_LEVELS, type AdsEntityLevel } from "./ads-sync/levels.ts";
 import { fetchInsightsInChunks } from "./fb-insights/insightsChunks.ts";
 import {
+  type AccountCustomConversions,
   customConversionLeads,
-  fetchLeadCustomConversionIds,
+  fetchAccountCustomConversions,
 } from "./fb-insights/customConversionLeads.ts";
+import {
+  expandRuleResultTypes,
+  extractPixelRuleEvent,
+  ruleConversionResultType,
+} from "./fb-insights/customConversionRules.ts";
 import {
   fetchInstagramFollows,
   INSTAGRAM_FOLLOWS_FIELD,
@@ -497,24 +503,6 @@ const ADD_TO_CART_ACTION_TYPE_PRIORITY = [
  * Returns an array of equivalent action_types (count = MAX across them), or
  * null when it can't be determined (caller falls back to the heuristic).
  */
-/** Extract a custom pixel event name from a promoted_object `pixel_rule` JSON
- *  string, e.g. {"event":{"eq":"NewLead"}} → "NewLead". Returns null if none. */
-function extractPixelRuleEvent(pixelRule: any): string | null {
-  if (!pixelRule) {
-    return null;
-  }
-  try {
-    const s =
-      typeof pixelRule === "string" ? pixelRule : JSON.stringify(pixelRule);
-    const m =
-      s.match(/"event"\s*:\s*\{\s*"eq"\s*:\s*"([^"]+)"/) ||
-      s.match(/"event"\s*:\s*"([^"]+)"/);
-    return m ? m[1] : null;
-  } catch {
-    return null;
-  }
-}
-
 export function resolveResultLeadTypes(
   promotedObject: any,
   optimizationGoal?: string | null,
@@ -534,6 +522,12 @@ export function resolveResultLeadTypes(
   // 1) Pixel Custom Conversion rule (optimized for a specific custom conversion).
   if (po.custom_conversion_id) {
     return ["offsite_conversion.fb_pixel_custom." + po.custom_conversion_id];
+  }
+  // 1b) A lead campaign's custom conversion given by its URL rule. Sales and
+  //     traffic URL rules are often purchase thank-you pages: they keep their path.
+  const rule = ruleConversionResultType(po.pixel_rule, metaObjectiveGoal(obj));
+  if (rule) {
+    return [rule];
   }
   // 2) Custom pixel event (e.g. trackCustom('NewLead')) — the common case here.
   //    Meta exposes the event name either as `custom_event_str` or embedded in
@@ -631,7 +625,7 @@ export function buildInsightRecord(
   optimizationGoalsByCampaign: Record<string, string> = {},
   resultMetrics: ResultMetricMaps = { byCampaign: {}, byAdset: {} },
   destinationTypes: DestinationTypeMaps = { byCampaign: {}, byAdset: {} },
-  leadCustomConversionIds: Set<string> | null = null,
+  customConversions: AccountCustomConversions | null = null,
 ): InsightRecord {
   // Deduplicate: FB often returns the same event (e.g. leadgen_grouped,
   // offsite_conversion.fb_pixel_lead) in BOTH insight.actions AND
@@ -715,7 +709,7 @@ export function buildInsightRecord(
   // skips them: they fire on its purchase page and would count every sale.
   const _customConversionLeadsValue = _detailsAndMessagesOnly
     ? 0
-    : customConversionLeads(allActions, leadCustomConversionIds);
+    : customConversionLeads(allActions, customConversions?.leadIds ?? null);
   // Standard intent events fired on landing pages (Complete Registration / etc.)
   const _standardIntentValue = sumByTypes(STANDARD_INTENT_LEAD_TYPES);
 
@@ -744,8 +738,11 @@ export function buildInsightRecord(
   // event type gives 0 (e.g. an LP campaign whose ad set was classified as a form
   // campaign, or a custom event name that doesn't match the reported action type),
   // fall through to the heuristics so pixel/website leads are still captured.
-  const _resultTypes =
-    resultLeadTypesByCampaign[String(insight.campaign_id || "")];
+  const _resultTypes = expandRuleResultTypes(
+    resultLeadTypesByCampaign[String(insight.campaign_id || "")],
+    Array.from(actionTypeSet),
+    customConversions?.rules ?? null,
+  );
   let leads = 0;
   let _leadsAuthoritative = false;
   if (_resultTypes && _resultTypes.length > 0) {
@@ -1129,7 +1126,7 @@ export async function buildAllLevelInsightRecords(
     destinationTypes,
     optimizationGoalsByCampaign,
   );
-  const leadCustomConversionIds = await fetchLeadCustomConversionIds(
+  const customConversions = await fetchAccountCustomConversions(
     adAccountId,
     accessToken,
   );
@@ -1172,7 +1169,7 @@ export async function buildAllLevelInsightRecords(
             optimizationGoalsByCampaign,
             resultMetrics,
             destinationTypes,
-            leadCustomConversionIds,
+            customConversions,
           ),
         );
       } catch (err) {
