@@ -1,3 +1,8 @@
+import {
+  type CustomConversionRules,
+  normalizePixelRule,
+} from "./customConversionRules.ts";
+
 /**
  * Custom conversion types that count as a lead: a lead, a registration or a
  * contact (David, 2026-11-09). A purchase or "other" custom conversion is not a
@@ -19,24 +24,39 @@ const CUSTOM_EVENT_PREFIX = "offsite_conversion.fb_pixel_custom.";
 type InsightAction = { action_type: string; value: string };
 
 type CustomConversionsPage = {
-  data?: Array<{ id?: unknown; custom_event_type?: unknown }>;
+  data?: Array<{
+    id?: unknown;
+    custom_event_type?: unknown;
+    pixel_rule?: unknown;
+  }>;
   error?: { message?: string };
   paging?: { next?: string };
 };
 
+/** The ad account's custom conversions the sync reads before counting leads. */
+export type AccountCustomConversions = {
+  /** Ids of the lead, registration and contact conversions. */
+  leadIds: Set<string>;
+  /** Every conversion id, keyed by its normalized pixel rule. */
+  rules: CustomConversionRules;
+};
+
 /**
- * Ids of the ad account's lead, registration and contact custom conversions.
- * Null when Meta refuses the read: the sync then counts custom conversions as
- * before rather than dropping every custom-conversion lead.
+ * The ad account's custom conversions: which count as leads and which rule
+ * defines each. Null when Meta refuses the read: the sync then counts custom
+ * conversions as before rather than dropping every custom-conversion lead.
  */
-export async function fetchLeadCustomConversionIds(
+export async function fetchAccountCustomConversions(
   adAccountId: string,
   accessToken: string,
-): Promise<Set<string> | null> {
-  const ids = new Set<string>();
+): Promise<AccountCustomConversions | null> {
+  const conversions: AccountCustomConversions = {
+    leadIds: new Set(),
+    rules: new Map(),
+  };
   let next: string | null =
     `https://graph.facebook.com/v21.0/${adAccountId}/customconversions` +
-    `?fields=id,custom_event_type&limit=500&access_token=${accessToken}`;
+    `?fields=id,custom_event_type,pixel_rule&limit=500&access_token=${accessToken}`;
   try {
     while (next) {
       const response = await fetch(next);
@@ -45,10 +65,7 @@ export async function fetchLeadCustomConversionIds(
         throw new Error(page.error.message || "custom conversions read failed");
       }
       for (const conversion of page.data ?? []) {
-        const type = String(conversion.custom_event_type ?? "").toUpperCase();
-        if (LEAD_CUSTOM_EVENT_TYPES.has(type)) {
-          ids.add(String(conversion.id));
-        }
+        addConversion(conversions, conversion);
       }
       next = page.paging?.next ?? null;
     }
@@ -59,7 +76,27 @@ export async function fetchLeadCustomConversionIds(
     );
     return null;
   }
-  return ids;
+  return conversions;
+}
+
+/** Record one conversion's lead type and rule. */
+function addConversion(
+  conversions: AccountCustomConversions,
+  conversion: {
+    id?: unknown;
+    custom_event_type?: unknown;
+    pixel_rule?: unknown;
+  },
+): void {
+  const id = String(conversion.id ?? "");
+  const type = String(conversion.custom_event_type ?? "").toUpperCase();
+  if (LEAD_CUSTOM_EVENT_TYPES.has(type)) {
+    conversions.leadIds.add(id);
+  }
+  const rule = normalizePixelRule(conversion.pixel_rule);
+  if (rule !== null) {
+    conversions.rules.set(rule, [...(conversions.rules.get(rule) ?? []), id]);
+  }
 }
 
 /**
