@@ -39,3 +39,30 @@ export function gitHubClient(token: string) {
 
   return { github, graphql };
 }
+
+type GitHub = ReturnType<typeof gitHubClient>["github"];
+
+// Every file a PR touches, with both names of a rename; entries counts the API's listed files.
+export async function changedFiles(
+  github: GitHub,
+  repo: string,
+  number: number,
+): Promise<{ files: Array<string>; entries: number }> {
+  const files: Array<string> = [];
+  let entries = 0;
+  for (let page = 1; ; page++) {
+    const batch = (await github(
+      `/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`,
+    )) as Array<{ filename: string; previous_filename?: string }>;
+    entries += batch.length;
+    for (const file of batch) {
+      files.push(file.filename);
+      if (file.previous_filename) {
+        files.push(file.previous_filename);
+      }
+    }
+    if (batch.length < 100) {
+      return { files, entries };
+    }
+  }
+}
