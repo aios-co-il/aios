@@ -162,6 +162,40 @@ BEGIN
       'public.claude_project_attach(uuid, text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'attach must stay service-only';
   END IF;
+
+  -- A new coordinator takes over every route of its project
+  -- (20261207140000_carmen_project_route_follows_project).
+  UPDATE public.carmen_project_routes
+  SET claude_project_id = 'chan_qaProject1' WHERE id = v_route;
+  IF (public.claude_project_follow('chan_qaProject1', 'cse_nextCoordinator1')->>'moved')::int <> 1
+      OR (SELECT cloud_session_id FROM public.carmen_project_routes WHERE id = v_route)
+        <> 'session_nextCoordinator1' THEN
+    RAISE EXCEPTION 'follow must point the project''s route at the new session';
+  END IF;
+  IF (public.claude_project_follow('chan_qaProject1', 'session_nextCoordinator1')->>'moved')::int <> 0 THEN
+    RAISE EXCEPTION 'follow must not rewrite a route that already points at the session';
+  END IF;
+  IF (public.claude_project_follow('chan_otherProject', 'session_stranger1')->>'moved')::int <> 0
+      OR (SELECT cloud_session_id FROM public.carmen_project_routes WHERE id = v_route)
+        <> 'session_nextCoordinator1' THEN
+    RAISE EXCEPTION 'follow must leave another project''s routes alone';
+  END IF;
+  BEGIN
+    PERFORM public.claude_project_follow('chan_qaProject1', '--resume x');
+    RAISE EXCEPTION 'follow must refuse a value that is not a session id';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'claude_project_follow:%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE public.carmen_project_routes
+    SET claude_project_id = 'https://claude.ai' WHERE id = v_route;
+    RAISE EXCEPTION 'a route must refuse a project id that is not chan_…';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  IF has_function_privilege('authenticated',
+      'public.claude_project_follow(text, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'follow must stay service-only';
+  END IF;
 END;
 $test$;
 
