@@ -182,6 +182,15 @@ export default function Privacy() {
                 <li>Meta (Facebook / Instagram) - לידים, מודעות, דפים ותוכן</li>
                 <li>Green API - אינטגרציית WhatsApp</li>
                 <li>ManyChat - אוטומציות הודעות</li>
+                <li>
+                  OpenAI - חילוץ פרטי חשבוניות מקבצים מצורפים ומהודעות חשבונית
+                  ב-Gmail
+                </li>
+                <li>
+                  ספקי בינה מלאכותית לעוזרת כרמן - Google Gemini, Anthropic
+                  Claude או OpenAI, או ספק אחר שהארגון שלך הגדיר (למשל
+                  OpenRouter); OpenAI או ElevenLabs להקראה קולית
+                </li>
               </ul>
             </section>
 
