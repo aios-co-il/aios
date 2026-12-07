@@ -1039,7 +1039,7 @@ export default function Leads() {
           p_tenant_id: tenantId,
           p_tag_ids: filterTagIds,
           p_agency_ids: agencyIds,
-          ...followUpRpcParams(filterFollowUp),
+          ...followUpFilter.followUpRpcParams(filterFollowUp),
         });
 
         if (error) {
@@ -1199,7 +1199,7 @@ export default function Leads() {
             filterResponseStatus,
             responseStatusFilterMode,
           ) ?? undefined,
-        ...followUpRpcParams(filterFollowUp),
+        ...followUpFilter.followUpRpcParams(filterFollowUp),
         p_start_date: startDate?.toISOString(),
         p_end_date: endDate ? endOfDayIso(endDate) : undefined,
         p_tag_ids:
@@ -1348,7 +1348,7 @@ export default function Leads() {
             filterResponseStatus,
             responseStatusFilterMode,
           ) ?? undefined,
-        ...followUpRpcParams(filterFollowUp),
+        ...followUpFilter.followUpRpcParams(filterFollowUp),
         p_start_date: startDate?.toISOString(),
         p_end_date: endDate ? endOfDayIso(endDate) : undefined,
         p_tag_ids:
@@ -1434,7 +1434,7 @@ export default function Leads() {
             p_agency_ids: agencyIds,
             p_limit: effectiveLimit,
             p_offset: from,
-            ...followUpRpcParams(filterFollowUp),
+            ...followUpFilter.followUpRpcParams(filterFollowUp),
           },
         );
 
@@ -2476,7 +2476,7 @@ export default function Leads() {
       tagIds: filterTagIds,
       startDate,
       endDate,
-      ...followUpPresetFields(filterFollowUp),
+      ...followUpFilter.followUpPresetFields(filterFollowUp),
     }),
     [
       searchQuery,
@@ -2705,7 +2705,7 @@ export default function Leads() {
             filterResponseStatus,
             responseStatusFilterMode,
           ) ?? undefined,
-        ...followUpRpcParams(filterFollowUp),
+        ...followUpFilter.followUpRpcParams(filterFollowUp),
         p_start_date: startDate?.toISOString(),
         p_end_date: endDate ? endOfDayIso(endDate) : undefined,
         p_tag_ids:
