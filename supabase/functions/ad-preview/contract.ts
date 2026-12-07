@@ -2,9 +2,15 @@
 // ad preview dialog (internal page and share link). The answer carries only
 // Meta's preview iframe address, never the token or the ad's other fields.
 
-/** Who asks: a signed-in viewer of the report table, or a share link viewer. */
+/**
+ * Who asks: a signed-in viewer of the report table, a viewer of the table's
+ * own share link, or a viewer of a dashboard share link naming one of the
+ * dashboard's tables.
+ */
 export type AdPreviewRequest =
-  { ad_id: string; table_id: string } | { ad_id: string; share_token: string };
+  | { ad_id: string; table_id: string }
+  | { ad_id: string; share_token: string }
+  | { ad_id: string; table_id: string; dashboard_share_token: string };
 
 export type AdPreviewError =
   | "invalid_request"

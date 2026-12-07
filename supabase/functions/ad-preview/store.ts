@@ -2,7 +2,9 @@
  * ad-preview's database reads. The signed-in path reads the table as the
  * caller, so the report page's own RLS decides access; the share path reads
  * it through an active share link with the service role, keyed by the share's
- * tenant. Every service-role read filters by that trusted tenant.
+ * tenant. The dashboard share path reads the share's dashboard in the share's
+ * tenant and accepts only a table of that dashboard's client. Every later
+ * service-role read filters by the resolved table's trusted tenant.
  */
 import { resolveMetaReportToken } from "../_shared/meta-report-token.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
@@ -60,6 +62,28 @@ export function adPreviewStore(
       return data ? reportTableOf(data) : null;
     },
 
+    async tableForDashboardShare(shareToken, tableId) {
+      const clientId = await dashboardShareClientId(service, shareToken);
+      if (!clientId) {
+        return null;
+      }
+      // The tables public-dashboard serves for this link: its client's, read
+      // without a tenant filter because an integration table can be created
+      // under another tenant than the client's. The client id comes from the
+      // share's tenant-scoped dashboard, and every later read is keyed by the
+      // table's own tenant.
+      const { data, error } = await service
+        .from("crm_tables")
+        .select(TABLE_COLUMNS)
+        .eq("id", tableId)
+        .eq("client_id", clientId)
+        .maybeSingle();
+      if (error) {
+        throw new Error(`crm_tables dashboard lookup failed: ${error.message}`);
+      }
+      return data ? reportTableOf(data) : null;
+    },
+
     async hasAdRow(table, adId) {
       const { data, error } = await service
         .from("crm_records")
@@ -82,6 +106,40 @@ export function adPreviewStore(
       });
     },
   };
+}
+
+/**
+ * The client of an active dashboard share link's dashboard, read within the
+ * share's tenant as public-dashboard gates it; null for an unknown or
+ * inactive link or a dashboard without a client.
+ */
+async function dashboardShareClientId(
+  service: Pick<DbClient, "from">,
+  shareToken: string,
+): Promise<string | null> {
+  const { data: share, error } = await service
+    .from("dashboard_shares")
+    .select("dashboard_id, tenant_id")
+    .eq("share_token", shareToken)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`dashboard_shares lookup failed: ${error.message}`);
+  }
+  if (!share) {
+    return null;
+  }
+
+  const { data: dashboard, error: dashboardError } = await service
+    .from("crm_dashboards")
+    .select("client_id")
+    .eq("id", share.dashboard_id)
+    .eq("tenant_id", share.tenant_id)
+    .maybeSingle();
+  if (dashboardError) {
+    throw new Error(`crm_dashboards lookup failed: ${dashboardError.message}`);
+  }
+  return dashboard?.client_id ?? null;
 }
 
 /** The table with the Meta connection its sync uses, read as fb-campaign-monitor reads it. */
