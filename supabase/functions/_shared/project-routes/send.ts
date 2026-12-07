@@ -14,6 +14,7 @@ import {
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
+import type { ProjectFile } from "./files.ts";
 
 /** How a hand-off ended: sent, not sent, or taken by the worker without a verdict. */
 export type ProjectSendResult = {
@@ -32,6 +33,8 @@ export type ProjectSend = {
   callerName: string | null;
   /** The originating private chat, for a WhatsApp turn; null for the app. */
   replyWhatsapp: CarmenWaNotify | null;
+  /** Files the user sent with the request. */
+  files?: ReadonlyArray<ProjectFile>;
 };
 
 /** The active routes of this user in this org. */
@@ -78,6 +81,7 @@ export async function sendToProject(
     channel: send.replyWhatsapp ? "whatsapp" : "app",
     callerName: send.callerName,
     supabaseProjectRef: projectRefOf(env.SUPABASE_URL),
+    files: send.files,
   });
   const result = await deliver(sb, send, prompt);
 

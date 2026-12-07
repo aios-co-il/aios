@@ -63,7 +63,25 @@ function fakeDb(routes: Array<unknown>) {
     };
     return chain;
   }
-  return { db: { from: builder } as unknown as DbClient, writes };
+  const uploads: Array<string> = [];
+  const storage = {
+    from: () => ({
+      upload: (path: string) => {
+        uploads.push(path);
+        return Promise.resolve({ error: null });
+      },
+      createSignedUrl: (path: string) =>
+        Promise.resolve({
+          data: { signedUrl: `https://signed/${path}` },
+          error: null,
+        }),
+    }),
+  };
+  return {
+    db: { from: builder, storage } as unknown as DbClient,
+    writes,
+    uploads,
+  };
 }
 
 Deno.test("routePrivateToProject", async (t) => {
@@ -139,6 +157,46 @@ Deno.test("routePrivateToProject", async (t) => {
       });
       assertEquals(routed, { handled: false });
       assertEquals(writes, []);
+    },
+  );
+
+  await t.step(
+    "shares the message's picture with the project it goes to",
+    async () => {
+      const { db, uploads } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO מה רואים בצילום?"),
+        picture: {
+          read: () =>
+            Promise.resolve({
+              ok: true,
+              bytes: new Uint8Array([1]),
+              mime: "image/png",
+            }),
+        },
+      });
+      assert(routed.handled);
+      assertEquals(uploads.length, 1);
+      assert(uploads[0].startsWith("project-files/tenant/"));
+    },
+  );
+
+  await t.step(
+    "never reads the picture of a message Carmen keeps",
+    async () => {
+      const { db, uploads } = fakeDb([CTO]);
+      let read = false;
+      await routePrivateToProject(db, {
+        ...message("שלום"),
+        picture: {
+          read: () => {
+            read = true;
+            return Promise.resolve({ ok: false, refusal: "download_failed" });
+          },
+        },
+      });
+      assertEquals(read, false);
+      assertEquals(uploads, []);
     },
   );
 });

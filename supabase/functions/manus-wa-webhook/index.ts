@@ -2026,22 +2026,20 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
     // ack goes back to this chat (project-routes/private.ts).
     if (!pairedFromGreenApi) {
-      try {
-        const direct = await routePrivateMessage(supabase, {
-          tenantId,
-          integrationId: integ.id,
-          connectionUserId,
-          senderPhone: carmenTargetPhone,
-          messageText,
-          // The configured phone: an outgoing @lid sender's digits are not the line's.
-          linePhone: myPhone || null,
-          outgoing: isOutgoingFromPhone,
-        });
-        if (direct.handled) {
-          return ok({ received: true, direct: direct.provider });
-        }
-      } catch (err) {
-        console.error("[manus-wa] direct channel error:", err);
+      const direct = await routePrivateMessage(supabase, {
+        tenantId,
+        integrationId: integ.id,
+        connectionUserId,
+        senderPhone: carmenTargetPhone,
+        messageText,
+        // The configured phone: an outgoing @lid sender's digits are not the line's.
+        linePhone: myPhone || null,
+        outgoing: isOutgoingFromPhone,
+        // Read only if the message goes to a project, with this line's key.
+        picture: manusPicture(payload, msgContainer, integ.api_key),
+      });
+      if (direct.handled) {
+        return ok({ received: true, direct: direct.provider });
       }
     }
 
