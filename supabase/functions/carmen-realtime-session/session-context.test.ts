@@ -23,6 +23,7 @@ Deno.test("sessionInstructions", async (t) => {
           orgBrief: null,
           lastConversation: null,
           pulseBrief: null,
+          projectRoutes: [],
           speaker: null,
         },
         userAddressLine("דוד", "male"),
@@ -40,6 +41,7 @@ Deno.test("sessionInstructions", async (t) => {
         orgBrief: null,
         lastConversation: null,
         pulseBrief: null,
+        projectRoutes: [],
         speaker: null,
       },
       userAddressLine(null, null),
@@ -60,6 +62,7 @@ Deno.test("sessionInstructions", async (t) => {
           turns: [{ role: "user", content: "מה העלות לליד במטא?" }],
         },
         pulseBrief: null,
+        projectRoutes: [],
         speaker: null,
       },
       "",
@@ -76,6 +79,7 @@ Deno.test("sessionInstructions", async (t) => {
         orgBrief: null,
         lastConversation: null,
         pulseBrief: null,
+        projectRoutes: [],
         speaker: {
           key: "minime",
           persona: BUILTIN_PERSONAS.minime,
@@ -88,6 +92,18 @@ Deno.test("sessionInstructions", async (t) => {
     assertStringIncludes(text, 'הדמות שהמשתמש בחר עבורך היא "מיני מי"');
     assertStringIncludes(text, "אני מיני מי");
   });
+
+  await t.step("tells the call which Claude projects it can send to", () => {
+    const text = sessionInstructions(
+      {
+        ...withMiniMe(null),
+        projectRoutes: [{ trigger_word: "CTO", label: "CTO" }],
+      },
+      "",
+    );
+    assertStringIncludes(text, "=== פרויקטים של Claude ===");
+    assertStringIncludes(text, 'נשלח כ-"CTO לבדוק למה האתר איטי"');
+  });
 });
 
 /** A session with nothing loaded but the Mini Me in `gender`, or Carmen for null. */
@@ -98,6 +114,7 @@ function withMiniMe(gender: "male" | "female" | null): SessionContext {
     orgBrief: null,
     lastConversation: null,
     pulseBrief: null,
+    projectRoutes: [],
     speaker: gender
       ? {
           key: "minime",

@@ -10,6 +10,9 @@ export type { ProjectRoute };
 /** What separates a trigger word from the message: space, punctuation or a dash. */
 const SEPARATOR = "[\\s,:.!?\\-–—]";
 
+/** The 🎤 a transcribed WhatsApp voice note opens with (wa-voice-resolve VOICE_MARKER), read past. */
+const LEADING_VOICE_MARKER = /^\s*🎤\s*/u;
+
 /** Carmen's name opening the message ("מיני מי CTO …", "היי כרמן, PA …"), read past. */
 const LEADING_ADDRESS = new RegExp(
   `^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|${SEPARATOR})${SEPARATOR}*`,
@@ -17,24 +20,45 @@ const LEADING_ADDRESS = new RegExp(
 );
 
 /**
- * The project a message starts with ("PA תבדוק...", "cto: ...") and the text after the word.
- * Null when no route's word opens the message, or nothing follows it.
+ * The project a message starts with ("PA תבדוק...", "cto: ...", or an alias such as "סי טי או")
+ * and the text after it; a voice note's 🎤 is read past. The word alone still reaches the
+ * project, as the word itself, so the project can answer. Null when no route's word or alias
+ * opens the message.
  */
 export function parseProjectTrigger(
   message: string,
   routes: ReadonlyArray<ProjectRoute>,
 ): { route: ProjectRoute; content: string } | null {
-  const text = message.replace(LEADING_ADDRESS, "");
+  const text = message
+    .replace(LEADING_VOICE_MARKER, "")
+    .replace(LEADING_ADDRESS, "");
   for (const route of routes) {
-    const word = escapeRegExp(route.trigger_word);
-    const match = text.match(
-      new RegExp(`^\\s*${word}(?=$|${SEPARATOR})${SEPARATOR}*`, "i"),
-    );
-    if (!match) {
+    const opening = leadingName(text, [route.trigger_word, ...route.aliases]);
+    if (opening === null) {
       continue;
     }
-    const content = text.slice(match[0].length).trim();
-    return content ? { route, content } : null;
+    const content = text.slice(opening).trim() || text.trim();
+    return { route, content };
+  }
+  return null;
+}
+
+/** The length of the name (and separators) opening the text, or null when none of the names does. */
+function leadingName(
+  text: string,
+  names: ReadonlyArray<string>,
+): number | null {
+  for (const name of names) {
+    if (!name.trim()) {
+      continue;
+    }
+    const word = escapeRegExp(name.trim()).replace(/\s+/g, "\\s+");
+    const match = text.match(
+      new RegExp(`^\\s*${word}(?=$|${SEPARATOR})${SEPARATOR}*`, "iu"),
+    );
+    if (match) {
+      return match[0].length;
+    }
   }
   return null;
 }

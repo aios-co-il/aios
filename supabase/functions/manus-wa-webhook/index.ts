@@ -14,6 +14,7 @@ import {
   handleCarmenMessage,
 } from "../_shared/carmen.ts";
 import { routePrivateMessage } from "../_shared/project-routes/private.ts";
+import { keepMirroredMessage } from "./echo-keep.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
@@ -1053,10 +1054,12 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // ECHO GUARD: Manus mirrors EVERY message (in and out) as inbound @lid events.
     // If we just sent this exact text via Manus or Green API in the last 2 minutes, drop it.
+    // A message typed on a Green API phone (outgoingMessageReceived) is a person writing to
+    // this line, e.g. "CTO …" from David's own phone: it is kept, never an echo.
     if (!isOutgoingFromPhone && isLidEvent && messageText.trim()) {
       const { data: ownOutbound } = await supabase
         .from("chat_messages")
-        .select("id, provider, created_at")
+        .select("provider, typed:raw_provider_data->>typeWebhook")
         .eq("tenant_id", tenantId)
         .eq("direction", "outbound")
         .in("provider", ["manus_wa", "green_api"])
@@ -1065,10 +1068,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         .order("created_at", { ascending: false })
         .limit(1);
       if (ownOutbound && ownOutbound.length > 0) {
-        const allowGreenApiCarmenKickoff =
-          ownOutbound[0].provider === "green_api" &&
-          /כרמן|carmen/i.test(messageText);
-        if (!allowGreenApiCarmenKickoff) {
+        const kept = keepMirroredMessage(ownOutbound[0], messageText);
+        if (!kept) {
           console.log("[manus-wa] echo dropped — matches our own outbound", {
             provider: ownOutbound[0].provider,
             messageId,
@@ -2023,43 +2024,23 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const senderName = (payload.senderName || payload.fromName || null) as
       string | null;
 
-    // A project word ("CTO ...") from a phone listed on its route, or "קלוד"/"קרסר" from the
-    // owner, skip Carmen (project-routes/private.ts). Replies come back to this chat.
+    // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
+    // ack goes back to this chat (project-routes/private.ts).
     if (!pairedFromGreenApi) {
-      try {
-        const direct = await routePrivateMessage(supabase, {
-          tenantId,
-          integrationId: integ.id,
-          connectionUserId,
-          senderPhone: carmenTargetPhone,
-          messageText,
-        });
-        if (direct.handled) {
-          if (direct.ack) {
-            await fetch(
-              `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
-                },
-                body: JSON.stringify({
-                  integrationId: integ.id,
-                  tenantId,
-                  phoneNumber: carmenTargetPhone,
-                  senderUserId: connectionUserId,
-                  message: direct.ack,
-                }),
-              },
-            ).catch((err) =>
-              console.error("[manus-wa] direct ack error:", err),
-            );
-          }
-          return ok({ received: true, direct: direct.provider });
-        }
-      } catch (err) {
-        console.error("[manus-wa] direct channel error:", err);
+      const direct = await routePrivateMessage(supabase, {
+        tenantId,
+        integrationId: integ.id,
+        connectionUserId,
+        senderPhone: carmenTargetPhone,
+        messageText,
+        // The configured phone: an outgoing @lid sender's digits are not the line's.
+        linePhone: myPhone || null,
+        outgoing: isOutgoingFromPhone,
+        // Read only if the message goes to a project, with this line's key.
+        picture: manusPicture(payload, msgContainer, integ.api_key),
+      });
+      if (direct.handled) {
+        return ok({ received: true, direct: direct.provider });
       }
     }
 

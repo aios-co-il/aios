@@ -22,6 +22,8 @@ function message(text: string, senderPhone = "972521234567"): PrivateMessage {
     connectionUserId: "line-owner",
     senderPhone,
     messageText: text,
+    linePhone: "972501112222",
+    outgoing: false,
   };
 }
 
@@ -61,7 +63,25 @@ function fakeDb(routes: Array<unknown>) {
     };
     return chain;
   }
-  return { db: { from: builder } as unknown as DbClient, writes };
+  const uploads: Array<string> = [];
+  const storage = {
+    from: () => ({
+      upload: (path: string) => {
+        uploads.push(path);
+        return Promise.resolve({ error: null });
+      },
+      createSignedUrl: (path: string) =>
+        Promise.resolve({
+          data: { signedUrl: `https://signed/${path}` },
+          error: null,
+        }),
+    }),
+  };
+  return {
+    db: { from: builder, storage } as unknown as DbClient,
+    writes,
+    uploads,
+  };
 }
 
 Deno.test("routePrivateToProject", async (t) => {
@@ -97,6 +117,86 @@ Deno.test("routePrivateToProject", async (t) => {
       assertEquals(await routePrivateToProject(db, message("כרמן מה שלומך?")), {
         handled: false,
       });
+    },
+  );
+
+  await t.step(
+    "takes the line's own listed phone writing to itself",
+    async () => {
+      const { db } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO תבדוק"),
+        linePhone: "972521234567",
+        outgoing: true,
+      });
+      assert(routed.handled);
+    },
+  );
+
+  await t.step(
+    "ignores a message the line itself sent to a listed phone",
+    async () => {
+      const { db, writes } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO תבדוק"),
+        outgoing: true,
+      });
+      assertEquals(routed, { handled: false });
+      assertEquals(writes, []);
+    },
+  );
+
+  await t.step(
+    "ignores an outgoing message when the line phone is unknown (@lid sender)",
+    async () => {
+      const { db, writes } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO תבדוק"),
+        linePhone: null,
+        outgoing: true,
+      });
+      assertEquals(routed, { handled: false });
+      assertEquals(writes, []);
+    },
+  );
+
+  await t.step(
+    "shares the message's picture with the project it goes to",
+    async () => {
+      const { db, uploads } = fakeDb([CTO]);
+      const routed = await routePrivateToProject(db, {
+        ...message("CTO מה רואים בצילום?"),
+        picture: {
+          read: () =>
+            Promise.resolve({
+              ok: true,
+              bytes: new Uint8Array([1]),
+              mime: "image/png",
+            }),
+        },
+      });
+      assert(routed.handled);
+      assertEquals(uploads.length, 1);
+      assert(uploads[0].startsWith("project-files/tenant/"));
+    },
+  );
+
+  await t.step(
+    "never reads the picture of a message Carmen keeps",
+    async () => {
+      const { db, uploads } = fakeDb([CTO]);
+      let read = false;
+      await routePrivateToProject(db, {
+        ...message("שלום"),
+        picture: {
+          read: () => {
+            read = true;
+            return Promise.resolve({ ok: false, refusal: "download_failed" });
+          },
+        },
+      });
+      assertEquals(read, false);
+      assertEquals(uploads, []);
     },
   );
 });

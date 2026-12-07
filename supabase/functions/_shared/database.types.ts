@@ -6702,6 +6702,7 @@ export type Database = {
           last_sync_outcome: Json | null
           name: string
           slug: string
+          switched_off_with_client: boolean
           tenant_id: string
           updated_at: string
         }
@@ -6723,6 +6724,7 @@ export type Database = {
           last_sync_outcome?: Json | null
           name: string
           slug: string
+          switched_off_with_client?: boolean
           tenant_id: string
           updated_at?: string
         }
@@ -6744,6 +6746,7 @@ export type Database = {
           last_sync_outcome?: Json | null
           name?: string
           slug?: string
+          switched_off_with_client?: boolean
           tenant_id?: string
           updated_at?: string
         }
@@ -18972,10 +18975,12 @@ export type Database = {
         Args: { p_route_id: string; p_session_id: string }
         Returns: Json
       }
-      claude_project_reply: {
-        Args: { p_content: string; p_request_id: string }
-        Returns: Json
-      }
+      claude_project_reply:
+        | { Args: { p_content: string; p_request_id: string }; Returns: Json }
+        | {
+            Args: { p_content: string; p_files: string[]; p_request_id: string }
+            Returns: Json
+          }
       claude_routine_fire: {
         Args: { p_link_id: string; p_source?: string; p_text: string }
         Returns: string

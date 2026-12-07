@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { createProjectReplyHandler } from "./handler.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
+import type { ProjectFileStore } from "../_shared/project-routes/files.ts";
 
 const REQUEST_ID = "11111111-2222-3333-4444-555555555555";
 const SECRET = "shared-secret";
@@ -84,9 +85,33 @@ function post(body: unknown, token = SECRET): Request {
   });
 }
 
+/** A storage fake that records uploads and signs each path as https://signed/<path>. */
+function fakeStore() {
+  const uploads: Array<{ path: string; mime: string }> = [];
+  const store: ProjectFileStore = {
+    download: () => Promise.reject(new Error("not used")),
+    upload: (path, _bytes, mime) => {
+      uploads.push({ path, mime });
+      return Promise.resolve();
+    },
+    sign: (path) => Promise.resolve(`https://signed/${path}`),
+  };
+  return { store, uploads };
+}
+
+/** Serves a 4-byte PNG at any address. */
+function fakeFetch(): Promise<Response> {
+  return Promise.resolve(
+    new Response(new Uint8Array([137, 80, 78, 71]), {
+      headers: { "content-type": "image/png" },
+    }),
+  );
+}
+
 /** The handler over a fake database and a recording WhatsApp sender. */
 function handlerWith(request: Record<string, unknown> | null, sendOk = true) {
   const { db, calls } = fakeDb(request);
+  const { store, uploads } = fakeStore();
   const sends: Array<{ target: CarmenWaNotify; text: string }> = [];
   const handle = createProjectReplyHandler({
     bearerSecret: SECRET,
@@ -97,15 +122,24 @@ function handlerWith(request: Record<string, unknown> | null, sendOk = true) {
       return Promise.resolve(sendOk);
     },
     logger: { error: () => {} },
+    fileStore: () => store,
+    fetcher: fakeFetch,
   });
-  return { handle, calls, sends };
+  return { handle, calls, sends, uploads };
 }
 
 /** The ai_conversation_messages rows the handler wrote. */
 function messageRows(calls: Array<Call>) {
   return calls
     .filter((c) => c.table === "ai_conversation_messages" && c.op === "insert")
-    .map((c) => c.payload as { role: string; content: string });
+    .map(
+      (c) =>
+        c.payload as {
+          role: string;
+          content: string;
+          metadata: Record<string, unknown>;
+        },
+    );
 }
 
 Deno.test("carmen-project-reply", async (t) => {
@@ -164,6 +198,45 @@ Deno.test("carmen-project-reply", async (t) => {
       messageRows(calls).map((r) => r.role),
       ["assistant", "system"],
     );
+  });
+
+  await t.step(
+    "keeps a picture under the answer and links it on WhatsApp",
+    async () => {
+      const { handle, calls, sends, uploads } = handlerWith(requestRow(CHAT));
+      const res = await handle(
+        post({
+          request_id: REQUEST_ID,
+          content: "הנה הגרף",
+          files: ["https://files.example.com/photo.png"],
+        }),
+      );
+      assertEquals((await res.json()).whatsapp, "sent");
+      assertEquals(uploads.length, 1);
+      assertEquals(uploads[0].mime, "image/png");
+      const url = `https://signed/${uploads[0].path}`;
+      const [answer] = messageRows(calls);
+      assertEquals(answer.content, "[PA] הנה הגרף");
+      assertEquals(answer.metadata.attachments, [
+        { name: "photo.png", url, type: "image", size: 4 },
+      ]);
+      assertEquals(sends[0].text, `[PA] הנה הגרף\n📎 photo.png: ${url}`);
+    },
+  );
+
+  await t.step("refuses files that are not up to 4 https links", async () => {
+    const { handle } = handlerWith(requestRow(null));
+    const link = "https://files.example.com/a.png";
+    for (const files of [
+      ["http://files.example.com/a.png"],
+      Array(5).fill(link),
+      link,
+    ]) {
+      const res = await handle(
+        post({ request_id: REQUEST_ID, content: "hi", files }),
+      );
+      assertEquals(res.status, 400);
+    }
   });
 
   await t.step("refuses a body without a request id or an answer", async () => {

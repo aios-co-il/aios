@@ -10,6 +10,8 @@ const CHANNEL_NAME = {
   whatsapp: "WhatsApp",
 } as const;
 
+import type { ProjectFile } from "./files.ts";
+
 /** The prompt sent into the project's session. */
 export function buildProjectPrompt(args: {
   label: string;
@@ -21,6 +23,8 @@ export function buildProjectPrompt(args: {
   channel: keyof typeof CHANNEL_NAME;
   callerName: string | null;
   supabaseProjectRef: string;
+  /** Files the user sent with the request, as links that expire. */
+  files?: ReadonlyArray<ProjectFile>;
 }): string {
   const from = args.callerName ? ` from ${args.callerName}` : "";
   const project = args.supabaseProjectRef
@@ -28,6 +32,7 @@ export function buildProjectPrompt(args: {
     : "";
   return [
     args.content,
+    ...filesSection(args.files ?? []),
     "",
     `--- AIOS · Carmen ${args.label} ---`,
     `Sent through Carmen${from}, via ${CHANNEL_NAME[args.channel]}.`,
@@ -40,6 +45,9 @@ export function buildProjectPrompt(args: {
     "Double any single quote inside the answer. You may call it more than once (a short",
     "acknowledgement, then the result); each call shows in the chat and goes back to the",
     "channel the request came from.",
+    "To send files back (pictures, voice notes, videos or PDFs; up to 4, 16 MB each), pass",
+    "their public https links as a third argument:",
+    `select public.claude_project_reply('${args.requestId}'::uuid, '<your answer>', array['https://...']::text[]);`,
     "",
     `route_id: ${args.routeId}. Keep it in this project's memory: a new coordinator of this`,
     "project takes Carmen's requests over by running, with its own session id,",
@@ -50,4 +58,16 @@ export function buildProjectPrompt(args: {
 /** The project ref of a https://<ref>.supabase.co URL, "" for any other address. */
 export function projectRefOf(url: string | undefined): string {
   return url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? "";
+}
+
+/** The files the user sent, one link each, or nothing when there are none. */
+function filesSection(files: ReadonlyArray<ProjectFile>): Array<string> {
+  if (files.length === 0) {
+    return [];
+  }
+  return [
+    "",
+    "Files the user sent (each link works for 24 hours; download a file before you use it):",
+    ...files.map((file) => `- ${file.name}: ${file.url}`),
+  ];
 }

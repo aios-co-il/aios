@@ -29,10 +29,35 @@ Deno.test("buildProjectPrompt", async (t) => {
     assertStringIncludes(prompt, "Supabase project nzuaubfalileuihehlso");
   });
 
+  await t.step("tells the project how to send files back", () => {
+    assertStringIncludes(
+      prompt,
+      "'<your answer>', array['https://...']::text[]);",
+    );
+  });
+
   await t.step("tells a new coordinator how to take the route over", () => {
     assertStringIncludes(
       prompt,
       "select public.claude_project_attach('99999999-8888-7777-6666-555555555555'::uuid,",
     );
+  });
+
+  await t.step("lists the files the user sent, one link each", () => {
+    const withFiles = buildProjectPrompt({
+      label: "CTO",
+      content: "CTO תסתכל על צילום המסך",
+      requestId: "r",
+      routeId: "route",
+      conversationId: "c",
+      tenantId: "t",
+      channel: "app",
+      callerName: null,
+      supabaseProjectRef: "",
+      files: [{ name: "screen.png", url: "https://signed/screen" }],
+    });
+    assertStringIncludes(withFiles, "each link works for 24 hours");
+    assertStringIncludes(withFiles, "- screen.png: https://signed/screen");
+    assert(!prompt.includes("Files the user sent"));
   });
 });
