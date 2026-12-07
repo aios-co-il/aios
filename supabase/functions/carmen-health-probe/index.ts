@@ -22,6 +22,7 @@ import {
 } from "../_shared/recall-credit-alert.ts";
 import { probeMcp, resyncInternalMcpBearer } from "../_shared/mcp-bearer.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
+import { OPENAI_QUOTA_OUT_WHATSAPP } from "../_shared/openai/quota-alert.ts";
 import { deliverHealthDigest } from "./report-delivery.ts";
 
 // Periodic infrastructure health probe for the Carmen Command Center.
@@ -417,8 +418,7 @@ Deno.serve(async (req) => {
       });
       await supabase
         .rpc("claude_notify_david", {
-          p_message:
-            "🚨 הקרדיט ב-OpenAI נגמר! הקול, התמלול והצ׳אט של כרמן מושבתים עד טעינה: platform.openai.com/settings/organization/billing",
+          p_message: OPENAI_QUOTA_OUT_WHATSAPP,
         })
         .then(
           () => {},

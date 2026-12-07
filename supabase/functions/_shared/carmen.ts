@@ -95,6 +95,7 @@ import {
   whatsappPictureBucket,
   withInboundPicture,
 } from "./carmen/whatsapp-picture/turn.ts";
+import { settleUnaddressedTurn } from "./carmen/voice-retry.ts";
 
 const CARMEN_SESSION_IDLE_MINUTES_DEFAULT = 5;
 
@@ -2937,12 +2938,11 @@ export async function handleCarmenMessage(
     personaTrigger,
   );
   const triggerKeyword = triggerKeywords[0]; // primary — used for prompt copy below
-  const endKeywordValue = carmenAutomation.configuration?.end_keyword;
-  const endKeywordConfig = endKeywordValue
-    ? String(endKeywordValue)
-    : "סיימנו כרמן";
+  const endKeywordConfig = String(
+    carmenAutomation.configuration?.end_keyword || "סיימנו כרמן",
+  );
   if (!messageHasTrigger(normalizedMsg, triggerKeywords, personaTrigger)) {
-    return { handled: false, reason: "no_keyword" };
+    return settleUnaddressedTurn(ctx, (reply) => routedSend(chatId, reply));
   }
 
   // Resolve agent
