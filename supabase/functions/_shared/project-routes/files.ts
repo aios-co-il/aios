@@ -93,17 +93,18 @@ export async function shareStoredFiles(
   return shared.filter((file): file is ProjectFile => file !== null);
 }
 
-/** Stores one file in the org's project folder and signs a link to it. */
+/** Stores one file in the org's project folder and signs a link to it for `seconds`. */
 export async function shareFile(
   store: ProjectFileStore,
   tenantId: string,
   file: FileToShare,
+  seconds = PROJECT_FILE_LINK_SECONDS,
 ): Promise<ProjectFile> {
   const path = `${PROJECT_FILES_FOLDER}/${tenantId}/${crypto.randomUUID()}${extensionOf(file.mime)}`;
   await store.upload(path, file.bytes, file.mime);
   return {
     name: file.name,
-    url: await store.sign(path, PROJECT_FILE_LINK_SECONDS),
+    url: await store.sign(path, seconds),
   };
 }
 

@@ -18736,10 +18736,15 @@ export type Database = {
         Args: { p_route_id: string; p_session_id: string }
         Returns: Json
       }
-      claude_project_reply: {
-        Args: { p_content: string; p_request_id: string }
-        Returns: Json
-      }
+      claude_project_reply:
+        | {
+            Args: { p_content: string; p_request_id: string }
+            Returns: Json
+          }
+        | {
+            Args: { p_content: string; p_files: string[]; p_request_id: string }
+            Returns: Json
+          }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_auto_send_allowed: {

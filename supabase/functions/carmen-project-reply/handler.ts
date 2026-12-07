@@ -1,13 +1,14 @@
 /**
  * carmen-project-reply writes a Claude project's answer into the Carmen conversation that asked
  * (aios#1624) and sends it back to the WhatsApp chat the request came from. The project calls
- * claude_project_reply(request_id, text) through its Supabase connector; that SECURITY DEFINER
- * function posts here with the shared bearer (CLAUDE_MCP_BEARER) from Vault.
+ * claude_project_reply(request_id, text[, file links]) through its Supabase connector; that
+ * SECURITY DEFINER function posts here with the shared bearer (CLAUDE_MCP_BEARER) from Vault.
+ * Files are kept and shown under the answer in the chat; WhatsApp gets a link to each.
  *
  * The request id is the whole address: carmen_project_requests (service role only) holds the
  * tenant, the conversation and the chat, so a project can answer only where it was asked.
  *
- * Body: { request_id, content } → { ok, message_id, whatsapp: "sent" | "failed" | "none" }
+ * Body: { request_id, content, files? } → { ok, message_id, whatsapp: "sent" | "failed" | "none" }
  */
 import { corsHeaders } from "../_shared/cors.ts";
 import { bearerToken } from "../_shared/automation-run-auth.ts";
@@ -18,7 +19,14 @@ import {
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 import { insertMessage } from "../_shared/agent-channel/store.ts";
+import type { ChannelAttachment } from "../_shared/agent-channel/types.ts";
+import {
+  type ProjectFileStore,
+  projectFileStore,
+} from "../_shared/project-routes/files.ts";
 import { loadRequest, readBody, type ProjectRequest } from "./request.ts";
+import { type Fetcher, keepReplyFiles, withLinks } from "./files.ts";
+import { answerOnWhatsApp } from "./whatsapp-answer.ts";
 
 export type ProjectReplyDeps = {
   bearerSecret: string | null;
@@ -31,6 +39,10 @@ export type ProjectReplyDeps = {
     text: string,
   ) => Promise<boolean>;
   logger?: Pick<Console, "error">;
+  /** Where the answer's files are kept; the service client's storage by default. */
+  fileStore?: (sb: DbClient) => ProjectFileStore;
+  /** Downloads the answer's files; `fetch` by default. */
+  fetcher?: Fetcher;
 };
 
 /** The handler, with secrets, client and WhatsApp sender injected. */
@@ -59,8 +71,31 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
         return json({ error: "unknown request" }, 404);
       }
       const text = `[${request.label}] ${body.content}`;
-      const messageId = await saveAnswer(sb, request, text);
-      const whatsapp = await answerOnWhatsApp(sb, deps, request, text, logger);
+      const files = await keepReplyFiles(
+        (deps.fileStore ?? projectFileStore)(sb),
+        request.tenant_id,
+        body.files,
+        deps.fetcher,
+      );
+      const kept = files.flatMap((file) =>
+        file.kept ? [file.attachment] : [],
+      );
+      const messageId = await saveAnswer(
+        sb,
+        request,
+        withLinks(
+          text,
+          files.filter((file) => !file.kept),
+        ),
+        kept,
+      );
+      const whatsapp = await answerOnWhatsApp(
+        sb,
+        deps.sendWhatsApp,
+        request,
+        withLinks(text, files),
+        logger,
+      );
       await markReplied(sb, request, logger);
       return json({ ok: true, message_id: messageId, whatsapp });
     } catch (error) {
@@ -89,11 +124,12 @@ function authorized(
   );
 }
 
-/** Writes the answer into the conversation, where the open chat shows it at once. */
+/** Writes the answer, with its kept files, where the open chat shows it at once. */
 async function saveAnswer(
   sb: DbClient,
   request: ProjectRequest,
   text: string,
+  attachments: Array<ChannelAttachment>,
 ): Promise<string> {
   const { row } = await insertMessage(sb, {
     tenant_id: request.tenant_id,
@@ -102,50 +138,13 @@ async function saveAnswer(
     speaker: "claude",
     channel: "claude",
     content: text,
-    metadata: { project_label: request.label, project_request_id: request.id },
+    metadata: {
+      project_label: request.label,
+      project_request_id: request.id,
+      ...(attachments.length ? { attachments } : {}),
+    },
   });
   return row.id;
-}
-
-/**
- * Sends the answer to the WhatsApp chat the request came from. A failed send is noted in the
- * conversation, where the answer is already saved.
- */
-async function answerOnWhatsApp(
-  sb: DbClient,
-  deps: Pick<ProjectReplyDeps, "sendWhatsApp">,
-  request: ProjectRequest,
-  text: string,
-  logger: Pick<Console, "error">,
-): Promise<"sent" | "failed" | "none"> {
-  if (!request.reply_whatsapp) {
-    return "none";
-  }
-  let sent = false;
-  try {
-    sent = await deps.sendWhatsApp(sb, request.reply_whatsapp, text);
-  } catch (error) {
-    logger.error(
-      `[carmen-project-reply] WhatsApp send for ${request.id} failed:`,
-      error instanceof Error ? error.message : String(error),
-    );
-  }
-  if (sent) {
-    return "sent";
-  }
-
-  logger.error(`[carmen-project-reply] WhatsApp answer ${request.id} not sent`);
-  await insertMessage(sb, {
-    tenant_id: request.tenant_id,
-    conversation_id: request.conversation_id,
-    role: "system",
-    speaker: "system",
-    channel: "claude",
-    content: "⚠️ התשובה נשמרה כאן אבל לא נשלחה לוואטסאפ.",
-    event_type: "system",
-    metadata: { whatsapp_delivery: "failed", project_request_id: request.id },
-  });
-  return "failed";
 }
 
 /** Records when the project last answered; a failed write is logged, the answer stands. */
