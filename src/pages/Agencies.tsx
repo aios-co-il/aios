@@ -48,7 +48,7 @@ export default function Agencies() {
   const [editingAgency, setEditingAgency] = useState<any | null>(null);
   const [deletingAgency, setDeletingAgency] = useState<any | null>(null);
 
-  const { data: agencies, isLoading } = useQuery({
+  const { data: agencies } = useQuery({
     queryKey: ["agencies-list", tenantId, userId, userAgencyIds],
     queryFn: async () => {
       if (!tenantId) {

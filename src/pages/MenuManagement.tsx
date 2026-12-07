@@ -33,11 +33,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import {
   DndContext,
   closestCenter,
   KeyboardSensor,
@@ -221,159 +216,10 @@ function SortableMenuItem({
   );
 }
 
-interface MenuGroupProps {
-  category: string;
-  items: Array<MenuItem>;
-  children: Array<MenuItem>;
-  editingItems: Record<string, string>;
-  updateMutation: any;
-  onLabelChange: (id: string, value: string) => void;
-  onSaveLabel: (item: MenuItem) => void;
-  onResetLabel: (item: MenuItem) => void;
-  onToggleVisibility: (item: MenuItem) => void;
-  onBadgeChange: (item: MenuItem, badge: string | null) => void;
-  onDragEnd: (items: Array<MenuItem>, event: DragEndEvent) => void;
-  isRootOrg?: boolean;
-}
-
-function MenuGroup({
-  category,
-  items,
-  children,
-  editingItems,
-  updateMutation,
-  onLabelChange,
-  onSaveLabel,
-  onResetLabel,
-  onToggleVisibility,
-  onBadgeChange,
-  onDragEnd,
-  isRootOrg = false,
-}: MenuGroupProps) {
-  const [isOpen, setIsOpen] = useState(true);
-
-  const categoryLabels: Record<string, string> = {
-    dashboard: "לוח בקרה",
-    management: "ניהול",
-    sales: "מכירות",
-    reports: "דוחות",
-    settings: "הגדרות",
-  };
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 200,
-        tolerance: 5,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  // Combine items and children for this group
-  const allGroupItems = [...items, ...children];
-
-  const handleGroupDragEnd = (event: DragEndEvent) => {
-    onDragEnd(allGroupItems, event);
-  };
-
-  return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
-      <Card>
-        <CollapsibleTrigger asChild>
-          <CardHeader className="cursor-pointer hover:bg-muted/50 transition-colors">
-            <CardTitle className="flex items-center gap-2">
-              <ChevronDown
-                className={`h-5 w-5 transition-transform ${isOpen ? "rotate-0" : "-rotate-90"}`}
-              />
-              {categoryLabels[category] || category}
-              <span className="text-sm text-muted-foreground font-normal">
-                ({allGroupItems.length})
-              </span>
-            </CardTitle>
-          </CardHeader>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <CardContent>
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleGroupDragEnd}
-            >
-              <SortableContext
-                items={allGroupItems.map((item) => item.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div className="rounded-md border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-12">סדר</TableHead>
-                        <TableHead>שם מקורי</TableHead>
-                        <TableHead>שם מותאם</TableHead>
-                        {isRootOrg && <TableHead>תג</TableHead>}
-                        <TableHead>תצוגה</TableHead>
-                        <TableHead>פעולות</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((item) => (
-                        <SortableMenuItem
-                          key={item.id}
-                          item={item}
-                          editingItems={editingItems}
-                          updateMutation={updateMutation}
-                          onLabelChange={onLabelChange}
-                          onSaveLabel={onSaveLabel}
-                          onResetLabel={onResetLabel}
-                          onToggleVisibility={onToggleVisibility}
-                          onBadgeChange={onBadgeChange}
-                          isRootOrg={isRootOrg}
-                        />
-                      ))}
-                      {children.map((child) => (
-                        <SortableMenuItem
-                          key={child.id}
-                          item={child}
-                          editingItems={editingItems}
-                          updateMutation={updateMutation}
-                          onLabelChange={onLabelChange}
-                          onSaveLabel={onSaveLabel}
-                          onResetLabel={onResetLabel}
-                          onToggleVisibility={onToggleVisibility}
-                          onBadgeChange={onBadgeChange}
-                          isChild
-                          isRootOrg={isRootOrg}
-                        />
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </SortableContext>
-            </DndContext>
-          </CardContent>
-        </CollapsibleContent>
-      </Card>
-    </Collapsible>
-  );
-}
-
 export default function MenuManagement() {
   const { tenantId } = useCurrentTenant();
   const queryClient = useQueryClient();
   const [editingItems, setEditingItems] = useState<Record<string, string>>({});
-  const [groupOrder, setGroupOrder] = useState<Array<string>>([
-    "main",
-    "management",
-    "sales",
-  ]);
   const [expandedParents, setExpandedParents] = useState<Set<string>>(
     new Set(),
   );
@@ -421,33 +267,7 @@ export default function MenuManagement() {
     }),
   );
 
-  // Load group order
-  const { data: groupOrderSetting } = useQuery({
-    queryKey: ["menu-group-order", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return null;
-      }
-      const { data, error } = await supabase.rpc("get_effective_setting", {
-        _tenant_id: tenantId,
-        _setting_key: "menu_group_order",
-      });
-      if (error) {
-        console.error("Error fetching group order:", error);
-        return null;
-      }
-      return data;
-    },
-    enabled: !!tenantId,
-  });
-
-  useEffect(() => {
-    if (Array.isArray(groupOrderSetting)) {
-      setGroupOrder(groupOrderSetting as Array<string>);
-    }
-  }, [groupOrderSetting]);
-
-  const { data: menuItems, isLoading } = useQuery({
+  const { data: menuItems } = useQuery({
     queryKey: ["menu-items", tenantId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -579,54 +399,6 @@ export default function MenuManagement() {
       id: item.id,
       badge: badge === "none" ? null : (badge as "coming_soon" | "premium"),
     });
-  };
-
-  const handleGroupDragEnd = (
-    groupItems: Array<MenuItem>,
-    event: DragEndEvent,
-  ) => {
-    const { active, over } = event;
-
-    if (!over || active.id === over.id) {
-      return;
-    }
-
-    const oldIndex = groupItems.findIndex((item) => item.id === active.id);
-    const newIndex = groupItems.findIndex((item) => item.id === over.id);
-
-    if (oldIndex === -1 || newIndex === -1) {
-      return;
-    }
-
-    const reordered = arrayMove(groupItems, oldIndex, newIndex);
-
-    // Update sort_order for all items in this group
-    const updates = reordered.map((item, index) => ({
-      id: item.id,
-      sort_order: index,
-    }));
-
-    // Update all items in parallel
-    Promise.all(
-      updates.map((update) =>
-        supabase
-          .from("menu_items")
-          .update({ sort_order: update.sort_order })
-          .eq("id", update.id),
-      ),
-    )
-      .then(() => {
-        queryClient.invalidateQueries({ queryKey: ["menu-items", tenantId] });
-        toast.success("סדר הפריטים עודכן");
-      })
-      .catch((error) => {
-        toast.error("שגיאה בעדכון הסדר: " + error.message);
-      });
-  };
-
-  // Group ordering disabled until RPC function is created
-  const handleGroupOrderDragEnd = (event: DragEndEvent) => {
-    // Disabled for now
   };
 
   if (!menuItems) {

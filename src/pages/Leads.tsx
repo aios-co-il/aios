@@ -48,7 +48,6 @@ import {
 import { useViewAs } from "@/contexts/ViewAsContext";
 import {
   DndContext,
-  DragCancelEvent,
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
@@ -258,36 +257,11 @@ function endOfDayIso(date: Date): string {
   return copy.toISOString();
 }
 
-const PRODUCT_LABELS: Record<string, string> = {
-  google_ads: "Google Ads",
-  facebook_ads: "פרסום פייסבוק",
-  seo: "SEO",
-  website_design: "עיצוב אתרים",
-  social_media: "ניהול רשתות חברתיות",
-  content_marketing: "שיווק תוכן",
-  branding: "מיתוג",
-  consulting: "ייעוץ שיווקי",
-  other: "אחר",
-};
-
-// Helper function to get style for a status
-function getStatusStyle(statusKey: string | null, statuses: Array<LeadStatus>) {
-  if (!statusKey) {
-    return "";
-  }
-  const status = statuses.find((s) => s.status_key === statusKey);
-  if (!status) {
-    return "";
-  }
-  return `border-2`;
-}
-
 // Pure UI component - no drag logic
 function LeadCardContent({
   lead,
   onStatusChange,
   onResponseStatusChange,
-  productsLookup = {},
   leadStatuses = [],
   pipelineStages = [],
   isCompanyNameVisible = true,
@@ -666,7 +640,7 @@ const playBubbleAnimation = () => {
 
 export default function Leads() {
   const { toast } = useToast();
-  const { selectedAgency, setSelectedAgency, agencies } = useAgency();
+  const { selectedAgency, agencies } = useAgency();
   const { userAgencyIds } = useUserAgencies();
   const { isOwner, isSuperAdmin } = useUserRole();
   const { tenantId } = useCurrentTenant();
@@ -889,11 +863,6 @@ export default function Leads() {
     {},
   );
 
-  // Stage-based data for Kanban view
-  const [stageLeadsData, setStageLeadsData] = useState<
-    Record<string, { leads: Array<any>; totalCount: number }>
-  >({});
-
   // Load More state - tracks additional leads fetched beyond initial 50 per stage
   const [stageOffsets, setStageOffsets] = useState<Record<string, number>>({});
   const [accumulatedLeads, setAccumulatedLeads] = useState<
@@ -915,21 +884,6 @@ export default function Leads() {
         updated[key] = updated[key].map((l: any) =>
           l.id === leadId ? { ...l, follow_up_date: newDate } : l,
         );
-      }
-      return updated;
-    });
-    // Update stageLeadsData
-    setStageLeadsData((prev) => {
-      const updated = { ...prev };
-      for (const key of Object.keys(updated)) {
-        if (updated[key]?.leads) {
-          updated[key] = {
-            ...updated[key],
-            leads: updated[key].leads.map((l: any) =>
-              l.id === leadId ? { ...l, follow_up_date: newDate } : l,
-            ),
-          };
-        }
       }
       return updated;
     });
@@ -1131,7 +1085,6 @@ export default function Leads() {
   const {
     data: kanbanStageData,
     isLoading: isKanbanLoading,
-    refetch: refetchKanban,
     isFetching: isKanbanFetching,
   } = useQuery({
     queryKey: [
@@ -1389,7 +1342,6 @@ export default function Leads() {
   const {
     data: tableLeads,
     isLoading: isTableLoading,
-    refetch: refetchTable,
     isFetching: isTableFetching,
   } = useQuery({
     queryKey: [
@@ -1624,7 +1576,6 @@ export default function Leads() {
   // Combine loading/fetching states
   const isLoading = isKanbanView ? isKanbanLoading : isTableLoading;
   const isFetching = isKanbanView ? isKanbanFetching : isTableFetching;
-  const refetch = isKanbanView ? refetchKanban : refetchTable;
 
   // For table view, use tableLeads directly
   // For kanban view, flatten all stage leads into single array for compatibility
@@ -2023,40 +1974,6 @@ export default function Leads() {
         return updated;
       });
 
-      // Optimistically update stageLeadsData
-      setStageLeadsData((prev) => {
-        const updated = { ...prev };
-        let movedLead: any = null;
-        for (const key of Object.keys(updated)) {
-          if (updated[key]?.leads) {
-            const idx = updated[key].leads.findIndex(
-              (l: any) => l.id === leadId,
-            );
-            if (idx !== -1) {
-              movedLead = { ...updated[key].leads[idx], status: newStatus };
-              updated[key] = {
-                ...updated[key],
-                leads: [
-                  ...updated[key].leads.slice(0, idx),
-                  ...updated[key].leads.slice(idx + 1),
-                ],
-                totalCount: Math.max(0, updated[key].totalCount - 1),
-              };
-              break;
-            }
-          }
-        }
-        if (movedLead) {
-          const target = updated[newStatus] || { leads: [], totalCount: 0 };
-          updated[newStatus] = {
-            ...target,
-            leads: [movedLead, ...target.leads],
-            totalCount: target.totalCount + 1,
-          };
-        }
-        return updated;
-      });
-
       // Return context with the snapshots for rollback
       return { previousKanbanEntries, previousTableEntries, leadId };
     },
@@ -2170,21 +2087,6 @@ export default function Leads() {
           updated[key] = updated[key].map((l: any) =>
             l.id === leadId ? { ...l, response_status: responseStatus } : l,
           );
-        }
-        return updated;
-      });
-      // Optimistically update stageLeadsData
-      setStageLeadsData((prev) => {
-        const updated = { ...prev };
-        for (const key of Object.keys(updated)) {
-          if (updated[key]?.leads) {
-            updated[key] = {
-              ...updated[key],
-              leads: updated[key].leads.map((l: any) =>
-                l.id === leadId ? { ...l, response_status: responseStatus } : l,
-              ),
-            };
-          }
         }
         return updated;
       });
@@ -2308,7 +2210,7 @@ export default function Leads() {
     setActiveId(event.active.id as string);
   };
 
-  const handleDragCancel = (_event: DragCancelEvent) => {
+  const handleDragCancel = () => {
     setActiveId(null);
   };
 
@@ -3960,7 +3862,6 @@ function TableWithStickyScroll({
   const [selectedSalesPeople, setSelectedSalesPeople] = useState<Array<string>>(
     [],
   );
-  const { selectedAgency } = useAgency();
   const { activeStatuses: leadStatuses, isLoading: isStatusesLoading } =
     useLeadStatuses();
   const { activeStages: pipelineStagesData } = useLeadPipelineStages();

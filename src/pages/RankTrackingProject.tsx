@@ -3,7 +3,6 @@ import { useParams, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenantPath } from "@/hooks/useTenantPath";
-import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import Papa from "papaparse";
 
 const useBuildPath = () => {
@@ -19,7 +18,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -28,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -60,7 +57,6 @@ import {
   Trash2,
   ExternalLink,
   Play,
-  Download,
   Upload,
   LineChart,
   History,
@@ -76,7 +72,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { format, subDays } from "date-fns";
+import { format } from "date-fns";
 import { he } from "date-fns/locale";
 
 interface Keyword {
@@ -105,7 +101,6 @@ export default function RankTrackingProject() {
   const { projectId } = useParams<{ projectId: string }>();
   const tenantPath = useBuildPath();
   const queryClient = useQueryClient();
-  const { tenantId } = useCurrentTenant();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [newKeywords, setNewKeywords] = useState("");
   const [selectedKeywordId, setSelectedKeywordId] = useState<string | null>(
