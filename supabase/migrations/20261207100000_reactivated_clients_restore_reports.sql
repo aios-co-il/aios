@@ -3,6 +3,12 @@
 -- paused and then returns to active, its reports return to active too".
 -- A report someone switched off by hand stays off.
 
+-- The older duplicate (deactivate_reports_for_inactive_client, from the
+-- 2026-10-09 catch-up) switched the same tables off without the mark and ran
+-- first, so the trigger below would find nothing left to mark. It is retired.
+DROP TRIGGER IF EXISTS deactivate_reports_for_inactive_client ON public.clients;
+DROP FUNCTION IF EXISTS public.deactivate_reports_for_inactive_client();
+
 -- Marks a report table that was switched off because its client stopped being
 -- active, so reactivating the client knows which tables to switch back on.
 ALTER TABLE public.crm_tables
