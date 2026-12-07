@@ -110,3 +110,26 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "a Kapso delivery reaches the mapped line, not another line of the tenant",
+  async () => {
+    const admin = filteringAdmin({
+      // An active, unmapped line of the same tenant comes first.
+      tenant_integrations: [
+        line("meta-1", TENANT_A, "waba-a", "555"),
+        line("kapso-1", TENANT_A, "waba-a", "555"),
+      ],
+      kapso_whatsapp_lines: [
+        {
+          integration_id: "kapso-1",
+          tenant_id: TENANT_A,
+          waba_id: "waba-a",
+          phone_number_id: "555",
+        },
+      ],
+    });
+
+    assertEquals((await lineForNumber(admin, "kapso", "555"))?.id, "kapso-1");
+  },
+);

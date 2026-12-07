@@ -68,3 +68,30 @@ Deno.test(
     }
   },
 );
+
+Deno.test("an empty customer lookup creates the customer", async () => {
+  const calls: Array<string> = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (_input, init) => {
+    const method = init?.method ?? "GET";
+    calls.push(method);
+    const answer =
+      method === "POST"
+        ? { data: { id: "cust-9", name: "Acme" } }
+        : { data: [] };
+    return Promise.resolve(
+      new Response(JSON.stringify(answer), { status: 200 }),
+    );
+  };
+  try {
+    const customer = await kapsoPlatform("key").findOrCreateCustomer(
+      "tenant-1",
+      "Acme",
+    );
+
+    assertEquals(customer, { id: "cust-9", name: "Acme" });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assertEquals(calls, ["GET", "POST"]);
+});
