@@ -3,7 +3,13 @@
  * Only these may go out on Shabbat; a connection_lost made only of
  * single-campaign issues (a stopped campaign, a disapproved ad) waits.
  */
+import type {
+  CriticalIssueLike,
+  PulseInstantAlertCandidate,
+  PulseSnapshotAlertInput,
+} from "../pulse-instant-alerts.ts";
 import { isShabbatCriticalAlert } from "../shabbat/critical-alerts.ts";
+import { connectionLostFingerprint } from "./instant-alert-fingerprint.ts";
 
 /**
  * True for a stale or missing sync, no connected campaign table, or an open
@@ -32,4 +38,71 @@ export function isNoDataWithoutTable(
   flags: Array<string>,
 ): boolean {
   return statusNoData && flags.some((flag) => flag.includes("אין טבלת"));
+}
+
+/** A platform's own stop, as the alert line names it. */
+function criticalIssueLabel(issue: CriticalIssueLike): string {
+  if (issue.alertType === "campaign_stopped") {
+    return "קמפיין הושהה/נעצר";
+  }
+  if (issue.alertType === "ad_disapproved") {
+    return "מודעה לא מאושרת";
+  }
+  return issue.label || "בעיית קמפיין";
+}
+
+/**
+ * The client's connection_lost alert, or null. Critical only, it is made of
+ * the platform's own stops (billing, disabled account, disapproved ad,
+ * stopped campaign); a stale sync or a missing or switched-off table stays on
+ * the dashboard. Otherwise those flags and a no_data status without a table
+ * join it. One fingerprint per client in both modes, so switching modes
+ * resends nothing.
+ */
+export function clientConnectionCandidate(
+  snapshot: PulseSnapshotAlertInput,
+  clientName: string,
+  flags: Array<string>,
+  critical: Array<CriticalIssueLike>,
+  criticalOnly: boolean,
+): PulseInstantAlertCandidate | null {
+  const statusNoData =
+    !criticalOnly &&
+    (snapshot.status === "no_data" ||
+      snapshot.lead_goal_status === "no_data" ||
+      snapshot.ecommerce_goal_status === "no_data");
+  const connectionFlags = criticalOnly
+    ? []
+    : flags.filter(
+        (flag) =>
+          isLostConnectionFlag(flag) ||
+          flag.includes("קמפיין נעצר") ||
+          flag.includes("קמפיינים נעצרו"),
+      );
+  const criticalLabels = critical.map(criticalIssueLabel);
+  const hasIssue =
+    connectionFlags.length > 0 ||
+    criticalLabels.length > 0 ||
+    isNoDataWithoutTable(statusNoData, flags);
+  if (!hasIssue) {
+    return null;
+  }
+  const detail = [
+    ...connectionFlags.slice(0, 2),
+    ...criticalLabels.slice(0, 2),
+  ].filter(Boolean);
+  return {
+    client_id: snapshot.client_id,
+    client_name: clientName,
+    rule_type: "connection_lost",
+    fingerprint: connectionLostFingerprint(snapshot.client_id),
+    shabbat_critical: isRealConnectionLoss(
+      connectionFlags,
+      statusNoData,
+      critical,
+    ),
+    line: `${clientName} — ${
+      detail.length ? detail.join(" · ") : "דוח מנותק / חשבון לא פעיל"
+    }`,
+  };
 }

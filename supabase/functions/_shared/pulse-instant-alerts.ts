@@ -12,13 +12,8 @@ import {
   spentWithoutResults3d,
 } from "./pulse/instant-alert-lines.ts";
 import type { Json } from "./database.types.ts";
+import { clientConnectionCandidate } from "./pulse/connection-loss.ts";
 import {
-  isLostConnectionFlag,
-  isNoDataWithoutTable,
-  isRealConnectionLoss,
-} from "./pulse/connection-loss.ts";
-import {
-  connectionLostFingerprint,
   cplSpikeFingerprint,
   noContactFingerprint,
 } from "./pulse/instant-alert-fingerprint.ts";
@@ -45,6 +40,14 @@ export type PulseAlertRuleType =
 
 export type PulseAlertRules = {
   instant_wa_enabled?: boolean;
+  /**
+   * WhatsApp only the critical findings (default): an org's lost connection
+   * and the platform's own stops (billing, disabled account, disapproved ad,
+   * stopped campaign). Campaign exceptions, stale syncs, missing tables, CPL
+   * spikes, off reports that spend and missing contact stay on the dashboard
+   * and in the daily pulse.
+   */
+  instant_wa_critical_only?: boolean;
   no_contact_enabled?: boolean;
   no_contact_days?: number;
   cpl_spike_enabled?: boolean;
@@ -56,6 +59,7 @@ export type PulseAlertRules = {
 
 export const DEFAULT_PULSE_ALERT_RULES: PulseAlertRules = {
   instant_wa_enabled: true,
+  instant_wa_critical_only: true,
   no_contact_enabled: true,
   no_contact_days: 14,
   cpl_spike_enabled: true,
@@ -120,7 +124,7 @@ export type PulseSnapshotAlertInput = {
   off_report_spend?: Array<OffReportSpend> | null;
 };
 
-type CriticalIssueLike = {
+export type CriticalIssueLike = {
   clientId: string;
   clientName?: string | null;
   alertType?: string | null;
@@ -141,6 +145,7 @@ export function parsePulseAlertRules(raw: unknown): PulseAlertRules {
   const input = raw as Record<string, unknown>;
   return {
     instant_wa_enabled: input.instant_wa_enabled !== false,
+    instant_wa_critical_only: input.instant_wa_critical_only !== false,
     no_contact_enabled: input.no_contact_enabled !== false,
     no_contact_days: Math.max(
       1,
@@ -157,6 +162,22 @@ export function parsePulseAlertRules(raw: unknown): PulseAlertRules {
   };
 }
 
+/**
+ * With instant_wa_critical_only on, the client rules that are never critical
+ * (no contact, CPL spike, off report spending) are off whatever their switch.
+ */
+function criticalOnlyRules(rules: PulseAlertRules): PulseAlertRules {
+  if (!rules.instant_wa_critical_only) {
+    return rules;
+  }
+  return {
+    ...rules,
+    no_contact_enabled: false,
+    cpl_spike_enabled: false,
+    report_off_spending_enabled: false,
+  };
+}
+
 function flagList(flags: Array<string> | null | undefined): Array<string> {
   return Array.isArray(flags) ? flags.filter(Boolean) : [];
 }
@@ -168,7 +189,7 @@ export function evaluatePulseInstantAlerts(
   nowMs = Date.now(),
   disconnects: Array<OpenIntegrationDisconnect> = [],
 ): Array<PulseInstantAlertCandidate> {
-  const rules = parsePulseAlertRules(rulesInput);
+  const rules = criticalOnlyRules(parsePulseAlertRules(rulesInput));
   if (!rules.instant_wa_enabled) {
     return [];
   }
@@ -190,7 +211,11 @@ export function evaluatePulseInstantAlerts(
       ? snapshot.campaign_breakdown
       : [];
 
-    for (const campaign of campaignBreakdown) {
+    // Campaign exceptions are never critical (instant_wa_critical_only).
+    const exceptionRows = rules.instant_wa_critical_only
+      ? []
+      : campaignBreakdown;
+    for (const campaign of exceptionRows) {
       if (campaign.alert_eligible !== true || !campaign.campaign_key) {
         continue;
       }
@@ -292,47 +317,15 @@ export function evaluatePulseInstantAlerts(
     }
 
     if (rules.disconnected_enabled) {
-      const connectionFlags = flags.filter(
-        (flag) =>
-          isLostConnectionFlag(flag) ||
-          flag.includes("קמפיין נעצר") ||
-          flag.includes("קמפיינים נעצרו"),
+      const connection = clientConnectionCandidate(
+        snapshot,
+        clientName,
+        flags,
+        criticalByClient.get(snapshot.client_id) || [],
+        rules.instant_wa_critical_only === true,
       );
-      const statusNoData =
-        snapshot.status === "no_data" ||
-        snapshot.lead_goal_status === "no_data" ||
-        snapshot.ecommerce_goal_status === "no_data";
-      const critical = criticalByClient.get(snapshot.client_id) || [];
-      const criticalLabels = critical.map((issue) => {
-        if (issue.alertType === "campaign_stopped") {
-          return "קמפיין הושהה/נעצר";
-        }
-        if (issue.alertType === "ad_disapproved") {
-          return "מודעה לא מאושרת";
-        }
-        return issue.label || "בעיית קמפיין";
-      });
-
-      const hasConnectionIssue =
-        connectionFlags.length > 0 ||
-        criticalLabels.length > 0 ||
-        isNoDataWithoutTable(statusNoData, flags);
-
-      if (hasConnectionIssue) {
-        const detail = [
-          ...connectionFlags.slice(0, 2),
-          ...criticalLabels.slice(0, 2),
-        ].filter(Boolean);
-        candidates.push({
-          client_id: snapshot.client_id,
-          client_name: clientName,
-          rule_type: "connection_lost",
-          fingerprint: connectionLostFingerprint(snapshot.client_id),
-          shabbat_critical: isRealConnectionLoss(flags, statusNoData, critical),
-          line: `${clientName} — ${
-            detail.length ? detail.join(" · ") : "דוח מנותק / חשבון לא פעיל"
-          }`,
-        });
+      if (connection) {
+        candidates.push(connection);
       }
     }
   }
