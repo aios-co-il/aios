@@ -21,8 +21,7 @@ type SwitchableTable = {
 
 /**
  * Whether a report table shows the on/off switch: every synced report type,
- * and any table that is switched off, so it can always be switched back on
- * (reactivating a client leaves its tables off).
+ * and any table that is switched off, so it can always be switched back on.
  */
 export function canSwitchReportSync(table: SwitchableTable): boolean {
   return (
