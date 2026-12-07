@@ -95,3 +95,47 @@ Deno.test("an empty customer lookup creates the customer", async () => {
   }
   assertEquals(calls, ["GET", "POST"]);
 });
+
+/** Runs `body` with fetch answering the webhook list with `listed`; returns the methods sent. */
+async function webhookCalls(
+  listed: Array<unknown>,
+  body: (id: string) => void,
+): Promise<Array<string>> {
+  const methods: Array<string> = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (_input, init) => {
+    const method = init?.method ?? "GET";
+    methods.push(method);
+    const answer =
+      method === "POST" ? { data: { id: "wh-new" } } : { data: listed };
+    return Promise.resolve(
+      new Response(JSON.stringify(answer), { status: 200 }),
+    );
+  };
+  try {
+    body(
+      await kapsoPlatform("key").createMetaWebhook(
+        "555",
+        "https://f/hook",
+        "s",
+      ),
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  return methods;
+}
+
+Deno.test("an existing Meta webhook of the number is reused", async () => {
+  const methods = await webhookCalls([{ id: "wh-old" }], (id) =>
+    assertEquals(id, "wh-old"),
+  );
+
+  assertEquals(methods, ["GET"]);
+});
+
+Deno.test("a number without a Meta webhook gets one", async () => {
+  const methods = await webhookCalls([], (id) => assertEquals(id, "wh-new"));
+
+  assertEquals(methods, ["GET", "POST"]);
+});

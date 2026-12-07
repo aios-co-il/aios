@@ -6,12 +6,11 @@
 import {
   dataList,
   dataRecord,
-  isRecord,
   requiredText,
-  KapsoApiError,
   type KapsoEnvelope,
   phoneNumberOf,
 } from "./platform-response.ts";
+import { kapsoRequest } from "./request.ts";
 
 const DEFAULT_KAPSO_PLATFORM_URL = "https://api.kapso.ai/platform/v1";
 
@@ -104,62 +103,29 @@ export function kapsoPlatform(apiKey: string): KapsoPlatform {
     },
 
     async createMetaWebhook(phoneNumberId, url, secretKey) {
-      const created = await call(
-        `/whatsapp/phone_numbers/${encodeURIComponent(phoneNumberId)}/webhooks`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            whatsapp_webhook: {
-              url,
-              kind: "meta",
-              secret_key: secretKey,
-              active: true,
-            },
-          }),
-        },
+      // Kapso allows one Meta webhook per number: one left by an earlier,
+      // half-finished connect is reused, so its id is recorded on retry.
+      const hooks = `/whatsapp/phone_numbers/${encodeURIComponent(phoneNumberId)}/webhooks`;
+      const [existing] = dataList(
+        await call(
+          `${hooks}?kind=meta&active=true&url_contains=${encodeURIComponent(url)}&per_page=1`,
+        ),
       );
+      if (existing) {
+        return requiredText(existing, "id");
+      }
+      const created = await call(hooks, {
+        method: "POST",
+        body: JSON.stringify({
+          whatsapp_webhook: {
+            url,
+            kind: "meta",
+            secret_key: secretKey,
+            active: true,
+          },
+        }),
+      });
       return requiredText(dataRecord(created), "id");
     },
   };
-}
-
-/** One Platform API request; a non-2xx answer throws KapsoApiError. */
-async function kapsoRequest(
-  url: string,
-  apiKey: string,
-  init?: RequestInit,
-): Promise<KapsoEnvelope> {
-  const response = await fetch(url, {
-    ...init,
-    headers: {
-      "X-API-Key": apiKey,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-  });
-  const text = await response.text();
-  let body: KapsoEnvelope = {};
-  try {
-    const parsed: unknown = text ? JSON.parse(text) : {};
-    body = isRecord(parsed) ? parsed : {};
-  } catch (error) {
-    // A non-JSON answer (for example an HTML error page) reads as empty; a
-    // 2xx one then fails in dataRecord, a non-2xx one below.
-    console.warn("[kapso] platform answer is not JSON", {
-      path: new URL(url).pathname,
-      status: response.status,
-      error,
-    });
-  }
-  if (!response.ok) {
-    const detail =
-      typeof body.error === "string" ? body.error : `HTTP ${response.status}`;
-    console.error("[kapso] platform request failed", {
-      path: new URL(url).pathname,
-      status: response.status,
-      detail,
-    });
-    throw new KapsoApiError(response.status, detail);
-  }
-  return body;
 }
