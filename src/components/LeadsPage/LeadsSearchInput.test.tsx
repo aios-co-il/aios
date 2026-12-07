@@ -45,6 +45,18 @@ describe("LeadsSearchInput", () => {
     expect(screen.getByRole("textbox")).toHaveValue("");
   });
 
+  it("sends text retyped right after a clear", async () => {
+    const { onChange, user, box } = setup("א");
+
+    await user.click(screen.getByTitle("נקה חיפוש"));
+    await user.type(box, "א");
+    act(() => {
+      vi.advanceTimersByTime(LEADS_SEARCH_DEBOUNCE_MS);
+    });
+
+    expect(onChange).toHaveBeenLastCalledWith("א");
+  });
+
   it("shows a search set from outside, such as a preset", () => {
     const { onChange, view } = setup();
 

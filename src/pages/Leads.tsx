@@ -160,13 +160,7 @@ import {
   stagesForKanbanQuery,
   type LeadValueFilterMode,
 } from "@/lib/leadStageFilter";
-import {
-  applyFollowUpFilter,
-  followUpFilterFromPreset,
-  followUpRpcParams,
-  hasFollowUpFilter,
-  NO_FOLLOW_UP_FILTER,
-} from "@/lib/leadFollowUpFilter";
+import * as followUpFilter from "@/lib/leadFollowUpFilter";
 import {
   LeadCreatedAtLines,
   LeadSourceLines,
@@ -702,7 +696,9 @@ export default function Leads() {
   const [filterTagIds, setFilterTagIds] = useState<Array<string>>([]);
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
-  const [filterFollowUp, setFilterFollowUp] = useState(NO_FOLLOW_UP_FILTER);
+  const [filterFollowUp, setFilterFollowUp] = useState(
+    followUpFilter.NO_FOLLOW_UP_FILTER,
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   // Filters dialog and preset states
@@ -1043,6 +1039,7 @@ export default function Leads() {
           p_tenant_id: tenantId,
           p_tag_ids: filterTagIds,
           p_agency_ids: agencyIds,
+          ...followUpRpcParams(filterFollowUp),
         });
 
         if (error) {
@@ -1103,7 +1100,7 @@ export default function Leads() {
         responseStatusFilterMode,
       );
 
-      query = applyFollowUpFilter(query, filterFollowUp);
+      query = followUpFilter.applyFollowUpFilter(query, filterFollowUp);
 
       if (startDate) {
         query = query.gte("created_at", startDate.toISOString());
@@ -1437,6 +1434,7 @@ export default function Leads() {
             p_agency_ids: agencyIds,
             p_limit: effectiveLimit,
             p_offset: from,
+            ...followUpRpcParams(filterFollowUp),
           },
         );
 
@@ -1586,7 +1584,7 @@ export default function Leads() {
         responseStatusFilterMode,
       );
 
-      query = applyFollowUpFilter(query, filterFollowUp);
+      query = followUpFilter.applyFollowUpFilter(query, filterFollowUp);
 
       if (startDate) {
         query = query.gte("created_at", startDate.toISOString());
@@ -2454,7 +2452,7 @@ export default function Leads() {
       filterTagIds.length > 0 ||
       startDate !== undefined ||
       endDate !== undefined ||
-      hasFollowUpFilter(filterFollowUp)
+      followUpFilter.hasFollowUpFilter(filterFollowUp)
     );
   }, [
     filterSalesPersonIds,
@@ -2478,8 +2476,7 @@ export default function Leads() {
       tagIds: filterTagIds,
       startDate,
       endDate,
-      followUpToday: filterFollowUp.today,
-      followUpOverdue: filterFollowUp.overdue,
+      ...followUpPresetFields(filterFollowUp),
     }),
     [
       searchQuery,
@@ -2508,7 +2505,7 @@ export default function Leads() {
     setFilterTagIds(filters.tagIds);
     setStartDate(filters.startDate);
     setEndDate(filters.endDate);
-    setFilterFollowUp(followUpFilterFromPreset(filters));
+    setFilterFollowUp(followUpFilter.followUpFilterFromPreset(filters));
     setActivePresetId(presetId ?? null); // Manual apply clears the preset
   };
 
@@ -2524,7 +2521,7 @@ export default function Leads() {
       setFilterTagIds([]);
       setStartDate(undefined);
       setEndDate(undefined);
-      setFilterFollowUp(NO_FOLLOW_UP_FILTER);
+      setFilterFollowUp(followUpFilter.NO_FOLLOW_UP_FILTER);
       setSearchQuery("");
       setActivePresetId(null);
     } else {
@@ -2562,7 +2559,7 @@ export default function Leads() {
       }
       setStartDate(f.startDate ? new Date(f.startDate) : undefined);
       setEndDate(f.endDate ? new Date(f.endDate) : undefined);
-      setFilterFollowUp(followUpFilterFromPreset(f));
+      setFilterFollowUp(followUpFilter.followUpFilterFromPreset(f));
       setSearchQuery(f.searchQuery || "");
       setActivePresetId(preset.id);
     }

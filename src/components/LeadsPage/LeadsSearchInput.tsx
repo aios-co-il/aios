@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { cn } from "@/lib/utils";
 
 /** Typing pause before the search reaches the lead queries. */
@@ -23,15 +22,20 @@ export function LeadsSearchInput({
   className?: string;
 }) {
   const [text, setText] = useState(value);
-  const debouncedText = useDebouncedValue(text, LEADS_SEARCH_DEBOUNCE_MS);
   const lastSent = useRef(value);
 
+  // Each edit restarts the pause, so retyping the last sent text after a
+  // clear is still sent.
   useEffect(() => {
-    if (debouncedText !== lastSent.current) {
-      lastSent.current = debouncedText;
-      onChange(debouncedText);
+    if (text === lastSent.current) {
+      return;
     }
-  }, [debouncedText, onChange]);
+    const timer = setTimeout(() => {
+      lastSent.current = text;
+      onChange(text);
+    }, LEADS_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [text, onChange]);
 
   // A value set from outside (preset, clear filters) replaces the typed text.
   useEffect(() => {

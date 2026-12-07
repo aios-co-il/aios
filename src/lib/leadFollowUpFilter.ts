@@ -27,8 +27,9 @@ export function hasFollowUpFilter(filter: LeadFollowUpFilter): boolean {
 }
 
 /**
- * Limits a leads query by follow-up date, oldest due first. "Today" is the
- * Israeli calendar day, not the UTC one, so the filter holds after midnight.
+ * Limits a leads query by follow-up date and adds it as an order after the
+ * query's own. "Today" is the Israeli calendar day, not the UTC one, so the
+ * filter holds after midnight.
  */
 export function applyFollowUpFilter<Q extends FollowUpQuery<Q>>(
   query: Q,
@@ -48,7 +49,7 @@ export function applyFollowUpFilter<Q extends FollowUpQuery<Q>>(
   return filtered.order("follow_up_date", { ascending: true });
 }
 
-/** The same filter as get_leads_by_stages arguments (Kanban view). */
+/** The same filter as get_leads_by_stages / *_leads_by_tags arguments. */
 export function followUpRpcParams(filter: LeadFollowUpFilter): {
   p_follow_up_today: boolean;
   p_follow_up_overdue: boolean;
@@ -57,6 +58,14 @@ export function followUpRpcParams(filter: LeadFollowUpFilter): {
     p_follow_up_today: filter.today,
     p_follow_up_overdue: filter.overdue,
   };
+}
+
+/** The filter as the preset and dialog fields that store it. */
+export function followUpPresetFields(filter: LeadFollowUpFilter): {
+  followUpToday: boolean;
+  followUpOverdue: boolean;
+} {
+  return { followUpToday: filter.today, followUpOverdue: filter.overdue };
 }
 
 /** Reads a saved preset; presets saved before the split hold only followUpToday. */
