@@ -4,6 +4,8 @@
 # of develop. PRs to main, from forks, drafts, and PRs that change agent rules or
 # workflows (`.github/scripts/agent-merge.ts`) lose the label and wait for a human.
 # workflow_run runs this file and its script from develop, never from the PR's branch.
+# It acts as the agent-merge GitHub App (vars.AGENT_MERGE_APP_ID, secrets.AGENT_MERGE_APP_PRIVATE_KEY):
+# auto-merge turned on with GITHUB_TOKEN never enters the merge queue.
 
 name: Agent merge to develop
 
@@ -13,8 +15,7 @@ on:
     types: [completed]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: agent-merge-${{ github.event.workflow_run.head_branch }}
@@ -32,7 +33,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: package.json
+      - uses: actions/create-github-app-token@v2
+        id: app-token
+        with:
+          app-id: ${{ vars.AGENT_MERGE_APP_ID }}
+          private-key: ${{ secrets.AGENT_MERGE_APP_PRIVATE_KEY }}
       - name: Turn auto-merge on or off
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          AGENT_MERGE_APP_LOGIN: ${{ steps.app-token.outputs.app-slug }}
         run: node .github/scripts/agent-merge-run.ts
