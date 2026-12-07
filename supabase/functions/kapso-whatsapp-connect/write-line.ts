@@ -34,16 +34,17 @@ export async function writeLine(
     graph_version: KAPSO_GRAPH_VERSION,
   };
   // A reconnect keeps the line's owner, visibility and other settings (for
-  // example carmen_role); only a new line gets the defaults.
+  // example carmen_role); only a new line gets the defaults. Select-then-write:
+  // a concurrent settings edit between the read and the update can be lost.
+  const keptSettings = existingId
+    ? await lineSettings(admin, existingId, caller.tenantId)
+    : {};
   const write = existingId
     ? admin
         .from("tenant_integrations")
         .update({
           ...kapsoFields,
-          settings: {
-            ...(await lineSettings(admin, existingId, caller.tenantId)),
-            ...kapsoSettings,
-          },
+          settings: { ...keptSettings, ...kapsoSettings },
         })
         .eq("id", existingId)
         .eq("tenant_id", caller.tenantId)

@@ -99,7 +99,7 @@ export function kapsoPlatform(apiKey: string): KapsoPlatform {
       );
       // Kapso filtered by customer; an item that omits customer_id is theirs.
       return dataList(listed).map((row) =>
-        phoneNumberOf({ customer_id: customerId, ...row }),
+        phoneNumberOf({ ...row, customer_id: row.customer_id ?? customerId }),
       );
     },
 

@@ -70,7 +70,8 @@ export async function linesForWaba(
     // A line moved to another tenant after connecting is not reached.
     return (lines ?? []).filter((line) =>
       mapped.some(
-        (m) => m.integrationId === line.id && m.tenantId === line.tenant_id,
+        (kapso) =>
+          kapso.integrationId === line.id && kapso.tenantId === line.tenant_id,
       ),
     );
   }
@@ -96,8 +97,8 @@ async function kapsoLines(
     throw error;
   }
   return (data ?? []).map((row) => ({
-    integrationId: String(row.integration_id),
-    tenantId: String(row.tenant_id),
+    integrationId: row.integration_id,
+    tenantId: row.tenant_id,
   }));
 }
 
@@ -116,7 +117,7 @@ async function kapsoIdsAmong(
   if (error) {
     throw error;
   }
-  return (data ?? []).map((row) => String(row.integration_id));
+  return (data ?? []).map((row) => row.integration_id);
 }
 
 /** The mapped line when it is active and still in the tenant it was connected for. */
