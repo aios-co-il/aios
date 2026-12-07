@@ -90,9 +90,9 @@ export function EnglishPrivacySection() {
             generalized AI or machine learning models.
           </li>
           <li>
-            AI features send Google user data only to the AI providers named
-            under &quot;AI processing&quot; below, and only to produce the
-            result you asked for.
+            AI features send Google user data only to the AI providers described
+            under &quot;AI processing&quot; below, including any provider your
+            organization configures, and only to provide those features to you.
           </li>
           <li>
             Our staff do not read Google user data, except with your consent,

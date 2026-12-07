@@ -49,6 +49,17 @@ describe("public privacy page English section", () => {
       /Google Gemini, Anthropic Claude or OpenAI/,
     );
   });
+
+  test("discloses Carmen memory and voice input processing", () => {
+    const english = renderPrivacy();
+
+    expect(english.getByText("Carmen memory:").closest("li")).toHaveTextContent(
+      /conversation text.*is sent to OpenAI/,
+    );
+    expect(english.getByText("Carmen voice:").closest("li")).toHaveTextContent(
+      /your spoken questions and her answers are processed by OpenAI or ElevenLabs/,
+    );
+  });
 });
 
 /** Render the public route and scope queries to its English policy. */
