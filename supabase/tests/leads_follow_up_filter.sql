@@ -18,7 +18,8 @@ BEGIN
   VALUES ('QA ROLLBACK follow-up', 'qa-follow-up-' || v_tag) RETURNING id INTO v_tenant;
   INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES (v_tenant, v_owner, 'owner');
   INSERT INTO public.user_roles (user_id, role, tenant_id) VALUES (v_owner, 'owner', v_tenant);
-  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label) VALUES (v_tenant, 'new', 'New');
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label) VALUES (v_tenant, 'new', 'New')
+    ON CONFLICT (tenant_id, stage_key) DO NOTHING;
   INSERT INTO public.leads (tenant_id, company_name, status, follow_up_date) VALUES
     (v_tenant, 'QA today', 'new', v_today),
     (v_tenant, 'QA late', 'new', v_today - 3),
