@@ -1,4 +1,4 @@
--- Lead RPC tenant guard (20261207162000_leads_rpcs_tenant_guard): an owner
+-- Lead RPC tenant guard (20261207163000_leads_rpcs_tenant_guard): an owner
 -- reads their own tenant through get_leads_by_stages, count_leads_by_tags and
 -- get_leads_by_tags, is refused (42501) for another tenant, and anon cannot
 -- call them. Synthetic users, tenants and leads in one rolled-back transaction.
@@ -80,8 +80,8 @@ END
 $test$;
 
 DO $$ BEGIN
-  IF has_function_privilege('anon', 'public.count_leads_by_tags(uuid, uuid[], uuid[])', 'EXECUTE')
-    OR has_function_privilege('anon', 'public.get_leads_by_tags(uuid, uuid[], uuid[], integer, integer)', 'EXECUTE')
+  IF has_function_privilege('anon', 'public.count_leads_by_tags(uuid, uuid[], uuid[], boolean, boolean)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.get_leads_by_tags(uuid, uuid[], uuid[], integer, integer, boolean, boolean)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.get_chat_contacts(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'lead RPCs must not be callable by anon, nor get_chat_contacts(uuid) by signed-in users';
   END IF;
