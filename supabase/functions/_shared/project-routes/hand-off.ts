@@ -7,6 +7,7 @@ import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import type { ProjectRoute } from "./route.ts";
 import { sendToProject } from "./send.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
+import type { ProjectFile } from "./files.ts";
 
 /**
  * Sends the message and returns the line Carmen tells the user. A failure on the way (a write
@@ -39,6 +40,8 @@ type HandOff = {
   appConversationId: string | null;
   /** The originating private chat on WhatsApp; null in the app. */
   replyWhatsapp: CarmenWaNotify | null;
+  /** Files the user sent with the request. */
+  files?: ReadonlyArray<ProjectFile>;
 };
 
 /** Picks the answer's conversation, sends, and says how it went. */
@@ -60,6 +63,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<string> {
     conversationId,
     callerName: args.callerName,
     replyWhatsapp: args.replyWhatsapp,
+    files: args.files,
   });
 
   console.log(

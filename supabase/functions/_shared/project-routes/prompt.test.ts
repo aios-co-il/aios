@@ -35,4 +35,22 @@ Deno.test("buildProjectPrompt", async (t) => {
       "select public.claude_project_attach('99999999-8888-7777-6666-555555555555'::uuid,",
     );
   });
+
+  await t.step("lists the files the user sent, one link each", () => {
+    const withFiles = buildProjectPrompt({
+      label: "CTO",
+      content: "CTO תסתכל על צילום המסך",
+      requestId: "r",
+      routeId: "route",
+      conversationId: "c",
+      tenantId: "t",
+      channel: "app",
+      callerName: null,
+      supabaseProjectRef: "",
+      files: [{ name: "screen.png", url: "https://signed/screen" }],
+    });
+    assertStringIncludes(withFiles, "each link works for 24 hours");
+    assertStringIncludes(withFiles, "- screen.png: https://signed/screen");
+    assert(!prompt.includes("Files the user sent"));
+  });
 });

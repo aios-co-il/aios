@@ -10,6 +10,8 @@ import { handOffToProject } from "./hand-off.ts";
 import { parseProjectTrigger } from "./match.ts";
 import { phoneListed } from "./phones.ts";
 import { PROJECT_ROUTE_COLUMNS } from "./route.ts";
+import { type ProjectFile, projectFileStore, shareFile } from "./files.ts";
+import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -22,23 +24,35 @@ export type PrivateMessage = {
   linePhone: string | null;
   /** Sent from the line's phone. senderPhone is then the recipient, so only a chat with itself counts. */
   outgoing: boolean;
+  /** The message's picture, not downloaded yet: read only when it goes to a project. */
+  picture?: InboundPicture | null;
 };
 
 /** What the webhook does with the message: nothing, or send the ack and stop. */
 type PrivateRouting =
   { handled: false } | { handled: true; provider: string; ack: string };
 
-/** Routes the message to a project or a direct channel; unhandled goes on to Carmen. */
+/**
+ * Routes the message to a project or a direct channel; unhandled goes on to Carmen. Never
+ * rejects: a failure on the way is logged and leaves the message to Carmen.
+ */
 export async function routePrivateMessage(
   sb: DbClient,
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
-  const project = await routePrivateToProject(sb, message);
-  const routed = project.handled ? project : await routeWhatsAppDirect(message);
-  if (routed.handled && routed.ack) {
-    await sendAck(message, routed.ack);
+  try {
+    const project = await routePrivateToProject(sb, message);
+    const routed = project.handled
+      ? project
+      : await routeWhatsAppDirect(message);
+    if (routed.handled && routed.ack) {
+      await sendAck(message, routed.ack);
+    }
+    return routed;
+  } catch (error) {
+    console.error("[project-routes] private routing failed:", error);
+    return { handled: false };
   }
-  return routed;
 }
 
 /** Sends the ack to the chat; a failed send is logged, the hand-off already happened. */
@@ -115,6 +129,36 @@ export async function routePrivateToProject(
       phone_number: message.senderPhone,
       is_group: false,
     },
+    files: await pictureFiles(sb, message),
   });
   return { handled: true, provider: "project", ack };
+}
+
+/** The message's picture shared with the project, or none when it has none or can't be read. */
+async function pictureFiles(
+  sb: DbClient,
+  message: PrivateMessage,
+): Promise<Array<ProjectFile>> {
+  if (!message.picture) {
+    return [];
+  }
+  try {
+    const read = await message.picture.read();
+    if (!read.ok) {
+      console.warn(`[project-routes] picture not read (${read.refusal})`);
+      return [];
+    }
+    const file = {
+      bytes: read.bytes,
+      mime: read.mime,
+      name: "WhatsApp picture",
+    };
+    return [await shareFile(projectFileStore(sb), message.tenantId, file)];
+  } catch (cause) {
+    // The picture's address may be signed: only the error's kind is logged.
+    console.error(
+      `[project-routes] picture not shared: ${cause instanceof Error ? cause.name : "error"}`,
+    );
+    return [];
+  }
 }
