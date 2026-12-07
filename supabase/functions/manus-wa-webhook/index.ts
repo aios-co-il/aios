@@ -14,6 +14,7 @@ import {
   handleCarmenMessage,
 } from "../_shared/carmen.ts";
 import { routePrivateMessage } from "../_shared/project-routes/private.ts";
+import { keepMirroredMessage } from "./echo-keep.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
@@ -1053,10 +1054,12 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // ECHO GUARD: Manus mirrors EVERY message (in and out) as inbound @lid events.
     // If we just sent this exact text via Manus or Green API in the last 2 minutes, drop it.
+    // A message typed on a Green API phone (outgoingMessageReceived) is a person writing to
+    // this line, e.g. "CTO …" from David's own phone: it is kept, never an echo.
     if (!isOutgoingFromPhone && isLidEvent && messageText.trim()) {
       const { data: ownOutbound } = await supabase
         .from("chat_messages")
-        .select("id, provider, created_at")
+        .select("provider, typed:raw_provider_data->>typeWebhook")
         .eq("tenant_id", tenantId)
         .eq("direction", "outbound")
         .in("provider", ["manus_wa", "green_api"])
@@ -1065,10 +1068,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         .order("created_at", { ascending: false })
         .limit(1);
       if (ownOutbound && ownOutbound.length > 0) {
-        const allowGreenApiCarmenKickoff =
-          ownOutbound[0].provider === "green_api" &&
-          /כרמן|carmen/i.test(messageText);
-        if (!allowGreenApiCarmenKickoff) {
+        const kept = keepMirroredMessage(ownOutbound[0], messageText);
+        if (!kept) {
           console.log("[manus-wa] echo dropped — matches our own outbound", {
             provider: ownOutbound[0].provider,
             messageId,
