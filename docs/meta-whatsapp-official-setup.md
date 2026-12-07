@@ -238,15 +238,18 @@ Meta מדלגת על כל מסכי ה־WhatsApp, מציגה אישור פייס�
 הכפתור "חיבור דרך Kapso" קורא ל־`kapso-whatsapp-connect`:
 
 - `start` מוצא או יוצר לקוח Kapso לפי `external_customer_id = tenant_id` ומחזיר קישור
-  הקמה, שחוזר לדף עם `?kapso=connected&phone_number_id=…`.
-- `complete` שומר כל מספר שהלקוח של הארגון חיבר כחיבור `meta_whatsapp` עם
-  `settings.provider = "kapso"`, ויוצר ל־Kapso webhook מסוג `meta` אל
-  `meta-whatsapp-webhook`.
+  הקמה, שחוזר לדף עם `?kapso=connected` ועם הפרמטרים של Kapso (`phone_number_id` ועוד).
+- `complete` שומר כל מספר שהלקוח של הארגון חיבר כחיבור `meta_whatsapp`, רושם אותו
+  בטבלה `kapso_whatsapp_lines` (נגישה ל־service role בלבד, מספר אחד לארגון אחד),
+  ויוצר ל־Kapso webhook מסוג `meta` אל `meta-whatsapp-webhook`.
 
-שליחה ותבניות עוברות דרך ה־proxy של Kapso, שתואם ל־Graph (`_shared/kapso/cloud-api.ts`).
-העלאת מדיה לדוגמה לתבנית אינה נתמכת בחיבור Kapso. ה־webhook מאמת את
-`X-Webhook-Signature` עם `KAPSO_WEBHOOK_SECRET`, ואירוע שנחתם ב־Kapso מטופל רק
-בחיבורי Kapso.
+מפתח הפרויקט ב־Kapso מגיע לכל המספרים שחוברו דרכו, ולכן רק השורה ב־`kapso_whatsapp_lines`
+קובעת שחיבור הוא של Kapso. `settings.provider = "kapso"` הוא לתצוגה בלבד, כי משתמשים
+יכולים לערוך את `settings`. שליחה ותבניות עוברות דרך ה־proxy של Kapso, שתואם ל־Graph
+(`_shared/kapso/cloud-api.ts`), ורק כשהמספר וה־WABA ב־`settings` זהים לשורה בטבלה.
+העלאת מדיה לדוגמה לתבנית, חימום מספר ותמונות נכנסות לכרמן עדיין לא נתמכים בחיבור Kapso.
+ה־webhook מאמת את `X-Webhook-Signature` עם `KAPSO_WEBHOOK_SECRET`, ומנתב אירוע שנחתם
+ב־Kapso רק דרך `kapso_whatsapp_lines`.
 
 סודות (בכל סביבה בנפרד): `KAPSO_API_KEY` (מפתח הפרויקט ב־Kapso) ו־`KAPSO_WEBHOOK_SECRET`
 (מחרוזת אקראית, `openssl rand -hex 32`).
