@@ -72,6 +72,30 @@ Deno.test("parseProjectTrigger", async (t) => {
   );
 });
 
+Deno.test("parseProjectTrigger on voice notes and aliases", async (t) => {
+  await t.step("reads past a voice note's 🎤", () => {
+    assertEquals(
+      parseProjectTrigger("🎤 CTO תבדוק את השרת", ROUTES)?.content,
+      "תבדוק את השרת",
+    );
+    assertEquals(
+      parseProjectTrigger("🎤 מיני מי, PA תזכיר לי", ROUTES)?.route
+        .trigger_word,
+      "PA",
+    );
+  });
+
+  await t.step("routes a message that opens with an alias", () => {
+    const routed = parseProjectTrigger("🎤 העוזר האישי תקבע פגישה מחר", ROUTES);
+    assertEquals(routed?.route.trigger_word, "PA");
+    assertEquals(routed?.content, "תקבע פגישה מחר");
+  });
+
+  await t.step("ignores an alias that only starts another word", () => {
+    assertEquals(parseProjectTrigger("marketingops עובד?", ROUTES), null);
+  });
+});
+
 Deno.test("findProjectByName", async (t) => {
   await t.step("matches the word, the label or an alias", () => {
     assertEquals(findProjectByName("ה-PA", ROUTES)?.trigger_word, "PA");
