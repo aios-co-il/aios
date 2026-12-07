@@ -266,6 +266,10 @@ verify_jwt = true
 entrypoint = "./functions/meta-whatsapp-webhook/entry.ts"
 verify_jwt = false
 
+[functions.kapso-whatsapp-connect]
+entrypoint = "./functions/kapso-whatsapp-connect/entry.ts"
+verify_jwt = true
+
 [functions.carmen-report-insight]
 entrypoint = "./functions/carmen-report-insight/entry.ts"
 verify_jwt = true

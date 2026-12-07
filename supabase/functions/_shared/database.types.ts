@@ -9372,6 +9372,54 @@ export type Database = {
           },
         ]
       }
+      kapso_whatsapp_lines: {
+        Row: {
+          created_at: string
+          integration_id: string
+          kapso_customer_id: string
+          kapso_webhook_id: string | null
+          phone_number_id: string
+          tenant_id: string
+          updated_at: string
+          waba_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          integration_id: string
+          kapso_customer_id: string
+          kapso_webhook_id?: string | null
+          phone_number_id: string
+          tenant_id: string
+          updated_at?: string
+          waba_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          integration_id?: string
+          kapso_customer_id?: string
+          kapso_webhook_id?: string | null
+          phone_number_id?: string
+          tenant_id?: string
+          updated_at?: string
+          waba_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kapso_whatsapp_lines_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kapso_whatsapp_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       landing_leads: {
         Row: {
           company: string | null

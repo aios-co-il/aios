@@ -64,6 +64,13 @@ export function whatsappSendRecipientField(
   ) {
     return "to";
   }
+  // Kapso's Graph-compatible proxy for lines connected through Kapso.
+  if (
+    target.hostname === "api.kapso.ai" &&
+    /^\/meta\/whatsapp\/v\d+(\.\d+)?\/\d+\/messages$/.test(target.pathname)
+  ) {
+    return "to";
+  }
   return null;
 }
 

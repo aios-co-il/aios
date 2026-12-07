@@ -20,11 +20,10 @@ export const META_TEMPLATE_HEADER_FORMAT_BY_MIME: Record<
 
 export async function uploadMetaTemplateMediaHandle(
   appId: string,
-  accessToken: string,
+  graph: { baseUrl: string; headers: Record<string, string> },
   fileName: string,
   mimeType: string,
   fileBytes: Uint8Array,
-  graphVersion = DEFAULT_META_GRAPH_VERSION,
 ): Promise<string> {
   const fileType = mimeType.trim().toLowerCase();
   const limit = META_TEMPLATE_MEDIA_LIMITS_BYTES[fileType];
@@ -37,13 +36,11 @@ export async function uploadMetaTemplateMediaHandle(
     );
   }
 
-  const sessionUrl = new URL(
-    `https://graph.facebook.com/${graphVersion}/${appId}/uploads`,
-  );
+  const sessionUrl = new URL(`${graph.baseUrl}/${appId}/uploads`);
   const sessionResponse = await fetch(sessionUrl, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...graph.headers,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -66,13 +63,11 @@ export async function uploadMetaTemplateMediaHandle(
     throw new Error("Meta upload session id missing");
   }
 
-  const uploadUrl = new URL(
-    `https://graph.facebook.com/${graphVersion}/upload:${sessionId}`,
-  );
+  const uploadUrl = new URL(`${graph.baseUrl}/upload:${sessionId}`);
   const uploadResponse = await fetch(uploadUrl, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...graph.headers,
       file_offset: "0",
       "Content-Type": fileType,
     },
@@ -314,22 +309,17 @@ export async function renderTemplateText(
   templateName: string,
   language: string,
   parameters: Array<string>,
-  accessToken: string,
-  graphVersion: string,
+  graph: { baseUrl: string; headers: Record<string, string> },
 ): Promise<string | null> {
   if (!wabaId || !templateName) {
     return null;
   }
   try {
-    const url = new URL(
-      `https://graph.facebook.com/${graphVersion}/${wabaId}/message_templates`,
-    );
+    const url = new URL(`${graph.baseUrl}/${wabaId}/message_templates`);
     url.searchParams.set("name", templateName);
     url.searchParams.set("fields", "name,language,components");
     url.searchParams.set("limit", "20");
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await fetch(url, { headers: graph.headers });
     if (!response.ok) {
       return null;
     }
