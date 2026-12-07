@@ -102,7 +102,7 @@ Deno.test("sessionInstructions", async (t) => {
       "",
     );
     assertStringIncludes(text, "=== פרויקטים של Claude ===");
-    assertStringIncludes(text, '"CTO תבדוק למה..."');
+    assertStringIncludes(text, 'נשלח כ-"CTO לבדוק למה האתר איטי"');
   });
 });
 
