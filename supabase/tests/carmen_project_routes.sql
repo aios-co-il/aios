@@ -167,15 +167,19 @@ BEGIN
   -- (20261207140000_carmen_project_route_follows_project).
   UPDATE public.carmen_project_routes
   SET claude_project_id = 'chan_qaProject1' WHERE id = v_route;
-  IF (public.claude_project_follow('chan_qaProject1', 'cse_nextCoordinator1')->>'moved')::int <> 1
+  -- Each call is its own statement: a check in the same statement would read the row as it was.
+  v_rows := (public.claude_project_follow('chan_qaProject1', 'cse_nextCoordinator1')->>'moved')::int;
+  IF v_rows <> 1
       OR (SELECT cloud_session_id FROM public.carmen_project_routes WHERE id = v_route)
         <> 'session_nextCoordinator1' THEN
     RAISE EXCEPTION 'follow must point the project''s route at the new session';
   END IF;
-  IF (public.claude_project_follow('chan_qaProject1', 'session_nextCoordinator1')->>'moved')::int <> 0 THEN
+  v_rows := (public.claude_project_follow('chan_qaProject1', 'session_nextCoordinator1')->>'moved')::int;
+  IF v_rows <> 0 THEN
     RAISE EXCEPTION 'follow must not rewrite a route that already points at the session';
   END IF;
-  IF (public.claude_project_follow('chan_otherProject', 'session_stranger1')->>'moved')::int <> 0
+  v_rows := (public.claude_project_follow('chan_otherProject', 'session_stranger1')->>'moved')::int;
+  IF v_rows <> 0
       OR (SELECT cloud_session_id FROM public.carmen_project_routes WHERE id = v_route)
         <> 'session_nextCoordinator1' THEN
     RAISE EXCEPTION 'follow must leave another project''s routes alone';
