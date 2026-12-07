@@ -8,7 +8,7 @@ import type { KapsoPhoneNumber, KapsoPlatform } from "./platform.ts";
 import { KapsoApiError } from "./platform-response.ts";
 
 export const TENANT = "11111111-1111-4111-8111-111111111111";
-const USER = "22222222-2222-4222-8222-222222222222";
+export const USER = "22222222-2222-4222-8222-222222222222";
 export const CUSTOMER = "cust-1";
 
 export const NUMBER: KapsoPhoneNumber = {

@@ -103,7 +103,11 @@ async function authorizedCaller(
   if (!membership.data && superAdmin.data !== true) {
     throw new ConnectRefusal(403, "forbidden");
   }
-  return { userId: authData.user.id, tenantId };
+  return {
+    userId: authData.user.id,
+    tenantId,
+    isSuperAdmin: superAdmin.data === true,
+  };
 }
 
 /** Saves the numbers the organization's Kapso customer connected and points their webhooks at AIOS. */

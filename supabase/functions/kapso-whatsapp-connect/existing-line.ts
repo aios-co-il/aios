@@ -2,6 +2,7 @@
 // saved again (save-line.ts).
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { type Caller, ConnectRefusal } from "./contract.ts";
+import { assertCanEditLine } from "./line-access.ts";
 
 export type ExistingLine = { id: string; kapsoWebhookId: string | null };
 
@@ -27,6 +28,7 @@ export async function existingLine(
     throw new ConnectRefusal(409, "number_connected_to_another_organization");
   }
   if (kapsoLine) {
+    await assertCanEditLine(admin, kapsoLine.integration_id, caller);
     return {
       id: kapsoLine.integration_id,
       kapsoWebhookId: kapsoLine.kapso_webhook_id,

@@ -84,3 +84,29 @@ Deno.test(
     assertEquals(await lineForNumber(admin, "kapso", "999"), null);
   },
 );
+
+Deno.test(
+  "a Kapso delivery skips an inactive line and another tenant's line",
+  async () => {
+    const mapping = {
+      integration_id: "kapso-1",
+      tenant_id: TENANT_A,
+      waba_id: "waba-a",
+      phone_number_id: "555",
+    };
+    const admin = filteringAdmin({
+      tenant_integrations: [
+        { ...line("other-1", TENANT_B, "waba-a", "555"), is_active: true },
+        { ...line("kapso-1", TENANT_A, "waba-a", "555"), is_active: false },
+      ],
+      kapso_whatsapp_lines: [mapping],
+    });
+
+    // other-1 names the same number in its settings but is not mapped.
+    assertEquals(await lineForNumber(admin, "kapso", "555"), null);
+    assertEquals(
+      (await linesForWaba(admin, "kapso", "waba-a")).map((row) => row.id),
+      ["kapso-1"],
+    );
+  },
+);

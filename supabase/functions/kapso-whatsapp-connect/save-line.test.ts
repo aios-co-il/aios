@@ -72,6 +72,9 @@ Deno.test("complete again keeps the line and its webhook", async () => {
           kapso_webhook_id: "wh-1",
         },
       ],
+      "GET /tenant_integrations": [
+        { user_id: "someone-else", connection_visibility: "org", settings: {} },
+      ],
       "PATCH /tenant_integrations": [{ id: "line-1" }],
     },
   );

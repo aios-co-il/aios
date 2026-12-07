@@ -8,6 +8,7 @@ import {
   type LineWrite,
   NUMBER,
   TENANT,
+  USER,
 } from "./handler.test-fixture.ts";
 
 Deno.test(
@@ -27,7 +28,11 @@ Deno.test(
           },
         ],
         "GET /tenant_integrations": [
-          { settings: { carmen_role: "none", waba_id: "old-waba" } },
+          {
+            user_id: USER,
+            connection_visibility: "private",
+            settings: { carmen_role: "none", waba_id: "old-waba" },
+          },
         ],
         "PATCH /tenant_integrations": [{ id: "line-1" }],
       },
@@ -69,5 +74,33 @@ Deno.test(
       calls.some((call) => call.name === "createMetaWebhook"),
       false,
     );
+  },
+);
+
+Deno.test(
+  "complete refuses a member without access to an existing private line",
+  async () => {
+    const { platform } = fakePlatform([NUMBER]);
+
+    const { response, rest } = await connect(
+      { action: "complete", phone_number_id: "555" },
+      platform,
+      {
+        "GET /kapso_whatsapp_lines": [
+          {
+            integration_id: "line-1",
+            tenant_id: TENANT,
+            kapso_webhook_id: "wh-1",
+          },
+        ],
+        "GET /tenant_integrations": [
+          { user_id: "owner", connection_visibility: "private" },
+        ],
+        "GET /integration_user_permissions": [],
+      },
+    );
+
+    assertEquals(response.status, 403);
+    assertEquals(bodyOf(rest, "PATCH", "/tenant_integrations"), undefined);
   },
 );

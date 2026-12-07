@@ -46,3 +46,25 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  "a malformed customer lookup throws instead of creating a customer",
+  async () => {
+    for (const answer of ["not json", JSON.stringify({ data: {} })]) {
+      const methods: Array<string> = [];
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = (_input, init) => {
+        methods.push(init?.method ?? "GET");
+        return Promise.resolve(new Response(answer, { status: 200 }));
+      };
+      try {
+        await assertRejects(() =>
+          kapsoPlatform("key").findOrCreateCustomer("tenant-1", "Acme"),
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+      assertEquals(methods, ["GET"]);
+    }
+  },
+);

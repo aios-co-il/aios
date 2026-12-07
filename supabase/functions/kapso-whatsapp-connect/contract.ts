@@ -13,7 +13,11 @@ export type KapsoConnectDeps = {
   appUrl: string | null;
 };
 
-export type Caller = { userId: string; tenantId: string };
+export type Caller = {
+  userId: string;
+  tenantId: string;
+  isSuperAdmin: boolean;
+};
 
 export class ConnectRefusal extends Error {
   constructor(
