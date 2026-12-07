@@ -679,6 +679,10 @@ verify_jwt = true
 entrypoint = "./functions/carmen-card-drafts-approve/entry.ts"
 verify_jwt = true
 
+[functions.wa-gateway-sso]
+entrypoint = "./functions/wa-gateway-sso/entry.ts"
+verify_jwt = true
+
 [functions.run-ai-agent-v2]
 entrypoint = "./functions/run-ai-agent-v2/entry.ts"
 verify_jwt = true

@@ -136,6 +136,10 @@ Each Supabase project's API can be reached on its `https://<ref>.supabase.co` ad
 - **Database:** cron jobs and SQL functions read the Vault secret `project_url`; a database without it, such as a fresh Preview branch, makes no call.
 - **Render worker:** `PUBLIC_API_URL` in the Droplet env adds the custom domain to the project's media hosts (`render-worker/README.md`).
 
+## WhatsApp gateway module
+
+The WhatsApp gateway module is its own site (repository `aios-co-il/wa-gateway`), opened from the AIOS menu item "שער ווטסאפ" (`/wa-gateway`). The `wa-gateway-sso` edge function signs the user in there with a one-time token for their AIOS account, so each environment's gateway site must use that same environment's Supabase project. The edge secret `WA_GATEWAY_URL` holds the gateway address of that environment; unset, the menu item shows an error and the function logs `WA_GATEWAY_URL is not set`.
+
 ## Staging outbound containment
 
 - Every edge function deploys through `<name>/entry.ts` (its `entrypoint` in `supabase/config.toml`), which imports `_shared/outbound-guard/install.ts` and then `./index.ts`, so the guard wraps `fetch` **before** any other module loads. A new function needs both the file and the `entrypoint` line. It is active on every project whose `SUPABASE_URL` is not Production's supabase.co address (the `develop` branch and PR preview branches) and does nothing on Production. Copied `APP_ENV` values and secrets cannot turn it off, and `install.test.ts` fails when a declared function skips the guard.
