@@ -48,6 +48,7 @@ import {
   prefetchReportTableView,
 } from "@/lib/prefetchReportChunks";
 import { toast } from "sonner";
+import { canSwitchReportSync, isAdReport } from "@/lib/reportSyncSwitch";
 
 interface ClientTablesTabProps {
   clientId: string;
@@ -221,10 +222,11 @@ export function ClientTablesTab({
       toast.error(await serverErrorMessage(error, "עדכון מצב הקמפיין נכשל"));
       return;
     }
+    const noun = isAdReport(table) ? "הקמפיין" : "הדוח";
     toast.success(
       next
-        ? "הקמפיין דלוק — כרמן תכלול אותו בדיווחים"
-        : "הקמפיין כבוי — כרמן לא תדווח עליו",
+        ? `${noun} דלוק — הוא יסתנכרן וכרמן תכלול אותו בדיווחים`
+        : `${noun} כבוי — הוא לא יסתנכרן וכרמן לא תדווח עליו`,
     );
     queryClient.invalidateQueries({
       queryKey: ["client-crm-tables", tenantId, clientId],
@@ -521,9 +523,7 @@ export function ClientTablesTab({
         <div className="border rounded-lg min-w-0">
           <div className="flex items-center justify-between px-3 py-2 bg-muted/40 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              {(activeItem.raw.integration_type === "facebook_insights" ||
-                activeItem.raw.integration_type === "facebook_ecommerce" ||
-                activeItem.raw.integration_type === "google_ads") && (
+              {canSwitchReportSync(activeItem.raw) && (
                 <Button
                   type="button"
                   variant={
@@ -537,9 +537,8 @@ export function ClientTablesTab({
                   title="קובע אם כרמן תכלול את הקמפיין בעדכונים ובבדיקות התקינות"
                 >
                   <Power className="h-3.5 w-3.5" />
-                  {(activeItem.raw.campaign_active ?? true)
-                    ? "קמפיין דלוק"
-                    : "קמפיין כבוי"}
+                  {isAdReport(activeItem.raw) ? "קמפיין" : "דוח"}
+                  {(activeItem.raw.campaign_active ?? true) ? " דלוק" : " כבוי"}
                 </Button>
               )}
               <Button
