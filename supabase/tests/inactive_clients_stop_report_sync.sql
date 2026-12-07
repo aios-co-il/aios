@@ -1,7 +1,7 @@
 -- Inactive clients stop syncing (20261111140000_inactive_clients_stop_report_sync):
 -- when a client moves to paused, ended or inactive, its report tables are
 -- switched off (campaign_active = false), the flag the scheduled syncs skip.
--- A move between two inactive statuses or back to active changes nothing,
+-- Back to active switches it on again (reactivated_clients_restore_reports),
 -- and another client's tables stay on. anon and authenticated cannot execute
 -- the trigger function. Without the migration the tables stay on and the
 -- test fails. Synthetic rows, full rollback.
@@ -43,10 +43,11 @@ BEGIN
     RAISE EXCEPTION 'inactive clients: another client''s report was switched off';
   END IF;
 
-  -- Back to active leaves the report as it is (no surprise switch-on).
+  -- Back to active switches the report back on
+  -- (20261207100000_reactivated_clients_restore_reports).
   UPDATE public.clients SET status = 'active' WHERE id = v_client;
-  IF (SELECT campaign_active FROM public.crm_tables WHERE id = v_report) THEN
-    RAISE EXCEPTION 'inactive clients: reactivating the client switched its report back on';
+  IF NOT (SELECT campaign_active FROM public.crm_tables WHERE id = v_report) THEN
+    RAISE EXCEPTION 'inactive clients: reactivating the client left its report off';
   END IF;
 
   -- Ending the other client switches its report off too.

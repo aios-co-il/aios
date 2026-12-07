@@ -12,6 +12,7 @@ import { loadProjectRoutes } from "../../_shared/project-routes/send.ts";
 import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
 import { readConversationTurns } from "./conversation-history.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
+import { turnFiles } from "./project-turn-files.ts";
 
 /**
  * A message that starts with one of the caller's project words ("PA ...", "CTO ...") goes
@@ -48,6 +49,7 @@ export async function routeRunToProject(
     appConversationId: conversation?.id ?? null,
     replyWhatsapp:
       caller.channel === "whatsapp" ? (run.wa_notify ?? null) : null,
+    files: await turnFiles(run),
   });
 
   if (conversation) {

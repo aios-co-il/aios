@@ -31,6 +31,35 @@ describe("public privacy page English section", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  test("names OpenAI as the recipient of Gmail invoice content", () => {
+    const english = renderPrivacy();
+    const invoiceImport = english.getByText("Invoice import from Gmail:");
+
+    expect(invoiceImport.closest("li")).toHaveTextContent(
+      /attachment \(PDF or image\).*are sent to OpenAI/,
+    );
+  });
+
+  test("names the AI providers Carmen can send Google data to", () => {
+    const english = renderPrivacy();
+    const carmen = english.getByText("Carmen assistant:");
+
+    expect(carmen.closest("li")).toHaveTextContent(
+      /Google Gemini, Anthropic Claude or OpenAI/,
+    );
+  });
+
+  test("discloses Carmen memory and voice input processing", () => {
+    const english = renderPrivacy();
+
+    expect(english.getByText("Carmen memory:").closest("li")).toHaveTextContent(
+      /conversation text.*is sent to OpenAI/,
+    );
+    expect(english.getByText("Carmen voice:").closest("li")).toHaveTextContent(
+      /your spoken questions and her answers are processed by OpenAI or ElevenLabs/,
+    );
+  });
 });
 
 /** Render the public route and scope queries to its English policy. */
