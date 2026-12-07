@@ -8,6 +8,7 @@ import {
   TEST_ORG,
   WEDNESDAY,
 } from "../_shared/pulse/fake-alert-log.ts";
+import { ALL_FINDINGS } from "../_shared/pulse/test-fixtures.ts";
 import { PULSE_MANUAL_TRIGGER_SOURCE } from "../_shared/pulse/manual-trigger-source.ts";
 import {
   databaseRunLock,
@@ -23,7 +24,7 @@ type SuppressedReason = Exclude<InstantPulseAlertsGate["reason"], null>;
 
 const PULSE_ON = {
   campaign_pulse_enabled: true,
-  pulse_alert_rules: DEFAULT_PULSE_ALERT_RULES,
+  pulse_alert_rules: ALL_FINDINGS,
 };
 
 /** claim_instant_pulse_alerts_run in memory: one holder per tenant. */
