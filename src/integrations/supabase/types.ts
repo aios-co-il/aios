@@ -19828,10 +19828,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      require_tenant_reader: {
-        Args: { p_tenant_id: string }
-        Returns: boolean
-      }
+      require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
       resolve_send_recipient: {
         Args: {
           p_address: string
