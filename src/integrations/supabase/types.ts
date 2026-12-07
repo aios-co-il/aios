@@ -7561,53 +7561,6 @@ export type Database = {
           },
         ]
       }
-      gmail_invoice_imports: {
-        Row: {
-          created_at: string
-          enabled: boolean
-          label_name: string
-          last_error: string | null
-          last_imported_count: number | null
-          last_run_at: string | null
-          last_success_at: string | null
-          tenant_id: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          enabled?: boolean
-          label_name?: string
-          last_error?: string | null
-          last_imported_count?: number | null
-          last_run_at?: string | null
-          last_success_at?: string | null
-          tenant_id: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          enabled?: boolean
-          label_name?: string
-          last_error?: string | null
-          last_imported_count?: number | null
-          last_run_at?: string | null
-          last_success_at?: string | null
-          tenant_id?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "gmail_invoice_imports_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       gmail_message_categories: {
         Row: {
           category_id: string

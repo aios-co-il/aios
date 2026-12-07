@@ -5,7 +5,7 @@ const BUCKET = "supplier-invoices";
 
 /**
  * The store of one tenant, written with the service role. Every query names
- * the tenant, which the caller read from the user's gmail_invoice_imports row.
+ * the tenant this intake is configured for.
  */
 export function tenantInvoiceStore(
   db: DbClient,
@@ -75,7 +75,7 @@ export function tenantInvoiceStore(
       const { error } = await db.storage.from(BUCKET).remove([path]);
       if (error) {
         console.error(
-          "[gmail-invoice-import] orphan file not removed:",
+          "[supplier-invoice-intake] orphan file not removed:",
           path,
           error.message,
         );

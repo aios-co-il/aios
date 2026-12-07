@@ -204,6 +204,11 @@ verify_jwt = false
 entrypoint = "./functions/carmen-tools-mcp/entry.ts"
 verify_jwt = false
 
+[functions.supplier-invoice-intake]
+entrypoint = "./functions/supplier-invoice-intake/entry.ts"
+# Called by the daily Claude task with x-intake-secret, not a user or service JWT.
+verify_jwt = false
+
 # Shared read-only architecture graph MCP. It validates its own bearer token.
 [functions.system-graph-mcp]
 entrypoint = "./functions/system-graph-mcp/entry.ts"
@@ -526,10 +531,6 @@ verify_jwt = false
 [functions.gmail-auth]
 entrypoint = "./functions/gmail-auth/entry.ts"
 verify_jwt = false
-
-[functions.gmail-invoice-import]
-entrypoint = "./functions/gmail-invoice-import/entry.ts"
-verify_jwt = true
 
 [functions.gmail-api]
 entrypoint = "./functions/gmail-api/entry.ts"
