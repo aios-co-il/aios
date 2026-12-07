@@ -1,6 +1,5 @@
 /** The academy lesson at aios.co.il/academy/hook-story-offer. */
 import type { PostDocument } from "../documents.ts";
-import { DEFAULT_SEO } from "./shared.ts";
 
 /** A short video and the article that goes with it. */
 export const HOOK_STORY_OFFER_POST: PostDocument = {
@@ -35,6 +34,7 @@ export const HOOK_STORY_OFFER_POST: PostDocument = {
     "תבחר פרסום אחד שלך שלא עבד, ותבדוק מה מהשלושה חסר בו: הוק, סיפור או הצעה.",
   seo: {
     title: "מה זה הוק, סיפור, הצעה? | AIOS",
-    description: DEFAULT_SEO.description,
+    description:
+      "הוק, סיפור, הצעה: שלושת החלקים של כל מסר שיווקי שעובד, ולמה מוכרים את הערך ולא את המוצר. שיעור וידאו קצר מהאקדמיה של MiniMe.",
   },
 };

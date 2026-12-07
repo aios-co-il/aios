@@ -15,6 +15,15 @@ for (const [slug, post] of Object.entries(SITE_DEFAULTS.posts)) {
   });
 }
 
+Deno.test("a post may carry its video's full transcript", () => {
+  const post = {
+    ...SITE_DEFAULTS.posts["follow-up"],
+    transcript: "## פתיחה\n\nשלום לכולם.",
+  };
+
+  assertEquals(parseField(postField, post), { ok: true, value: post });
+});
+
 Deno.test("the default theme and chrome pass their fields unchanged", () => {
   const { theme, chrome } = SITE_DEFAULTS;
 

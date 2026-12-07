@@ -8,6 +8,8 @@ import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 /** The longest answer kept; a longer one is cut with a note. */
 const MAX_ANSWER_CHARS = 20_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The most files one answer carries, as claude_project_reply allows. */
+const MAX_FILES = 4;
 
 /** The request a reply answers, as carmen_project_requests holds it. */
 export type ProjectRequest = {
@@ -18,10 +20,15 @@ export type ProjectRequest = {
   label: string;
 };
 
-/** The request id and answer, or null when either is missing or malformed. */
-export async function readBody(
-  req: Request,
-): Promise<{ requestId: string; content: string } | null> {
+/** What a reply carries: the request it answers, the answer and links to its files. */
+export type ReplyBody = {
+  requestId: string;
+  content: string;
+  files: Array<string>;
+};
+
+/** The request id, answer and file links, or null when the body is missing or malformed. */
+export async function readBody(req: Request): Promise<ReplyBody | null> {
   let raw: unknown;
   try {
     raw = await req.json();
@@ -31,11 +38,19 @@ export async function readBody(
   if (!raw || typeof raw !== "object") {
     return null;
   }
-  const { request_id: requestId, content } = raw as Record<string, unknown>;
+  const {
+    request_id: requestId,
+    content,
+    files,
+  } = raw as Record<string, unknown>;
   if (typeof requestId !== "string" || !UUID.test(requestId)) {
     return null;
   }
   if (typeof content !== "string" || !content.trim()) {
+    return null;
+  }
+  const links = fileLinksOf(files);
+  if (!links) {
     return null;
   }
   const trimmed = content.trim();
@@ -45,7 +60,23 @@ export async function readBody(
       trimmed.length > MAX_ANSWER_CHARS
         ? `${trimmed.slice(0, MAX_ANSWER_CHARS)}… (התשובה קוצרה)`
         : trimmed,
+    files: links,
   };
+}
+
+/** The file links, none when absent, or null when they are not up to 4 https links. */
+function fileLinksOf(value: unknown): Array<string> | null {
+  if (value == null) {
+    return [];
+  }
+  if (!Array.isArray(value) || value.length > MAX_FILES) {
+    return null;
+  }
+  const links = value.filter(
+    (link): link is string =>
+      typeof link === "string" && /^https:\/\/\S+$/.test(link),
+  );
+  return links.length === value.length ? links : null;
 }
 
 /** The request with its project's label, or null when no such request exists. */

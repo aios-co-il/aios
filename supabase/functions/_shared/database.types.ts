@@ -6636,6 +6636,7 @@ export type Database = {
           last_sync_outcome: Json | null
           name: string
           slug: string
+          switched_off_with_client: boolean
           tenant_id: string
           updated_at: string
         }
@@ -6657,6 +6658,7 @@ export type Database = {
           last_sync_outcome?: Json | null
           name: string
           slug: string
+          switched_off_with_client?: boolean
           tenant_id: string
           updated_at?: string
         }
@@ -6678,6 +6680,7 @@ export type Database = {
           last_sync_outcome?: Json | null
           name?: string
           slug?: string
+          switched_off_with_client?: boolean
           tenant_id?: string
           updated_at?: string
         }
@@ -12014,6 +12017,48 @@ export type Database = {
           },
           {
             foreignKeyName: "publishing_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pulse_connection_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          acknowledged_by: string | null
+          client_id: string
+          id: string
+          kind: string
+          tenant_id: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          client_id: string
+          id?: string
+          kind: string
+          tenant_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          client_id?: string
+          id?: string
+          kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pulse_connection_acknowledgements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pulse_connection_acknowledgements_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -18689,10 +18734,12 @@ export type Database = {
         Args: { p_route_id: string; p_session_id: string }
         Returns: Json
       }
-      claude_project_reply: {
-        Args: { p_content: string; p_request_id: string }
-        Returns: Json
-      }
+      claude_project_reply:
+        | { Args: { p_content: string; p_request_id: string }; Returns: Json }
+        | {
+            Args: { p_content: string; p_files: string[]; p_request_id: string }
+            Returns: Json
+          }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_auto_send_allowed: {

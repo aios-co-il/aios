@@ -1,9 +1,7 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import {
-  DEFAULT_PULSE_ALERT_RULES,
-  evaluatePulseInstantAlerts,
-} from "../pulse-instant-alerts.ts";
+import { evaluatePulseInstantAlerts } from "../pulse-instant-alerts.ts";
 import { ACME, WEDNESDAY } from "./fake-alert-log.ts";
+import { ALL_FINDINGS } from "./test-fixtures.ts";
 import {
   connectionLostFingerprint,
   cplSpikeFingerprint,
@@ -15,7 +13,7 @@ Deno.test("evaluatePulseInstantAlerts", async (t) => {
     const rows = evaluatePulseInstantAlerts(
       [ACME],
       [],
-      DEFAULT_PULSE_ALERT_RULES,
+      ALL_FINDINGS,
       WEDNESDAY.getTime(),
     );
     const byRule = Object.fromEntries(
@@ -26,7 +24,7 @@ Deno.test("evaluatePulseInstantAlerts", async (t) => {
     const again = evaluatePulseInstantAlerts(
       [ACME],
       [],
-      DEFAULT_PULSE_ALERT_RULES,
+      ALL_FINDINGS,
       WEDNESDAY.getTime() + 3600e3,
     );
     assertEquals(
