@@ -18253,6 +18253,10 @@ export type Database = {
         Args: { p_slugs: string[]; p_tenant_id: string }
         Returns: undefined
       }
+      caller_can_read_tenant: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       caller_manages_tenant_permissions: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -19822,6 +19826,10 @@ export type Database = {
           p_tenant_id: string
           p_user_id: string
         }
+        Returns: boolean
+      }
+      require_tenant_reader: {
+        Args: { p_tenant_id: string }
         Returns: boolean
       }
       resolve_send_recipient: {
