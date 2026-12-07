@@ -61,8 +61,17 @@ export async function runAgent(run: RunState): Promise<Response | string> {
     persistRunCompletion,
   ];
 
+  const started = performance.now();
+  const timings: Array<string> = [];
   for (const stage of stages) {
+    if (stage === runModelLoop) {
+      logSetupTimings(started, timings);
+    }
+    const stageStarted = performance.now();
     const response = await stage(run);
+    timings.push(
+      `${stage.name}=${Math.round(performance.now() - stageStarted)}`,
+    );
 
     if (response !== undefined) {
       return response;
@@ -70,4 +79,12 @@ export async function runAgent(run: RunState): Promise<Response | string> {
   }
 
   throw new Error("Run stages completed without a response");
+}
+
+/** One line with how long the turn took to reach the model, and each slow stage's share. */
+function logSetupTimings(started: number, timings: Array<string>): void {
+  const slow = timings.filter((entry) => Number(entry.split("=")[1]) >= 100);
+  console.log(
+    `[AGENT] setup ${Math.round(performance.now() - started)}ms: ${slow.join(" ") || "-"}`,
+  );
 }

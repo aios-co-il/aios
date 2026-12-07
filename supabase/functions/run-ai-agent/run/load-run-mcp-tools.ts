@@ -12,12 +12,13 @@ export async function loadRunMcpTools(
     // the board. isBlockedInWorkshop also refuses any mcp_ call made there.
     if (!run.pinSkillsOnly && !run.inWorkshop) {
       const disabledIntegrations = run.agent.disabled_integrations || [];
-      const mcp = await loadMcpTools(
-        run.supabase,
-        run.resolvedTenantId,
-        run.agent_id,
-        disabledIntegrations,
-      );
+      const mcp = await (run.mcpPrefetch ??
+        loadMcpTools(
+          run.supabase,
+          run.resolvedTenantId,
+          run.agent_id,
+          disabledIntegrations,
+        ));
 
       if (mcp.toolDefs.length > 0) {
         // 4b-i. Escalation agent filter
