@@ -108,6 +108,7 @@ import { toast } from "sonner";
 import { useAgency } from "@/contexts/AgencyContext";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useUserRole } from "@/hooks/useUserRole";
+import { canSwitchReportSync, reportSwitchBadge } from "@/lib/reportSyncSwitch";
 
 interface CrmTable {
   id: string;
@@ -1171,11 +1172,7 @@ export default function DynamicTables() {
                               </div>
                               {/* Agency & Client Badges */}
                               <div className="flex flex-wrap gap-1 mt-2">
-                                {(table.integration_type ===
-                                  "facebook_insights" ||
-                                  table.integration_type ===
-                                    "facebook_ecommerce" ||
-                                  table.integration_type === "google_ads") && (
+                                {canSwitchReportSync(table) && (
                                   <Badge
                                     variant={
                                       (table.campaign_active ?? true)
@@ -1209,8 +1206,8 @@ export default function DynamicTables() {
                                             }
                                             toast.success(
                                               next
-                                                ? "הקמפיין סומן כפעיל"
-                                                : "הקמפיין סומן כלא פעיל — כרמן תפסיק לדווח עליו",
+                                                ? "סומן כפעיל"
+                                                : "סומן כלא פעיל — לא יסתנכרן וכרמן לא תדווח עליו",
                                             );
                                             queryClient.invalidateQueries({
                                               queryKey: [
@@ -1222,9 +1219,7 @@ export default function DynamicTables() {
                                         : undefined
                                     }
                                   >
-                                    {(table.campaign_active ?? true)
-                                      ? "🟢 קמפיין פעיל"
-                                      : "⭕ קמפיין לא פעיל"}
+                                    {reportSwitchBadge(table)}
                                   </Badge>
                                 )}
                                 {table.agency_id && (

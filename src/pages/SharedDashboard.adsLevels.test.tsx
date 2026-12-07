@@ -43,6 +43,15 @@ const ADSET_ROW = facebookRow("s", {
   adset_id: "s1",
   adset_name: "קהל חם",
 });
+const AD_ROW = facebookRow("a", {
+  entity_level: "ad",
+  adset_id: "s1",
+  adset_name: "קהל חם",
+  ad_id: "120210000000000001",
+  ad_name: "מודעת אביב",
+});
+const PREVIEW_SRC =
+  "https://www.facebook.com/ads/api/preview_iframe.php?d=AQ1&t=AQ2";
 
 /** A public-dashboard answer holding these records. */
 function bodyWith(records: Array<ReturnType<typeof facebookRow>>) {
@@ -84,8 +93,11 @@ function bodyWith(records: Array<ReturnType<typeof facebookRow>>) {
  * and Meta rows at every level, or fails with `metaStatus`.
  */
 function renderPage(metaStatus = 200) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const url = new URL(String(input));
+  const fetchMock = vi.fn<typeof fetch>(async (input) => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname.endsWith("/functions/v1/ad-preview")) {
+      return Response.json({ src: PREVIEW_SRC });
+    }
     if (url.searchParams.get("levels") !== "meta") {
       return Response.json(bodyWith([CAMPAIGN_ROW]));
     }
@@ -98,7 +110,10 @@ function renderPage(metaStatus = 200) {
       );
     }
     const { tables } = bodyWith([]);
-    return Response.json({ tables, records: [CAMPAIGN_ROW, ADSET_ROW] });
+    return Response.json({
+      tables,
+      records: [CAMPAIGN_ROW, ADSET_ROW, AD_ROW],
+    });
   });
   vi.stubGlobal("fetch", fetchMock);
   render(
@@ -142,6 +157,29 @@ describe("SharedDashboard ad set and ad tabs", () => {
     expect(metaLevelReads(fetchMock)).toBe(1);
   });
 
+  it("opens an ad's preview through the dashboard's share link", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const user = userEvent.setup();
+    const fetchMock = renderPage();
+
+    await screen.findByRole("heading", { name: "דשבורד לקוח" });
+    await user.click(screen.getAllByRole("tab", { name: /Facebook/ })[0]);
+    await user.click(screen.getByRole("tab", { name: "מודעות" }));
+    await user.click(await screen.findByRole("button", { name: /מודעת אביב/ }));
+
+    const frame = await screen.findByTitle(/תצוגה מקדימה: מודעת אביב/);
+    expect(frame).toHaveAttribute("src", PREVIEW_SRC);
+    expect(await adPreviewBodies(fetchMock)).toEqual([
+      {
+        ad_id: "120210000000000001",
+        table_id: "facebook",
+        dashboard_share_token: "share-token",
+      },
+    ]);
+  });
+
   it("says so when the ad set rows cannot be read", async () => {
     vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
@@ -164,4 +202,14 @@ function metaLevelReads(fetchMock: ReturnType<typeof renderPage>): number {
   return fetchMock.mock.calls.filter(
     ([input]) => new URL(String(input)).searchParams.get("levels") === "meta",
   ).length;
+}
+
+/** The bodies the page sent to ad-preview. */
+async function adPreviewBodies(
+  fetchMock: ReturnType<typeof renderPage>,
+): Promise<Array<unknown>> {
+  const requests = fetchMock.mock.calls
+    .map(([input, init]) => new Request(input, init))
+    .filter((request) => request.url.endsWith("/functions/v1/ad-preview"));
+  return Promise.all(requests.map((request) => request.json()));
 }

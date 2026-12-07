@@ -17,18 +17,24 @@ const carmen = source("_shared/carmen.ts");
 // Each rule itself is tested beside its module.
 Deno.test("WhatsApp pictures are wired only into Carmen's turn", async (t) => {
   await t.step(
-    "each webhook hands its picture only to handleCarmenMessage",
+    "each webhook hands its picture only to handleCarmenMessage or a project route",
     () => {
-      for (const [webhook, maker, calls] of [
-        ["green-api-webhook/index.ts", "greenApiPicture(", 1],
-        ["manus-wa-webhook/index.ts", "manusPicture(", 2],
-        ["meta-whatsapp-webhook/index.ts", "metaPicture(", 1],
+      for (const [webhook, maker, calls, projectCalls] of [
+        ["green-api-webhook/index.ts", "greenApiPicture(", 1, 0],
+        ["manus-wa-webhook/index.ts", "manusPicture(", 2, 1],
+        ["meta-whatsapp-webhook/index.ts", "metaPicture(", 1, 0],
       ] as const) {
         const text = source(webhook);
+        const handed = calls + projectCalls;
 
         assertEquals(count(text, "handleCarmenMessage({"), calls, webhook);
-        assertEquals(count(text, `picture: ${maker}`), calls, webhook);
-        assertEquals(count(text, maker), calls, webhook);
+        assertEquals(
+          count(text, "routePrivateMessage("),
+          projectCalls,
+          webhook,
+        );
+        assertEquals(count(text, `picture: ${maker}`), handed, webhook);
+        assertEquals(count(text, maker), handed, webhook);
       }
     },
   );

@@ -4,7 +4,7 @@
  * stale sync are never collapsed into no_data.
  */
 import { hasRepeatedSyncFailures } from "./ads-sync/freshness.ts";
-import { getSpendFromData } from "./campaign-goal/ads-metrics.ts";
+import { getSpendFromData, roasOf } from "./campaign-goal/ads-metrics.ts";
 import { clientGoalModeOf } from "./campaign-goal/client-goal-mode.ts";
 import { adsRowOutcomes, goalResultCount } from "./campaign-goal/outcomes.ts";
 import {
@@ -743,9 +743,9 @@ export function computeGoalMetricsFromRecords(
   );
 
   if (goal === "ecommerce") {
-    const roas = current.spend > 0 ? current.revenue / current.spend : null;
-    const prevRoas =
-      previous.spend > 0 ? previous.revenue / previous.spend : null;
+    const [roas, prevRoas] = [current, previous].map((totals) =>
+      roasOf(totals.spend, totals.revenue, totals.outcomes),
+    );
     const changePct =
       roas !== null && prevRoas !== null && prevRoas > 0
         ? ((roas - prevRoas) / prevRoas) * 100

@@ -1,5 +1,310 @@
 {
-  "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/"
+    },
+    {
+      "source": "/testimonials",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/testimonials"
+    },
+    {
+      "source": "/white-label",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/white-label"
+    },
+    {
+      "source": "/academy",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/academy"
+    },
+    {
+      "source": "/academy/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/academy/:path*"
+    },
+    {
+      "source": "/landing/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/landing/:path*"
+    },
+    {
+      "source": "/api/preview",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/api/preview"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/llms.txt"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/"
+    },
+    {
+      "source": "/testimonials",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/testimonials"
+    },
+    {
+      "source": "/white-label",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/white-label"
+    },
+    {
+      "source": "/academy",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/academy"
+    },
+    {
+      "source": "/academy/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/academy/:path*"
+    },
+    {
+      "source": "/landing/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/landing/:path*"
+    },
+    {
+      "source": "/api/preview",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/api/preview"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.aios.co.il"
+        }
+      ],
+      "destination": "https://site.aios.co.il/llms.txt"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/"
+    },
+    {
+      "source": "/testimonials",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/testimonials"
+    },
+    {
+      "source": "/white-label",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/white-label"
+    },
+    {
+      "source": "/academy",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/academy"
+    },
+    {
+      "source": "/academy/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/academy/:path*"
+    },
+    {
+      "source": "/landing/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/landing/:path*"
+    },
+    {
+      "source": "/api/preview",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/api/preview"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/sitemap.xml"
+    },
+    {
+      "source": "/llms.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "staging.aios.co.il"
+        }
+      ],
+      "destination": "https://site-staging.aios.co.il/llms.txt"
+    },
+    {
+      "source": "/((?!assets/).*)",
+      "destination": "/app.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -12,7 +317,12 @@
     },
     {
       "source": "/unsubscribe/(.*)",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     },
     {
       "source": "/assets/(.*)",
@@ -34,7 +344,12 @@
     },
     {
       "source": "/meeting-bot/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ],
   "github": {

@@ -56,6 +56,9 @@ import { PulseAttentionTable } from "@/components/pulse/PulseAttentionTable";
 import { PulseTargetEditorDialog } from "@/components/pulse/PulseTargetEditorDialog/PulseTargetEditorDialog";
 import { PulseMissingTargetsList } from "@/components/pulse/PulseMissingTargetsList";
 import { PulseDashboardTabTrigger } from "@/components/pulse/PulseDashboardTabTrigger";
+import { PulseUnconnectedList } from "@/components/pulse/unconnected/PulseUnconnectedList";
+import { PulseUnconnectedTabTrigger } from "@/components/pulse/unconnected/PulseUnconnectedTabTrigger";
+import { usePulseUnconnected } from "@/components/pulse/unconnected/usePulseUnconnected";
 import { usePulseAlertRules } from "@/components/pulse/usePulseAlertRules";
 import { usePulseTargetEditor } from "@/components/pulse/usePulseTargetEditor";
 import { useSavePulseTarget } from "@/components/pulse/useSavePulseTarget";
@@ -372,6 +375,7 @@ export function CampaignPulseDashboard({
   });
 
   const pulseAlertRules = usePulseAlertRules(tenantId);
+  const unconnected = usePulseUnconnected(tenantId, pulseRows, clientIds);
 
   const { data: pulseCampaignTables = [], refetch: refetchPulseTables } =
     useQuery({
@@ -425,20 +429,6 @@ export function CampaignPulseDashboard({
     );
     return pulseMetaTablesNeedingDeliveryHints(primed, pulseCampaignTables);
   }, [snapshotCampaignRows, pulseCampaignTables]);
-
-  const metaTableIdSet = useMemo(
-    () =>
-      new Set(
-        pulseCampaignTables
-          .filter(
-            (table) =>
-              table.integration_type === "facebook_insights" ||
-              table.integration_type === "facebook_ecommerce",
-          )
-          .map((table) => table.id),
-      ),
-    [pulseCampaignTables],
-  );
 
   const { data: deliveryHints = [], isFetching: deliveryHintsFetching } =
     useQuery({
@@ -1216,6 +1206,7 @@ export function CampaignPulseDashboard({
             label="בלי יעד"
             count={listSummary.missingTargetCount}
           />
+          <PulseUnconnectedTabTrigger count={unconnected.clients.length} />
         </TabsList>
 
         <TabsContent value="data" className="space-y-3 mt-0">
@@ -1332,6 +1323,12 @@ export function CampaignPulseDashboard({
             onSetTargets={targetEditor.openForClient}
           />
         </TabsContent>
+
+        <PulseUnconnectedList
+          unconnected={unconnected}
+          clients={filteredByRole}
+          onOpenClient={openClientCard}
+        />
       </Tabs>
 
       <PulseTargetEditorDialog

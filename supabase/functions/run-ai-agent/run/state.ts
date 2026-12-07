@@ -1,7 +1,9 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
+import type { ProjectRoute } from "../../_shared/project-routes/route.ts";
 import type { PersonaSource } from "../../_shared/carmen/persona-runtime.ts";
 import type { PersonaSpeaker } from "../../_shared/carmen/persona-speaker.ts";
 import type * as types from "./contracts.ts";
+import type { McpLoaded } from "../../_shared/mcp-tools.ts";
 
 type SharedAgency = {
   id: string;
@@ -86,6 +88,8 @@ export class RunState {
   declare serverConversationId: string | null;
   declare turnStartedAt: string;
   declare appChatTurn: boolean;
+  /** The caller's own Claude projects, when this turn may reach them (project-routes/). */
+  declare projectRoutes: Array<ProjectRoute>;
   declare serverConversationHistory: Array<{
     role: "user" | "assistant";
     content: string;
@@ -127,6 +131,8 @@ export class RunState {
   declare rebuildToolsForApi: () => void;
   declare expandAgentTools: (extra: Array<types.ToolDef>) => void;
   declare mcpExecutors: Map<string, types.McpExecutor>;
+  /** The org's MCP tool lists, started once the agent is known (load-run-agent.ts). */
+  declare mcpPrefetch: Promise<McpLoaded> | undefined;
   declare model: string;
   declare maxRounds: number;
   declare safeTemp: number | undefined;

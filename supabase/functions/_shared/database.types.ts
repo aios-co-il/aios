@@ -4804,6 +4804,132 @@ export type Database = {
           },
         ]
       }
+      carmen_project_requests: {
+        Row: {
+          channel: string
+          conversation_id: string
+          created_at: string
+          error: string | null
+          id: string
+          last_reply_at: string | null
+          reply_whatsapp: Json | null
+          route_id: string
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          channel: string
+          conversation_id: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_reply_at?: string | null
+          reply_whatsapp?: Json | null
+          route_id: string
+          status?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          conversation_id?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          last_reply_at?: string | null
+          reply_whatsapp?: Json | null
+          route_id?: string
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_requests_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carmen_project_routes: {
+        Row: {
+          active: boolean
+          aliases: string[]
+          allowed_groups: string[]
+          allowed_phones: string[]
+          claude_project_id: string | null
+          cloud_session_id: string
+          created_at: string
+          description: string | null
+          emoji: string | null
+          id: string
+          label: string
+          owner_user_id: string
+          tenant_id: string
+          trigger_word: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          aliases?: string[]
+          allowed_groups?: string[]
+          allowed_phones?: string[]
+          claude_project_id?: string | null
+          cloud_session_id: string
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          label: string
+          owner_user_id?: string
+          tenant_id: string
+          trigger_word: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          aliases?: string[]
+          allowed_groups?: string[]
+          allowed_phones?: string[]
+          claude_project_id?: string | null
+          cloud_session_id?: string
+          created_at?: string
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          label?: string
+          owner_user_id?: string
+          tenant_id?: string
+          trigger_word?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_routes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carmen_pronunciations: {
         Row: {
           created_at: string
@@ -6516,6 +6642,7 @@ export type Database = {
           last_sync_outcome: Json | null
           name: string
           slug: string
+          switched_off_with_client: boolean
           tenant_id: string
           updated_at: string
         }
@@ -6537,6 +6664,7 @@ export type Database = {
           last_sync_outcome?: Json | null
           name: string
           slug: string
+          switched_off_with_client?: boolean
           tenant_id: string
           updated_at?: string
         }
@@ -6558,6 +6686,7 @@ export type Database = {
           last_sync_outcome?: Json | null
           name?: string
           slug?: string
+          switched_off_with_client?: boolean
           tenant_id?: string
           updated_at?: string
         }
@@ -11901,6 +12030,48 @@ export type Database = {
           },
         ]
       }
+      pulse_connection_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          acknowledged_by: string | null
+          client_id: string
+          id: string
+          kind: string
+          tenant_id: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          client_id: string
+          id?: string
+          kind: string
+          tenant_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          client_id?: string
+          id?: string
+          kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pulse_connection_acknowledgements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pulse_connection_acknowledgements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pulse_instant_alert_log: {
         Row: {
           campaign_key: string | null
@@ -13456,6 +13627,109 @@ export type Database = {
           },
         ]
       }
+      site_document_revisions: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_kind: string
+          content: Json
+          created_at: string
+          document_id: string
+          id: number
+          tenant_id: string
+          version: number
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_kind: string
+          content: Json
+          created_at?: string
+          document_id: string
+          id?: never
+          tenant_id: string
+          version: number
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_kind?: string
+          content?: Json
+          created_at?: string
+          document_id?: string
+          id?: never
+          tenant_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_document_revisions_document_fkey"
+            columns: ["document_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_documents"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      site_documents: {
+        Row: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          draft: Json
+          id?: string
+          kind: string
+          published?: Json | null
+          published_at?: string | null
+          published_by?: string | null
+          published_version?: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          draft?: Json
+          id?: string
+          kind?: string
+          published?: Json | null
+          published_at?: string | null
+          published_by?: string | null
+          published_version?: number | null
+          site_id?: string
+          slug?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_documents_site_fkey"
+            columns: ["site_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_sites"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
       site_events: {
         Row: {
           event_category: string | null
@@ -13523,6 +13797,53 @@ export type Database = {
           },
         ]
       }
+      site_media: {
+        Row: {
+          alt: string
+          created_at: string
+          height: number | null
+          id: string
+          kind: string
+          path: string
+          site_id: string
+          tenant_id: string
+          uploaded_by: string | null
+          width: number | null
+        }
+        Insert: {
+          alt?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          kind: string
+          path: string
+          site_id: string
+          tenant_id: string
+          uploaded_by?: string | null
+          width?: number | null
+        }
+        Update: {
+          alt?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          kind?: string
+          path?: string
+          site_id?: string
+          tenant_id?: string
+          uploaded_by?: string | null
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_media_site_fkey"
+            columns: ["site_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_sites"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
       site_pageviews: {
         Row: {
           id: string
@@ -13587,6 +13908,44 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "site_visitors"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_preview_tokens: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          site_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          site_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          site_id?: string
+          tenant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_preview_tokens_site_fkey"
+            columns: ["site_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "site_sites"
+            referencedColumns: ["id", "tenant_id"]
           },
         ]
       }
@@ -13682,6 +14041,35 @@ export type Database = {
             columns: ["visitor_id"]
             isOneToOne: false
             referencedRelation: "site_visitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_sites: {
+        Row: {
+          created_at: string
+          id: string
+          key: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -14355,47 +14743,65 @@ export type Database = {
         Row: {
           ai_extracted: boolean
           created_at: string
+          currency: string | null
           file_name: string | null
           file_path: string | null
           file_url: string | null
+          gmail_message_id: string | null
+          gmail_part_id: string | null
           id: string
           invoice_amount: number
           invoice_date: string | null
           invoice_month: string
           invoice_name: string
+          invoice_number: string | null
+          needs_review: boolean
           notes: string | null
           supplier_id: string
           tenant_id: string
+          vat_amount: number | null
         }
         Insert: {
           ai_extracted?: boolean
           created_at?: string
+          currency?: string | null
           file_name?: string | null
           file_path?: string | null
           file_url?: string | null
+          gmail_message_id?: string | null
+          gmail_part_id?: string | null
           id?: string
           invoice_amount?: number
           invoice_date?: string | null
           invoice_month?: string
           invoice_name?: string
+          invoice_number?: string | null
+          needs_review?: boolean
           notes?: string | null
           supplier_id: string
           tenant_id: string
+          vat_amount?: number | null
         }
         Update: {
           ai_extracted?: boolean
           created_at?: string
+          currency?: string | null
           file_name?: string | null
           file_path?: string | null
           file_url?: string | null
+          gmail_message_id?: string | null
+          gmail_part_id?: string | null
           id?: string
           invoice_amount?: number
           invoice_date?: string | null
           invoice_month?: string
           invoice_name?: string
+          invoice_number?: string | null
+          needs_review?: boolean
           notes?: string | null
           supplier_id?: string
           tenant_id?: string
+          vat_amount?: number | null
         }
         Relationships: [
           {
@@ -15776,9 +16182,11 @@ export type Database = {
           campaign_pulse_last_sent_at: string | null
           campaign_pulse_phone: string | null
           campaign_pulse_preview_phone: string | null
+          campaign_pulse_weekly_digest_enabled: boolean
           client_retention_last_sent_at: string | null
           enabled: boolean
           health_digest_last_sent_at: string | null
+          instant_alerts_claimed_until: string | null
           interval_hours: number
           max_concurrent_tasks: number
           pulse_alert_rules: Json
@@ -15795,9 +16203,11 @@ export type Database = {
           campaign_pulse_last_sent_at?: string | null
           campaign_pulse_phone?: string | null
           campaign_pulse_preview_phone?: string | null
+          campaign_pulse_weekly_digest_enabled?: boolean
           client_retention_last_sent_at?: string | null
           enabled?: boolean
           health_digest_last_sent_at?: string | null
+          instant_alerts_claimed_until?: string | null
           interval_hours?: number
           max_concurrent_tasks?: number
           pulse_alert_rules?: Json
@@ -15814,9 +16224,11 @@ export type Database = {
           campaign_pulse_last_sent_at?: string | null
           campaign_pulse_phone?: string | null
           campaign_pulse_preview_phone?: string | null
+          campaign_pulse_weekly_digest_enabled?: boolean
           client_retention_last_sent_at?: string | null
           enabled?: boolean
           health_digest_last_sent_at?: string | null
+          instant_alerts_claimed_until?: string | null
           interval_hours?: number
           max_concurrent_tasks?: number
           pulse_alert_rules?: Json
@@ -16573,6 +16985,38 @@ export type Database = {
           y_position?: number
         }
         Relationships: []
+      }
+      voice_transcription_usage: {
+        Row: {
+          request_count: number
+          tenant_id: string
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          request_count?: number
+          tenant_id: string
+          updated_at?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          request_count?: number
+          tenant_id?: string
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_transcription_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wa_lid_map: {
         Row: {
@@ -17815,6 +18259,10 @@ export type Database = {
         Args: { p_slugs: string[]; p_tenant_id: string }
         Returns: undefined
       }
+      caller_can_read_tenant: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       caller_manages_tenant_permissions: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -18087,6 +18535,10 @@ export type Database = {
           setting_value: Json
         }[]
       }
+      carmen_project_group_ids_valid: {
+        Args: { p_groups: string[] }
+        Returns: boolean
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -18230,6 +18682,10 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: boolean
       }
+      claim_instant_pulse_alerts_run: {
+        Args: { p_seconds?: number; p_tenant_id: string }
+        Returns: boolean
+      }
       claim_next_job: {
         Args: { p_job_types?: string[] }
         Returns: {
@@ -18276,10 +18732,28 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_voice_transcription: {
+        Args: { p_daily_limit: number; p_user_id: string }
+        Returns: string
+      }
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json
       }
+      claude_project_attach: {
+        Args: { p_route_id: string; p_session_id: string }
+        Returns: Json
+      }
+      claude_project_follow: {
+        Args: { p_project_id: string; p_session_id: string }
+        Returns: Json
+      }
+      claude_project_reply:
+        | { Args: { p_content: string; p_request_id: string }; Returns: Json }
+        | {
+            Args: { p_content: string; p_files: string[]; p_request_id: string }
+            Returns: Json
+          }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_auto_send_allowed: {
@@ -18323,6 +18797,8 @@ export type Database = {
       count_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_follow_up_overdue?: boolean
+          p_follow_up_today?: boolean
           p_tag_ids: string[]
           p_tenant_id: string
         }
@@ -18588,6 +19064,7 @@ export type Database = {
         Args: {
           p_agency_ids?: string[]
           p_end_date?: string
+          p_follow_up_overdue?: boolean
           p_follow_up_today?: boolean
           p_from_date?: string
           p_limit_per_stage?: number
@@ -18606,6 +19083,8 @@ export type Database = {
       get_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_follow_up_overdue?: boolean
+          p_follow_up_today?: boolean
           p_limit?: number
           p_offset?: number
           p_tag_ids: string[]
@@ -19347,6 +19826,10 @@ export type Database = {
         Args: { p_provider: string; p_tenant_id: string }
         Returns: undefined
       }
+      release_instant_pulse_alerts_run: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
+      }
       release_manychat_destination_lock: {
         Args: { p_destination_key: string }
         Returns: undefined
@@ -19359,6 +19842,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
       resolve_send_recipient: {
         Args: {
           p_address: string
@@ -19468,7 +19952,116 @@ export type Database = {
         Args: { p_item_id: string; p_patch: Json }
         Returns: Json
       }
+      signature_field_value_is_valid: {
+        Args: { _type: string; _value: string }
+        Returns: boolean
+      }
       signature_png_is_valid: { Args: { _value: string }; Returns: boolean }
+      site_assert_editor: {
+        Args: { _actor_id: string; _actor_kind: string; _tenant_id: string }
+        Returns: undefined
+      }
+      site_publish: {
+        Args: {
+          _actor_id: string
+          _actor_kind: string
+          _document_id: string
+          _expected_version: number
+          _tenant_id: string
+        }
+        Returns: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "site_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      site_raise_missing_or_conflict: {
+        Args: { _document_id: string; _tenant_id: string }
+        Returns: undefined
+      }
+      site_rollback: {
+        Args: {
+          _actor_id: string
+          _actor_kind: string
+          _document_id: string
+          _expected_version: number
+          _tenant_id: string
+          _to_version: number
+        }
+        Returns: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "site_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      site_save_draft: {
+        Args: {
+          _actor_id: string
+          _actor_kind: string
+          _content: Json
+          _expected_version: number
+          _kind: string
+          _site_id: string
+          _slug: string
+          _tenant_id: string
+        }
+        Returns: {
+          created_at: string
+          draft: Json
+          id: string
+          kind: string
+          published: Json | null
+          published_at: string | null
+          published_by: string | null
+          published_version: number | null
+          site_id: string
+          slug: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "site_documents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       store_google_token_in_vault: {
         Args: { p_integration_id: string; p_kind: string; p_token: string }
         Returns: undefined
@@ -19491,6 +20084,10 @@ export type Database = {
             }
             Returns: Json
           }
+      sunday_digest_slot_open: {
+        Args: { p_last_sent_at: string; p_now: string; p_window_end: string }
+        Returns: boolean
+      }
       sync_lead_origin_tags_for_lead: {
         Args: { p_lead_id: string }
         Returns: undefined
@@ -19551,6 +20148,10 @@ export type Database = {
       user_can_annotate_lead: { Args: { _lead_id: string }; Returns: boolean }
       user_can_delete_users_for_tenant: {
         Args: { check_tenant_id: string }
+        Returns: boolean
+      }
+      user_can_edit_site: {
+        Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
       }
       user_can_link_whatsapp_chat: {
@@ -20008,6 +20609,8 @@ export type Database = {
         | "creative"
         | "dev"
         | "other"
+        | "software"
+        | "advertising"
       task_status: "open" | "in_progress" | "done"
       task_type: "campaign" | "collection" | "creative" | "other"
       tenant_status: "active" | "inactive" | "suspended" | "trial"
@@ -20301,6 +20904,8 @@ export const Constants = {
         "creative",
         "dev",
         "other",
+        "software",
+        "advertising",
       ],
       task_status: ["open", "in_progress", "done"],
       task_type: ["campaign", "collection", "creative", "other"],

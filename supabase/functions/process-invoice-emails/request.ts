@@ -1,5 +1,5 @@
 import { z } from "npm:zod@3.25.76";
-import { gmailIdSchema } from "./gmail-attachments.ts";
+import { gmailIdSchema } from "../_shared/gmail-invoices/gmail-attachments.ts";
 
 /** Reads the chosen messages and suggests invoice rows; stores nothing. */
 const extractRequestSchema = z.object({

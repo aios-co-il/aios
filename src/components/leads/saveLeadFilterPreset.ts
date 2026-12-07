@@ -61,5 +61,6 @@ export function toPresetFilters(filters: FilterState): Json {
     startDate: filters.startDate?.toISOString() || null,
     endDate: filters.endDate?.toISOString() || null,
     followUpToday: filters.followUpToday,
+    followUpOverdue: filters.followUpOverdue,
   };
 }

@@ -13,6 +13,7 @@ const filters: FilterState = {
   startDate: undefined,
   endDate: undefined,
   followUpToday: false,
+  followUpOverdue: false,
 };
 
 /** Records the inserted row and answers it as preset-new, or with the given error. */

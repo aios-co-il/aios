@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { AiProcessingSection } from "./AiProcessingSection";
 import { PrivacyEmailLink } from "@/components/DataDeletionPage/PrivacyEmailLink";
 
 const GOOGLE_USER_DATA_POLICY_URL =
@@ -89,10 +90,9 @@ export function EnglishPrivacySection() {
             generalized AI or machine learning models.
           </li>
           <li>
-            When you use AI features (such as the Carmen assistant or invoice
-            extraction), the relevant content is sent to our AI processing
-            provider only to produce the result you asked for, and is not used
-            by that provider to train its models.
+            AI features send Google user data only to the AI providers described
+            under &quot;AI processing&quot; below, including any provider your
+            organization configures, and only to provide those features to you.
           </li>
           <li>
             Our staff do not read Google user data, except with your consent,
@@ -100,6 +100,8 @@ export function EnglishPrivacySection() {
           </li>
         </ul>
       </div>
+
+      <AiProcessingSection />
 
       <h3 className="text-lg font-medium mt-4 mb-2">Meta data</h3>
       <p className="mb-2">

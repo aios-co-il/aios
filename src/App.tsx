@@ -22,6 +22,7 @@ import { PrerenderHandoff } from "./pages/legal/PrerenderHandoff";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CarmenLoadingScreen } from "@/components/shared/CarmenLoadingScreen";
+import { marketingRoutes } from "@/routes/marketingRoutes";
 import { tenantRoutes } from "@/routes/tenantRoutes";
 import { StagingBanner } from "@/components/StagingBanner";
 import { setupReportQueryCachePersistence } from "@/lib/reportQueryCache";
@@ -30,7 +31,6 @@ import {
   REPORT_QUERY_STALE_MS,
 } from "@/lib/reportQueryOptions";
 
-const Landing = lazy(() => import("./pages/Landing"));
 const AuthPage = lazy(() => import("./pages/AuthPage/AuthPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ChatInvite = lazy(() => import("./pages/ChatInvite"));
@@ -125,7 +125,7 @@ const App = () => (
             <Suspense fallback={<PageLoader />}>
               <PrerenderHandoff />
               <Routes>
-                <Route path="/" element={<Landing />} />
+                {marketingRoutes()}
                 <Route path="/auth" element={<AuthPage />} />
                 <Route
                   path="/signup"

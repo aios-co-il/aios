@@ -116,6 +116,8 @@ async function insertInvoice(
     id: invoice.invoiceId,
     tenant_id: tenantId,
     file_path: filePath,
+    gmail_message_id: invoice.messageId,
+    gmail_part_id: invoice.partId,
   });
   if (!error) {
     return true;

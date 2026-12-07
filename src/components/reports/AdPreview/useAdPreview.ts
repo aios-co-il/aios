@@ -28,8 +28,15 @@ export function useAdPreview(source: AdPreviewSource, adId: string | null) {
 
 /** The ad-preview body for this source. */
 function requestOf(source: AdPreviewSource, adId: string): AdPreviewRequest {
-  return "shareToken" in source
-    ? { ad_id: adId, share_token: source.shareToken }
+  if ("shareToken" in source) {
+    return { ad_id: adId, share_token: source.shareToken };
+  }
+  return "dashboardShareToken" in source
+    ? {
+        ad_id: adId,
+        table_id: source.tableId,
+        dashboard_share_token: source.dashboardShareToken,
+      }
     : { ad_id: adId, table_id: source.tableId };
 }
 

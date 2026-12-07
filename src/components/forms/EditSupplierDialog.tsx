@@ -32,10 +32,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+import { SUPPLIER_TYPE_LABELS, SUPPLIER_TYPES } from "@/lib/supplierTypes";
 
 const formSchema = z.object({
   name: z.string().min(1, "שם הספק נדרש"),
-  type: z.enum(["campaigner", "media", "design", "creative", "dev", "other"]),
+  type: z.enum(SUPPLIER_TYPES),
   related_campaigner_id: z.string().optional(),
   phone: z.string().optional(),
   email: z.string().email("כתובת אימייל לא תקינה").optional().or(z.literal("")),
@@ -173,12 +174,11 @@ export function EditSupplierDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="bg-background">
-                      <SelectItem value="campaigner">קמפיינר</SelectItem>
-                      <SelectItem value="media">מדיה</SelectItem>
-                      <SelectItem value="design">עיצוב</SelectItem>
-                      <SelectItem value="creative">קריאייטיב</SelectItem>
-                      <SelectItem value="dev">פיתוח</SelectItem>
-                      <SelectItem value="other">אחר</SelectItem>
+                      {SUPPLIER_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {SUPPLIER_TYPE_LABELS[type]}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

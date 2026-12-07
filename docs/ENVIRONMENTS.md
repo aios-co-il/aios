@@ -44,6 +44,21 @@ Staging is served at `https://staging.aios.co.il`, the Staging Auth `site_url` (
 
 `after-lead-aios-crm.vercel.app` is a **Production** alias, not Staging.
 
+### Marketing site
+
+The marketing paths (`/`, `/testimonials`, `/white-label`, `/academy`, `/academy/<slug>`, their files under `/landing/`, `/api/preview`, which the editing screen's preview pane opens, and the crawler files `/robots.txt`, `/sitemap.xml` and `/llms.txt`) are the `site/` app of `aios-co-il/landing-pages` (docs/site-cms-plan.md §3.6). This app's `vercel.json` rewrites them by host, ahead of the SPA fallback:
+
+| App host                       | Site project        | Site host                         | Reads           |
+| ------------------------------ | ------------------- | --------------------------------- | --------------- |
+| `aios.co.il`, `www.aios.co.il` | `aios-site`         | `https://site.aios.co.il`         | AIOS Production |
+| `staging.aios.co.il`           | `aios-site-staging` | `https://site-staging.aios.co.il` | AIOS Staging    |
+
+- **Staging arrangement:** landing-pages has only `main`, so Staging is a second Vercel project on the same repo and Root Directory (`site`), deployed from `main`, whose variables point at Staging: `AIOS_API_URL=https://api-staging.aios.co.il` and `AIOS_SITE_ID` = the Staging `site_sites` id. A host switch inside one project was rejected: its page cache is per path, so two hosts would share one cache. Each project sets `SITE_ASSET_PREFIX` to its own host, so its `/_next/` files load from there.
+- Both site hosts are attached explicitly, which wins over the `*.aios.co.il` wildcard of the landing pages.
+- Vercel answers a path from a file before any rewrite, so the build serves the SPA from `dist/app.html` and removes `dist/index.html` on Vercel (`vite-plugins/appEntryFile.ts`). Where no host rule applies (a branch Preview), `/` opens `/auth`.
+- A signed-in visitor to `/` is sent to `/auth` by a script on the site's home page (the session is in this origin's storage under the rewrite), and `/auth` sends them to their app home.
+- Edge secret `SITE_ORIGIN` (per Supabase environment: the site host above) lets the Claude/Carmen site tools return preview links; the app's `VITE_SITE_ORIGIN` does the same for the editing screen's preview pane.
+
 ### Landing pages
 
 The separate repo `aios-co-il/landing-pages` (Vercel project `landing-pages`) holds each org's pages as `landing-pages/<tenants.subdomain>/<slug>/` and serves them on `https://<subdomain>.aios.co.il/<slug>` through the wildcard domain `*.aios.co.il`. Hosts attached to `after-lead` (the apex, `www`, `staging`) take precedence over the wildcard. Each site's `site.json` names its org and client; the repo's only database access is the anon call to `landing_page_client_matches`, which its checks run against AIOS Production before a page is published.
@@ -127,10 +142,11 @@ The WhatsApp gateway module is its own site (repository `aios-co-il/wa-gateway`)
 
 ## Staging outbound containment
 
-- The Staging deployer installs a guard **before** each function entrypoint loads. Copied `APP_ENV` values cannot turn it off. Production code executes without this wrapper.
+- Every edge function deploys through `<name>/entry.ts` (its `entrypoint` in `supabase/config.toml`), which imports `_shared/outbound-guard/install.ts` and then `./index.ts`, so the guard wraps `fetch` **before** any other module loads. A new function needs both the file and the `entrypoint` line. It is active on every project whose `SUPABASE_URL` is not Production's supabase.co address (the `develop` branch and PR preview branches) and does nothing on Production. Copied `APP_ENV` values and secrets cannot turn it off, and `install.test.ts` fails when a declared function skips the guard.
 - The guard blocks external messages, publishing, arbitrary webhooks and calls into another Supabase project, by supabase.co address or `api*.aios.co.il` custom domain (`_shared/public-api/hosts.ts`). Explicit read-only analytics endpoints and the approved AI/agent endpoints stay available.
 - **WhatsApp test exception:** direct sends (Green API `sendMessage`/`sendFileByUrl`/`sendFileByUpload`, including the per-instance `{id4}.media.greenapi.com` upload host, Manus `send/text|image|file`, Meta Cloud `/messages`) pass only when the single recipient exactly matches a number in the Staging Supabase secret `STAGING_ALLOWED_PHONE_NUMBERS` (David: `972507677613`). Unset means every send stays blocked; groups, other numbers and unparseable bodies are always blocked. The logic lives in `staging-whatsapp-test.ts`, and the same secret drives `checkWhatsAppSend` in `integration-guard.ts`. Never add it to the credential sync allowlist.
-- Database HTTP requests are blocked at `net.http_request_queue`. Once all live Edge bundles are downloaded and verified, requests to this Staging project's guarded functions are permitted so internal processing can work.
+- Database HTTP requests are blocked at `net.http_request_queue` (`supabase/ops/install_staging_outbound_guard.sql`, with the `environment_sync.safety` table from `install_staging_data_mirror.sql`; installed on the `develop` branch). Once all live Edge bundles are downloaded and verified, requests to this Staging project's guarded functions are permitted so internal processing can work.
+- Staging runs on test users, not customer data: the `develop` branch has no recorded containment verification, so the mirror's gate stays closed.
 - `verify-staging-containment.py` checks every live entrypoint and its reviewed source before setting `environment_sync.safety.outbound_blocked=true`. Each sync compares the current function versions with the verified versions; a changed deployment closes the gate. Deployments also close the gate before changing code, and import transactions recheck it before writing.
 - A complete source attestation can be reused only when all function files and all live function IDs/versions remain identical. The database HTTP guard is still checked. Credential synchronization compares the allowlisted secret digests and avoids rewriting equal values, since a secret write increments every live function version.
 - The first full data sync requires a successful complete Staging deployment and containment verification. A green frontend Preview or passing local tests alone does not establish that business data is synchronized. Check the deployment, mirror workflow, and per-table timestamps before describing Staging as current.
@@ -190,6 +206,7 @@ How we keep them working:
 2. **Copy from Production, do not re-type.** The gated function `copy-edge-secrets-to-staging` runs on Production, reads allowlisted agent secrets from `Deno.env`, and writes them to Staging. WhatsApp / Meta / project keys stay out. David is not asked to paste keys.
 3. **Health probe.** Command Center calls `agent-channel-send` `action=channel_health`. If the key is rejected, the HUD shows a banner. After a copy, hashes of the allowlist should match Production; no function redeploy is required.
 4. **After a copy:** from Preview → Command Center, send a one-word ping on Cursor Direct or the table. Expect `agent_channel_sessions.external_url` and no 401.
+5. **Region move.** `copy-edge-secrets-to-project` copies every Production secret except the platform-managed `SUPABASE_*` ones, Meta, WhatsApp and Manus included (unlike step 2), to a replacement project in the same organization. It copies only to a ref listed in the Production secret `SECRET_COPY_TARGET_REFS`; unset, it refuses every target. The caller passes a Supabase access token that manages both projects; the response lists names copied and names missing, never values. Unset `SECRET_COPY_TARGET_REFS` once the move is done.
 
 ## Carmen Android app
 

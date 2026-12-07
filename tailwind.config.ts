@@ -38,6 +38,22 @@ export default {
         "elevation-2": "var(--elevation-2)",
       },
       keyframes: {
+        "landing-drift": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
+        },
+        // `cqw` keeps the dip proportional to the hero visual at every width.
+        "landing-dip": {
+          "0%, 100%": { transform: "translateY(0) scale(0.94)" },
+          "50%": { transform: "translateY(27cqw) scale(0.94)" },
+        },
+        "landing-breathe": {
+          "0%, 100%": { transform: "scale(1)" },
+          "50%": { transform: "scale(1.015)" },
+        },
+        "landing-rise": {
+          from: { opacity: "0", transform: "translateY(8px)" },
+        },
         "accordion-down": {
           from: {
             height: "0",
@@ -88,6 +104,10 @@ export default {
         },
       },
       animation: {
+        "landing-drift": "landing-drift 6s ease-in-out infinite",
+        "landing-dip": "landing-dip 9s ease-in-out infinite",
+        "landing-breathe": "landing-breathe 5s ease-in-out infinite",
+        "landing-rise": "landing-rise 0.35s ease-out",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "carmen-glow": "carmen-glow 2s ease-in-out infinite",

@@ -52,3 +52,19 @@ export function useDashboardAdsLevels({
 
   return { level, renderTablesFor };
 }
+
+/** A shared dashboard's ad levels: an ad name previews through its share link. */
+export function useSharedDashboardAdsLevels({
+  shareToken,
+  ...levels
+}: {
+  records: Array<DashboardAdsRecord>;
+  tables: Array<AdsReportTable>;
+  shareToken: string | undefined;
+}) {
+  return useDashboardAdsLevels({
+    ...levels,
+    adPreviewOf: (tableId) =>
+      shareToken ? { dashboardShareToken: shareToken, tableId } : null,
+  });
+}

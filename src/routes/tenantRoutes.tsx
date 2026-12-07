@@ -2,6 +2,7 @@ import { Route, Navigate } from "react-router-dom";
 import { CarmenRedirect } from "@/components/carmen-command/CarmenRedirect";
 import { TenantAppShell } from "@/components/layout/TenantAppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { TenantUnknownRoute } from "./TenantUnknownRoute";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { chatIntegrationRoutes } from "./chatIntegrationRoutes";
 const DashboardRouter = lazy(() => import("@/pages/DashboardRouter"));
@@ -9,6 +10,7 @@ const DashboardRouter = lazy(() => import("@/pages/DashboardRouter"));
 const CarmenCommandCenter = lazy(() => import("@/pages/CarmenCommandCenter"));
 const Home = lazy(() => import("@/pages/Home"));
 const Branding = lazy(() => import("@/pages/Branding"));
+const SiteEditor = lazy(() => import("@/pages/SiteEditor"));
 const Agencies = lazy(() => import("@/pages/Agencies"));
 const Clients = lazy(() => import("@/pages/Clients"));
 const Campaigners = lazy(() => import("@/pages/Campaigners"));
@@ -83,11 +85,6 @@ const LandingPageSubmissions = lazy(
 const UnifiedSettings = lazy(() => import("@/pages/UnifiedSettings"));
 const UnifiedCallback = lazy(() => import("@/pages/UnifiedCallback"));
 const DMMDashboard = lazy(() => import("@/pages/DMMDashboard"));
-
-/** Unknown subpath under /t/:slug — stay in shell, redirect to home (avoids global 404 flash). */
-function TenantUnknownRoute() {
-  return <Navigate to="home" replace />;
-}
 
 /** Tenant-scoped routes. AppLayout + auth shell persist across child navigations. */
 export function tenantRoutes() {
@@ -265,6 +262,7 @@ export function tenantRoutes() {
           element={<LandingPageSubmissions />}
         />
         <Route path="unified-settings" element={<UnifiedSettings />} />
+        <Route path="site-editor" element={<SiteEditor />} />
         <Route path="*" element={<TenantUnknownRoute />} />
       </Route>
     </>

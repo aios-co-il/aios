@@ -13,7 +13,13 @@ import {
   groupMessageInvokesCarmen,
   handleCarmenMessage,
 } from "../_shared/carmen.ts";
-import { routeWhatsAppDirect } from "../_shared/agent-channel/whatsapp-direct.ts";
+import { routePrivateMessage } from "../_shared/project-routes/private.ts";
+import { keepMirroredMessage } from "./echo-keep.ts";
+import { routeGroupToProject } from "../_shared/project-routes/group.ts";
+import {
+  fingerprintText,
+  isRepeatGroupTurn,
+} from "../_shared/group-repeat/claim.ts";
 import { aiTranscribe, aiCleanTranscript } from "../_shared/ai.ts";
 import {
   VOICE_STATUSES,
@@ -40,7 +46,7 @@ import { observeManusGroupMember } from "../_shared/carmen-observe-group-member.
 import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts";
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
-import { manusPicture } from "./inbound-picture.ts";
+import { manusInbound, manusPicture } from "./inbound-message.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1048,10 +1054,12 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // ECHO GUARD: Manus mirrors EVERY message (in and out) as inbound @lid events.
     // If we just sent this exact text via Manus or Green API in the last 2 minutes, drop it.
+    // A message typed on a Green API phone (outgoingMessageReceived) is a person writing to
+    // this line, e.g. "CTO …" from David's own phone: it is kept, never an echo.
     if (!isOutgoingFromPhone && isLidEvent && messageText.trim()) {
       const { data: ownOutbound } = await supabase
         .from("chat_messages")
-        .select("id, provider, created_at")
+        .select("provider, typed:raw_provider_data->>typeWebhook")
         .eq("tenant_id", tenantId)
         .eq("direction", "outbound")
         .in("provider", ["manus_wa", "green_api"])
@@ -1060,10 +1068,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         .order("created_at", { ascending: false })
         .limit(1);
       if (ownOutbound && ownOutbound.length > 0) {
-        const allowGreenApiCarmenKickoff =
-          ownOutbound[0].provider === "green_api" &&
-          /כרמן|carmen/i.test(messageText);
-        if (!allowGreenApiCarmenKickoff) {
+        const kept = keepMirroredMessage(ownOutbound[0], messageText);
+        if (!kept) {
           console.log("[manus-wa] echo dropped — matches our own outbound", {
             provider: ownOutbound[0].provider,
             messageId,
@@ -1690,69 +1696,28 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       // Claim a short-lived semantic fingerprint before Carmen runs so those
       // retries cannot produce two replies. Include the resolved author (or LID)
       // so two different people asking the same question remain independent.
-      if (groupMessageInvokesCarmen(messageText)) {
-        const fingerprintInput = [
-          groupTenantId,
+      if (
+        groupMessageInvokesCarmen(messageText) &&
+        (await isRepeatGroupTurn(supabase, "carmen_group_turn", {
+          tenantId: groupTenantId,
+          parts: [
+            groupTenantId,
+            groupChatId,
+            authorPhone || authorRaw || "unknown",
+            fingerprintText(messageText),
+          ],
+        }))
+      ) {
+        console.log("[manus-wa group] semantic duplicate dropped", {
           groupChatId,
-          authorPhone || authorRaw || "unknown",
-          messageText.trim().replace(/\s+/g, " ").toLowerCase(),
-        ].join("|");
-        const digestBytes = await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(fingerprintInput),
-        );
-        const digest = Array.from(new Uint8Array(digestBytes))
-          .map((byte) => byte.toString(16).padStart(2, "0"))
-          .join("");
-        const minuteBucket = Math.floor(Date.now() / 60_000);
-        const currentFingerprint = `${digest}:${minuteBucket}`;
-        const previousFingerprint = `${digest}:${minuteBucket - 1}`;
-
-        const { data: previousClaim } = await supabase
-          .from("processed_webhook_messages")
-          .select("external_message_id")
-          .eq("provider", "carmen_group_turn")
-          .eq("tenant_id", groupTenantId)
-          .eq("external_message_id", previousFingerprint)
-          .maybeSingle();
-        if (previousClaim) {
-          console.log("[manus-wa group] semantic duplicate dropped", {
-            groupChatId,
-            authorPhone,
-            messageId,
-          });
-          return ok({
-            received: true,
-            duplicate: true,
-            dedup: "group_fingerprint",
-          });
-        }
-
-        const { error: fingerprintError } = await supabase
-          .from("processed_webhook_messages")
-          .insert({
-            provider: "carmen_group_turn",
-            tenant_id: groupTenantId,
-            external_message_id: currentFingerprint,
-          });
-        if (fingerprintError?.code === "23505") {
-          console.log("[manus-wa group] semantic duplicate dropped", {
-            groupChatId,
-            authorPhone,
-            messageId,
-          });
-          return ok({
-            received: true,
-            duplicate: true,
-            dedup: "group_fingerprint",
-          });
-        }
-        if (fingerprintError) {
-          console.error(
-            "[manus-wa group] semantic dedup claim failed (continuing):",
-            fingerprintError,
-          );
-        }
+          authorPhone,
+          messageId,
+        });
+        return ok({
+          received: true,
+          duplicate: true,
+          dedup: "group_fingerprint",
+        });
       }
 
       let carmenOutcome: string | null = null;
@@ -1921,6 +1886,21 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         }
       }
 
+      // A group bound to a Claude project sends every message there, without Carmen (aios#1624).
+      if (
+        !isOutgoingFromPhone &&
+        (await routeGroupToProject(supabase, {
+          tenantId: groupTenantId,
+          connectionUserId,
+          groupChatId,
+          authorPhone: authorPhone || null,
+          senderName,
+          messageText,
+        }))
+      ) {
+        return ok({ received: true, group: true, project: true });
+      }
+
       try {
         const result = await handleCarmenMessage({
           supabase,
@@ -2044,43 +2024,25 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const senderName = (payload.senderName || payload.fromName || null) as
       string | null;
 
-    // Direct channels: "קלוד ..." / "קרסר ..." from the owner's own phone skip Carmen
-    // and go straight to Claude Direct / Cursor Direct. Replies come back to this chat.
+    // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
+    // ack goes back to this chat (project-routes/private.ts).
+    const inbound = manusInbound(payload, integ.api_key);
     if (!pairedFromGreenApi) {
-      try {
-        const direct = await routeWhatsAppDirect({
-          tenantId,
-          integrationId: integ.id,
-          connectionUserId,
-          senderPhone: carmenTargetPhone,
-          messageText,
-        });
-        if (direct.handled) {
-          if (direct.ack) {
-            await fetch(
-              `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
-                },
-                body: JSON.stringify({
-                  integrationId: integ.id,
-                  tenantId,
-                  phoneNumber: carmenTargetPhone,
-                  senderUserId: connectionUserId,
-                  message: direct.ack,
-                }),
-              },
-            ).catch((err) =>
-              console.error("[manus-wa] direct ack error:", err),
-            );
-          }
-          return ok({ received: true, direct: direct.provider });
-        }
-      } catch (err) {
-        console.error("[manus-wa] direct channel error:", err);
+      const direct = await routePrivateMessage(supabase, {
+        tenantId,
+        integrationId: integ.id,
+        connectionUserId,
+        senderPhone: carmenTargetPhone,
+        messageText,
+        // The configured phone: an outgoing @lid sender's digits are not the line's.
+        linePhone: myPhone || null,
+        outgoing: isOutgoingFromPhone,
+        // Read only if the message goes to a project, with this line's key.
+        picture: manusPicture(payload, msgContainer, integ.api_key),
+        inbound,
+      });
+      if (direct.handled) {
+        return ok({ received: true, direct: direct.provider });
       }
     }
 
@@ -2147,9 +2109,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           integrationId: integ.id,
         }),
       });
-      if (result.handled) {
-        carmenOutcome = result.outcome;
-      }
+      // Replaces the 👀 a listed phone's message got with Carmen's verdict.
+      carmenOutcome = await inbound.settleCarmenTurn(result);
       console.log("[carmen-private]", {
         chatId: chatIdForCarmen,
         carmenTargetPhone,
