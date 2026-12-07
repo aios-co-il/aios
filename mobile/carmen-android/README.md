@@ -1,6 +1,6 @@
 # Carmen Mobile — Android app
 
-A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone, hear typing and "אני כבר איתך", then talk live
+A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
 with Carmen. Phase 1 (AIO-348) is the wake word; phase 2 (AIO-352) connects it to Carmen's brain
 through the same Realtime session the web Command Center uses. The home screen is Carmen herself, in
 the organization's style (the glass orb by default, the Mini Me, or her approved character, set on the web under
@@ -64,6 +64,7 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Live conversation: Realtime WebSocket, `ask_carmen` tool           | `RealtimeConversation.kt`                      |
 | Call audio (echo cancellation, speaker/headset routing)            | `ConversationAudio.kt`                         |
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
+| Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
 | Home screen: portrait, talk button, listening switch               | `MainActivity.kt`                              |
 | Typed chat with Carmen (same brain as the system chat)             | `ChatActivity.kt`                              |

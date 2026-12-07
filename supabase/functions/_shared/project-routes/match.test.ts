@@ -111,3 +111,70 @@ Deno.test("findProjectByName", async (t) => {
     assertEquals(findProjectByName("  ", ROUTES), null);
   });
 });
+
+Deno.test("parseProjectTrigger after a greeting (aios#1671)", async (t) => {
+  const routes = [...ROUTES, route("לילו", "לילו")];
+
+  await t.step("routes 'היי <name>' to the project", () => {
+    const routed = parseProjectTrigger("היי לילו, מה יש לי מחר?", routes);
+    assertEquals(routed?.route.trigger_word, "לילו");
+    assertEquals(routed?.content, "מה יש לי מחר?");
+    assertEquals(
+      parseProjectTrigger("hey CTO תבדוק", routes)?.route.label,
+      "CTO",
+    );
+  });
+
+  await t.step("routes a voice note whose transcript garbled the name", () => {
+    const routed = parseProjectTrigger("🎤 היי לילאן בן שוהם", routes);
+    assertEquals(routed?.route.trigger_word, "לילו");
+    assertEquals(routed?.content, "בן שוהם");
+  });
+
+  await t.step("keeps the forgiving match to greeted voice notes", () => {
+    assertEquals(parseProjectTrigger("היי לילאן בן שוהם", routes), null);
+    assertEquals(parseProjectTrigger("🎤 לילאן בן שוהם", routes), null);
+    assertEquals(parseProjectTrigger("🎤 היי מה נשמע", routes), null);
+    assertEquals(parseProjectTrigger("היי מה נשמע", routes), null);
+  });
+});
+
+Deno.test(
+  "parseProjectTrigger on transcribed voice notes (aios#1671)",
+  async (t) => {
+    const routes = [...ROUTES, route("לילו", "לילו")];
+
+    await t.step("reads past 'איי' and finds the name", () => {
+      const routed = parseProjectTrigger("🎤 איי לילו פיאר, שומעת", routes);
+      assertEquals(routed?.route.trigger_word, "לילו");
+      assertEquals(routed?.content, "פיאר, שומעת");
+    });
+
+    await t.step(
+      "finds the name as a voice note's second or third word",
+      () => {
+        assertEquals(
+          parseProjectTrigger("🎤 אוקיי טוב לילו מה נשמע", routes)?.content,
+          "מה נשמע",
+        );
+        assertEquals(
+          parseProjectTrigger("🎤 אחת שתיים שלוש לילו", routes),
+          null,
+        );
+        assertEquals(parseProjectTrigger("תשאלי את לילו", routes), null);
+      },
+    );
+
+    await t.step("routes 'ליליו' and 'לילאן' after a greeting", () => {
+      assertEquals(
+        parseProjectTrigger("🎤 היי ליליו מה המצב", routes)?.route.label,
+        "לילו",
+      );
+      assertEquals(
+        parseProjectTrigger("🎤 היי לילאן בן שוהם", routes)?.route.label,
+        "לילו",
+      );
+      assertEquals(parseProjectTrigger("🎤 אני לילה לא ישנתי", routes), null);
+    });
+  },
+);

@@ -18539,6 +18539,19 @@ export type Database = {
         Args: { p_groups: string[] }
         Returns: boolean
       }
+      carmen_project_replies: {
+        Args: {
+          p_after: string
+          p_conversation_id: string
+          p_tenant_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          project_label: string
+        }[]
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
