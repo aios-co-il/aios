@@ -58,7 +58,10 @@ export function requiredText(record: KapsoRecord, key: string): string {
   return String(value);
 }
 
-/** The envelope's `data` list, keeping only objects. */
+/** The envelope's `data` list, keeping only objects; a missing list throws. */
 export function dataList(envelope: KapsoEnvelope): Array<KapsoRecord> {
-  return Array.isArray(envelope.data) ? envelope.data.filter(isRecord) : [];
+  if (!Array.isArray(envelope.data)) {
+    throw new KapsoApiError(502, "kapso_response_without_list");
+  }
+  return envelope.data.filter(isRecord);
 }

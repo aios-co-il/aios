@@ -54,7 +54,7 @@ async function deliver(signature: string, kapsoLine: boolean) {
         },
       ],
       "GET /kapso_whatsapp_lines": kapsoLine
-        ? [{ integration_id: "line-1" }]
+        ? [{ integration_id: "line-1", tenant_id: TENANT }]
         : [],
     },
     {},

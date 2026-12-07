@@ -11,6 +11,10 @@ const backend = vi.hoisted(() => ({ invoke: vi.fn() }));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+vi.mock("@/hooks/useTenantPath", () => ({
+  useTenantPath: () => ({ buildPath: (path: string) => `/t/acme/${path}` }),
+}));
+
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { functions: { invoke: backend.invoke } },
 }));
@@ -48,7 +52,7 @@ beforeEach(() => {
 });
 
 describe("KapsoConnectCard", () => {
-  it("asks for a setup link that returns to this page", async () => {
+  it("asks for a setup link that returns to the WhatsApp settings page", async () => {
     const user = userEvent.setup();
     backend.invoke.mockResolvedValue({
       data: null,
@@ -67,7 +71,7 @@ describe("KapsoConnectCard", () => {
         body: {
           action: "start",
           tenant_id: "tenant-1",
-          return_path: "/t/acme/whatsapp",
+          return_path: "/t/acme/meta-whatsapp-settings",
         },
       }),
     );
@@ -93,7 +97,7 @@ describe("KapsoConnectCard", () => {
     });
     // Kapso may append its parameters with a second "?".
     renderAt(
-      "/t/acme/whatsapp?kapso=connected?phone_number_id=555&status=completed",
+      "/t/acme/whatsapp?kapso_tenant=tenant-1&kapso=connected?phone_number_id=555&status=completed",
     );
 
     await waitFor(() =>
@@ -108,5 +112,16 @@ describe("KapsoConnectCard", () => {
       },
     });
     expect(screen.getByLabelText("search")).toHaveTextContent("");
+  });
+
+  it("waits while the page shows another organization than the one that started", async () => {
+    renderAt("/t/acme/whatsapp?kapso_tenant=tenant-2&kapso=connected");
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("search")).toHaveTextContent(
+        "kapso_tenant=tenant-2",
+      ),
+    );
+    expect(backend.invoke).not.toHaveBeenCalled();
   });
 });

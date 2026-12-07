@@ -8,7 +8,10 @@ import type { WebhookSource } from "./signature.ts";
 
 type LineRow = Database["public"]["Tables"]["tenant_integrations"]["Row"];
 
-type WabaLine = Pick<LineRow, "id" | "settings">;
+type WabaLine = Pick<LineRow, "id" | "settings" | "tenant_id">;
+
+/** A kapso_whatsapp_lines row: the line and the tenant it was connected for. */
+type KapsoLine = { integrationId: string; tenantId: string };
 
 /** The active line for the delivery's phone_number_id, or null. */
 export async function lineForNumber(
@@ -17,8 +20,8 @@ export async function lineForNumber(
   phoneNumberId: string,
 ): Promise<LineRow | null> {
   if (source === "kapso") {
-    const ids = await kapsoLineIds(admin, "phone_number_id", phoneNumberId);
-    return ids.length ? await activeLine(admin, ids[0]) : null;
+    const [mapped] = await kapsoLines(admin, "phone_number_id", phoneNumberId);
+    return mapped ? await activeLine(admin, mapped) : null;
   }
   const { data: line, error } = await admin
     .from("tenant_integrations")
@@ -30,7 +33,7 @@ export async function lineForNumber(
   if (error) {
     throw error;
   }
-  if (!line || (await isKapsoLine(admin, line.id))) {
+  if (!line || (await kapsoIdsAmong(admin, [line.id])).length) {
     return null;
   }
   return line;
@@ -44,14 +47,18 @@ export async function linesForWaba(
 ): Promise<Array<WabaLine>> {
   let query = admin
     .from("tenant_integrations")
-    .select("id,settings")
+    .select("id,settings,tenant_id")
     .eq("integration_type", "meta_whatsapp");
+  const mapped =
+    source === "kapso" ? await kapsoLines(admin, "waba_id", wabaId) : [];
   if (source === "kapso") {
-    const ids = await kapsoLineIds(admin, "waba_id", wabaId);
-    if (!ids.length) {
+    if (!mapped.length) {
       return [];
     }
-    query = query.in("id", ids);
+    query = query.in(
+      "id",
+      mapped.map((line) => line.integrationId),
+    );
   } else {
     query = query.filter("settings->>waba_id", "eq", wabaId);
   }
@@ -60,53 +67,68 @@ export async function linesForWaba(
     throw error;
   }
   if (source === "kapso") {
-    return lines ?? [];
+    // A line moved to another tenant after connecting is not reached.
+    return (lines ?? []).filter((line) =>
+      mapped.some(
+        (m) => m.integrationId === line.id && m.tenantId === line.tenant_id,
+      ),
+    );
   }
-  const kapsoIds = await kapsoLineIds(admin, "waba_id", wabaId);
+  // Kapso lines are left out by id, whatever WABA their settings now name.
+  const kapsoIds = await kapsoIdsAmong(
+    admin,
+    (lines ?? []).map((line) => line.id),
+  );
   return (lines ?? []).filter((line) => !kapsoIds.includes(line.id));
 }
 
-/** The integration ids kapso_whatsapp_lines lists for a number or WABA. */
-async function kapsoLineIds(
+/** The kapso_whatsapp_lines rows for a number or WABA. */
+async function kapsoLines(
   admin: SupabaseClient,
   column: "phone_number_id" | "waba_id",
   value: string,
+): Promise<Array<KapsoLine>> {
+  const { data, error } = await admin
+    .from("kapso_whatsapp_lines")
+    .select("integration_id,tenant_id")
+    .eq(column, value);
+  if (error) {
+    throw error;
+  }
+  return (data ?? []).map((row) => ({
+    integrationId: String(row.integration_id),
+    tenantId: String(row.tenant_id),
+  }));
+}
+
+/** Which of these line ids kapso_whatsapp_lines lists. */
+async function kapsoIdsAmong(
+  admin: SupabaseClient,
+  integrationIds: Array<string>,
 ): Promise<Array<string>> {
+  if (!integrationIds.length) {
+    return [];
+  }
   const { data, error } = await admin
     .from("kapso_whatsapp_lines")
     .select("integration_id")
-    .eq(column, value);
+    .in("integration_id", integrationIds);
   if (error) {
     throw error;
   }
   return (data ?? []).map((row) => String(row.integration_id));
 }
 
-/** Whether the line was connected through Kapso. */
-async function isKapsoLine(
-  admin: SupabaseClient,
-  integrationId: string,
-): Promise<boolean> {
-  const { data, error } = await admin
-    .from("kapso_whatsapp_lines")
-    .select("integration_id")
-    .eq("integration_id", integrationId)
-    .maybeSingle();
-  if (error) {
-    throw error;
-  }
-  return Boolean(data);
-}
-
-/** The line by id when it is active. */
+/** The mapped line when it is active and still in the tenant it was connected for. */
 async function activeLine(
   admin: SupabaseClient,
-  integrationId: string,
+  mapped: KapsoLine,
 ): Promise<LineRow | null> {
   const { data, error } = await admin
     .from("tenant_integrations")
     .select("*")
-    .eq("id", integrationId)
+    .eq("id", mapped.integrationId)
+    .eq("tenant_id", mapped.tenantId)
     .eq("is_active", true)
     .maybeSingle();
   if (error) {

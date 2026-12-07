@@ -2,13 +2,10 @@
 // it in kapso_whatsapp_lines (what lets the line use the Kapso key) and
 // points the number's Kapso webhook at meta-whatsapp-webhook.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import {
-  KAPSO_GRAPH_VERSION,
-  KAPSO_PROVIDER,
-} from "../_shared/kapso/cloud-api.ts";
 import type { Caller, KapsoConnectDeps } from "./contract.ts";
 import type { KapsoPhoneNumber, KapsoPlatform } from "./platform.ts";
 import { existingLine } from "./existing-line.ts";
+import { writeLine } from "./write-line.ts";
 import type { SavedLine } from "./response.ts";
 
 /** One number: its line row, its kapso_whatsapp_lines row, then its webhook. */
@@ -64,53 +61,6 @@ export async function connectNumber(
     display_phone_number: number.display_phone_number,
     verified_name: number.verified_name,
   };
-}
-
-/** Inserts or updates the line row; returns its id. */
-async function writeLine(
-  admin: SupabaseClient,
-  number: KapsoPhoneNumber,
-  caller: Caller,
-  existingId: string | null,
-): Promise<string> {
-  const payload = {
-    tenant_id: caller.tenantId,
-    user_id: caller.userId,
-    integration_type: "meta_whatsapp",
-    api_key: null,
-    api_token_last_4: null,
-    instance_id: number.phone_number_id,
-    display_name:
-      number.verified_name || number.display_phone_number || "WhatsApp Kapso",
-    connection_visibility: "org",
-    is_active: true,
-    settings: {
-      provider: KAPSO_PROVIDER,
-      waba_id: number.business_account_id,
-      phone_number_id: number.phone_number_id,
-      display_phone_number: number.display_phone_number,
-      verified_name: number.verified_name,
-      quality_rating: number.quality_rating,
-      platform_type: "CLOUD_API",
-      coexistence_enabled: number.is_coexistence === true,
-      onboarding_method: "kapso_setup_link",
-      graph_version: KAPSO_GRAPH_VERSION,
-    },
-  };
-  // Select-then-write: the line is keyed by settings->>phone_number_id, which
-  // has no unique constraint to upsert on (kapso_whatsapp_lines has one).
-  const write = existingId
-    ? admin
-        .from("tenant_integrations")
-        .update(payload)
-        .eq("id", existingId)
-        .eq("tenant_id", caller.tenantId)
-    : admin.from("tenant_integrations").insert(payload);
-  const { data: line, error } = await write.select("id").single();
-  if (error) {
-    throw error;
-  }
-  return line.id;
 }
 
 /** Creates the number's Meta-format Kapso webhook and records its id. */

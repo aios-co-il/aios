@@ -44,5 +44,10 @@ export async function existingLine(
   if (ownError) {
     throw ownError;
   }
-  return ownLine ? { id: ownLine.id, kapsoWebhookId: null } : null;
+  if (ownLine) {
+    // Converting a working direct-Meta line would drop its token and access
+    // settings; the organization disconnects it first.
+    throw new ConnectRefusal(409, "number_connected_directly");
+  }
+  return null;
 }

@@ -97,7 +97,10 @@ export function kapsoPlatform(apiKey: string): KapsoPlatform {
       const listed = await call(
         `/whatsapp/phone_numbers?customer_id=${encodeURIComponent(customerId)}&per_page=100`,
       );
-      return dataList(listed).map(phoneNumberOf);
+      // Kapso filtered by customer; an item that omits customer_id is theirs.
+      return dataList(listed).map((row) =>
+        phoneNumberOf({ customer_id: customerId, ...row }),
+      );
     },
 
     async createMetaWebhook(phoneNumberId, url, secretKey) {

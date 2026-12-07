@@ -30,10 +30,13 @@ export async function startSetup(
     caller.tenantId,
   );
 
+  // The tenant lets the app finish the setup only for the organization that
+  // started it, even if another tab switched organizations meanwhile.
+  const back = `${origin}${returnPath}?kapso_tenant=${caller.tenantId}&kapso=`;
   return platform.createSetupLink(
     customer.id,
-    `${origin}${returnPath}?kapso=connected`,
-    `${origin}${returnPath}?kapso=failed`,
+    `${back}connected`,
+    `${back}failed`,
   );
 }
 

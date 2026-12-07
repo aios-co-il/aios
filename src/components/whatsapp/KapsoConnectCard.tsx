@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loader2, Zap } from "lucide-react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { useTenantPath } from "@/hooks/useTenantPath";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,6 +26,8 @@ const KAPSO_ERRORS: Partial<Record<KapsoConnectErrorCode, string>> = {
     "לא נמצא מספר מחובר ב־Kapso. ודאו שהתהליך הסתיים ונסו שוב.",
   number_connected_to_another_organization:
     "המספר הזה כבר מחובר לארגון אחר ב־AIOS.",
+  number_connected_directly:
+    "המספר כבר מחובר ישירות למטא בארגון הזה. נתקו אותו קודם ואז חברו דרך Kapso.",
   forbidden: "אין לכם הרשאה לחבר מספר בארגון הזה.",
 };
 
@@ -38,13 +41,16 @@ export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const completedRef = useRef(false);
+  const { buildPath } = useTenantPath();
 
   const startMutation = useMutation({
     mutationFn: () =>
       invokeKapsoConnect<{ url: string }>({
         action: "start",
         tenant_id: tenantId,
-        return_path: location.pathname,
+        // The settings route mounts this card again; an embedded panel's
+        // query would be lost on the way back.
+        return_path: buildPath("meta-whatsapp-settings"),
       }),
     onSuccess: ({ url }) => {
       window.location.assign(url);
@@ -65,11 +71,13 @@ export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
         .filter(Boolean)
         .join(", ");
       toast.success(names ? `המספר חובר: ${names}` : "המספר חובר בהצלחה");
-      queryClient.invalidateQueries({
-        queryKey: ["meta-whatsapp-integrations", tenantId],
-      });
     },
     onError: (error: Error) => toast.error(error.message),
+    // A partial failure may still have saved some numbers.
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["meta-whatsapp-integrations", tenantId],
+      }),
   });
   const completeSetup = completeMutation.mutate;
 
@@ -78,7 +86,13 @@ export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
     // return URL, which already carries ?kapso=; read either separator.
     const params = new URLSearchParams(location.search.replace(/\?/g, "&"));
     const outcome = params.get("kapso");
-    if (!outcome || completedRef.current) {
+    const startedFor = params.get("kapso_tenant");
+    // Wait until the page shows the organization that started the setup.
+    if (
+      !outcome ||
+      completedRef.current ||
+      (startedFor && startedFor !== tenantId)
+    ) {
       return;
     }
     completedRef.current = true;
@@ -88,7 +102,7 @@ export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
       toast.error("החיבור ב־Kapso לא הושלם. אפשר לנסות שוב.");
     }
     navigate(location.pathname, { replace: true });
-  }, [completeSetup, location.pathname, location.search, navigate]);
+  }, [completeSetup, location.pathname, location.search, navigate, tenantId]);
 
   const busy = startMutation.isPending || completeMutation.isPending;
 

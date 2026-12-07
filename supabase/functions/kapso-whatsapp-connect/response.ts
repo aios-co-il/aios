@@ -21,6 +21,7 @@ export type KapsoConnectErrorCode =
   | "kapso_request_failed"
   | "kapso_no_connected_numbers"
   | "number_connected_to_another_organization"
+  | "number_connected_directly"
   | "unsupported_action"
   | "method_not_allowed"
   | "unknown_error";

@@ -238,10 +238,14 @@ Meta מדלגת על כל מסכי ה־WhatsApp, מציגה אישור פייס�
 הכפתור "חיבור דרך Kapso" קורא ל־`kapso-whatsapp-connect`:
 
 - `start` מוצא או יוצר לקוח Kapso לפי `external_customer_id = tenant_id` ומחזיר קישור
-  הקמה, שחוזר לדף עם `?kapso=connected` ועם הפרמטרים של Kapso (`phone_number_id` ועוד).
-- `complete` שומר כל מספר שהלקוח של הארגון חיבר כחיבור `meta_whatsapp`, רושם אותו
-  בטבלה `kapso_whatsapp_lines` (נגישה ל־service role בלבד, מספר אחד לארגון אחד),
-  ויוצר ל־Kapso webhook מסוג `meta` אל `meta-whatsapp-webhook`.
+  הקמה, שחוזר לדף `meta-whatsapp-settings` עם `?kapso_tenant=<tenant>&kapso=connected`
+  ועם הפרמטרים של Kapso (`phone_number_id` ועוד). הדף משלים רק לארגון שהתחיל.
+- `complete` שומר את המספר שב־`phone_number_id`, ובלעדיו כל מספר שהלקוח של הארגון חיבר,
+  כחיבור `meta_whatsapp`, רושם אותו בטבלה `kapso_whatsapp_lines` (נגישה ל־service role
+  בלבד, מספר אחד לארגון אחד), ויוצר ל־Kapso webhook מסוג `meta` אל `meta-whatsapp-webhook`.
+- `complete` חוזר על מספר שכבר מחובר דרך Kapso שומר את הבעלים, ההרשאות ושאר ההגדרות,
+  ולא יוצר webhook שוב: הוא לא משחזר webhook שנמחק ב־Kapso ולא מעדכן סוד שהוחלף.
+  מספר שמחובר בארגון ישירות למטא נדחה (`number_connected_directly`) עד שינתקו אותו.
 
 מפתח הפרויקט ב־Kapso מגיע לכל המספרים שחוברו דרכו, ולכן רק השורה ב־`kapso_whatsapp_lines`
 קובעת שחיבור הוא של Kapso. `settings.provider = "kapso"` הוא לתצוגה בלבד, כי משתמשים

@@ -18,6 +18,8 @@ GUARD_FILES = (
     'staging-whatsapp-test.ts',
     'staging-email-test.ts',
     'public-api/hosts.ts',
+    'staging-outbound-kapso.ts',
+    'staging-outbound-reads.ts',
 )
 
 def download_function(name, target, destination, *, run=subprocess.run, pause=time.sleep):

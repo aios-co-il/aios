@@ -60,8 +60,8 @@ Deno.test(
       name: "createSetupLink",
       args: [
         CUSTOMER,
-        "https://aios.co.il/t/acme/whatsapp?kapso=connected",
-        "https://aios.co.il/t/acme/whatsapp?kapso=failed",
+        `https://aios.co.il/t/acme/whatsapp?kapso_tenant=${TENANT}&kapso=connected`,
+        `https://aios.co.il/t/acme/whatsapp?kapso_tenant=${TENANT}&kapso=failed`,
       ],
     });
   },
