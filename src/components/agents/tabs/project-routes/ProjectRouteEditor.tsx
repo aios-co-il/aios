@@ -42,6 +42,12 @@ const FIELDS: Array<{
     ltr: true,
   },
   {
+    key: "claude_project_id",
+    label: "מזהה הפרויקט: רכזת חדשה בפרויקט מקבלת את הניתוב לבד",
+    placeholder: "chan_… או קישור לפרויקט",
+    ltr: true,
+  },
+  {
     key: "allowed_phones",
     label: "טלפונים מורשים בוואטסאפ (בפסיקים)",
     placeholder: "0521234567",

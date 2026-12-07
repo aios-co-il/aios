@@ -18,6 +18,7 @@ export type ProjectRouteDraft = Pick<
   | "aliases"
   | "description"
   | "cloud_session_id"
+  | "claude_project_id"
   | "allowed_phones"
   | "allowed_groups"
 >;
