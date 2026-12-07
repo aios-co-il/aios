@@ -22,6 +22,11 @@ import {
   pulseBriefInstructions,
 } from "./pulse-brief.ts";
 import { buildVoiceInstructions } from "./voice-instructions.ts";
+import {
+  loadVoiceProjectRoutes,
+  projectRoutesInstructions,
+  type VoiceProjectRoute,
+} from "./project-routes-brief.ts";
 import { personaPromptSection } from "../_shared/carmen/persona-prompt.ts";
 import {
   type PersonaSpeaker,
@@ -46,6 +51,8 @@ export type SessionContext = {
    * and says the greeting.
    */
   speaker: PersonaSpeaker | null;
+  /** The caller's own Claude projects, which the call can send requests to (aios#1624). */
+  projectRoutes: Array<VoiceProjectRoute>;
 };
 
 /** Loads what both voice providers speak from; each part falls back on its own. */
@@ -63,18 +70,26 @@ export async function loadSessionContext(
       lastConversation: null,
       pulseBrief: null,
       speaker: null,
+      projectRoutes: [],
     };
   }
   // The caller hears only the clients the brain would show them (manager: whole org).
   const scope = await voiceBriefScope(db, userId, agent.tenantId);
-  const [pronunciations, orgBrief, lastConversation, pulseBrief, speaker] =
-    await Promise.all([
-      loadPronunciations(db, agent.tenantId),
-      loadOrgBrief(db, agent.tenantId, new Date(), scope),
-      loadLastConversation(db, userId, agent.tenantId),
-      loadPulseBrief(db, agent.tenantId, scope),
-      loadPersonaSpeaker(db, agent.tenantId, { kind: "effective", userId }),
-    ]);
+  const [
+    pronunciations,
+    orgBrief,
+    lastConversation,
+    pulseBrief,
+    speaker,
+    projectRoutes,
+  ] = await Promise.all([
+    loadPronunciations(db, agent.tenantId),
+    loadOrgBrief(db, agent.tenantId, new Date(), scope),
+    loadLastConversation(db, userId, agent.tenantId),
+    loadPulseBrief(db, agent.tenantId, scope),
+    loadPersonaSpeaker(db, agent.tenantId, { kind: "effective", userId }),
+    loadVoiceProjectRoutes(db, agent.tenantId, userId),
+  ]);
   return {
     agent: withPersonaMood(agent, speaker),
     pronunciations,
@@ -82,6 +97,7 @@ export async function loadSessionContext(
     lastConversation,
     pulseBrief,
     speaker,
+    projectRoutes,
   };
 }
 
@@ -95,6 +111,7 @@ export function sessionInstructions(
     context.speaker ? personaPromptSection(context.speaker).trim() : "",
     context.orgBrief ? orgBriefInstructions(context.orgBrief) : "",
     context.pulseBrief ? pulseBriefInstructions(context.pulseBrief) : "",
+    projectRoutesInstructions(context.projectRoutes),
     context.lastConversation
       ? lastConversationInstructions(context.lastConversation)
       : "",
