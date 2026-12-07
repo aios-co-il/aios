@@ -29,6 +29,7 @@ const filters: FilterState = {
   startDate: undefined,
   endDate: undefined,
   followUpToday: false,
+  followUpOverdue: false,
 };
 
 describe("LeadFiltersDialog save as preset", () => {
