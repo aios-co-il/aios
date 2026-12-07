@@ -18737,10 +18737,7 @@ export type Database = {
         Returns: Json
       }
       claude_project_reply:
-        | {
-            Args: { p_content: string; p_request_id: string }
-            Returns: Json
-          }
+        | { Args: { p_content: string; p_request_id: string }; Returns: Json }
         | {
             Args: { p_content: string; p_files: string[]; p_request_id: string }
             Returns: Json
