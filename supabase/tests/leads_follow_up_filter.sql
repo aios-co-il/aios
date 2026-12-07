@@ -1,0 +1,66 @@
+-- Leads follow-up filter (20261207161000_leads_follow_up_today_filter):
+-- get_leads_by_stages returns only today's follow-ups (Israeli day) for
+-- "today", only earlier ones for "overdue", both for both, and anon cannot
+-- call it. Synthetic tenant and leads inside one transaction that is rolled back.
+BEGIN;
+
+DO $test$
+DECLARE
+  v_tag text := replace(gen_random_uuid()::text, '-', '');
+  v_owner uuid := gen_random_uuid();
+  v_tenant uuid;
+  v_today date := (now() AT TIME ZONE 'Asia/Jerusalem')::date;
+  v_result jsonb;
+  v_names text;
+BEGIN
+  INSERT INTO auth.users (id, email) VALUES (v_owner, 'qa-follow-up-' || v_owner || '@example.invalid');
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK follow-up', 'qa-follow-up-' || v_tag) RETURNING id INTO v_tenant;
+  INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES (v_tenant, v_owner, 'owner');
+  INSERT INTO public.user_roles (user_id, role, tenant_id) VALUES (v_owner, 'owner', v_tenant);
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label) VALUES (v_tenant, 'new', 'New');
+  INSERT INTO public.leads (tenant_id, company_name, status, follow_up_date) VALUES
+    (v_tenant, 'QA today', 'new', v_today),
+    (v_tenant, 'QA late', 'new', v_today - 3),
+    (v_tenant, 'QA later', 'new', v_today + 2),
+    (v_tenant, 'QA none', 'new', NULL);
+
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_result := public.get_leads_by_stages(p_tenant_id => v_tenant, p_follow_up_today => true);
+  SELECT string_agg(l->>'company_name', ',' ORDER BY l->>'company_name') INTO v_names
+  FROM jsonb_array_elements(v_result->'new'->'leads') l;
+  IF v_names IS DISTINCT FROM 'QA today' OR (v_result->'new'->>'total_count')::int <> 1 THEN
+    RAISE EXCEPTION 'today must return only today''s follow-up, got % (count %)', v_names, v_result->'new'->>'total_count';
+  END IF;
+
+  v_result := public.get_leads_by_stages(p_tenant_id => v_tenant, p_follow_up_overdue => true);
+  SELECT string_agg(l->>'company_name', ',' ORDER BY l->>'company_name') INTO v_names
+  FROM jsonb_array_elements(v_result->'new'->'leads') l;
+  IF v_names IS DISTINCT FROM 'QA late' THEN
+    RAISE EXCEPTION 'overdue must return only earlier follow-ups, got %', v_names;
+  END IF;
+
+  v_result := public.get_leads_by_stages(p_tenant_id => v_tenant, p_follow_up_today => true, p_follow_up_overdue => true);
+  SELECT string_agg(l->>'company_name', ',' ORDER BY l->>'company_name') INTO v_names
+  FROM jsonb_array_elements(v_result->'new'->'leads') l;
+  IF v_names IS DISTINCT FROM 'QA late,QA today' THEN
+    RAISE EXCEPTION 'today and overdue must return both, got %', v_names;
+  END IF;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+END
+$test$;
+
+DO $$ BEGIN
+  IF has_function_privilege('anon',
+    'public.get_leads_by_stages(uuid, uuid[], text[], integer, text, timestamptz, timestamptz, uuid[], text[], boolean, timestamptz, timestamptz, uuid[], integer, boolean)',
+    'EXECUTE') THEN
+    RAISE EXCEPTION 'get_leads_by_stages must not be callable by anon';
+  END IF;
+END $$;
+SELECT 'Leads follow-up filter: today, overdue, both and anon passed' AS result;
+ROLLBACK;

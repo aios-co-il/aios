@@ -19048,6 +19048,7 @@ export type Database = {
         Args: {
           p_agency_ids?: string[]
           p_end_date?: string
+          p_follow_up_overdue?: boolean
           p_follow_up_today?: boolean
           p_from_date?: string
           p_limit_per_stage?: number

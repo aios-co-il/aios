@@ -34,7 +34,7 @@ export interface FilterPreset {
     tagIds?: Array<string>; // New format
     startDate?: string | null;
     endDate?: string | null;
-    followUpToday?: boolean; // Filter for leads with follow-up date today
+    followUpToday?: boolean; // Follow-up date is today (Israel)
   };
   sort_order: number;
 }
