@@ -54,6 +54,66 @@ Deno.test("aiChat", async (t) => {
   );
 });
 
+Deno.test("aiTranscribe", async (t) => {
+  await t.step(
+    "logs Whisper's error status and body and alerts David once on insufficient_quota (aios#1672)",
+    async () => {
+      const restoreEnv = setEnv(ENV);
+      const realFetch = globalThis.fetch;
+      const realError = console.error;
+      const errors: Array<string> = [];
+      const posts: Array<{ url: string; body: unknown }> = [];
+      console.error = (...args: Array<unknown>) => {
+        errors.push(JSON.stringify(args));
+      };
+      globalThis.fetch = (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input).href;
+        posts.push({
+          url,
+          body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
+        });
+        if (url.endsWith("/audio/transcriptions")) {
+          return Promise.resolve(
+            Response.json(
+              { error: { code: "insufficient_quota", message: "quota" } },
+              { status: 429 },
+            ),
+          );
+        }
+        if (url.includes("/integration_alerts_log?")) {
+          return Promise.resolve(Response.json([]));
+        }
+        return Promise.resolve(new Response(null, { status: 204 }));
+      };
+      try {
+        const { aiTranscribe } = await import("./ai.ts");
+
+        const text = await aiTranscribe(new Blob([new Uint8Array(10)]));
+
+        const notify = posts.find((post) =>
+          post.url.endsWith("/rpc/claude_notify_david"),
+        );
+        assertEquals(text, null);
+        assertEquals(
+          errors.some(
+            (e) =>
+              e.includes("[whisper] error response") &&
+              e.includes("429") &&
+              e.includes("insufficient_quota") &&
+              !e.includes("sk-test"),
+          ),
+          true,
+        );
+        assertEquals(typeof notify, "object");
+      } finally {
+        globalThis.fetch = realFetch;
+        console.error = realError;
+        restoreEnv();
+      }
+    },
+  );
+});
+
 Deno.test("aiDiarizeTranscribe", async (t) => {
   await t.step("logs the Scribe usage priced by audio length", async () => {
     const restoreEnv = setEnv({ ...ENV, ELEVENLABS_API_KEY: "xi-test" });
