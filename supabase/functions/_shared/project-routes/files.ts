@@ -5,6 +5,7 @@
  * link that expires: the project answers later, so the turn's own copy (removed when the turn
  * ends) can't be the one it reads. A file that can't be copied or signed is logged and left out.
  */
+import { onPublicApi } from "../public-api/url.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { WHATSAPP_PICTURES_BUCKET } from "../carmen/whatsapp-picture/bucket.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
@@ -63,7 +64,8 @@ export function projectFileStore(sb: DbClient): ProjectFileStore {
       if (error || !data?.signedUrl) {
         throw error ?? new Error("no signed url");
       }
-      return data.signedUrl;
+      // Links people get use the custom domain (api.aios.co.il), never supabase.co.
+      return onPublicApi(data.signedUrl);
     },
   };
 }
