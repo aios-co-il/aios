@@ -6658,7 +6658,7 @@ export type Database = {
           last_sync_outcome?: Json | null
           name: string
           slug: string
-          switched_off_with_client: boolean
+          switched_off_with_client?: boolean
           tenant_id: string
           updated_at?: string
         }
