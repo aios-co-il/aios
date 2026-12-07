@@ -1,3 +1,4 @@
+import { MainServiceProviders } from "@/components/PrivacyPage/MainServiceProviders";
 import { PRIVACY_PAGE } from "@/pages/legal/legalPages";
 import { useLegalPageTitle } from "@/pages/legal/useLegalPageTitle";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -171,18 +172,7 @@ export default function Privacy() {
                 </li>
               </ul>
 
-              <h3 className="text-lg font-medium mt-4 mb-2">
-                ספקי שירות עיקריים
-              </h3>
-              <ul className="list-disc pr-6 space-y-1">
-                <li>Supabase - אחסון מידע ואימות משתמשים</li>
-                <li>
-                  Google - יומן, Google Ads, Analytics, Search Console, Gmail
-                </li>
-                <li>Meta (Facebook / Instagram) - לידים, מודעות, דפים ותוכן</li>
-                <li>Green API - אינטגרציית WhatsApp</li>
-                <li>ManyChat - אוטומציות הודעות</li>
-              </ul>
+              <MainServiceProviders />
             </section>
 
             <section>
