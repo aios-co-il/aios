@@ -13,7 +13,7 @@ import {
   groupMessageInvokesCarmen,
   handleCarmenMessage,
 } from "../_shared/carmen.ts";
-import { routeWhatsAppDirect } from "../_shared/agent-channel/whatsapp-direct.ts";
+import { routePrivateMessage } from "../_shared/project-routes/private.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
@@ -2023,39 +2023,21 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const senderName = (payload.senderName || payload.fromName || null) as
       string | null;
 
-    // Direct channels: "קלוד ..." / "קרסר ..." from the owner's own phone skip Carmen
-    // and go straight to Claude Direct / Cursor Direct. Replies come back to this chat.
+    // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
+    // ack goes back to this chat (project-routes/private.ts).
     if (!pairedFromGreenApi) {
       try {
-        const direct = await routeWhatsAppDirect({
+        const direct = await routePrivateMessage(supabase, {
           tenantId,
           integrationId: integ.id,
           connectionUserId,
           senderPhone: carmenTargetPhone,
           messageText,
+          // The configured phone: an outgoing @lid sender's digits are not the line's.
+          linePhone: myPhone || null,
+          outgoing: isOutgoingFromPhone,
         });
         if (direct.handled) {
-          if (direct.ack) {
-            await fetch(
-              `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
-                },
-                body: JSON.stringify({
-                  integrationId: integ.id,
-                  tenantId,
-                  phoneNumber: carmenTargetPhone,
-                  senderUserId: connectionUserId,
-                  message: direct.ack,
-                }),
-              },
-            ).catch((err) =>
-              console.error("[manus-wa] direct ack error:", err),
-            );
-          }
           return ok({ received: true, direct: direct.provider });
         }
       } catch (err) {

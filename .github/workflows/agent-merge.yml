@@ -1,0 +1,38 @@
+# Hands an agent's PR to develop's merge queue without a human click.
+# An agent adds the `agent-merge` label after its work meets CODING_STANDARDS.md;
+# this turns auto-merge on, and the queue merges once the required checks pass on top
+# of develop. PRs to main, from forks, drafts, and PRs that change agent rules or
+# workflows (`.github/scripts/agent-merge.ts`) lose the label and wait for a human.
+# workflow_run runs this file and its script from develop, never from the PR's branch.
+
+name: Agent merge to develop
+
+on:
+  workflow_run:
+    workflows: ["Agent merge request"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: agent-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  agent-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+      - name: Turn auto-merge on or off
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node .github/scripts/agent-merge-run.ts

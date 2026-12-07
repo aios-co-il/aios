@@ -72,6 +72,7 @@ export async function sendToProject(
     label: send.route.label,
     content: send.content,
     requestId,
+    routeId: send.route.id,
     conversationId: send.conversationId,
     tenantId: send.tenantId,
     channel: send.replyWhatsapp ? "whatsapp" : "app",

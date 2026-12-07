@@ -1,0 +1,53 @@
+# Starts the QA routine after each successful Production deploy of the AIOS app.
+# Vercel reports the deploy as a GitHub deployment status on the `main` commit; this
+# workflow fires the routine's API trigger with that commit, and the routine follows
+# docs/agents/qa.md ("After a deploy").
+
+name: QA after deploy
+
+permissions:
+  contents: read
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit on main to check (defaults to the main head)
+        required: false
+
+concurrency:
+  group: qa-after-deploy-${{ github.event.deployment.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  fire:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fire the QA routine
+        env:
+          QA_ROUTINE_FIRE_URL: ${{ secrets.QA_ROUTINE_FIRE_URL }}
+          QA_ROUTINE_FIRE_TOKEN: ${{ secrets.QA_ROUTINE_FIRE_TOKEN }}
+          DEPLOY_SHA: ${{ github.event.deployment.sha || inputs.sha || github.sha }}
+          DEPLOY_URL: ${{ github.event.deployment_status.environment_url || '' }}
+        run: |
+          if [ -z "$QA_ROUTINE_FIRE_URL" ] || [ -z "$QA_ROUTINE_FIRE_TOKEN" ]; then
+            echo "::error::Set the QA_ROUTINE_FIRE_URL and QA_ROUTINE_FIRE_TOKEN repository secrets (docs/agents/qa.md)."
+            exit 1
+          fi
+          text="Production deploy of aios-co-il/aios at ${DEPLOY_SHA} (${DEPLOY_URL:-no deployment URL}). Run docs/agents/qa.md \"After a deploy\" for this commit."
+          body=$(jq -n --arg text "$text" '{text: $text}')
+          status=$(curl -sS -o response.json -w '%{http_code}' -X POST "$QA_ROUTINE_FIRE_URL" \
+            -H "Authorization: Bearer $QA_ROUTINE_FIRE_TOKEN" \
+            -H "anthropic-version: 2026-10-21" \
+            -H "Content-Type: application/json" \
+            -d "$body")
+          if [ "$status" != "200" ]; then
+            echo "::error::QA routine fire returned HTTP $status: $(jq -c '.error // .' response.json)"
+            exit 1
+          fi
+          echo "QA session: $(jq -r '.claude_code_session_url' response.json)"
