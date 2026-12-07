@@ -18787,6 +18787,8 @@ export type Database = {
       count_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_follow_up_overdue?: boolean
+          p_follow_up_today?: boolean
           p_tag_ids: string[]
           p_tenant_id: string
         }
@@ -19071,6 +19073,8 @@ export type Database = {
       get_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_follow_up_overdue?: boolean
+          p_follow_up_today?: boolean
           p_limit?: number
           p_offset?: number
           p_tag_ids: string[]

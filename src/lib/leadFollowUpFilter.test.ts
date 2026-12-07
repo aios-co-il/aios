@@ -22,8 +22,8 @@ function recordingQuery() {
       calls.push(["lte", column, value]);
       return query;
     },
-    order: (column: string) => {
-      calls.push(["order", column, "asc"]);
+    order: (column: string, options: { ascending: boolean }) => {
+      calls.push(["order", column, options.ascending ? "asc" : "desc"]);
       return query;
     },
   };
