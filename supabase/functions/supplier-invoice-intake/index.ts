@@ -6,14 +6,15 @@
  * bucket; missing suppliers are created. A message already imported is
  * skipped. Nothing is sent outside AIOS.
  *
- * Auth: header x-intake-secret equal to SUPPLIER_INVOICE_INTAKE_SECRET.
+ * Auth: header x-intake-secret equal to SUPPLIER_INVOICE_INTAKE_SECRET
+ * (intake-auth.ts).
  * Tenant: SUPPLIER_INVOICE_INTAKE_TENANT_ID.
  */
-import { timingSafeEqual } from "../_shared/security.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
 import { extractInvoice } from "./extract.ts";
 import { importMailbox } from "./import-mailbox.ts";
+import { checkIntakeSecret } from "./intake-auth.ts";
 import {
   buildMessage,
   type IntakeMessage,
@@ -26,9 +27,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") {
     return json(405, { error: "method_not_allowed" });
   }
-  const secret = Deno.env.get("SUPPLIER_INVOICE_INTAKE_SECRET") ?? "";
-  const given = req.headers.get("x-intake-secret") ?? "";
-  if (!secret || !timingSafeEqual(given, secret)) {
+  const auth = checkIntakeSecret(
+    Deno.env.get("SUPPLIER_INVOICE_INTAKE_SECRET"),
+    req.headers.get("x-intake-secret"),
+  );
+  if (auth !== "ok") {
+    console.warn("[supplier-invoice-intake] refused:", auth);
     return json(401, { error: "unauthorized" });
   }
   const tenantId = asUuidOrNull(
