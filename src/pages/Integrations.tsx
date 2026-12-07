@@ -1,17 +1,10 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Webhook,
   Facebook,
   MessageCircle,
-  ArrowLeft,
   Settings,
   TrendingUp,
   Calculator,
@@ -21,13 +14,13 @@ import {
   Brain,
   Phone,
   Globe,
-  ShoppingCart,
   Link2,
   Video,
   Send,
   Music2,
 } from "lucide-react";
 import { useZoomIntegration } from "@/components/ZoomSettings/useZoomSettings";
+import { useMicrosoftIntegrationCard } from "@/components/MicrosoftSettings/useMicrosoftIntegrationCard";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -313,6 +306,7 @@ export default function Integrations() {
     },
   });
 
+  const microsoftCard = useMicrosoftIntegrationCard();
   // Check WordPress / WooCommerce integration status
   const { data: wordpressSite } = useQuery({
     queryKey: ["wordpress-site-integration", currentTenantId],
@@ -679,6 +673,7 @@ export default function Integrations() {
       route: "gmail-settings",
       gradient: "bg-gradient-to-r from-red-500 to-red-700",
     },
+    microsoftCard,
     {
       icon: <Brain className="h-6 w-6" />,
       title: "Manus AI",
