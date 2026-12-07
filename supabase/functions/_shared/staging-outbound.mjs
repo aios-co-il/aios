@@ -4,6 +4,11 @@ import {
 } from "./staging-whatsapp-test.ts";
 import { emailTestSendAllowed, envTestEmails } from "./staging-email-test.ts";
 import { isSupabaseApiHost } from "./public-api/hosts.ts";
+import { kapsoOnboardingAllowed } from "./kapso/staging-onboarding.ts";
+import {
+  READ_ONLY_HOSTS,
+  readOnlyRequestAllowed,
+} from "./staging-outbound-reads.ts";
 
 /** Installed before an Edge entrypoint loads, outside Production only
  * (outbound-guard/install.ts). Independent of APP_ENV and copied database data.
@@ -106,7 +111,7 @@ export function outboundAllowed(url, method, ownOrigin) {
     return true;
   }
   if (!["GET", "HEAD"].includes(verb)) {
-    return false;
+    return kapsoOnboardingAllowed(verb, target);
   }
   if (
     ["api.openai.com", "api.anthropic.com", "api.x.ai"].includes(
@@ -122,28 +127,10 @@ export function outboundAllowed(url, method, ownOrigin) {
   ) {
     return true;
   }
-  // Some providers expose sends as GET. Only explicitly read-only analytics APIs
-  // and static assets are allowed; unknown destinations fail closed.
-  const readHosts = [
-    "graph.facebook.com",
-    "googleads.googleapis.com",
-    "analyticsdata.googleapis.com",
-    "searchconsole.googleapis.com",
-    "www.googleapis.com",
-    "api.ahrefs.com",
-  ];
-  if (readHosts.includes(target.hostname)) {
-    // Graph API supports method overrides in the query string.
-    if (
-      ["method", "_method"].some(
-        (key) =>
-          target.searchParams.has(key) &&
-          !["GET", "HEAD"].includes(target.searchParams.get(key).toUpperCase()),
-      )
-    ) {
-      return false;
-    }
-    return !/\/(messages|feed|photos|videos)(\/|$)/i.test(target.pathname);
+  // Some providers expose sends as GET (staging-outbound-reads.ts); unknown
+  // destinations fail closed.
+  if (READ_ONLY_HOSTS.includes(target.hostname)) {
+    return readOnlyRequestAllowed(target);
   }
   return [
     "fonts.googleapis.com",

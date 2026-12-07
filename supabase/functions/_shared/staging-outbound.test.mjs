@@ -185,3 +185,25 @@ Deno.test(
     );
   },
 );
+
+Deno.test("Kapso onboarding is allowed but its sends stay blocked", () => {
+  const kapso = "https://api.kapso.ai";
+  for (const [url, method] of [
+    [`${kapso}/platform/v1/customers`, "POST"],
+    [`${kapso}/platform/v1/customers`, "GET"],
+    [`${kapso}/platform/v1/customers/c-1/setup_links`, "POST"],
+    [`${kapso}/platform/v1/whatsapp/phone_numbers?customer_id=c-1`, "GET"],
+    [`${kapso}/platform/v1/whatsapp/phone_numbers/123/webhooks`, "POST"],
+    [`${kapso}/meta/whatsapp/v24.0/987/message_templates`, "GET"],
+  ]) {
+    assertStrictEquals(outboundAllowed(url, method, own), true);
+  }
+  for (const [url, method] of [
+    [`${kapso}/meta/whatsapp/v24.0/123/messages`, "POST"],
+    [`${kapso}/meta/whatsapp/v24.0/987/message_templates`, "POST"],
+    [`${kapso}/platform/v1/whatsapp_messages`, "POST"],
+    [`${kapso}/platform/v1/customers/c-1`, "DELETE"],
+  ]) {
+    assertStrictEquals(outboundAllowed(url, method, own), false);
+  }
+});

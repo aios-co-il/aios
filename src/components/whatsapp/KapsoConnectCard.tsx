@@ -1,0 +1,135 @@
+import { useEffect, useRef } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Loader2, Zap } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+type KapsoConnection = {
+  integration_id: string;
+  phone_number_id: string;
+  display_phone_number: string | null;
+  verified_name: string | null;
+};
+
+const KAPSO_ERRORS: Record<string, string> = {
+  kapso_not_configured: "החיבור דרך Kapso עדיין לא הוגדר בסביבה הזו.",
+  kapso_request_failed: "Kapso לא ענתה כמו שצריך. נסו שוב בעוד רגע.",
+  kapso_no_connected_numbers:
+    "לא נמצא מספר מחובר ב־Kapso. ודאו שהתהליך הסתיים ונסו שוב.",
+  number_connected_to_another_organization:
+    "המספר הזה כבר מחובר לארגון אחר ב־AIOS.",
+  forbidden: "אין לכם הרשאה לחבר מספר בארגון הזה.",
+};
+
+/**
+ * Connect an official WhatsApp number through Kapso: a button that opens
+ * Kapso's setup link, and the return from it (`?kapso=connected`), which
+ * saves the connected number as a line of this organization.
+ */
+export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
+  const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const completedRef = useRef(false);
+
+  const startMutation = useMutation({
+    mutationFn: () =>
+      invokeKapsoConnect<{ url: string }>({
+        action: "start",
+        tenant_id: tenantId,
+        return_path: location.pathname,
+      }),
+    onSuccess: ({ url }) => {
+      window.location.assign(url);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: (phoneNumberId: string | null) =>
+      invokeKapsoConnect<{ connections: Array<KapsoConnection> }>({
+        action: "complete",
+        tenant_id: tenantId,
+        ...(phoneNumberId ? { phone_number_id: phoneNumberId } : {}),
+      }),
+    onSuccess: ({ connections }) => {
+      const names = connections
+        .map((line) => line.verified_name || line.display_phone_number)
+        .filter(Boolean)
+        .join(", ");
+      toast.success(names ? `המספר חובר: ${names}` : "המספר חובר בהצלחה");
+      queryClient.invalidateQueries({
+        queryKey: ["meta-whatsapp-integrations", tenantId],
+      });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const completeSetup = completeMutation.mutate;
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const outcome = params.get("kapso");
+    if (!outcome || completedRef.current) {
+      return;
+    }
+    completedRef.current = true;
+    if (outcome === "connected") {
+      completeSetup(params.get("phone_number_id"));
+    } else {
+      toast.error("החיבור ב־Kapso לא הושלם. אפשר לנסות שוב.");
+    }
+    navigate(location.pathname, { replace: true });
+  }, [completeSetup, location.pathname, location.search, navigate]);
+
+  const busy = startMutation.isPending || completeMutation.isPending;
+
+  return (
+    <Card className="mb-6 border-sky-500/40">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Zap className="h-5 w-5 text-sky-600" />
+          חיבור מהיר דרך Kapso
+        </CardTitle>
+        <CardDescription>
+          חיבור מספר רשמי בלי אסימונים ובלי הגדרות במטא. Kapso מריצה את תהליך
+          החיבור של מטא ומשלמת לה, ו־AIOS מקבלת את ההודעות ושולחת כרגיל.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button onClick={() => startMutation.mutate()} disabled={busy}>
+          {busy && <Loader2 className="ml-2 h-4 w-4 animate-spin" />}
+          {completeMutation.isPending ? "שומר את המספר…" : "חיבור דרך Kapso"}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Calls kapso-whatsapp-connect and turns its error code into a Hebrew message. */
+async function invokeKapsoConnect<T>(
+  body: Record<string, unknown>,
+): Promise<T> {
+  const { data, error } = await supabase.functions.invoke(
+    "kapso-whatsapp-connect",
+    { body },
+  );
+  if (!error && !data?.error) {
+    return data as T;
+  }
+  let code = data?.error ? String(data.error) : "";
+  const response = (error as { context?: Response } | null)?.context;
+  if (!code && response) {
+    const payload = await response.json().catch(() => null);
+    code = typeof payload?.error === "string" ? payload.error : "";
+  }
+  throw new Error(KAPSO_ERRORS[code] ?? "החיבור דרך Kapso נכשל. נסו שוב.");
+}

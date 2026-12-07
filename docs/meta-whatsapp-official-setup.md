@@ -230,3 +230,23 @@ Meta מדלגת על כל מסכי ה־WhatsApp, מציגה אישור פייס�
 הכפתור **בדיקת תצורת Meta** מריץ את פעולת `diagnose` ב־`meta-whatsapp-auth`,
 שמדווחת מה Meta מחזירה עבור ה־`META_WHATSAPP_CONFIG_ID` המוגדר ואילו webhooks
 רשומים לאפליקציה. זו הדרך המהירה לוודא אם ה־Configuration בכלל קיים ונגיש.
+
+## 10. חיבור דרך Kapso
+
+חלופה לארגון שלא רוצה לעבור את תהליך מטא בעצמו: [Kapso](https://kapso.com/platform)
+(BSP רשמי) מריצה את ה־Embedded Signup ומשלמת למטא. בדף **WhatsApp Business הרשמי**
+הכפתור "חיבור דרך Kapso" קורא ל־`kapso-whatsapp-connect`:
+
+- `start` מוצא או יוצר לקוח Kapso לפי `external_customer_id = tenant_id` ומחזיר קישור
+  הקמה, שחוזר לדף עם `?kapso=connected&phone_number_id=…`.
+- `complete` שומר כל מספר שהלקוח של הארגון חיבר כחיבור `meta_whatsapp` עם
+  `settings.provider = "kapso"`, ויוצר ל־Kapso webhook מסוג `meta` אל
+  `meta-whatsapp-webhook`.
+
+שליחה ותבניות עוברות דרך ה־proxy של Kapso, שתואם ל־Graph (`_shared/kapso/cloud-api.ts`).
+העלאת מדיה לדוגמה לתבנית אינה נתמכת בחיבור Kapso. ה־webhook מאמת את
+`X-Webhook-Signature` עם `KAPSO_WEBHOOK_SECRET`, ואירוע שנחתם ב־Kapso מטופל רק
+בחיבורי Kapso.
+
+סודות (בכל סביבה בנפרד): `KAPSO_API_KEY` (מפתח הפרויקט ב־Kapso) ו־`KAPSO_WEBHOOK_SECRET`
+(מחרוזת אקראית, `openssl rand -hex 32`).
