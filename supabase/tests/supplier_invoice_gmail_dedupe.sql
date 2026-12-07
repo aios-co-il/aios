@@ -1,5 +1,5 @@
 -- Supplier invoices read from Gmail (20261206180000_gmail_invoice_auto_import,
--- 20261207090000_supplier_invoice_intake_via_claude): a message part is stored
+-- 20261207153000_supplier_invoice_intake_via_claude): a message part is stored
 -- once per tenant, the new supplier categories exist, and the Gmail switch
 -- table is dropped. Synthetic tenant and rows inside one transaction that is
 -- rolled back.
