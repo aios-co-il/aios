@@ -21,8 +21,9 @@ const LEADING_ADDRESS = new RegExp(
 
 /**
  * The project a message starts with ("PA תבדוק...", "cto: ...", or an alias such as "סי טי או")
- * and the text after it; a voice note's 🎤 is read past. Null when no route's word or alias
- * opens the message, or nothing follows it.
+ * and the text after it; a voice note's 🎤 is read past. The word alone still reaches the
+ * project, as the word itself, so the project can answer. Null when no route's word or alias
+ * opens the message.
  */
 export function parseProjectTrigger(
   message: string,
@@ -36,8 +37,8 @@ export function parseProjectTrigger(
     if (opening === null) {
       continue;
     }
-    const content = text.slice(opening).trim();
-    return content ? { route, content } : null;
+    const content = text.slice(opening).trim() || text.trim();
+    return { route, content };
   }
   return null;
 }

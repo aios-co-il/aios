@@ -63,13 +63,14 @@ Deno.test("parseProjectTrigger", async (t) => {
     assertEquals(parseProjectTrigger("CTOs are busy", ROUTES), null);
   });
 
-  await t.step(
-    "ignores the word inside the message, or with nothing after it",
-    () => {
-      assertEquals(parseProjectTrigger("תשאלי את PA", ROUTES), null);
-      assertEquals(parseProjectTrigger("PA", ROUTES), null);
-    },
-  );
+  await t.step("ignores the word inside the message", () => {
+    assertEquals(parseProjectTrigger("תשאלי את PA", ROUTES), null);
+  });
+
+  await t.step("sends the word alone to the project as it is", () => {
+    assertEquals(parseProjectTrigger("CTO", ROUTES)?.content, "CTO");
+    assertEquals(parseProjectTrigger("כרמן PA", ROUTES)?.content, "PA");
+  });
 });
 
 Deno.test("parseProjectTrigger on voice notes and aliases", async (t) => {
