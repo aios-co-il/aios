@@ -73,6 +73,7 @@ import {
   TaskRecurrenceFields,
   type TaskRecurrenceValue,
 } from "./TaskRecurrenceFields";
+import { TaskReminderField } from "./TaskReminderField";
 import { TaskChecklistSection } from "./TaskChecklistSection";
 import { EditLeadDialog } from "@/components/forms/EditLeadDialog";
 import {
@@ -1136,14 +1137,12 @@ export function TaskDetailDialog({
                     הזכר לי
                   </label>
                   {selfReminderEnabled && (
-                    <Input
-                      type="datetime-local"
+                    <TaskReminderField
                       value={selfReminderAt}
-                      onChange={(event) =>
-                        setSelfReminderAt(event.target.value)
-                      }
-                      className="h-7 bg-card text-xs flex-1 min-w-0"
-                      title="כרמן תזכיר רק במועד שתבחר"
+                      onChange={setSelfReminderAt}
+                      defaultTime={dueTime || undefined}
+                      className="flex-1 min-w-0"
+                      inputClassName="h-7 bg-card text-xs"
                     />
                   )}
                 </div>

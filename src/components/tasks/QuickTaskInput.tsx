@@ -22,7 +22,6 @@ import {
   Users,
   Megaphone,
   Check,
-  Bell,
   CalendarDays,
   Flag,
   Link2,
@@ -33,6 +32,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TimeSlotPicker } from "./TimeSlotPicker";
+import { TaskSelfReminder } from "./TaskReminderField";
 import {
   TaskRecurrenceFields,
   type TaskRecurrenceValue,
@@ -374,32 +374,15 @@ export function QuickTaskInput({
   );
 
   const reminderBlock = canSetReminder ? (
-    <div className="space-y-2">
-      <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
-        <input
-          type="checkbox"
-          checked={reminderEnabled}
-          onChange={(e) => {
-            setReminderEnabled(e.target.checked);
-            if (!e.target.checked) {
-              setReminderAt("");
-            }
-          }}
-          className="h-3.5 w-3.5 rounded border-input"
-        />
-        <Bell className="h-3.5 w-3.5 text-muted-foreground" />
-        הזכר לי על המשימה
-      </label>
-      {reminderEnabled && (
-        <Input
-          type="datetime-local"
-          value={reminderAt}
-          onChange={(e) => setReminderAt(e.target.value)}
-          className="h-8 text-xs"
-          disabled={disabled}
-        />
-      )}
-    </div>
+    <TaskSelfReminder
+      enabled={reminderEnabled}
+      onEnabledChange={setReminderEnabled}
+      value={reminderAt}
+      onChange={setReminderAt}
+      defaultTime={executionTime ?? undefined}
+      inputClassName="h-8 text-xs"
+      disabled={disabled}
+    />
   ) : null;
 
   const recurrencePicker = (
