@@ -167,19 +167,14 @@ export function parsePulseAlertRules(raw: unknown): PulseAlertRules {
  * (no contact, CPL spike, off report spending) are off whatever their switch.
  */
 function criticalOnlyRules(rules: PulseAlertRules): PulseAlertRules {
-  if (!rules.instant_wa_critical_only) {
-    return rules;
-  }
+  const allFindings = !rules.instant_wa_critical_only;
   return {
     ...rules,
-    no_contact_enabled: false,
-    cpl_spike_enabled: false,
-    report_off_spending_enabled: false,
+    no_contact_enabled: allFindings && rules.no_contact_enabled,
+    cpl_spike_enabled: allFindings && rules.cpl_spike_enabled,
+    report_off_spending_enabled:
+      allFindings && rules.report_off_spending_enabled,
   };
-}
-
-function flagList(flags: Array<string> | null | undefined): Array<string> {
-  return Array.isArray(flags) ? flags.filter(Boolean) : [];
 }
 
 export function evaluatePulseInstantAlerts(
@@ -188,6 +183,7 @@ export function evaluatePulseInstantAlerts(
   rulesInput: unknown,
   nowMs = Date.now(),
   disconnects: Array<OpenIntegrationDisconnect> = [],
+  tenantSlug: string | null = null,
 ): Array<PulseInstantAlertCandidate> {
   const rules = criticalOnlyRules(parsePulseAlertRules(rulesInput));
   if (!rules.instant_wa_enabled) {
@@ -196,7 +192,9 @@ export function evaluatePulseInstantAlerts(
 
   // The org's lost connections lead the connection section (AIO-342).
   const candidates: Array<PulseInstantAlertCandidate> =
-    rules.disconnected_enabled ? disconnectAlertCandidates(disconnects) : [];
+    rules.disconnected_enabled
+      ? disconnectAlertCandidates(disconnects, tenantSlug)
+      : [];
   const criticalByClient = new Map<string, Array<CriticalIssueLike>>();
   for (const issue of criticalIssues) {
     const list = criticalByClient.get(issue.clientId) || [];
@@ -206,7 +204,6 @@ export function evaluatePulseInstantAlerts(
 
   for (const snapshot of snapshots) {
     const clientName = snapshot.client_name?.trim() || "לקוח";
-    const flags = flagList(snapshot.flags);
     const campaignBreakdown = Array.isArray(snapshot.campaign_breakdown)
       ? snapshot.campaign_breakdown
       : [];
@@ -320,7 +317,6 @@ export function evaluatePulseInstantAlerts(
       const connection = clientConnectionCandidate(
         snapshot,
         clientName,
-        flags,
         criticalByClient.get(snapshot.client_id) || [],
         rules.instant_wa_critical_only === true,
       );
@@ -375,6 +371,7 @@ export async function deliverInstantPulseAlerts(
     input.rules,
     now.getTime(),
     input.disconnects,
+    input.tenantSlug ?? null,
   );
   const candidates = evaluated.filter(
     (candidate) => !isPulseAlertHeldForShabbat(candidate, now),

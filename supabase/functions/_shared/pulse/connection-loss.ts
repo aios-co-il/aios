@@ -62,10 +62,12 @@ function criticalIssueLabel(issue: CriticalIssueLike): string {
 export function clientConnectionCandidate(
   snapshot: PulseSnapshotAlertInput,
   clientName: string,
-  flags: Array<string>,
   critical: Array<CriticalIssueLike>,
   criticalOnly: boolean,
 ): PulseInstantAlertCandidate | null {
+  const flags = Array.isArray(snapshot.flags)
+    ? snapshot.flags.filter(Boolean)
+    : [];
   const statusNoData =
     !criticalOnly &&
     (snapshot.status === "no_data" ||
