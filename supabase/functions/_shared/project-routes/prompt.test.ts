@@ -29,6 +29,13 @@ Deno.test("buildProjectPrompt", async (t) => {
     assertStringIncludes(prompt, "Supabase project nzuaubfalileuihehlso");
   });
 
+  await t.step("tells the project how to send files back", () => {
+    assertStringIncludes(
+      prompt,
+      "'<your answer>', array['https://...']::text[]);",
+    );
+  });
+
   await t.step("tells a new coordinator how to take the route over", () => {
     assertStringIncludes(
       prompt,
