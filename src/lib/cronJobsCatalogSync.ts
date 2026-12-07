@@ -9,7 +9,7 @@ export const SYNC_CRON_JOBS: Record<string, CronJobMeta> = {
   "gmail-invoice-import-daily": {
     label: "קליטת חשבוניות ספקים מ-Gmail",
     description:
-      "כל יום ב-04:30 UTC: קורא מיילים חדשים בתווית החשבוניות של מי שהפעיל קליטה אוטומטית, ושומר אותם כחשבוניות ספקים עם הקובץ.",
+      "הוסר ב-2026-12-07: חשבוניות הספקים מגיעות עכשיו ממשימה יומית של Claude דרך supplier-invoice-intake. נשאר כאן כי מיגרציה ישנה יצרה אותו.",
     category: "sync",
     icon: "🧾",
     sends: "dashboard",

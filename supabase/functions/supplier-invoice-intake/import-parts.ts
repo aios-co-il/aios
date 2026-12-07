@@ -39,7 +39,7 @@ export async function importAttachment(
     const kind = storedKind(attachment);
     if (!kind || !isOfKind(bytes, kind)) {
       console.warn(
-        "[gmail-invoice-import] attachment is not the kind it claims:",
+        "[supplier-invoice-intake] attachment is not the kind it claims:",
         messageId,
       );
       return "skipped";
@@ -63,7 +63,7 @@ export async function importAttachment(
     );
   } catch (error) {
     console.error(
-      "[gmail-invoice-import] attachment not stored:",
+      "[supplier-invoice-intake] attachment not stored:",
       messageId,
       error,
     );
