@@ -49,7 +49,9 @@ export async function connectNumber(
       );
     }
   } catch (error) {
-    if (!existing) {
+    // A line a repeated request has since completed (its webhook is
+    // recorded) stays; only a line this call created and nobody finished goes.
+    if (!existing && !(await webhookRecorded(admin, lineId, caller.tenantId))) {
       await removeLine(admin, lineId, caller.tenantId);
     }
     throw error;
@@ -76,17 +78,40 @@ async function attachWebhook(
     `${deps.supabaseUrl}/functions/v1/meta-whatsapp-webhook`,
     deps.webhookSecret,
   );
-  const { error } = await deps.admin
-    .from("kapso_whatsapp_lines")
-    .update({
-      kapso_webhook_id: webhookId,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("integration_id", lineId)
-    .eq("tenant_id", caller.tenantId);
-  if (error) {
-    throw error;
+  // The webhook exists on Kapso now; a failed write is retried once, and a
+  // second failure logs the id so it can be recorded by hand.
+  for (const attempt of [1, 2]) {
+    const { error } = await deps.admin
+      .from("kapso_whatsapp_lines")
+      .update({
+        kapso_webhook_id: webhookId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("integration_id", lineId)
+      .eq("tenant_id", caller.tenantId);
+    if (!error) {
+      return;
+    }
+    if (attempt === 2) {
+      console.error("[kapso] webhook id not recorded", { webhookId, error });
+      throw error;
+    }
   }
+}
+
+/** Whether another request already recorded this line's Kapso webhook. */
+async function webhookRecorded(
+  admin: SupabaseClient,
+  lineId: string,
+  tenantId: string,
+): Promise<boolean> {
+  const { data } = await admin
+    .from("kapso_whatsapp_lines")
+    .select("kapso_webhook_id")
+    .eq("integration_id", lineId)
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  return Boolean(data?.kapso_webhook_id);
 }
 
 /** Removes a line this call created; its kapso_whatsapp_lines row cascades. */

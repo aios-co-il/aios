@@ -133,3 +133,27 @@ Deno.test(
     assertEquals((await lineForNumber(admin, "kapso", "555"))?.id, "kapso-1");
   },
 );
+
+Deno.test(
+  "a Kapso delivery skips a mapped row that is no longer a Meta line",
+  async () => {
+    const admin = filteringAdmin({
+      tenant_integrations: [
+        {
+          ...line("kapso-1", TENANT_A, "waba-a", "555"),
+          integration_type: "x",
+        },
+      ],
+      kapso_whatsapp_lines: [
+        {
+          integration_id: "kapso-1",
+          tenant_id: TENANT_A,
+          waba_id: "waba-a",
+          phone_number_id: "555",
+        },
+      ],
+    });
+
+    assertEquals(await lineForNumber(admin, "kapso", "555"), null);
+  },
+);

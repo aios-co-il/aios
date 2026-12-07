@@ -14,6 +14,7 @@ import {
 import type { KapsoPlatform } from "./platform.ts";
 import { KapsoApiError } from "./platform-response.ts";
 import type { SavedLine } from "./response.ts";
+import { isConnected } from "./number-status.ts";
 import { connectNumber } from "./save-line.ts";
 import { startSetup, tenantKapsoCustomer } from "./setup-link.ts";
 
@@ -130,6 +131,7 @@ async function completeSetup(
     (number) =>
       number.phone_number_id &&
       number.customer_id === customer.id &&
+      isConnected(number) &&
       (!wanted || number.phone_number_id === wanted),
   );
   if (!numbers.length) {

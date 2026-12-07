@@ -34,33 +34,64 @@ export async function writeLine(
     graph_version: KAPSO_GRAPH_VERSION,
   };
   // A reconnect keeps the line's owner, visibility and other settings (for
-  // example carmen_role); only a new line gets the defaults. Select-then-write:
-  // a concurrent settings edit between the read and the update can be lost.
-  const keptSettings = existingId
-    ? await lineSettings(admin, existingId, caller.tenantId)
-    : {};
-  const write = existingId
-    ? admin
-        .from("tenant_integrations")
-        .update({
-          ...kapsoFields,
-          settings: { ...keptSettings, ...kapsoSettings },
-        })
-        .eq("id", existingId)
-        .eq("tenant_id", caller.tenantId)
-    : admin.from("tenant_integrations").insert({
-        ...kapsoFields,
-        tenant_id: caller.tenantId,
-        user_id: caller.userId,
-        integration_type: "meta_whatsapp",
-        connection_visibility: "org",
-        settings: kapsoSettings,
-      });
-  const { data: line, error } = await write.select("id").single();
+  // example carmen_role); only a new line gets the defaults.
+  if (existingId) {
+    await updateLine(
+      admin,
+      existingId,
+      caller.tenantId,
+      kapsoFields,
+      kapsoSettings,
+    );
+    return existingId;
+  }
+  const { data: line, error } = await admin
+    .from("tenant_integrations")
+    .insert({
+      ...kapsoFields,
+      tenant_id: caller.tenantId,
+      user_id: caller.userId,
+      integration_type: "meta_whatsapp",
+      connection_visibility: "org",
+      settings: kapsoSettings,
+    })
+    .select("id")
+    .single();
   if (error) {
     throw error;
   }
   return line.id;
+}
+
+/**
+ * Merges the Kapso settings into the stored ones. The update applies only if
+ * the settings are still what was read, else it re-reads, so a concurrent
+ * edit (for example carmen_role) is not overwritten.
+ */
+async function updateLine(
+  admin: SupabaseClient,
+  lineId: string,
+  tenantId: string,
+  kapsoFields: Record<string, unknown>,
+  kapsoSettings: Record<string, unknown>,
+): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const kept = await lineSettings(admin, lineId, tenantId);
+    const { data, error } = await admin
+      .from("tenant_integrations")
+      .update({ ...kapsoFields, settings: { ...kept, ...kapsoSettings } })
+      .eq("id", lineId)
+      .eq("tenant_id", tenantId)
+      .filter("settings", "eq", JSON.stringify(kept))
+      .select("id");
+    if (error) {
+      throw error;
+    }
+    if (data?.length) {
+      return;
+    }
+  }
+  throw new Error("kapso_line_settings_changed_concurrently");
 }
 
 /** The line's current settings object. */

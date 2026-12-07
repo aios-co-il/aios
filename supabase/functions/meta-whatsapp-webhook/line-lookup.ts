@@ -130,6 +130,7 @@ async function activeLine(
     .select("*")
     .eq("id", mapped.integrationId)
     .eq("tenant_id", mapped.tenantId)
+    .eq("integration_type", "meta_whatsapp")
     .eq("is_active", true)
     .maybeSingle();
   if (error) {
