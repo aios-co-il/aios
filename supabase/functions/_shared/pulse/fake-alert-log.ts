@@ -5,11 +5,11 @@
  */
 import type { CarmenReportRecipient } from "../carmen-report-recipients/resolve.ts";
 import {
-  DEFAULT_PULSE_ALERT_RULES,
   deliverInstantPulseAlerts,
   type InstantPulseAlertsInput,
   type PulseSnapshotAlertInput,
 } from "../pulse-instant-alerts.ts";
+import { ALL_FINDINGS } from "./test-fixtures.ts";
 
 type Row = Record<string, unknown>;
 
@@ -52,10 +52,7 @@ export const OWNER_RECIPIENT: CarmenReportRecipient = {
 };
 
 /** Pulse rules without no_contact, so a run checks the other rules alone. */
-export const NO_CONTACT_OFF = {
-  ...DEFAULT_PULSE_ALERT_RULES,
-  no_contact_enabled: false,
-};
+export const NO_CONTACT_OFF = { ...ALL_FINDINGS, no_contact_enabled: false };
 
 /** Client c1, contacted on WEDNESDAY, with these snapshot flags. */
 export const healthy = (
@@ -171,7 +168,7 @@ export async function run(
     reportRecipients: [OWNER_RECIPIENT],
     snapshots,
     criticalIssues: [],
-    rules: DEFAULT_PULSE_ALERT_RULES,
+    rules: ALL_FINDINGS,
     queueWhatsApp: async (message, phone) => (
       sends.push({ message, phone }),
       true

@@ -101,7 +101,7 @@ export async function fetchAllowed(
  * The body, read only up to `max` bytes: a declared length over it is never downloaded,
  * and a body that keeps coming past it is cut off, so a huge file never fills the worker.
  */
-async function readCapped(
+export async function readCapped(
   response: Response,
   max: number,
 ): Promise<{ bytes: Uint8Array } | { refusal: PictureFetchRefusal }> {

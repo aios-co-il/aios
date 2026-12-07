@@ -15,9 +15,11 @@ export type ProjectRouteDraft = Pick<
   ProjectRouteRow,
   | "trigger_word"
   | "label"
+  | "emoji"
   | "aliases"
   | "description"
   | "cloud_session_id"
+  | "claude_project_id"
   | "allowed_phones"
   | "allowed_groups"
 >;

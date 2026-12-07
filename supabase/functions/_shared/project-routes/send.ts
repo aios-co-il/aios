@@ -12,7 +12,7 @@ import {
   UnconfirmedFollowupError,
 } from "../agent-channel/claude-session.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
-import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
+import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
 
@@ -36,25 +36,6 @@ export type ProjectSend = {
   /** Files the user sent with the request. */
   files?: ReadonlyArray<ProjectFile>;
 };
-
-/** The active routes of this user in this org. */
-export async function loadProjectRoutes(
-  sb: DbClient,
-  tenantId: string,
-  userId: string,
-): Promise<Array<ProjectRoute>> {
-  const { data, error } = await sb
-    .from("carmen_project_routes")
-    .select(PROJECT_ROUTE_COLUMNS)
-    .eq("tenant_id", tenantId)
-    .eq("owner_user_id", userId)
-    .eq("active", true)
-    .order("created_at");
-  if (error) {
-    throw new Error(`project routes lookup: ${error.message}`);
-  }
-  return data ?? [];
-}
 
 /** Sends the message into the project's session and records where its answer goes. */
 export async function sendToProject(
@@ -108,7 +89,7 @@ async function deliver(
     const sent = await deliverFollowup({ store, prompt });
     return sent
       ? { status: "sent" }
-      : { status: "failed", error: "the worker did not send it" };
+      : { status: "failed", error: SESSION_REFUSED };
   } catch (error) {
     if (error instanceof UnconfirmedFollowupError) {
       return { status: "unconfirmed", error: error.message };

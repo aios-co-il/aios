@@ -31,12 +31,14 @@ export function parseExtraction(content: unknown): ExtractedInvoice | null {
   try {
     raw = JSON.parse(content);
   } catch {
-    console.warn("[gmail-invoice-import] extraction answer is not JSON");
+    console.warn("[supplier-invoice-intake] extraction answer is not JSON");
     return null;
   }
   const parsed = extractedSchema.safeParse(raw);
   if (!parsed.success) {
-    console.warn("[gmail-invoice-import] extraction answer is not an object");
+    console.warn(
+      "[supplier-invoice-intake] extraction answer is not an object",
+    );
     return null;
   }
   const value = parsed.data;

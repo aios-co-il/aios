@@ -40,7 +40,11 @@ export async function importMailbox(deps: MailboxDeps): Promise<MailboxResult> {
       result.invoicesSaved += rows.length;
       result.needsReview += rows.filter((row) => row.needs_review).length;
     } catch (error) {
-      console.error("[gmail-invoice-import] message failed:", messageId, error);
+      console.error(
+        "[supplier-invoice-intake] message failed:",
+        messageId,
+        error,
+      );
       result.errors.push(`${messageId}: ${errorText(error)}`);
     }
   }

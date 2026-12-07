@@ -1,9 +1,10 @@
 // Runs in `agent-merge.yml` for each open PR at the commit `agent-merge-request.yml` saw: turns
 // auto-merge on for a labelled, qualifying PR and revokes it otherwise, from the PR's current state.
 import { readFileSync } from "node:fs";
-import { gitHubClient } from "./agent-merge-api.ts";
+import { changedFiles, gitHubClient } from "./agent-merge-api.ts";
 import {
   AGENT_MERGE_LABEL,
+  LEGACY_WORKFLOW_LOGIN,
   type MergeState,
   agentMergeBlocker,
   setByThisWorkflow,
@@ -25,10 +26,15 @@ interface WorkflowRunEvent {
   workflow_run: { head_sha: string };
 }
 
+// GITHUB_TOKEN is the agent-merge App's installation token: auto-merge turned on with the
+// workflow's own token never enters the merge queue, nor would its queue entries start CI.
 const token = process.env.GITHUB_TOKEN;
+const appLogin = process.env.AGENT_MERGE_APP_LOGIN ?? "";
 const eventPath = process.env.GITHUB_EVENT_PATH;
-if (!token || !eventPath) {
-  console.log("::error::GITHUB_TOKEN and GITHUB_EVENT_PATH are required");
+if (!token || !appLogin || !eventPath) {
+  console.log(
+    "::error::GITHUB_TOKEN, AGENT_MERGE_APP_LOGIN and GITHUB_EVENT_PATH are required",
+  );
   process.exit(1);
 }
 
@@ -54,8 +60,15 @@ async function mergeState(): Promise<MergeState> {
 // Takes the PR out of the merge queue if it is there, else cancels a pending auto-merge.
 // With onlyOurs, leaves alone a PR a person queued or set to auto-merge.
 async function revoke(pr: PullRequest, onlyOurs: boolean): Promise<void> {
-  const state = await mergeState();
-  if (onlyOurs && !setByThisWorkflow(state)) {
+  await cancel(pr, onlyOurs, await mergeState());
+}
+
+async function cancel(
+  pr: PullRequest,
+  onlyOurs: boolean,
+  state: MergeState,
+): Promise<void> {
+  if (onlyOurs && !setByThisWorkflow(state, appLogin)) {
     return;
   }
   if (state.isInMergeQueue) {
@@ -73,29 +86,6 @@ async function revoke(pr: PullRequest, onlyOurs: boolean): Promise<void> {
   }
 }
 
-async function changedFiles(): Promise<{
-  files: Array<string>;
-  entries: number;
-}> {
-  const files: Array<string> = [];
-  let entries = 0;
-  for (let page = 1; ; page++) {
-    const batch = (await github(
-      `/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`,
-    )) as Array<{ filename: string; previous_filename?: string }>;
-    entries += batch.length;
-    for (const file of batch) {
-      files.push(file.filename);
-      if (file.previous_filename) {
-        files.push(file.previous_filename);
-      }
-    }
-    if (batch.length < 100) {
-      return { files, entries };
-    }
-  }
-}
-
 async function decide(): Promise<void> {
   const pr = await currentPullRequest();
   const labelled = pr.labels.some((label) => label.name === AGENT_MERGE_LABEL);
@@ -105,7 +95,7 @@ async function decide(): Promise<void> {
     return;
   }
 
-  const { files, entries } = await changedFiles();
+  const { files, entries } = await changedFiles(github, repo, number);
   const blocker = agentMergeBlocker({
     baseRef: pr.base.ref,
     baseRepo: repo,
@@ -141,7 +131,13 @@ async function decide(): Promise<void> {
   }
 
   const state = await mergeState();
-  if (state.isInMergeQueue || state.autoMergeRequest) {
+  // Auto-merge the workflow's own token set waits forever, so it is set again as the App.
+  const stuck =
+    !state.isInMergeQueue &&
+    state.autoMergeRequest?.enabledBy?.login === LEGACY_WORKFLOW_LOGIN;
+  if (stuck) {
+    await cancel(pr, true, state);
+  } else if (state.isInMergeQueue || state.autoMergeRequest) {
     console.log(`#${number} still qualifies; it stays queued for merge`);
     return;
   }

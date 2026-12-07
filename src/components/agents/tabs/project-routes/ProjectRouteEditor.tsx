@@ -25,6 +25,7 @@ const FIELDS: Array<{
 }> = [
   { key: "trigger_word", label: "מילת הפעלה", placeholder: "PA" },
   { key: "label", label: "תווית לתשובות", placeholder: "PA" },
+  { key: "emoji", label: "סמל בתחילת כל תשובה", placeholder: "🧭" },
   {
     key: "aliases",
     label: "שמות נוספים (בפסיקים)",
@@ -39,6 +40,12 @@ const FIELDS: Array<{
     key: "cloud_session_id",
     label: "מזהה סשן הרכזת",
     placeholder: "session_… או cse_…",
+    ltr: true,
+  },
+  {
+    key: "claude_project_id",
+    label: "מזהה הפרויקט: רכזת חדשה בפרויקט מקבלת את הניתוב לבד",
+    placeholder: "chan_… או קישור לפרויקט",
     ltr: true,
   },
   {

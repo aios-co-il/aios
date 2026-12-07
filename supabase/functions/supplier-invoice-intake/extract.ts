@@ -73,7 +73,7 @@ export async function extractInvoice(
   });
   if (!response.ok) {
     console.error(
-      "[gmail-invoice-import] extraction failed:",
+      "[supplier-invoice-intake] extraction failed:",
       response.status,
       (await response.text()).slice(0, 200),
     );
@@ -116,7 +116,7 @@ function logUsage(
   const tokensIn = body?.usage?.prompt_tokens ?? 0;
   const tokensOut = body?.usage?.completion_tokens ?? 0;
   logAiUsage({
-    source: "gmail-invoice-import",
+    source: "supplier-invoice-intake",
     model: AI_CHAT_MODEL,
     tokens_in: tokensIn,
     tokens_out: tokensOut,

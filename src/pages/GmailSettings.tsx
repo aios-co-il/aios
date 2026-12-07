@@ -30,7 +30,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
-import { GmailInvoiceImportCard } from "@/components/gmail/GmailInvoiceImportCard";
 
 /** gmail-auth `init`: the consent screen to open. */
 const gmailInitSchema = z.object({ authUrl: z.string().url() });
@@ -326,8 +325,6 @@ export default function GmailSettings() {
           )}
         </CardContent>
       </Card>
-
-      {connectionStatus?.connected && <GmailInvoiceImportCard />}
 
       {/* Categories */}
       <Card>

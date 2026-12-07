@@ -69,13 +69,19 @@ export interface MergeState {
   mergeQueueEntry: { enqueuer: { login: string } | null } | null;
 }
 
-// The login GitHub shows for a workflow's GITHUB_TOKEN.
-const WORKFLOW_LOGIN = "github-actions";
+// The login of a workflow's GITHUB_TOKEN. Auto-merge it set never enters the merge queue,
+// so the run now acts as the agent-merge GitHub App; this login only marks older entries.
+export const LEGACY_WORKFLOW_LOGIN = "github-actions";
 
 // True when this workflow, not a person, queued the PR or turned its auto-merge on.
-export function setByThisWorkflow(state: MergeState): boolean {
+// appLogin is the agent-merge App's slug, which GitHub shows as the bot's login.
+export function setByThisWorkflow(
+  state: MergeState,
+  appLogin: string,
+): boolean {
+  const ours = new Set([LEGACY_WORKFLOW_LOGIN, appLogin]);
   return (
-    state.autoMergeRequest?.enabledBy?.login === WORKFLOW_LOGIN ||
-    state.mergeQueueEntry?.enqueuer?.login === WORKFLOW_LOGIN
+    ours.has(state.autoMergeRequest?.enabledBy?.login ?? "") ||
+    ours.has(state.mergeQueueEntry?.enqueuer?.login ?? "")
   );
 }

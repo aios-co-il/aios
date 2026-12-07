@@ -26,6 +26,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Badge } from "@/components/ui/badge";
 import { LeadFiltersFooter } from "./LeadFiltersFooter";
+import { LeadFollowUpFilterFields } from "./LeadFollowUpFilterFields";
 import { saveLeadFilterPreset, toPresetFilters } from "./saveLeadFilterPreset";
 import {
   normalizeLeadValueFilterMode,
@@ -42,7 +43,8 @@ export interface FilterState {
   tagIds: Array<string>; // Changed from tagId to tagIds for multi-select
   startDate: Date | undefined;
   endDate: Date | undefined;
-  followUpToday: boolean; // Filter for leads with follow-up date today
+  followUpToday: boolean; // Follow-up date is today (Israel)
+  followUpOverdue: boolean; // Follow-up date is before today
 }
 
 function FilterModeToggle({
@@ -216,6 +218,7 @@ export function LeadFiltersDialog({
       startDate: undefined,
       endDate: undefined,
       followUpToday: false,
+      followUpOverdue: false,
     };
     setFilters(resetFilters);
     onApply(resetFilters);
@@ -437,7 +440,8 @@ export function LeadFiltersDialog({
     filters.tagIds.length > 0 ||
     !!filters.startDate ||
     !!filters.endDate ||
-    filters.followUpToday;
+    filters.followUpToday ||
+    filters.followUpOverdue;
 
   return (
     <>
@@ -910,26 +914,13 @@ export function LeadFiltersDialog({
               </div>
             </div>
 
-            {/* Follow Up Today Filter */}
-            <div className="space-y-2">
-              <label className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-accent/50 transition-colors">
-                <Checkbox
-                  checked={filters.followUpToday}
-                  onCheckedChange={(checked) =>
-                    setFilters((prev) => ({
-                      ...prev,
-                      followUpToday: checked === true,
-                    }))
-                  }
-                />
-                <div className="flex flex-col">
-                  <span className="font-medium">לידים לחזרה היום</span>
-                  <span className="text-xs text-muted-foreground">
-                    הצג רק לידים עם תאריך חזרה להיום
-                  </span>
-                </div>
-              </label>
-            </div>
+            <LeadFollowUpFilterFields
+              today={filters.followUpToday}
+              overdue={filters.followUpOverdue}
+              onChange={(change) =>
+                setFilters((prev) => ({ ...prev, ...change }))
+              }
+            />
           </div>
 
           <LeadFiltersFooter

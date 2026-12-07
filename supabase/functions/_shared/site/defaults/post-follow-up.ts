@@ -1,6 +1,5 @@
 /** The academy lesson at aios.co.il/academy/follow-up. */
 import type { PostDocument } from "../documents.ts";
-import { DEFAULT_SEO } from "./shared.ts";
 
 /** A short video and the article that goes with it. */
 export const FOLLOW_UP_POST: PostDocument = {
@@ -45,6 +44,7 @@ export const FOLLOW_UP_POST: PostDocument = {
     "תפתח את רשימת הלידים של החודש האחרון, ותספור לכמה מהם חזרת יותר משלוש פעמים.",
   seo: {
     title: "כמה פעמים צריך לחזור לליד? | AIOS",
-    description: DEFAULT_SEO.description,
+    description:
+      "כמה פעמים צריך לחזור לליד? 80% מהעסקאות נסגרות בין הפנייה החמישית ל-12. שיעור וידאו קצר על בניית שיטת פולואפ שלא תלויה בזיכרון שלך.",
   },
 };

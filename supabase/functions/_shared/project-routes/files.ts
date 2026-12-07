@@ -7,6 +7,7 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { WHATSAPP_PICTURES_BUCKET } from "../carmen/whatsapp-picture/bucket.ts";
+import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 
 /** The private bucket project files are kept in. */
 export const PROJECT_FILES_BUCKET = WHATSAPP_PICTURES_BUCKET;
@@ -93,17 +94,18 @@ export async function shareStoredFiles(
   return shared.filter((file): file is ProjectFile => file !== null);
 }
 
-/** Stores one file in the org's project folder and signs a link to it. */
+/** Stores one file in the org's project folder and signs a link to it for `seconds`. */
 export async function shareFile(
   store: ProjectFileStore,
   tenantId: string,
   file: FileToShare,
+  seconds = PROJECT_FILE_LINK_SECONDS,
 ): Promise<ProjectFile> {
   const path = `${PROJECT_FILES_FOLDER}/${tenantId}/${crypto.randomUUID()}${extensionOf(file.mime)}`;
   await store.upload(path, file.bytes, file.mime);
   return {
     name: file.name,
-    url: await store.sign(path, PROJECT_FILE_LINK_SECONDS),
+    url: await store.sign(path, seconds),
   };
 }
 
@@ -113,4 +115,34 @@ function extensionOf(mime: string): string {
   return /^[a-z0-9.+-]{1,20}$/i.test(sub)
     ? `.${sub.replace("jpeg", "jpg").replace(/^x-|\+.*$/g, "")}`
     : "";
+}
+
+/** The message's picture shared with the project, or none when it has none or can't be read. */
+export async function sharePicture(
+  sb: DbClient,
+  tenantId: string,
+  picture: InboundPicture | null | undefined,
+): Promise<Array<ProjectFile>> {
+  if (!picture) {
+    return [];
+  }
+  try {
+    const read = await picture.read();
+    if (!read.ok) {
+      console.warn(`[project-routes] picture not read (${read.refusal})`);
+      return [];
+    }
+    const file = {
+      bytes: read.bytes,
+      mime: read.mime,
+      name: "WhatsApp picture",
+    };
+    return [await shareFile(projectFileStore(sb), tenantId, file)];
+  } catch (cause) {
+    // The picture's address may be signed: only the error's kind is logged.
+    console.error(
+      `[project-routes] picture not shared: ${cause instanceof Error ? cause.name : "error"}`,
+    );
+    return [];
+  }
 }

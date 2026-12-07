@@ -36,7 +36,7 @@
 
 - **Document**: one unit of content with a draft and a published version. Kinds:
   - `page`: a page = an ordered list of sections `{ id, type, hidden, props }`.
-  - `post`: a post or academy lesson (title, slug, category, summary, cover image, video, Markdown body, SEO title/description).
+  - `post`: a post or academy lesson (title, slug, category, summary, cover image, video, Markdown body, optional full video transcript, SEO title/description).
   - `theme`: design tokens (colors, fonts, type scale, radius, spacing).
   - `chrome`: header and footer (links, buttons, the "דברו עם MiniMe" text).
 - **Section schemas in Zod**, one per section type (`hero`, `problem`, `steps`, `system`, `testimonials`, `faq`, `founder`, `video`, `closing` …), in `supabase/functions/_shared/site/schema/`. The same schema serves:

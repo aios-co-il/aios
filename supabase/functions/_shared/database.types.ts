@@ -4874,9 +4874,11 @@ export type Database = {
           aliases: string[]
           allowed_groups: string[]
           allowed_phones: string[]
+          claude_project_id: string | null
           cloud_session_id: string
           created_at: string
           description: string | null
+          emoji: string | null
           id: string
           label: string
           owner_user_id: string
@@ -4889,9 +4891,11 @@ export type Database = {
           aliases?: string[]
           allowed_groups?: string[]
           allowed_phones?: string[]
+          claude_project_id?: string | null
           cloud_session_id: string
           created_at?: string
           description?: string | null
+          emoji?: string | null
           id?: string
           label: string
           owner_user_id?: string
@@ -4904,9 +4908,11 @@ export type Database = {
           aliases?: string[]
           allowed_groups?: string[]
           allowed_phones?: string[]
+          claude_project_id?: string | null
           cloud_session_id?: string
           created_at?: string
           description?: string | null
+          emoji?: string | null
           id?: string
           label?: string
           owner_user_id?: string
@@ -7557,53 +7563,6 @@ export type Database = {
           },
           {
             foreignKeyName: "gmail_category_rules_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      gmail_invoice_imports: {
-        Row: {
-          created_at: string
-          enabled: boolean
-          label_name: string
-          last_error: string | null
-          last_imported_count: number | null
-          last_run_at: string | null
-          last_success_at: string | null
-          tenant_id: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          enabled?: boolean
-          label_name?: string
-          last_error?: string | null
-          last_imported_count?: number | null
-          last_run_at?: string | null
-          last_success_at?: string | null
-          tenant_id: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          enabled?: boolean
-          label_name?: string
-          last_error?: string | null
-          last_imported_count?: number | null
-          last_run_at?: string | null
-          last_success_at?: string | null
-          tenant_id?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "gmail_invoice_imports_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -12064,6 +12023,48 @@ export type Database = {
           },
           {
             foreignKeyName: "publishing_sites_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pulse_connection_acknowledgements: {
+        Row: {
+          acknowledged_at: string
+          acknowledged_by: string | null
+          client_id: string
+          id: string
+          kind: string
+          tenant_id: string
+        }
+        Insert: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          client_id: string
+          id?: string
+          kind: string
+          tenant_id: string
+        }
+        Update: {
+          acknowledged_at?: string
+          acknowledged_by?: string | null
+          client_id?: string
+          id?: string
+          kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pulse_connection_acknowledgements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pulse_connection_acknowledgements_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -18258,6 +18259,10 @@ export type Database = {
         Args: { p_slugs: string[]; p_tenant_id: string }
         Returns: undefined
       }
+      caller_can_read_tenant: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       caller_manages_tenant_permissions: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -18739,10 +18744,16 @@ export type Database = {
         Args: { p_route_id: string; p_session_id: string }
         Returns: Json
       }
-      claude_project_reply: {
-        Args: { p_content: string; p_request_id: string }
+      claude_project_follow: {
+        Args: { p_project_id: string; p_session_id: string }
         Returns: Json
       }
+      claude_project_reply:
+        | { Args: { p_content: string; p_request_id: string }; Returns: Json }
+        | {
+            Args: { p_content: string; p_files: string[]; p_request_id: string }
+            Returns: Json
+          }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_auto_send_allowed: {
@@ -18786,6 +18797,8 @@ export type Database = {
       count_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_follow_up_overdue?: boolean
+          p_follow_up_today?: boolean
           p_tag_ids: string[]
           p_tenant_id: string
         }
@@ -19051,6 +19064,7 @@ export type Database = {
         Args: {
           p_agency_ids?: string[]
           p_end_date?: string
+          p_follow_up_overdue?: boolean
           p_follow_up_today?: boolean
           p_from_date?: string
           p_limit_per_stage?: number
@@ -19069,6 +19083,8 @@ export type Database = {
       get_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_follow_up_overdue?: boolean
+          p_follow_up_today?: boolean
           p_limit?: number
           p_offset?: number
           p_tag_ids: string[]
@@ -19826,6 +19842,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
       resolve_send_recipient: {
         Args: {
           p_address: string

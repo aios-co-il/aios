@@ -8,6 +8,8 @@ import {
 
 export type PulseAlertRules = {
   instant_wa_enabled?: boolean;
+  /** WhatsApp only critical findings (edge PulseAlertRules); default on. */
+  instant_wa_critical_only?: boolean;
   no_contact_enabled?: boolean;
   no_contact_days?: number;
   cpl_spike_enabled?: boolean;
@@ -51,6 +53,7 @@ export function readCardLogSystemSends(raw: unknown): boolean {
 
 export const DEFAULT_PULSE_ALERT_RULES: PulseAlertRules = {
   instant_wa_enabled: true,
+  instant_wa_critical_only: true,
   no_contact_enabled: true,
   no_contact_days: 14,
   cpl_spike_enabled: true,
@@ -67,6 +70,7 @@ export function parsePulseAlertRules(raw: unknown): PulseAlertRules {
   const input = raw as Record<string, unknown>;
   return {
     instant_wa_enabled: input.instant_wa_enabled !== false,
+    instant_wa_critical_only: input.instant_wa_critical_only !== false,
     no_contact_enabled: input.no_contact_enabled !== false,
     no_contact_days: Math.max(
       1,

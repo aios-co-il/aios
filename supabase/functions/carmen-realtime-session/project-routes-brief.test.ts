@@ -36,6 +36,7 @@ Deno.test(
       description: null,
       cloud_session_id: "session_x",
       allowed_phones: [],
+      emoji: null,
     };
     const text = projectRoutesInstructions([route]);
     const sent = text.match(/נשלח כ-"([^"]+)"/)?.[1] ?? "";

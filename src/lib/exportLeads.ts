@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { applyFollowUpFilter } from "./leadFollowUpFilter.ts";
 import {
   findLeadStatus,
   leadFirstSourceDisplay,
@@ -32,7 +33,8 @@ export type LeadExportFilters = {
   filterResponseStatus?: Array<string>;
   responseStatusFilterMode?: LeadValueFilterMode;
   filterTagIds?: Array<string>;
-  filterFollowUpToday?: boolean;
+  /** Today / overdue follow-up choices (LeadFollowUpFilter). */
+  filterFollowUp?: Parameters<typeof applyFollowUpFilter>[1];
   startDate?: Date | string | null;
   endDate?: Date | string | null;
   viewAsSalesPersonId?: string | null;
@@ -320,10 +322,7 @@ function applyLeadExportFilters(query: any, filters: LeadExportFilters): any {
     filters.responseStatusFilterMode,
   );
 
-  if (filters.filterFollowUpToday) {
-    const today = new Date().toISOString().split("T")[0];
-    query = query.lte("follow_up_date", today);
-  }
+  query = applyFollowUpFilter(query, filters.filterFollowUp);
 
   const startDate = toDate(filters.startDate);
   if (startDate) {

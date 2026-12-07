@@ -44,6 +44,7 @@ import {
   TaskRecurrenceFields,
   type TaskRecurrenceValue,
 } from "@/components/tasks/TaskRecurrenceFields";
+import { TaskSelfReminder } from "@/components/tasks/TaskReminderField";
 import {
   collectTaskAssigneeIds,
   shouldFanOutRecurringTasks,
@@ -1080,35 +1081,15 @@ export default function AddTaskForm({
 
             {isSelfAssigned && (
               <div className="space-y-3 rounded-md border p-3">
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(selfReminderEnabled)}
-                    onChange={(event) =>
-                      form.setValue(
-                        "self_reminder_enabled",
-                        event.target.checked,
-                      )
-                    }
-                    className="h-4 w-4 rounded border-input"
-                  />
-                  הזכר לי על המשימה
-                </label>
-                {selfReminderEnabled && (
-                  <FormField
-                    control={form.control}
-                    name="self_reminder_at"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>מתי לשלוח את התזכורת?</FormLabel>
-                        <FormControl>
-                          <Input type="datetime-local" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
+                <TaskSelfReminder
+                  enabled={Boolean(selfReminderEnabled)}
+                  onEnabledChange={(enabled) =>
+                    form.setValue("self_reminder_enabled", enabled)
+                  }
+                  value={form.watch("self_reminder_at") ?? ""}
+                  onChange={(value) => form.setValue("self_reminder_at", value)}
+                  defaultTime={dueTime || undefined}
+                />
                 <p className="text-xs text-muted-foreground">
                   משימה עצמית לא שולחת התראות אוטומטיות. כרמן תזכיר לך רק אם
                   תבחר מועד.
