@@ -13,6 +13,7 @@ const ROUTE: ProjectRoute = {
   description: null,
   cloud_session_id: "session_abc",
   allowed_phones: ["052-1234567"],
+  emoji: null,
 };
 
 /** A WhatsApp origin as the webhook sends it. */

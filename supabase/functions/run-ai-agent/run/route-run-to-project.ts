@@ -8,7 +8,7 @@ import {
   parseProjectTrigger,
   type ProjectRoute,
 } from "../../_shared/project-routes/match.ts";
-import { loadProjectRoutes } from "../../_shared/project-routes/send.ts";
+import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
 import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
 import { readConversationTurns } from "./conversation-history.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";

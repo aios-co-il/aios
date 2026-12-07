@@ -25,6 +25,7 @@ const FIELDS: Array<{
 }> = [
   { key: "trigger_word", label: "מילת הפעלה", placeholder: "PA" },
   { key: "label", label: "תווית לתשובות", placeholder: "PA" },
+  { key: "emoji", label: "סמל בתחילת כל תשובה", placeholder: "🧭" },
   {
     key: "aliases",
     label: "שמות נוספים (בפסיקים)",

@@ -196,6 +196,14 @@ BEGIN
     RAISE EXCEPTION 'a route must refuse a project id that is not chan_…';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
+
+  -- A route's symbol is one short emoji, never text that would break the reply header.
+  UPDATE public.carmen_project_routes SET emoji = '🛠️' WHERE id = v_route;
+  BEGIN
+    UPDATE public.carmen_project_routes SET emoji = '*CTO*' WHERE id = v_route;
+    RAISE EXCEPTION 'a route must refuse a symbol with header characters';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   IF has_function_privilege('authenticated',
       'public.claude_project_follow(text, text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'follow must stay service-only';

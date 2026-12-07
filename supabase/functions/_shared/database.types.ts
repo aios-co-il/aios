@@ -4878,6 +4878,7 @@ export type Database = {
           cloud_session_id: string
           created_at: string
           description: string | null
+          emoji: string | null
           id: string
           label: string
           owner_user_id: string
@@ -4894,6 +4895,7 @@ export type Database = {
           cloud_session_id: string
           created_at?: string
           description?: string | null
+          emoji?: string | null
           id?: string
           label: string
           owner_user_id?: string
@@ -4910,6 +4912,7 @@ export type Database = {
           cloud_session_id?: string
           created_at?: string
           description?: string | null
+          emoji?: string | null
           id?: string
           label?: string
           owner_user_id?: string

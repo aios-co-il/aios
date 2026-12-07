@@ -21,6 +21,7 @@ function route(
     description: null,
     cloud_session_id: "session_abc",
     allowed_phones: [],
+    emoji: null,
   };
 }
 
