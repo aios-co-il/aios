@@ -76,6 +76,9 @@ BEGIN
 
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', '', true);
+
+  -- A direct backend connection, with no API JWT, still reads any tenant.
+  PERFORM public.get_leads_by_stages(p_tenant_id => v_foreign);
 END
 $test$;
 
