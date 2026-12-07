@@ -98,10 +98,10 @@ Deno.test("checkCallSites", async (t) => {
     );
   });
 
-  await t.step("sees Cloud API sends through Kapso or a transport", () => {
+  await t.step("sees Cloud API sends through any endpoint's baseUrl", () => {
     const sends = [
-      "fetch(`https://api.kapso.ai/meta/whatsapp/v24.0/${id}/messages`);",
       "fetch(`${transport.baseUrl}/${phoneNumberId}/messages`, init);",
+      "fetch(`${route.baseUrl}/${id}/messages`);",
       "fetch(`${transport.baseUrl}/${wabaId}/message_templates`);",
     ];
     assertEquals(providerLines(sends.join("\n")), [0, 1]);

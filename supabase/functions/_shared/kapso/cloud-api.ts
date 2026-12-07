@@ -38,13 +38,14 @@ export const KAPSO_PROVIDER = "kapso";
  */
 export async function cloudApiTransport(
   admin: SupabaseClient,
-  integrationId: string,
+  line: { id: string; tenant_id: string },
   settings: Record<string, unknown> | null,
 ): Promise<CloudApiTransportResult> {
   const { data: kapsoLine, error: kapsoError } = await admin
     .from("kapso_whatsapp_lines")
     .select("phone_number_id,waba_id")
-    .eq("integration_id", integrationId)
+    .eq("integration_id", line.id)
+    .eq("tenant_id", line.tenant_id)
     .maybeSingle();
   if (kapsoError) {
     throw kapsoError;
@@ -57,16 +58,18 @@ export async function cloudApiTransport(
       (settings?.waba_id ?? null) === kapsoLine.waba_id;
     if (!matches) {
       console.error("[kapso] line settings differ from kapso_whatsapp_lines", {
-        integrationId,
+        integrationId: line.id,
       });
       return { ok: false, error: "kapso_line_mismatch" };
     }
     return kapsoTransport();
   }
+  // meta_whatsapp_tokens has no tenant_id; the caller resolved the
+  // integration inside its tenant.
   const { data: tokenRow, error } = await admin
     .from("meta_whatsapp_tokens")
     .select("access_token")
-    .eq("integration_id", integrationId)
+    .eq("integration_id", line.id)
     .maybeSingle();
   if (error) {
     throw error;

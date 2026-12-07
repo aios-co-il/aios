@@ -205,7 +205,7 @@ Deno.serve(async (request) => {
       return reply({ error: "waba_id_missing" }, 400);
     }
 
-    const route = await cloudApiTransport(admin, integrationId, settings);
+    const route = await cloudApiTransport(admin, integration, settings);
     if (!route.ok) {
       return reply({ error: route.error }, 400);
     }

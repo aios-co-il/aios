@@ -15,9 +15,8 @@ export const PROVIDER_SEND_PATTERNS: Record<string, RegExp> = {
     /waInstance.*\/(sendMessage|sendFileByUrl|sendFileByUpload|sendPoll|sendLocation|sendContact|forwardMessages)\//,
   manus_gateway: /send\/(text|group|file|image|voice|audio|media|document)\b/,
   meta_cloud: /graph\.facebook\.com.*\/messages\b/,
-  // Kapso's Graph-compatible proxy, by literal URL or the shared transport.
-  kapso_cloud: /api\.kapso\.ai\/meta\/whatsapp.*\/messages\b/,
-  cloud_api_transport: /transport\.baseUrl\}\/\$\{[^}]+\}\/messages\b/,
+  // Meta or Kapso, through a Cloud API transport's baseUrl (any variable name).
+  cloud_api: /\.baseUrl\}\/\$\{[^}]+\}\/messages\b/,
   resend: /api\.resend\.com\/emails/,
   telegram:
     /api\.telegram\.org\/bot[^/\s]*\/send[A-Z]|\/bot\$\{[^}]+\}\/send[A-Z]/,

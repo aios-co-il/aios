@@ -227,7 +227,7 @@ Deno.serve(async (request) => {
     }
 
     const settings = (integration.settings ?? {}) as Record<string, any>;
-    const route = await cloudApiTransport(admin, integration.id, settings);
+    const route = await cloudApiTransport(admin, integration, settings);
     if (!route.ok) {
       return reply({ error: route.error }, 400);
     }
