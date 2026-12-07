@@ -17,18 +17,25 @@ ALTER TABLE public.crm_tables
 COMMENT ON COLUMN public.crm_tables.switched_off_with_client IS
   'true while campaign_active is false only because the client stopped being active; reactivating the client switches the table back on.';
 
--- Clears the mark whenever a report is switched on or off by anything other
--- than the client-status trigger (a person, Carmen, the API), so a table
--- switched off by hand is never switched back on by a reactivation.
+-- Clears the mark when anything other than the client-status trigger writes a
+-- report's on/off state (a person, Carmen, the API, even rewriting the same
+-- value), or when the report moves to another client, so a table switched off
+-- by hand, or marked for another client, is never switched back on.
 CREATE OR REPLACE FUNCTION public.clear_switched_off_with_client()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = public
 AS $$
 BEGIN
-  IF TG_OP = 'UPDATE'
-     AND NEW.campaign_active IS DISTINCT FROM OLD.campaign_active
+  IF TG_OP <> 'UPDATE' THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_ARGV[0] = 'campaign_active'
      AND NEW.switched_off_with_client IS NOT DISTINCT FROM OLD.switched_off_with_client THEN
+    NEW.switched_off_with_client := false;
+  ELSIF TG_ARGV[0] = 'client_id'
+     AND NEW.client_id IS DISTINCT FROM OLD.client_id THEN
     NEW.switched_off_with_client := false;
   END IF;
   RETURN NEW;
@@ -40,11 +47,17 @@ REVOKE ALL ON FUNCTION public.clear_switched_off_with_client() FROM PUBLIC, anon
 DROP TRIGGER IF EXISTS trigger_clear_switched_off_with_client ON public.crm_tables;
 CREATE TRIGGER trigger_clear_switched_off_with_client
 BEFORE UPDATE OF campaign_active ON public.crm_tables
-FOR EACH ROW EXECUTE FUNCTION public.clear_switched_off_with_client();
+FOR EACH ROW EXECUTE FUNCTION public.clear_switched_off_with_client('campaign_active');
+
+DROP TRIGGER IF EXISTS trigger_clear_switched_off_with_client_move ON public.crm_tables;
+CREATE TRIGGER trigger_clear_switched_off_with_client_move
+BEFORE UPDATE OF client_id ON public.crm_tables
+FOR EACH ROW EXECUTE FUNCTION public.clear_switched_off_with_client('client_id');
 
 -- Switches a client's report tables off when the client stops being active
 -- and marks them, and switches the marked tables back on when it returns to
--- active. Tables are matched by client id alone: a shared agency's report
+-- active, and only then (not on the way through onboarding). Tables are
+-- matched by client id alone: a shared agency's report
 -- table can sit in another tenant than the client row, and the client row
 -- decides.
 CREATE OR REPLACE FUNCTION public.deactivate_reports_of_inactive_client()
@@ -65,8 +78,8 @@ BEGIN
         switched_off_with_client = true
     WHERE client_id = NEW.id
       AND campaign_active;
-  ELSIF OLD.status IN ('paused', 'ended', 'inactive')
-     AND (NEW.status IS NULL OR NEW.status NOT IN ('paused', 'ended', 'inactive')) THEN
+  ELSIF NEW.status = 'active'
+     AND OLD.status IS DISTINCT FROM 'active' THEN
     UPDATE public.crm_tables
     SET campaign_active = true,
         switched_off_with_client = false
@@ -79,13 +92,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.deactivate_reports_of_inactive_client() FROM PUBLIC, anon, authenticated;
 
--- Data fix: tables that are off while their client is not active were switched
--- off with the client (the 2026-11-11 trigger and its data fix), so they come
--- back when the client returns. Tables of active clients are left as they are.
-UPDATE public.crm_tables AS t
-SET switched_off_with_client = true
-FROM public.clients AS c
-WHERE c.id = t.client_id
-  AND c.status IN ('paused', 'ended', 'inactive')
-  AND t.campaign_active = false
-  AND NOT t.switched_off_with_client;
+-- No backfill: whether a table that is off today was switched off with its
+-- client or by hand cannot be told apart, so tables already off stay off
+-- until someone switches them on.

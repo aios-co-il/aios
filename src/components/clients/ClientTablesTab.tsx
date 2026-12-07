@@ -27,7 +27,6 @@ import {
   Maximize2,
   ChevronDown,
   Settings,
-  Power,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
@@ -48,7 +47,8 @@ import {
   prefetchReportTableView,
 } from "@/lib/prefetchReportChunks";
 import { toast } from "sonner";
-import { canSwitchReportSync, isAdReport } from "@/lib/reportSyncSwitch";
+import { isAdReport } from "@/lib/reportSyncSwitch";
+import { ReportSwitchButton } from "./ReportSwitchButton";
 
 interface ClientTablesTabProps {
   clientId: string;
@@ -523,24 +523,10 @@ export function ClientTablesTab({
         <div className="border rounded-lg min-w-0">
           <div className="flex items-center justify-between px-3 py-2 bg-muted/40 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              {canSwitchReportSync(activeItem.raw) && (
-                <Button
-                  type="button"
-                  variant={
-                    (activeItem.raw.campaign_active ?? true)
-                      ? "default"
-                      : "outline"
-                  }
-                  size="sm"
-                  className="h-7 gap-1.5"
-                  onClick={() => toggleCampaignActive(activeItem.raw)}
-                  title="קובע אם כרמן תכלול את הקמפיין בעדכונים ובבדיקות התקינות"
-                >
-                  <Power className="h-3.5 w-3.5" />
-                  {isAdReport(activeItem.raw) ? "קמפיין" : "דוח"}
-                  {(activeItem.raw.campaign_active ?? true) ? " דלוק" : " כבוי"}
-                </Button>
-              )}
+              <ReportSwitchButton
+                table={activeItem.raw}
+                onToggle={() => toggleCampaignActive(activeItem.raw)}
+              />
               <Button
                 variant="ghost"
                 size="icon"
@@ -580,6 +566,10 @@ export function ClientTablesTab({
         <div className="border rounded-lg min-w-0">
           <div className="flex items-center justify-between px-3 py-2 bg-muted/40 flex-wrap gap-2">
             <div className="flex items-center gap-2">
+              <ReportSwitchButton
+                table={activeItem.raw}
+                onToggle={() => toggleCampaignActive(activeItem.raw)}
+              />
               <Button
                 variant="ghost"
                 size="icon"
