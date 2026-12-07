@@ -7,6 +7,7 @@ import {
   dataList,
   dataRecord,
   isRecord,
+  requiredText,
   KapsoApiError,
   type KapsoEnvelope,
   phoneNumberOf,
@@ -57,8 +58,11 @@ export function kapsoPlatform(apiKey: string): KapsoPlatform {
         `/customers?external_customer_id=${encodeURIComponent(tenantId)}&per_page=1`,
       );
       const [existing] = dataList(found);
-      if (existing?.id) {
-        return { id: String(existing.id), name: String(existing.name ?? "") };
+      if (existing) {
+        return {
+          id: requiredText(existing, "id"),
+          name: String(existing.name ?? ""),
+        };
       }
       const created = await call("/customers", {
         method: "POST",
@@ -67,7 +71,10 @@ export function kapsoPlatform(apiKey: string): KapsoPlatform {
         }),
       });
       const customer = dataRecord(created);
-      return { id: String(customer.id), name: String(customer.name ?? "") };
+      return {
+        id: requiredText(customer, "id"),
+        name: String(customer.name ?? ""),
+      };
     },
 
     async createSetupLink(customerId, successUrl, failureUrl) {
@@ -83,7 +90,7 @@ export function kapsoPlatform(apiKey: string): KapsoPlatform {
           }),
         },
       );
-      return String(dataRecord(created).url);
+      return requiredText(dataRecord(created), "url");
     },
 
     async customerPhoneNumbers(customerId) {
@@ -108,7 +115,7 @@ export function kapsoPlatform(apiKey: string): KapsoPlatform {
           }),
         },
       );
-      return String(dataRecord(created).id);
+      return requiredText(dataRecord(created), "id");
     },
   };
 }
@@ -132,8 +139,14 @@ async function kapsoRequest(
   try {
     const parsed: unknown = text ? JSON.parse(text) : {};
     body = isRecord(parsed) ? parsed : {};
-  } catch {
-    body = {};
+  } catch (error) {
+    // A non-JSON answer (for example an HTML error page) reads as empty; a
+    // 2xx one then fails in dataRecord, a non-2xx one below.
+    console.warn("[kapso] platform answer is not JSON", {
+      path: new URL(url).pathname,
+      status: response.status,
+      error,
+    });
   }
   if (!response.ok) {
     const detail =

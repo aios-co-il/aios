@@ -2,6 +2,7 @@
 // caller and the refusal that becomes an error response.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { KapsoPlatform } from "./platform.ts";
+import type { KapsoConnectErrorCode } from "./response.ts";
 
 export type KapsoConnectDeps = {
   admin: SupabaseClient;
@@ -14,17 +15,10 @@ export type KapsoConnectDeps = {
 
 export type Caller = { userId: string; tenantId: string };
 
-export type SavedLine = {
-  integration_id: string;
-  phone_number_id: string;
-  display_phone_number: string | null;
-  verified_name: string | null;
-};
-
 export class ConnectRefusal extends Error {
   constructor(
     readonly status: number,
-    readonly code: string,
+    readonly code: KapsoConnectErrorCode,
   ) {
     super(code);
   }

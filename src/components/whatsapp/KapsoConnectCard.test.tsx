@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { toast } from "sonner";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { withTestQuery } from "@/test/withTestQuery";
 import { KapsoConnectCard } from "./KapsoConnectCard";
 
@@ -50,8 +51,12 @@ describe("KapsoConnectCard", () => {
   it("asks for a setup link that returns to this page", async () => {
     const user = userEvent.setup();
     backend.invoke.mockResolvedValue({
-      data: { error: "kapso_not_configured" },
-      error: null,
+      data: null,
+      error: new FunctionsHttpError(
+        new Response(JSON.stringify({ error: "kapso_not_configured" }), {
+          status: 503,
+        }),
+      ),
     });
     renderAt("/t/acme/whatsapp");
 
@@ -86,7 +91,10 @@ describe("KapsoConnectCard", () => {
       },
       error: null,
     });
-    renderAt("/t/acme/whatsapp?kapso=connected&phone_number_id=555");
+    // Kapso may append its parameters with a second "?".
+    renderAt(
+      "/t/acme/whatsapp?kapso=connected?phone_number_id=555&status=completed",
+    );
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("המספר חובר: Acme"),

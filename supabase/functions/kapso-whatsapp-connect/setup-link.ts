@@ -1,5 +1,5 @@
 // The setup link a member opens to connect a number through Kapso, and the
-// organization name its Kapso customer carries.
+// organization's Kapso customer it belongs to.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { appOrigin } from "../_shared/carmen/skin-gallery.ts";
 import {
@@ -7,7 +7,7 @@ import {
   ConnectRefusal,
   type KapsoConnectDeps,
 } from "./contract.ts";
-import type { KapsoPlatform } from "./platform.ts";
+import type { KapsoCustomer, KapsoPlatform } from "./platform.ts";
 
 /** A setup link for the organization's Kapso customer, returning to `return_path` in the app. */
 export async function startSetup(
@@ -24,10 +24,10 @@ export async function startSetup(
     throw new ConnectRefusal(400, "valid_return_path_required");
   }
   const origin = appOrigin(request.headers.get("Origin"), deps.appUrl);
-  const tenantName = await organizationName(deps.admin, caller.tenantId);
-  const customer = await platform.findOrCreateCustomer(
+  const customer = await tenantKapsoCustomer(
+    deps.admin,
+    platform,
     caller.tenantId,
-    tenantName,
   );
 
   return platform.createSetupLink(
@@ -37,8 +37,18 @@ export async function startSetup(
   );
 }
 
+/** The organization's Kapso customer (keyed by its tenant id), created on first use. */
+export async function tenantKapsoCustomer(
+  admin: SupabaseClient,
+  platform: KapsoPlatform,
+  tenantId: string,
+): Promise<KapsoCustomer> {
+  const tenantName = await organizationName(admin, tenantId);
+  return platform.findOrCreateCustomer(tenantId, tenantName);
+}
+
 /** The organization's name, as Kapso shows the customer. */
-export async function organizationName(
+async function organizationName(
   admin: SupabaseClient,
   tenantId: string,
 ): Promise<string> {

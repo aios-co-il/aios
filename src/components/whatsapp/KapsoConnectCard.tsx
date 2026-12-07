@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2, Zap } from "lucide-react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,15 +13,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import type {
+  KapsoConnectErrorCode,
+  SavedLine,
+} from "../../../supabase/functions/kapso-whatsapp-connect/response";
 
-type KapsoConnection = {
-  integration_id: string;
-  phone_number_id: string;
-  display_phone_number: string | null;
-  verified_name: string | null;
-};
-
-const KAPSO_ERRORS: Record<string, string> = {
+const KAPSO_ERRORS: Partial<Record<KapsoConnectErrorCode, string>> = {
   kapso_not_configured: "החיבור דרך Kapso עדיין לא הוגדר בסביבה הזו.",
   kapso_request_failed: "Kapso לא ענתה כמו שצריך. נסו שוב בעוד רגע.",
   kapso_no_connected_numbers:
@@ -56,7 +54,7 @@ export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
 
   const completeMutation = useMutation({
     mutationFn: (phoneNumberId: string | null) =>
-      invokeKapsoConnect<{ connections: Array<KapsoConnection> }>({
+      invokeKapsoConnect<{ connections: Array<SavedLine> }>({
         action: "complete",
         tenant_id: tenantId,
         ...(phoneNumberId ? { phone_number_id: phoneNumberId } : {}),
@@ -76,7 +74,9 @@ export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
   const completeSetup = completeMutation.mutate;
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
+    // Kapso appends its own parameters (phone_number_id, status, …) to the
+    // return URL, which already carries ?kapso=; read either separator.
+    const params = new URLSearchParams(location.search.replace(/\?/g, "&"));
     const outcome = params.get("kapso");
     if (!outcome || completedRef.current) {
       return;
@@ -118,18 +118,29 @@ export function KapsoConnectCard({ tenantId }: { tenantId: string }) {
 async function invokeKapsoConnect<T>(
   body: Record<string, unknown>,
 ): Promise<T> {
-  const { data, error } = await supabase.functions.invoke(
+  const { data, error } = await supabase.functions.invoke<T>(
     "kapso-whatsapp-connect",
     { body },
   );
-  if (!error && !data?.error) {
-    return data as T;
+  if (!error && data) {
+    return data;
   }
-  let code = data?.error ? String(data.error) : "";
-  const response = (error as { context?: Response } | null)?.context;
-  if (!code && response) {
-    const payload = await response.json().catch(() => null);
-    code = typeof payload?.error === "string" ? payload.error : "";
-  }
-  throw new Error(KAPSO_ERRORS[code] ?? "החיבור דרך Kapso נכשל. נסו שוב.");
+  const code =
+    error instanceof FunctionsHttpError ? await errorCode(error) : "";
+  throw new Error(
+    KAPSO_ERRORS[code as KapsoConnectErrorCode] ??
+      "החיבור דרך Kapso נכשל. נסו שוב.",
+  );
+}
+
+/** The `error` code in a non-2xx answer's body, or "" when it has none. */
+async function errorCode(error: FunctionsHttpError): Promise<string> {
+  const response: Response = error.context;
+  const payload: unknown = await response.json().catch((parseError) => {
+    console.warn("[kapso] error answer is not JSON", parseError);
+    return null;
+  });
+  return payload && typeof payload === "object" && "error" in payload
+    ? String(payload.error)
+    : "";
 }

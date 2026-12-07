@@ -49,6 +49,15 @@ export function dataRecord(envelope: KapsoEnvelope): KapsoRecord {
   return envelope.data;
 }
 
+/** A string field Kapso must send; its absence throws instead of storing "undefined". */
+export function requiredText(record: KapsoRecord, key: string): string {
+  const value = record[key];
+  if (typeof value !== "string" && typeof value !== "number") {
+    throw new KapsoApiError(502, `kapso_response_without_${key}`);
+  }
+  return String(value);
+}
+
 /** The envelope's `data` list, keeping only objects. */
 export function dataList(envelope: KapsoEnvelope): Array<KapsoRecord> {
   return Array.isArray(envelope.data) ? envelope.data.filter(isRecord) : [];

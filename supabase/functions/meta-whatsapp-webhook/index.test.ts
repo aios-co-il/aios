@@ -30,8 +30,11 @@ const statusEvent = JSON.stringify({
   ],
 });
 
-/** Posts the status event signed with `signature`, the line answering with `settings`. */
-async function deliver(signature: string, settings: Record<string, unknown>) {
+/**
+ * Posts the status event signed with `signature`; number 555 is a line of
+ * the tenant, connected through Kapso when `kapsoLine` is true.
+ */
+async function deliver(signature: string, kapsoLine: boolean) {
   const request = new Request("http://functions.test/meta-whatsapp-webhook", {
     method: "POST",
     headers: { "x-webhook-signature": signature },
@@ -42,8 +45,17 @@ async function deliver(signature: string, settings: Record<string, unknown>) {
     request,
     {
       "GET /tenant_integrations": [
-        { id: "line-1", tenant_id: TENANT, user_id: null, settings },
+        {
+          id: "line-1",
+          tenant_id: TENANT,
+          user_id: null,
+          // A user can write this; only kapso_whatsapp_lines decides.
+          settings: { provider: "kapso", phone_number_id: "555" },
+        },
       ],
+      "GET /kapso_whatsapp_lines": kapsoLine
+        ? [{ integration_id: "line-1" }]
+        : [],
     },
     {},
   );
@@ -68,34 +80,30 @@ Deno.test("a Kapso-signed event reaches a Kapso line", async () => {
   await withKapsoSecret(async () => {
     const signature = await hmacSha256Hex(SECRET, statusEvent);
 
-    const { response, rest } = await deliver(signature, {
-      provider: "kapso",
-      phone_number_id: "555",
-    });
+    const { response, rest } = await deliver(signature, true);
 
     assertEquals(response.status, 200);
     assertEquals(readsChatMessages(rest), true);
   });
 });
 
-Deno.test("a Kapso-signed event never touches a direct Meta line", async () => {
-  await withKapsoSecret(async () => {
-    const signature = await hmacSha256Hex(SECRET, statusEvent);
+Deno.test(
+  "a Kapso-signed event never touches a line Kapso did not connect",
+  async () => {
+    await withKapsoSecret(async () => {
+      const signature = await hmacSha256Hex(SECRET, statusEvent);
 
-    const { response, rest } = await deliver(signature, {
-      phone_number_id: "555",
+      const { response, rest } = await deliver(signature, false);
+
+      assertEquals(response.status, 200);
+      assertEquals(readsChatMessages(rest), false);
     });
-
-    assertEquals(response.status, 200);
-    assertEquals(readsChatMessages(rest), false);
-  });
-});
+  },
+);
 
 Deno.test("a wrong Kapso signature is refused", async () => {
   await withKapsoSecret(async () => {
-    const { response, rest } = await deliver("deadbeef", {
-      provider: "kapso",
-    });
+    const { response, rest } = await deliver("deadbeef", true);
 
     assertEquals(response.status, 403);
     assertEquals(rest, []);
@@ -105,9 +113,40 @@ Deno.test("a wrong Kapso signature is refused", async () => {
 Deno.test(
   "a Kapso signature without the secret configured answers 503",
   async () => {
-    const { response, rest } = await deliver("deadbeef", { provider: "kapso" });
+    const { response, rest } = await deliver("deadbeef", true);
 
     assertEquals(response.status, 503);
     assertEquals(rest, []);
   },
 );
+
+Deno.test("a Meta-signed event never touches a Kapso line", async () => {
+  Deno.env.set("META_APP_SECRET", "meta-secret");
+  Deno.env.set("META_WHATSAPP_WEBHOOK_VERIFY_TOKEN", "verify");
+  try {
+    const signature = `sha256=${await hmacSha256Hex("meta-secret", statusEvent)}`;
+    const request = new Request("http://functions.test/meta-whatsapp-webhook", {
+      method: "POST",
+      headers: { "x-hub-signature-256": signature },
+      body: statusEvent,
+    });
+
+    const { response, rest } = await callServedHandler(
+      handler,
+      request,
+      {
+        "GET /tenant_integrations": [
+          { id: "line-1", tenant_id: TENANT, user_id: null, settings: {} },
+        ],
+        "GET /kapso_whatsapp_lines": [{ integration_id: "line-1" }],
+      },
+      {},
+    );
+
+    assertEquals(response.status, 200);
+    assertEquals(readsChatMessages(rest), false);
+  } finally {
+    Deno.env.delete("META_APP_SECRET");
+    Deno.env.delete("META_WHATSAPP_WEBHOOK_VERIFY_TOKEN");
+  }
+});

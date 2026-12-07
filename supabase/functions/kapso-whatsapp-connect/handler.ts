@@ -10,12 +10,12 @@ import {
   type Caller,
   ConnectRefusal,
   type KapsoConnectDeps,
-  type SavedLine,
 } from "./contract.ts";
 import type { KapsoPlatform } from "./platform.ts";
 import { KapsoApiError } from "./platform-response.ts";
+import type { SavedLine } from "./response.ts";
 import { connectNumber } from "./save-line.ts";
-import { organizationName, startSetup } from "./setup-link.ts";
+import { startSetup, tenantKapsoCustomer } from "./setup-link.ts";
 
 /** The connect endpoint: CORS, the caller's membership, then the action. */
 export async function handleKapsoConnect(
@@ -30,7 +30,7 @@ export async function handleKapsoConnect(
   }
 
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = await requestBody(request);
     const caller = await authorizedCaller(request, body, deps.admin);
     if (!deps.platform) {
       console.error("[kapso] KAPSO_API_KEY or KAPSO_WEBHOOK_SECRET is not set");
@@ -113,10 +113,10 @@ async function completeSetup(
   deps: KapsoConnectDeps,
   platform: KapsoPlatform,
 ): Promise<Array<SavedLine>> {
-  const tenantName = await organizationName(deps.admin, caller.tenantId);
-  const customer = await platform.findOrCreateCustomer(
+  const customer = await tenantKapsoCustomer(
+    deps.admin,
+    platform,
     caller.tenantId,
-    tenantName,
   );
   const wanted =
     typeof body.phone_number_id === "string" ? body.phone_number_id : "";
@@ -139,6 +139,18 @@ async function completeSetup(
     );
   }
   return saved;
+}
+
+/** The JSON object the client sent; anything else is refused. */
+async function requestBody(request: Request): Promise<Record<string, unknown>> {
+  const body: unknown = await request.json().catch((error) => {
+    console.warn("[kapso] request body is not JSON", error);
+    return null;
+  });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new ConnectRefusal(400, "invalid_body");
+  }
+  return body as Record<string, unknown>;
 }
 
 /** A JSON response with CORS headers. */

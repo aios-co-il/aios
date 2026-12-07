@@ -4,7 +4,7 @@ import {
 } from "./staging-whatsapp-test.ts";
 import { emailTestSendAllowed, envTestEmails } from "./staging-email-test.ts";
 import { isSupabaseApiHost } from "./public-api/hosts.ts";
-import { kapsoOnboardingAllowed } from "./kapso/staging-onboarding.ts";
+import { kapsoOnboardingAllowed } from "./staging-outbound-kapso.ts";
 import {
   READ_ONLY_HOSTS,
   readOnlyRequestAllowed,

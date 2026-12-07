@@ -18,7 +18,8 @@ import {
   shouldApplyDeliveryStatus,
 } from "../_shared/meta-whatsapp.ts";
 import { metaLineToken, metaPicture } from "./inbound-picture.ts";
-import { sentByLineProvider, signedSource } from "./signature.ts";
+import { lineForNumber, linesForWaba } from "./line-lookup.ts";
+import { signedSource } from "./signature.ts";
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
@@ -186,16 +187,10 @@ Deno.serve(async (request) => {
             "PARTNER_REMOVED",
             "ACCOUNT_OFFBOARDED",
           ].includes(String(value.event ?? ""));
-          const { data: wabaIntegrations, error: wabaError } = await admin
-            .from("tenant_integrations")
-            .select("id,settings")
-            .eq("integration_type", "meta_whatsapp")
-            .filter("settings->>waba_id", "eq", String(entry.id));
-          if (wabaError) {
-            throw wabaError;
-          }
-          const sourceIntegrations = (wabaIntegrations ?? []).filter((row) =>
-            sentByLineProvider(source, row.settings),
+          const sourceIntegrations = await linesForWaba(
+            admin,
+            source,
+            String(entry.id),
           );
           const eventPhone = digitsOnly(value.phone_number);
           const affectedIntegrations = eventPhone
@@ -238,16 +233,7 @@ Deno.serve(async (request) => {
           continue;
         }
 
-        const { data: integration, error: integrationError } = await admin
-          .from("tenant_integrations")
-          .select("*")
-          .eq("integration_type", "meta_whatsapp")
-          .eq("is_active", true)
-          .filter("settings->>phone_number_id", "eq", phoneNumberId)
-          .maybeSingle();
-        if (integrationError) {
-          throw integrationError;
-        }
+        const integration = await lineForNumber(admin, source, phoneNumberId);
         if (!integration) {
           console.warn(
             "No active Meta WhatsApp integration for phone_number_id",
@@ -256,13 +242,6 @@ Deno.serve(async (request) => {
           continue;
         }
         const settings = (integration.settings ?? {}) as Record<string, any>;
-        if (!sentByLineProvider(source, settings)) {
-          console.warn(
-            "Webhook signed by another provider than the line's; ignored",
-            { phoneNumberId, source },
-          );
-          continue;
-        }
 
         if (field === "smb_app_state_sync") {
           const { error: syncUpdateError } = await admin

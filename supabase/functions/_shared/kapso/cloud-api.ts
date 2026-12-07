@@ -22,25 +22,45 @@ export type CloudApiTransportResult =
   | { ok: true; transport: CloudApiTransport }
   | {
       ok: false;
-      error: "meta_whatsapp_token_missing" | "kapso_not_configured";
+      error:
+        | "meta_whatsapp_token_missing"
+        | "kapso_not_configured"
+        | "kapso_line_mismatch";
     };
 
-/** True when the line was connected through Kapso. */
-export function isKapsoLine(settings: Record<string, unknown> | null): boolean {
-  return settings?.provider === "kapso";
-}
+/** The `settings.provider` a Kapso line shows; display only, since users can edit settings. */
+export const KAPSO_PROVIDER = "kapso";
 
 /**
  * The base URL and auth headers for one `meta_whatsapp` line: Kapso's proxy
- * with `KAPSO_API_KEY`, or Graph with the line's token from
- * `meta_whatsapp_tokens`.
+ * with `KAPSO_API_KEY` for a line listed in `kapso_whatsapp_lines`, or Graph
+ * with the line's token from `meta_whatsapp_tokens`.
  */
 export async function cloudApiTransport(
   admin: SupabaseClient,
   integrationId: string,
   settings: Record<string, unknown> | null,
 ): Promise<CloudApiTransportResult> {
-  if (isKapsoLine(settings)) {
+  const { data: kapsoLine, error: kapsoError } = await admin
+    .from("kapso_whatsapp_lines")
+    .select("phone_number_id,waba_id")
+    .eq("integration_id", integrationId)
+    .maybeSingle();
+  if (kapsoError) {
+    throw kapsoError;
+  }
+  if (kapsoLine) {
+    // The project key reaches every Kapso number, so the number and WABA the
+    // caller names (from user-editable settings) must be this line's own.
+    const matches =
+      settings?.phone_number_id === kapsoLine.phone_number_id &&
+      (settings?.waba_id ?? null) === kapsoLine.waba_id;
+    if (!matches) {
+      console.error("[kapso] line settings differ from kapso_whatsapp_lines", {
+        integrationId,
+      });
+      return { ok: false, error: "kapso_line_mismatch" };
+    }
     return kapsoTransport();
   }
   const { data: tokenRow, error } = await admin
