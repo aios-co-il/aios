@@ -4874,6 +4874,7 @@ export type Database = {
           aliases: string[]
           allowed_groups: string[]
           allowed_phones: string[]
+          claude_project_id: string | null
           cloud_session_id: string
           created_at: string
           description: string | null
@@ -4889,6 +4890,7 @@ export type Database = {
           aliases?: string[]
           allowed_groups?: string[]
           allowed_phones?: string[]
+          claude_project_id?: string | null
           cloud_session_id: string
           created_at?: string
           description?: string | null
@@ -4904,6 +4906,7 @@ export type Database = {
           aliases?: string[]
           allowed_groups?: string[]
           allowed_phones?: string[]
+          claude_project_id?: string | null
           cloud_session_id?: string
           created_at?: string
           description?: string | null
@@ -18736,6 +18739,10 @@ export type Database = {
       }
       claude_project_attach: {
         Args: { p_route_id: string; p_session_id: string }
+        Returns: Json
+      }
+      claude_project_follow: {
+        Args: { p_project_id: string; p_session_id: string }
         Returns: Json
       }
       claude_project_reply:
