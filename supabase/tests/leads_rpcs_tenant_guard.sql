@@ -83,8 +83,8 @@ END
 $test$;
 
 DO $$ BEGIN
-  IF has_function_privilege('anon', 'public.count_leads_by_tags(uuid, uuid[], uuid[], boolean, boolean)', 'EXECUTE')
-    OR has_function_privilege('anon', 'public.get_leads_by_tags(uuid, uuid[], uuid[], integer, integer, boolean, boolean)', 'EXECUTE')
+  IF has_function_privilege('anon', 'public.count_leads_by_tags(uuid, uuid[], uuid[], boolean, boolean, timestamptz, timestamptz, date, date)', 'EXECUTE')
+    OR has_function_privilege('anon', 'public.get_leads_by_tags(uuid, uuid[], uuid[], integer, integer, boolean, boolean, timestamptz, timestamptz, date, date)', 'EXECUTE')
     OR has_function_privilege('authenticated', 'public.get_chat_contacts(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'lead RPCs must not be callable by anon, nor get_chat_contacts(uuid) by signed-in users';
   END IF;

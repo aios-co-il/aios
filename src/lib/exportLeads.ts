@@ -1,6 +1,11 @@
 import * as XLSX from "xlsx";
 import { applyFollowUpFilter } from "./leadFollowUpFilter.ts";
 import {
+  applyLeadDateRange,
+  DEFAULT_LEAD_DATE_FIELD,
+  type LeadDateField,
+} from "./leadDateRange.ts";
+import {
   findLeadStatus,
   leadFirstSourceDisplay,
   leadSourceDisplay,
@@ -37,6 +42,7 @@ export type LeadExportFilters = {
   filterFollowUp?: Parameters<typeof applyFollowUpFilter>[1];
   startDate?: Date | string | null;
   endDate?: Date | string | null;
+  dateField?: LeadDateField;
   viewAsSalesPersonId?: string | null;
   includeArchived?: boolean;
 };
@@ -147,12 +153,6 @@ function toDate(value: Date | string | null | undefined): Date | null {
   }
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function endOfDayIso(date: Date): string {
-  const copy = new Date(date);
-  copy.setHours(23, 59, 59, 999);
-  return copy.toISOString();
 }
 
 function chunk<T>(items: Array<T>, size: number): Array<Array<T>> {
@@ -324,14 +324,11 @@ function applyLeadExportFilters(query: any, filters: LeadExportFilters): any {
 
   query = applyFollowUpFilter(query, filters.filterFollowUp);
 
-  const startDate = toDate(filters.startDate);
-  if (startDate) {
-    query = query.gte("created_at", startDate.toISOString());
-  }
-  const endDate = toDate(filters.endDate);
-  if (endDate) {
-    query = query.lte("created_at", endOfDayIso(endDate));
-  }
+  query = applyLeadDateRange(query, {
+    field: filters.dateField ?? DEFAULT_LEAD_DATE_FIELD,
+    start: toDate(filters.startDate) ?? undefined,
+    end: toDate(filters.endDate) ?? undefined,
+  });
 
   const search = filters.searchQuery?.trim();
   if (search) {

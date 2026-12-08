@@ -12,6 +12,7 @@ const filters: FilterState = {
   tagIds: [],
   startDate: undefined,
   endDate: undefined,
+  dateField: "created_at",
   followUpToday: false,
   followUpOverdue: false,
 };
