@@ -28,6 +28,7 @@ export async function clientContactAccess(
       reply: null,
     };
   }
+  // tenant-scope: the tenant's own group row; its access row may sit under a partner tenant (whatsapp_group_client_ids).
   const { data: cga, error } = await supabase
     .from("carmen_client_group_access")
     .select("allow_client_contacts, info_boundary")
