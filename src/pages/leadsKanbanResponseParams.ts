@@ -1,7 +1,7 @@
 import {
   normalizeLeadValueFilterMode,
   type LeadValueFilterMode,
-} from "./leadStageFilter";
+} from "@/lib/leadStageFilter";
 
 /**
  * Kanban `p_response_statuses` cannot exclude values or keep SQL nulls.

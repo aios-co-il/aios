@@ -270,6 +270,7 @@ BEGIN
     AND NEW.status = 'new'
     AND NEW.response_status IS DISTINCT FROM OLD.response_status
     AND NULLIF(NEW.response_status, '') IS NOT NULL
+    -- 'no_status' is the "ללא סטטוס" choice, which clears the status.
     AND NEW.response_status <> 'no_status'
   THEN
     IF EXISTS (
@@ -314,6 +315,17 @@ CREATE TABLE IF NOT EXISTS public.lead_orphan_stage_moves (
 
 ALTER TABLE public.lead_orphan_stage_moves ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.lead_orphan_stage_moves FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.lead_orphan_stage_moves TO authenticated;
+
+-- Members read their own tenant's moves; writes are migrations only.
+CREATE POLICY "Users can view orphan stage moves in their tenant"
+  ON public.lead_orphan_stage_moves
+  FOR SELECT
+  TO authenticated
+  USING (
+    tenant_id = public.get_user_tenant_id(auth.uid())
+    OR public.is_super_admin(auth.uid())
+  );
 
 WITH orphan_keys (tenant_id, stage_key) AS (
   VALUES
@@ -332,7 +344,7 @@ orphans AS (
     )
     AND EXISTS (
       SELECT 1 FROM public.lead_pipeline_stages s
-      WHERE s.tenant_id = l.tenant_id AND s.stage_key = 'contacted'
+      WHERE s.tenant_id = l.tenant_id AND s.stage_key = 'contacted' AND s.is_active
     )
 ),
 saved AS (

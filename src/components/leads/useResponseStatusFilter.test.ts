@@ -13,7 +13,7 @@ describe("useResponseStatusFilter", () => {
     });
     expect(result.current.isActive).toBe(false);
 
-    act(() => result.current.applyPreset({ showNotRelevant: true }));
+    act(() => result.current.apply({ showNotRelevant: true }));
     expect(result.current.effective).toStrictEqual({
       selected: [],
       mode: "show",
@@ -23,7 +23,7 @@ describe("useResponseStatusFilter", () => {
 
   test("reads a legacy single-status preset and resets", () => {
     const { result } = renderHook(() => useResponseStatusFilter(statuses));
-    act(() => result.current.applyPreset({ responseStatus: "in_progress" }));
+    act(() => result.current.apply({ responseStatus: "in_progress" }));
     expect(result.current.fields.responseStatus).toStrictEqual(["in_progress"]);
 
     act(() => result.current.reset());

@@ -15,16 +15,23 @@ export interface ResponseStatusFilterFields {
   showNotRelevant: boolean;
 }
 
+/** The dialog's filters, or a saved preset whose fields are not checked yet. */
+type SavedResponseFilter = Partial<
+  Record<keyof ResponseStatusFilterFields, unknown>
+>;
+
 /** Reads a saved preset, including the legacy single-string status. */
 function fieldsFromPreset(
-  preset: Record<string, unknown>,
+  preset: SavedResponseFilter,
 ): ResponseStatusFilterFields {
   const status = preset.responseStatus;
   let responseStatus: Array<string> = [];
   if (typeof status === "string") {
     responseStatus = status === "all" ? [] : [status];
   } else if (Array.isArray(status)) {
-    responseStatus = status as Array<string>;
+    responseStatus = status.filter(
+      (value): value is string => typeof value === "string",
+    );
   }
   return {
     responseStatus,
@@ -51,10 +58,9 @@ export function useResponseStatusFilter(
 ) {
   const [fields, setFields] =
     useState<ResponseStatusFilterFields>(NO_RESPONSE_FILTER);
-  const notRelevantKeys = useMemo(
-    () => notRelevantStatusKeys(statuses),
-    [statuses],
-  );
+  // Callers pass a fresh statuses array each render; key on the values.
+  const keyList = notRelevantStatusKeys(statuses).join("\n");
+  const notRelevantKeys = useMemo(() => keyList.split("\n"), [keyList]);
   const effective = useMemo(
     () =>
       withNotRelevantHidden(
@@ -67,20 +73,12 @@ export function useResponseStatusFilter(
       ),
     [fields, notRelevantKeys],
   );
-  const apply = useCallback((next: ResponseStatusFilterFields) => {
-    setFields({
-      responseStatus: next.responseStatus,
-      responseStatusFilterMode: normalizeLeadValueFilterMode(
-        next.responseStatusFilterMode,
-      ),
-      showNotRelevant: next.showNotRelevant === true,
-    });
-  }, []);
-  const applyPreset = useCallback(
-    (preset: Record<string, unknown>) => setFields(fieldsFromPreset(preset)),
+  // Takes the dialog's filters or a saved preset's JSON.
+  const apply = useCallback(
+    (preset: SavedResponseFilter) => setFields(fieldsFromPreset(preset)),
     [],
   );
   const reset = useCallback(() => setFields(NO_RESPONSE_FILTER), []);
   const isActive = fields.responseStatus.length > 0 || fields.showNotRelevant;
-  return { fields, effective, isActive, apply, applyPreset, reset };
+  return { fields, effective, isActive, apply, reset };
 }

@@ -111,7 +111,7 @@ import { useLeadStageScopeDefault } from "@/components/leads/useLeadStageScopeDe
 import { useOpeningStageFilter } from "@/components/leads/useOpeningStageFilter";
 import { type LeadStageScope } from "@/components/leads/leadStageScope";
 import { useResponseStatusFilter } from "@/components/leads/useResponseStatusFilter";
-import { kanbanResponseRpcParams } from "@/lib/leadResponseRpcParams";
+import { kanbanResponseRpcParams } from "./leadsKanbanResponseParams";
 import { leadOpenSurface } from "@/lib/leadViewMode";
 import { BulkAssignSalesPeopleDialog } from "@/components/LeadsPage/BulkAssignSalesPeopleDialog";
 import {
@@ -2529,7 +2529,7 @@ export default function Leads() {
       }
       setFilterStageIds(leadStageIdsFromPreset(f));
       setStageFilterMode(normalizeLeadValueFilterMode(f.stageFilterMode));
-      responseFilter.applyPreset(f);
+      responseFilter.apply(f);
       // Handle legacy tagId format
       if ("tagId" in f && typeof f.tagId === "string") {
         setFilterTagIds(f.tagId === "all" ? [] : [f.tagId]);

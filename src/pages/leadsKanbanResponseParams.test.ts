@@ -3,7 +3,7 @@ import {
   kanbanHiddenResponseStatuses,
   kanbanResponseRpcParams,
   kanbanResponseStatuses,
-} from "./leadResponseRpcParams";
+} from "./leadsKanbanResponseParams";
 
 describe("kanban response-status arguments", () => {
   test("show filters include on the server, except no status", () => {
