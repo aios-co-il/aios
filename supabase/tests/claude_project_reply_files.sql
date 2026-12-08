@@ -1,4 +1,4 @@
--- aios#1671 (20261208100000_carmen_voice_keeps_project_replies): claude_project_reply with
+-- aios#1671 (20261208110000_carmen_voice_keeps_project_replies): claude_project_reply with
 -- files checks each link without failing on its own regex (the old bound {1,2000} is over
 -- PostgreSQL's 255 and raised "invalid repetition count(s)" on every call with a file). A
 -- valid link reaches the request lookup; a bad or overlong link is refused by name. Nothing
