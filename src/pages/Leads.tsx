@@ -110,6 +110,8 @@ import { useLeadsViewMode } from "@/hooks/useLeadsViewMode";
 import { useLeadStageScopeDefault } from "@/components/leads/useLeadStageScopeDefault";
 import { useOpeningStageFilter } from "@/components/leads/useOpeningStageFilter";
 import { type LeadStageScope } from "@/components/leads/leadStageScope";
+import { useResponseStatusFilter } from "@/components/leads/useResponseStatusFilter";
+import { kanbanResponseRpcParams } from "@/lib/leadResponseRpcParams";
 import { leadOpenSurface } from "@/lib/leadViewMode";
 import { BulkAssignSalesPeopleDialog } from "@/components/LeadsPage/BulkAssignSalesPeopleDialog";
 import {
@@ -150,7 +152,6 @@ import { leadSearchOrFilter } from "@/lib/leadPhone";
 import {
   applyLeadStageQuery,
   applyResponseStatusFilter,
-  kanbanResponseStatuses,
   leadMatchesResponseStatusFilter,
   leadMatchesStageFilter,
   leadStageIdsFromPreset,
@@ -683,11 +684,10 @@ export default function Leads() {
   const [filterStageIds, setFilterStageIds] = useState<Array<string>>([]);
   const [stageFilterMode, setStageFilterMode] =
     useState<LeadValueFilterMode>("show");
-  const [filterResponseStatus, setFilterResponseStatus] = useState<
-    Array<string>
-  >([]);
-  const [responseStatusFilterMode, setResponseStatusFilterMode] =
-    useState<LeadValueFilterMode>("show");
+  const responseFilter = useResponseStatusFilter(leadStatuses);
+  // The queries run the effective filter, which hides not-relevant leads.
+  const { selected: filterResponseStatus, mode: responseStatusFilterMode } =
+    responseFilter.effective;
   const [filterTagIds, setFilterTagIds] = useState<Array<string>>([]);
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
@@ -1193,11 +1193,10 @@ export default function Leads() {
           : leadsPerStageLimit,
         p_search_query: searchQuery.trim() || undefined,
         p_sales_person_ids: salesPersonFilter,
-        p_response_statuses:
-          kanbanResponseStatuses(
-            filterResponseStatus,
-            responseStatusFilterMode,
-          ) ?? undefined,
+        ...kanbanResponseRpcParams(
+          filterResponseStatus,
+          responseStatusFilterMode,
+        ),
         ...followUpFilter.followUpRpcParams(filterFollowUp),
         ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
@@ -1342,11 +1341,10 @@ export default function Leads() {
         p_limit_per_stage: 0,
         p_search_query: searchQuery.trim() || undefined,
         p_sales_person_ids: salesPersonFilter,
-        p_response_statuses:
-          kanbanResponseStatuses(
-            filterResponseStatus,
-            responseStatusFilterMode,
-          ) ?? undefined,
+        ...kanbanResponseRpcParams(
+          filterResponseStatus,
+          responseStatusFilterMode,
+        ),
         ...followUpFilter.followUpRpcParams(filterFollowUp),
         ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
@@ -2441,7 +2439,7 @@ export default function Leads() {
     return (
       filterSalesPersonIds.length > 0 ||
       filterStageIds.length > 0 ||
-      filterResponseStatus.length > 0 ||
+      responseFilter.isActive ||
       filterTagIds.length > 0 ||
       startDate !== undefined ||
       endDate !== undefined ||
@@ -2450,7 +2448,7 @@ export default function Leads() {
   }, [
     filterSalesPersonIds,
     filterStageIds,
-    filterResponseStatus,
+    responseFilter.isActive,
     filterTagIds,
     startDate,
     endDate,
@@ -2464,8 +2462,7 @@ export default function Leads() {
       salesPersonIds: filterSalesPersonIds,
       stageIds: filterStageIds,
       stageFilterMode,
-      responseStatus: filterResponseStatus,
-      responseStatusFilterMode,
+      ...responseFilter.fields,
       tagIds: filterTagIds,
       startDate,
       endDate,
@@ -2477,8 +2474,7 @@ export default function Leads() {
       filterSalesPersonIds,
       filterStageIds,
       stageFilterMode,
-      filterResponseStatus,
-      responseStatusFilterMode,
+      responseFilter.fields,
       filterTagIds,
       startDate,
       endDate,
@@ -2493,10 +2489,7 @@ export default function Leads() {
     setFilterSalesPersonIds(filters.salesPersonIds);
     setFilterStageIds(filters.stageIds);
     setStageFilterMode(normalizeLeadValueFilterMode(filters.stageFilterMode));
-    setFilterResponseStatus(filters.responseStatus);
-    setResponseStatusFilterMode(
-      normalizeLeadValueFilterMode(filters.responseStatusFilterMode),
-    );
+    responseFilter.apply(filters);
     setFilterTagIds(filters.tagIds);
     setStartDate(filters.startDate);
     setEndDate(filters.endDate);
@@ -2512,8 +2505,7 @@ export default function Leads() {
       setFilterSalesPersonIds([]);
       setFilterStageIds([]);
       setStageFilterMode("show");
-      setFilterResponseStatus([]);
-      setResponseStatusFilterMode("show");
+      responseFilter.reset();
       setFilterTagIds([]);
       setStartDate(undefined);
       setEndDate(undefined);
@@ -2537,17 +2529,7 @@ export default function Leads() {
       }
       setFilterStageIds(leadStageIdsFromPreset(f));
       setStageFilterMode(normalizeLeadValueFilterMode(f.stageFilterMode));
-      // Handle legacy string format for responseStatus
-      if (typeof f.responseStatus === "string") {
-        setFilterResponseStatus(
-          f.responseStatus === "all" ? [] : [f.responseStatus],
-        );
-      } else {
-        setFilterResponseStatus(f.responseStatus || []);
-      }
-      setResponseStatusFilterMode(
-        normalizeLeadValueFilterMode(f.responseStatusFilterMode),
-      );
+      responseFilter.applyPreset(f);
       // Handle legacy tagId format
       if ("tagId" in f && typeof f.tagId === "string") {
         setFilterTagIds(f.tagId === "all" ? [] : [f.tagId]);
@@ -2699,11 +2681,10 @@ export default function Leads() {
         p_offset_per_stage: newOffset,
         p_search_query: searchQuery.trim() || undefined,
         p_sales_person_ids: salesPersonFilter,
-        p_response_statuses:
-          kanbanResponseStatuses(
-            filterResponseStatus,
-            responseStatusFilterMode,
-          ) ?? undefined,
+        ...kanbanResponseRpcParams(
+          filterResponseStatus,
+          responseStatusFilterMode,
+        ),
         ...followUpFilter.followUpRpcParams(filterFollowUp),
         ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:

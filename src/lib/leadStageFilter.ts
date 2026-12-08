@@ -91,35 +91,12 @@ export function stagesForKanbanQuery(
   return included;
 }
 
-/**
- * Kanban `p_response_statuses` cannot exclude values or keep SQL nulls.
- * Those cases return null and are filtered on the client.
- */
-export function kanbanResponseStatuses(
-  selected: ReadonlyArray<string>,
-  mode: LeadValueFilterMode = "show",
-): Array<string> | null {
-  if (selected.length === 0) {
-    return null;
-  }
-  if (normalizeLeadValueFilterMode(mode) === "hide") {
-    return null;
-  }
-  if (selected.includes("none")) {
-    return null;
-  }
-  return [...selected];
-}
-
 export function responseFilterNeedsClient(
   selected: ReadonlyArray<string>,
   mode: LeadValueFilterMode = "show",
 ): boolean {
   if (selected.length === 0) {
     return false;
-  }
-  if (normalizeLeadValueFilterMode(mode) === "hide") {
-    return true;
   }
   return selected.includes("none");
 }
