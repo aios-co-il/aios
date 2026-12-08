@@ -4,18 +4,13 @@
  * which the claude-session worker sends into the project coordinator's cloud session.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import { followupStore } from "../agent-channel/claude-session-store.ts";
-import {
-  continuesSessions,
-  deliverFollowup,
-  fitsFollowup,
-  UnconfirmedFollowupError,
-} from "../agent-channel/claude-session.ts";
+import { continuesSessions } from "../agent-channel/claude-session.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
-import { alertOwnerParked } from "./alert.ts";
+import { parkRequest } from "./refused.ts";
+import { deliverToLiveSession } from "./deliver.ts";
 
 /**
  * How a hand-off ended: sent, not sent, taken by the worker without a verdict, or parked
@@ -79,109 +74,19 @@ export async function sendToProject(
   return { ...result, requestId };
 }
 
-/**
- * Sends into the route's session. When that session refuses the message, the route is read
- * again: a new coordinator may have taken it over since this turn loaded it, and then the
- * message is sent once more, into the new session.
- */
-async function deliverToLiveSession(
-  sb: DbClient,
-  send: ProjectSend,
-  prompt: string,
-): Promise<Omit<ProjectSendResult, "requestId">> {
-  const first = await deliver(sb, send, send.route.cloud_session_id, prompt);
-  if (first.status !== "failed" || first.error !== SESSION_REFUSED) {
-    return first;
-  }
-  const current = await currentSession(sb, send.route);
-  if (!current || current === send.route.cloud_session_id) {
-    return first;
-  }
-  console.log(
-    `[project-routes] ${send.route.label}: session moved to ${current}; sending again`,
-  );
-  return await deliver(sb, send, current, prompt);
-}
-
-/** The session the route names now, or null when it cannot be read. */
-async function currentSession(
-  sb: DbClient,
-  route: ProjectRoute,
-): Promise<string | null> {
-  const { data, error } = await sb
-    .from("carmen_project_routes")
-    .select("cloud_session_id")
-    .eq("tenant_id", route.tenant_id)
-    .eq("id", route.id)
-    .maybeSingle();
-  if (error) {
-    console.error(
-      `[project-routes] ${route.label}: route reread failed: ${error.message}`,
-    );
-    return null;
-  }
-  return data?.cloud_session_id ?? null;
-}
-
-/**
- * Keeps the refused message on the request, to be sent when the route moves to a live session,
- * and alerts the owner on WhatsApp the first time the route fails.
- */
+/** Parks the refused message; when it cannot be parked, the request fails as before. */
 async function park(
   sb: DbClient,
   send: ProjectSend,
   requestId: string,
   prompt: string,
 ): Promise<ProjectSendResult> {
-  const { data: alert, error } = await sb.rpc("carmen_project_park_request", {
-    p_tenant_id: send.tenantId,
-    p_request_id: requestId,
-    p_prompt: prompt,
-    p_error: SESSION_REFUSED,
-  });
-  if (error) {
-    console.error(
-      `[project-routes] request ${requestId} not parked: ${error.message}`,
-    );
-    await closeRequest(sb, send.tenantId, requestId, {
-      status: "failed",
-      error: SESSION_REFUSED,
-    });
-    return { status: "failed", requestId, error: SESSION_REFUSED };
+  if (await parkRequest(sb, send, requestId, prompt)) {
+    return { status: "parked", requestId, error: SESSION_REFUSED };
   }
-  if (alert === true) {
-    await alertOwnerParked(sb, send);
-  }
-  return { status: "parked", requestId, error: SESSION_REFUSED };
-}
-
-/** Queues the prompt for one session and waits for the worker's verdict. */
-async function deliver(
-  sb: DbClient,
-  send: ProjectSend,
-  sessionId: string,
-  prompt: string,
-): Promise<Omit<ProjectSendResult, "requestId">> {
-  if (!fitsFollowup(prompt)) {
-    return { status: "failed", error: "the message is too long" };
-  }
-  const store = followupStore(
-    sb,
-    { tenantId: send.tenantId, conversationId: send.conversationId },
-    sessionId,
-    "project",
-  );
-  try {
-    const sent = await deliverFollowup({ store, prompt });
-    return sent
-      ? { status: "sent" }
-      : { status: "failed", error: SESSION_REFUSED };
-  } catch (error) {
-    if (error instanceof UnconfirmedFollowupError) {
-      return { status: "unconfirmed", error: error.message };
-    }
-    throw error;
-  }
+  const failed = { status: "failed", error: SESSION_REFUSED } as const;
+  await closeRequest(sb, send.tenantId, requestId, failed);
+  return { ...failed, requestId };
 }
 
 /** Records the request before it is sent, so an answer can never arrive for an unknown one. */
