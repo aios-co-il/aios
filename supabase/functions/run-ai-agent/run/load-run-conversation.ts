@@ -148,6 +148,8 @@ async function tryConversationFastLane(run: RunState) {
           role: run.callerRole,
           managedAgencyIds: run.callerManagedAgencyIds,
         },
+        // Only a turn that may reach the caller's projects reads what they shared (aios#1710).
+        sharedMemoryUserId: run.projectRoutes?.length ? run.callerUserId : null,
       },
     );
 
