@@ -84,7 +84,9 @@ Deno.test("executeRefreshCampaignPulse", async (t) => {
           p_requested_by: USER,
         },
       ]);
-      assertEquals(loaded, [{ client_id: CLIENT, client_name: "אלפא" }]);
+      assertEquals(loaded, [
+        { client_id: CLIENT, client_name: "אלפא", campaigner_name: undefined },
+      ]);
       assertStrictEquals(refreshOf(result).status, "rate_limited");
     },
   );
@@ -125,7 +127,13 @@ Deno.test("executeRefreshCampaignPulse", async (t) => {
         loaded.push(args);
         return {};
       });
-      assertEquals(loaded, [{ client_id: undefined, client_name: undefined }]);
+      assertEquals(loaded, [
+        {
+          client_id: undefined,
+          client_name: undefined,
+          campaigner_name: undefined,
+        },
+      ]);
     },
   );
 
@@ -139,8 +147,35 @@ Deno.test("executeRefreshCampaignPulse", async (t) => {
         return {};
       });
       assertEquals(scopeChecks, []);
-      assertEquals(loaded, [{ client_id: undefined, client_name: undefined }]);
+      assertEquals(loaded, [
+        {
+          client_id: undefined,
+          client_name: undefined,
+          campaigner_name: undefined,
+        },
+      ]);
       assertStrictEquals(refreshOf(result).status, "rate_limited");
+    },
+  );
+
+  await t.step(
+    "a campaigner's refresh reads that campaigner's pulse",
+    async () => {
+      const { ctx } = context({ args: { campaigner_name: "לאון" } });
+      const loaded: Array<unknown> = [];
+
+      await executeRefreshCampaignPulse(ctx, async (args) => {
+        loaded.push(args);
+        return {};
+      });
+
+      assertEquals(loaded, [
+        {
+          client_id: undefined,
+          client_name: undefined,
+          campaigner_name: "לאון",
+        },
+      ]);
     },
   );
 
@@ -154,7 +189,9 @@ Deno.test("executeRefreshCampaignPulse", async (t) => {
       return {};
     });
     assertEquals(scopeChecks, [CLIENT]);
-    assertEquals(loaded, [{ client_id: CLIENT, client_name: undefined }]);
+    assertEquals(loaded, [
+      { client_id: CLIENT, client_name: undefined, campaigner_name: undefined },
+    ]);
   });
 });
 
