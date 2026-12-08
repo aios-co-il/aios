@@ -573,6 +573,7 @@ export function useUsage(tenantId: string | null) {
           sb
             .from("ai_usage_log")
             .select("created_at, tokens_in, tokens_out, cost_usd")
+            .eq("tenant_id", tenantId)
             .gte("created_at", since)
             .limit(10000),
         ),
