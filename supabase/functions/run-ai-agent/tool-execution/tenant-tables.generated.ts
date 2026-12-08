@@ -162,6 +162,7 @@ export const TENANT_TABLES: Record<
   lead_filter_presets: { agencyId: false, clientId: false },
   lead_list_defaults: { agencyId: false, clientId: false },
   lead_notification_events: { agencyId: false, clientId: true },
+  lead_orphan_stage_moves: { agencyId: false, clientId: false },
   lead_pipeline_stages: { agencyId: false, clientId: false },
   lead_sales_people: { agencyId: false, clientId: false },
   lead_source_events: { agencyId: false, clientId: false },

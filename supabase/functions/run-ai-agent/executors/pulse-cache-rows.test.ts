@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
 import { loadPulseCacheRows } from "./pulse-cache-rows.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
+import { tenantRowsFilter } from "../tool-execution/tenants.ts";
 
 describe("loadPulseCacheRows", () => {
   it("pulse optional-column fallbacks precede deduplication and assignment", async () => {
@@ -53,8 +54,8 @@ describe("loadPulseCacheRows", () => {
 
     const queries = fixture.calls.map((call) => new URL(call.url));
     assertEquals(
-      queries.slice(0, 3).map((url) => url.searchParams.get("tenant_id")),
-      Array(3).fill("in.(t1,shared)"),
+      queries.slice(0, 3).map((url) => url.searchParams.get("or")),
+      Array(3).fill("(tenant_id.in.(t1,shared))"),
     );
 
     const columns = queries
@@ -69,5 +70,25 @@ describe("loadPulseCacheRows", () => {
       [true, true, false],
     );
     assertEquals(queries[3].searchParams.get("campaigner_id"), "eq.staff");
+  });
+
+  it("a partner tenant's pulse rows are read only for the agencies it shares", async () => {
+    const fixture = executorClient([[]], 200, {
+      tenantId: "dmm",
+      accessibleTenantIds: ["dmm"],
+      tenantRowsFilter: tenantRowsFilter("dmm", [
+        { sourceTenantId: "marketing-captain", agencyId: "dmm-mc" },
+      ]),
+      bypassCampaignerScope: true,
+    });
+
+    await loadPulseCacheRows({}, fixture.context);
+
+    const query = new URL(fixture.calls[0].url).searchParams;
+    assertEquals(query.get("tenant_id"), null);
+    assertEquals(
+      query.get("or"),
+      "(tenant_id.eq.dmm,and(tenant_id.eq.marketing-captain,agency_id.in.(dmm-mc)))",
+    );
   });
 });

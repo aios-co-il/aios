@@ -9788,6 +9788,42 @@ export type Database = {
           },
         ]
       }
+      lead_orphan_stage_moves: {
+        Row: {
+          lead_id: string
+          moved_at: string
+          old_status: string
+          tenant_id: string
+        }
+        Insert: {
+          lead_id: string
+          moved_at?: string
+          old_status: string
+          tenant_id: string
+        }
+        Update: {
+          lead_id?: string
+          moved_at?: string
+          old_status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_orphan_stage_moves_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_orphan_stage_moves_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_pipeline_stages: {
         Row: {
           color: string
@@ -19230,6 +19266,7 @@ export type Database = {
           p_follow_up_to?: string
           p_follow_up_today?: boolean
           p_from_date?: string
+          p_hide_response_statuses?: string[]
           p_limit_per_stage?: number
           p_offset_per_stage?: number
           p_response_statuses?: string[]

@@ -69,7 +69,7 @@ export async function executeSearchEntities(
         : null);
     const results = await searchClientsBroadly(
       supabase,
-      accessibleTenantIds,
+      context,
       args.search_term,
       {
         limit: 20,
