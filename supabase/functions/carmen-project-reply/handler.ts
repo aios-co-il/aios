@@ -19,6 +19,7 @@ import {
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 import { insertMessage } from "../_shared/agent-channel/store.ts";
+import { projectHeader } from "../_shared/project-routes/prefix.ts";
 import type { ChannelAttachment } from "../_shared/agent-channel/types.ts";
 import {
   type ProjectFileStore,
@@ -70,7 +71,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
       if (!request) {
         return json({ error: "unknown request" }, 404);
       }
-      const text = `[${request.label}] ${body.content}`;
+      const text = `${projectHeader(request.label, request.emoji)}\n${body.content}`;
       const files = await keepReplyFiles(
         (deps.fileStore ?? projectFileStore)(sb),
         request.tenant_id,

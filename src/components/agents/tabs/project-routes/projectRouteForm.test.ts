@@ -15,6 +15,7 @@ describe("draftOfForm", () => {
       draft: {
         trigger_word: "PA",
         label: "PA",
+        emoji: null,
         aliases: ["העוזר האישי", "עוזר"],
         description: null,
         cloud_session_id: "session_015S56BiWFoBLGHLp7t82RBB",
@@ -67,5 +68,19 @@ describe("draftOfForm", () => {
       "chan_01Er1DCsTVZCwgU7Bb5dL46b",
     );
     expect(wrong).toHaveProperty("error");
+  });
+
+  it("keeps one symbol and refuses text with spaces", () => {
+    const form = {
+      ...EMPTY_PROJECT_ROUTE_FORM,
+      trigger_word: "PA",
+      cloud_session_id: "session_a1",
+    };
+
+    const symbol = draftOfForm({ ...form, emoji: " 🧭 " });
+    const sentence = draftOfForm({ ...form, emoji: "the PA" });
+
+    expect("draft" in symbol && symbol.draft.emoji).toBe("🧭");
+    expect(sentence).toHaveProperty("error");
   });
 });

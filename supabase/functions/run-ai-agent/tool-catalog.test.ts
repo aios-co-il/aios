@@ -18,7 +18,8 @@ Deno.test(
     // create_agent_task said its repeating schedules are read in Israel time, and when
     // list_updates said it returns the names of the files attached to each entry, when
     // contact_project joined before the SEO tools (aios#1624), and when the thirteen site tools
-    // (docs/site-cms-plan.md §3.7) joined after the SEO actions.
+    // (docs/site-cms-plan.md §3.7) joined after the SEO actions, and when the pulse tools took
+    // campaigner_name for one campaigner's pulse.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -29,7 +30,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "e8df9a4867422080122aa33f2e5e0920a4bc3811ac60ce4b5d19f413b75a08d9",
+      "225d8b33df4765d5bffa0c96fb8d28b3d8637c9b4db4d249fff1e278619b0292",
     );
   },
 );

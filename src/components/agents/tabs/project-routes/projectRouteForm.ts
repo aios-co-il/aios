@@ -4,6 +4,7 @@ import type { ProjectRouteDraft, ProjectRouteRow } from "./useProjectRoutes";
 export type ProjectRouteForm = {
   trigger_word: string;
   label: string;
+  emoji: string;
   aliases: string;
   description: string;
   cloud_session_id: string;
@@ -21,6 +22,7 @@ export type ProjectRouteTextField = Exclude<
 export const EMPTY_PROJECT_ROUTE_FORM: ProjectRouteForm = {
   trigger_word: "",
   label: "",
+  emoji: "",
   aliases: "",
   description: "",
   cloud_session_id: "",
@@ -34,6 +36,7 @@ export function formOfRoute(route: ProjectRouteRow): ProjectRouteForm {
   return {
     trigger_word: route.trigger_word,
     label: route.label,
+    emoji: route.emoji ?? "",
     aliases: route.aliases.join(", "),
     description: route.description ?? "",
     cloud_session_id: route.cloud_session_id,
@@ -58,6 +61,10 @@ export function draftOfForm(
   if (label.length > 32) {
     return { error: "התווית עד 32 תווים" };
   }
+  const emoji = form.emoji.trim();
+  if (emoji && !/^[^\s*[\]]{1,8}$/u.test(emoji)) {
+    return { error: "הסמל הוא אימוג'י אחד, בלי רווחים" };
+  }
   const session = sessionIdOf(form.cloud_session_id);
   if (!session) {
     return { error: "מזהה סשן לא תקין (session_… או cse_…)" };
@@ -70,6 +77,7 @@ export function draftOfForm(
     draft: {
       trigger_word: trigger,
       label,
+      emoji: emoji || null,
       aliases: listOf(form.aliases),
       description: form.description.trim() || null,
       cloud_session_id: session,

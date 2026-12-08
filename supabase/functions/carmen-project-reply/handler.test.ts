@@ -72,7 +72,7 @@ function requestRow(replyWhatsapp: CarmenWaNotify | null) {
     tenant_id: "tenant",
     conversation_id: "conversation",
     reply_whatsapp: replyWhatsapp,
-    carmen_project_routes: { label: "PA" },
+    carmen_project_routes: { label: "PA", emoji: "🧭" },
   };
 }
 
@@ -172,7 +172,7 @@ Deno.test("carmen-project-reply", async (t) => {
       assertEquals((await res.json()).whatsapp, "none");
       assertEquals(
         messageRows(calls).map((r) => [r.role, r.content]),
-        [["assistant", "[PA] מחר פנוי"]],
+        [["assistant", "🧭 *PA*\nמחר פנוי"]],
       );
       assertEquals(sends, []);
     },
@@ -186,7 +186,7 @@ Deno.test("carmen-project-reply", async (t) => {
         post({ request_id: REQUEST_ID, content: "בוצע" }),
       );
       assertEquals((await res.json()).whatsapp, "sent");
-      assertEquals(sends, [{ target: CHAT, text: "[PA] בוצע" }]);
+      assertEquals(sends, [{ target: CHAT, text: "🧭 *PA*\nבוצע" }]);
     },
   );
 
@@ -216,11 +216,11 @@ Deno.test("carmen-project-reply", async (t) => {
       assertEquals(uploads[0].mime, "image/png");
       const url = `https://signed/${uploads[0].path}`;
       const [answer] = messageRows(calls);
-      assertEquals(answer.content, "[PA] הנה הגרף");
+      assertEquals(answer.content, "🧭 *PA*\nהנה הגרף");
       assertEquals(answer.metadata.attachments, [
         { name: "photo.png", url, type: "image", size: 4 },
       ]);
-      assertEquals(sends[0].text, `[PA] הנה הגרף\n📎 photo.png: ${url}`);
+      assertEquals(sends[0].text, `🧭 *PA*\nהנה הגרף\n📎 photo.png: ${url}`);
     },
   );
 

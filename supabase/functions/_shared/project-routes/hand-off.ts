@@ -4,19 +4,33 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
-import type { ProjectRoute } from "./route.ts";
-import { sendToProject } from "./send.ts";
+import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
+import { type ProjectSendStatus, sendToProject } from "./send.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import type { ProjectFile } from "./files.ts";
 
-/**
- * Sends the message and returns the line Carmen tells the user. A failure on the way (a write
- * refused, the queue unreachable) is logged and told to the user, never thrown into her turn.
- */
+/** How a hand-off ended, and the line Carmen tells the user. */
+export type HandOffOutcome = {
+  status: ProjectSendStatus;
+  reply: string;
+};
+
+/** Sends the message and returns the line Carmen tells the user. */
 export async function handOffToProject(
   sb: DbClient,
   args: HandOff,
 ): Promise<string> {
+  return (await handOffOutcome(sb, args)).reply;
+}
+
+/**
+ * Sends the message and says how it ended. A failure on the way (a write refused, the queue
+ * unreachable) is logged and told to the user, never thrown into her turn.
+ */
+export async function handOffOutcome(
+  sb: DbClient,
+  args: HandOff,
+): Promise<HandOffOutcome> {
   try {
     return await handOff(sb, args);
   } catch (error) {
@@ -24,7 +38,10 @@ export async function handOffToProject(
       `[project-routes] hand-off to ${args.route.label} failed:`,
       error instanceof Error ? error.message : String(error),
     );
-    return handOffReply(args.route.label, "failed");
+    return {
+      status: "failed",
+      reply: handOffReply(args.route.label, "failed"),
+    };
   }
 }
 
@@ -45,7 +62,7 @@ type HandOff = {
 };
 
 /** Picks the answer's conversation, sends, and says how it went. */
-async function handOff(sb: DbClient, args: HandOff): Promise<string> {
+async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
   const conversationId =
     args.appConversationId ??
     (await whatsAppProjectConversation(sb, {
@@ -69,19 +86,35 @@ async function handOff(sb: DbClient, args: HandOff): Promise<string> {
   console.log(
     `[project-routes] ${args.route.label} request ${result.requestId ?? "-"}: ${result.status}${result.error ? ` (${result.error})` : ""}`,
   );
-  return handOffReply(args.route.label, result.status);
+  return {
+    status: result.status,
+    reply: handOffReply(args.route.label, result.status, result.error),
+  };
 }
 
 /** What Carmen says after the hand-off. */
 export function handOffReply(
   label: string,
-  status: "sent" | "failed" | "unconfirmed",
+  status: ProjectSendStatus,
+  error?: string,
 ): string {
+  if (status === "parked") {
+    return parkedReply(label);
+  }
   if (status === "sent") {
     return `העברתי ל-${label} ✅ התשובה תגיע לכאן.`;
   }
   if (status === "unconfirmed") {
     return `שלחתי ל-${label}, אבל לא קיבלתי אישור שזה הגיע. אם לא תגיע תשובה, שלחו שוב.`;
   }
+  if (error === SESSION_REFUSED) {
+    // Retrying cannot help: the route names a session claude.ai already replaced.
+    return `❌ ${label} לא זמין כרגע: הסשן של הפרויקט התחלף ולא קיבל את ההודעה. אין טעם לנסות שוב עד שהניתוב יתעדכן בהגדרות.`;
+  }
   return `לא הצלחתי להעביר ל-${label} כרגע. נסו שוב בעוד רגע.`;
+}
+
+/** What Carmen says when the message waits for the project's new coordinator. */
+export function parkedReply(label: string): string {
+  return `⏳ ${label} לא קיבל עדיין: סשן הרכזת של הפרויקט התחלף. שמרתי את ההודעה, והיא תישלח מעצמה ברגע שהרכזת החדשה תתחבר. כדי לחבר עכשיו, כתבו בצ'אט של הפרויקט ${label}: "חבר את כרמן".`;
 }

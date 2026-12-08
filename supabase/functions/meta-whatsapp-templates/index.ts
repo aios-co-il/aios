@@ -1,9 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
-  DEFAULT_META_GRAPH_VERSION,
   META_TEMPLATE_HEADER_FORMAT_BY_MIME,
   uploadMetaTemplateMediaHandle,
 } from "../_shared/meta-whatsapp.ts";
+import {
+  type CloudApiTransport,
+  cloudApiTransport,
+} from "../_shared/kapso/cloud-api.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,11 +24,16 @@ const reply = (body: unknown, status = 200) =>
     },
   });
 
-const graphRequest = async (url: URL, token: string, init?: RequestInit) => {
+/** One Graph call over the line's transport, with Meta's error kept for the caller. */
+async function graphRequest(
+  url: URL,
+  transport: CloudApiTransport,
+  init?: RequestInit,
+) {
   const response = await fetch(url, {
     ...init,
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...transport.headers,
       "Content-Type": "application/json",
       ...(init?.headers ?? {}),
     },
@@ -48,7 +56,7 @@ const graphRequest = async (url: URL, token: string, init?: RequestInit) => {
     };
   }
   return { ok: true as const, data };
-};
+}
 
 const placeholderIndexes = (text: string) =>
   [...text.matchAll(/\{\{(\d+)\}\}/g)].map((match) => Number(match[1]));
@@ -191,30 +199,18 @@ Deno.serve(async (request) => {
 
     const settings = (integration.settings ?? {}) as Record<string, any>;
     const wabaId = String(settings.waba_id ?? "");
-    const graphVersion = String(
-      settings.graph_version ??
-        Deno.env.get("META_GRAPH_API_VERSION") ??
-        DEFAULT_META_GRAPH_VERSION,
-    );
     const appId =
       Deno.env.get("FACEBOOK_APP_ID") ?? Deno.env.get("META_APP_ID") ?? "";
     if (!wabaId) {
       return reply({ error: "waba_id_missing" }, 400);
     }
 
-    const { data: tokenRow, error: tokenError } = await admin
-      .from("meta_whatsapp_tokens")
-      .select("access_token")
-      .eq("integration_id", integrationId)
-      .maybeSingle();
-    if (tokenError) {
-      throw tokenError;
+    const route = await cloudApiTransport(admin, integration, settings);
+    if (!route.ok) {
+      return reply({ error: route.error }, 400);
     }
-    if (!tokenRow?.access_token) {
-      return reply({ error: "meta_whatsapp_token_missing" }, 400);
-    }
-
-    const baseUrl = `https://graph.facebook.com/${graphVersion}/${wabaId}/message_templates`;
+    const { transport } = route;
+    const baseUrl = `${transport.baseUrl}/${wabaId}/message_templates`;
 
     if (action === "list") {
       const templates: Array<any> = [];
@@ -230,7 +226,7 @@ Deno.serve(async (request) => {
         if (after) {
           url.searchParams.set("after", after);
         }
-        const result = await graphRequest(url, tokenRow.access_token);
+        const result = await graphRequest(url, transport);
         if (!result.ok) {
           return reply(
             { error: result.error, meta_error: result.metaError },
@@ -254,6 +250,11 @@ Deno.serve(async (request) => {
     if (action === "upload_media") {
       if (!canManage) {
         return reply({ error: "manage_access_required" }, 403);
+      }
+      // Kapso's proxy has no resumable-upload endpoint; such lines pick a
+      // template header without sample media.
+      if (transport.provider === "kapso") {
+        return reply({ error: "template_media_upload_unsupported" }, 400);
       }
       if (!appId) {
         return reply({ error: "meta_app_id_not_configured" }, 503);
@@ -283,11 +284,10 @@ Deno.serve(async (request) => {
       try {
         const handle = await uploadMetaTemplateMediaHandle(
           appId,
-          tokenRow.access_token,
+          transport,
           fileName,
           mimeType,
           fileBytes,
-          graphVersion,
         );
         return reply({
           success: true,
@@ -489,14 +489,10 @@ Deno.serve(async (request) => {
         createPayload.parameter_format = "positional";
       }
 
-      const result = await graphRequest(
-        new URL(baseUrl),
-        tokenRow.access_token,
-        {
-          method: "POST",
-          body: JSON.stringify(createPayload),
-        },
-      );
+      const result = await graphRequest(new URL(baseUrl), transport, {
+        method: "POST",
+        body: JSON.stringify(createPayload),
+      });
       if (!result.ok) {
         const explained = explainTemplateMetaError(
           result.metaError,
@@ -522,7 +518,7 @@ Deno.serve(async (request) => {
       if (templateId) {
         url.searchParams.set("hsm_id", templateId);
       }
-      const result = await graphRequest(url, tokenRow.access_token, {
+      const result = await graphRequest(url, transport, {
         method: "DELETE",
       });
       if (!result.ok) {

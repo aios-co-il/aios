@@ -15,7 +15,8 @@ import kotlin.concurrent.thread
 interface WakeWordEngine {
     interface Listener {
         fun onReady()
-        fun onWakeWord(words: List<RecognizedWord>)
+        /** [wake] is the wake name heard, which says whether the call goes to a project. */
+        fun onWakeWord(words: List<RecognizedWord>, wake: WakeName)
         fun onError(message: String, error: Throwable?)
     }
 
@@ -80,7 +81,7 @@ class VoskWakeWordEngine(
 
         override fun onResult(hypothesis: String?) {
             val words = parseWords(hypothesis ?: return)
-            if (matcher.matches(words)) listener.onWakeWord(words)
+            matcher.match(words)?.let { listener.onWakeWord(words, it) }
         }
 
         override fun onError(exception: Exception?) {

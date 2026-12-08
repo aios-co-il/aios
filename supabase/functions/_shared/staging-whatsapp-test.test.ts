@@ -11,6 +11,7 @@ const green = "https://api.green-api.com/waInstance1101/sendMessage/tok";
 const manus =
   "https://whatsappgw-pzpyrrww.manus.space/api/v1/instances/abc/send/text";
 const meta = "https://graph.facebook.com/v21.0/123456/messages";
+const kapso = "https://api.kapso.ai/meta/whatsapp/v24.0/123456/messages";
 const post = (body: BodyInit): RequestInit => ({ method: "POST", body });
 const chat = (chatId: string) => post(JSON.stringify({ chatId }));
 
@@ -27,6 +28,10 @@ Deno.test(
         post(
           JSON.stringify({ messaging_product: "whatsapp", to: `+${david}` }),
         ),
+      ],
+      [
+        kapso,
+        post(JSON.stringify({ messaging_product: "whatsapp", to: david })),
       ],
       [
         "https://api.green-api.com/waInstance1101/sendFileByUpload/tok",

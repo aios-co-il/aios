@@ -4812,6 +4812,7 @@ export type Database = {
           error: string | null
           id: string
           last_reply_at: string | null
+          parked_prompt: string | null
           reply_whatsapp: Json | null
           route_id: string
           status: string
@@ -4825,6 +4826,7 @@ export type Database = {
           error?: string | null
           id?: string
           last_reply_at?: string | null
+          parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id: string
           status?: string
@@ -4838,6 +4840,7 @@ export type Database = {
           error?: string | null
           id?: string
           last_reply_at?: string | null
+          parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id?: string
           status?: string
@@ -4878,9 +4881,11 @@ export type Database = {
           cloud_session_id: string
           created_at: string
           description: string | null
+          emoji: string | null
           id: string
           label: string
           owner_user_id: string
+          session_failed_at: string | null
           tenant_id: string
           trigger_word: string
           updated_at: string
@@ -4894,9 +4899,11 @@ export type Database = {
           cloud_session_id: string
           created_at?: string
           description?: string | null
+          emoji?: string | null
           id?: string
           label: string
           owner_user_id?: string
+          session_failed_at?: string | null
           tenant_id: string
           trigger_word: string
           updated_at?: string
@@ -4910,9 +4917,11 @@ export type Database = {
           cloud_session_id?: string
           created_at?: string
           description?: string | null
+          emoji?: string | null
           id?: string
           label?: string
           owner_user_id?: string
+          session_failed_at?: string | null
           tenant_id?: string
           trigger_word?: string
           updated_at?: string
@@ -9362,6 +9371,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "job_queue_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kapso_whatsapp_lines: {
+        Row: {
+          created_at: string
+          integration_id: string
+          kapso_customer_id: string
+          kapso_webhook_id: string | null
+          phone_number_id: string
+          tenant_id: string
+          updated_at: string
+          waba_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          integration_id: string
+          kapso_customer_id: string
+          kapso_webhook_id?: string | null
+          phone_number_id: string
+          tenant_id: string
+          updated_at?: string
+          waba_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          integration_id?: string
+          kapso_customer_id?: string
+          kapso_webhook_id?: string | null
+          phone_number_id?: string
+          tenant_id?: string
+          updated_at?: string
+          waba_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kapso_whatsapp_lines_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kapso_whatsapp_lines_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -18256,6 +18313,10 @@ export type Database = {
         Args: { p_slugs: string[]; p_tenant_id: string }
         Returns: undefined
       }
+      caller_can_read_tenant: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       caller_manages_tenant_permissions: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -18532,6 +18593,28 @@ export type Database = {
         Args: { p_groups: string[] }
         Returns: boolean
       }
+      carmen_project_park_request: {
+        Args: {
+          p_error: string
+          p_prompt: string
+          p_request_id: string
+          p_tenant_id: string
+        }
+        Returns: boolean
+      }
+      carmen_project_replies: {
+        Args: {
+          p_after: string
+          p_conversation_id: string
+          p_tenant_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          project_label: string
+        }[]
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -18790,8 +18873,12 @@ export type Database = {
       count_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_end_date?: string
+          p_follow_up_from?: string
           p_follow_up_overdue?: boolean
+          p_follow_up_to?: string
           p_follow_up_today?: boolean
+          p_start_date?: string
           p_tag_ids: string[]
           p_tenant_id: string
         }
@@ -19057,7 +19144,9 @@ export type Database = {
         Args: {
           p_agency_ids?: string[]
           p_end_date?: string
+          p_follow_up_from?: string
           p_follow_up_overdue?: boolean
+          p_follow_up_to?: string
           p_follow_up_today?: boolean
           p_from_date?: string
           p_limit_per_stage?: number
@@ -19076,10 +19165,14 @@ export type Database = {
       get_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_end_date?: string
+          p_follow_up_from?: string
           p_follow_up_overdue?: boolean
+          p_follow_up_to?: string
           p_follow_up_today?: boolean
           p_limit?: number
           p_offset?: number
+          p_start_date?: string
           p_tag_ids: string[]
           p_tenant_id: string
         }
@@ -19835,6 +19928,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
       resolve_send_recipient: {
         Args: {
           p_address: string

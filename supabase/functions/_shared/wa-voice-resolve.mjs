@@ -30,6 +30,17 @@ export function isVoicePlaceholder(text) {
   return PLACEHOLDER_RE.test(String(text || "").trim());
 }
 
+/**
+ * A voice note that reached Carmen without a transcript ("[הודעת קול · …]"),
+ * so she can ask the sender to resend instead of dropping it as no_keyword.
+ */
+export function isVoiceTranscriptionFailure(text) {
+  const t = String(text || "").trim();
+  return isVoicePlaceholder(t) && t.startsWith("[הודעת קול");
+}
+
+export const VOICE_RETRY_REPLY_HE = "לא הצלחתי לתמלל, אפשר לשלוח שוב?";
+
 export function hasVoiceTranscriptMarker(text) {
   return /^\s*🎤\s+\S/u.test(String(text || ""));
 }

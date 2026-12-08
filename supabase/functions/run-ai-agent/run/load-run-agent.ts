@@ -1,3 +1,4 @@
+import { loadMcpTools } from "../../_shared/mcp-tools.ts";
 import { deviceRequestOf } from "../device-turn/request.ts";
 import type { RunAgent } from "./contracts.ts";
 import type { RunState } from "./state.ts";
@@ -68,4 +69,18 @@ export async function loadRunAgent(
   );
   run.resolvedTenantId = run.tenant_id || run.agent.tenant_id;
   run.resolvedUserId = run.user_id || "system";
+  // Listing the connectors' tools takes seconds: it runs while the caller, memory and prompt
+  // load, and loadRunMcpTools takes the result.
+  if (!run.pinSkillsOnly) {
+    run.mcpPrefetch = loadMcpTools(
+      run.supabase,
+      run.resolvedTenantId,
+      run.agent_id,
+      run.agent.disabled_integrations || [],
+    );
+    // A turn that ends before the tools load must not leave the failure unhandled.
+    run.mcpPrefetch.catch((error) =>
+      console.warn("[AGENT] MCP prefetch failed:", error),
+    );
+  }
 }

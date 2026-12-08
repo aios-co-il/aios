@@ -161,6 +161,7 @@ import {
   type LeadValueFilterMode,
 } from "@/lib/leadStageFilter";
 import * as followUpFilter from "@/lib/leadFollowUpFilter";
+import * as leadDateRange from "@/lib/leadDateRange";
 import {
   LeadCreatedAtLines,
   LeadSourceLines,
@@ -251,12 +252,6 @@ function hexToLightBg(hex: string): string {
   const g = parseInt(hex.slice(3, 5), 16) / 255;
   const b = parseInt(hex.slice(5, 7), 16) / 255;
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, 0.15)`;
-}
-
-function endOfDayIso(date: Date): string {
-  const copy = new Date(date);
-  copy.setHours(23, 59, 59, 999);
-  return copy.toISOString();
 }
 
 const PRODUCT_LABELS: Record<string, string> = {
@@ -696,6 +691,13 @@ export default function Leads() {
   const [filterTagIds, setFilterTagIds] = useState<Array<string>>([]);
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+  const [dateField, setDateField] = useState<leadDateRange.LeadDateField>(
+    leadDateRange.DEFAULT_LEAD_DATE_FIELD,
+  );
+  const dateRange = useMemo(
+    () => ({ field: dateField, start: startDate, end: endDate }),
+    [dateField, startDate, endDate],
+  );
   const [filterFollowUp, setFilterFollowUp] = useState(
     followUpFilter.NO_FOLLOW_UP_FILTER,
   );
@@ -881,6 +883,7 @@ export default function Leads() {
     filterFollowUp,
     startDate,
     endDate,
+    dateField,
     viewMode,
     tableLayout,
   ]);
@@ -1018,6 +1021,7 @@ export default function Leads() {
       filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((stage) => stage.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1040,6 +1044,7 @@ export default function Leads() {
           p_tag_ids: filterTagIds,
           p_agency_ids: agencyIds,
           ...followUpFilter.followUpRpcParams(filterFollowUp),
+          ...leadDateRange.leadDateRangeRpcParams(dateRange),
         });
 
         if (error) {
@@ -1102,14 +1107,7 @@ export default function Leads() {
 
       query = followUpFilter.applyFollowUpFilter(query, filterFollowUp);
 
-      if (startDate) {
-        query = query.gte("created_at", startDate.toISOString());
-      }
-      if (endDate) {
-        const endOfDay = new Date(endDate);
-        endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte("created_at", endOfDay.toISOString());
-      }
+      query = leadDateRange.applyLeadDateRange(query, dateRange);
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim();
@@ -1147,6 +1145,7 @@ export default function Leads() {
       filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((s) => s.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1200,8 +1199,7 @@ export default function Leads() {
             responseStatusFilterMode,
           ) ?? undefined,
         ...followUpFilter.followUpRpcParams(filterFollowUp),
-        p_start_date: startDate?.toISOString(),
-        p_end_date: endDate ? endOfDayIso(endDate) : undefined,
+        ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
           filterTagIds.length > 0 && !filterTagIds.includes("none")
             ? filterTagIds
@@ -1312,6 +1310,7 @@ export default function Leads() {
       filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((s) => s.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1349,8 +1348,7 @@ export default function Leads() {
             responseStatusFilterMode,
           ) ?? undefined,
         ...followUpFilter.followUpRpcParams(filterFollowUp),
-        p_start_date: startDate?.toISOString(),
-        p_end_date: endDate ? endOfDayIso(endDate) : undefined,
+        ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
           filterTagIds.length > 0 && !filterTagIds.includes("none")
             ? filterTagIds
@@ -1407,6 +1405,7 @@ export default function Leads() {
       filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((stage) => stage.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1435,6 +1434,7 @@ export default function Leads() {
             p_limit: effectiveLimit,
             p_offset: from,
             ...followUpFilter.followUpRpcParams(filterFollowUp),
+            ...leadDateRange.leadDateRangeRpcParams(dateRange),
           },
         );
 
@@ -1586,14 +1586,7 @@ export default function Leads() {
 
       query = followUpFilter.applyFollowUpFilter(query, filterFollowUp);
 
-      if (startDate) {
-        query = query.gte("created_at", startDate.toISOString());
-      }
-      if (endDate) {
-        const endOfDay = new Date(endDate);
-        endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte("created_at", endOfDay.toISOString());
-      }
+      query = leadDateRange.applyLeadDateRange(query, dateRange);
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim();
@@ -2476,6 +2469,7 @@ export default function Leads() {
       tagIds: filterTagIds,
       startDate,
       endDate,
+      dateField,
       ...followUpFilter.followUpPresetFields(filterFollowUp),
     }),
     [
@@ -2488,6 +2482,7 @@ export default function Leads() {
       filterTagIds,
       startDate,
       endDate,
+      dateField,
       filterFollowUp,
     ],
   );
@@ -2505,6 +2500,7 @@ export default function Leads() {
     setFilterTagIds(filters.tagIds);
     setStartDate(filters.startDate);
     setEndDate(filters.endDate);
+    setDateField(filters.dateField);
     setFilterFollowUp(followUpFilter.followUpFilterFromPreset(filters));
     setActivePresetId(presetId ?? null); // Manual apply clears the preset
   };
@@ -2521,6 +2517,7 @@ export default function Leads() {
       setFilterTagIds([]);
       setStartDate(undefined);
       setEndDate(undefined);
+      setDateField(leadDateRange.DEFAULT_LEAD_DATE_FIELD);
       setFilterFollowUp(followUpFilter.NO_FOLLOW_UP_FILTER);
       setSearchQuery("");
       setActivePresetId(null);
@@ -2559,6 +2556,7 @@ export default function Leads() {
       }
       setStartDate(f.startDate ? new Date(f.startDate) : undefined);
       setEndDate(f.endDate ? new Date(f.endDate) : undefined);
+      setDateField(leadDateRange.leadDateFieldFromPreset(f));
       setFilterFollowUp(followUpFilter.followUpFilterFromPreset(f));
       setSearchQuery(f.searchQuery || "");
       setActivePresetId(preset.id);
@@ -2617,6 +2615,7 @@ export default function Leads() {
         filterFollowUp,
         startDate,
         endDate,
+        dateField,
         viewAsSalesPersonId: isViewingAs ? viewAsSalesPersonId : null,
       });
 
@@ -2706,8 +2705,7 @@ export default function Leads() {
             responseStatusFilterMode,
           ) ?? undefined,
         ...followUpFilter.followUpRpcParams(filterFollowUp),
-        p_start_date: startDate?.toISOString(),
-        p_end_date: endDate ? endOfDayIso(endDate) : undefined,
+        ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
           filterTagIds.length > 0 && !filterTagIds.includes("none")
             ? filterTagIds

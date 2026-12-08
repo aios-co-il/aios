@@ -32,6 +32,9 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
 
     /** The stored voice this activation speaks in, read once so the cue and the call agree. */
     private var callVoice: VoicePreference.Choice? = null
+
+    /** The project this activation's questions go to ("היי לילו"), null for Carmen herself. */
+    private var callProject: String? = null
     private var talkWhenReady = false
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -107,15 +110,16 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         }
     }
 
-    override fun onWakeWord(words: List<RecognizedWord>) {
-        activate(words.joinToString(" ") { "${it.word}:${"%.2f".format(it.confidence)}" })
+    override fun onWakeWord(words: List<RecognizedWord>, wake: WakeName) {
+        activate(words.joinToString(" ") { "${it.word}:${"%.2f".format(it.confidence)}" }, wake.projectWord)
     }
 
-    private fun activate(detail: String) {
+    private fun activate(detail: String, projectWord: String? = null) {
         if (!gate.tryActivate(System.currentTimeMillis())) {
             log.record(EventLog.Event.WAKE_IGNORED, detail)
             return
         }
+        callProject = projectWord
         engine?.setPaused(true)
         status = Status.ACTIVE
         log.record(EventLog.Event.WAKE_DETECTED, detail)
@@ -156,7 +160,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         if (pick == null || !pick.usesElevenLabs) return openAiConversation(activatedAt, pick?.id)
         lateinit var elevenLabs: ElevenLabsConversation
         elevenLabs = ElevenLabsConversation(
-            this, account, log, conversationListener, activatedAt, pick.id,
+            this, account, log, conversationListener, activatedAt, pick.id, callProject,
             onUnavailable = {
                 handler.post {
                     // Only if this activation is still waiting on that conversation.
@@ -170,7 +174,7 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     }
 
     private fun openAiConversation(activatedAt: Long, voice: String?) =
-        RealtimeConversation(this, account, log, conversationListener, activatedAt, voice)
+        RealtimeConversation(this, account, log, conversationListener, activatedAt, voice, callProject)
 
     private val conversationListener = object : LiveConversation.Listener {
         override fun onState(state: CarmenSession.State) {

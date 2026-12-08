@@ -1,6 +1,6 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { ProjectRoute } from "../_shared/project-routes/route.ts";
-import { loadProjectRoutes } from "../_shared/project-routes/send.ts";
+import { loadProjectRoutes } from "../_shared/project-routes/route.ts";
 
 /** A Claude project the caller may send to by voice: its word and name (aios#1624). */
 export type VoiceProjectRoute = Pick<ProjectRoute, "trigger_word" | "label">;

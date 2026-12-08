@@ -20,6 +20,10 @@ export const REFRESH_CAMPAIGN_PULSE_TOOL = {
         description: "לקוח אחד (רק לקוח שמותר למשתמש לראות)",
       },
       client_name: { type: "string", description: "חיפוש חלקי בשם הלקוח" },
+      campaigner_name: {
+        type: "string",
+        description: "דופק מעודכן של קמפיינר אחד: חיפוש חלקי בשם",
+      },
     },
   },
 };
@@ -40,7 +44,11 @@ export type RefreshPulseContext = {
 };
 
 /** get_latest_campaign_pulse's filters for the same client. */
-type PulseArgs = { client_id: unknown; client_name: unknown };
+type PulseArgs = {
+  client_id: unknown;
+  client_name: unknown;
+  campaigner_name: unknown;
+};
 
 /**
  * Runs refresh_campaign_pulse: recomputes this tenant's snapshot (no digest,
@@ -58,6 +66,7 @@ export function executeRefreshCampaignPulse(
   const pulseArgs: PulseArgs = {
     client_id: clientId || undefined,
     client_name: args.client_name || undefined,
+    campaigner_name: args.campaigner_name || undefined,
   };
   return runCampaignPulseRefresh(
     {

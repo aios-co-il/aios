@@ -29,7 +29,7 @@ export const campaignPulseTools = [
   {
     name: "get_latest_campaign_pulse",
     description:
-      "שליפת תמונת הדופק האחרונה שכבר חושבה ונשמרה. בוואטסאפ מחזיר whatsapp_digest קצר (סיכום סטטוסים + קישור לדשבורד) בלבד — בלי טבלת לקוחות. בדשבורד הפנימי אפשר גם formatted_markdown. לבדיקת דופק עדכנית — refresh_campaign_pulse. רק אם המשתמש מבקש נתונים חיים/ניתוח עמוק עבור לקוח — analyze_campaign_performance.",
+      "שליפת תמונת הדופק האחרונה שכבר חושבה ונשמרה. בוואטסאפ מחזיר whatsapp_digest: סיכום קצר + קישור לדשבורד, ולקמפיינר (campaigner_name) או ללקוח אחד — פירוט כמו בכרטיסי הדשבורד: לכל לקוח שיחה ונגיעה אחרונה, ולכל קמפיין הוצאה, תוצאות, עלות לליד או ROAS ושינוי אחרון. בדשבורד הפנימי אפשר גם formatted_markdown. לבדיקת דופק עדכנית — refresh_campaign_pulse. רק אם המשתמש מבקש נתונים חיים/ניתוח עמוק עבור לקוח — analyze_campaign_performance.",
     parameters: {
       type: "object",
       properties: {
@@ -37,6 +37,12 @@ export const campaignPulseTools = [
         client_name: { type: "string", description: "חיפוש חלקי בשם הלקוח" },
         agency_id: { type: "string" },
         agency_name: { type: "string", description: "חיפוש חלקי בשם הסוכנות" },
+        campaigner_name: {
+          type: "string",
+          description:
+            'דופק של קמפיינר אחד ("דופק של לאון"): רק הלקוחות שמשויכים אליו, עם פירוט הקמפיינים כמו בדשבורד. חיפוש חלקי בשם',
+        },
+        campaigner_id: { type: "string" },
         status: {
           type: "string",
           enum: ["healthy", "warning", "critical", "no_data"],

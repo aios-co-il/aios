@@ -9,38 +9,10 @@ import {
   mcpJsonRpc,
   resyncInternalMcpBearer,
 } from "./mcp-bearer.ts";
-
-/** Coding-agent dispatch tools that often outlive a short HTTP wait. */
-function isCodingAgentDispatchTool(remoteName: string): boolean {
-  const n = String(remoteName || "").toLowerCase();
-  return (
-    n === "request_dev_task" ||
-    n === "ask_cursor" ||
-    n === "ask_claude" ||
-    n === "ask_grok" ||
-    n === "ask_manus"
-  );
-}
-
-/** Soft result so Carmen does not tell David "Cursor didn't receive" on client abort. */
-export function codingAgentDispatchTimeoutResult(
-  connName: string,
-  remoteName: string,
-): Record<string, unknown> {
-  return {
-    ok: false,
-    timeout: true,
-    delivery_unconfirmed: true,
-    // Explicit machine-readable flag for prompts / future reconcile.
-    do_not_claim_not_received: true,
-    message:
-      `MCP ${connName}/${remoteName} timed out waiting for the tool reply. ` +
-      `The coding agent may still have received the request and opened a bc- session. ` +
-      `Do NOT tell David that Cursor/Claude/Grok "didn't receive" the request. ` +
-      `Say delivery could not be confirmed yet; check list_dev_tasks / recent sessions, ` +
-      `or use attach_dev_task_session if a bc- URL appears.`,
-  };
-}
+import {
+  codingAgentDispatchTimeoutResult,
+  isCodingAgentDispatchTool,
+} from "./mcp-dispatch-timeout.ts";
 
 export interface McpLoaded {
   toolDefs: Array<{ name: string; description?: string; parameters: any }>;
@@ -56,21 +28,25 @@ interface McpConnRow {
   oauth_tokens: any;
   available_tools: any;
   updated_at?: string | null;
+  last_error?: string | null;
 }
 
 // A connection's tool list rarely changes; reusing the stored list for a few minutes saves a
 // live tools/list round trip per connection on every Carmen message (AIO-509).
 export const MCP_TOOLS_FRESH_MS = 10 * 60 * 1000;
 
-/** Whether the stored tool list is recent enough to use without asking the server again. */
+/**
+ * Whether the stored tool list is recent enough to use without asking the server again. A
+ * recent failed listing counts too, so a broken server is asked again only once the window
+ * passes, not on every Carmen message.
+ */
 export function storedToolsAreFresh(
-  conn: Pick<McpConnRow, "available_tools" | "updated_at">,
+  conn: Pick<McpConnRow, "available_tools" | "updated_at" | "last_error">,
   now: number = Date.now(),
 ): boolean {
-  if (
-    !Array.isArray(conn.available_tools) ||
-    conn.available_tools.length === 0
-  ) {
+  const hasTools =
+    Array.isArray(conn.available_tools) && conn.available_tools.length > 0;
+  if (!hasTools && !conn.last_error) {
     return false;
   }
   const updated = conn.updated_at ? Date.parse(conn.updated_at) : NaN;
@@ -131,13 +107,14 @@ async function toolsForConnection(
   supabase: any,
   tenantId: string,
   conn: McpConnRow,
-): Promise<{ tools: Array<any>; live: boolean }> {
+): Promise<{ tools: Array<any>; live: boolean; failed?: string }> {
   const cached = Array.isArray(conn.available_tools)
     ? conn.available_tools
     : [];
   if (storedToolsAreFresh(conn)) {
     return { tools: cached, live: false };
   }
+  let failed = "tools/list returned no tools";
   try {
     const { resp } = await callMcpWithResync(
       supabase,
@@ -150,12 +127,14 @@ async function toolsForConnection(
       return { tools: live, live: true };
     }
   } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    failed = `tools/list: ${message.slice(0, 300)}`;
     console.warn(
       `[mcp-tools] tools/list failed for ${conn.name}:`,
       (e as any)?.message ?? e,
     );
   }
-  return { tools: cached, live: false };
+  return { tools: cached, live: false, failed };
 }
 
 export async function loadMcpTools(
@@ -178,7 +157,9 @@ export async function loadMcpTools(
 
   let q = supabase
     .from("agent_mcp_connections")
-    .select("id, name, url, state, oauth_tokens, available_tools, updated_at")
+    .select(
+      "id, name, url, state, oauth_tokens, available_tools, updated_at, last_error",
+    )
     .eq("tenant_id", tenantId)
     .eq("state", "ready");
   // Include tenant-wide (agent_id null) + this agent's
@@ -205,18 +186,19 @@ export async function loadMcpTools(
   );
 
   for (const [index, conn] of connections.entries()) {
-    const { tools, live } = toolLists[index];
+    const { tools, live, failed } = toolLists[index];
     const bearer = conn.oauth_tokens?.bearer as string | undefined;
     const connSlug = sanitizeToolName(conn.name || conn.id.slice(0, 6));
 
-    // A live answer refreshes the stored list and its timestamp, changed or not.
-    if (live) {
+    // A live answer refreshes the stored list and its timestamp, changed or not; a failed one
+    // records the failure, which holds off the next listing for the freshness window.
+    if (live || failed) {
       try {
         await supabase
           .from("agent_mcp_connections")
           .update({
-            available_tools: tools,
-            last_error: null,
+            ...(live ? { available_tools: tools } : {}),
+            last_error: live ? null : failed,
             updated_at: new Date().toISOString(),
           })
           .eq("id", conn.id)

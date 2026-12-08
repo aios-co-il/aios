@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { wordpressBasicAuth } from "../_shared/wordpress/basic-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -222,8 +223,7 @@ serve(async (req) => {
       });
     }
 
-    const credentials = btoa(`${site.username}:${site.app_password}`);
-    const authHeaders = { Authorization: `Basic ${credentials}` };
+    const authHeaders = { Authorization: wordpressBasicAuth(site) };
     const baseUrl = site.site_url.replace(/\/$/, "");
 
     // 1) Fetch forms list (so we have nice names)
