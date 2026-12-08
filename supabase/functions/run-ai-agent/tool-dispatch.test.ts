@@ -85,6 +85,7 @@ Deno.test(
       actorUserId: USER,
       devEscalationTier: "full",
       accessibleTenantIds: ["t1", "shared"],
+      tenantRowsFilter: "tenant_id.eq.t1",
       isManagerRole: false,
       isTeamManager: true,
       managedAgencyIds: ["agency1"],
