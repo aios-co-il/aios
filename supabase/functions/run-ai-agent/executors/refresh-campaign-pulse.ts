@@ -8,6 +8,7 @@ import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 type REFRESHPULSETOOLNAMEArgs = {
   client_id?: string;
   client_name?: string;
+  campaigner_name?: string;
 };
 
 /** Preserves the existing refresh_campaign_pulse executor and side-effect order. */
