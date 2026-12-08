@@ -89,6 +89,7 @@ import {
 import { moveLeadStatus } from "./lead-statuses.ts";
 import { prepareAgentRun } from "./agent-run.ts";
 import { automationRunCaller, type AutomationRunCaller } from "./run-caller.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -6057,6 +6058,7 @@ async function resolveWaIntegration(
       providerType: "green_api" as const,
       connectionUserId: null,
       integrationId: null,
+      gatewaySettings: null,
     };
   }
 
@@ -6112,6 +6114,7 @@ async function resolveWaIntegration(
     connectionUserId:
       typeof integration.user_id === "string" ? integration.user_id : null,
     integrationId: typeof integration.id === "string" ? integration.id : null,
+    gatewaySettings: integration.settings ?? null,
   };
 }
 
@@ -6126,6 +6129,8 @@ async function sendWaMessage(opts: {
   tenantSlug?: string;
   supabase?: any;
   tenantId?: string;
+  /** The line's settings row, which may name the gateway it sends through. */
+  gatewaySettings?: unknown;
 }) {
   const {
     providerType,
@@ -6138,6 +6143,7 @@ async function sendWaMessage(opts: {
     tenantSlug,
     supabase,
     tenantId,
+    gatewaySettings,
   } = opts;
   if (supabase && tenantId) {
     const bodyClaim = await claimIdenticalWhatsAppSend(supabase, {
@@ -6156,7 +6162,7 @@ async function sendWaMessage(opts: {
   if (providerType === "manus_wa") {
     const isGroup = chatId.includes("@g.us");
     const manusRecipient = isGroup ? chatId : chatId.replace(/[^0-9]/g, "");
-    const manusBase = "https://whatsappgw-pzpyrrww.manus.space";
+    const manusBase = lineGatewayUrl(gatewaySettings);
     const endpoint = isGroup ? "send/group" : "send/text";
     const payload: Record<string, unknown> = isGroup
       ? { groupId: manusRecipient, body: message }
@@ -6508,6 +6514,7 @@ async function executeGreenApiMessage(
       providerType,
       connectionUserId,
       integrationId,
+      gatewaySettings,
     } = await resolveWaIntegration(supabase, config, tenantId);
 
     // Build message once (using available data; no per-recipient contactRecord override)
@@ -6557,6 +6564,7 @@ async function executeGreenApiMessage(
             tenantSlug,
             supabase,
             tenantId,
+            gatewaySettings,
           });
           if (r?.skipped) {
             results.push({ chatId, status: "skipped", result: r });
@@ -6852,7 +6860,7 @@ async function executeGreenApiMessage(
     if (providerType === "manus_wa") {
       const isGroup = chatId.includes("@g.us");
       const manusRecipient = isGroup ? chatId : chatId.replace(/[^0-9]/g, "");
-      const manusBase = "https://whatsappgw-pzpyrrww.manus.space";
+      const manusBase = lineGatewayUrl(integration?.settings);
       const endpoint = isGroup ? "send/group" : "send/text";
       const payload: Record<string, unknown> = isGroup
         ? { groupId: manusRecipient, body: message }
@@ -7109,7 +7117,7 @@ async function executeGreenApiToCampaigner(
   let sendResult: any;
   if (providerType === "manus_wa") {
     const isGroup = chatId.includes("@g.us");
-    const manusBase = "https://whatsappgw-pzpyrrww.manus.space";
+    const manusBase = lineGatewayUrl(integration?.settings);
     const endpoint = isGroup ? "send/group" : "send/text";
     const payload: Record<string, unknown> = isGroup
       ? { groupId: chatId, body: message }

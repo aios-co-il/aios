@@ -713,9 +713,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     // Credentials + diagnostics for resolving inbound voice-note media.
     const mediaAuth: MediaAuth = {
       apiKey: integ.api_key as string | undefined,
-      gateway:
-        (settings.gateway_url as string) ||
-        "https://whatsappgw-pzpyrrww.manus.space",
+      gateway: lineGatewayUrl(settings),
       supabase,
       tenantId,
     };
@@ -2025,7 +2023,12 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
     // ack goes back to this chat (project-routes/private.ts).
-    const inbound = manusInbound(payload, integ.api_key);
+    const inbound = manusInbound(
+      payload,
+      integ.api_key,
+      fetch,
+      lineGatewayUrl(settings),
+    );
     if (!pairedFromGreenApi) {
       const direct = await routePrivateMessage(supabase, {
         tenantId,

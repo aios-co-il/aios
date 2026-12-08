@@ -13,6 +13,8 @@ export type MediaToSend = {
 };
 
 export type DeliverInput = {
+  /** The line's gateway base URL; the Manus gateway when the line names none. */
+  gatewayUrl?: string;
   instanceId: string;
   apiKey: string;
   /** Group chat id (…@g.us) or a full phone number. */
@@ -120,7 +122,8 @@ async function postToGateway(
   input: DeliverInput,
   request: { path: string; body: Record<string, unknown> },
 ): Promise<PostResult> {
-  const url = `${MANUS_GATEWAY_URL}/api/v1/instances/${input.instanceId}/${request.path}`;
+  const base = input.gatewayUrl ?? MANUS_GATEWAY_URL;
+  const url = `${base}/api/v1/instances/${input.instanceId}/${request.path}`;
   let response: Response;
   let text: string;
   try {
