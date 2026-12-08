@@ -179,4 +179,35 @@ Deno.test("handleSaveMedia", async (t) => {
       );
     },
   );
+
+  await t.step(
+    "a direct file's own image/jpg type wins over the message's declared type",
+    async () => {
+      const message = greenPicture();
+      message.raw_provider_data.messageData.fileMessageData = {
+        ...message.raw_provider_data.messageData.fileMessageData,
+        mimeType: "image/png",
+      } as typeof message.raw_provider_data.messageData.fileMessageData;
+      const db = fakeDb({ chat_messages: [message] });
+
+      const res = await handleSaveMedia(
+        saveRequest(SERVICE_KEY, {
+          tenant_id: TENANT,
+          message_id: MESSAGE,
+          media_url: "https://cdn.example.test/photo",
+        }),
+        {
+          sb: db.sb,
+          serviceRoleKeys: [SERVICE_KEY],
+          fetcher: () =>
+            Promise.resolve(
+              new Response(new Blob([JPEG], { type: "image/jpg" })),
+            ),
+        },
+      );
+
+      assertEquals(res.status, 200);
+      assertEquals((await res.json()).mime_type, "image/jpeg");
+    },
+  );
 });

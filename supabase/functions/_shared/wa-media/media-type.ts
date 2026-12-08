@@ -28,9 +28,17 @@ const EXTENSIONS: Record<string, string> = {
   "application/pdf": "pdf",
 };
 
+/** Common spellings of a served type, mapped to its standard name. */
+const ALIASES: Record<string, string> = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+};
+
 /** The type a file is kept as: its own when it is a served media type, else a download. */
 export function servedType(mime: string): string {
-  return SERVED_TYPES.test(mime) ? mime : "application/octet-stream";
+  const name = ALIASES[mime] ?? mime;
+
+  return SERVED_TYPES.test(name) ? name : "application/octet-stream";
 }
 
 /** The file extension for a kept type; "bin" for a download. */
