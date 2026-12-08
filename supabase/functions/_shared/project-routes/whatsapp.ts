@@ -13,13 +13,12 @@ import {
 /** WhatsApp keeps a message readable up to about this length. */
 const MAX_WHATSAPP_CHARS = 3_500;
 
-/** Sends the text to the chat; false when no automation serves it or the send failed. */
-export async function sendWhatsAppAnswer(
+/** The Carmen automation that serves the chat, or null. */
+export async function chatAutomationId(
   sb: DbClient,
   target: CarmenWaNotify,
-  text: string,
-): Promise<boolean> {
-  const automationId =
+): Promise<string | null> {
+  return (
     target.automation_id ||
     (
       await findCarmenSessionAutomation(sb, target.tenant_id, null, {
@@ -28,7 +27,17 @@ export async function sendWhatsAppAnswer(
         phoneNumber: target.phone_number,
       })
     )?.id ||
-    null;
+    null
+  );
+}
+
+/** Sends the text to the chat; false when no automation serves it or the send failed. */
+export async function sendWhatsAppAnswer(
+  sb: DbClient,
+  target: CarmenWaNotify,
+  text: string,
+): Promise<boolean> {
+  const automationId = await chatAutomationId(sb, target);
   if (!automationId) {
     console.error(
       `[project-routes] no Carmen automation serves chat ${target.chat_id}`,
