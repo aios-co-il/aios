@@ -11,6 +11,8 @@ Deno.test("pictureUrlProblem: each provider's own media host", async (t) => {
       "https://sw-media-out.storage.yandexcloud.net/7103123456/c1aa.jpg",
       "https://do-media-7103.fra1.digitaloceanspaces.com/7103123456/c1aa.jpg",
       "https://7103.media.greenapi.com/waInstance7103123456/c1aa.jpg",
+      // The host's digits name a storage server, not the instance (seen in Production).
+      "https://do-media-7107.fra1.digitaloceanspaces.com/7103123456/c1aa.pdf",
     ]) {
       assertEquals(pictureUrlProblem(url, GREEN), null, url);
     }
@@ -22,8 +24,8 @@ Deno.test("pictureUrlProblem: each provider's own media host", async (t) => {
       for (const url of [
         "https://sw-media-out.storage.yandexcloud.net/1101999999/c1aa.jpg",
         "https://sw-media-out.storage.yandexcloud.net/c1aa.jpg",
-        "https://do-media-1101.fra1.digitaloceanspaces.com/7103123456/c1aa.jpg",
-        "https://1101.media.greenapi.com/waInstance7103123456/c1aa.jpg",
+        "https://do-media-7107.fra1.digitaloceanspaces.com/1101999999/c1aa.jpg",
+        "https://1101.media.greenapi.com/waInstance1101999999/c1aa.jpg",
       ]) {
         assertEquals(pictureUrlProblem(url, GREEN), "other_line", url);
       }
