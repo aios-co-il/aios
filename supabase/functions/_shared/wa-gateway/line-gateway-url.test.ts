@@ -32,6 +32,7 @@ Deno.test("http, a port or credentials fall back to Manus", () => {
     `http://${NEW_HOST}`,
     `https://${NEW_HOST}:8443`,
     `https://user:pw@${NEW_HOST}`,
+    `https://:pw@${NEW_HOST}`,
     "not a url",
   ]) {
     assertEquals(lineGatewayUrl({ gateway_url }, NEW_HOST), MANUS_GATEWAY_URL);

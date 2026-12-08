@@ -12,6 +12,8 @@ import {
 
 // The webhook reads the message's picture with the rest of it.
 export { manusPicture } from "./inbound-picture.ts";
+// ...and the gateway of the line that received it.
+export { lineGatewayUrl as gatewayOf } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 /** A reaction is only worth sending now: past this, give up and answer in text. */
 const REACTION_TIMEOUT_MS = 4_000;

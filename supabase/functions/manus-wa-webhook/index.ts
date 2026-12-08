@@ -46,7 +46,7 @@ import { observeManusGroupMember } from "../_shared/carmen-observe-group-member.
 import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts";
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
-import { manusInbound, manusPicture } from "./inbound-message.ts";
+import { gatewayOf, manusInbound, manusPicture } from "./inbound-message.ts";
 import { manusLineColumns } from "./line-row.ts";
 
 const corsHeaders = {
@@ -711,7 +711,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const event = payload.event;
 
     // Credentials + diagnostics for resolving inbound voice-note media.
-    const lineGateway = lineGatewayUrl(settings);
+    const lineGateway = gatewayOf(settings);
     const mediaAuth: MediaAuth = {
       apiKey: integ.api_key as string | undefined,
       gateway: lineGateway,
