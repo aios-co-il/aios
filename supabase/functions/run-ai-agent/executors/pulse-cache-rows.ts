@@ -23,6 +23,7 @@ export async function loadPulseCacheRows(
 
   /** Reads the same projection with the original optional-column fallbacks. */
   async function loadPulse(columns: string) {
+    // tenant-scope: tenantRowsFilterOf limits partner rows to the shared agencies (#1689)
     let query = supabase
       .from("campaign_pulse_snapshots")
       .select(columns)

@@ -15,6 +15,7 @@ export async function listClients(
   }
   const { agencyIdsFilter, clientIdsFilter, explicitCampaigner } =
     scope.filters;
+  // tenant-scope: tenantRowsFilterOf limits partner rows to the shared agencies (#1689)
   let query = supabase
     .from("clients")
     .select("id, name, contact_name, phone, status, agency_id, agencies(name)")
