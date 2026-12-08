@@ -48,7 +48,7 @@ Deno.test(
 );
 
 Deno.test(
-  "lead listing retains scope, limit defaults, and optional status filter",
+  "lead listing hides not-relevant leads by default, keeps scope, limit default and status filter",
   async () => {
     const lead = {
       id: "lead",
@@ -56,10 +56,15 @@ Deno.test(
       contact_name: null,
       phone: null,
       status: "new",
+      response_status: null,
+      follow_up_date: null,
       source: "web",
       created_at: "2026-01-01T00:00:00Z",
     };
-    const fixture = executorClient([[lead]]);
+    const fixture = executorClient([
+      [{ status_key: "custom_1", label: " לא רלוונטי " }],
+      [lead],
+    ]);
     assertEquals(
       await executeLeadTool(
         { name: "list_leads", args: { limit: 0, status: "new" } },
@@ -68,13 +73,41 @@ Deno.test(
       {
         count: 1,
         leads: [lead],
+        hidden_response_statuses: ["not_relevant", "custom_1"],
       },
     );
-    const query = new URL(fixture.calls[0].url).searchParams;
+    const statuses = new URL(fixture.calls[0].url);
+    assertEquals(statuses.pathname, "/rest/v1/lead_statuses");
+    assertEquals(statuses.searchParams.get("tenant_id"), "in.(t1,shared)");
+    const query = new URL(fixture.calls[1].url).searchParams;
     assertEquals(query.get("tenant_id"), "in.(t1,shared)");
     assertEquals(query.get("status"), "eq.new");
     assertEquals(query.get("limit"), "20");
     assertEquals(query.get("order"), "created_at.desc");
+    assertEquals(
+      query.get("or"),
+      '(response_status.is.null,response_status.not.in.("not_relevant","custom_1"))',
+    );
+  },
+);
+
+Deno.test(
+  "lead listing shows not-relevant leads when asked, and filters today's follow-ups",
+  async () => {
+    const fixture = executorClient([[]]);
+    await executeLeadTool(
+      {
+        name: "list_leads",
+        args: { include_not_relevant: true, follow_up: "today", limit: 500 },
+      },
+      fixture.context,
+    );
+
+    assertEquals(fixture.calls.length, 1);
+    const query = new URL(fixture.calls[0].url).searchParams;
+    assertEquals(query.get("or"), null);
+    assertEquals(query.get("limit"), "100");
+    assert(/^eq\.\d{4}-\d{2}-\d{2}$/.test(query.get("follow_up_date") ?? ""));
   },
 );
 
