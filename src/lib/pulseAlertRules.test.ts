@@ -23,6 +23,7 @@ describe("mergePulseAlertRules", () => {
     });
     expect(mergePulseAlertRules(stored, edited)).toEqual({
       instant_wa_enabled: false,
+      instant_wa_critical_only: true,
       no_contact_enabled: true,
       no_contact_days: 14,
       cpl_spike_enabled: true,
@@ -46,6 +47,7 @@ describe("mergePulseAlertRules", () => {
   it("starts from the defaults and adds manager only when it is set", () => {
     expect(mergePulseAlertRules(null, {})).toEqual({
       instant_wa_enabled: true,
+      instant_wa_critical_only: true,
       no_contact_enabled: true,
       no_contact_days: 14,
       cpl_spike_enabled: true,

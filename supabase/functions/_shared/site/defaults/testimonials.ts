@@ -1,10 +1,14 @@
 /** The testimonials page (aios.co.il/testimonials). */
 import type { PageDocument } from "../documents.ts";
-import { DEFAULT_SEO, FREEDOM_CLOSING } from "./shared.ts";
+import { FREEDOM_CLOSING } from "./shared.ts";
 
 /** Client videos, on the experience behind AIOS. */
 export const TESTIMONIALS_PAGE: PageDocument = {
-  seo: DEFAULT_SEO,
+  seo: {
+    title: "המלצות: לקוחות מספרים על העבודה איתנו | AIOS",
+    description:
+      "המלצות וידאו של לקוחות על דוד ועל מרקטינג קפטן, הצוות שמנהל את השיווק והמכירות של העסק שלך ב-AIOS.",
+  },
   sections: [
     {
       id: "top",

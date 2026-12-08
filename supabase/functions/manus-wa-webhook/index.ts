@@ -46,7 +46,8 @@ import { observeManusGroupMember } from "../_shared/carmen-observe-group-member.
 import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts";
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
-import { manusPicture } from "./inbound-picture.ts";
+import { manusInbound, manusPicture } from "./inbound-message.ts";
+import { manusLineColumns } from "./line-row.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1775,11 +1776,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
               .insert({
                 group_id: wgId,
                 tenant_id: groupTenantId,
-                connection_user_id: connectionUserId,
+                ...manusLineColumns(integ, groupTenantId),
                 message_text: messageText,
                 direction: isOutgoingFromPhone ? "outbound" : "inbound",
                 channel: "whatsapp",
-                provider: "manus_wa",
                 sender_phone: authorPhone || null,
                 sender_name: senderName,
                 raw_provider_data: {
@@ -1995,11 +1995,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       client_id: clientId,
       lead_id: leadId,
       tenant_id: tenantId,
-      connection_user_id: connectionUserId,
+      ...manusLineColumns(integ, tenantId),
       message_text: messageText,
       direction: isOutgoingFromPhone ? "outbound" : "inbound",
       channel: "whatsapp",
-      provider: "manus_wa",
       sender_phone: counterpartPhone,
       raw_provider_data: { ...(payload || {}), _voice: voiceMeta },
     });
@@ -2026,6 +2025,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
     // ack goes back to this chat (project-routes/private.ts).
+    const inbound = manusInbound(payload, integ.api_key);
     if (!pairedFromGreenApi) {
       const direct = await routePrivateMessage(supabase, {
         tenantId,
@@ -2038,6 +2038,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         outgoing: isOutgoingFromPhone,
         // Read only if the message goes to a project, with this line's key.
         picture: manusPicture(payload, msgContainer, integ.api_key),
+        inbound,
       });
       if (direct.handled) {
         return ok({ received: true, direct: direct.provider });
@@ -2107,9 +2108,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           integrationId: integ.id,
         }),
       });
-      if (result.handled) {
-        carmenOutcome = result.outcome;
-      }
+      // Replaces the 👀 a listed phone's message got with Carmen's verdict.
+      carmenOutcome = await inbound.settleCarmenTurn(result);
       console.log("[carmen-private]", {
         chatId: chatIdForCarmen,
         carmenTargetPhone,

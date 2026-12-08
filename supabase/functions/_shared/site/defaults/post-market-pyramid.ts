@@ -1,6 +1,5 @@
 /** The academy lesson at aios.co.il/academy/market-pyramid. */
 import type { PostDocument } from "../documents.ts";
-import { DEFAULT_SEO } from "./shared.ts";
 
 /** A short video and the article that goes with it. */
 export const MARKET_PYRAMID_POST: PostDocument = {
@@ -37,6 +36,7 @@ export const MARKET_PYRAMID_POST: PostDocument = {
     "תעבור על שלושת הפרסומים האחרונים שלך, ותסמן לאיזו שכבה בפירמידה כל אחד מהם מדבר.",
   seo: {
     title: "מה זו פירמידת השוק של צ'ט הולמס? | AIOS",
-    description: DEFAULT_SEO.description,
+    description:
+      "פירמידת השוק של צ'ט הולמס: רק 3% מהשוק קונים עכשיו. שיעור וידאו קצר על שיווק שמלמד, שמדבר גם אל 97% האחרים עד שהם מוכנים לקנות.",
   },
 };

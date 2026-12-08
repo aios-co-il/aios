@@ -11,19 +11,53 @@ import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** Meta requests one live campaign read may spend: campaigns, ad sets and day insights, paged. */
 
+/**
+ * Tenants whose rows a tool may read without its own agency filter: only the
+ * caller's tenant. A share (agency_tenant_access) opens one agency of the
+ * source tenant, never the whole tenant, so tools that serve shared agencies
+ * read the share rows themselves (client-card-scope, status-scope). Widening
+ * this list leaked a partner tenant's pulse, clients and memory to Carmen.
+ */
 export async function getAccessibleTenantIds(
-  supabase: DbClient,
+  _supabase: DbClient,
   tenantId: string,
 ): Promise<Array<string>> {
-  try {
-    const { data } = await supabase
-      .from("agency_tenant_access")
-      .select("source_tenant_id")
-      .eq("accessing_tenant_id", tenantId);
-    const extra = (data || []).map((r) => r.source_tenant_id).filter(Boolean);
+  return [tenantId];
+}
 
-    return Array.from(new Set([tenantId, ...extra]));
-  } catch {
-    return [tenantId];
+/** One agency a partner tenant shares with the caller's tenant (agency_tenant_access). */
+export type SharedAgencyGrant = { sourceTenantId: string; agencyId: string };
+
+/**
+ * A PostgREST `or` filter for tables keyed by tenant_id and agency_id: every
+ * row of the caller's tenant, plus a partner tenant's rows of the agencies it
+ * shares, never the partner's other agencies.
+ */
+export function tenantRowsFilter(
+  tenantId: string,
+  grants: Array<SharedAgencyGrant>,
+): string {
+  const agenciesBySource = new Map<string, Array<string>>();
+  for (const grant of grants) {
+    agenciesBySource.set(grant.sourceTenantId, [
+      ...(agenciesBySource.get(grant.sourceTenantId) || []),
+      grant.agencyId,
+    ]);
   }
+  const shared = [...agenciesBySource].map(
+    ([source, agencies]) =>
+      `and(tenant_id.eq.${source},agency_id.in.(${agencies.join(",")}))`,
+  );
+  return [`tenant_id.eq.${tenantId}`, ...shared].join(",");
+}
+
+/** The scope's tenant-rows filter; a context without one reads only its own tenants. */
+export function tenantRowsFilterOf(scope: {
+  tenantRowsFilter?: string;
+  accessibleTenantIds: Array<string>;
+}): string {
+  return (
+    scope.tenantRowsFilter ||
+    `tenant_id.in.(${scope.accessibleTenantIds.join(",")})`
+  );
 }

@@ -1,23 +1,25 @@
 import type { ClientToolContext, ClientListArgs } from "./client-contracts.ts";
 import { resolveClientListScope } from "./client-list-scope.ts";
 import { searchClientsBroadly } from "./client-search.ts";
+import { tenantRowsFilterOf } from "../tool-execution/tenants.ts";
 
 /** Lists clients with the same explicit filters and caller-scope defaults. */
 export async function listClients(
   args: ClientListArgs,
   context: ClientToolContext,
 ) {
-  const { supabase, accessibleTenantIds, callerCampaignerId } = context;
+  const { supabase, callerCampaignerId } = context;
   const scope = await resolveClientListScope(args, context);
   if ("empty" in scope) {
     return scope.empty;
   }
   const { agencyIdsFilter, clientIdsFilter, explicitCampaigner } =
     scope.filters;
+  // tenant-scope: tenantRowsFilterOf limits partner rows to the shared agencies (#1689)
   let query = supabase
     .from("clients")
     .select("id, name, contact_name, phone, status, agency_id, agencies(name)")
-    .in("tenant_id", accessibleTenantIds)
+    .or(tenantRowsFilterOf(context))
     .order("name")
     .limit(args.limit || 50);
 
@@ -38,7 +40,7 @@ export async function listClients(
     // Broad search: aliases, ad-account names, ended duplicates — not active-only.
     const broadRaw = await searchClientsBroadly(
       supabase,
-      accessibleTenantIds,
+      context,
       args.name_search,
       {
         limit: Math.max(args.limit || 50, 50),

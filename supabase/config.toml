@@ -204,6 +204,11 @@ verify_jwt = false
 entrypoint = "./functions/carmen-tools-mcp/entry.ts"
 verify_jwt = false
 
+[functions.supplier-invoice-intake]
+entrypoint = "./functions/supplier-invoice-intake/entry.ts"
+# Called by the daily Claude task with x-intake-secret, not a user or service JWT.
+verify_jwt = false
+
 # Shared read-only architecture graph MCP. It validates its own bearer token.
 [functions.system-graph-mcp]
 entrypoint = "./functions/system-graph-mcp/entry.ts"
@@ -260,6 +265,10 @@ verify_jwt = true
 [functions.meta-whatsapp-webhook]
 entrypoint = "./functions/meta-whatsapp-webhook/entry.ts"
 verify_jwt = false
+
+[functions.kapso-whatsapp-connect]
+entrypoint = "./functions/kapso-whatsapp-connect/entry.ts"
+verify_jwt = true
 
 [functions.carmen-report-insight]
 entrypoint = "./functions/carmen-report-insight/entry.ts"
@@ -527,10 +536,6 @@ verify_jwt = false
 entrypoint = "./functions/gmail-auth/entry.ts"
 verify_jwt = false
 
-[functions.gmail-invoice-import]
-entrypoint = "./functions/gmail-invoice-import/entry.ts"
-verify_jwt = true
-
 [functions.gmail-api]
 entrypoint = "./functions/gmail-api/entry.ts"
 verify_jwt = true
@@ -676,6 +681,10 @@ verify_jwt = true
 # the findings are read as the caller (RLS), then written with the service key.
 [functions.carmen-card-drafts-approve]
 entrypoint = "./functions/carmen-card-drafts-approve/entry.ts"
+verify_jwt = true
+
+[functions.wa-gateway-sso]
+entrypoint = "./functions/wa-gateway-sso/entry.ts"
 verify_jwt = true
 
 [functions.run-ai-agent-v2]
@@ -888,6 +897,10 @@ verify_jwt = true
 [functions.carmen-reconcile-worker]
 entrypoint = "./functions/carmen-reconcile-worker/entry.ts"
 verify_jwt = true
+
+[functions.wa-media]
+entrypoint = "./functions/wa-media/entry.ts"
+verify_jwt = false
 
 [functions.carmen-save-media]
 entrypoint = "./functions/carmen-save-media/entry.ts"

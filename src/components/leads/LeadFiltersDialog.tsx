@@ -8,14 +8,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Calendar as CalendarIcon, X, Search, Check } from "lucide-react";
-import { format } from "date-fns";
+import { X, Search, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,11 +24,17 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Badge } from "@/components/ui/badge";
 import { LeadFiltersFooter } from "./LeadFiltersFooter";
+import { LeadDateRangeFields } from "./LeadDateRangeFields";
+import { LeadFollowUpFilterFields } from "./LeadFollowUpFilterFields";
 import { saveLeadFilterPreset, toPresetFilters } from "./saveLeadFilterPreset";
 import {
   normalizeLeadValueFilterMode,
   type LeadValueFilterMode,
 } from "@/lib/leadStageFilter";
+import {
+  DEFAULT_LEAD_DATE_FIELD,
+  type LeadDateField,
+} from "@/lib/leadDateRange";
 
 export interface FilterState {
   searchQuery: string;
@@ -42,7 +46,12 @@ export interface FilterState {
   tagIds: Array<string>; // Changed from tagId to tagIds for multi-select
   startDate: Date | undefined;
   endDate: Date | undefined;
-  followUpToday: boolean; // Filter for leads with follow-up date today
+  /** The lead date the range applies to. */
+  dateField: LeadDateField;
+  followUpToday: boolean; // Follow-up date is today (Israel)
+  followUpOverdue: boolean; // Follow-up date is before today
+  /** Off by default: leads marked "לא רלוונטי" are hidden. */
+  showNotRelevant: boolean;
 }
 
 function FilterModeToggle({
@@ -184,9 +193,6 @@ export function LeadFiltersDialog({
         stageFilterMode: normalizeLeadValueFilterMode(
           currentFilters.stageFilterMode,
         ),
-        responseStatusFilterMode: normalizeLeadValueFilterMode(
-          currentFilters.responseStatusFilterMode,
-        ),
       });
       setStatusSearch("");
       setTagSearch("");
@@ -194,10 +200,6 @@ export function LeadFiltersDialog({
       setStageSearch("");
     }
   }, [open, currentFilters]);
-
-  const handleOpenChange = (isOpen: boolean) => {
-    onOpenChange(isOpen);
-  };
 
   const handleApply = () => {
     onApply(filters);
@@ -215,7 +217,10 @@ export function LeadFiltersDialog({
       tagIds: [],
       startDate: undefined,
       endDate: undefined,
+      dateField: DEFAULT_LEAD_DATE_FIELD,
       followUpToday: false,
+      followUpOverdue: false,
+      showNotRelevant: false,
     };
     setFilters(resetFilters);
     onApply(resetFilters);
@@ -437,11 +442,13 @@ export function LeadFiltersDialog({
     filters.tagIds.length > 0 ||
     !!filters.startDate ||
     !!filters.endDate ||
-    filters.followUpToday;
+    filters.followUpToday ||
+    filters.followUpOverdue ||
+    filters.showNotRelevant;
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleOpenChange}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[500px]" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-xl">
@@ -834,102 +841,25 @@ export function LeadFiltersDialog({
               </Popover>
             </div>
 
-            {/* Date Range */}
-            <div className="space-y-2">
-              <Label>טווח תאריכים</Label>
-              <div className="flex gap-3">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "flex-1 justify-start text-right font-normal",
-                        !filters.startDate && "text-muted-foreground",
-                      )}
-                    >
-                      <CalendarIcon className="ml-2 h-4 w-4" />
-                      {filters.startDate
-                        ? format(filters.startDate, "dd/MM/yyyy")
-                        : "מתאריך"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={filters.startDate}
-                      onSelect={(date) =>
-                        setFilters((prev) => ({ ...prev, startDate: date }))
-                      }
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
+            <LeadDateRangeFields
+              range={{
+                field: filters.dateField,
+                start: filters.startDate,
+                end: filters.endDate,
+              }}
+              onChange={(change) =>
+                setFilters((prev) => ({ ...prev, ...change }))
+              }
+            />
 
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "flex-1 justify-start text-right font-normal",
-                        !filters.endDate && "text-muted-foreground",
-                      )}
-                    >
-                      <CalendarIcon className="ml-2 h-4 w-4" />
-                      {filters.endDate
-                        ? format(filters.endDate, "dd/MM/yyyy")
-                        : "עד תאריך"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
-                    <Calendar
-                      mode="single"
-                      selected={filters.endDate}
-                      onSelect={(date) =>
-                        setFilters((prev) => ({ ...prev, endDate: date }))
-                      }
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-
-                {(filters.startDate || filters.endDate) && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        startDate: undefined,
-                        endDate: undefined,
-                      }))
-                    }
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {/* Follow Up Today Filter */}
-            <div className="space-y-2">
-              <label className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-accent/50 transition-colors">
-                <Checkbox
-                  checked={filters.followUpToday}
-                  onCheckedChange={(checked) =>
-                    setFilters((prev) => ({
-                      ...prev,
-                      followUpToday: checked === true,
-                    }))
-                  }
-                />
-                <div className="flex flex-col">
-                  <span className="font-medium">לידים לחזרה היום</span>
-                  <span className="text-xs text-muted-foreground">
-                    הצג רק לידים עם תאריך חזרה להיום
-                  </span>
-                </div>
-              </label>
-            </div>
+            <LeadFollowUpFilterFields
+              today={filters.followUpToday}
+              overdue={filters.followUpOverdue}
+              showNotRelevant={filters.showNotRelevant}
+              onChange={(change) =>
+                setFilters((prev) => ({ ...prev, ...change }))
+              }
+            />
           </div>
 
           <LeadFiltersFooter

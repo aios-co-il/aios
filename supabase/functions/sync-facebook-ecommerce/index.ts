@@ -3,7 +3,7 @@ import { trustedInternalCron } from "../_shared/auth/edge-caller-auth.ts";
 import {
   buildAllLevelInsightRecords,
   buildCampaignOptimizationGoalMap,
-  buildResultLeadTypeMap,
+  buildResultLeadTypeMaps,
   buildResultMetricMaps,
   type CampaignStatus,
   FB_INSIGHTS_FIELD_KEYS,
@@ -344,7 +344,7 @@ Deno.serve(async (req) => {
     for (const c of Object.values(campaignStatuses)) {
       campaignObjectives[c.id] = c.objective;
     }
-    const resultLeadTypes = buildResultLeadTypeMap(adsets, campaignObjectives);
+    const resultLeadTypes = buildResultLeadTypeMaps(adsets, campaignObjectives);
     const optimizationGoals = buildCampaignOptimizationGoalMap(adsets);
     const resultMetrics = buildResultMetricMaps(adsets);
     const destinationTypes = buildDestinationTypeMaps(adsets);

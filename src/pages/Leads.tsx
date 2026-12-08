@@ -110,6 +110,8 @@ import { useLeadsViewMode } from "@/hooks/useLeadsViewMode";
 import { useLeadStageScopeDefault } from "@/components/leads/useLeadStageScopeDefault";
 import { useOpeningStageFilter } from "@/components/leads/useOpeningStageFilter";
 import { type LeadStageScope } from "@/components/leads/leadStageScope";
+import { useResponseStatusFilter } from "@/components/leads/useResponseStatusFilter";
+import { kanbanResponseRpcParams } from "./leadsKanbanResponseParams";
 import { leadOpenSurface } from "@/lib/leadViewMode";
 import { BulkAssignSalesPeopleDialog } from "@/components/LeadsPage/BulkAssignSalesPeopleDialog";
 import {
@@ -150,7 +152,6 @@ import { leadSearchOrFilter } from "@/lib/leadPhone";
 import {
   applyLeadStageQuery,
   applyResponseStatusFilter,
-  kanbanResponseStatuses,
   leadMatchesResponseStatusFilter,
   leadMatchesStageFilter,
   leadStageIdsFromPreset,
@@ -160,6 +161,8 @@ import {
   stagesForKanbanQuery,
   type LeadValueFilterMode,
 } from "@/lib/leadStageFilter";
+import * as followUpFilter from "@/lib/leadFollowUpFilter";
+import * as leadDateRange from "@/lib/leadDateRange";
 import {
   LeadCreatedAtLines,
   LeadSourceLines,
@@ -250,12 +253,6 @@ function hexToLightBg(hex: string): string {
   const g = parseInt(hex.slice(3, 5), 16) / 255;
   const b = parseInt(hex.slice(5, 7), 16) / 255;
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, 0.15)`;
-}
-
-function endOfDayIso(date: Date): string {
-  const copy = new Date(date);
-  copy.setHours(23, 59, 59, 999);
-  return copy.toISOString();
 }
 
 const PRODUCT_LABELS: Record<string, string> = {
@@ -687,16 +684,23 @@ export default function Leads() {
   const [filterStageIds, setFilterStageIds] = useState<Array<string>>([]);
   const [stageFilterMode, setStageFilterMode] =
     useState<LeadValueFilterMode>("show");
-  const [filterResponseStatus, setFilterResponseStatus] = useState<
-    Array<string>
-  >([]);
-  const [responseStatusFilterMode, setResponseStatusFilterMode] =
-    useState<LeadValueFilterMode>("show");
+  const responseFilter = useResponseStatusFilter(leadStatuses);
+  // The queries run the effective filter, which hides not-relevant leads.
+  const { selected: filterResponseStatus, mode: responseStatusFilterMode } =
+    responseFilter.effective;
   const [filterTagIds, setFilterTagIds] = useState<Array<string>>([]);
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
-  const [filterFollowUpToday, setFilterFollowUpToday] =
-    useState<boolean>(false);
+  const [dateField, setDateField] = useState<leadDateRange.LeadDateField>(
+    leadDateRange.DEFAULT_LEAD_DATE_FIELD,
+  );
+  const dateRange = useMemo(
+    () => ({ field: dateField, start: startDate, end: endDate }),
+    [dateField, startDate, endDate],
+  );
+  const [filterFollowUp, setFilterFollowUp] = useState(
+    followUpFilter.NO_FOLLOW_UP_FILTER,
+  );
   const [searchQuery, setSearchQuery] = useState("");
 
   // Filters dialog and preset states
@@ -876,9 +880,10 @@ export default function Leads() {
     filterResponseStatus,
     responseStatusFilterMode,
     filterTagIds,
-    filterFollowUpToday,
+    filterFollowUp,
     startDate,
     endDate,
+    dateField,
     viewMode,
     tableLayout,
   ]);
@@ -1013,9 +1018,10 @@ export default function Leads() {
       filterResponseStatus,
       responseStatusFilterMode,
       filterTagIds,
-      filterFollowUpToday,
+      filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((stage) => stage.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1037,6 +1043,8 @@ export default function Leads() {
           p_tenant_id: tenantId,
           p_tag_ids: filterTagIds,
           p_agency_ids: agencyIds,
+          ...followUpFilter.followUpRpcParams(filterFollowUp),
+          ...leadDateRange.leadDateRangeRpcParams(dateRange),
         });
 
         if (error) {
@@ -1097,20 +1105,9 @@ export default function Leads() {
         responseStatusFilterMode,
       );
 
-      // Follow-up today filter
-      if (filterFollowUpToday) {
-        const today = new Date().toISOString().split("T")[0];
-        query = query.lte("follow_up_date", today);
-      }
+      query = followUpFilter.applyFollowUpFilter(query, filterFollowUp);
 
-      if (startDate) {
-        query = query.gte("created_at", startDate.toISOString());
-      }
-      if (endDate) {
-        const endOfDay = new Date(endDate);
-        endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte("created_at", endOfDay.toISOString());
-      }
+      query = leadDateRange.applyLeadDateRange(query, dateRange);
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim();
@@ -1145,9 +1142,10 @@ export default function Leads() {
       filterResponseStatus,
       responseStatusFilterMode,
       filterTagIds,
-      filterFollowUpToday,
+      filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((s) => s.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1195,14 +1193,12 @@ export default function Leads() {
           : leadsPerStageLimit,
         p_search_query: searchQuery.trim() || undefined,
         p_sales_person_ids: salesPersonFilter,
-        p_response_statuses:
-          kanbanResponseStatuses(
-            filterResponseStatus,
-            responseStatusFilterMode,
-          ) ?? undefined,
-        p_follow_up_today: filterFollowUpToday,
-        p_start_date: startDate?.toISOString(),
-        p_end_date: endDate ? endOfDayIso(endDate) : undefined,
+        ...kanbanResponseRpcParams(
+          filterResponseStatus,
+          responseStatusFilterMode,
+        ),
+        ...followUpFilter.followUpRpcParams(filterFollowUp),
+        ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
           filterTagIds.length > 0 && !filterTagIds.includes("none")
             ? filterTagIds
@@ -1310,9 +1306,10 @@ export default function Leads() {
       filterResponseStatus,
       responseStatusFilterMode,
       filterTagIds,
-      filterFollowUpToday,
+      filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((s) => s.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1344,14 +1341,12 @@ export default function Leads() {
         p_limit_per_stage: 0,
         p_search_query: searchQuery.trim() || undefined,
         p_sales_person_ids: salesPersonFilter,
-        p_response_statuses:
-          kanbanResponseStatuses(
-            filterResponseStatus,
-            responseStatusFilterMode,
-          ) ?? undefined,
-        p_follow_up_today: filterFollowUpToday,
-        p_start_date: startDate?.toISOString(),
-        p_end_date: endDate ? endOfDayIso(endDate) : undefined,
+        ...kanbanResponseRpcParams(
+          filterResponseStatus,
+          responseStatusFilterMode,
+        ),
+        ...followUpFilter.followUpRpcParams(filterFollowUp),
+        ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
           filterTagIds.length > 0 && !filterTagIds.includes("none")
             ? filterTagIds
@@ -1405,9 +1400,10 @@ export default function Leads() {
       filterResponseStatus,
       responseStatusFilterMode,
       filterTagIds,
-      filterFollowUpToday,
+      filterFollowUp,
       startDate?.toISOString(),
       endDate?.toISOString(),
+      dateField,
       PIPELINE_STAGES.map((stage) => stage.id).join(","),
       isViewingAs,
       viewAsSalesPersonId,
@@ -1435,6 +1431,8 @@ export default function Leads() {
             p_agency_ids: agencyIds,
             p_limit: effectiveLimit,
             p_offset: from,
+            ...followUpFilter.followUpRpcParams(filterFollowUp),
+            ...leadDateRange.leadDateRangeRpcParams(dateRange),
           },
         );
 
@@ -1584,22 +1582,9 @@ export default function Leads() {
         responseStatusFilterMode,
       );
 
-      // Follow-up today filter
-      if (filterFollowUpToday) {
-        const today = new Date().toISOString().split("T")[0];
-        query = query
-          .lte("follow_up_date", today)
-          .order("follow_up_date", { ascending: true });
-      }
+      query = followUpFilter.applyFollowUpFilter(query, filterFollowUp);
 
-      if (startDate) {
-        query = query.gte("created_at", startDate.toISOString());
-      }
-      if (endDate) {
-        const endOfDay = new Date(endDate);
-        endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte("created_at", endOfDay.toISOString());
-      }
+      query = leadDateRange.applyLeadDateRange(query, dateRange);
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim();
@@ -2454,20 +2439,20 @@ export default function Leads() {
     return (
       filterSalesPersonIds.length > 0 ||
       filterStageIds.length > 0 ||
-      filterResponseStatus.length > 0 ||
+      responseFilter.isActive ||
       filterTagIds.length > 0 ||
       startDate !== undefined ||
       endDate !== undefined ||
-      filterFollowUpToday
+      followUpFilter.hasFollowUpFilter(filterFollowUp)
     );
   }, [
     filterSalesPersonIds,
     filterStageIds,
-    filterResponseStatus,
+    responseFilter.isActive,
     filterTagIds,
     startDate,
     endDate,
-    filterFollowUpToday,
+    filterFollowUp,
   ]);
 
   // Current filter state for dialog
@@ -2477,24 +2462,24 @@ export default function Leads() {
       salesPersonIds: filterSalesPersonIds,
       stageIds: filterStageIds,
       stageFilterMode,
-      responseStatus: filterResponseStatus,
-      responseStatusFilterMode,
+      ...responseFilter.fields,
       tagIds: filterTagIds,
       startDate,
       endDate,
-      followUpToday: filterFollowUpToday,
+      dateField,
+      ...followUpFilter.followUpPresetFields(filterFollowUp),
     }),
     [
       searchQuery,
       filterSalesPersonIds,
       filterStageIds,
       stageFilterMode,
-      filterResponseStatus,
-      responseStatusFilterMode,
+      responseFilter.fields,
       filterTagIds,
       startDate,
       endDate,
-      filterFollowUpToday,
+      dateField,
+      filterFollowUp,
     ],
   );
 
@@ -2504,14 +2489,12 @@ export default function Leads() {
     setFilterSalesPersonIds(filters.salesPersonIds);
     setFilterStageIds(filters.stageIds);
     setStageFilterMode(normalizeLeadValueFilterMode(filters.stageFilterMode));
-    setFilterResponseStatus(filters.responseStatus);
-    setResponseStatusFilterMode(
-      normalizeLeadValueFilterMode(filters.responseStatusFilterMode),
-    );
+    responseFilter.apply(filters);
     setFilterTagIds(filters.tagIds);
     setStartDate(filters.startDate);
     setEndDate(filters.endDate);
-    setFilterFollowUpToday(filters.followUpToday);
+    setDateField(filters.dateField);
+    setFilterFollowUp(followUpFilter.followUpFilterFromPreset(filters));
     setActivePresetId(presetId ?? null); // Manual apply clears the preset
   };
 
@@ -2522,12 +2505,12 @@ export default function Leads() {
       setFilterSalesPersonIds([]);
       setFilterStageIds([]);
       setStageFilterMode("show");
-      setFilterResponseStatus([]);
-      setResponseStatusFilterMode("show");
+      responseFilter.reset();
       setFilterTagIds([]);
       setStartDate(undefined);
       setEndDate(undefined);
-      setFilterFollowUpToday(false);
+      setDateField(leadDateRange.DEFAULT_LEAD_DATE_FIELD);
+      setFilterFollowUp(followUpFilter.NO_FOLLOW_UP_FILTER);
       setSearchQuery("");
       setActivePresetId(null);
     } else {
@@ -2546,17 +2529,7 @@ export default function Leads() {
       }
       setFilterStageIds(leadStageIdsFromPreset(f));
       setStageFilterMode(normalizeLeadValueFilterMode(f.stageFilterMode));
-      // Handle legacy string format for responseStatus
-      if (typeof f.responseStatus === "string") {
-        setFilterResponseStatus(
-          f.responseStatus === "all" ? [] : [f.responseStatus],
-        );
-      } else {
-        setFilterResponseStatus(f.responseStatus || []);
-      }
-      setResponseStatusFilterMode(
-        normalizeLeadValueFilterMode(f.responseStatusFilterMode),
-      );
+      responseFilter.apply(f);
       // Handle legacy tagId format
       if ("tagId" in f && typeof f.tagId === "string") {
         setFilterTagIds(f.tagId === "all" ? [] : [f.tagId]);
@@ -2565,7 +2538,8 @@ export default function Leads() {
       }
       setStartDate(f.startDate ? new Date(f.startDate) : undefined);
       setEndDate(f.endDate ? new Date(f.endDate) : undefined);
-      setFilterFollowUpToday(f.followUpToday || false);
+      setDateField(leadDateRange.leadDateFieldFromPreset(f));
+      setFilterFollowUp(followUpFilter.followUpFilterFromPreset(f));
       setSearchQuery(f.searchQuery || "");
       setActivePresetId(preset.id);
     }
@@ -2620,9 +2594,10 @@ export default function Leads() {
         filterResponseStatus,
         responseStatusFilterMode,
         filterTagIds,
-        filterFollowUpToday,
+        filterFollowUp,
         startDate,
         endDate,
+        dateField,
         viewAsSalesPersonId: isViewingAs ? viewAsSalesPersonId : null,
       });
 
@@ -2706,14 +2681,12 @@ export default function Leads() {
         p_offset_per_stage: newOffset,
         p_search_query: searchQuery.trim() || undefined,
         p_sales_person_ids: salesPersonFilter,
-        p_response_statuses:
-          kanbanResponseStatuses(
-            filterResponseStatus,
-            responseStatusFilterMode,
-          ) ?? undefined,
-        p_follow_up_today: filterFollowUpToday,
-        p_start_date: startDate?.toISOString(),
-        p_end_date: endDate ? endOfDayIso(endDate) : undefined,
+        ...kanbanResponseRpcParams(
+          filterResponseStatus,
+          responseStatusFilterMode,
+        ),
+        ...followUpFilter.followUpRpcParams(filterFollowUp),
+        ...leadDateRange.leadDateRangeRpcParams(dateRange),
         p_tag_ids:
           filterTagIds.length > 0 && !filterTagIds.includes("none")
             ? filterTagIds
@@ -3698,7 +3671,7 @@ export default function Leads() {
                       filterStageIds,
                       filterResponseStatus,
                       filterTagIds,
-                      filterFollowUpToday,
+                      filterFollowUp,
                       startDate,
                       endDate,
                     ],

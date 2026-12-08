@@ -92,6 +92,9 @@ object ElevenLabsProtocol {
      */
     fun userMessage(text: String): JSONObject = JSONObject().put("type", "user_message").put("text", text)
 
+    /** Background the agent takes in without answering it (a project call's instruction). */
+    fun contextualUpdate(text: String): JSONObject = JSONObject().put("type", "contextual_update").put("text", text)
+
     fun toolResult(callId: String, result: String, isError: Boolean = false): JSONObject = JSONObject()
         .put("type", "client_tool_result")
         .put("tool_call_id", callId)

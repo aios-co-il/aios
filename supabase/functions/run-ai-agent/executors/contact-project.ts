@@ -4,8 +4,8 @@ import {
   projectCallerOf,
 } from "../project-routes/authorize.ts";
 import { findProjectByName } from "../../_shared/project-routes/match.ts";
-import { loadProjectRoutes } from "../../_shared/project-routes/send.ts";
-import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
+import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
+import { handOffOutcome } from "../../_shared/project-routes/hand-off.ts";
 import { readWaNotifyTarget } from "../whatsapp-origin.ts";
 
 type ContactProjectArgs = { project?: unknown; message?: unknown };
@@ -54,7 +54,7 @@ export async function executeContactProject(
     return { success: false, message: "אין שיחה פתוחה שאליה תחזור התשובה." };
   }
 
-  const reply = await handOffToProject(context.supabase, {
+  const outcome = await handOffOutcome(context.supabase, {
     route,
     content: message,
     tenantId: context.tenantId,
@@ -65,5 +65,6 @@ export async function executeContactProject(
       caller.channel === "app" ? (context.conversationId ?? null) : null,
     replyWhatsapp: caller.channel === "whatsapp" ? waNotify : null,
   });
-  return { success: true, message: reply };
+  // A failed hand-off is not a success: Carmen tells the user instead of trying again.
+  return { success: outcome.status !== "failed", message: outcome.reply };
 }

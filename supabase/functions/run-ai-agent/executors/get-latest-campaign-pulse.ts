@@ -10,6 +10,9 @@ import { pulseRowHasNoRecentClientCall } from "../../_shared/pulse/client-call.t
 import { loadPulseCriticalIssues } from "./pulse-critical-issues.ts";
 import { buildPulseWhatsAppDigest } from "../../_shared/campaign-pulse.ts";
 import { pulseSurfacePrefersWhatsAppDigest } from "../../_shared/campaign-pulse.ts";
+import { filterPulseRowsByClientIds } from "../../_shared/campaign-pulse.ts";
+import { resolvePulseCampaignerScope } from "./pulse-campaigner-scope.ts";
+import { buildPulseDetailReport } from "../pulse-detail/report.ts";
 
 /** Preserves the existing get_latest_campaign_pulse executor and side-effect order. */
 export async function executeGetLatestCampaignPulse(
@@ -18,7 +21,14 @@ export async function executeGetLatestCampaignPulse(
 ) {
   const { supabase, tenantId, surface, accessibleTenantIds } = context;
 
-  const normalizedRows = await loadPulseCacheRows(args, context);
+  const campaignerScope = await resolvePulseCampaignerScope(args, context);
+  if (campaignerScope && "error" in campaignerScope) {
+    return campaignerScope;
+  }
+  const cachedRows = await loadPulseCacheRows(args, context);
+  const normalizedRows = campaignerScope
+    ? filterPulseRowsByClientIds(cachedRows, campaignerScope.clientIds)
+    : cachedRows;
   const goalRows = expandSnapshotsToGoalRows(
     normalizedRows.map((row) => ({
       ...row,
@@ -51,9 +61,16 @@ export async function executeGetLatestCampaignPulse(
     accessibleTenantIds,
     normalizedRows,
   );
-  const whatsappDigest = normalizedRows.length
-    ? buildPulseWhatsAppDigest(normalizedRows, dashboardUrl, criticalIssues)
-    : null;
+  const detailTitle = pulseDetailTitle(args, context, campaignerScope);
+  const whatsappDigest = !normalizedRows.length
+    ? null
+    : detailTitle !== undefined
+      ? buildPulseDetailReport(normalizedRows, {
+          title: detailTitle,
+          dashboardUrl,
+          criticalIssues,
+        })
+      : buildPulseWhatsAppDigest(normalizedRows, dashboardUrl, criticalIssues);
   const preferDigest = pulseSurfacePrefersWhatsAppDigest(surface);
   if (!normalizedRows.length) {
     return {
@@ -88,7 +105,7 @@ export async function executeGetLatestCampaignPulse(
       whatsapp_digest: whatsappDigest,
       formatted_markdown: null,
       instructions_to_agent:
-        'בוואטסאפ החזירי את whatsapp_digest כלשונו בלבד — כולל בלוק "🔴 דורש טיפול" כשיש ושורת הקישור לדשבורד. אסור טבלת Markdown, אסור פירוט לקוח-לקוח, אסור להדביק rows. אל תריצי כלי חי נוסף אלא אם המשתמש ביקש במפורש נתונים חיים/רענון או ניתוח עמוק ללקוח ספציפי.',
+        "בוואטסאפ החזירי את whatsapp_digest כלשונו בלבד, מהשורה הראשונה ועד הקישור לדשבורד, בלי לקצר, לסכם או להשמיט לקוח או קמפיין. אסור טבלת Markdown ואסור להוסיף שורות שלא בפלט. אל תריצי כלי חי נוסף אלא אם המשתמש ביקש במפורש נתונים חיים/רענון או ניתוח עמוק ללקוח ספציפי.",
     };
   }
   return {
@@ -108,4 +125,23 @@ export async function executeGetLatestCampaignPulse(
     instructions_to_agent:
       "status משקף ביצועי קמפיין ונתונים בלבד. היעדר שיחה מתועדת עם הלקוח מופיע בנפרד ב-no_recent_client_call וב-no_recent_client_call_count, ואינו הופך לקוח ל'תשומת לב'. בדשבורד הפנימי אפשר להציג את formatted_markdown. בוואטסאפ — רק whatsapp_digest (סיכום + קישור), בלי טבלה. אל תריצי כלי חי נוסף אלא אם המשתמש ביקש במפורש נתונים חיים/רענון או ניתוח עמוק. אם manual_overrides לא ריק — קראי את reason של כל תיקון ידני: זה feedback מקצועי על מתי האלגוריתם מגזים/מפחית. אל תתעלמי ממנו בדיונים על סיווג לקוחות; אל תשני snapshot בעצמך.",
   };
+}
+
+/**
+ * The title of the detailed answer (the dashboard's client cards), or
+ * undefined for the short digest. A pulse for one campaigner, one client, or a
+ * campaigner asking for their own clients gets the detailed answer.
+ */
+function pulseDetailTitle(
+  args: GetLatestCampaignPulseArgs,
+  { callerCampaignerId, bypassCampaignerScope }: ToolExecutionContext,
+  campaignerScope: { campaignerName: string } | null,
+): string | null | undefined {
+  if (campaignerScope) {
+    return campaignerScope.campaignerName;
+  }
+  if (args.client_id || args.client_name) {
+    return null;
+  }
+  return callerCampaignerId && !bypassCampaignerScope ? null : undefined;
 }

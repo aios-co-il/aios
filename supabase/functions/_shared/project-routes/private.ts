@@ -2,15 +2,24 @@
  * A private WhatsApp chat on Carmen's line (aios#1624): a message from a phone listed on one of
  * the org's project routes that opens with that route's word ("CTO …", "מיני מי PA …") goes
  * straight to the project. Carmen does not wake and no Carmen session opens; the answer comes
- * back to the same chat. Any other message goes on to Claude Direct's words, then to Carmen.
+ * back to the same chat, and so does a reply that quotes a project's answer. A listed phone's
+ * message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). Any other message goes on to
+ * Claude Direct's words, then to Carmen.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
-import { handOffToProject } from "./hand-off.ts";
+import { handOffOutcome } from "./hand-off.ts";
 import { parseProjectTrigger } from "./match.ts";
 import { phoneListed } from "./phones.ts";
-import { PROJECT_ROUTE_COLUMNS } from "./route.ts";
-import { type ProjectFile, projectFileStore, shareFile } from "./files.ts";
+import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
+import {
+  type InboundMessage,
+  markSeen,
+  REACTION,
+  settleReaction,
+} from "./inbound.ts";
+import { quotedRoute } from "./prefix.ts";
+import { sharePicture } from "./files.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
@@ -26,6 +35,8 @@ export type PrivateMessage = {
   outgoing: boolean;
   /** The message's picture, not downloaded yet: read only when it goes to a project. */
   picture?: InboundPicture | null;
+  /** The message on the line, to react to and read its quote; null when unknown. */
+  inbound?: InboundMessage | null;
 };
 
 /** What the webhook does with the message: nothing, or send the ack and stop. */
@@ -45,6 +56,9 @@ export async function routePrivateMessage(
     const routed = project.handled
       ? project
       : await routeWhatsAppDirect(message);
+    if (routed.handled && !project.handled) {
+      await settleReaction(message.inbound, REACTION.done);
+    }
     if (routed.handled && routed.ack) {
       await sendAck(message, routed.ack);
     }
@@ -108,11 +122,21 @@ export async function routePrivateToProject(
   const routes = (data ?? []).filter((route) =>
     phoneListed(message.senderPhone, route.allowed_phones),
   );
-  const trigger = parseProjectTrigger(message.messageText, routes);
+  if (routes.length === 0) {
+    return { handled: false };
+  }
+  // Never on the line's own messages: a reaction names the message as someone else's.
+  const inbound = message.outgoing ? null : (message.inbound ?? null);
+  if (inbound) {
+    markSeen(inbound);
+  }
+  const trigger =
+    parseProjectTrigger(message.messageText, routes) ??
+    quotedTrigger(message, inbound, routes);
   if (!trigger) {
     return { handled: false };
   }
-  const ack = await handOffToProject(sb, {
+  const outcome = await handOffOutcome(sb, {
     route: trigger.route,
     content: trigger.content,
     tenantId: message.tenantId,
@@ -129,36 +153,26 @@ export async function routePrivateToProject(
       phone_number: message.senderPhone,
       is_group: false,
     },
-    files: await pictureFiles(sb, message),
+    files: await sharePicture(sb, message.tenantId, message.picture),
   });
+  // A parked message has not reached the project yet: ❌ now, and the reply says it waits.
+  const failed = outcome.status === "failed" || outcome.status === "parked";
+  const reacted = await settleReaction(
+    inbound,
+    failed ? REACTION.failed : REACTION.done,
+  );
+  // ✅ on the message says it all; a failure is always told in words too.
+  const ack = reacted && outcome.status === "sent" ? "" : outcome.reply;
   return { handled: true, provider: "project", ack };
 }
 
-/** The message's picture shared with the project, or none when it has none or can't be read. */
-async function pictureFiles(
-  sb: DbClient,
+/** A reply quoting a project's answer goes to that project, whole. */
+function quotedTrigger(
   message: PrivateMessage,
-): Promise<Array<ProjectFile>> {
-  if (!message.picture) {
-    return [];
-  }
-  try {
-    const read = await message.picture.read();
-    if (!read.ok) {
-      console.warn(`[project-routes] picture not read (${read.refusal})`);
-      return [];
-    }
-    const file = {
-      bytes: read.bytes,
-      mime: read.mime,
-      name: "WhatsApp picture",
-    };
-    return [await shareFile(projectFileStore(sb), message.tenantId, file)];
-  } catch (cause) {
-    // The picture's address may be signed: only the error's kind is logged.
-    console.error(
-      `[project-routes] picture not shared: ${cause instanceof Error ? cause.name : "error"}`,
-    );
-    return [];
-  }
+  inbound: InboundMessage | null,
+  routes: ReadonlyArray<ProjectRoute>,
+): { route: ProjectRoute; content: string } | null {
+  const route = quotedRoute(inbound?.quotedBody ?? null, routes);
+  const content = message.messageText.trim();
+  return route && (content || message.picture) ? { route, content } : null;
 }

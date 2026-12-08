@@ -46,7 +46,7 @@ Staging is served at `https://staging.aios.co.il`, the Staging Auth `site_url` (
 
 ### Marketing site
 
-The marketing paths (`/`, `/testimonials`, `/white-label`, `/academy`, `/academy/<slug>`, their files under `/landing/`, and `/api/preview`, which the editing screen's preview pane opens) are the `site/` app of `aios-co-il/landing-pages` (docs/site-cms-plan.md §3.6). This app's `vercel.json` rewrites them by host, ahead of the SPA fallback:
+The marketing paths (`/`, `/testimonials`, `/white-label`, `/academy`, `/academy/<slug>`, their files under `/landing/`, `/api/preview`, which the editing screen's preview pane opens, and the crawler files `/robots.txt`, `/sitemap.xml` and `/llms.txt`) are the `site/` app of `aios-co-il/landing-pages` (docs/site-cms-plan.md §3.6). This app's `vercel.json` rewrites them by host, ahead of the SPA fallback:
 
 | App host                       | Site project        | Site host                         | Reads           |
 | ------------------------------ | ------------------- | --------------------------------- | --------------- |
@@ -135,6 +135,10 @@ Each Supabase project's API can be reached on its `https://<ref>.supabase.co` ad
 - **Edge functions:** `PUBLIC_API_URL` (Supabase edge secret) is the address handed to anyone outside the project: webhook and MCP URLs, magazine feeds, agent callbacks (`_shared/public-api/url.ts`). Unset, it falls back to `SUPABASE_URL`, which Supabase sets to the supabase.co address. A function calling its own project keeps using `SUPABASE_URL`, the only origin the Staging outbound guard allows.
 - **Database:** cron jobs and SQL functions read the Vault secret `project_url`; a database without it, such as a fresh Preview branch, makes no call.
 - **Render worker:** `PUBLIC_API_URL` in the Droplet env adds the custom domain to the project's media hosts (`render-worker/README.md`).
+
+## WhatsApp gateway module
+
+The WhatsApp gateway module is its own site (repository `aios-co-il/wa-gateway`), opened from the AIOS menu item "שער ווטסאפ" (`/wa-gateway`). The `wa-gateway-sso` edge function signs the user in there with a one-time token for their AIOS account, so each environment's gateway site must use that same environment's Supabase project. The edge secret `WA_GATEWAY_URL` holds the gateway address of that environment; unset, the menu item shows an error and the function logs `WA_GATEWAY_URL is not set`.
 
 ## Staging outbound containment
 

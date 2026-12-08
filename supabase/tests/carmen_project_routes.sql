@@ -1,7 +1,8 @@
 -- Carmen → Claude projects (20261206190000_carmen_project_routes, aios#1624): only a super
 -- admin writes routes, only for their own user; nobody else reads them; requests and the reply
 -- function stay service-only; the worker queue takes project messages. Synthetic users and
--- tenants inside one transaction that is rolled back.
+-- tenants inside one transaction that is rolled back. A refused message is parked and sent
+-- when the route moves.
 BEGIN;
 
 -- Signs in as the user; the caller then switches to the authenticated role.
@@ -23,6 +24,8 @@ DECLARE
   v_route uuid;
   v_conversation uuid;
   v_rows integer;
+  v_request uuid;
+  v_second uuid;
 BEGIN
   INSERT INTO auth.users (id, email)
   SELECT u, 'qa-project-route-' || u || '@example.invalid'
@@ -161,6 +164,100 @@ BEGIN
   IF has_function_privilege('authenticated',
       'public.claude_project_attach(uuid, text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'attach must stay service-only';
+  END IF;
+
+  -- A new coordinator takes over every route of its project
+  -- (20261207140000_carmen_project_route_follows_project).
+  UPDATE public.carmen_project_routes
+  SET claude_project_id = 'chan_qaProject1' WHERE id = v_route;
+  -- Each call is its own statement: a check in the same statement would read the row as it was.
+  v_rows := (public.claude_project_follow('chan_qaProject1', 'cse_nextCoordinator1')->>'moved')::int;
+  IF v_rows <> 1
+      OR (SELECT cloud_session_id FROM public.carmen_project_routes WHERE id = v_route)
+        <> 'session_nextCoordinator1' THEN
+    RAISE EXCEPTION 'follow must point the project''s route at the new session';
+  END IF;
+  v_rows := (public.claude_project_follow('chan_qaProject1', 'session_nextCoordinator1')->>'moved')::int;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'follow must not rewrite a route that already points at the session';
+  END IF;
+  v_rows := (public.claude_project_follow('chan_otherProject', 'session_stranger1')->>'moved')::int;
+  IF v_rows <> 0
+      OR (SELECT cloud_session_id FROM public.carmen_project_routes WHERE id = v_route)
+        <> 'session_nextCoordinator1' THEN
+    RAISE EXCEPTION 'follow must leave another project''s routes alone';
+  END IF;
+  BEGIN
+    PERFORM public.claude_project_follow('chan_qaProject1', '--resume x');
+    RAISE EXCEPTION 'follow must refuse a value that is not a session id';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE 'claude_project_follow:%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE public.carmen_project_routes
+    SET claude_project_id = 'https://claude.ai' WHERE id = v_route;
+    RAISE EXCEPTION 'a route must refuse a project id that is not chan_…';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  -- A route's symbol is one short emoji, never text that would break the reply header.
+  UPDATE public.carmen_project_routes SET emoji = '🛠️' WHERE id = v_route;
+  BEGIN
+    UPDATE public.carmen_project_routes SET emoji = '*CTO*' WHERE id = v_route;
+    RAISE EXCEPTION 'a route must refuse a symbol with header characters';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  IF has_function_privilege('authenticated',
+      'public.claude_project_follow(text, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'follow must stay service-only';
+  END IF;
+
+  -- A message the replaced session refused is parked, and sent once the route moves
+  -- (20261208090000_carmen_project_parked_requests).
+  INSERT INTO public.carmen_project_requests
+    (tenant_id, route_id, user_id, conversation_id, channel)
+  VALUES (v_tenant, v_route, v_admin, v_conversation, 'app')
+  RETURNING id INTO v_request;
+  IF NOT public.carmen_project_park_request(v_tenant, v_request, 'parked hi', 'refused') THEN
+    RAISE EXCEPTION 'the first refusal on a healthy route must alert the owner';
+  END IF;
+  INSERT INTO public.carmen_project_requests
+    (tenant_id, route_id, user_id, conversation_id, channel)
+  VALUES (v_tenant, v_route, v_admin, v_conversation, 'app')
+  RETURNING id INTO v_second;
+  IF public.carmen_project_park_request(v_tenant, v_second, 'parked again', 'refused') THEN
+    RAISE EXCEPTION 'a second refusal in the same spell must not alert again';
+  END IF;
+  IF (SELECT session_failed_at FROM public.carmen_project_routes WHERE id = v_route) IS NULL THEN
+    RAISE EXCEPTION 'a refusal must mark the route''s session as failed';
+  END IF;
+
+  PERFORM public.claude_project_follow('chan_qaProject1', 'session_liveCoordinator1');
+  SELECT count(*) INTO v_rows FROM public.claude_session_messages
+  WHERE cloud_session_id = 'session_liveCoordinator1' AND status = 'queued'
+    AND via = 'project' AND prompt IN ('parked hi', 'parked again');
+  IF v_rows <> 2 THEN
+    RAISE EXCEPTION 'moving the route must queue both parked requests, queued %', v_rows;
+  END IF;
+  SELECT count(*) INTO v_rows FROM public.carmen_project_requests
+  WHERE id IN (v_request, v_second) AND status = 'sent' AND parked_prompt IS NULL;
+  IF v_rows <> 2 THEN
+    RAISE EXCEPTION 'redelivered requests must be marked sent with the prompt cleared';
+  END IF;
+  IF (SELECT session_failed_at FROM public.carmen_project_routes WHERE id = v_route) IS NOT NULL THEN
+    RAISE EXCEPTION 'moving the route must clear its failure mark';
+  END IF;
+
+  -- Moving again sends nothing twice.
+  PERFORM public.claude_project_follow('chan_qaProject1', 'session_laterCoordinator1');
+  SELECT count(*) INTO v_rows FROM public.claude_session_messages
+  WHERE cloud_session_id = 'session_laterCoordinator1';
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'a request already redelivered must not be sent again';
+  END IF;
+  IF has_function_privilege('authenticated',
+      'public.carmen_project_park_request(uuid, uuid, text, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'park must stay service-only';
   END IF;
 END;
 $test$;

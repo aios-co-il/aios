@@ -18,37 +18,10 @@ import {
   shouldApplyDeliveryStatus,
 } from "../_shared/meta-whatsapp.ts";
 import { metaLineToken, metaPicture } from "./inbound-picture.ts";
+import { lineForNumber, linesForWaba } from "./line-lookup.ts";
+import { signedSource } from "./signature.ts";
 
 const jsonHeaders = { "Content-Type": "application/json" };
-
-async function validSignature(
-  rawBody: string,
-  signature: string,
-  appSecret: string,
-) {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(appSecret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody));
-  const expected =
-    "sha256=" +
-    Array.from(new Uint8Array(digest))
-      .map((byte) => byte.toString(16).padStart(2, "0"))
-      .join("");
-  if (signature.length !== expected.length) {
-    return false;
-  }
-  let difference = 0;
-  for (let index = 0; index < expected.length; index++) {
-    difference |= signature.charCodeAt(index) ^ expected.charCodeAt(index);
-  }
-  return difference === 0;
-}
 
 const timestampIso = (value: unknown) => {
   const seconds = Number(value);
@@ -177,14 +150,18 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }
-  if (!supabaseUrl || !serviceKey || !appSecret || !verifyToken) {
+  if (!supabaseUrl || !serviceKey) {
     console.error("Meta WhatsApp webhook secrets are not configured");
     return new Response("Webhook not configured", { status: 503 });
   }
 
   const rawBody = await request.text();
-  const signature = request.headers.get("x-hub-signature-256") ?? "";
-  if (!(await validSignature(rawBody, signature, appSecret))) {
+  const source = await signedSource(request, rawBody, appSecret, verifyToken);
+  if (source === "unconfigured") {
+    console.error("Meta WhatsApp webhook secrets are not configured");
+    return new Response("Webhook not configured", { status: 503 });
+  }
+  if (!source) {
     return new Response("Invalid signature", { status: 403 });
   }
 
@@ -210,24 +187,21 @@ Deno.serve(async (request) => {
             "PARTNER_REMOVED",
             "ACCOUNT_OFFBOARDED",
           ].includes(String(value.event ?? ""));
-          const { data: wabaIntegrations, error: wabaError } = await admin
-            .from("tenant_integrations")
-            .select("id,settings")
-            .eq("integration_type", "meta_whatsapp")
-            .filter("settings->>waba_id", "eq", String(entry.id));
-          if (wabaError) {
-            throw wabaError;
-          }
+          const sourceIntegrations = await linesForWaba(
+            admin,
+            source,
+            String(entry.id),
+          );
           const eventPhone = digitsOnly(value.phone_number);
           const affectedIntegrations = eventPhone
-            ? (wabaIntegrations ?? []).filter(
+            ? sourceIntegrations.filter(
                 (row) =>
                   digitsOnly(
                     (row.settings as Record<string, any> | null)
                       ?.display_phone_number,
                   ) === eventPhone,
               )
-            : (wabaIntegrations ?? []);
+            : sourceIntegrations;
           for (const row of affectedIntegrations) {
             const rowSettings = (row.settings ?? {}) as Record<string, any>;
             const { error: updateError } = await admin
@@ -259,16 +233,7 @@ Deno.serve(async (request) => {
           continue;
         }
 
-        const { data: integration, error: integrationError } = await admin
-          .from("tenant_integrations")
-          .select("*")
-          .eq("integration_type", "meta_whatsapp")
-          .eq("is_active", true)
-          .filter("settings->>phone_number_id", "eq", phoneNumberId)
-          .maybeSingle();
-        if (integrationError) {
-          throw integrationError;
-        }
+        const integration = await lineForNumber(admin, source, phoneNumberId);
         if (!integration) {
           console.warn(
             "No active Meta WhatsApp integration for phone_number_id",

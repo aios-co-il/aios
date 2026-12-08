@@ -3,7 +3,7 @@ import { fireIntegrationAlert } from "../_shared/fireIntegrationAlert.ts";
 import {
   buildAllLevelInsightRecords,
   buildCampaignOptimizationGoalMap,
-  buildResultLeadTypeMap,
+  buildResultLeadTypeMaps,
   buildResultMetricMaps,
   type CampaignStatus,
   type InsightRecord,
@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
         for (const c of Object.values(campaignStatuses)) {
           campaignObjectives[c.id] = c.objective;
         }
-        const resultLeadTypes = buildResultLeadTypeMap(
+        const resultLeadTypes = buildResultLeadTypeMaps(
           adsets,
           campaignObjectives,
         );

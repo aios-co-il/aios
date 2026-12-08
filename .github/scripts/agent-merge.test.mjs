@@ -73,20 +73,33 @@ test("revokes only what this workflow set, never a person's queue entry or auto-
       mergeQueueEntry: { enqueuer: { login } },
     };
   }
-  expect(setByThisWorkflow(by("github-actions"))).toBe(true);
-  expect(setByThisWorkflow(by("davidcastelnuovo"))).toBe(false);
+  expect(setByThisWorkflow(by("github-actions"), "aios-agent-merge")).toBe(
+    true,
+  );
+  expect(setByThisWorkflow(by("davidcastelnuovo"), "aios-agent-merge")).toBe(
+    false,
+  );
   expect(
-    setByThisWorkflow({
-      isInMergeQueue: false,
-      autoMergeRequest: { enabledBy: { login: "github-actions" } },
-      mergeQueueEntry: null,
-    }),
+    setByThisWorkflow(
+      {
+        isInMergeQueue: false,
+        autoMergeRequest: { enabledBy: { login: "github-actions" } },
+        mergeQueueEntry: null,
+      },
+      "aios-agent-merge",
+    ),
   ).toBe(true);
+  expect(setByThisWorkflow(by("aios-agent-merge"), "aios-agent-merge")).toBe(
+    true,
+  );
   expect(
-    setByThisWorkflow({
-      isInMergeQueue: false,
-      autoMergeRequest: null,
-      mergeQueueEntry: null,
-    }),
+    setByThisWorkflow(
+      {
+        isInMergeQueue: false,
+        autoMergeRequest: null,
+        mergeQueueEntry: null,
+      },
+      "aios-agent-merge",
+    ),
   ).toBe(false);
 });

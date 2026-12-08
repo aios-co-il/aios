@@ -1,6 +1,5 @@
 /** The academy lesson at aios.co.il/academy/ai-is-energy. */
 import type { PostDocument } from "../documents.ts";
-import { DEFAULT_SEO } from "./shared.ts";
 
 /** A short video and the article that goes with it. */
 export const AI_IS_ENERGY_POST: PostDocument = {
@@ -35,6 +34,7 @@ AI עובד הכי טוב כשיש לידו אדם שמכיר את העסק ומ
     "תכתוב משימה אחת שחוזרת אצלך כל יום, ותשאל את עצמך אם היא צריכה אותך או רק את הזמן שלך.",
   seo: {
     title: "האם העסק שלך צריך AI? | AIOS",
-    description: DEFAULT_SEO.description,
+    description:
+      "האם העסק שלך צריך AI? העסק צריך שלידים יקבלו תשובה ושמשימות לא ייפלו. שיעור וידאו קצר על AI כאנרגיה, ועל השאלה שכדאי לשאול לפני שקונים פתרון.",
   },
 };

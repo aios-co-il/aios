@@ -26,3 +26,17 @@ export function publicFunctionUrl(
 ): string {
   return `${publicApiUrl(env)}/functions/v1/${fn}`;
 }
+
+/**
+ * The address on the public domain of a URL that points at this project's own SUPABASE_URL,
+ * such as a signed storage link (the signature does not depend on the host). Any other URL,
+ * or one when no public domain is set, is returned as it is.
+ */
+export function onPublicApi(url: string, env: EnvReader = Deno.env): string {
+  const own = (env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
+  const pub = publicApiUrl(env);
+  if (!own || !pub || own === pub || !url.startsWith(`${own}/`)) {
+    return url;
+  }
+  return `${pub}${url.slice(own.length)}`;
+}

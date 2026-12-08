@@ -8,6 +8,7 @@ import {
   longText,
   markdown,
   numberIn,
+  optional,
   slug,
   text,
   videoFile,
@@ -35,6 +36,8 @@ export const postField = group("פוסט", {
   cover: imageFile("תמונת שער"),
   video: videoFile("סרטון"),
   body: markdown("גוף המאמר"),
+  // The full spoken text of the video, for search engines and AI answers; shown folded on the page.
+  transcript: optional(markdown("תמלול מלא של הסרטון", 60000)),
   action: longText("מה עושים עכשיו", 400),
   seo,
 });
