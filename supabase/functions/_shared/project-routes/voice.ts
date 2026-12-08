@@ -7,6 +7,7 @@ import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { readCarmenConfig } from "../carmen-config.ts";
 import { authorizeClientSend } from "../client-send/authorize.ts";
 import { clientSendRefusalOf } from "../client-send/sender-step.ts";
+import type { ClientSendGuard } from "../client-send/types.ts";
 import { toGatewayPhone } from "../telephony/phone.ts";
 import { chatAutomationId } from "./whatsapp.ts";
 
@@ -29,6 +30,7 @@ export async function sendWhatsAppVoice(
   sb: DbClient,
   target: CarmenWaNotify,
   audioUrl: string,
+  guard: ClientSendGuard = (request) => authorizeClientSend(sb, request),
 ): Promise<boolean> {
   const automationId = await chatAutomationId(sb, target);
   if (!automationId) {
@@ -62,7 +64,7 @@ export async function sendWhatsAppVoice(
     );
     return false;
   }
-  if (await voiceRefused(sb, target)) {
+  if (await voiceRefused(sb, target, guard)) {
     return false;
   }
   const { error: sendError } = await sb.functions.invoke(
@@ -92,6 +94,7 @@ export async function sendWhatsAppVoice(
 async function voiceRefused(
   sb: DbClient,
   target: CarmenWaNotify,
+  guard: ClientSendGuard,
 ): Promise<boolean> {
   let groupId: string | null = null;
   if (target.is_group) {
@@ -106,20 +109,17 @@ async function voiceRefused(
       return true;
     }
   }
-  const refused = await clientSendRefusalOf(
-    (request) => authorizeClientSend(sb, request),
-    {
-      functionName: "send-manus-wa-voice",
-      tenantId: target.tenant_id,
-      channel: "whatsapp",
-      address: target.is_group
-        ? target.chat_id
-        : toGatewayPhone(target.phone_number || ""),
-      groupId,
-      isServiceRole: true,
-      body: { sendKind: "carmen", sendRef: target.phone_number },
-    },
-  );
+  const refused = await clientSendRefusalOf(guard, {
+    functionName: "send-manus-wa-voice",
+    tenantId: target.tenant_id,
+    channel: "whatsapp",
+    address: target.is_group
+      ? target.chat_id
+      : toGatewayPhone(target.phone_number || ""),
+    groupId,
+    isServiceRole: true,
+    body: { sendKind: "carmen", sendRef: target.phone_number },
+  });
   if (refused) {
     console.warn(
       `[project-routes] client send guard refused the voice note to chat ${target.chat_id}`,
