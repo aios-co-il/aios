@@ -1,0 +1,82 @@
+// Pure rules of the AIOS × Claude connector: which Carmen tools a client's Claude may call,
+// how a bearer token becomes a hash, and what the PA memory tools accept.
+
+// Read-only tools only. Anything not listed here is refused, whatever the client asks for.
+export const BYO_READ_TOOLS: ReadonlySet<string> = new Set([
+  "list_leads",
+  "list_clients",
+  "get_client_info",
+  "list_tasks",
+  "search_tasks",
+  "get_dashboard_stats",
+  "get_latest_campaign_pulse",
+  "list_updates",
+  "search_entities",
+  "get_recent_inbound_messages",
+]);
+
+export const PA_MEMORY_TOOLS = ["pa_memory_read", "pa_memory_write"] as const;
+
+export const PA_MEMORY_KEY_RE = /^[a-z0-9_./-]{1,128}$/;
+export const PA_MEMORY_MAX_CHARS = 16384;
+
+export function isAllowedReadTool(name: string): boolean {
+  return BYO_READ_TOOLS.has(name);
+}
+
+export function isPaMemoryTool(name: string): boolean {
+  return (PA_MEMORY_TOOLS as ReadonlyArray<string>).includes(name);
+}
+
+export function bearerFromHeader(header: string | null): string {
+  const m = (header || "").match(/^Bearer\s+(.+)$/i);
+  return m?.[1]?.trim() || "";
+}
+
+export async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(buf), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export type MemoryWrite = { key: string; content: string };
+
+export function parseMemoryWrite(
+  args: Record<string, unknown>,
+): MemoryWrite | { error: string } {
+  const key = typeof args.key === "string" ? args.key : "";
+  const content = typeof args.content === "string" ? args.content : "";
+  if (!PA_MEMORY_KEY_RE.test(key)) {
+    return { error: "key must be 1-128 chars of a-z 0-9 _ . / -" };
+  }
+  if (content.length > PA_MEMORY_MAX_CHARS) {
+    return { error: `content is over ${PA_MEMORY_MAX_CHARS} characters` };
+  }
+  return { key, content };
+}
+
+export const PA_MEMORY_TOOL_DEFS = [
+  {
+    name: "pa_memory_read",
+    description:
+      "Read the PA's lasting memory for this organization. Without a key, lists all keys with their content.",
+    inputSchema: {
+      type: "object",
+      properties: { key: { type: "string" } },
+    },
+  },
+  {
+    name: "pa_memory_write",
+    description:
+      "Save or replace one memory note (a subject key such as 'preferences') for this organization.",
+    inputSchema: {
+      type: "object",
+      properties: { key: { type: "string" }, content: { type: "string" } },
+      required: ["key", "content"],
+    },
+  },
+];

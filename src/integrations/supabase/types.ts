@@ -16616,6 +16616,50 @@ export type Database = {
           },
         ]
       }
+      tenant_claude_mcp_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          last_used_at: string | null
+          link_id: string
+          revoked_at: string | null
+          tenant_id: string
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          last_used_at?: string | null
+          link_id: string
+          revoked_at?: string | null
+          tenant_id: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          link_id?: string
+          revoked_at?: string | null
+          tenant_id?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_mcp_tokens_link_fk"
+            columns: ["tenant_id", "link_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_claude_links"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       tenant_claude_routes: {
         Row: {
           active: boolean
@@ -19467,6 +19511,19 @@ export type Database = {
       }
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
+      claude_mcp_token_issue: {
+        Args: { p_label: string; p_link_id: string }
+        Returns: string
+      }
+      claude_mcp_token_resolve: {
+        Args: { p_token_hash: string }
+        Returns: {
+          link_id: string
+          tenant_id: string
+          user_id: string
+        }[]
+      }
+      claude_mcp_token_revoke: { Args: { p_token_id: string }; Returns: boolean }
       claude_meeting_summary_attach: {
         Args: { p_session_id: string; p_tenant_id: string }
         Returns: Json
