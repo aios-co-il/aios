@@ -23,6 +23,11 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { IntegrationVisibilitySelector } from "@/components/forms/IntegrationVisibilitySelector";
 import { ShareIntegrationTenantsDialog } from "@/components/forms/ShareIntegrationTenantsDialog";
+import {
+  ConnectViaChoice,
+  type ConnectVia,
+} from "@/components/whatsapp/ConnectViaChoice";
+import { MetaConnectInfoCard } from "@/components/whatsapp/MetaConnectInfoCard";
 import { KapsoConnectCard } from "@/components/whatsapp/KapsoConnectCard";
 import { MetaWhatsAppTemplates } from "@/components/whatsapp/MetaWhatsAppTemplates";
 import { MetaWhatsAppWarming } from "@/components/whatsapp/MetaWhatsAppWarming";
@@ -188,6 +193,9 @@ export default function MetaWhatsAppSettings({
   const { buildPath } = useTenantPath();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [connectVia, setConnectVia] = useState<ConnectVia>("kapso");
+  // Kapso is the default; the direct Meta cards stay mounted (their state is kept) but hidden.
+  const metaHidden = Boolean(tenantId) && connectVia === "kapso";
   const [mode, setMode] = useState<SignupMode>("coexistence");
   const [pin, setPin] = useState("");
   const [connecting, setConnecting] = useState(false);
@@ -704,12 +712,18 @@ export default function MetaWhatsAppSettings({
         </Alert>
       )}
 
+      {tenantId && (
+        <ConnectViaChoice value={connectVia} onChange={setConnectVia} />
+      )}
+
       {/* lg: is a viewport breakpoint; inside a narrow host panel keep one column. */}
       <div
         className={
-          embedded
-            ? "mb-6 grid gap-6"
-            : "mb-6 grid gap-6 lg:grid-cols-[1.25fr_0.75fr]"
+          metaHidden
+            ? "hidden"
+            : embedded
+              ? "mb-6 grid gap-6"
+              : "mb-6 grid gap-6 lg:grid-cols-[1.25fr_0.75fr]"
         }
       >
         <Card>
@@ -840,36 +854,17 @@ export default function MetaWhatsAppSettings({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <ShieldCheck className="h-5 w-5 text-emerald-600" />
-              מה קורה בחיבור?
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p>
-              Meta מציגה את מסך ההרשאה הרשמי ובוחרת Business Portfolio, חשבון
-              WABA ומספר.
-            </p>
-            <p>
-              AIOS נרשמת ל־webhooks ושומרת את החיבור תחת הארגון הנוכחי בלבד.
-            </p>
-            <p>
-              ב־Coexistence מתבקש מיד סנכרון אנשי קשר והיסטוריה, ועותקי הודעות
-              מהטלפון נשמרים בצ׳אט.
-            </p>
-            <Separator />
-            <p className="font-medium text-foreground">
-              מגבלות Meta: אין קבוצות; מחוץ לחלון 24 שעות יש לשלוח תבנית מאושרת.
-            </p>
-          </CardContent>
-        </Card>
+        <MetaConnectInfoCard />
       </div>
 
-      {tenantId && <KapsoConnectCard tenantId={tenantId} />}
+      {tenantId && connectVia === "kapso" && (
+        <KapsoConnectCard tenantId={tenantId} />
+      )}
 
-      <Card id="meta-manual-connect" className="mb-6 border-emerald-500/40">
+      <Card
+        id="meta-manual-connect"
+        className={metaHidden ? "hidden" : "mb-6 border-emerald-500/40"}
+      >
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
