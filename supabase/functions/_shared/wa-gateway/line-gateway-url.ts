@@ -44,6 +44,7 @@ export function lineGatewayUrl(
     url.protocol === "https:" &&
     url.port === "" &&
     url.username === "" &&
+    url.password === "" &&
     allowedGatewayHosts(allowList).has(url.hostname.toLowerCase());
   if (!allowed) {
     console.error(
