@@ -1,10 +1,8 @@
 // carmen-project-reply edge function; the request flow is documented in handler.ts.
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { createProjectReplyHandler } from "./handler.ts";
-import {
-  sendWhatsAppAnswer,
-  sendWhatsAppVoice,
-} from "../_shared/project-routes/whatsapp.ts";
+import { sendWhatsAppAnswer } from "../_shared/project-routes/whatsapp.ts";
+import { sendWhatsAppVoice } from "../_shared/project-routes/voice.ts";
 
 Deno.serve(
   createProjectReplyHandler({
