@@ -21,6 +21,7 @@
 
 import { orgAssistantName } from "./carmen/assistant-name.ts";
 import { meetingBotName } from "./meeting-bot/bot-name.ts";
+import { buildWhatsAppToolsCapabilities } from "./carmen/whatsapp-tools-prompt.ts";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -412,7 +413,7 @@ function buildSelfLearning(): string {
 
 **למידה מתיקונים:** כשמשתמש מתקן אותך, מסביר איך לבצע משימה, או נותן הנחיות — שמרי מיד בזיכרון (save_memory, category='instructions'). אם ההנחיות משנות הנחיה קיימת — השתמשי באותו key (upsert).
 
-**שחזור מלמידה:** תמיד בתחילת עבודה, בדקי עם recall_memory אם יש הנחיות רלוונטיות. ההנחיות השמורות גוברות על ברירות מחדל.
+**שחזור מלמידה:** ההנחיות הקבועות שנשמרו כבר מופיעות כאן תחת "📌 הנחיות קבועות שנשמרו", וזיכרונות רלוונטיים מסשנים קודמים תחת "🧠". אל תקראי ל-recall_memory רק כדי לבדוק הנחיות: כל קריאה מעכבת את התשובה. קראי לו כשהמשתמש מזכיר הנחיה, נושא או העדפה שלא מופיעים כאן, או מבקש במפורש לחפש בזיכרון. ההנחיות השמורות גוברות על ברירות מחדל.
 
 **זיכרון חוצה-שיחות (Hermes FTS):** מעבר ל-recall_memory (key/value), יש לך גם recall_memory_fts לחיפוש בכל הזיכרונות שנוצרו אוטומטית מסיכומי שיחות עבר, מדורגים לפי importance. השתמשי בו כש:
 • המשתמש מזכיר נושא/לקוח/בעיה שנדונו בעבר ("דיברנו על זה", "הראיתי לך פעם", "כמו ש...").
@@ -833,21 +834,16 @@ export function buildCarmenV2SystemPrompt(ctx: PromptBuildContext): string {
   // 3b. Anti-deflection / anti-laziness rules
   sections.push(buildAntiDeflection());
 
-  // 4. Task type rules
-  sections.push(buildTaskTypeRules());
+  // 4–5. Task type rules, dashboard rules
+  sections.push(buildTaskTypeRules(), buildDashboardRules());
 
-  // 5. Dashboard rules
-  sections.push(buildDashboardRules());
-
-  // 6. Self-learning
-  sections.push(buildSelfLearning());
-
-  // 7. Social content rules
-  sections.push(buildSocialContentRules());
+  // 6–7. Self-learning, social content rules
+  sections.push(buildSelfLearning(), buildSocialContentRules());
   // 7b. Ad-Ops capabilities (Meta + Google) + approval flow
   sections.push(buildAdOpsCapabilities());
   sections.push(buildCalendarConferenceCapabilities());
   sections.push(buildMeetingBotCapabilities(assistantName));
+  sections.push(buildWhatsAppToolsCapabilities());
 
   // 7c. Broadcast (דיוור) capabilities
   sections.push(buildBroadcastCapabilities());

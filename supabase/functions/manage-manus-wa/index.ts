@@ -1,7 +1,8 @@
 /**
  * manage-manus-wa — Supabase Edge Function
  *
- * Secure proxy between Carmen (run-ai-agent) and the Manus WhatsApp Gateway.
+ * Secure proxy between Carmen (run-ai-agent) and the WhatsApp gateway of each line:
+ * the Manus gateway, or the line's own `settings.gateway_url` (line-gateway.ts).
  * Authentication: uses WORKER_SECRET (shared secret) — no session cookies needed.
  *
  * Supported actions:
@@ -25,6 +26,11 @@ import {
   stagingBlockResponse,
 } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import {
+  gatewayAdminClient,
+  gatewayRest,
+  lineRestBase,
+} from "./line-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,53 +46,7 @@ const GATEWAY_WORKER_SECRET = Deno.env.get("MANUS_GATEWAY_WORKER_SECRET") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// ── Gateway helpers ───────────────────────────────────────────────────────────
-
-async function gatewayAdmin(path: string, method: string, body?: unknown) {
-  if (!GATEWAY_WORKER_SECRET) {
-    throw new Error(
-      "MANUS_GATEWAY_WORKER_SECRET is not configured. Add it to Supabase Edge Function secrets.",
-    );
-  }
-  const res = await fetch(`${GATEWAY_BASE}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Worker-Secret": GATEWAY_WORKER_SECRET,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(
-      `Gateway admin ${method} ${path} failed: ${res.status} — ${text.slice(0, 300)}`,
-    );
-  }
-  return res.json();
-}
-
-async function gatewayRest(
-  path: string,
-  method: string,
-  apiKey: string,
-  body?: unknown,
-) {
-  const res = await fetch(`${GATEWAY_BASE}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Api-Key": apiKey,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(
-      `Gateway REST ${method} ${path} failed: ${res.status} — ${text.slice(0, 300)}`,
-    );
-  }
-  return res.json();
-}
+const gatewayAdmin = gatewayAdminClient(GATEWAY_BASE, GATEWAY_WORKER_SECRET);
 
 // ── Phone normalizer ──────────────────────────────────────────────────────────
 
@@ -159,6 +119,7 @@ Deno.serve(async (req) => {
     } | null = null;
     let resolvedInstanceId = instanceId;
     let resolvedApiKey: string | null = null;
+    let lineBase = GATEWAY_BASE;
 
     if (integrationId) {
       const { data, error } = await supabase
@@ -172,11 +133,15 @@ Deno.serve(async (req) => {
       if (data) {
         integration = data;
         resolvedApiKey = data.api_key;
+        lineBase = lineRestBase(data.settings, GATEWAY_BASE);
         resolvedInstanceId =
           resolvedInstanceId ||
           ((data.settings as Record<string, unknown>)?.instance_id as string);
       }
     }
+
+    // Lines moved off Manus: REST calls go to their gateway, and the Manus admin API is not theirs.
+    const onOwnGateway = lineBase !== GATEWAY_BASE;
 
     // ── create_instance ───────────────────────────────────────────────────────
     if (action === "create_instance") {
@@ -258,6 +223,19 @@ Deno.serve(async (req) => {
         );
       }
 
+      if (onOwnGateway) {
+        return new Response(
+          JSON.stringify({
+            error:
+              "This line is on the AIOS WhatsApp gateway: scan its QR in the gateway screen (menu → WhatsApp gateway).",
+          }),
+          {
+            status: 409,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+
       // Create QR share token via Admin API and trigger connect
       const tokenRow = await gatewayAdmin(
         `/api/admin/instances/${resolvedInstanceId}/qr-token`,
@@ -290,10 +268,17 @@ Deno.serve(async (req) => {
         );
       }
 
-      const statusData = await gatewayAdmin(
-        `/api/admin/instances/${resolvedInstanceId}/status`,
-        "GET",
-      );
+      const statusData = onOwnGateway
+        ? await gatewayRest(
+            lineBase,
+            `/api/v1/instances/${resolvedInstanceId}/status`,
+            "GET",
+            resolvedApiKey ?? "",
+          )
+        : await gatewayAdmin(
+            `/api/admin/instances/${resolvedInstanceId}/status`,
+            "GET",
+          );
 
       return new Response(
         JSON.stringify({
@@ -403,6 +388,7 @@ Deno.serve(async (req) => {
       }
 
       const result = await gatewayRest(
+        lineBase,
         `/api/v1/instances/${resolvedInstanceId}/send/text`,
         "POST",
         resolvedApiKey,

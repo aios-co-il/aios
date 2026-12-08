@@ -69,7 +69,14 @@ Deno.test("service-only fields: source guards", async (t) => {
       );
       assertMatch(run, /lead_data:/);
       assertMatch(run, /wa_notify:/);
-      assertMatch(run, /Authorization: `Bearer \$\{serviceKey\}`/);
+      assertMatch(run, /headers: serviceCallHeaders\(serviceKey\)/);
+      assertMatch(
+        readFileSync(
+          new URL("../_shared/edge-region.ts", import.meta.url),
+          "utf8",
+        ),
+        /Authorization: `Bearer \$\{serviceKey\}`/,
+      );
       const automation = readFileSync(
         new URL("../trigger-automation/index.ts", import.meta.url),
         "utf8",

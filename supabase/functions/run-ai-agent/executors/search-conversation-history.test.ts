@@ -38,6 +38,7 @@ Deno.test(
       [{ role: "owner" }],
       [
         {
+          id: "m1",
           message_text: "hello",
           tenant_id: tenant,
           clients: { name: "secret", tenant_id: "foreign" },
@@ -54,6 +55,8 @@ Deno.test(
       throw new Error("missing history");
     }
     assertEquals(result.messages[0].client, null);
+    // The id is what get_whatsapp_media_link takes for a picture found here.
+    assertEquals(result.messages[0].message_id, "m1");
     assertEquals(
       new URL(f.calls[1].url).searchParams
         .get("select")
