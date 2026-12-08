@@ -2019,8 +2019,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const carmenTargetPhone = privateTarget.phone || counterpartPhone;
     const chatIdForCarmen = privateTarget.chatId || `${carmenTargetPhone}@c.us`;
     const senderName = (payload.senderName || payload.fromName || null) as
-      | string
-      | null;
+      string | null;
 
     // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
     // ack goes back to this chat (project-routes/private.ts).
