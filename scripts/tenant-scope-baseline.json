@@ -1,0 +1,1142 @@
+{
+  "supabase/functions/_shared/ad-tools/store.ts": {
+    "unscoped": 4,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/ads-sync/campaign-records.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/ads-sync/write-window.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/parliament.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/store.ts": {
+    "unscoped": 5,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/whatsapp-direct.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/auth-helpers.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/automation-only-lead-webhook.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/automations/switches.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/autonomous-goal-engine.ts": {
+    "unscoped": 10,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/campaign-status-alerts/notify.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen-group-verification.mjs": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen.ts": {
+    "unscoped": 4,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/carmen/brain-connections/key-source-load.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/_shared/carmen/client-group-audience.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/client-intake.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/org-brief/brief.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/pulse-targets/get-pulse-targets.ts": {
+    "unscoped": 0,
+    "tenantList": 3
+  },
+  "supabase/functions/_shared/carmen/pulse-targets/platform-tables.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/carmen/pulse-targets/request-approved-target.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/carmen/pulse-targets/snapshot-rows.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/carmen/pulse-targets/write-target-tables.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/carmen/run-stop.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/client-campaign-shutdown-runner.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/client-report-sync.mjs": {
+    "unscoped": 4,
+    "tenantList": 2
+  },
+  "supabase/functions/_shared/client-send/proofs.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/crm-whatsapp-send.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/facebook-lead-dedup.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/goal-brain-apply.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/goal-cursor-brain.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/goal-cursor-dispatch.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/goal-efficiency-review.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/goal-execution.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/gscKeywords.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/_shared/lead-routing.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/marketing-client-pipeline.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/meeting-summary-cursor.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/meeting-summary.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/meta-report-token.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/pulse-settings.mjs": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/pulse/instant-alert-dedupe.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/recall-credit-alert.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/reconcile/meta-token.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/reconcile/tables.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/recording-pipeline.ts": {
+    "unscoped": 5,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature-access.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature-automation.ts": {
+    "unscoped": 6,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/user-admin-helpers.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/user-admin/member-reads.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/whatsapp-groups.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/workshop/assets.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/workshop/selected-artifact.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/ad-preview/store.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/agent-heartbeat/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/ahrefs-webhook/index.ts": {
+    "unscoped": 4,
+    "tenantList": 0
+  },
+  "supabase/functions/ai-detection-scan/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/ai-generate-social-image/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/analytics-identify/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/analytics-script/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/analytics-track/index.ts": {
+    "unscoped": 5,
+    "tenantList": 0
+  },
+  "supabase/functions/automation-delay-worker/resume-deps.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/automation-delay-worker/wait-store.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/automation-flow-webhook/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/automation-lead-webhook/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/broadcast-dispatch/index.ts": {
+    "unscoped": 12,
+    "tenantList": 0
+  },
+  "supabase/functions/campaign-pulse-manual-trigger/index.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/campaign-pulse-snapshot/index.ts": {
+    "unscoped": 5,
+    "tenantList": 1
+  },
+  "supabase/functions/campaign-scheduler-cron/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-activate-phone/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-approval-execute/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-fb-tools/index.ts": {
+    "unscoped": 4,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/index.ts": {
+    "unscoped": 9,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-introduce-group/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-learn-from-session/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-manager-round/collectors/chat/calls.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/carmen-manager-round/collectors/chat/line-numbers.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/carmen-manager-round/collectors/chat/roster.ts": {
+    "unscoped": 0,
+    "tenantList": 4
+  },
+  "supabase/functions/carmen-manager-round/collectors/group-updates/card-entries.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-manager-round/recipients/directory.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-memory-worker/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-phone/caller.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-reconcile-worker/google-connection.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/carmen-reconcile-worker/store.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-reconcile-worker/unmapped-accounts-db.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/check-overdue-tasks/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/claude-notify/load-lines.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/client-follow-up-worker/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/clone-entity-to-tenant/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/create-org-for-client/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/create-task-calendar-event/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/create-tenant-with-owner/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-fields/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-tables/index.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-ahrefs/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-insights/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-leads/index.ts": {
+    "unscoped": 6,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-google-ads/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-google-analytics/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-gsc-keywords/index.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/cursor-generate-creative/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/debug-facebook-ecommerce/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/dev-task-center/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/duplicate-client/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-auth/index.ts": {
+    "unscoped": 4,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/index.ts": {
+    "unscoped": 8,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-subscribe-page/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/fb-campaign-analyze/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/fb-campaign-control/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/fb-campaign-monitor/report-accounts.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/fetch-ahrefs-snapshot/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/fetch-elementor-submissions/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/fetch-gsc-data/index.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/generate-publishing-articles/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/generate-signed-pdf/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/get-facebook-ad-accounts/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/github-agent/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/gmail-api/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/goal-execution-center/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/google-ads-auth/index.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/google-analytics-auth/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/google-calendar-sync/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/google-search-console-auth/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/green-api-webhook/index.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/green-api-webhook/message-claim-lease.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/import-broadcast-list-sheet/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/landing-domain/site-store.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/list-user-tenants/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/manus-notify/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/manus-wa-status/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/manus-wa-webhook/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-copy-plan/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-creative-plan/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-run-pipeline/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-run-stage/index.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-seo-chat/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-seo-generate-entry/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-seo-intake/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-seo-intake/program.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-seo-materialize/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-seo-plan/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/marketing-seo-publish-due/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/meeting-bot-webhook/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/merge-duplicate-leads/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/meta-whatsapp-warm/index.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/meta-whatsapp-webhook/index.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/meta-whatsapp-webhook/line-lookup.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/notify-team-message/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/paycall-webhook/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/process-chat-invite/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/process-invoice-emails/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/process-user-invitation/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/index.ts": {
+    "unscoped": 13,
+    "tenantList": 3
+  },
+  "supabase/functions/public-seo-monthly/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/index.ts": {
+    "unscoped": 11,
+    "tenantList": 5
+  },
+  "supabase/functions/refresh-recording-playback/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/resend-webhook/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/resolve-meta-page-from-ad-account/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/resolve-seo-gsc-integration/index.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/resume-agent-run/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/run-agent-task/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent-v2/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/chat-scope/linked-groups.ts": {
+    "unscoped": 0,
+    "tenantList": 3
+  },
+  "supabase/functions/run-ai-agent/chat-scope/responses.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/chat-scope/rows.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/chat-scope/send-target.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/chat-scope/staff-scope.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/client-card-list.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/client-card-scope.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/direct-tools/execute-approved.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/executors/account-health-meta.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/account-health-spend.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/accounting-clients.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/batch-update-client-health.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/campaign-performance-scope.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/campaign-table-update.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/check-ad-accounts-health.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/client-access.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/client-list-scope.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/client-list.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/client-records.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/client-search.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/connect-client-meta-ad-account.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/connect-google-ads-account.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/create-facebook-report-table.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/create-google-ads-report-table.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/create-marketing-work-item.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/executors/create-task.ts": {
+    "unscoped": 2,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/get-automation-details.ts": {
+    "unscoped": 1,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/get-campaign-alerts.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/get-client-retainer.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/get-client-retention-scan.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/get-dashboard-stats.ts": {
+    "unscoped": 0,
+    "tenantList": 4
+  },
+  "supabase/functions/run-ai-agent/executors/get-finance-summary.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/get-marketing-work-item.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/executors/get-maskyoo-calls-report.ts": {
+    "unscoped": 0,
+    "tenantList": 4
+  },
+  "supabase/functions/run-ai-agent/executors/get-meeting-bot-status.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/inspect-meta-lead-forms.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/kb-list-folder.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/kb-open.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/kb-recall-conversation.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/kb-search.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/lead-tools.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/list-agencies.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-agents.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-automations.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-campaigners.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-facebook-ad-accounts.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-facebook-campaigns.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-finance.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-goals.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-google-ad-accounts.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-google-campaigns.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-integrations.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-onboarding.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-products.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-sales-people.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-social-comments.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-social-pages.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-suppliers.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-tasks.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/list-unconnected-clients.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/manage-task-collaborators.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/meta-account-binding-prepare.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/meta-client-report.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/executors/meta-form-automation.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/meta-token.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/executors/prioritize-tasks.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/propose-automation-edit.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/pulse-cache-rows.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/pulse-critical-issues.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/recall-memory.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/recall-skills.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/executors/search-conversation-history.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/search-tasks.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/staff-whatsapp-roster.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/sync-facebook-insights.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/executors/update-client-health.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/executors/update-task.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/goal-tables.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/list-updates.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/meta-lead-integrations.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/pulse-refresh/deps.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/run/load-run-agent.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/run/load-run-memory.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/seo-actions/entries.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/seo-actions/keywords.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/seo-read/ahrefs-report.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/seo-read/client.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/seo-read/gsc-snapshots.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/seo-read/program-calendar.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/seo-read/program-monthly.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/run-ai-agent/seo-read/program.ts": {
+    "unscoped": 0,
+    "tenantList": 2
+  },
+  "supabase/functions/run-ai-agent/status-runs.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-ai-agent/status-scope.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-sync-job/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/scheduled-report-worker/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/send-green-api-message/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/send-meeting-notification/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/send-meta-whatsapp-message/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/social-gantt-generate/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/social-media-publish/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/social-pages-sync/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/summarize-recording/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-ecommerce/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-insights/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-leads/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-ads-data/index.ts": {
+    "unscoped": 4,
+    "tenantList": 1
+  },
+  "supabase/functions/sync-google-ads-data/record-google-findings.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-analytics-data/index.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-search-console-data/sync-access.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/sync-manychat-subscribers/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-meta-ads-data/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-tasks-to-calendar/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-tiktok-content/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-woocommerce-data/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/task-notification-worker/index.ts": {
+    "unscoped": 8,
+    "tenantList": 0
+  },
+  "supabase/functions/telegram-poll/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/test-facebook-lead-webhook/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/test-wordpress-connection/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/toggle-facebook-campaign/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/transcribe-recording/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/index.ts": {
+    "unscoped": 23,
+    "tenantList": 0
+  },
+  "supabase/functions/update-user-agencies/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/webhook-google-ads-sync/index.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/webhook-google-analytics-sync/index.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  }
+}
