@@ -21,6 +21,7 @@
 
 import { orgAssistantName } from "./carmen/assistant-name.ts";
 import { meetingBotName } from "./meeting-bot/bot-name.ts";
+import { buildWhatsAppToolsCapabilities } from "./carmen/whatsapp-tools-prompt.ts";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -833,21 +834,16 @@ export function buildCarmenV2SystemPrompt(ctx: PromptBuildContext): string {
   // 3b. Anti-deflection / anti-laziness rules
   sections.push(buildAntiDeflection());
 
-  // 4. Task type rules
-  sections.push(buildTaskTypeRules());
+  // 4–5. Task type rules, dashboard rules
+  sections.push(buildTaskTypeRules(), buildDashboardRules());
 
-  // 5. Dashboard rules
-  sections.push(buildDashboardRules());
-
-  // 6. Self-learning
-  sections.push(buildSelfLearning());
-
-  // 7. Social content rules
-  sections.push(buildSocialContentRules());
+  // 6–7. Self-learning, social content rules
+  sections.push(buildSelfLearning(), buildSocialContentRules());
   // 7b. Ad-Ops capabilities (Meta + Google) + approval flow
   sections.push(buildAdOpsCapabilities());
   sections.push(buildCalendarConferenceCapabilities());
   sections.push(buildMeetingBotCapabilities(assistantName));
+  sections.push(buildWhatsAppToolsCapabilities());
 
   // 7c. Broadcast (דיוור) capabilities
   sections.push(buildBroadcastCapabilities());

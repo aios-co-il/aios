@@ -24,6 +24,15 @@ const LINE = {
   settings: { instance_id: "inst-1" },
 };
 
+/** A line of TENANT moved off Manus to the AIOS gateway. */
+const OWN_GATEWAY = "https://own-gateway.test";
+const GATEWAY_LINE = {
+  id: "gateway-1",
+  tenant_id: TENANT,
+  api_key: "key-2",
+  settings: { instance_id: "inst-2", gateway_url: OWN_GATEWAY },
+};
+
 type Call = { token: string; body: Record<string, unknown> };
 
 /** Runs these requests through the deployed handler on Staging; returns each status and body, and the gateway posts. */
@@ -35,7 +44,7 @@ async function run(
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     tables: {
-      tenant_integrations: [LINE],
+      tenant_integrations: [LINE, GATEWAY_LINE],
       tenant_users: [{ tenant_id: TENANT, user_id: MEMBER_ID }],
     },
     users: { [MEMBER]: MEMBER_ID, [OUTSIDER]: OUTSIDER_ID },
@@ -50,6 +59,7 @@ async function run(
     APP_ENV: "staging",
     STAGING_SAFE_MODE: "true",
     STAGING_ALLOWED_PHONE_NUMBERS: ALLOWED_PHONE,
+    WA_GATEWAY_ALLOWED_HOSTS: new URL(OWN_GATEWAY).hostname,
     ...extraEnv,
   };
   const replies = await withRuntime({ env, fetch: http.fetch }, async () => {
@@ -121,6 +131,44 @@ Deno.test({
           "/api/v1/instances/inst-1/send/text",
         );
         assertEquals(gateway[0].body, { to: ALLOWED_PHONE, body: "שלום" });
+      },
+    );
+
+    await t.step(
+      "a line on its own gateway sends and reads status there, not on Manus, and gets no Manus QR",
+      async () => {
+        const { replies, gateway, http } = await run(
+          [
+            {
+              token: SERVICE_KEY,
+              body: { ...send(), integrationId: "gateway-1" },
+            },
+            {
+              token: SERVICE_KEY,
+              body: { action: "get_status", integrationId: "gateway-1" },
+            },
+            {
+              token: SERVICE_KEY,
+              body: { action: "get_qr_link", integrationId: "gateway-1" },
+            },
+          ],
+          {},
+          { MANUS_GATEWAY_WORKER_SECRET: "worker-secret" },
+        );
+
+        assertEquals(
+          replies.map((r) => r.status),
+          [200, 200, 409],
+        );
+        assertStrictEquals(gateway.length, 0);
+        const own = http.calls.filter((c) => c.url.origin === OWN_GATEWAY);
+        assertEquals(
+          own.map((c) => c.url.pathname),
+          [
+            "/api/v1/instances/inst-2/send/text",
+            "/api/v1/instances/inst-2/status",
+          ],
+        );
       },
     );
 

@@ -7,7 +7,7 @@
  */
 
 import { aiEmbed, aiEmbedBatch } from "./ai.ts";
-import { hasPulseIntent } from "./pulse-request.mjs";
+import { intentToolNames } from "./carmen/tool-intents.ts";
 import { hasRetentionIntent } from "./client-retention.ts";
 import { NATIVE_DEV_TASK_TOOLS } from "./dev-escalation-auth.mjs";
 import { SEO_READ_TOOL_NAMES, hasSeoIntent } from "./carmen/seo-read-tools.ts";
@@ -305,9 +305,7 @@ export function applyToolForceIncludes(
   ) {
     promote(["create_agent_task", "list_my_agent_tasks"]);
   }
-  if (hasPulseIntent(userText)) {
-    promote(["get_latest_campaign_pulse"]);
-  }
+  promote(intentToolNames(userText));
   if (hasSeoIntent(userText)) {
     promote([
       ...SEO_READ_TOOL_NAMES,

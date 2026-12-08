@@ -80,7 +80,7 @@ export async function executeSearchConversationHistory(
   let q = supabase
     .from("chat_messages")
     .select(
-      "message_text, direction, sender_name, sender_phone, created_at, group_id, provider, tenant_id, client_id, lead_id, connection_user_id, clients(name,tenant_id)",
+      "id, message_text, direction, sender_name, sender_phone, created_at, group_id, provider, tenant_id, client_id, lead_id, connection_user_id, clients(name,tenant_id)",
     )
     .in("tenant_id", accessibleTenantIds)
     .gte("created_at", since)
@@ -130,6 +130,7 @@ export async function executeSearchConversationHistory(
           : "אין תוצאות בצ׳אט הנוכחי — נסי מילת תוכן אחרת או browse_all_chats=true."
         : undefined,
     messages: data.reverse().map((m) => ({
+      message_id: m.id,
       when_israel: fmt(m.created_at),
       direction: m.direction,
       from: m.sender_name || m.sender_phone || "",

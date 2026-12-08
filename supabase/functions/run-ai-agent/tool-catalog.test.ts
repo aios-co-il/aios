@@ -9,7 +9,7 @@ import { siteTools } from "./tool-schemas/site.ts";
 Deno.test(
   "catalog preserves every schema and its develop ordering",
   async () => {
-    assertEquals(ALL_TOOLS.length, 265);
+    assertEquals(ALL_TOOLS.length, 267);
     // Captured from the original develop catalog before extraction (2fe5ef954), then recaptured
     // when the landing page kind added its two tools and its kind to workshop_start_project
     // (AIO-607), then workshop_import_landing_page, when workshop_import_file let a direct
@@ -19,7 +19,9 @@ Deno.test(
     // list_updates said it returns the names of the files attached to each entry, when
     // contact_project joined before the SEO tools (aios#1624), and when the thirteen site tools
     // (docs/site-cms-plan.md §3.7) joined after the SEO actions, and when the pulse tools took
-    // campaigner_name for one campaigner's pulse.
+    // campaigner_name for one campaigner's pulse, and when list_leads hid not-relevant leads,
+    // get_whatsapp_media_link joined after save_media_from_chat and list_supplier_invoices
+    // after list_invoice_uploads.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -30,7 +32,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "225d8b33df4765d5bffa0c96fb8d28b3d8637c9b4db4d249fff1e278619b0292",
+      "86c9ec251ab9e07448a3e2bac7097816b98812485e923b101c0e5267161cff21",
     );
   },
 );
