@@ -15,13 +15,19 @@ import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
+import { alertOwnerParked } from "./alert.ts";
 
-/** How a hand-off ended: sent, not sent, or taken by the worker without a verdict. */
+/**
+ * How a hand-off ended: sent, not sent, taken by the worker without a verdict, or parked
+ * because the route's session was replaced (it is sent once the route moves to the new one).
+ */
 export type ProjectSendResult = {
-  status: "sent" | "failed" | "unconfirmed";
+  status: ProjectSendStatus;
   requestId: string | null;
   error?: string;
 };
+
+export type ProjectSendStatus = "sent" | "failed" | "unconfirmed" | "parked";
 
 /** The project a message goes to, where it came from and who sent it. */
 export type ProjectSend = {
@@ -64,16 +70,96 @@ export async function sendToProject(
     supabaseProjectRef: projectRefOf(env.SUPABASE_URL),
     files: send.files,
   });
-  const result = await deliver(sb, send, prompt);
+  const result = await deliverToLiveSession(sb, send, prompt);
 
+  if (result.status === "failed" && result.error === SESSION_REFUSED) {
+    return await park(sb, send, requestId, prompt);
+  }
   await closeRequest(sb, send.tenantId, requestId, result);
   return { ...result, requestId };
 }
 
-/** Queues the prompt and waits for the worker's verdict. */
+/**
+ * Sends into the route's session. When that session refuses the message, the route is read
+ * again: a new coordinator may have taken it over since this turn loaded it, and then the
+ * message is sent once more, into the new session.
+ */
+async function deliverToLiveSession(
+  sb: DbClient,
+  send: ProjectSend,
+  prompt: string,
+): Promise<Omit<ProjectSendResult, "requestId">> {
+  const first = await deliver(sb, send, send.route.cloud_session_id, prompt);
+  if (first.status !== "failed" || first.error !== SESSION_REFUSED) {
+    return first;
+  }
+  const current = await currentSession(sb, send.route);
+  if (!current || current === send.route.cloud_session_id) {
+    return first;
+  }
+  console.log(
+    `[project-routes] ${send.route.label}: session moved to ${current}; sending again`,
+  );
+  return await deliver(sb, send, current, prompt);
+}
+
+/** The session the route names now, or null when it cannot be read. */
+async function currentSession(
+  sb: DbClient,
+  route: ProjectRoute,
+): Promise<string | null> {
+  const { data, error } = await sb
+    .from("carmen_project_routes")
+    .select("cloud_session_id")
+    .eq("tenant_id", route.tenant_id)
+    .eq("id", route.id)
+    .maybeSingle();
+  if (error) {
+    console.error(
+      `[project-routes] ${route.label}: route reread failed: ${error.message}`,
+    );
+    return null;
+  }
+  return data?.cloud_session_id ?? null;
+}
+
+/**
+ * Keeps the refused message on the request, to be sent when the route moves to a live session,
+ * and alerts the owner on WhatsApp the first time the route fails.
+ */
+async function park(
+  sb: DbClient,
+  send: ProjectSend,
+  requestId: string,
+  prompt: string,
+): Promise<ProjectSendResult> {
+  const { data: alert, error } = await sb.rpc("carmen_project_park_request", {
+    p_tenant_id: send.tenantId,
+    p_request_id: requestId,
+    p_prompt: prompt,
+    p_error: SESSION_REFUSED,
+  });
+  if (error) {
+    console.error(
+      `[project-routes] request ${requestId} not parked: ${error.message}`,
+    );
+    await closeRequest(sb, send.tenantId, requestId, {
+      status: "failed",
+      error: SESSION_REFUSED,
+    });
+    return { status: "failed", requestId, error: SESSION_REFUSED };
+  }
+  if (alert === true) {
+    await alertOwnerParked(sb, send);
+  }
+  return { status: "parked", requestId, error: SESSION_REFUSED };
+}
+
+/** Queues the prompt for one session and waits for the worker's verdict. */
 async function deliver(
   sb: DbClient,
   send: ProjectSend,
+  sessionId: string,
   prompt: string,
 ): Promise<Omit<ProjectSendResult, "requestId">> {
   if (!fitsFollowup(prompt)) {
@@ -82,7 +168,7 @@ async function deliver(
   const store = followupStore(
     sb,
     { tenantId: send.tenantId, conversationId: send.conversationId },
-    send.route.cloud_session_id,
+    sessionId,
     "project",
   );
   try {
