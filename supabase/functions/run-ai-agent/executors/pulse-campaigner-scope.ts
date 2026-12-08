@@ -16,12 +16,12 @@ export type PulseCampaignerRefusal = {
 
 /**
  * Resolves campaigner_id or campaigner_name to one campaigner of the caller's
- * tenants and their client_team clients, the dashboard's campaigner filter.
+ * tenant and their client_team clients, the dashboard's campaigner filter.
  * Returns null when the args name no campaigner.
  */
 export async function resolvePulseCampaignerScope(
   args: GetLatestCampaignPulseArgs,
-  { supabase, accessibleTenantIds }: ToolExecutionContext,
+  { supabase, tenantId }: ToolExecutionContext,
 ): Promise<PulseCampaignerScope | PulseCampaignerRefusal | null> {
   const campaignerId = args.campaigner_id?.trim();
   const campaignerName = args.campaigner_name?.trim();
@@ -32,7 +32,7 @@ export async function resolvePulseCampaignerScope(
   let query = supabase
     .from("campaigners")
     .select("id, full_name")
-    .in("tenant_id", accessibleTenantIds);
+    .eq("tenant_id", tenantId);
   query = campaignerId
     ? query.eq("id", campaignerId)
     : query.ilike("full_name", `%${escapeLike(campaignerName ?? "")}%`);

@@ -83,10 +83,8 @@ describe("executeGetLatestCampaignPulse for one campaigner", () => {
     const campaignerQuery = calls
       .map((call) => new URL(call.url))
       .find((url) => url.pathname.endsWith("/campaigners"));
-    assertEquals(
-      campaignerQuery?.searchParams.get("tenant_id"),
-      "in.(t1,shared)",
-    );
+    // Only the caller's tenant: a shared tenant's campaigners stay out (#1684).
+    assertEquals(campaignerQuery?.searchParams.get("tenant_id"), "eq.t1");
     assertEquals(
       campaignerQuery?.searchParams.get("full_name"),
       "ilike.%לאון%",
