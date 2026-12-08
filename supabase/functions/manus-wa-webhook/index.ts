@@ -47,6 +47,7 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
+import { manusLineColumns } from "./line-row.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1775,11 +1776,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
               .insert({
                 group_id: wgId,
                 tenant_id: groupTenantId,
-                connection_user_id: connectionUserId,
+                ...manusLineColumns(integ, groupTenantId),
                 message_text: messageText,
                 direction: isOutgoingFromPhone ? "outbound" : "inbound",
                 channel: "whatsapp",
-                provider: "manus_wa",
                 sender_phone: authorPhone || null,
                 sender_name: senderName,
                 raw_provider_data: {
@@ -1995,11 +1995,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       client_id: clientId,
       lead_id: leadId,
       tenant_id: tenantId,
-      connection_user_id: connectionUserId,
+      ...manusLineColumns(integ, tenantId),
       message_text: messageText,
       direction: isOutgoingFromPhone ? "outbound" : "inbound",
       channel: "whatsapp",
-      provider: "manus_wa",
       sender_phone: counterpartPhone,
       raw_provider_data: { ...(payload || {}), _voice: voiceMeta },
     });
