@@ -147,11 +147,13 @@ async function forward(
   console.log(
     `[project-routes] group ${message.groupChatId} → ${route.label} request ${result.requestId ?? "-"}: ${result.status}${result.error ? ` (${result.error})` : ""}`,
   );
-  if (result.status === "failed") {
+  if (result.status === "failed" || result.status === "parked") {
     await sendWhatsAppAnswer(
       sb,
       replyWhatsapp,
-      `לא הצלחתי להעביר ל-${route.label} כרגע. נסו שוב בעוד רגע.`,
+      result.status === "parked"
+        ? `⏳ ההודעה ל-${route.label} נשמרה ותישלח ברגע שהפרויקט יתחבר מחדש.`
+        : `לא הצלחתי להעביר ל-${route.label} כרגע. נסו שוב בעוד רגע.`,
     );
   }
 }

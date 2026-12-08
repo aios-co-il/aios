@@ -4,24 +4,25 @@
  * which the claude-session worker sends into the project coordinator's cloud session.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import { followupStore } from "../agent-channel/claude-session-store.ts";
-import {
-  continuesSessions,
-  deliverFollowup,
-  fitsFollowup,
-  UnconfirmedFollowupError,
-} from "../agent-channel/claude-session.ts";
+import { continuesSessions } from "../agent-channel/claude-session.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
+import { parkRequest } from "./refused.ts";
+import { deliverToLiveSession } from "./deliver.ts";
 
-/** How a hand-off ended: sent, not sent, or taken by the worker without a verdict. */
+/**
+ * How a hand-off ended: sent, not sent, taken by the worker without a verdict, or parked
+ * because the route's session was replaced (it is sent once the route moves to the new one).
+ */
 export type ProjectSendResult = {
-  status: "sent" | "failed" | "unconfirmed";
+  status: ProjectSendStatus;
   requestId: string | null;
   error?: string;
 };
+
+export type ProjectSendStatus = "sent" | "failed" | "unconfirmed" | "parked";
 
 /** The project a message goes to, where it came from and who sent it. */
 export type ProjectSend = {
@@ -64,38 +65,28 @@ export async function sendToProject(
     supabaseProjectRef: projectRefOf(env.SUPABASE_URL),
     files: send.files,
   });
-  const result = await deliver(sb, send, prompt);
+  const result = await deliverToLiveSession(sb, send, prompt);
 
+  if (result.status === "failed" && result.error === SESSION_REFUSED) {
+    return await park(sb, send, requestId, prompt);
+  }
   await closeRequest(sb, send.tenantId, requestId, result);
   return { ...result, requestId };
 }
 
-/** Queues the prompt and waits for the worker's verdict. */
-async function deliver(
+/** Parks the refused message; when it cannot be parked, the request fails as before. */
+async function park(
   sb: DbClient,
   send: ProjectSend,
+  requestId: string,
   prompt: string,
-): Promise<Omit<ProjectSendResult, "requestId">> {
-  if (!fitsFollowup(prompt)) {
-    return { status: "failed", error: "the message is too long" };
+): Promise<ProjectSendResult> {
+  if (await parkRequest(sb, send, requestId, prompt)) {
+    return { status: "parked", requestId, error: SESSION_REFUSED };
   }
-  const store = followupStore(
-    sb,
-    { tenantId: send.tenantId, conversationId: send.conversationId },
-    send.route.cloud_session_id,
-    "project",
-  );
-  try {
-    const sent = await deliverFollowup({ store, prompt });
-    return sent
-      ? { status: "sent" }
-      : { status: "failed", error: SESSION_REFUSED };
-  } catch (error) {
-    if (error instanceof UnconfirmedFollowupError) {
-      return { status: "unconfirmed", error: error.message };
-    }
-    throw error;
-  }
+  const failed = { status: "failed", error: SESSION_REFUSED } as const;
+  await closeRequest(sb, send.tenantId, requestId, failed);
+  return { ...failed, requestId };
 }
 
 /** Records the request before it is sent, so an answer can never arrive for an unknown one. */

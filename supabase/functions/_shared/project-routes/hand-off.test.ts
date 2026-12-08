@@ -15,3 +15,11 @@ Deno.test("handOffReply", async (t) => {
     );
   });
 });
+
+Deno.test("handOffReply for a parked message", () => {
+  const reply = handOffReply("PA", "parked", SESSION_REFUSED);
+
+  assert(reply.startsWith("⏳ PA לא קיבל עדיין"));
+  assert(reply.includes("תישלח מעצמה"));
+  assert(reply.includes('"חבר את כרמן"'));
+});
