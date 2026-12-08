@@ -8,7 +8,8 @@
 //
 // Tools: a read-only allowlist of Carmen's tools, run through run-ai-agent (direct_tool) as
 // the token's user, plus pa_memory_read / pa_memory_write on tenant_pa_memory for the token's
-// org. Writes, sends and deletes are not exposed. See ./policy.ts.
+// org. pa_memory_write is the one write: any token holder can replace org-wide memory notes,
+// which later sessions read, so treat memory as untrusted input. Sends and deletes are not exposed. See ./policy.ts.
 import {
   handleStreamableMcpRequest,
   isStreamableMcpPath,
@@ -40,7 +41,7 @@ const PROTOCOL_VERSION = "2024-11-05";
 const MAX_RESULT = 60_000;
 const TOOLS_TTL_MS = 5 * 60_000;
 
-type Ctx = { tenantId: string; userId: string; linkId: string };
+type Ctx = { tenantId: string; userId: string };
 
 function rpcResult(id: unknown, result: unknown) {
   return new Response(
@@ -87,11 +88,14 @@ async function resolveToken(token: string): Promise<Ctx | null> {
       body: JSON.stringify({ p_token_hash: await sha256Hex(token) }),
     },
   );
-  if (!res.ok) return null;
+  if (!res.ok) {
+    console.error(`[claude-byo-mcp] token lookup failed: ${res.status}`);
+    return null;
+  }
   const rows = await res.json().catch(() => []);
   const row = Array.isArray(rows) ? rows[0] : null;
   if (!row?.tenant_id || !row?.user_id) return null;
-  return { tenantId: row.tenant_id, userId: row.user_id, linkId: row.link_id };
+  return { tenantId: row.tenant_id, userId: row.user_id };
 }
 
 async function runDirect(
@@ -116,11 +120,12 @@ async function runDirect(
   return data;
 }
 
-// The tool list is the same for every org, so it is cached per instance.
-let toolsCache: { at: number; tools: Array<any> } | null = null;
+// run-ai-agent builds the tool list per org (agent settings, role), so the cache is per org.
+const toolsCache = new Map<string, { at: number; tools: Array<any> }>();
 
 async function listTools(ctx: Ctx) {
-  if (!toolsCache || Date.now() - toolsCache.at >= TOOLS_TTL_MS) {
+  let cached = toolsCache.get(ctx.tenantId);
+  if (!cached || Date.now() - cached.at >= TOOLS_TTL_MS) {
     const data = await runDirect(ctx, { action: "list" });
     const tools = (data.tools || [])
       .filter((t: any) => isAllowedReadTool(String(t.name)))
@@ -129,9 +134,10 @@ async function listTools(ctx: Ctx) {
         description: String(t.description || ""),
         inputSchema: t.parameters || { type: "object", properties: {} },
       }));
-    toolsCache = { at: Date.now(), tools };
+    cached = { at: Date.now(), tools };
+    toolsCache.set(ctx.tenantId, cached);
   }
-  return [...toolsCache.tools, ...PA_MEMORY_TOOL_DEFS];
+  return [...cached.tools, ...PA_MEMORY_TOOL_DEFS];
 }
 
 async function memoryTool(
