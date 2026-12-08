@@ -1,4 +1,4 @@
--- wa_media_link (20261208130000_wa_media_links): a link to the media of one message of the
+-- wa_media_link (20261208140000_wa_media_links): a link to the media of one message of the
 -- tenant, on the public API domain, stored only as a hash; another tenant's message is refused,
 -- and only the service role may call it. Synthetic rows; rolls back.
 BEGIN;
