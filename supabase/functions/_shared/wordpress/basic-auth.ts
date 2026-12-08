@@ -5,8 +5,8 @@ export interface WordpressCredentials {
   app_password: string;
 }
 
-// WordPress application-password auth. Credentials are UTF-8 encoded before base64,
-// because `btoa` throws on characters outside Latin-1 (for example a Hebrew username).
+/** WordPress application-password auth header. Credentials are UTF-8 encoded before base64,
+ * because `btoa` throws on characters outside Latin-1 (for example a Hebrew username). */
 export function wordpressBasicAuth(site: WordpressCredentials): string {
   const bytes = new TextEncoder().encode(
     `${site.username}:${site.app_password}`,
