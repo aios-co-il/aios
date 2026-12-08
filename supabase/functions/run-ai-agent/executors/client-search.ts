@@ -2,6 +2,7 @@ import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { expandClientSearchTerms } from "./client-search-terms.ts";
 import type { SearchClient } from "../helper-results.ts";
 import { readReportSettings } from "../report-settings.ts";
+import { tenantRowsFilterOf } from "../tool-execution/tenants.ts";
 
 /**
  * Broad client lookup: CRM name/contact, crm_tables name, Meta ad account names,
@@ -9,7 +10,7 @@ import { readReportSettings } from "../report-settings.ts";
  */
 export async function searchClientsBroadly(
   supabase: DbClient,
-  accessibleTenantIds: Array<string>,
+  scope: { accessibleTenantIds: Array<string>; tenantRowsFilter?: string },
   searchTerm: string,
   opts: {
     limit?: number;
@@ -19,6 +20,7 @@ export async function searchClientsBroadly(
 ) {
   const limit = Math.min(Math.max(opts.limit || 20, 1), 50);
   const terms = expandClientSearchTerms(searchTerm);
+  const { accessibleTenantIds } = scope;
   if (!terms.length || !accessibleTenantIds.length) {
     return [];
   }
@@ -34,7 +36,7 @@ export async function searchClientsBroadly(
     .select(
       "id, name, contact_name, phone, status, agency_id, tenant_id, meta_ads_account_id, agencies(name)",
     )
-    .in("tenant_id", accessibleTenantIds)
+    .or(tenantRowsFilterOf(scope))
     .or(orName)
     .limit(limit);
   if (opts.agencyId) {

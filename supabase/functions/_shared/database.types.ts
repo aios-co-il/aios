@@ -18602,6 +18602,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      carmen_project_replies: {
+        Args: {
+          p_after: string
+          p_conversation_id: string
+          p_tenant_id: string
+        }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          project_label: string
+        }[]
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -18860,8 +18873,12 @@ export type Database = {
       count_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_end_date?: string
+          p_follow_up_from?: string
           p_follow_up_overdue?: boolean
+          p_follow_up_to?: string
           p_follow_up_today?: boolean
+          p_start_date?: string
           p_tag_ids: string[]
           p_tenant_id: string
         }
@@ -19127,7 +19144,9 @@ export type Database = {
         Args: {
           p_agency_ids?: string[]
           p_end_date?: string
+          p_follow_up_from?: string
           p_follow_up_overdue?: boolean
+          p_follow_up_to?: string
           p_follow_up_today?: boolean
           p_from_date?: string
           p_limit_per_stage?: number
@@ -19146,10 +19165,14 @@ export type Database = {
       get_leads_by_tags: {
         Args: {
           p_agency_ids?: string[]
+          p_end_date?: string
+          p_follow_up_from?: string
           p_follow_up_overdue?: boolean
+          p_follow_up_to?: string
           p_follow_up_today?: boolean
           p_limit?: number
           p_offset?: number
+          p_start_date?: string
           p_tag_ids: string[]
           p_tenant_id: string
         }

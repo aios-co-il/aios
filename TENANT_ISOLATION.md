@@ -128,6 +128,12 @@ USING (
 
 ### כיצד לוודא בידוד נכון:
 
+הבדיקה `supabase/tests/tenant_isolation_rls.sql` רצה ב-CI בכל PR: משתמש של ארגון אחד לא רואה אף שורה של ארגון אחר באף טבלה עם `tenant_id`, ואף policy על טבלה כזו לא פתוחה לכל משתמש (`true`). טבלה שארגון אחר רשאי לקרוא בכוונה נכנסת ל-`qa_cross_tenant_allowed` בבדיקה, עם הסיבה.
+
+פונקציות השרת קוראות עם service role, שעוקף RLS. לכן `scripts/check-tenant-scope.ts` (ב-`pnpm test:guards`) נכשל על קריאה חדשה מטבלת ארגון בלי סינון `tenant_id`, או עם רשימת ארגונים (`.in("tenant_id", …)`), אלא אם בשורה שמעליה כתוב `// tenant-scope: <סיבה>`. הקריאות שקדמו לבדיקה נספרות לכל קובץ ב-`scripts/tenant-scope-baseline.json`, והמספר רק יורד.
+
+כלי כרמן (`run-ai-agent/tool-execution/execute.ts`) מקבלים לקוח מסונן, `tenant-guard.ts`, ולא את לקוח ה-service role עצמו. כל קריאה, עדכון ומחיקה מטבלת ארגון מצטמצמים לארגון של הקורא, ולשורות של ארגון שותף רק בסוכנות או בלקוח שהוא שיתף (`agency_tenant_access`). כתיבה של שורה לארגון אחר נדחית לפני שהיא נשלחת. רשימת הטבלאות, `tenant-tables.generated.ts`, נוצרת מ-`database.types.ts` (`scripts/gen-types.sh`), ו-`test:guards` נכשל כשהיא לא מעודכנת. שורות גלובליות (`tenant_id` ריק) פתוחות לקריאה רק ב-`ai_skills` וב-`agent_tools`. משתנה הסביבה `CARMEN_TENANT_GUARD=off` מכבה את השומר בחירום. קריאות `.rpc` לא עוברות דרכו.
+
 1. **הפעל את ה-linter**:
 
    ```bash

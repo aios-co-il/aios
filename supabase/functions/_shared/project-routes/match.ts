@@ -13,6 +13,21 @@ const SEPARATOR = "[\\s,:.!?\\-–—]";
 /** The 🎤 a transcribed WhatsApp voice note opens with (wa-voice-resolve VOICE_MARKER), read past. */
 const LEADING_VOICE_MARKER = /^\s*🎤\s*/u;
 
+/** A greeting before a project's name ("היי לילו …", the app's "היי לילו" wake phrase), read past. */
+const LEADING_GREETING = new RegExp(
+  `^\\s*(?:היי|הי|איי|hey|hi)(?=$|${SEPARATOR})${SEPARATOR}*`,
+  "iu",
+);
+
+/**
+ * How many letters of a one-word name a transcribed voice note's first word must start with to
+ * reach that project: speech-to-text hears "היי לילו" as "היי לילאן…" (aios#1671).
+ */
+const VOICE_PREFIX_LETTERS = 3;
+
+/** How many of a voice note's first words may hold the project's name ("איי, לילו …"). */
+const VOICE_NAME_WORDS = 3;
+
 /** Carmen's name opening the message ("מיני מי CTO …", "היי כרמן, PA …"), read past. */
 const LEADING_ADDRESS = new RegExp(
   `^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|${SEPARATOR})${SEPARATOR}*`,
@@ -29,16 +44,97 @@ export function parseProjectTrigger(
   message: string,
   routes: ReadonlyArray<ProjectRoute>,
 ): { route: ProjectRoute; content: string } | null {
-  const text = message
+  const voiceNote = LEADING_VOICE_MARKER.test(message);
+  const addressed = message
     .replace(LEADING_VOICE_MARKER, "")
     .replace(LEADING_ADDRESS, "");
+  const ungreeted = addressed.replace(LEADING_GREETING, "");
+  const greeted = ungreeted.length < addressed.length;
+
+  for (const text of greeted ? [addressed, ungreeted] : [addressed]) {
+    const routed = routeOpening(text, routes);
+    if (routed) {
+      return routed;
+    }
+  }
+  if (!voiceNote) {
+    return null;
+  }
+  return (
+    nameInFirstWords(ungreeted, routes) ??
+    (greeted ? misheardName(ungreeted, routes) : null)
+  );
+}
+
+/** The route whose word or alias opens the text, with the text after it. */
+function routeOpening(
+  text: string,
+  routes: ReadonlyArray<ProjectRoute>,
+): { route: ProjectRoute; content: string } | null {
   for (const route of routes) {
     const opening = leadingName(text, [route.trigger_word, ...route.aliases]);
-    if (opening === null) {
-      continue;
+    if (opening !== null) {
+      return { route, content: text.slice(opening).trim() || text.trim() };
     }
-    const content = text.slice(opening).trim() || text.trim();
-    return { route, content };
+  }
+  return null;
+}
+
+/**
+ * A voice note's transcript may put a misheard word before the name ("אי, לילו …"): the name
+ * as the second or third word routes too, and the words before it are dropped.
+ */
+function nameInFirstWords(
+  text: string,
+  routes: ReadonlyArray<ProjectRoute>,
+): { route: ProjectRoute; content: string } | null {
+  const word = new RegExp(`^\\s*[^\\s,:.!?\\-–—]+${SEPARATOR}*`, "u");
+  let rest = text;
+  for (let skipped = 1; skipped < VOICE_NAME_WORDS; skipped++) {
+    const next = rest.replace(word, "");
+    if (next === rest || !next.trim()) {
+      return null;
+    }
+    rest = next;
+    const routed = routeOpening(rest, routes);
+    if (routed) {
+      return routed;
+    }
+  }
+  return null;
+}
+
+/**
+ * The project a greeted voice note means when its transcript garbled the name: the first word
+ * starts with the first letters of a route's one-word name or alias ("לילאן" for "לילו").
+ * The garbled word is dropped from what the project gets.
+ */
+function misheardName(
+  text: string,
+  routes: ReadonlyArray<ProjectRoute>,
+): { route: ProjectRoute; content: string } | null {
+  const first = text.trim().split(new RegExp(`${SEPARATOR}+`, "u"))[0] ?? "";
+  if (first.length < VOICE_PREFIX_LETTERS) {
+    return null;
+  }
+  const heard = first.toLowerCase();
+  for (const route of routes) {
+    const names = [route.trigger_word, ...route.aliases].map((name) =>
+      name.trim().toLowerCase(),
+    );
+    const misheard = names.some(
+      (name) =>
+        name.length >= VOICE_PREFIX_LETTERS &&
+        !/\s/.test(name) &&
+        heard.startsWith(name.slice(0, VOICE_PREFIX_LETTERS)),
+    );
+    if (misheard) {
+      const content = text
+        .trim()
+        .slice(first.length)
+        .replace(new RegExp(`^${SEPARATOR}+`, "u"), "");
+      return { route, content: content.trim() || first };
+    }
   }
   return null;
 }

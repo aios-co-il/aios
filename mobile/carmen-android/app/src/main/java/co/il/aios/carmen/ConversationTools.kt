@@ -7,7 +7,13 @@ import org.json.JSONObject
  * The tools Carmen can call during a live conversation, whichever voice provider runs it:
  * her brain (`ask_carmen`), the pronunciation dictionary, WhatsApp sends and the phone tools.
  */
-class ConversationTools(context: Context, account: AiosAccount, private val log: EventLog) {
+class ConversationTools(
+    context: Context,
+    account: AiosAccount,
+    private val log: EventLog,
+    /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
+    private val projectWord: String? = null,
+) {
 
     val brain = CarmenBrain(account)
     private val pronunciations = Pronunciations(account)
@@ -26,7 +32,7 @@ class ConversationTools(context: Context, account: AiosAccount, private val log:
      */
     fun run(name: String, args: JSONObject, turns: List<Pair<String, String>>): PhoneTools.Result = when (name) {
         ASK_CARMEN -> {
-            val question = args.optString("question")
+            val question = projectQuestion(projectWord, args.optString("question"))
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
             PhoneTools.Result(brain.ask(question, turns))
         }
@@ -67,5 +73,15 @@ class ConversationTools(context: Context, account: AiosAccount, private val log:
 
     companion object {
         const val ASK_CARMEN = "ask_carmen"
+
+        /**
+         * The question as the brain gets it: in a project call it opens with the project word, so
+         * the server hands it straight to that project (aios#1671); unchanged otherwise.
+         */
+        fun projectQuestion(projectWord: String?, question: String): String {
+            val trimmed = question.trim()
+            if (projectWord == null || trimmed.isEmpty() || trimmed.startsWith(projectWord)) return trimmed
+            return "$projectWord $trimmed"
+        }
     }
 }

@@ -31,9 +31,12 @@ class ElevenLabsConversation(
     private val activatedAt: Long,
     /** The picked voice key, or null for Carmen's configured voice. */
     private val voice: String?,
+    /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
+    private val projectWord: String?,
     private val onUnavailable: (reason: String) -> Unit,
 ) : LiveConversation {
-    private val toolbox = ConversationTools(context, account, log)
+    private val toolbox = ConversationTools(context, account, log, projectWord)
+    private val projectReplies = ProjectReplies(account, activatedAt)
     private val memory = VoiceMemory(account, log)
     private val transcript = VoiceTranscript()
     private val worker = Executors.newSingleThreadScheduledExecutor()
@@ -147,7 +150,31 @@ class ElevenLabsConversation(
             end("error: audio ${it.message}")
             return
         }
+        projectWord?.let { send(ElevenLabsProtocol.contextualUpdate(ProjectCall.instruction(it))) }
         resetIdleTimer()
+        pollProjectReplies()
+    }
+
+    /**
+     * Every [ProjectReplies.POLL_MS] once the call has a conversation: a project's answer is
+     * shown and handed to Carmen to read aloud once she is quiet, and kept in the transcript
+     * (aios#1671).
+     */
+    private fun pollProjectReplies() {
+        schedule(ProjectReplies.POLL_MS) {
+            toolbox.brain.conversation?.let { conversation ->
+                runCatching { projectReplies.poll(conversation) }
+                    .onFailure { log.record(EventLog.Event.ERROR, "Project replies: ${it.message.orEmpty().take(160)}") }
+                    .getOrNull()
+                    ?.forEach { reply ->
+                        log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
+                        transcript.carmen(reply.content)
+                        listener.onTranscript(reply.content)
+                        deliver(ProjectReplies.spokenNote(reply))
+                    }
+            }
+            pollProjectReplies()
+        }
     }
 
     private fun onAudio(base64: String) {
