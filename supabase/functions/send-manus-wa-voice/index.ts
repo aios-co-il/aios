@@ -61,7 +61,14 @@ async function sendFile(
     {
       method: "POST",
       headers: { "X-Api-Key": line.apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ to, fileUrl, filename: "carmen-voice.ogg" }),
+      // voice: our gateway sends it as a voice note (PTT bubble); older ones ignore the flag.
+      body: JSON.stringify({
+        to,
+        fileUrl,
+        filename: "carmen-voice.ogg",
+        mimeType: "audio/ogg",
+        voice: true,
+      }),
     },
   );
   const bodyText = (await r.text()).slice(0, 300);
