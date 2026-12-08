@@ -4,7 +4,6 @@ import {
   WA_MEDIA_BUCKET,
 } from "../_shared/wa-media/archive.ts";
 import { onPublicApi } from "../_shared/public-api/url.ts";
-import { handleArchiveRequest } from "./archive-request.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 
 /** How long the signed storage URL a link redirects to stays valid, in seconds. */
@@ -13,15 +12,11 @@ const SIGNED_URL_SECONDS = 300;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const TOKEN = /^[0-9a-f]{64}$/;
 
-/** Answers one link request (GET), or keeps a file as it arrives (POST, service role). */
+/** Answers one link request. */
 export async function handleWaMedia(
   req: Request,
   sb: DbClient,
-  serviceRoleKeys: Array<string> = [],
 ): Promise<Response> {
-  if (req.method === "POST") {
-    return await handleArchiveRequest(req, sb, serviceRoleKeys);
-  }
   if (req.method !== "GET") {
     return text("method not allowed", 405);
   }

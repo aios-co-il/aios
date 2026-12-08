@@ -902,6 +902,10 @@ verify_jwt = true
 entrypoint = "./functions/wa-media/entry.ts"
 verify_jwt = false
 
+[functions.wa-media-archive]
+entrypoint = "./functions/wa-media-archive/entry.ts"
+verify_jwt = true
+
 [functions.carmen-save-media]
 entrypoint = "./functions/carmen-save-media/entry.ts"
 verify_jwt = true

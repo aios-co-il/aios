@@ -1,5 +1,5 @@
 -- wa_media_archive_on_insert (20261208190000): a new Green API row naming a file queues one
--- service-role POST to wa-media with its tenant and message; other rows, and a database
+-- service-role POST to wa-media-archive with its tenant and message; other rows, and a database
 -- without the Vault secrets, queue nothing. Synthetic rows; rolls back.
 BEGIN;
 CREATE TEMP TABLE wa_media_archive_results (test text, passed boolean) ON COMMIT DROP;
@@ -17,33 +17,33 @@ BEGIN
     RETURNING id INTO tenant;
 
   DELETE FROM vault.secrets WHERE name IN ('project_url', 'service_role_key');
-  SELECT count(*) INTO queued_before FROM net.http_request_queue WHERE url LIKE '%/wa-media';
+  SELECT count(*) INTO queued_before FROM net.http_request_queue WHERE url LIKE '%/wa-media-archive';
   INSERT INTO public.chat_messages (tenant_id, provider, direction, message_text, raw_provider_data)
     VALUES (tenant, 'green_api', 'inbound', 'QA file', file);
   INSERT INTO wa_media_archive_results
     SELECT 'no vault secrets: nothing queued, row stored', count(*) = queued_before
-    FROM net.http_request_queue WHERE url LIKE '%/wa-media';
+    FROM net.http_request_queue WHERE url LIKE '%/wa-media-archive';
 
   PERFORM vault.create_secret('https://qa-project.example.test/', 'project_url');
   PERFORM vault.create_secret('qa-service-key', 'service_role_key');
 
-  SELECT count(*) INTO queued_before FROM net.http_request_queue WHERE url LIKE '%/wa-media';
+  SELECT count(*) INTO queued_before FROM net.http_request_queue WHERE url LIKE '%/wa-media-archive';
   INSERT INTO public.chat_messages (tenant_id, provider, direction, message_text)
     VALUES (tenant, 'green_api', 'inbound', 'QA text only');
   INSERT INTO public.chat_messages (tenant_id, provider, direction, message_text, raw_provider_data)
     VALUES (tenant, 'manus_wa', 'inbound', 'QA manus', file);
   INSERT INTO wa_media_archive_results
     SELECT 'a text row or another provider queues nothing', count(*) = queued_before
-    FROM net.http_request_queue WHERE url LIKE '%/wa-media';
+    FROM net.http_request_queue WHERE url LIKE '%/wa-media-archive';
 
   INSERT INTO public.chat_messages (tenant_id, provider, direction, message_text, raw_provider_data)
     VALUES (tenant, 'green_api', 'inbound', 'QA file', file)
     RETURNING id INTO message;
   SELECT url, headers, body INTO request
-    FROM net.http_request_queue WHERE url LIKE '%/wa-media' ORDER BY id DESC LIMIT 1;
+    FROM net.http_request_queue WHERE url LIKE '%/wa-media-archive' ORDER BY id DESC LIMIT 1;
   INSERT INTO wa_media_archive_results VALUES
-    ('a Green API file queues the wa-media call',
-      request.url = 'https://qa-project.example.test/functions/v1/wa-media'),
+    ('a Green API file queues the wa-media-archive call',
+      request.url = 'https://qa-project.example.test/functions/v1/wa-media-archive'),
     ('it sends the service key', request.headers ->> 'Authorization' = 'Bearer qa-service-key'),
     ('it names the tenant and message',
       convert_from(request.body, 'UTF8')::jsonb

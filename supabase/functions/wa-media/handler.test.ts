@@ -116,42 +116,5 @@ Deno.test("handleWaMedia", async (t) => {
     },
   );
 
-  await t.step("a POST keeps a file only for the service role", async () => {
-    const { sb } = fakeDb({ wa_message_media: [kept] });
-    /** A POST asking to keep the message's file. */
-    function archive(
-      authorization?: string,
-      body: unknown = { tenant_id: TENANT, message_id: MESSAGE },
-    ): Promise<Response> {
-      return handleWaMedia(
-        new Request("https://api.example.test/functions/v1/wa-media", {
-          method: "POST",
-          headers: authorization ? { Authorization: authorization } : {},
-          body: JSON.stringify(body),
-        }),
-        sb,
-        ["service-key"],
-      );
-    }
-
-    assertEquals((await archive()).status, 403);
-    assertEquals((await archive("Bearer anon-key")).status, 403);
-    assertEquals(
-      (await archive("Bearer service-key", { tenant_id: "x" })).status,
-      400,
-    );
-    const res = await archive("Bearer service-key");
-    assertEquals(res.status, 200);
-    assertEquals(await res.json(), {
-      ok: true,
-      path: `${TENANT}/${MESSAGE}.jpg`,
-    });
-    const other = await archive("Bearer service-key", {
-      tenant_id: OTHER,
-      message_id: MESSAGE,
-    });
-    assertEquals((await other.json()).ok, false);
-  });
-
   Deno.env.delete("PUBLIC_API_URL");
 });

@@ -1,6 +1,7 @@
-// `POST /wa-media` with `{ tenant_id, message_id }`: keeps a message's file as it arrives. Only
-// the service role may call it; the chat_messages insert trigger (wa_media_archive_on_insert)
-// sends it for each Green API file, while the provider's download address still works.
+// `POST /wa-media-archive` with `{ tenant_id, message_id }`: keeps a message's file as it
+// arrives. Only the service role may call it (behind the JWT gateway); the chat_messages insert
+// trigger (wa_media_archive_on_insert) sends it for each Green API file, while the provider's
+// download address still works.
 import { isGatewayServiceRoleRequest } from "../_shared/auth/edge-caller-auth.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { archiveMessageMedia } from "../_shared/wa-media/archive.ts";
@@ -8,11 +9,14 @@ import { archiveMessageMedia } from "../_shared/wa-media/archive.ts";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Keeps the named message's file, for a service-role caller only. */
-export async function handleArchiveRequest(
+export async function handleWaMediaArchive(
   req: Request,
   sb: DbClient,
   serviceRoleKeys: Array<string>,
 ): Promise<Response> {
+  if (req.method !== "POST") {
+    return json({ error: "method not allowed" }, 405);
+  }
   if (
     !isGatewayServiceRoleRequest(
       req.headers.get("authorization"),

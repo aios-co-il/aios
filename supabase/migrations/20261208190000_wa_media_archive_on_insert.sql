@@ -1,14 +1,14 @@
 -- Keeps a Green API message's file as it arrives (follow-up to 20261208140000_wa_media_links).
 -- A provider's download address expires, so a wa_media_link opened days later could find
 -- nothing to download. Each new Green API row that names a file now queues one service-role
--- POST to the wa-media function, which downloads it once into the private wa-media bucket
+-- POST to the wa-media-archive function, which downloads it once into the private wa-media bucket
 -- (wa_message_media). A link opened later serves the kept copy.
 --
 -- Nothing is sent to anyone: the call only downloads and stores. A database without the Vault
 -- secrets `project_url` and `service_role_key` (Staging, Preview branches, SQL tests) queues
 -- nothing. Manus rows are not covered: their stored payloads carry `hasMedia` but no address.
 
--- Queues the wa-media archive call for one new message.
+-- Queues the wa-media-archive call for one new message.
 CREATE OR REPLACE FUNCTION public.wa_media_archive_on_insert()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -28,7 +28,7 @@ BEGIN
   END IF;
 
   PERFORM net.http_post(
-    url := rtrim(v_project_url, '/') || '/functions/v1/wa-media',
+    url := rtrim(v_project_url, '/') || '/functions/v1/wa-media-archive',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || v_key
