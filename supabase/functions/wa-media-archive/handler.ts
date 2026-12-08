@@ -25,12 +25,14 @@ export async function handleWaMediaArchive(
   ) {
     return json({ error: "forbidden" }, 403);
   }
-  const body = (await req.json().catch(() => ({}))) as {
-    tenant_id?: unknown;
-    message_id?: unknown;
-  };
-  const tenantId = String(body.tenant_id ?? "");
-  const messageId = String(body.message_id ?? "");
+  const body: unknown = await req.json().catch(() => null);
+  const fields =
+    typeof body === "object" && body !== null
+      ? (body as { tenant_id?: unknown; message_id?: unknown })
+      : {};
+  const tenantId = typeof fields.tenant_id === "string" ? fields.tenant_id : "";
+  const messageId =
+    typeof fields.message_id === "string" ? fields.message_id : "";
   if (!UUID.test(tenantId) || !UUID.test(messageId)) {
     return json({ error: "tenant_id and message_id required" }, 400);
   }
