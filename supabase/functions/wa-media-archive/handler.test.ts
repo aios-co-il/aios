@@ -44,6 +44,7 @@ Deno.test(
       (await archive("Bearer service-key", { tenant_id: "x" })).status,
       400,
     );
+    assertEquals((await archive("Bearer service-key", null)).status, 400);
     const res = await archive("Bearer service-key");
     assertEquals(res.status, 200);
     assertEquals(await res.json(), {
