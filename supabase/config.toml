@@ -898,6 +898,10 @@ verify_jwt = true
 entrypoint = "./functions/carmen-reconcile-worker/entry.ts"
 verify_jwt = true
 
+[functions.wa-media]
+entrypoint = "./functions/wa-media/entry.ts"
+verify_jwt = false
+
 [functions.carmen-save-media]
 entrypoint = "./functions/carmen-save-media/entry.ts"
 verify_jwt = true

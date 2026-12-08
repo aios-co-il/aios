@@ -17132,6 +17132,87 @@ export type Database = {
         }
         Relationships: []
       }
+      wa_media_links: {
+        Row: {
+          created_at: string
+          expires_at: string
+          message_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          message_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          message_id?: string
+          tenant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_media_links_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wa_media_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wa_message_media: {
+        Row: {
+          bucket_path: string
+          created_at: string
+          file_size: number
+          message_id: string
+          mime_type: string
+          tenant_id: string
+        }
+        Insert: {
+          bucket_path: string
+          created_at?: string
+          file_size: number
+          message_id: string
+          mime_type: string
+          tenant_id: string
+        }
+        Update: {
+          bucket_path?: string
+          created_at?: string
+          file_size?: number
+          message_id?: string
+          mime_type?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_message_media_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wa_message_media_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wa_pending_activations: {
         Row: {
           activation_message_id: string | null
@@ -20404,6 +20485,14 @@ export type Database = {
       video_voice_matches: {
         Args: { p_meta: Json; p_voice: string }
         Returns: boolean
+      }
+      wa_media_link: {
+        Args: {
+          p_message_id: string
+          p_tenant_id: string
+          p_valid_minutes?: number
+        }
+        Returns: string
       }
       whatsapp_group_client_ids: {
         Args: { p_group: string }

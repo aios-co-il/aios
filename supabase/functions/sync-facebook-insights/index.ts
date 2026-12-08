@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   buildAllLevelInsightRecords,
   buildCampaignOptimizationGoalMap,
-  buildResultLeadTypeMap,
+  buildResultLeadTypeMaps,
   buildResultMetricMaps,
   type CampaignStatus,
   type InsightRecord,
@@ -377,7 +377,7 @@ Deno.serve(async (req) => {
     for (const c of Object.values(campaignStatuses)) {
       campaignObjectives[c.id] = c.objective;
     }
-    const resultLeadTypes = buildResultLeadTypeMap(adsets, campaignObjectives);
+    const resultLeadTypes = buildResultLeadTypeMaps(adsets, campaignObjectives);
     const optimizationGoals = buildCampaignOptimizationGoalMap(adsets);
     const resultMetrics = buildResultMetricMaps(adsets);
     const destinationTypes = buildDestinationTypeMaps(adsets);

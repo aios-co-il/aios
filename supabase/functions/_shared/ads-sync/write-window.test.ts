@@ -218,7 +218,7 @@ async function runMetaSync(db: FakeDb, catchup = false, window = WINDOW) {
     window.endDate,
     "token",
     {},
-    {},
+    { byCampaign: {}, byAdset: {} },
     {},
     { byCampaign: {}, byAdset: {} },
     { byCampaign: {}, byAdset: {} },
