@@ -79,6 +79,7 @@ export async function sendWhatsAppVoice(
   const { data: steps, error } = await sb
     .from("automation_flow_steps")
     .select("configuration")
+    .eq("tenant_id", target.tenant_id)
     .eq("automation_id", automationId)
     .eq("step_type", "action")
     .eq("action_type", "send_manus_message")
