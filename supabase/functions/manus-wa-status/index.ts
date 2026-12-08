@@ -1,13 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-const BASE_URL = "https://whatsappgw-pzpyrrww.manus.space";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -101,6 +100,7 @@ Deno.serve(async (req) => {
     const { instanceId, apiKey, integrationId } = body;
     let realInstanceId = instanceId;
     let realApiKey = apiKey;
+    let lineSettings: unknown;
 
     if (!realApiKey && integrationId) {
       const { data: integ } = await supabase
@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
         .eq("id", integrationId)
         .maybeSingle();
       if (integ) {
-        realApiKey = integ.api_key;
+        [realApiKey, lineSettings] = [integ.api_key, integ.settings];
         realInstanceId = (integ.settings as any)?.instance_id || realInstanceId;
       }
     }
@@ -125,9 +125,8 @@ Deno.serve(async (req) => {
     }
 
     const res = await fetch(
-      `${BASE_URL}/api/v1/instances/${realInstanceId}/status`,
+      `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
       {
-        method: "GET",
         headers: { "X-Api-Key": realApiKey },
       },
     );
