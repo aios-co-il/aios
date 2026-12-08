@@ -37,13 +37,6 @@ import {
   isCallOptimizationGoal,
   type ResultLeadTypeMaps,
 } from "./fb-insights/resultLeadTypes.ts";
-export {
-  buildResultLeadTypeMap,
-  buildResultLeadTypeMaps,
-  CALL_OPTIMIZATION_GOALS,
-  isCallOptimizationGoal,
-  resolveResultLeadTypes,
-} from "./fb-insights/resultLeadTypes.ts";
 import {
   expandRuleResultTypes,
   extractPixelRuleEvent,
@@ -57,6 +50,16 @@ import {
   INSTAGRAM_FOLLOWS_FIELD,
   instagramFollowsKey,
 } from "./fb-insights/instagramFollows.ts";
+
+// Result-type resolution lives in fb-insights/resultLeadTypes.ts; these names
+// stay importable from here for the syncs and existing tests.
+export {
+  buildResultLeadTypeMap,
+  buildResultLeadTypeMaps,
+  CALL_OPTIMIZATION_GOALS,
+  isCallOptimizationGoal,
+  resolveResultLeadTypes,
+} from "./fb-insights/resultLeadTypes.ts";
 
 export interface CampaignStatus {
   id: string;
@@ -1056,6 +1059,7 @@ export async function buildAllLevelInsightRecords(
     }),
   );
   allRows.push(...levelRows.flat());
+  // A failed ad set read (logged above) leaves mixed campaigns on the fallback.
   if (!levelErrors.adset) {
     rollUpMixedCampaignLeads(allRows, resultLeadTypes);
   }

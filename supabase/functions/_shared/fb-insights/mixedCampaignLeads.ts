@@ -19,6 +19,8 @@ type LeadRow = {
  * rows, each counted by its own Result, instead of the pixel Lead fallback
  * (a sales-day campaign stored page views as leads). Only campaigns
  * without a campaign-wide Result and with at least one resolved ad set change.
+ * `results` follows only when it counts leads: a conversations or other Result
+ * is not a lead count. Rows are updated in place.
  */
 export function rollUpMixedCampaignLeads(
   rows: Array<LeadRow>,

@@ -1,9 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { buildAllLevelInsightRecords } from "./fbInsights.ts";
 import {
-  buildAllLevelInsightRecords,
   buildResultLeadTypeMap,
   buildResultLeadTypeMaps,
-} from "./fbInsights.ts";
+} from "./fb-insights/resultLeadTypes.ts";
 
 // A client's sales-day lead campaign, its ad sets shaped as Meta returned
 // them on 2026-12-08 (ids and URL replaced). Ads Manager shows the campaign's Result as "mixed": one ad set
