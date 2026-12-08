@@ -198,7 +198,6 @@ Deno.serve(async (req) => {
     }
 
     const apiKey = integ.api_key;
-    const gatewayUrl = lineGatewayUrl(integ.settings);
     const cc =
       lineSetting(integ.settings, "country_code") ??
       lineSetting(integ.settings, "default_country_code") ??
@@ -241,8 +240,8 @@ Deno.serve(async (req) => {
     }
 
     const url = groupChatId
-      ? `${gatewayUrl}/api/v1/instances/${instanceId}/send/group`
-      : `${gatewayUrl}/api/v1/instances/${instanceId}/send/text`;
+      ? `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/group`
+      : `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/text`;
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };

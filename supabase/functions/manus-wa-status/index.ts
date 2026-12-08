@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
     const { instanceId, apiKey, integrationId } = body;
     let realInstanceId = instanceId;
     let realApiKey = apiKey;
-    let lineSettings: unknown = null;
+    let lineSettings: unknown;
 
     if (!realApiKey && integrationId) {
       const { data: integ } = await supabase
@@ -109,8 +109,7 @@ Deno.serve(async (req) => {
         .eq("id", integrationId)
         .maybeSingle();
       if (integ) {
-        realApiKey = integ.api_key;
-        lineSettings = integ.settings;
+        [realApiKey, lineSettings] = [integ.api_key, integ.settings];
         realInstanceId = (integ.settings as any)?.instance_id || realInstanceId;
       }
     }
@@ -128,7 +127,6 @@ Deno.serve(async (req) => {
     const res = await fetch(
       `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
       {
-        method: "GET",
         headers: { "X-Api-Key": realApiKey },
       },
     );
