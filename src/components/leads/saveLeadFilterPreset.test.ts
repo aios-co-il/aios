@@ -15,6 +15,7 @@ const filters: FilterState = {
   dateField: "created_at",
   followUpToday: false,
   followUpOverdue: false,
+  showNotRelevant: false,
 };
 
 /** Records the inserted row and answers it as preset-new, or with the given error. */
