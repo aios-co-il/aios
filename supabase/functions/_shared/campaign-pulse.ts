@@ -3,6 +3,10 @@
  * Shared by campaign-pulse-snapshot (and unit-tested) so connected clients with
  * stale sync are never collapsed into no_data.
  */
+import {
+  PULSE_STATUS_LABELS,
+  criticalIssueLines,
+} from "./pulse/digest-lines.ts";
 import { hasRepeatedSyncFailures } from "./ads-sync/freshness.ts";
 import { getSpendFromData, roasOf } from "./campaign-goal/ads-metrics.ts";
 import { clientGoalModeOf } from "./campaign-goal/client-goal-mode.ts";
@@ -33,8 +37,6 @@ export const PULSE_CRITICAL_ALERT_TYPES = [
   "campaign_stopped",
   "ad_disapproved",
 ] as const;
-/** Keep the WhatsApp digest readable — remaining issues are counted, not listed. */
-export const PULSE_CRITICAL_LINE_LIMIT = 5;
 /**
  * The ads syncs run every 3 hours from 05:00 to 17:00 UTC (ADS_SYNC_SCHEDULES),
  * so the overnight gap is 12h and a missed evening run leaves about 15h.
@@ -346,48 +348,6 @@ export function countStoppedCampaignsByClient(
     counts.set(issue.clientId, (counts.get(issue.clientId) || 0) + 1);
   }
   return counts;
-}
-
-function criticalIssueLines(issues: Array<PulseCriticalIssue>): Array<string> {
-  if (!issues.length) {
-    return [];
-  }
-  // One line per client + alert type: four disapproved ads are one problem, not four.
-  const groups = new Map<
-    string,
-    { client: string; label: string; campaigns: Array<string>; count: number }
-  >();
-  for (const issue of issues) {
-    const client = issue.clientName || "לקוח לא מזוהה";
-    const key = `${issue.clientId}:${issue.alertType}`;
-    const group = groups.get(key) || {
-      client,
-      label: issue.label,
-      campaigns: [],
-      count: 0,
-    };
-    group.count += 1;
-    if (issue.campaignName) {
-      group.campaigns.push(issue.campaignName);
-    }
-    groups.set(key, group);
-  }
-  const grouped = [...groups.values()];
-  const lines = ["", "🔴 דורש טיפול:"];
-  for (const group of grouped.slice(0, PULSE_CRITICAL_LINE_LIMIT)) {
-    const detail =
-      group.count > 1
-        ? ` ×${group.count}`
-        : group.campaigns[0]
-          ? ` — ${group.campaigns[0]}`
-          : "";
-    lines.push(`• ${group.client}: ${group.label}${detail}`);
-  }
-  const remaining = grouped.length - PULSE_CRITICAL_LINE_LIMIT;
-  if (remaining > 0) {
-    lines.push(`• ועוד ${remaining} התראות קריטיות בדשבורד`);
-  }
-  return lines;
 }
 
 /** Ecommerce metrics when client flag is set OR an active facebook_ecommerce table exists. */
@@ -1073,15 +1033,10 @@ export function buildPulseWhatsAppDigest(
   const categoryLines = buildPulseCategoryDigestLines(rows);
   const issueLines = criticalIssueLines(criticalIssues);
   if (goalRows.length === 1) {
-    const statusLabel: Record<string, string> = {
-      healthy: "🟢 תקין",
-      warning: "🟡 תשומת לב",
-      critical: "🔴 קריטי",
-      no_data: "🟡 אין טבלת קמפיין מחוברת",
-    };
     const row = goalRows[0];
     const label =
-      statusLabel[String(row.status || "")] || String(row.status || "—");
+      PULSE_STATUS_LABELS[String(row.status || "")] ||
+      String(row.status || "—");
     const name = row.client_name ? ` — ${row.client_name}` : "";
     const goalSuffix =
       row.campaign_goal_mode === "hybrid" ? ` (${goalLabel(row.goal)})` : "";
