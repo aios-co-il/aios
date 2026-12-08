@@ -28,27 +28,6 @@ export async function getAccessibleTenantIds(
 /** One agency a partner tenant shares with the caller's tenant (agency_tenant_access). */
 export type SharedAgencyGrant = { sourceTenantId: string; agencyId: string };
 
-/** Agencies other tenants share with `tenantId`; a failed read throws, never widens. */
-export async function getSharedAgencyGrants(
-  supabase: DbClient,
-  tenantId: string,
-): Promise<Array<SharedAgencyGrant>> {
-  const { data, error } = await supabase
-    .from("agency_tenant_access")
-    .select("source_tenant_id, agency_id")
-    .eq("accessing_tenant_id", tenantId);
-  if (error) {
-    throw new Error(`agency_tenant_access: ${error.message}`);
-  }
-  return (data || [])
-    .filter((row) => row.source_tenant_id && row.agency_id)
-    .filter((row) => row.source_tenant_id !== tenantId)
-    .map((row) => ({
-      sourceTenantId: row.source_tenant_id,
-      agencyId: row.agency_id,
-    }));
-}
-
 /**
  * A PostgREST `or` filter for tables keyed by tenant_id and agency_id: every
  * row of the caller's tenant, plus a partner tenant's rows of the agencies it

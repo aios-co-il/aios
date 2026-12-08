@@ -1,7 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { getAccessibleTenantIds } from "./tenants.ts";
-import { getSharedAgencyGrants } from "./tenants.ts";
 import { tenantRowsFilter } from "./tenants.ts";
 
 const DMM = "6ad8f321-25db-4a04-8e44-e57a7c8961b2";
@@ -31,12 +30,6 @@ Deno.test(
     assertEquals(await getAccessibleTenantIds(sharingDb(), DMM), [DMM]);
   },
 );
-
-Deno.test("a share grants its one agency of the partner tenant", async () => {
-  assertEquals(await getSharedAgencyGrants(sharingDb(), DMM), [
-    { sourceTenantId: MARKETING_CAPTAIN, agencyId: "dmm-mc" },
-  ]);
-});
 
 Deno.test("the tenant-rows filter keeps a partner's other agencies out", () => {
   assertEquals(
