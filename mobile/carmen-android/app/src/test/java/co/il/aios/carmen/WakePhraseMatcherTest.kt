@@ -1,6 +1,8 @@
 package co.il.aios.carmen
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -96,5 +98,35 @@ class WakePhraseMatcherTest {
             assertTrue("grammar lacks $it", grammar.contains("\"$it\""))
         }
         assertTrue(grammar.startsWith("[\"") && grammar.endsWith("\"[unk]\"]"))
+    }
+
+    @Test
+    fun `hey lilo and hi lee low wake the lilo project`() {
+        assertEquals("לילו", matcher.match(words("hey" to 0.9, "lilo" to 0.9))?.projectWord)
+        assertEquals("לילו", matcher.match(words("[unk]" to 1.0, "hi" to 1.0, "lee" to 0.9, "low" to 0.85))?.projectWord)
+    }
+
+    @Test
+    fun `carmen and mini me wake carmen herself`() {
+        assertNull(matcher.match(words("hey" to 1.0, "carmen" to 1.0))?.projectWord)
+        assertTrue(matcher.matches(words("hey" to 1.0, "mini" to 1.0, "me" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "mini" to 1.0, "me" to 1.0))?.projectWord)
+    }
+
+    @Test
+    fun `look-alikes and parts of lilo do not wake`() {
+        assertNull(matcher.match(words("hello" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "lily" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "lee" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "low" to 1.0, "lee" to 1.0)))
+        assertNull(matcher.match(words("lilo" to 1.0)))
+        assertNull(matcher.match(words("hey" to 1.0, "lilo" to 0.6)))
+    }
+
+    @Test
+    fun `grammar holds the lilo phrases and their decoys`() {
+        listOf("hey lilo", "hi lilo", "hey lee low", "hi lee low", "hello", "lily").forEach {
+            assertTrue("grammar lacks $it", WakePhraseMatcher.GRAMMAR.contains("\"$it\""))
+        }
     }
 }

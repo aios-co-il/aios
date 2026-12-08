@@ -30,8 +30,11 @@ class RealtimeConversation(
     private val activatedAt: Long,
     /** The picked OpenAI voice id, or null for Carmen's configured voice. */
     private val voice: String?,
+    /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
+    private val projectWord: String? = null,
 ) : LiveConversation {
-    private val toolbox = ConversationTools(context, account, log)
+    private val toolbox = ConversationTools(context, account, log, projectWord)
+    private val projectReplies = ProjectReplies(account, activatedAt)
     private val memory = VoiceMemory(account, log)
     private val transcript = VoiceTranscript()
     private val worker = Executors.newSingleThreadScheduledExecutor()
@@ -89,8 +92,10 @@ class RealtimeConversation(
                 end("error: audio ${it.message}")
                 return
             }
+            projectWord?.let { send(ProjectCall.realtimeNote(it)) }
             greet()
             resetIdleTimer()
+            pollProjectReplies()
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -210,6 +215,35 @@ class RealtimeConversation(
             end("phone action")
             runCatching { action?.invoke() }.onFailure { log.record(EventLog.Event.ERROR, "Phone action: ${it.message}") }
         }, PLAYBACK_TAIL_MS, TimeUnit.MILLISECONDS)
+    }
+
+    /**
+     * Every [ProjectReplies.POLL_MS] once the call has a conversation: a project's answer is
+     * shown and handed to Carmen to read aloud, and kept in the transcript (aios#1671).
+     */
+    private fun pollProjectReplies() {
+        if (ended || worker.isShutdown) return
+        runCatching {
+            worker.schedule({
+                toolbox.brain.conversation?.let { conversation ->
+                    runCatching { projectReplies.poll(conversation) }
+                        .onFailure { log.record(EventLog.Event.ERROR, "Project replies: ${it.message.orEmpty().take(160)}") }
+                        .getOrNull()
+                        ?.forEach(::speakProjectReply)
+                }
+                pollProjectReplies()
+            }, ProjectReplies.POLL_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun speakProjectReply(reply: ProjectReply) {
+        if (ended) return
+        log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
+        transcript.carmen(reply.content)
+        listener.onTranscript(reply.content)
+        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply)))
+        if (responses.requestCreate()) requestResponse()
+        resetIdleTimer()
     }
 
     /** The one opening line of the call, then Carmen waits for the user's request. */
