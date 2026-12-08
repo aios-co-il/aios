@@ -10,14 +10,14 @@ const GREEN_URL =
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
 /** A Green API message of the tenant carrying a picture. */
-function greenMessage(url: string) {
+function greenMessage(url: string, instance = 7107123456) {
   return {
     id: MESSAGE,
     tenant_id: TENANT,
     provider: "green_api",
     integration_id: null,
     raw_provider_data: {
-      instanceData: { idInstance: 7107123456 },
+      instanceData: { idInstance: instance },
       messageData: { fileMessageData: { downloadUrl: url } },
     },
   };
@@ -120,6 +120,20 @@ Deno.test("archiveMessageMedia", async (t) => {
       }
 
       assertEquals(keys, ["line-key", null]);
+    },
+  );
+
+  await t.step(
+    "a file on a storage server numbered unlike the instance is kept",
+    async () => {
+      const url =
+        "https://do-media-7107.fra1.digitaloceanspaces.com/7103123456/a.pdf";
+      const db = fakeDb({ chat_messages: [greenMessage(url, 7103123456)] });
+      const { fetcher } = serving(url, JPEG, "application/pdf");
+
+      const result = await archiveMessageMedia(db.sb, TENANT, MESSAGE, fetcher);
+
+      assertEquals(result.ok, true);
     },
   );
 });
