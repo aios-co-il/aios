@@ -37,7 +37,7 @@ Deno.test("run-ai-agent wires the device steps (AIO-686)", async (t) => {
       );
       assert(
         at(conversation, "await openRunDeviceTurn(run)") <
-          at(conversation, "await tryConversationFastLane(run)"),
+          at(conversation, "startConversationFastLane(run)"),
       );
       assertMatch(conversation, /if \(reply\) \{\s*return reply;/);
       assert(conversation.includes("deviceTurn.pinsModel ||"));
@@ -56,8 +56,8 @@ Deno.test("run-ai-agent wires the device steps (AIO-686)", async (t) => {
       );
       const agent = readRunSource("agent");
       assert(
-        at(agent, "    loadRunConversation,") <
-          at(agent, "    captureRunInstruction,"),
+        at(agent, "  loadRunConversation,") <
+          at(agent, "  captureRunInstruction,"),
       );
     },
   );
@@ -82,9 +82,7 @@ Deno.test("run-ai-agent wires the device steps (AIO-686)", async (t) => {
       );
       const agent = readRunSource("agent");
       for (const stage of ["loadRunMcpTools", "matchRunSkills"]) {
-        assert(
-          at(agent, `    ${stage},`) < at(agent, "    prepareRunMessages,"),
-        );
+        assert(at(agent, `  ${stage},`) < at(agent, "  prepareRunMessages,"));
       }
     },
   );
