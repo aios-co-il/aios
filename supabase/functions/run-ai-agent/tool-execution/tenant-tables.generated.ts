@@ -266,6 +266,8 @@ export const TENANT_TABLES: Record<
   user_roles: { agencyId: false, clientId: false },
   user_workspace_layout: { agencyId: false, clientId: false },
   voice_transcription_usage: { agencyId: false, clientId: false },
+  wa_media_links: { agencyId: false, clientId: false },
+  wa_message_media: { agencyId: false, clientId: false },
   wa_pending_activations: { agencyId: false, clientId: false },
   wa_warm_campaigns: { agencyId: false, clientId: false },
   wa_warm_opt_ins: { agencyId: false, clientId: false },
