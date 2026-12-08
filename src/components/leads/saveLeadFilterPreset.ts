@@ -60,6 +60,7 @@ export function toPresetFilters(filters: FilterState): Json {
     tagIds: filters.tagIds,
     startDate: filters.startDate?.toISOString() || null,
     endDate: filters.endDate?.toISOString() || null,
+    dateField: filters.dateField,
     followUpToday: filters.followUpToday,
     followUpOverdue: filters.followUpOverdue,
   };

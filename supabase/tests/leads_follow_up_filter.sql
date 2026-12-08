@@ -76,7 +76,7 @@ $test$;
 
 DO $$ BEGIN
   IF has_function_privilege('anon',
-    'public.get_leads_by_stages(uuid, uuid[], text[], integer, text, timestamptz, timestamptz, uuid[], text[], boolean, timestamptz, timestamptz, uuid[], integer, boolean)',
+    'public.get_leads_by_stages(uuid, uuid[], text[], integer, text, timestamptz, timestamptz, uuid[], text[], boolean, timestamptz, timestamptz, uuid[], integer, boolean, date, date)',
     'EXECUTE') THEN
     RAISE EXCEPTION 'get_leads_by_stages must not be callable by anon';
   END IF;
