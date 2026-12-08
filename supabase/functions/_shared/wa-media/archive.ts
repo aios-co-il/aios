@@ -9,15 +9,13 @@ import {
   type PictureFetchRefusal,
   readCapped,
 } from "../carmen/whatsapp-picture/fetch.ts";
+import { tenantCanUseIntegration } from "../auth/tenant-access.ts";
 import type { DbClient } from "../supabase-clients.ts";
-import { extensionOf, servedType } from "./media-type.ts";
+import { extensionOf, MAX_WA_MEDIA_BYTES, servedType } from "./media-type.ts";
 import { messageMediaSource } from "./source.ts";
 
 /** The private bucket the files are kept in; no storage policy opens it to members. */
 export const WA_MEDIA_BUCKET = "wa-media";
-
-/** The bucket's own file size limit (the migration's `file_size_limit`). */
-export const MAX_WA_MEDIA_BYTES = 50 * 1024 * 1024;
 
 /** A kept file. */
 export type KeptMedia = { path: string; mime: string; size: number };
@@ -55,7 +53,7 @@ export async function archiveMessageMedia(
     return { ok: false, refusal: "message_not_found" };
   }
 
-  const apiKey = await lineApiKey(sb, message.data);
+  const apiKey = await lineApiKey(sb, tenantId, message.data);
   const source = messageMediaSource(message.data, apiKey);
   if (!source) {
     return { ok: false, refusal: "no_media" };
@@ -95,15 +93,24 @@ async function keptMedia(
     : null;
 }
 
-/** The API key of the Manus line that received the message; Green API files need none. */
+/**
+ * The API key of the Manus line that received the message; Green API files need none. A
+ * message row names its line, but only a line the tenant owns or that is shared with it
+ * (tenant_can_use_integration) lends its key: a forged row cannot borrow another org's.
+ */
 async function lineApiKey(
   sb: DbClient,
+  tenantId: string,
   message: { provider: string | null; integration_id: string | null },
 ): Promise<string | null> {
   if (message.provider !== "manus_wa" || !message.integration_id) {
     return null;
   }
-  // tenant-scope: the line named by this tenant's own message row, which may be a line shared with it
+  if (!(await tenantCanUseIntegration(sb, tenantId, message.integration_id))) {
+    console.warn("[wa-media] line not usable by the message's tenant");
+    return null;
+  }
+  // tenant-scope: tenant_can_use_integration allowed this line for the tenant just above
   const { data, error } = await sb
     .from("tenant_integrations")
     .select("api_key")

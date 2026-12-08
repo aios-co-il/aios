@@ -22,6 +22,27 @@ export function fakeDb(
   const files: Record<string, Uint8Array> = {};
   const client = {
     from: (table: string) => query((tables[table] ??= [])),
+    // tenant_can_use_integration: the tenant's own line, or one listed in `line_shares`.
+    rpc(name: string, args: { p_tenant_id: string; p_integration_id: string }) {
+      if (name !== "tenant_can_use_integration") {
+        return Promise.resolve({
+          data: null,
+          error: { message: `no rpc ${name}` },
+        });
+      }
+      const line = (tables.tenant_integrations ?? []).find(
+        (row) => row.id === args.p_integration_id,
+      );
+      const shared = (tables.line_shares ?? []).some(
+        (row) =>
+          row.tenant_id === args.p_tenant_id &&
+          row.integration_id === args.p_integration_id,
+      );
+      return Promise.resolve({
+        data: line?.tenant_id === args.p_tenant_id || shared,
+        error: null,
+      });
+    },
     storage: {
       from: (bucket: string) => ({
         upload(path: string, body: Uint8Array | Blob) {

@@ -102,4 +102,41 @@ Deno.test("handleSaveMedia", async (t) => {
       assertEquals(db.files[`wa-media/${TENANT}/${MESSAGE}.jpg`], JPEG);
     },
   );
+
+  await t.step(
+    "an explicit media_url wins and the message lends its details",
+    async () => {
+      const db = fakeDb({
+        chat_messages: [{ ...greenPicture(), client_id: "client-1" }],
+      });
+      const direct = "https://cdn.example.test/ad.png";
+      const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+
+      const res = await handleSaveMedia(
+        saveRequest(SERVICE_KEY, {
+          tenant_id: TENANT,
+          message_id: MESSAGE,
+          media_url: direct,
+          mime_type: "image/png",
+        }),
+        {
+          sb: db.sb,
+          serviceRoleKeys: [SERVICE_KEY],
+          fetcher: (url) =>
+            Promise.resolve(
+              url === direct
+                ? new Response(PNG)
+                : new Response(null, { status: 404 }),
+            ),
+        },
+      );
+
+      assertEquals(res.status, 200);
+      const [row] = db.tables.marketing_media_library;
+      assertEquals(row.mime_type, "image/png");
+      assertEquals(row.client_id, "client-1");
+      assertEquals(row.source_message_id, MESSAGE);
+      assertEquals(db.files[`wa-media/${TENANT}/${MESSAGE}.jpg`], undefined);
+    },
+  );
 });

@@ -6,22 +6,25 @@ import {
 } from "../_shared/wa-media/archive.ts";
 import type { MediaFile, SaveMediaDeps } from "./handler.ts";
 
+/** A file that could not be read, as the answer the caller gets. */
+type FileRefusal = { error: Record<string, unknown>; status: number };
+
+const NO_MEDIA_URL: FileRefusal = {
+  error: { error: "no_media_url", message: "לא נמצא קישור מדיה בהודעה" },
+  status: 400,
+};
+
 /** The file of a stored WhatsApp message of the tenant, kept in wa-media on the way. */
 export async function messageFile(
   deps: SaveMediaDeps,
   tenantId: string,
-  messageId: string,
-): Promise<MediaFile | { error: Record<string, unknown>; status: number }> {
-  const { data: msg, error } = await deps.sb
-    .from("chat_messages")
-    .select("id, client_id, lead_id, message_text, raw_provider_data")
-    .eq("id", messageId)
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
-  if (error) {
-    throw new Error(`chat_messages lookup failed: ${error.message}`);
+  messageId: string | undefined,
+): Promise<MediaFile | FileRefusal> {
+  if (!messageId) {
+    return NO_MEDIA_URL;
   }
-  if (!msg) {
+  const details = await messageDetails(deps.sb, tenantId, messageId);
+  if (!details) {
     return { error: { error: "message_not_found" }, status: 404 };
   }
 
@@ -33,13 +36,7 @@ export async function messageFile(
   );
   if (!archived.ok) {
     return archived.refusal === "no_media"
-      ? {
-          error: {
-            error: "no_media_url",
-            message: "לא נמצא קישור מדיה בהודעה",
-          },
-          status: 400,
-        }
+      ? NO_MEDIA_URL
       : {
           error: { error: "download_failed", reason: archived.refusal },
           status: 502,
@@ -49,13 +46,37 @@ export async function messageFile(
     archived.bytes ?? (await keptBytes(deps.sb, archived.media.path));
 
   return {
+    ...details,
     blob: new Blob([bytes], { type: archived.media.mime }),
     mime: archived.media.mime,
-    caption: captionOf(msg.raw_provider_data) ?? msg.message_text ?? undefined,
-    clientId: msg.client_id,
-    leadId: msg.lead_id,
-    sourceMessageId: msg.id,
   };
+}
+
+/** What a stored message of the tenant says about its file, or null when there is none. */
+async function messageDetails(
+  sb: DbClient,
+  tenantId: string,
+  messageId: string,
+): Promise<Omit<MediaFile, "blob"> | null> {
+  const { data: msg, error } = await sb
+    .from("chat_messages")
+    .select("id, client_id, lead_id, message_text, raw_provider_data")
+    .eq("id", messageId)
+    .eq("tenant_id", tenantId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`chat_messages lookup failed: ${error.message}`);
+  }
+
+  return msg
+    ? {
+        caption:
+          captionOf(msg.raw_provider_data) ?? msg.message_text ?? undefined,
+        clientId: msg.client_id,
+        leadId: msg.lead_id,
+        sourceMessageId: msg.id,
+      }
+    : null;
 }
 
 /** The bytes of a file already kept in wa-media. */
@@ -68,16 +89,18 @@ async function keptBytes(sb: DbClient, path: string): Promise<Uint8Array> {
   return new Uint8Array(await data.arrayBuffer());
 }
 
-/** The file at a direct address the trusted caller gave. */
+/** The file at a direct address the trusted caller gave, with the named message's details. */
 export async function urlFile(
   deps: SaveMediaDeps,
-  url: unknown,
-): Promise<MediaFile | { error: Record<string, unknown>; status: number }> {
-  if (typeof url !== "string" || !url) {
-    return {
-      error: { error: "no_media_url", message: "לא נמצא קישור מדיה בהודעה" },
-      status: 400,
-    };
+  url: string,
+  tenantId: string,
+  messageId: string | undefined,
+): Promise<MediaFile | FileRefusal> {
+  const details = messageId
+    ? await messageDetails(deps.sb, tenantId, messageId)
+    : {};
+  if (!details) {
+    return { error: { error: "message_not_found" }, status: 404 };
   }
   const fileRes = await (deps.fetcher ?? fetch)(url, {});
   if (!fileRes.ok) {
@@ -87,7 +110,7 @@ export async function urlFile(
     };
   }
 
-  return { blob: await fileRes.blob() };
+  return { ...details, blob: await fileRes.blob() };
 }
 
 /** The caption a WhatsApp payload carries, if any. */

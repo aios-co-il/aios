@@ -62,9 +62,10 @@ export async function handleSaveMedia(
     if (!body.tenant_id) {
       return reply({ error: "tenant_id required" }, 400);
     }
-    const file = body.message_id
-      ? await messageFile(deps, body.tenant_id, body.message_id)
-      : await urlFile(deps, body.media_url);
+    // An explicit media_url wins, as before; the message then lends only its details.
+    const file = body.media_url
+      ? await urlFile(deps, body.media_url, body.tenant_id, body.message_id)
+      : await messageFile(deps, body.tenant_id, body.message_id);
     if ("error" in file) {
       return reply(file.error, file.status);
     }

@@ -1,4 +1,7 @@
-/** The type and file extension a kept WhatsApp file is stored with. */
+/** The type, extension and size limit a kept WhatsApp file is stored with. */
+
+/** The bucket's own file size limit (the migration's `file_size_limit`). */
+export const MAX_WA_MEDIA_BYTES = 50 * 1024 * 1024;
 
 /**
  * Types served as they are. Anything else, HTML and SVG included, is kept as

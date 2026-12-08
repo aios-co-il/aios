@@ -86,4 +86,40 @@ Deno.test("archiveMessageMedia", async (t) => {
 
     assertEquals(result, { ok: false, refusal: "message_not_found" });
   });
+
+  await t.step(
+    "lends a Manus line's key only for the tenant's own or shared line",
+    async () => {
+      const manusUrl =
+        "https://whatsappgw-pzpyrrww.manus.space/api/v1/media/abc";
+      const lineId = "44444444-4444-4444-8444-444444444444";
+      const manusMessage = {
+        id: MESSAGE,
+        tenant_id: TENANT,
+        provider: "manus_wa",
+        integration_id: lineId,
+        raw_provider_data: { message: { imageMessage: { url: manusUrl } } },
+      };
+      const keys: Array<string | null> = [];
+      /** Serves the picture and records the key it was asked with. */
+      function fetcher(_url: string, init: RequestInit): Promise<Response> {
+        keys.push(new Headers(init.headers).get("X-Api-Key"));
+        return Promise.resolve(
+          new Response(JPEG, { headers: { "content-type": "image/jpeg" } }),
+        );
+      }
+
+      for (const owner of [TENANT, "22222222-2222-4222-8222-222222222222"]) {
+        const db = fakeDb({
+          chat_messages: [manusMessage],
+          tenant_integrations: [
+            { id: lineId, tenant_id: owner, api_key: "line-key" },
+          ],
+        });
+        await archiveMessageMedia(db.sb, TENANT, MESSAGE, fetcher);
+      }
+
+      assertEquals(keys, ["line-key", null]);
+    },
+  );
 });
