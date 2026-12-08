@@ -6,6 +6,7 @@ import {
   formatVoiceMessageText,
   hasVoiceTranscriptMarker,
   isVoicePlaceholder,
+  isVoiceTranscriptionFailure,
   looksLikeAudioPayload,
   pickAudioUrlFromContainers,
   stripVoiceMarker,
@@ -121,3 +122,16 @@ Deno.test("capability prompt tells Carmen she can read 🎤 transcripts", () => 
   assertMatch(rule, /כן/);
   assertMatch(rule, /transcription_failed|no_audio_url/);
 });
+
+Deno.test(
+  "voice failure placeholders are told apart from text and media",
+  () => {
+    assertStrictEquals(
+      isVoiceTranscriptionFailure("[הודעת קול · transcription_failed]"),
+      true,
+    );
+    assertStrictEquals(isVoiceTranscriptionFailure("[הודעת קול]"), true);
+    assertStrictEquals(isVoiceTranscriptionFailure("[מדיה]"), false);
+    assertStrictEquals(isVoiceTranscriptionFailure("🎤 כרמן מה המצב"), false);
+  },
+);

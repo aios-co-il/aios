@@ -1,11 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
-  DEFAULT_META_GRAPH_VERSION,
   digitsOnly,
   explainMetaWhatsAppError,
   renderTemplateText,
 } from "../_shared/meta-whatsapp.ts";
 import { checkWhatsAppSend } from "../_shared/integration-guard.ts";
+import { cloudApiTransport } from "../_shared/kapso/cloud-api.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { lineStore } from "../_shared/report-sender/line-store.ts";
@@ -226,26 +226,14 @@ Deno.serve(async (request) => {
       }
     }
 
-    const { data: tokenRow, error: tokenError } = await admin
-      .from("meta_whatsapp_tokens")
-      .select("access_token")
-      .eq("integration_id", integration.id)
-      .maybeSingle();
-    if (tokenError) {
-      throw tokenError;
-    }
-    if (!tokenRow?.access_token) {
-      return reply({ error: "meta_whatsapp_token_missing" }, 400);
-    }
-
     const settings = (integration.settings ?? {}) as Record<string, any>;
+    const route = await cloudApiTransport(admin, integration, settings);
+    if (!route.ok) {
+      return reply({ error: route.error }, 400);
+    }
+    const { transport } = route;
     const phoneNumberId = String(
       settings.phone_number_id ?? integration.instance_id ?? "",
-    );
-    const graphVersion = String(
-      settings.graph_version ??
-        Deno.env.get("META_GRAPH_API_VERSION") ??
-        DEFAULT_META_GRAPH_VERSION,
     );
     if (!phoneNumberId) {
       return reply({ error: "phone_number_id_missing" }, 400);
@@ -273,11 +261,11 @@ Deno.serve(async (request) => {
           text: { preview_url: true, body: String(message) },
         };
     const graphResponse = await fetch(
-      `https://graph.facebook.com/${graphVersion}/${phoneNumberId}/messages`,
+      `${transport.baseUrl}/${phoneNumberId}/messages`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${tokenRow.access_token}`,
+          ...transport.headers,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(graphBody),
@@ -330,8 +318,7 @@ Deno.serve(async (request) => {
         String(template.name),
         String(template.language ?? "he"),
         parameters,
-        tokenRow.access_token,
-        graphVersion,
+        transport,
       );
     }
 

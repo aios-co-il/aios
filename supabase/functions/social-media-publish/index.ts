@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { requireAuth } from "../_shared/security.ts";
 import { publishAccessLookups } from "../_shared/tenant-publish-access.ts";
 import { authorizePostPublisher } from "./publish-access.ts";
+import { wordpressBasicAuth } from "../_shared/wordpress/basic-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -449,7 +450,6 @@ async function publishToWordPress(supabase: any, post: any) {
   }
 
   const wpApiUrl = `${wpSite.site_url}/wp-json/wp/v2/posts`;
-  const credentials = btoa(`${wpSite.username}:${wpSite.app_password}`);
 
   const wpBody: Record<string, any> = {
     title: post.title || "",
@@ -460,7 +460,7 @@ async function publishToWordPress(supabase: any, post: any) {
   const resp = await fetch(wpApiUrl, {
     method: "POST",
     headers: {
-      Authorization: `Basic ${credentials}`,
+      Authorization: wordpressBasicAuth(wpSite),
       "Content-Type": "application/json",
     },
     body: JSON.stringify(wpBody),

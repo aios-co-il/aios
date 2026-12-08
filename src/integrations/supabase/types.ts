@@ -4812,6 +4812,7 @@ export type Database = {
           error: string | null
           id: string
           last_reply_at: string | null
+          parked_prompt: string | null
           reply_whatsapp: Json | null
           route_id: string
           status: string
@@ -4825,6 +4826,7 @@ export type Database = {
           error?: string | null
           id?: string
           last_reply_at?: string | null
+          parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id: string
           status?: string
@@ -4838,6 +4840,7 @@ export type Database = {
           error?: string | null
           id?: string
           last_reply_at?: string | null
+          parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id?: string
           status?: string
@@ -4882,6 +4885,7 @@ export type Database = {
           id: string
           label: string
           owner_user_id: string
+          session_failed_at: string | null
           tenant_id: string
           trigger_word: string
           updated_at: string
@@ -4899,6 +4903,7 @@ export type Database = {
           id?: string
           label: string
           owner_user_id?: string
+          session_failed_at?: string | null
           tenant_id: string
           trigger_word: string
           updated_at?: string
@@ -4916,6 +4921,7 @@ export type Database = {
           id?: string
           label?: string
           owner_user_id?: string
+          session_failed_at?: string | null
           tenant_id?: string
           trigger_word?: string
           updated_at?: string
@@ -9365,6 +9371,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "job_queue_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      kapso_whatsapp_lines: {
+        Row: {
+          created_at: string
+          integration_id: string
+          kapso_customer_id: string
+          kapso_webhook_id: string | null
+          phone_number_id: string
+          tenant_id: string
+          updated_at: string
+          waba_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          integration_id: string
+          kapso_customer_id: string
+          kapso_webhook_id?: string | null
+          phone_number_id: string
+          tenant_id: string
+          updated_at?: string
+          waba_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          integration_id?: string
+          kapso_customer_id?: string
+          kapso_webhook_id?: string | null
+          phone_number_id?: string
+          tenant_id?: string
+          updated_at?: string
+          waba_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kapso_whatsapp_lines_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kapso_whatsapp_lines_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -18537,6 +18591,15 @@ export type Database = {
       }
       carmen_project_group_ids_valid: {
         Args: { p_groups: string[] }
+        Returns: boolean
+      }
+      carmen_project_park_request: {
+        Args: {
+          p_error: string
+          p_prompt: string
+          p_request_id: string
+          p_tenant_id: string
+        }
         Returns: boolean
       }
       carmen_project_replies: {

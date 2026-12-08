@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { wordPressSiteScopeError } from "./tenant-publish-access.ts";
+import { wordpressBasicAuth } from "./wordpress/basic-auth.ts";
 
 type WpSite = {
   id: string;
@@ -47,7 +48,6 @@ export async function publishToWordPress(
     status?: "draft" | "publish";
   },
 ) {
-  const credentials = btoa(`${site.username}:${site.app_password}`);
   const wpUrl = `${site.site_url.replace(/\/$/, "")}/wp-json/wp/v2/posts`;
   const body: Record<string, unknown> = {
     title: article.title,
@@ -70,7 +70,7 @@ export async function publishToWordPress(
   const res = await fetch(wpUrl, {
     method: "POST",
     headers: {
-      Authorization: `Basic ${credentials}`,
+      Authorization: wordpressBasicAuth(site),
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),

@@ -47,7 +47,8 @@ export function isForbiddenSecretName(name: string): boolean {
   ) {
     return true;
   }
-  if (u.includes("MANUS")) {
+  // A Kapso project key reaches every client number it connected.
+  if (u.includes("MANUS") || u.startsWith("KAPSO_")) {
     return true;
   }
   return false;
