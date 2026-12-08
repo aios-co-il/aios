@@ -4,10 +4,16 @@ import {
   archiveMessageMedia,
   WA_MEDIA_BUCKET,
 } from "../_shared/wa-media/archive.ts";
+import { servedType } from "../_shared/wa-media/media-type.ts";
 import type { MediaFile, SaveMediaDeps } from "./handler.ts";
 
 /** A file that could not be read, as the answer the caller gets. */
 type FileRefusal = { error: Record<string, unknown>; status: number };
+
+/** What a stored message lends the saved file, and the file type it declares. */
+type MessageDetails = Omit<MediaFile, "blob" | "mime"> & {
+  declaredMime?: string;
+};
 
 const NO_MEDIA_URL: FileRefusal = {
   error: { error: "no_media_url", message: "לא נמצא קישור מדיה בהודעה" },
@@ -57,7 +63,7 @@ async function messageDetails(
   sb: DbClient,
   tenantId: string,
   messageId: string,
-): Promise<Omit<MediaFile, "blob"> | null> {
+): Promise<MessageDetails | null> {
   const { data: msg, error } = await sb
     .from("chat_messages")
     .select("id, client_id, lead_id, message_text, raw_provider_data")
@@ -73,10 +79,40 @@ async function messageDetails(
         caption:
           captionOf(msg.raw_provider_data) ?? msg.message_text ?? undefined,
         clientId: msg.client_id,
+        declaredMime: declaredMimeOf(msg.raw_provider_data),
         leadId: msg.lead_id,
         sourceMessageId: msg.id,
       }
     : null;
+}
+
+/** The file type a WhatsApp payload declares, lower-cased, if any. */
+function declaredMimeOf(raw: unknown): string | undefined {
+  if (!raw || typeof raw !== "object") {
+    return undefined;
+  }
+  const r = raw as {
+    mimeType?: unknown;
+    mime_type?: unknown;
+    message?: Record<string, { mimetype?: unknown } | undefined>;
+    messageData?: { fileMessageData?: { mimeType?: unknown } };
+  };
+  const containers = [
+    "imageMessage",
+    "videoMessage",
+    "audioMessage",
+    "documentMessage",
+  ];
+  const declared = [
+    r.messageData?.fileMessageData?.mimeType,
+    r.mimeType,
+    r.mime_type,
+    ...containers.map((key) => r.message?.[key]?.mimetype),
+  ].find((value) => typeof value === "string" && value !== "");
+
+  return typeof declared === "string"
+    ? declared.split(";")[0].trim().toLowerCase()
+    : undefined;
 }
 
 /** The bytes of a file already kept in wa-media. */
@@ -96,7 +132,7 @@ export async function urlFile(
   tenantId: string,
   messageId: string | undefined,
 ): Promise<MediaFile | FileRefusal> {
-  const details = messageId
+  const details: MessageDetails | null = messageId
     ? await messageDetails(deps.sb, tenantId, messageId)
     : {};
   if (!details) {
@@ -110,7 +146,14 @@ export async function urlFile(
     };
   }
 
-  return { ...details, blob: await fileRes.blob() };
+  const blob = await fileRes.blob();
+  const own = servedType(blob.type.split(";")[0].trim().toLowerCase());
+  const mime =
+    own === "application/octet-stream" && details.declaredMime
+      ? servedType(details.declaredMime)
+      : own;
+
+  return { ...details, blob, mime };
 }
 
 /** The caption a WhatsApp payload carries, if any. */

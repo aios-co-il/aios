@@ -139,4 +139,44 @@ Deno.test("handleSaveMedia", async (t) => {
       assertEquals(db.files[`wa-media/${TENANT}/${MESSAGE}.jpg`], undefined);
     },
   );
+
+  await t.step(
+    "a direct file with no useful type keeps the type the message declares",
+    async () => {
+      const message = greenPicture();
+      message.raw_provider_data.messageData.fileMessageData = {
+        ...message.raw_provider_data.messageData.fileMessageData,
+        mimeType: "image/jpeg",
+      } as typeof message.raw_provider_data.messageData.fileMessageData;
+      const db = fakeDb({ chat_messages: [message] });
+      const direct = "https://cdn.example.test/file";
+
+      const res = await handleSaveMedia(
+        saveRequest(SERVICE_KEY, {
+          tenant_id: TENANT,
+          message_id: MESSAGE,
+          media_url: direct,
+        }),
+        {
+          sb: db.sb,
+          serviceRoleKeys: [SERVICE_KEY],
+          fetcher: () =>
+            Promise.resolve(
+              new Response(
+                new Blob([JPEG], { type: "application/octet-stream" }),
+              ),
+            ),
+        },
+      );
+
+      assertEquals(res.status, 200);
+      const body = await res.json();
+      assertEquals(body.success, true);
+      assertEquals(body.mime_type, "image/jpeg");
+      assertEquals(
+        db.tables.marketing_media_library[0].mime_type,
+        "image/jpeg",
+      );
+    },
+  );
 });
