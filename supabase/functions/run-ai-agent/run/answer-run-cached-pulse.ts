@@ -8,8 +8,8 @@ export async function answerRunCachedPulse(
   run: RunState,
 ): Promise<Response | string | void> {
   // Deterministic path: WhatsApp pulse request → return colorful cached digest verbatim.
-  // It does not check the caller yet, so an unidentified sender gets the
-  // tenant digest too (AIO-248).
+  // executeTool narrows it to the caller's clients (client-scope.ts), so an
+  // unidentified sender gets no client's pulse (AIO-248).
   if (
     run.isCarmenAgent &&
     run.isStoredPulseRequest &&
