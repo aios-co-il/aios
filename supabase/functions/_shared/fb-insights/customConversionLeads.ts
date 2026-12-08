@@ -145,3 +145,23 @@ function sumActions(
     .filter((action) => matches(action.action_type))
     .reduce((sum, action) => sum + (parseInt(action.value) || 0), 0);
 }
+
+/**
+ * Whether a resolved Result is one of the ad account's own custom conversions.
+ * Meta reports those only as `offsite_conversion.custom.<id>`, so a day without
+ * one is a real zero. False when the conversions read failed.
+ */
+export function isAccountCustomConversionResult(
+  resultTypes: Array<string>,
+  conversions: AccountCustomConversions | null,
+): boolean {
+  if (!conversions) {
+    return false;
+  }
+  const accountIds = new Set([...conversions.rules.values()].flat());
+  return resultTypes.some(
+    (type) =>
+      type.startsWith(CUSTOM_CONVERSION_PREFIX) &&
+      accountIds.has(type.slice(CUSTOM_CONVERSION_PREFIX.length)),
+  );
+}
