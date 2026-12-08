@@ -4,6 +4,7 @@
  * webhook payload names, and every redirect it leads to, is checked here first, so a forged
  * or odd payload cannot point the server at another host or a private address.
  */
+import { allowedGatewayHosts } from "../../wa-gateway/line-gateway-url.ts";
 import { isPrivateHost } from "../brain-connections/url.ts";
 
 /** The line that received the picture, as its own webhook knows it. */
@@ -78,7 +79,7 @@ function hostProblem(url: URL, line: PictureLine): PictureUrlProblem | null {
   const host = url.hostname.toLowerCase();
 
   if (line.provider === "manus_wa") {
-    return host === MANUS_MEDIA_HOST ? null : "host_not_allowed";
+    return allowedGatewayHosts().has(host) ? null : "host_not_allowed";
   }
   if (line.provider === "meta_whatsapp") {
     return host === META_GRAPH_HOST || host === META_MEDIA_HOST

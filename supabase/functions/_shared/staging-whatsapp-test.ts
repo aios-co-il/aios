@@ -3,6 +3,8 @@
  * Groups, other numbers and unparseable bodies are always blocked.
  */
 
+import { allowedGatewayHosts } from "./wa-gateway/line-gateway-url.ts";
+
 type FetchInput = string | URL | Request;
 
 /** Digits-only numbers from a comma/space separated list. */
@@ -51,7 +53,7 @@ export function whatsappSendRecipientField(
     return "chatId";
   }
   if (
-    target.hostname === "whatsappgw-pzpyrrww.manus.space" &&
+    allowedGatewayHosts().has(target.hostname) &&
     /^\/api\/v1\/instances\/[^/]+\/send\/(text|image|file)$/.test(
       target.pathname,
     )

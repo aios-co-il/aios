@@ -23,6 +23,7 @@ import {
 import { probeMcp, resyncInternalMcpBearer } from "../_shared/mcp-bearer.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { OPENAI_QUOTA_OUT_WHATSAPP } from "../_shared/openai/quota-alert.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { deliverHealthDigest } from "./report-delivery.ts";
 
 // Periodic infrastructure health probe for the Carmen Command Center.
@@ -36,7 +37,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const MANUS_GW_BASE = "https://whatsappgw-pzpyrrww.manus.space";
 const RETENTION_DAYS = 7;
 // Alert anchor tenant (claude_notify_david's default tenant is MarketingCaptain;
 // alerts rows anchor to DMM, David's main org)
@@ -822,7 +822,7 @@ Deno.serve(async (req) => {
       continue;
     }
     const res = await timedFetch(
-      `${MANUS_GW_BASE}/api/v1/instances/${instanceId}/status`,
+      `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/status`,
       {
         headers: { "X-Api-Key": integ.api_key },
       },

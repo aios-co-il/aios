@@ -30,6 +30,7 @@ export function manusInbound(
   payload: ManusInboundFields,
   apiKey: string | null | undefined,
   fetcher: typeof fetch = fetch,
+  gatewayUrl: string = MANUS_GATEWAY_URL,
 ): InboundHandle {
   const instanceId = textOf(payload.instanceId);
   const messageId = textOf(payload.messageId) || textOf(payload.id);
@@ -39,6 +40,7 @@ export function manusInbound(
     named && !chatId.endsWith("@g.us")
       ? (emoji: string) =>
           sendReaction(fetcher, {
+            gatewayUrl,
             apiKey,
             instanceId,
             chatId,
@@ -53,6 +55,7 @@ export function manusInbound(
 async function sendReaction(
   fetcher: typeof fetch,
   r: {
+    gatewayUrl: string;
     apiKey: string;
     instanceId: string;
     chatId: string;
@@ -62,7 +65,7 @@ async function sendReaction(
 ): Promise<boolean> {
   try {
     const response = await fetcher(
-      `${MANUS_GATEWAY_URL}/api/v1/instances/${encodeURIComponent(r.instanceId)}/send/reaction`,
+      `${r.gatewayUrl}/api/v1/instances/${encodeURIComponent(r.instanceId)}/send/reaction`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Api-Key": r.apiKey },
