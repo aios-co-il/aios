@@ -149,3 +149,27 @@ function dependencies(): ToolDispatchDependencies {
     accessibleTenants: () => Promise.resolve(["t1"]),
   };
 }
+
+Deno.test(
+  "dispatcher scopes tenant rows to the caller's tenant and its shared agencies",
+  async () => {
+    const result = await prepareToolDispatch(
+      "get_latest_campaign_pulse",
+      { tenantId: "dmm", userId: "system" },
+      {
+        ...dependencies(),
+        accessibleTenants: () => Promise.resolve(["dmm"]),
+        sharedAgencyGrants: () =>
+          Promise.resolve([
+            { sourceTenantId: "marketing-captain", agencyId: "dmm-mc" },
+          ]),
+      },
+    );
+    assert("scope" in result);
+    assertEquals(result.scope.accessibleTenantIds, ["dmm"]);
+    assertEquals(
+      result.scope.tenantRowsFilter,
+      "tenant_id.eq.dmm,and(tenant_id.eq.marketing-captain,agency_id.in.(dmm-mc))",
+    );
+  },
+);

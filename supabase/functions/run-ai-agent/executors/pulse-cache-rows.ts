@@ -3,6 +3,7 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import type { PulseCacheRow } from "./pulse-cache-types.ts";
 import { normalizePulseRowClientCall } from "../../_shared/pulse/client-call.ts";
 import { filterPulseRowsByClientIds } from "../../_shared/campaign-pulse.ts";
+import { tenantRowsFilterOf } from "../tool-execution/tenants.ts";
 
 /** Loads and scopes the freshest cached pulse without changing fallback order. */
 export async function loadPulseCacheRows(
@@ -13,7 +14,6 @@ export async function loadPulseCacheRows(
     supabase,
     callerCampaignerId,
     callerManagedAgencyIds,
-    accessibleTenantIds,
     bypassCampaignerScope,
   } = context;
   const PULSE_BASE_COLUMNS =
@@ -26,8 +26,8 @@ export async function loadPulseCacheRows(
     let query = supabase
       .from("campaign_pulse_snapshots")
       .select(columns)
-      // Shared agencies may snapshot under a partner tenant — same scope as the dashboard.
-      .in("tenant_id", accessibleTenantIds)
+      // A partner tenant's snapshots count only for the agencies it shares.
+      .or(tenantRowsFilterOf(context))
       .order("calculated_at", { ascending: false });
     if (args.client_id) {
       query = query.eq("client_id", args.client_id);

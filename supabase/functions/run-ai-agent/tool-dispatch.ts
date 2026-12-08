@@ -6,6 +6,7 @@ import {
   isDevEscalationToolAllowed,
 } from "../_shared/dev-escalation-auth.ts";
 import { MANAGER_ROLES } from "../_shared/carmen/manager-roles.ts";
+import { tenantRowsFilter } from "./tool-execution/tenants.ts";
 import type {
   ToolCaller,
   ToolDispatchDependencies,
@@ -46,6 +47,9 @@ export async function prepareToolDispatch(
   const accessibleTenantIds = await dependencies.accessibleTenants(
     caller.tenantId,
   );
+  const grants = dependencies.sharedAgencyGrants
+    ? await dependencies.sharedAgencyGrants(caller.tenantId)
+    : [];
   // Preserve callerRole's current cross-tenant meaning until AIO-275 scopes it.
   const isManagerRole =
     !!caller.callerRole && MANAGER_ROLES.includes(caller.callerRole);
@@ -58,6 +62,7 @@ export async function prepareToolDispatch(
       actorUserId,
       devEscalationTier,
       accessibleTenantIds,
+      tenantRowsFilter: tenantRowsFilter(caller.tenantId, grants),
       isManagerRole,
       isTeamManager,
       managedAgencyIds,

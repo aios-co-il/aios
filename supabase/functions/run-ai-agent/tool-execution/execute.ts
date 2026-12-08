@@ -5,6 +5,7 @@ import type { FindingDraftReply } from "../finding-draft/reply.ts";
 import { prepareToolDispatch } from "../tool-dispatch.ts";
 import { loadDevEscalationTierFromDb } from "../../_shared/carmen-access-policy.ts";
 import { getAccessibleTenantIds } from "./tenants.ts";
+import { getSharedAgencyGrants } from "./tenants.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { SUPABASE_URL } from "../runtime.ts";
 import { SUPABASE_SERVICE_ROLE_KEY } from "../runtime.ts";
@@ -44,6 +45,7 @@ export async function executeTool({
     {
       loadTier: (caller) => loadDevEscalationTierFromDb(supabase, caller),
       accessibleTenants: (id) => getAccessibleTenantIds(supabase, id),
+      sharedAgencyGrants: (id) => getSharedAgencyGrants(supabase, id),
     },
   );
 

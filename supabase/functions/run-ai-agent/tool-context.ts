@@ -1,3 +1,4 @@
+import type { SharedAgencyGrant } from "./tool-execution/tenants.ts";
 import type { WaChatScope } from "./whatsapp-origin.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
@@ -40,6 +41,8 @@ export interface ToolScope {
   actorUserId: string | null;
   devEscalationTier: "full" | "bugfix" | null;
   accessibleTenantIds: Array<string>;
+  /** PostgREST `or` filter: own tenant rows plus partners' shared-agency rows (tenantRowsFilter). */
+  tenantRowsFilter?: string;
   isManagerRole: boolean;
   isTeamManager: boolean;
   managedAgencyIds: Array<string>;
@@ -63,6 +66,7 @@ export interface ToolDispatchDependencies {
     phone: string | null;
   }): Promise<ToolScope["devEscalationTier"]>;
   accessibleTenants(tenantId: string): Promise<Array<string>>;
+  sharedAgencyGrants?(tenantId: string): Promise<Array<SharedAgencyGrant>>;
 }
 
 /** Legacy callers omit envelope fields; retain their exact delivery metadata. */
