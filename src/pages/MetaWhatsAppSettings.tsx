@@ -23,6 +23,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { IntegrationVisibilitySelector } from "@/components/forms/IntegrationVisibilitySelector";
 import { ShareIntegrationTenantsDialog } from "@/components/forms/ShareIntegrationTenantsDialog";
+import { KapsoConnectCard } from "@/components/whatsapp/KapsoConnectCard";
 import { MetaWhatsAppTemplates } from "@/components/whatsapp/MetaWhatsAppTemplates";
 import { MetaWhatsAppWarming } from "@/components/whatsapp/MetaWhatsAppWarming";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -46,17 +47,9 @@ import {
   type FacebookLoginResponse,
   type FacebookWindow,
 } from "./MetaWhatsAppSettings/facebookSdk";
+import type { MetaConfig } from "./MetaWhatsAppSettings/types";
 
 type SignupMode = "new_number" | "coexistence";
-
-type MetaConfig = {
-  app_id: string;
-  configuration_id: string;
-  graph_version: string;
-  has_saved_token?: boolean;
-  saved_token_last_4?: string | null;
-  saved_token_updated_at?: string | null;
-};
 
 type MetaAsset = {
   waba_id: string;
@@ -80,6 +73,8 @@ type Integration = {
   is_active: boolean;
   connection_visibility?: string | null;
   settings: {
+    /** "kapso" for a line connected through Kapso; unset for a direct Meta line. */
+    provider?: "kapso";
     waba_id?: string;
     phone_number_id?: string;
     display_phone_number?: string;
@@ -872,6 +867,8 @@ export default function MetaWhatsAppSettings({
         </Card>
       </div>
 
+      {tenantId && <KapsoConnectCard tenantId={tenantId} />}
+
       <Card id="meta-manual-connect" className="mb-6 border-emerald-500/40">
         <CardHeader>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -1323,6 +1320,9 @@ export default function MetaWhatsAppSettings({
                       </div>
                       {settings.coexistence_enabled && (
                         <Badge variant="secondary">Coexistence</Badge>
+                      )}
+                      {settings.provider === "kapso" && (
+                        <Badge variant="secondary">Kapso</Badge>
                       )}
                       <Badge variant="outline">
                         {settings.quality_rating || "מחובר"}

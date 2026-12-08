@@ -5,13 +5,13 @@
 import type { DbClient } from "../supabase-clients.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
-import { sendToProject } from "./send.ts";
+import { type ProjectSendStatus, sendToProject } from "./send.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import type { ProjectFile } from "./files.ts";
 
 /** How a hand-off ended, and the line Carmen tells the user. */
 export type HandOffOutcome = {
-  status: "sent" | "failed" | "unconfirmed";
+  status: ProjectSendStatus;
   reply: string;
 };
 
@@ -95,9 +95,12 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
 /** What Carmen says after the hand-off. */
 export function handOffReply(
   label: string,
-  status: "sent" | "failed" | "unconfirmed",
+  status: ProjectSendStatus,
   error?: string,
 ): string {
+  if (status === "parked") {
+    return parkedReply(label);
+  }
   if (status === "sent") {
     return `העברתי ל-${label} ✅ התשובה תגיע לכאן.`;
   }
@@ -109,4 +112,9 @@ export function handOffReply(
     return `❌ ${label} לא זמין כרגע: הסשן של הפרויקט התחלף ולא קיבל את ההודעה. אין טעם לנסות שוב עד שהניתוב יתעדכן בהגדרות.`;
   }
   return `לא הצלחתי להעביר ל-${label} כרגע. נסו שוב בעוד רגע.`;
+}
+
+/** What Carmen says when the message waits for the project's new coordinator. */
+export function parkedReply(label: string): string {
+  return `⏳ ${label} לא קיבל עדיין: סשן הרכזת של הפרויקט התחלף. שמרתי את ההודעה, והיא תישלח מעצמה ברגע שהרכזת החדשה תתחבר. כדי לחבר עכשיו, כתבו בצ'אט של הפרויקט ${label}: "חבר את כרמן".`;
 }

@@ -8,6 +8,7 @@
 //      (the same place run-ai-agent's resolveLLMTarget reads). This keeps voice,
 //      embeddings, etc. working even when the env secret was never configured.
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
+import { requestWhisper } from "./openai/whisper.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const OPENAI_BASE = "https://api.openai.com/v1";
@@ -342,35 +343,28 @@ export async function aiTranscribe(
 ): Promise<string | null> {
   const key = opts?.key || (await resolveOpenAIKey());
   if (!key) {
+    console.error(
+      "[aiTranscribe] no OpenAI key (env secret or llm integration)",
+    );
     return null;
   }
-  try {
-    const form = new FormData();
-    form.append("file", audio, opts?.filename || "audio.ogg");
-    form.append("model", "whisper-1");
-    form.append("language", opts?.language || "he");
-    const r = await fetch(`${OPENAI_BASE}/audio/transcriptions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}` }, // let fetch set the multipart boundary
-      body: form,
-    });
-    if (!r.ok) {
-      return null;
-    }
-    const j = await r.json();
-    // Whisper bills per audio minute ($0.006/min); duration estimated from
-    // blob size (webm/ogg opus ≈ 12KB/s) since the simple response has none.
-    const estMinutes = audio.size / (12 * 1024 * 60);
-    logAiUsage({
-      source: "aiTranscribe",
-      model: "whisper-1",
-      cost_usd: +(estMinutes * 0.006).toFixed(6),
-      meta: { bytes: audio.size, estimated: true },
-    });
-    return (j?.text ?? "").toString().trim() || null;
-  } catch {
+  const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
+    model: "whisper-1",
+    language: opts?.language || "he",
+  });
+  if (!j) {
     return null;
   }
+  // Whisper bills per audio minute ($0.006/min); duration estimated from
+  // blob size (webm/ogg opus ≈ 12KB/s) since the simple response has none.
+  const estMinutes = audio.size / (12 * 1024 * 60);
+  logAiUsage({
+    source: "aiTranscribe",
+    model: "whisper-1",
+    cost_usd: +(estMinutes * 0.006).toFixed(6),
+    meta: { bytes: audio.size, estimated: true },
+  });
+  return (j.text ?? "").toString().trim() || null;
 }
 
 // Timestamped speech-to-text (OpenAI Whisper, verbose_json). Returns per-segment
@@ -395,45 +389,30 @@ export async function aiTranscribeVerbose(
   if (!key) {
     return null;
   }
-  try {
-    const form = new FormData();
-    form.append("file", audio, opts?.filename || "audio.ogg");
-    form.append("model", "whisper-1");
-    form.append("language", opts?.language || "he");
-    form.append("response_format", "verbose_json");
-    const r = await fetch(`${OPENAI_BASE}/audio/transcriptions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}` }, // let fetch set the multipart boundary
-      body: form,
-    });
-    if (!r.ok) {
-      return null;
-    }
-    const j = await r.json();
-    // deno-lint-ignore no-explicit-any
-    const segments: Array<TranscriptSegment> = (
-      Array.isArray(j?.segments) ? j.segments : []
-    )
-      // deno-lint-ignore no-explicit-any
-      .filter(
-        (s: any) => (s?.no_speech_prob ?? 0) < 0.6 && (s?.text ?? "").trim(),
-      )
-      // deno-lint-ignore no-explicit-any
-      .map((s: any) => ({
-        start: Number(s.start) || 0,
-        end: Number(s.end) || 0,
-        text: String(s.text).trim(),
-      }));
-    return {
-      text: (j?.text ?? "").toString().trim(),
-      segments,
-      duration:
-        Number(j?.duration) ||
-        (segments.length ? segments[segments.length - 1].end : 0),
-    };
-  } catch {
+  const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
+    model: "whisper-1",
+    language: opts?.language || "he",
+    response_format: "verbose_json",
+  });
+  if (!j) {
     return null;
   }
+  const segments: Array<TranscriptSegment> = (
+    Array.isArray(j.segments) ? j.segments : []
+  )
+    .filter((s) => (s?.no_speech_prob ?? 0) < 0.6 && (s?.text ?? "").trim())
+    .map((s) => ({
+      start: Number(s.start) || 0,
+      end: Number(s.end) || 0,
+      text: String(s.text).trim(),
+    }));
+  return {
+    text: (j?.text ?? "").toString().trim(),
+    segments,
+    duration:
+      Number(j?.duration) ||
+      (segments.length ? segments[segments.length - 1].end : 0),
+  };
 }
 
 // Vision chat (gpt-4o-mini) returning parsed JSON. Images are inlined as

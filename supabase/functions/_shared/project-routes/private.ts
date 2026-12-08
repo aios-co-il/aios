@@ -155,7 +155,8 @@ export async function routePrivateToProject(
     },
     files: await sharePicture(sb, message.tenantId, message.picture),
   });
-  const failed = outcome.status === "failed";
+  // A parked message has not reached the project yet: ❌ now, and the reply says it waits.
+  const failed = outcome.status === "failed" || outcome.status === "parked";
   const reacted = await settleReaction(
     inbound,
     failed ? REACTION.failed : REACTION.done,

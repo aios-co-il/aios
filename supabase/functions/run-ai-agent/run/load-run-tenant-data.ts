@@ -81,10 +81,6 @@ export async function loadRunTenantData(
     source_tenant_id: s.source_tenant_id,
     source_tenant_name: s.tenants?.name || "other-tenant",
   }));
-  run.memoryTenantIds = Array.from(
-    new Set([
-      run.resolvedTenantId,
-      ...run.sharedAgencies.map((agency) => agency.source_tenant_id),
-    ]),
-  );
+  // Memory belongs to its tenant: a shared agency never opens the partner's memory.
+  run.memoryTenantIds = [run.resolvedTenantId];
 }

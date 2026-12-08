@@ -266,6 +266,10 @@ verify_jwt = true
 entrypoint = "./functions/meta-whatsapp-webhook/entry.ts"
 verify_jwt = false
 
+[functions.kapso-whatsapp-connect]
+entrypoint = "./functions/kapso-whatsapp-connect/entry.ts"
+verify_jwt = true
+
 [functions.carmen-report-insight]
 entrypoint = "./functions/carmen-report-insight/entry.ts"
 verify_jwt = true
@@ -677,6 +681,10 @@ verify_jwt = true
 # the findings are read as the caller (RLS), then written with the service key.
 [functions.carmen-card-drafts-approve]
 entrypoint = "./functions/carmen-card-drafts-approve/entry.ts"
+verify_jwt = true
+
+[functions.wa-gateway-sso]
+entrypoint = "./functions/wa-gateway-sso/entry.ts"
 verify_jwt = true
 
 [functions.run-ai-agent-v2]
