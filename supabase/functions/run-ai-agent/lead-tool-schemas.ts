@@ -19,10 +19,26 @@ export const leadCreationTools = [
   {
     name: "list_leads",
     description:
-      "רשימת הלידים של הסוכנות עצמה (לקוחות פוטנציאליים של הסוכנות). לא הלידים של לקוחות הסוכנות: אלה מגיעים מהדוחות (get_latest_campaign_pulse, get_facebook_campaign_data).",
+      'רשימת הלידים של הסוכנות עצמה (לקוחות פוטנציאליים של הסוכנות), מהחדש לישן. לא הלידים של לקוחות הסוכנות: אלה מגיעים מהדוחות (get_latest_campaign_pulse, get_facebook_campaign_data). כמו מסך הלידים, לידים בסטטוס תגובה "לא רלוונטי" מוסתרים, אלא אם include_not_relevant=true או שביקשו response_status מסוים. מחזיר גם response_status ו-follow_up_date.',
     parameters: {
       type: "object",
-      properties: { status: { type: "string" }, limit: { type: "integer" } },
+      properties: {
+        status: { type: "string", description: "שלב בפייפליין (status)" },
+        response_status: {
+          type: "string",
+          description: "סטטוס תגובה (מפתח מ-lead_statuses)",
+        },
+        include_not_relevant: {
+          type: "boolean",
+          description: 'להציג גם לידים "לא רלוונטיים"',
+        },
+        follow_up: {
+          type: "string",
+          enum: ["today", "overdue"],
+          description: "פולואפ להיום, או פולואפ שהתאריך שלו עבר (שעון ישראל)",
+        },
+        limit: { type: "integer", description: "עד 100, ברירת מחדל 20" },
+      },
     },
   },
   {

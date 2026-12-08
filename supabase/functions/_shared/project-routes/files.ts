@@ -17,8 +17,11 @@ export const PROJECT_FILES_FOLDER = "project-files";
 /** How long a project's link to a file works, in seconds. */
 export const PROJECT_FILE_LINK_SECONDS = 24 * 60 * 60;
 
-/** A file as the project reads it: the name the user saw and a link that expires. */
-export type ProjectFile = { name: string; url: string };
+/**
+ * A file as the project reads it: the name the user saw and a link that expires; `path` is
+ * where it is kept in the bucket, so a shorter link can be signed for it.
+ */
+export type ProjectFile = { name: string; url: string; path?: string };
 
 /** A file to share: its bytes, type and the name the user saw. */
 export type FileToShare = { bytes: Uint8Array; mime: string; name: string };
@@ -108,6 +111,7 @@ export async function shareFile(
   return {
     name: file.name,
     url: await store.sign(path, seconds),
+    path,
   };
 }
 

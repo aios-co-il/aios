@@ -1,10 +1,11 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 import { leadUpdateFields, type LeadFields } from "./lead-update-fields.ts";
+import { listLeads, type ListLeadsArgs } from "./list-leads.ts";
 
 type LeadRequest =
   | { name: "create_lead"; args: LeadFields & { contact_name: string } }
-  | { name: "list_leads"; args: { status?: string; limit?: number } }
+  | { name: "list_leads"; args: ListLeadsArgs }
   | { name: "update_lead_status"; args: { lead_id: string; status: string } }
   | { name: "add_lead_update"; args: { lead_id: string; content: string } }
   | { name: "update_lead"; args: LeadFields & { lead_id: string } }
@@ -53,22 +54,7 @@ export async function executeLeadTool(
       };
     }
     case "list_leads": {
-      let query = supabase
-        .from("leads")
-        .select(
-          "id, company_name, contact_name, phone, status, source, created_at",
-        )
-        .in("tenant_id", accessibleTenantIds)
-        .order("created_at", { ascending: false })
-        .limit(args.limit || 20);
-      if (args.status) {
-        query = query.eq("status", args.status);
-      }
-      const { data, error } = await query;
-      if (error) {
-        throw error;
-      }
-      return { count: data.length, leads: data };
+      return listLeads(supabase, accessibleTenantIds, args);
     }
     case "update_lead_status": {
       const { data, error } = await supabase
