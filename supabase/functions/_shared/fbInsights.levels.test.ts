@@ -70,7 +70,7 @@ async function buildWith(fetchStub: typeof fetch) {
       "2026-11-01",
       "token",
       statuses,
-      {},
+      { byCampaign: {}, byAdset: {} },
       {},
       { byCampaign: {}, byAdset: {} },
       { byCampaign: {}, byAdset: {} },

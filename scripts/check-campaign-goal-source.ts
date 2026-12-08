@@ -15,11 +15,13 @@ export const CAMPAIGN_GOAL_MODULE = "supabase/functions/_shared/campaign-goal/";
 /**
  * Files that may read a campaign objective outside the module: the objective
  * table the module imports, and the sync that stamps the module's inputs
- * (`campaign_type`, `result_kind`) on the rows it writes.
+ * (`campaign_type`, `result_kind`) on the rows it writes, with the result
+ * types it reads from each ad set.
  */
 export const ALLOWED_FILES = new Set([
   "supabase/functions/_shared/meta-ads/campaign-objectives.ts",
   "supabase/functions/_shared/fbInsights.ts",
+  "supabase/functions/_shared/fb-insights/resultLeadTypes.ts",
 ]);
 
 /** A Meta campaign objective string literal, as in "OUTCOME_SALES". */

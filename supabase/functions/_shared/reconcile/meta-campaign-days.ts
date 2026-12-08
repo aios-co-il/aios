@@ -6,10 +6,15 @@
 import {
   buildCampaignOptimizationGoalMap,
   buildInsightRecord,
-  buildResultLeadTypeMap,
   buildResultMetricMaps,
   type CampaignStatus,
 } from "../fbInsights.ts";
+import { fetchAccountCustomConversions } from "../fb-insights/customConversionLeads.ts";
+import { rollUpMixedCampaignLeads } from "../fb-insights/mixedCampaignLeads.ts";
+import {
+  buildResultLeadTypeMaps,
+  type ResultLeadTypeMaps,
+} from "../fb-insights/resultLeadTypes.ts";
 import { graphUrl, metaGetPaged, type MetaRequestOptions } from "./meta-api.ts";
 import type { CampaignDayRow } from "./types.ts";
 
@@ -66,37 +71,72 @@ export async function readCampaignDays(
     ),
     opts,
   );
-  const insights = await metaGetPaged<Record<string, unknown>>(
-    graphUrl(
-      `${act}/insights`,
-      {
-        level: "campaign",
-        fields: META_INSIGHT_FIELDS,
-        time_range: JSON.stringify({ since: window.start, until: window.end }),
-        time_increment: "1",
-        use_unified_attribution_setting: "true",
-        limit: "500",
-      },
-      token,
-    ),
-    opts,
-  );
-  const leadTypes = buildResultLeadTypeMap(adsets, objectives);
+  const leadTypes = buildResultLeadTypeMaps(adsets, objectives);
   const goals = buildCampaignOptimizationGoalMap(adsets);
   const metrics = buildResultMetricMaps(adsets);
-  return insights.map((insight) => {
-    const record = buildInsightRecord(
+  const conversions = await fetchAccountCustomConversions(act, token);
+  function readLevel(level: "campaign" | "adset") {
+    return metaGetPaged<Record<string, unknown>>(
+      graphUrl(
+        `${act}/insights`,
+        {
+          level,
+          fields:
+            level === "adset"
+              ? `adset_id,${META_INSIGHT_FIELDS}`
+              : META_INSIGHT_FIELDS,
+          time_range: JSON.stringify({
+            since: window.start,
+            until: window.end,
+          }),
+          time_increment: "1",
+          use_unified_attribution_setting: "true",
+          limit: "500",
+        },
+        token,
+      ),
+      opts,
+    );
+  }
+  // Ad set rows are read only when a campaign's ad sets have different
+  // Results: the sync stores such a campaign as the sum of its ad sets.
+  const [campaignInsights, adsetInsights] = await Promise.all([
+    readLevel("campaign"),
+    hasMixedCampaign(adsets, leadTypes) ? readLevel("adset") : [],
+  ]);
+  function build(insight: Record<string, unknown>) {
+    return buildInsightRecord(
       insight,
       statuses,
-      leadTypes,
+      leadTypes.byCampaign,
       goals,
       metrics,
+      undefined,
+      conversions,
+      leadTypes.byAdset,
     );
-    return {
-      campaign_id: String(record.campaign_id || ""),
-      campaign_name: record.campaign_name || null,
-      date: record.date,
-      data: { ...record },
-    };
-  });
+  }
+  const records = campaignInsights.map(build);
+  rollUpMixedCampaignLeads(
+    [...records, ...adsetInsights.map(build)],
+    leadTypes,
+  );
+  return records.map((record) => ({
+    campaign_id: String(record.campaign_id || ""),
+    campaign_name: record.campaign_name || null,
+    date: record.date,
+    data: { ...record },
+  }));
+}
+
+/** Whether an ad set has a Result while its campaign has none (mixed ad sets). */
+function hasMixedCampaign(
+  adsets: Array<MetaAdset>,
+  leadTypes: ResultLeadTypeMaps,
+): boolean {
+  return adsets.some(
+    (adset) =>
+      leadTypes.byAdset[String(adset.id || "")] &&
+      !leadTypes.byCampaign[String(adset.campaign_id || "")],
+  );
 }
