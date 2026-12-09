@@ -4,25 +4,43 @@ import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import type { ClientSendGuard } from "../client-send/types.ts";
 import { sendWhatsAppVoice } from "./voice.ts";
 
-type Step = { action_type: string; configuration: Record<string, unknown> };
+type Step = {
+  action_type: string;
+  configuration: Record<string, unknown>;
+  created_at: string;
+};
 
-/** A database whose earliest send step, Manus lines and groups the test sets; records invokes. */
-function fakeDb(step: Step | null, manusLines: Array<string> = []) {
+/**
+ * A database that applies the step query's filters and ordering to the given steps, answers
+ * Manus lines and groups, and records invokes.
+ */
+function fakeDb(steps: Array<Step>, manusLines: Array<string> = []) {
   const invoked: Array<Record<string, unknown>> = [];
   const query = (table: string) => {
-    const result =
+    let rows: Array<Record<string, unknown>> =
       table === "automation_flow_steps"
-        ? { data: step ? [step] : [], error: null }
+        ? steps.map((step) => ({ ...step, step_type: "action" }))
         : table === "tenant_integrations"
-          ? { data: manusLines.map((id) => ({ id })), error: null }
-          : { data: null, error: null };
-    const chain: Record<string, unknown> = {};
-    for (const name of ["select", "eq", "in", "order"]) {
-      chain[name] = () => chain;
-    }
-    chain.limit = () => Promise.resolve(result);
-    chain.maybeSingle = () =>
-      Promise.resolve({ data: { id: "group-row" }, error: null });
+          ? manusLines.map((id) => ({ id }))
+          : [];
+    const chain: Record<string, unknown> = {
+      select: () => chain,
+      eq: () => chain,
+      in: (column: string, values: Array<unknown>) => {
+        rows = rows.filter((row) => values.includes(row[column]));
+        return chain;
+      },
+      order: (column: string) => {
+        rows = [...rows].sort((a, b) =>
+          String(a[column]).localeCompare(String(b[column])),
+        );
+        return chain;
+      },
+      limit: (count: number) =>
+        Promise.resolve({ data: rows.slice(0, count), error: null }),
+      maybeSingle: () =>
+        Promise.resolve({ data: { id: "group-row" }, error: null }),
+    };
     return chain;
   };
   const db = {
@@ -53,10 +71,13 @@ Deno.test(
   "voice note (aios#1671): leaves from the line the editor picked",
   async () => {
     const { db, invoked } = fakeDb(
-      {
-        action_type: "send_manus_message",
-        configuration: { green_api_integration_id: "line-a" },
-      },
+      [
+        {
+          action_type: "send_manus_message",
+          configuration: { green_api_integration_id: "line-a" },
+          created_at: "2026-01-01",
+        },
+      ],
       ["line-a", "line-b"],
     );
     assertEquals(
@@ -68,13 +89,21 @@ Deno.test(
 );
 
 Deno.test(
-  "voice note (aios#1671): an earlier Green API step keeps the link",
+  "voice note (aios#1671): an earlier Green API step before a later Manus step keeps the link",
   async () => {
     const { db, invoked } = fakeDb(
-      {
-        action_type: "send_green_api_message",
-        configuration: { green_api_integration_id: "green" },
-      },
+      [
+        {
+          action_type: "send_manus_message",
+          configuration: { integration_id: "line-a" },
+          created_at: "2026-02-01",
+        },
+        {
+          action_type: "send_green_api_message",
+          configuration: { green_api_integration_id: "green" },
+          created_at: "2026-01-01",
+        },
+      ],
       ["line-a"],
     );
     assertEquals(
@@ -88,10 +117,13 @@ Deno.test(
 Deno.test(
   "voice note (aios#1671): a chat the client send guard refuses gets no audio",
   async () => {
-    const { db, invoked } = fakeDb({
-      action_type: "send_manus_message",
-      configuration: { integration_id: "line-a" },
-    });
+    const { db, invoked } = fakeDb([
+      {
+        action_type: "send_manus_message",
+        configuration: { integration_id: "line-a" },
+        created_at: "2026-01-01",
+      },
+    ]);
     const refuse = (() =>
       Promise.resolve({
         allowed: false,

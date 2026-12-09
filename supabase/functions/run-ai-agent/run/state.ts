@@ -76,6 +76,8 @@ export class RunState {
   declare callerPhone: string | null;
   declare callerRole: string | null;
   declare callerUserId: string | null;
+  /** The member a shared campaigner row matched the caller phone to (tenant-staff.ts). */
+  declare callerStaffUserId: string | null;
   declare personaSource: PersonaSource | null;
   declare callerPersona: PersonaSpeaker | null;
   declare callerManagedAgencyIds: Array<string>;

@@ -157,3 +157,99 @@ describe("Carmen's pulse through the guard", () => {
     assertEquals(urls.length, 0);
   });
 });
+
+// A WhatsApp campaigner may read their own clients and rows with no client;
+// a client's group or an unidentified caller only the listed clients.
+const CAMPAIGNER: TenantGuardScope = {
+  ...ALONE,
+  clients: {
+    clientIds: ["own-client"],
+    includeUnassigned: true,
+    reason: "campaigner_assigned",
+  },
+};
+const CLIENT_GROUP: TenantGuardScope = {
+  ...DMM_SCOPE,
+  clients: { clientIds: ["dentiq"], includeUnassigned: false, reason: "group" },
+};
+const UNIDENTIFIED: TenantGuardScope = {
+  ...ALONE,
+  clients: { clientIds: [], includeUnassigned: false, reason: "unidentified" },
+};
+
+describe("tenantGuardedClient with a client scope", () => {
+  it("narrows a campaigner's client rows to their clients and rows with no client", async () => {
+    const { db, urls } = recordingClient(CAMPAIGNER);
+
+    await db.from("campaign_pulse_snapshots").select("*");
+    await db.from("clients").select("id, name");
+
+    assertEquals(urls[0].searchParams.get("tenant_id"), `eq.${DMM}`);
+    assertEquals(
+      urls[0].searchParams.get("or"),
+      "(client_id.in.(own-client),client_id.is.null)",
+    );
+    assertEquals(urls[1].searchParams.get("or"), "(id.in.(own-client))");
+  });
+
+  it("joins the partner filter and the group's clients in one condition", async () => {
+    const { db, urls } = recordingClient(CLIENT_GROUP);
+
+    await db.from("client_updates").select("*");
+
+    assertEquals(urls[0].searchParams.getAll("or"), [
+      `(and(or(tenant_id.eq.${DMM},and(tenant_id.eq.${MC},client_id.in.(dentiq))),or(client_id.in.(dentiq))))`,
+    ]);
+  });
+
+  it("gives an unidentified caller no client rows, and leaves other tables alone", async () => {
+    const { db, urls } = recordingClient(UNIDENTIFIED);
+
+    await db.from("clients").select("id");
+    await db.from("campaigners").select("id");
+
+    assertEquals(
+      urls[0].searchParams.get("or"),
+      "(id.in.(00000000-0000-0000-0000-000000000000))",
+    );
+    assertEquals(urls[1].searchParams.get("or"), null);
+  });
+
+  it("refuses a write that names a client outside the scope", () => {
+    const { db } = recordingClient(CAMPAIGNER);
+
+    assertThrows(() =>
+      db
+        .from("client_updates")
+        .insert({ tenant_id: DMM, client_id: "other-client" }),
+    );
+    db.from("client_updates").insert({
+      tenant_id: DMM,
+      client_id: "own-client",
+    });
+    db.from("tasks").insert({ tenant_id: DMM, title: "x" });
+  });
+
+  it("narrows the pulse a campaigner asks for with all_scopes to their clients", async () => {
+    const { calls, context } = executorClient([], 200, {}, undefined, () => []);
+    const guarded = {
+      ...context,
+      supabase: tenantGuardedClient(context.supabase, CAMPAIGNER),
+    };
+
+    await executeGetLatestCampaignPulse({ all_scopes: true }, guarded).catch(
+      () => null,
+    );
+
+    const pulseReads = calls
+      .map((call) => new URL(call.url))
+      .filter((url) => url.pathname.endsWith("campaign_pulse_snapshots"));
+    assert(pulseReads.length > 0);
+    for (const url of pulseReads) {
+      assertEquals(
+        url.searchParams.get("or"),
+        "(client_id.in.(own-client),client_id.is.null)",
+      );
+    }
+  });
+});
