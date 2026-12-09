@@ -47,7 +47,7 @@ export function pulseTableLines(
       const outcomes = fmtNumber(row.outcomes_7d);
       const efficiencyLabel =
         row.efficiency_kind === "roas"
-          ? `ROAS ${fmtNumber(row.efficiency)}`
+          ? `החזר (ROAS) ${fmtNumber(row.efficiency)}`
           : `₪${fmtNumber(row.efficiency)}`;
       const change =
         row.change_pct === null || row.change_pct === undefined

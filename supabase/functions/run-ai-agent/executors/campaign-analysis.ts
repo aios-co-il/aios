@@ -64,7 +64,7 @@ export async function fbAnalyzeCampaignInline(
   }
   if (cplToday && cpl7 && cplToday > cpl7 * 1.5) {
     anomalies.push(
-      `CPL היום (${cplToday.toFixed(1)}) חורג ב-${((cplToday / cpl7 - 1) * 100).toFixed(0)}% מהממוצע השבועי`,
+      `עלות לליד (CPL) היום (${cplToday.toFixed(1)}) חורגת ב-${((cplToday / cpl7 - 1) * 100).toFixed(0)}% מהממוצע השבועי`,
     );
   }
   const lowCplAds = ads.filter((a) => a.cpl_7d != null && a.leads_7d > 0);

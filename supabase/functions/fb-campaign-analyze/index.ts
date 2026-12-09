@@ -206,7 +206,7 @@ Deno.serve(async (req) => {
     }
     if (cplToday && cpl7 && cplToday > cpl7 * 1.5) {
       anomalies.push(
-        `CPL היום (${cplToday.toFixed(1)}) חורג ב-${((cplToday / cpl7 - 1) * 100).toFixed(0)}% מהממוצע השבועי`,
+        `עלות לליד (CPL) היום (${cplToday.toFixed(1)}) חורגת ב-${((cplToday / cpl7 - 1) * 100).toFixed(0)}% מהממוצע השבועי`,
       );
     }
     const freq = Number(last7?.frequency || 0);
@@ -217,7 +217,7 @@ Deno.serve(async (req) => {
     const ctr30 = Number(last30?.ctr || 0);
     if (ctr30 && ctr7 && ctr7 < ctr30 * 0.7) {
       anomalies.push(
-        `CTR ירד ב-${(((ctr30 - ctr7) / ctr30) * 100).toFixed(0)}% מול 30 ימים`,
+        `שיעור ההקלקה (CTR) ירד ב-${(((ctr30 - ctr7) / ctr30) * 100).toFixed(0)}% מול 30 ימים`,
       );
     }
 
@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
     if (cplToday && cpl7 && cplToday > cpl7 * 2) {
       recommendations.push({
         action: "pause",
-        reason: "CPL גבוה פי 2 מהממוצע השבועי",
+        reason: "עלות לליד (CPL) גבוהה פי 2 מהממוצע השבועי",
         severity: "high",
       });
     }
@@ -239,7 +239,7 @@ Deno.serve(async (req) => {
     if (ctr7 && ctr30 && ctr7 < ctr30 * 0.5) {
       recommendations.push({
         action: "pause_or_refresh",
-        reason: "CTR קטסטרופלי",
+        reason: "שיעור הקלקה (CTR) קטסטרופלי",
         severity: "high",
       });
     }

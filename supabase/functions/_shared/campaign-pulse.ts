@@ -213,7 +213,7 @@ const ALERT_TYPE_LABELS: Record<string, string> = {
   ad_account_billing_issue: "בעיית חיוב בחשבון הפרסום",
   no_live_ads: "אין מודעה באוויר",
   campaign_with_issues: "תקלה בקמפיין",
-  cpl_spike: "CPL חורג",
+  cpl_spike: "עלות לליד (CPL) חורגת",
 };
 
 export type CampaignAlertLike = {
@@ -475,10 +475,10 @@ export function classifyCampaignPulseStatus(input: ClassifyPulseInput): {
       flags.push("הוצאה ללא רכישות");
     } else if (input.roas !== null && input.roas < 1) {
       status = "critical";
-      flags.push("ROAS נמוך מ-1");
+      flags.push("החזר על ההוצאה (ROAS) נמוך מ-1");
     } else if (input.roas !== null && input.roas < 1.5) {
       status = "warning";
-      flags.push("ROAS נמוך");
+      flags.push("החזר על ההוצאה (ROAS) נמוך");
     }
   } else if (input.spend7 > 0 && input.leads7 === 0 && held) {
     status = "warning";
@@ -488,7 +488,7 @@ export function classifyCampaignPulseStatus(input: ClassifyPulseInput): {
     flags.push("הוצאה ללא לידים");
   } else if (input.cplChangePct !== null && input.cplChangePct > 25) {
     status = "warning";
-    flags.push(`CPL עלה ב-${Math.round(input.cplChangePct * 10) / 10}%`);
+    flags.push(`עלות לליד עלתה ב-${Math.round(input.cplChangePct * 10) / 10}%`);
   }
 
   if (stalePlatforms.length) {
