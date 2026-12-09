@@ -22,8 +22,11 @@ const SHORTENED_NOTE = "ההמשך בהודעה הכתובה.";
 /** How long speech may take before the text goes without it. */
 const SPEAK_TIMEOUT_MS = 30_000;
 
-/** Speaks text as ogg/opus; null when it could not. */
-export type Speaker = (text: string) => Promise<Uint8Array | null>;
+/** Speaks text as ogg/opus; null when it could not or the signal aborted it. */
+export type Speaker = (
+  text: string,
+  signal: AbortSignal,
+) => Promise<Uint8Array | null>;
 
 /**
  * The answer's files with the spoken answer added when the project asked for voice and sent no
@@ -35,6 +38,7 @@ export async function withSpokenAnswer(
   speak: Speaker | undefined,
   store: ProjectFileStore,
   logger: Pick<Console, "error">,
+  timeoutMs = SPEAK_TIMEOUT_MS,
 ): Promise<Array<ReplyFile>> {
   const hasVoice = files.some(
     (file) => file.kept && isVoiceNoteMime(file.mime),
@@ -47,7 +51,11 @@ export async function withSpokenAnswer(
     return files;
   }
   try {
-    const bytes = await withinDeadline(speak(spokenText(wanted.content)));
+    const text = spokenText(wanted.content);
+    const bytes = await withinDeadline(
+      (signal) => speak(text, signal),
+      timeoutMs,
+    );
     if (!bytes) {
       logger.error(
         "[carmen-project-reply] text-to-speech returned nothing or timed out",
@@ -104,16 +112,24 @@ export function spokenText(content: string): string {
   return `${end > 0 ? head.slice(0, end + 1) : head}\n${SHORTENED_NOTE}`;
 }
 
-/** The speech, or null when it takes longer than SPEAK_TIMEOUT_MS; the text never waits on it. */
+/**
+ * The speech, or null when it takes longer than `timeoutMs`: the speaker's request is aborted and
+ * the text never waits on it.
+ */
 async function withinDeadline(
-  speech: Promise<Uint8Array | null>,
+  speech: (signal: AbortSignal) => Promise<Uint8Array | null>,
+  timeoutMs: number,
 ): Promise<Uint8Array | null> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), SPEAK_TIMEOUT_MS);
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(null);
+    }, timeoutMs);
   });
   try {
-    return await Promise.race([speech, timeout]);
+    return await Promise.race([speech(controller.signal), timeout]);
   } finally {
     clearTimeout(timer);
   }

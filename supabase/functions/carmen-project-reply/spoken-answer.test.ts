@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { createProjectReplyHandler } from "./handler.ts";
-import { spokenText } from "./spoken-answer.ts";
+import { spokenText, withSpokenAnswer } from "./spoken-answer.ts";
 import {
   CHAT,
   fakeDb,
@@ -90,6 +90,33 @@ Deno.test("carmen-project-reply spoken answers", async (t) => {
       assertEquals(spoken.length <= 3_800 + 30, true);
       assertEquals(spoken.endsWith(".\nההמשך בהודעה הכתובה."), true);
       assertEquals(spoken.includes("השורה האחרונה"), false);
+    },
+  );
+
+  await t.step(
+    "speech past the deadline is aborted and the files go on without it",
+    async () => {
+      const { store, uploads } = fakeStore();
+      let aborted = false;
+
+      const files = await withSpokenAnswer(
+        [],
+        { voice: true, content: "שלום", tenantId: "tenant" },
+        (_text, signal) =>
+          new Promise((resolve) => {
+            signal.addEventListener("abort", () => {
+              aborted = true;
+              resolve(null);
+            });
+          }),
+        store,
+        { error: () => {} },
+        10,
+      );
+
+      assertEquals(aborted, true);
+      assertEquals(files, []);
+      assertEquals(uploads, []);
     },
   );
 

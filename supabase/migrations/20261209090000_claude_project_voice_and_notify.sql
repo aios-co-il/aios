@@ -2,7 +2,7 @@
 -- with p_voice = true and carmen-project-reply speaks it on the server (ogg/opus, kept in the
 -- private carmen-media bucket) and sends it as a WhatsApp voice note. claude_project_notify lets
 -- a project write to the route's owner without a new request: it answers the latest private
--- WhatsApp request of that route sent from the owner's own phone (their campaigner phone), so a
+-- WhatsApp request of that route sent from the owner's own phone (their campaigner phone, compared in full), so a
 -- request from another allowed phone is never the target. Service role only. Changes no existing
 -- row. Safe to re-run.
 
@@ -106,8 +106,8 @@ REVOKE ALL ON FUNCTION public.claude_project_reply(uuid, text, text[]) FROM PUBL
 GRANT EXECUTE ON FUNCTION public.claude_project_reply(uuid, text, text[]) TO service_role;
 
 -- The owner's latest private WhatsApp request of the route: its chat phone is the owner's
--- campaigner phone (last 9 digits, as Israeli numbers compare), so a request from another
--- allowed phone is never chosen. Null when there is none.
+-- campaigner phone, both in full international form (broadcast_normalize_phone), so a request
+-- from another allowed phone is never chosen. Null when there is none.
 CREATE OR REPLACE FUNCTION public.claude_project_owner_request(p_route_id uuid)
 RETURNS uuid
 LANGUAGE sql
@@ -127,9 +127,8 @@ AS $function$
     and route.active
     and req.channel = 'whatsapp'
     and req.reply_whatsapp->>'is_group' = 'false'
-    and length(regexp_replace(coalesce(owner_campaigner.phone, ''), '\D', '', 'g')) >= 9
-    and right(regexp_replace(coalesce(req.reply_whatsapp->>'phone_number', ''), '\D', '', 'g'), 9)
-      = right(regexp_replace(owner_campaigner.phone, '\D', '', 'g'), 9)
+    and public.broadcast_normalize_phone(req.reply_whatsapp->>'phone_number')
+      = public.broadcast_normalize_phone(owner_campaigner.phone)
   order by req.created_at desc
   limit 1;
 $function$;

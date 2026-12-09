@@ -13,6 +13,7 @@ Deno.serve(
     createSupabase: serviceClient,
     sendWhatsApp: sendWhatsAppAnswer,
     sendWhatsAppVoice,
+    // aiSpeak takes no AbortSignal (ai.ts is past max-lines); the deadline still frees the text.
     speak: (text) =>
       aiSpeak(text, { voice: DEFAULT_SPEECH_VOICE, format: "opus" }),
   }),

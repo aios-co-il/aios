@@ -1,7 +1,8 @@
 -- 20261209090000_claude_project_voice_and_notify: claude_project_reply takes p_voice and the
 -- 3-argument form still reaches the same checks; claude_project_notify refuses a route with no
 -- WhatsApp request from its owner and is service-role only; claude_project_owner_request picks
--- the owner's own private chat, never a newer request from another allowed phone or a group. Nothing is written, and the
+-- the owner's own private chat, never a newer request from another allowed phone (also one
+-- whose last 9 digits match) or a group. Nothing is written, and the
 -- transaction is rolled back.
 BEGIN;
 
@@ -44,6 +45,9 @@ BEGIN
     (v_tenant, v_route, v_user, v_conversation, 'whatsapp',
       jsonb_build_object('tenant_id', v_tenant, 'chat_id', '972509998877@c.us',
         'phone_number', '972509998877', 'is_group', false), now() - interval '1 hour'),
+    (v_tenant, v_route, v_user, v_conversation, 'whatsapp',
+      jsonb_build_object('tenant_id', v_tenant, 'chat_id', '447501112233@c.us',
+        'phone_number', '+44 7501 112233', 'is_group', false), now() - interval '30 minutes'),
     (v_tenant, v_route, v_user, v_conversation, 'whatsapp',
       jsonb_build_object('tenant_id', v_tenant, 'chat_id', '120363000000000000@g.us',
         'phone_number', '972501112233', 'is_group', true), now());
