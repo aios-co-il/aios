@@ -149,3 +149,41 @@ Deno.test("routePrivateToProject", async (t) => {
     },
   );
 });
+
+Deno.test("a private chat stays with its project (focus)", async (t) => {
+  await t.step(
+    "a follow-up without the project's word goes to the project, not Carmen",
+    async () => {
+      const { db, focus } = fakeDb([CTO]);
+      assert((await routePrivateToProject(db, message("CTO תבדוק"))).handled);
+      assertEquals(focus.get("whatsapp:972521234567")?.route_id, CTO.id);
+      const followUp = await routePrivateToProject(db, message("ומה עם ה-PR?"));
+      assert(followUp.handled);
+      assertEquals(followUp.provider, "project");
+    },
+  );
+
+  await t.step("naming Carmen returns the chat to her", async () => {
+    const { db, focus } = fakeDb([CTO]);
+    await routePrivateToProject(db, message("CTO תבדוק"));
+    assertEquals(
+      await routePrivateToProject(db, message("כרמן, מה יש לי היום?")),
+      { handled: false },
+    );
+    assertEquals(focus.has("whatsapp:972521234567"), false);
+    assertEquals(await routePrivateToProject(db, message("ומחר?")), {
+      handled: false,
+    });
+  });
+
+  await t.step("after 30 quiet minutes Carmen answers again", async () => {
+    const { db, focus } = fakeDb([CTO]);
+    focus.set("whatsapp:972521234567", {
+      route_id: CTO.id,
+      updated_at: new Date(Date.now() - 31 * 60_000).toISOString(),
+    });
+    assertEquals(await routePrivateToProject(db, message("ומה עם ה-PR?")), {
+      handled: false,
+    });
+  });
+});

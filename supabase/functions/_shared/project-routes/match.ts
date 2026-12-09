@@ -39,6 +39,11 @@ const LEADING_ADDRESS = new RegExp(
   "iu",
 );
 
+/** Whether the message opens with Carmen's name ("כרמן, …", "היי מיני מי …"); a 🎤 is read past. */
+export function addressesCarmen(message: string): boolean {
+  return LEADING_ADDRESS.test(message.replace(LEADING_VOICE_MARKER, ""));
+}
+
 /**
  * The project a message starts with ("PA תבדוק...", "cto: ...", or an alias such as "סי טי או")
  * and the text after it; a voice note's 🎤 is read past. The word alone still reaches the

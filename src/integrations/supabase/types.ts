@@ -4804,6 +4804,42 @@ export type Database = {
           },
         ]
       }
+      carmen_project_focus: {
+        Row: {
+          chat_key: string
+          route_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          chat_key: string
+          route_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          chat_key?: string
+          route_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_focus_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_focus_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carmen_project_requests: {
         Row: {
           channel: string

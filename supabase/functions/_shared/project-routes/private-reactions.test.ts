@@ -70,6 +70,21 @@ Deno.test("routePrivateToProject reactions and quotes", async (t) => {
     },
   );
 
+  await t.step(
+    "leaves a reply that quotes a project but names Carmen to Carmen",
+    async () => {
+      const { db, focus } = fakeDb([CTO]);
+      await routePrivateToProject(db, message("CTO תבדוק"));
+      const { handle } = inbound("🛠️ *CTO*\nה-CI ירוק");
+      const routed = await routePrivateToProject(db, {
+        ...message("כרמן, מה יש לי היום?"),
+        inbound: handle,
+      });
+      assertEquals(routed, { handled: false });
+      assertEquals(focus.has("whatsapp:972521234567"), false);
+    },
+  );
+
   await t.step("leaves a reply quoting Carmen to Carmen", async () => {
     const { db } = fakeDb([CTO]);
     const { handle } = inbound("הנה הסיכום של היום");
