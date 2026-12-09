@@ -36,12 +36,15 @@ class ConversationTools(
     fun run(name: String, args: JSONObject, turns: List<Pair<String, String>>): PhoneTools.Result = when (name) {
         ASK_CARMEN -> {
             val asked = args.optString("question")
-            val toCarmen = projectWord != null && addressesCarmen(asked)
-            if (toCarmen) projectWord = null
+            val toCarmen = projectWord != null && projectWord != CARMEN && addressesCarmen(asked)
+            // Every later question names her too, so the server hands the chat to her even if
+            // this one fails before it arrives.
+            if (toCarmen) projectWord = CARMEN
             val question = projectQuestion(projectWord, asked)
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
             val answer = brain.ask(question, turns)
-            PhoneTools.Result(if (toCarmen) "$answer\n${ProjectCall.CARMEN_TAKES_OVER}" else answer)
+            // First, so the voice model's cut of a long answer keeps it.
+            PhoneTools.Result(if (toCarmen) "${ProjectCall.CARMEN_TAKES_OVER}\n$answer" else answer)
         }
         Pronunciations.TOOL -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
@@ -91,6 +94,9 @@ class ConversationTools(
             if (addressesCarmen(trimmed)) return trimmed
             return "$projectWord $trimmed"
         }
+
+        /** The call's project word once Carmen took the call over: her name opens each question. */
+        const val CARMEN = "כרמן"
 
         /** Carmen's name opening a question ("כרמן, …", "היי מיני מי …"), as the server reads it (focus.ts). */
         private val CARMEN_ADDRESS = Regex("^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|[\\s,:.!?\\-–—])")

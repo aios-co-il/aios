@@ -8,7 +8,13 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { addressesCarmen, parseProjectTrigger } from "./match.ts";
 import { quotedRoute } from "./prefix.ts";
-import { type ChatFocus, endFocus, focusOn, readFocus } from "./focus-store.ts";
+import {
+  type ChatFocus,
+  endFocus,
+  focusOn,
+  readFocus,
+  touchFocus,
+} from "./focus-store.ts";
 import type { ProjectRoute } from "./route.ts";
 
 /** How long a chat stays with a project after its last message there. */
@@ -59,7 +65,9 @@ export async function chatTarget(
   const quoted = quotedRoute(args.quotedBody ?? null, args.routes);
   const named =
     parseProjectTrigger(args.message, args.routes) ??
-    (quoted && sendable ? { route: quoted, content } : null);
+    (quoted && sendable && !addressesCarmen(args.message)
+      ? { route: quoted, content }
+      : null);
   if (!args.chatKey) {
     return named;
   }
@@ -70,7 +78,8 @@ export async function chatTarget(
   const focus = await readFocus(sb, args.tenantId, args.chatKey);
   const route = focusedRoute(args.message, args.routes, focus, new Date());
   if (route && sendable) {
-    await focusOn(sb, args.tenantId, args.chatKey, route.id);
+    // An update, not an upsert: a message for Carmen that ended the focus meanwhile wins.
+    await touchFocus(sb, args.tenantId, [args.chatKey], route.id);
     return { route, content };
   }
   if (focus) {

@@ -12,7 +12,10 @@ import {
 } from "../../_shared/project-routes/focus-store.ts";
 import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
 import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
-import { appConversation } from "./project-app-conversation.ts";
+import {
+  appConversation,
+  ownConversationId,
+} from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import { turnFiles } from "./project-turn-files.ts";
 
@@ -39,10 +42,7 @@ export async function routeRunToProject(
   // On WhatsApp the private-chat hand-off already applied the chat's project (focus.ts).
   const trigger = await chatTarget(run.supabase, {
     tenantId: run.resolvedTenantId,
-    chatKey:
-      caller.channel === "app"
-        ? conversationChatKey(run.conversation_id)
-        : null,
+    chatKey: conversationChatKey(await ownConversationId(run, caller)),
     message: String(run.command_text ?? ""),
     routes,
   });
