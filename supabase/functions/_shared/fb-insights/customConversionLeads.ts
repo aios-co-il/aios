@@ -1,5 +1,6 @@
 import {
   type CustomConversionRules,
+  isRuleResultType,
   normalizePixelRule,
 } from "./customConversionRules.ts";
 
@@ -147,19 +148,24 @@ function sumActions(
 }
 
 /**
- * Whether a resolved Result is one of the ad account's own custom conversions.
- * Meta reports those only as `offsite_conversion.custom.<id>`, so a day without
- * one is a real zero. False when the conversions read failed.
+ * Whether an ad set's configured Result is a conversion Meta reports only
+ * under its own action type, so a day without it is a real zero: the URL-rule
+ * conversion of a lead ad set (listed in the account or shared from another
+ * one), or one of the ad account's own custom conversions. False for a listed
+ * id when the conversions read failed.
  */
-export function isAccountCustomConversionResult(
-  resultTypes: Array<string>,
+export function isConfirmedResult(
+  configuredTypes: Array<string> | undefined,
   conversions: AccountCustomConversions | null,
 ): boolean {
-  if (!conversions) {
+  if (configuredTypes?.some(isRuleResultType)) {
+    return true;
+  }
+  if (!configuredTypes || !conversions) {
     return false;
   }
   const accountIds = new Set([...conversions.rules.values()].flat());
-  return resultTypes.some(
+  return configuredTypes.some(
     (type) =>
       type.startsWith(CUSTOM_CONVERSION_PREFIX) &&
       accountIds.has(type.slice(CUSTOM_CONVERSION_PREFIX.length)),
