@@ -13,6 +13,7 @@ import { appendRunPolicies } from "./append-run-policies.ts";
 import { scopeRunTools } from "./scope-run-tools.ts";
 import { routeRunTools } from "./route-run-tools.ts";
 import { offerRunProjectTool } from "./offer-run-project-tool.ts";
+import { appendRunSharedMemory } from "./append-run-shared-memory.ts";
 import { prepareRunToolApi } from "./prepare-run-tool-api.ts";
 import { loadRunMcpTools } from "./load-run-mcp-tools.ts";
 import { configureRunModel } from "./configure-run-model.ts";
@@ -53,6 +54,7 @@ const SETUP_STAGES: Array<RunStage> = [
   scopeRunTools,
   routeRunTools,
   offerRunProjectTool,
+  appendRunSharedMemory,
   prepareRunToolApi,
   loadRunMcpTools,
   configureRunModel,
