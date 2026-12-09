@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMessageList, type ListedMessage } from "./ChatMessageList";
 import { ProjectFocusBanner } from "./ProjectVoice";
+import { FALLBACK_BRAIN_ROUTES } from "@/lib/agentChannelRouting";
+import { filterMessagesForRoute } from "@/lib/agentSeats";
 
 vi.mock("@/hooks/useCarmenIdentity", () => ({
   useCarmenIdentity: () => ({
@@ -57,6 +59,30 @@ describe("ChatMessageList", () => {
       container.querySelector(".is-agent .cc-msg-bubble"),
     ).toHaveTextContent("לילומחר פנוי");
     expect(screen.queryByText(/\*לילו\*/)).toBeNull();
+  });
+
+  it("clears the answering line in Carmen's seat once the reply arrives", () => {
+    const carmen = FALLBACK_BRAIN_ROUTES.find((r) => r.slug === "internal")!;
+    const reply: ListedMessage = {
+      role: "assistant",
+      speaker: "claude",
+      channel: "claude",
+      content: "🐙 *לילו*\nמחר פנוי",
+      project: LILO,
+    };
+    list(
+      filterMessagesForRoute(
+        [
+          { role: "user", content: "לילו מה בלוז?" },
+          { ...SENT, channel: "internal" },
+          reply,
+        ],
+        carmen,
+      ),
+    );
+
+    expect(screen.queryByText("לילו עונה…")).toBeNull();
+    expect(screen.getByText("מחר פנוי")).toBeInTheDocument();
   });
 
   it("keeps the user's own line as written, even with a project on it", () => {
