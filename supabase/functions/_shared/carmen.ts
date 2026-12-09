@@ -20,6 +20,7 @@ import {
 } from "./carmen-session-identity.ts";
 import { buildGroupSenderContextNote } from "./carmen-group-sender.ts";
 import { buildObservedGroupMembersNote } from "./carmen-observe-group-member.ts";
+import { serviceCallHeaders } from "./edge-region.ts";
 import {
   type CarmenSourceChannel,
   groupScopeGate,
@@ -1411,10 +1412,7 @@ export async function runCarmenAI(
   const attempt = async (): Promise<string> => {
     const res = await fetch(`${supabaseUrl}/functions/v1/run-ai-agent`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${serviceKey}`,
-      },
+      headers: serviceCallHeaders(serviceKey),
       body,
     });
     if (!res.ok) {

@@ -92,6 +92,8 @@ export class RunState {
   declare appChatTurn: boolean;
   /** The caller's own Claude projects, when this turn may reach them (project-routes/). */
   declare projectRoutes: Array<ProjectRoute>;
+  /** The fast lane's answer while it runs beside the setup; null when the turn did not try it. */
+  declare fastLaneReply: Promise<Response | null> | null;
   declare serverConversationHistory: Array<{
     role: "user" | "assistant";
     content: string;
