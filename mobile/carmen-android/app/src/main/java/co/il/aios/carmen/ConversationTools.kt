@@ -90,10 +90,14 @@ class ConversationTools(
          */
         fun projectQuestion(projectWord: String?, question: String): String {
             val trimmed = question.trim()
-            if (projectWord == null || trimmed.isEmpty() || trimmed.startsWith(projectWord)) return trimmed
+            if (projectWord == null || trimmed.isEmpty() || opensWith(trimmed, projectWord)) return trimmed
             if (addressesCarmen(trimmed)) return trimmed
             return "$projectWord $trimmed"
         }
+
+        /** Whether [text] opens with [word] as a whole word ("כרמן, …" yes, "כרמנית" no). */
+        private fun opensWith(text: String, word: String): Boolean =
+            text.startsWith(word) && (text.length == word.length || !text[word.length].isLetterOrDigit())
 
         /** The call's project word once Carmen took the call over: her name opens each question. */
         const val CARMEN = "כרמן"
