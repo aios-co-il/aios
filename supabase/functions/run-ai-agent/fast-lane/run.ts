@@ -9,6 +9,10 @@ import type { Emit } from "../run/emit.ts";
 import { fastLaneTarget } from "./target.ts";
 import { fastLaneBriefScope } from "./scope.ts";
 import { loadOrgBrief } from "../../_shared/carmen/org-brief/brief.ts";
+import {
+  loadSharedMemory,
+  sharedMemoryPromptSection,
+} from "../../_shared/carmen/shared-memory.ts";
 import { callerAddressLine } from "../../_shared/carmen/user-address.ts";
 import { answerFast } from "./answer.ts";
 import { fastLaneInstructions } from "./instructions.ts";
@@ -26,14 +30,19 @@ export async function tryFastLane(
   turn: FastLaneRequest,
 ): Promise<Response | null> {
   const startedAt = Date.now();
-  const [target, brief, addressLine, speaker] = await Promise.all([
-    fastLaneTarget(supabase, turn.tenantId),
-    fastLaneBriefScope(supabase, turn.caller).then((scope) =>
-      loadOrgBrief(supabase, turn.tenantId, new Date(), scope),
-    ),
-    callerAddressLine(supabase, turn.userId, turn.callerName),
-    loadPersonaSpeaker(supabase, turn.tenantId, turn.personaSource),
-  ]);
+  const [target, brief, addressLine, speaker, sharedMemory] = await Promise.all(
+    [
+      fastLaneTarget(supabase, turn.tenantId),
+      fastLaneBriefScope(supabase, turn.caller).then((scope) =>
+        loadOrgBrief(supabase, turn.tenantId, new Date(), scope),
+      ),
+      callerAddressLine(supabase, turn.userId, turn.callerName),
+      loadPersonaSpeaker(supabase, turn.tenantId, turn.personaSource),
+      turn.sharedMemoryUserId
+        ? loadSharedMemory(supabase, turn.tenantId, turn.sharedMemoryUserId)
+        : Promise.resolve([]),
+    ],
+  );
 
   if (!target) {
     return null;
@@ -47,6 +56,7 @@ export async function tryFastLane(
         ? addressLine + personaPromptSection(speaker)
         : addressLine,
       brief,
+      sharedMemory: sharedMemoryPromptSection(sharedMemory),
       now: new Date(),
     }),
     history: turn.history,
@@ -138,4 +148,6 @@ type FastLaneRequest = {
   message: string;
   surface: Surface;
   caller: FastLaneCaller;
+  /** The owner whose projects' shared memory the turn may read; null on any other turn. */
+  sharedMemoryUserId: string | null;
 };
