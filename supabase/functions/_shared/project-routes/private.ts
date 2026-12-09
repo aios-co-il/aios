@@ -10,7 +10,8 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import { handOffOutcome } from "./hand-off.ts";
-import { chatTarget, whatsAppChatKey } from "./focus.ts";
+import { chatTarget } from "./focus.ts";
+import { whatsAppChatKey } from "./focus-store.ts";
 import { phoneListed } from "./phones.ts";
 import { PROJECT_ROUTE_COLUMNS } from "./route.ts";
 import {

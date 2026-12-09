@@ -5,11 +5,11 @@ import {
   type ProjectCaller,
 } from "../project-routes/authorize.ts";
 import type { ProjectRoute } from "../../_shared/project-routes/match.ts";
+import { chatTarget } from "../../_shared/project-routes/focus.ts";
 import {
-  chatTarget,
   conversationChatKey,
   focusOn,
-} from "../../_shared/project-routes/focus.ts";
+} from "../../_shared/project-routes/focus-store.ts";
 import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
 import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
 import { appConversation } from "./project-app-conversation.ts";

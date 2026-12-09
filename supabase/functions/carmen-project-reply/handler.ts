@@ -25,11 +25,7 @@ import {
   type ProjectFileStore,
   projectFileStore,
 } from "../_shared/project-routes/files.ts";
-import {
-  conversationChatKey,
-  touchFocus,
-  whatsAppChatKey,
-} from "../_shared/project-routes/focus.ts";
+import { renewRequestFocus } from "../_shared/project-routes/focus-store.ts";
 import { loadRequest, readBody } from "./request.ts";
 import { markReplied, saveAnswer } from "./answer-store.ts";
 import { type Fetcher, keepReplyFiles, withLinks } from "./files.ts";
@@ -136,17 +132,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
         logger,
       );
       await markReplied(sb, request, logger);
-      await touchFocus(
-        sb,
-        request.tenant_id,
-        [
-          conversationChatKey(request.conversation_id),
-          request.reply_whatsapp?.is_group
-            ? null
-            : whatsAppChatKey(request.reply_whatsapp?.phone_number ?? null),
-        ],
-        request.route_id,
-      );
+      await renewRequestFocus(sb, request);
       return json({ ok: true, message_id: messageId, whatsapp });
     } catch (error) {
       logger.error(

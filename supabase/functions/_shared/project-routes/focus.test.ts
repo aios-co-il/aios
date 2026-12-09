@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { conversationChatKey, focusedRoute, whatsAppChatKey } from "./focus.ts";
+import { focusedRoute } from "./focus.ts";
+import { conversationChatKey, whatsAppChatKey } from "./focus-store.ts";
 import { CTO } from "./private.test-fixture.ts";
 
 const NOW = new Date("2026-12-09T08:00:00Z");
