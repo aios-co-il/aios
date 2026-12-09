@@ -13,6 +13,7 @@ export async function executeKbOpen(
 
   const { supabase, accessibleTenantIds } = context;
 
+  // tenant-scope: pointer lookup retains the requested pointer ID and caller-resolved tenant set (AIO-95).
   const { data: ptr, error: pErr } = await supabase
     .from("carmen_memory_pointers")
     .select("*")

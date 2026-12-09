@@ -42,6 +42,7 @@ export async function executeKbSearch(
     );
   }
   // Fallback text search
+  // tenant-scope: text retrieval retains the caller-resolved tenant set used by the existing KB fallback (AIO-95).
   let q = supabase
     .from("carmen_memory_pointers")
     .select(

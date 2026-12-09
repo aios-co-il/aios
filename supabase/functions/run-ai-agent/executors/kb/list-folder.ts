@@ -12,6 +12,7 @@ export async function executeKbListFolder(
 
   const { supabase, accessibleTenantIds } = context;
 
+  // tenant-scope: KB pointer listing retains the caller-resolved tenant set for accessible memory metadata (AIO-95).
   let q = supabase
     .from("carmen_memory_pointers")
     .select(
