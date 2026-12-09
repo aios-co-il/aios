@@ -17,7 +17,7 @@ import { onboardingRoutes } from "./routes/onboarding.ts";
 import { businessRecordRoutes } from "./routes/business-record.ts";
 import { automationToolRoutes } from "./routes/automation-tool.ts";
 import { adReportRoutes } from "./routes/ad-report.ts";
-import { knowledgeRoutes } from "./routes/knowledge.ts";
+import { knowledgeRoutes } from "../executors/kb/dispatch.ts";
 import { readersRoutes } from "./routes/readers.ts";
 import { conversationRoutes } from "./routes/conversation.ts";
 import { financeRoutes } from "./routes/finance.ts";
