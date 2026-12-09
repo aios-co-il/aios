@@ -34,7 +34,7 @@ export type ProjectSend = {
   callerName: string | null;
   /** The originating private chat, for a WhatsApp turn; null for the app. */
   replyWhatsapp: CarmenWaNotify | null;
-  /** The user sent a voice note: the answer is spoken unless the project says otherwise. */
+  /** The user sent a voice note; the answer is still text unless they ask to hear it. */
   voiceNote?: boolean;
   /** Files the user sent with the request. */
   files?: ReadonlyArray<ProjectFile>;

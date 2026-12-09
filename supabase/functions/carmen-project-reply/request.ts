@@ -22,8 +22,6 @@ export type ProjectRequest = {
   label: string;
   /** The route's symbol; null shows the default. */
   emoji: string | null;
-  /** The user asked by WhatsApp voice note, so the answer is spoken unless the project says not. */
-  voiceNote: boolean;
 };
 
 /** What a reply carries: the request it answers, the answer and links to its files. */
@@ -115,17 +113,7 @@ export async function loadRequest(
     reply_whatsapp: whatsAppTargetOf(data.reply_whatsapp),
     label: data.carmen_project_routes?.label ?? "Claude",
     emoji: data.carmen_project_routes?.emoji ?? null,
-    voiceNote: isVoiceNoteRequest(data.reply_whatsapp),
   };
-}
-
-/** Whether the stored WhatsApp origin marks a request the user sent as a voice note. */
-function isVoiceNoteRequest(value: unknown): boolean {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    (value as Record<string, unknown>).voice_note === true
-  );
 }
 
 /** The stored WhatsApp origin, or null when the row has none or it is incomplete. */
