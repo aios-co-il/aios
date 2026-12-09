@@ -18,6 +18,37 @@ Deno.test("routePrivateToProject", async (t) => {
     },
   );
 
+  await t.step(
+    "marks a voice note's request so its answer is spoken",
+    async () => {
+      const { db, rows } = fakeDb([CTO]);
+      Deno.env.set("CLAUDE_SESSION_WORKER", "1");
+      let spoken, written;
+      try {
+        spoken = await routePrivateToProject(
+          db,
+          message("🎤 CTO תבדוק את ה-CI"),
+        );
+        written = await routePrivateToProject(db, message("CTO תבדוק"));
+      } finally {
+        Deno.env.delete("CLAUDE_SESSION_WORKER");
+      }
+
+      const requests = rows
+        .filter((entry) => entry.table === "carmen_project_requests")
+        .map(
+          (entry) =>
+            (entry.row as { reply_whatsapp: Record<string, unknown> })
+              .reply_whatsapp,
+        );
+      assert(spoken.handled && written.handled);
+      assertEquals(
+        requests.map((target) => target.voice_note),
+        [true, undefined],
+      );
+    },
+  );
+
   await t.step("leaves a phone the route does not list to Carmen", async () => {
     const { db, writes } = fakeDb([CTO]);
     const routed = await routePrivateToProject(
