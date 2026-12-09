@@ -26,11 +26,7 @@ import {
   stagingBlockResponse,
 } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
-import {
-  gatewayAdminClient,
-  gatewayRest,
-  lineRestBase,
-} from "./line-gateway.ts";
+import { gatewayAdminClient, gatewayRest, lineRoute } from "./line-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -119,7 +115,6 @@ Deno.serve(async (req) => {
     } | null = null;
     let resolvedInstanceId = instanceId;
     let resolvedApiKey: string | null = null;
-    let lineBase = GATEWAY_BASE;
 
     if (integrationId) {
       const { data, error } = await supabase
@@ -133,7 +128,6 @@ Deno.serve(async (req) => {
       if (data) {
         integration = data;
         resolvedApiKey = data.api_key;
-        lineBase = lineRestBase(data.settings, GATEWAY_BASE);
         resolvedInstanceId =
           resolvedInstanceId ||
           ((data.settings as Record<string, unknown>)?.instance_id as string);
@@ -141,7 +135,7 @@ Deno.serve(async (req) => {
     }
 
     // Lines moved off Manus: REST calls go to their gateway, and the Manus admin API is not theirs.
-    const onOwnGateway = lineBase !== GATEWAY_BASE;
+    const line = lineRoute(integration?.settings, GATEWAY_BASE);
 
     // ── create_instance ───────────────────────────────────────────────────────
     if (action === "create_instance") {
@@ -223,7 +217,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      if (onOwnGateway) {
+      if (line.own) {
         return new Response(
           JSON.stringify({
             error:
@@ -268,9 +262,9 @@ Deno.serve(async (req) => {
         );
       }
 
-      const statusData = onOwnGateway
+      const statusData = line.own
         ? await gatewayRest(
-            lineBase,
+            line.base,
             `/api/v1/instances/${resolvedInstanceId}/status`,
             "GET",
             resolvedApiKey ?? "",
@@ -388,7 +382,7 @@ Deno.serve(async (req) => {
       }
 
       const result = await gatewayRest(
-        lineBase,
+        line.base,
         `/api/v1/instances/${resolvedInstanceId}/send/text`,
         "POST",
         resolvedApiKey,
