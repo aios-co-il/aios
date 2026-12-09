@@ -87,6 +87,7 @@ Deno.test("carmen-project-reply", async (t) => {
         messageRows(calls).map((r) => [r.role, r.content]),
         [["assistant", "🧭 *PA*\nמחר פנוי"]],
       );
+      assertEquals(messageRows(calls)[0].metadata.project_emoji, "🧭");
       assertEquals(sends, []);
     },
   );
