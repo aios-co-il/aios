@@ -22,6 +22,7 @@ Deno.test(
     // campaigner_name for one campaigner's pulse, and when list_leads hid not-relevant leads,
     // get_whatsapp_media_link joined after save_media_from_chat and list_supplier_invoices
     // after list_invoice_uploads.
+    // AIO-95 retains generated onboarding statuses for onboarding tools.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -32,7 +33,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "86c9ec251ab9e07448a3e2bac7097816b98812485e923b101c0e5267161cff21",
+      "ee461fb5c1062c8f51500c2b3d7a3ff0ec8455ad9f92a2d93341b979e93060d1",
     );
   },
 );
