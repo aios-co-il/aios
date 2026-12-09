@@ -4,16 +4,21 @@ import {
 } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 /**
- * Base URL of the gateway this line's REST calls go to: the line's own `settings.gateway_url`
- * when it names an allowed host, else `manusBase` (the Manus gateway, which the
- * `MANUS_GATEWAY_URL` secret may override).
+ * Where a line's calls go: `base` is its own `settings.gateway_url` when that names an allowed
+ * host, else `manusBase` (the Manus gateway, which the `MANUS_GATEWAY_URL` secret may override).
+ * `own` is compared with the Manus constant, not with `manusBase`: that secret may name the AIOS
+ * gateway too, and its lines must still skip the Manus admin API.
  */
-export function lineRestBase(settings: unknown, manusBase: string): string {
+export function lineRoute(
+  settings: unknown,
+  manusBase: string,
+): { base: string; own: boolean } {
   const url = lineGatewayUrl(settings);
-  return url === MANUS_GATEWAY_URL ? manusBase : url;
+  const own = url !== MANUS_GATEWAY_URL;
+  return { base: own ? url : manusBase, own };
 }
 
-/** A line's REST call on `base`, the gateway the line lives on (lineRestBase). */
+/** A line's REST call on `base`, the gateway the line lives on (lineRoute). */
 export function gatewayRest(
   base: string,
   path: string,

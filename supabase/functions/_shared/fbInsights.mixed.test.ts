@@ -89,19 +89,22 @@ const ROWS: Record<string, Array<Record<string, unknown>>> = {
   ad: [],
 };
 
-/** Graph stub: the account's custom conversions and each level's insights. */
-async function fetchStub(input: string | URL | Request) {
-  const url = String(input);
+const LISTED_CONVERSIONS = [
+  { id: THANK_YOU_CC, custom_event_type: "LEAD", pixel_rule: THANK_YOU_RULE },
+];
+
+/**
+ * Graph stub: the account's custom conversions and each level's insights. A
+ * conversion shared from another account is not in the account's list.
+ */
+function graphStub(conversions: Array<Record<string, string>>) {
+  return (input: string | URL | Request) => answer(String(input), conversions);
+}
+
+/** One Graph answer for the stub. */
+async function answer(url: string, conversions: Array<Record<string, string>>) {
   if (url.includes("/customconversions")) {
-    return Response.json({
-      data: [
-        {
-          id: THANK_YOU_CC,
-          custom_event_type: "LEAD",
-          pixel_rule: THANK_YOU_RULE,
-        },
-      ],
-    });
+    return Response.json({ data: conversions });
   }
   const level = url.match(/insights\?level=(campaign|adset|ad)&/)?.[1];
   return Response.json({
@@ -114,9 +117,9 @@ async function fetchStub(input: string | URL | Request) {
   });
 }
 
-async function syncedRows() {
+async function syncedRows(conversions = LISTED_CONVERSIONS) {
   const realFetch = globalThis.fetch;
-  globalThis.fetch = fetchStub as typeof fetch;
+  globalThis.fetch = graphStub(conversions) as typeof fetch;
   try {
     const { records } = await buildAllLevelInsightRecords(
       "act_1",
@@ -182,3 +185,14 @@ Deno.test("a campaign with mixed ad set results", async (t) => {
     },
   );
 });
+
+Deno.test(
+  "a zero day of a shared thank-you conversion stays 0 (was the pixel Lead count)",
+  async () => {
+    const rows = await syncedRows([]);
+
+    assertEquals(leadsOf(rows, "adset", QUIET_DAY, THANK_YOU_ADSET), [0]);
+    assertEquals(leadsOf(rows, "campaign", QUIET_DAY), [0]);
+    assertEquals(leadsOf(rows, "campaign", DAY), [5]);
+  },
+);

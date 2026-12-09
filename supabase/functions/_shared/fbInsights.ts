@@ -30,7 +30,7 @@ import {
   type AccountCustomConversions,
   customConversionLeads,
   fetchAccountCustomConversions,
-  isAccountCustomConversionResult,
+  isConfirmedResult,
 } from "./fb-insights/customConversionLeads.ts";
 import { rollUpMixedCampaignLeads } from "./fb-insights/mixedCampaignLeads.ts";
 import {
@@ -608,23 +608,23 @@ export function buildInsightRecord(
   // event type gives 0 (e.g. an LP campaign whose ad set was classified as a form
   // campaign, or a custom event name that doesn't match the reported action type),
   // fall through to the heuristics so pixel/website leads are still captured.
-  // A custom conversion the account defines is exactly what Ads Manager
-  // counts, so its zero is a real zero: falling through would count the pixel
-  // Lead event, which some sites fire on every page view.
-  const _resultTypes = expandRuleResultTypes(
+  // A custom conversion the account defines, or the URL-rule conversion a
+  // lead ad set optimizes for, is exactly what Ads Manager counts: its zero is
+  // a real zero. Falling through would count the pixel Lead event, which some
+  // sites fire on every page view.
+  const _configured =
     (insight.adset_id && resultLeadTypesByAdset[String(insight.adset_id)]) ||
-      resultLeadTypesByCampaign[String(insight.campaign_id || "")],
+    resultLeadTypesByCampaign[String(insight.campaign_id || "")];
+  const _resultTypes = expandRuleResultTypes(
+    _configured,
     Array.from(actionTypeSet),
     customConversions?.rules ?? null,
   );
   let leads = 0;
   let _leadsAuthoritative = false;
-  if (_resultTypes && _resultTypes.length > 0) {
+  if (_resultTypes) {
     const _authLeads = Math.max(0, ..._resultTypes.map((t) => sumByTypes([t])));
-    if (
-      _authLeads > 0 ||
-      isAccountCustomConversionResult(_resultTypes, customConversions)
-    ) {
+    if (_authLeads > 0 || isConfirmedResult(_configured, customConversions)) {
       leads = _authLeads;
       _leadsAuthoritative = true;
     }

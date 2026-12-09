@@ -7,6 +7,7 @@ import { findingDraftReplyOf } from "../finding-draft/reply.ts";
 import { loadDevEscalationTierFromDb } from "../../_shared/carmen-access-policy.ts";
 import { turnPersonaSource } from "../turn-persona.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
+import { findCarmenTenantStaffByPhone } from "../../_shared/carmen/tenant-staff.ts";
 
 /** Resolves caller identity, persona and permission scope in order. */
 export async function resolveRunCaller(
@@ -19,43 +20,47 @@ export async function resolveRunCaller(
   await resolveCallerPermissions(run);
 }
 
-/** Matches the verified caller phone to an active campaigner. */
+/**
+ * Matches the verified caller phone to the tenant's staff: its own active
+ * campaigner, or a member whose profile points at a shared campaigner row
+ * (the same rule the WhatsApp group gate admits by). An unmatched phone stays
+ * unresolved, and the tools then see no client's data (client-scope.ts).
+ */
 async function matchCallerCampaigner(run: RunState): Promise<void> {
   run.callerCampaignerId = null;
+  run.callerStaffUserId = null;
   run.callerName = run.user_name || null;
   run.callerPhone = runCallerPhone(run.input.bodyJson);
+  if (!run.callerPhone || !run.resolvedTenantId) {
+    return;
+  }
 
-  if (run.callerPhone && run.resolvedTenantId) {
-    // Normalize: take last 9 digits for comparison
-    const normalizedPhone = run.callerPhone.replace(/[^0-9]/g, "").slice(-9);
+  const staff = await findCallerStaff(run);
+  if (!staff) {
+    return;
+  }
+  run.callerCampaignerId = staff.campaignerInTenant ? staff.campaignerId : null;
+  run.callerStaffUserId = staff.userId;
+  run.callerName = staff.displayName || run.callerName;
+  console.log(
+    `[AGENT] Resolved caller phone ${run.callerPhone} → staff ${staff.displayName} (campaigner ${staff.campaignerId}, in tenant: ${staff.campaignerInTenant})`,
+  );
+}
 
-    if (normalizedPhone.length >= 9) {
-      const { data: matchedCampaigners } = await run.supabase
-        .from("campaigners")
-        .select("id, full_name, phone")
-        .eq("tenant_id", run.resolvedTenantId)
-        .eq("active", true);
-
-      if (matchedCampaigners) {
-        const match = matchedCampaigners.find((c) => {
-          if (!c.phone) {
-            return false;
-          }
-
-          const cNorm = c.phone.replace(/[^0-9]/g, "").slice(-9);
-
-          return cNorm === normalizedPhone;
-        });
-
-        if (match) {
-          run.callerCampaignerId = match.id;
-          run.callerName = match.full_name;
-          console.log(
-            `[AGENT] Resolved caller phone ${run.callerPhone} → campaigner: ${match.full_name} (${match.id})`,
-          );
-        }
-      }
-    }
+/** The tenant staff member for the caller phone; a failed read leaves the caller unresolved. */
+async function findCallerStaff(run: RunState) {
+  try {
+    return await findCarmenTenantStaffByPhone(
+      run.supabase,
+      run.resolvedTenantId,
+      run.callerPhone ?? "",
+    );
+  } catch (error) {
+    console.error("[AGENT] caller staff lookup failed; caller unresolved", {
+      tenantId: run.resolvedTenantId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return null;
   }
 }
 
@@ -72,6 +77,10 @@ async function selectActingUser(run: RunState): Promise<void> {
       .eq("campaigner_id", run.callerCampaignerId)
       .maybeSingle();
     run.callerUserId = prof?.id || null;
+  }
+
+  if (!run.callerUserId && run.callerStaffUserId) {
+    run.callerUserId = run.callerStaffUserId;
   }
 
   if (

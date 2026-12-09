@@ -1,4 +1,4 @@
--- Carmen shared memory (20261208200000_carmen_shared_memory, aios#1710): a project saves items
+-- Carmen shared memory (20261209100000_carmen_shared_memory, aios#1710): a project saves items
 -- for its route's owner with claude_project_remember, the same key replaces the item, each scope
 -- gets its expiry, bad input is refused by name, forget deletes, and only the owner reads their
 -- items; the functions stay service-only. Synthetic users and tenants; rolled back.
