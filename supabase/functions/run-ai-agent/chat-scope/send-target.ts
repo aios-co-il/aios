@@ -83,14 +83,14 @@ export interface GroupTarget {
 }
 
 /**
- * An unblocked WhatsApp group of the caller's tenants, for send_message with
- * contact_type "group". A malformed id or another tenant's group finds
- * nothing; a DB error throws.
+ * An unblocked WhatsApp group of the caller's own tenant, like list_wa_groups,
+ * for send_message with contact_type "group". A malformed id or another
+ * tenant's group finds nothing; a DB error throws.
  */
 export async function groupTargetFor(
   supabase: Pick<DbClient, "from">,
   groupId: unknown,
-  tenantIds: Array<string>,
+  tenantId: string,
 ): Promise<GroupTarget | null> {
   const id = asUuidOrNull(groupId);
   if (!id) {
@@ -100,7 +100,7 @@ export async function groupTargetFor(
     .from("whatsapp_groups")
     .select("id, group_name, tenant_id")
     .eq("id", id)
-    .in("tenant_id", tenantIds)
+    .eq("tenant_id", tenantId)
     .eq("is_blocked", false)
     .maybeSingle();
   if (error) {

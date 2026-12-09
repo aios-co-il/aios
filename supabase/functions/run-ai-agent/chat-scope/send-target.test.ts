@@ -74,9 +74,9 @@ Deno.test("groupTargetFor", async (t) => {
     ],
   };
 
-  await t.step("finds an unblocked group of the caller's tenants", async () => {
+  await t.step("finds an unblocked group of the caller's tenant", async () => {
     const { db } = fakeDb(groups);
-    assertEquals(await groupTargetFor(db, CA, [T]), {
+    assertEquals(await groupTargetFor(db, CA, T), {
       groupId: CA,
       groupName: "קבוצה",
       tenantId: T,
@@ -87,14 +87,14 @@ Deno.test("groupTargetFor", async (t) => {
     "finds nothing for another tenant or a blocked group",
     async () => {
       const { db } = fakeDb(groups);
-      assertEquals(await groupTargetFor(db, CB, [T]), null);
-      assertEquals(await groupTargetFor(db, L1, [T]), null);
+      assertEquals(await groupTargetFor(db, CB, T), null);
+      assertEquals(await groupTargetFor(db, L1, T), null);
     },
   );
 
   await t.step("a malformed id finds nothing without a query", async () => {
     const { db, queries } = fakeDb(groups);
-    assertEquals(await groupTargetFor(db, "nope", [T]), null);
+    assertEquals(await groupTargetFor(db, "nope", T), null);
     assertEquals(queries.length, 0);
   });
 });

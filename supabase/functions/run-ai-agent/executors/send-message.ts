@@ -79,11 +79,7 @@ async function recipientFor(
     };
   }
   if (args.contact_type === "group") {
-    const group = await groupTargetFor(
-      supabase,
-      args.contact_id,
-      accessibleTenantIds,
-    );
+    const group = await groupTargetFor(supabase, args.contact_id, tenantId);
     if (!group) {
       return { error: "הקבוצה לא נמצאה או חסומה. אפשר list_wa_groups" };
     }
