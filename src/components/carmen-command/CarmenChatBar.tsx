@@ -1,6 +1,3 @@
-import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
-import { CarmenAvatar } from "@/components/carmen/CarmenAvatar";
-import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import {
   forwardRef,
   useCallback,
@@ -47,7 +44,7 @@ import {
   workshopEventFrom,
   workshopRequestParts,
 } from "@/lib/workshopBridge";
-import { answerableIndex, hidePartialQuickReplies } from "@/lib/quickReplies";
+import { answerableIndex } from "@/lib/quickReplies";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import type { CarmenFaceState } from "./CarmenFace";
 import {
@@ -72,7 +69,9 @@ import {
 } from "./elevenLabsVoice";
 import { useSavePronunciation } from "./useSavePronunciation";
 import { replyShownThisTurn } from "./chatDedupe";
-import { ChatMessageRow } from "./ChatMessageRow";
+import { ChatMessageList, type ListedMessage } from "./ChatMessageList";
+import { ProjectFocusBanner } from "./ProjectVoice";
+import { projectInFocus, projectOf } from "@/lib/projectChat";
 import { scrollToAnswerStart } from "./chatScroll";
 import { ChatTopicRail } from "./ChatTopicRail";
 import { ThinkingGalaxy } from "./ThinkingGalaxy";
@@ -157,14 +156,7 @@ import type { TurnPictureAttachment } from "../../../supabase/functions/run-ai-a
 /** Shown while a browser step waits for the extension's panel (AIO-656). */
 const BROWSER_STEP_LABEL = "עובדת בדפדפן שלך…";
 
-interface ChatMessage {
-  id?: string;
-  role: "user" | "assistant" | "tool_call";
-  content?: string;
-  attachments?: Array<CommandCenterAttachment>;
-  tool?: string;
-  speaker?: string;
-  channel?: string;
+interface ChatMessage extends ListedMessage {
   input_mode?: CarmenInputMode;
   delivery_mode?: "text" | "realtime";
   /** The turn's reply_key: the same answer saved by client and server. */
@@ -234,7 +226,6 @@ export const CarmenChatBar = forwardRef<
   },
   ref,
 ) {
-  const identity = useCarmenIdentity();
   const isSidecar = mode === "sidecar";
   // A browser step may move the tab, so a continuation sends the tab the panel shares now.
   const contextMetadataRef = useRef(contextMetadata);
@@ -1702,6 +1693,7 @@ export const CarmenChatBar = forwardRef<
                     : undefined,
                 speaker: row.speaker,
                 channel: row.channel,
+                project: projectOf(row.metadata, row.content),
                 replyKey: row.idempotency_key ?? undefined,
                 ...tagChatTurn(
                   row.channel && row.channel !== "internal"
@@ -1856,6 +1848,7 @@ export const CarmenChatBar = forwardRef<
             content: m.content ?? "",
             speaker: m.speaker,
             channel: m.channel,
+            project: projectOf((m as any).metadata, m.content),
             replyKey: (m as any).idempotency_key ?? undefined,
             attachments: Array.isArray((m as any).metadata?.attachments)
               ? (m as any).metadata.attachments
@@ -2194,6 +2187,7 @@ export const CarmenChatBar = forwardRef<
           />
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <ProjectFocusBanner project={projectInFocus(visibleMessages)} />
           <div
             ref={listRef}
             className="cc-chat-scroll cc-scroll min-h-0 flex-1 space-y-3 p-3"
@@ -2207,52 +2201,16 @@ export const CarmenChatBar = forwardRef<
                     : "שיחה ישירה — רק אתה והאייג׳נט שנבחר. בלי הודעות מכרמן או ממושבים אחרים."}
               </p>
             )}
-            {visibleMessages.map((m, i) => (
-              <ChatMessageRow
-                key={m.id || i}
-                rowRef={
-                  !streamingText &&
-                  m.role === "assistant" &&
-                  i === visibleMessages.length - 1
-                    ? answerRef
-                    : undefined
-                }
-                role={m.role as "user" | "assistant" | "tool_call"}
-                content={m.content}
-                attachments={m.attachments}
-                speaker={m.speaker}
-                channel={m.channel}
-                tool={m.tool}
-                onQuickReply={
-                  i === lastAnswerIndex && !thisChatBusy
-                    ? (answer) => void sendText(answer)
-                    : undefined
-                }
-              />
-            ))}
-            {streamingText && (
-              <div ref={answerRef} className="cc-msg-row is-agent">
-                {streamSprite === CARMEN_CHARACTER ? (
-                  <CarmenAvatar
-                    skin={identity.activeSkin}
-                    image={identity.image}
-                    name={identity.name}
-                    custom={identity.custom}
-                  />
-                ) : (
-                  <span
-                    className="cc-msg-avatar"
-                    style={{ backgroundImage: `url(${streamSprite})` }}
-                    aria-hidden
-                  />
-                )}
-                <div className="cc-msg-bubble">
-                  <div className="cc-md prose dark:prose-invert prose-sm max-w-none [&_p]:my-1">
-                    {hidePartialQuickReplies(streamingText)}
-                  </div>
-                </div>
-              </div>
-            )}
+            <ChatMessageList
+              messages={visibleMessages}
+              answerRef={answerRef}
+              lastAnswerIndex={lastAnswerIndex}
+              streamingText={streamingText}
+              streamSprite={streamSprite}
+              onQuickReply={
+                thisChatBusy ? undefined : (answer) => void sendText(answer)
+              }
+            />
             {thisChatBusy && !streamingText && (
               <div className="flex items-center justify-center gap-2 py-2">
                 <ThinkingGalaxy />

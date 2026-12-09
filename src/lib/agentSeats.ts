@@ -163,7 +163,8 @@ function messageBelongsToRoute(msg: ChatLike, route: BrainRoute): boolean {
 
   if (route.slug === "internal" || route.route_type === "internal") {
     // Legacy untagged lines lived on Carmen; hide other direct seats.
-    if (!channel) {
+    // A Claude project's reply answers in Carmen's thread (aios#1624).
+    if (!channel || (msg as { project?: unknown }).project) {
       return true;
     }
     return channel === "internal" || channel === "carmen";

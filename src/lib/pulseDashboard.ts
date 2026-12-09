@@ -1219,7 +1219,7 @@ export function filterPulseCallFlags(
 }
 
 function isPulseCriticalFlag(flag: string): boolean {
-  return /קמפיין נעצר|קמפיינים נעצרו|הוצאה ללא רכישות|הוצאה ללא לידים|ROAS נמוך מ-1/.test(
+  return /קמפיין נעצר|קמפיינים נעצרו|הוצאה ללא רכישות|הוצאה ללא לידים|ROAS\)? נמוך מ-1/.test(
     flag,
   );
 }

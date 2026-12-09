@@ -20,6 +20,7 @@ export async function saveAnswer(
     content: text,
     metadata: {
       project_label: request.label,
+      project_emoji: request.emoji,
       project_request_id: request.id,
       ...(attachments.length ? { attachments } : {}),
     },
