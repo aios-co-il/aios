@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import type { Database } from "../_shared/database.types.ts";
-import { loadKbLiveRow } from "./kb-live-row.ts";
+import type { Database } from "../../../_shared/database.types.ts";
+import { loadKbLiveRow } from "./live-row.ts";
 Deno.test(
   "KB live source requests scope every supported table to accessible tenants",
   async () => {

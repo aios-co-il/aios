@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { executeKbSearch } from "./kb-search.ts";
-import { executorClient } from "./executor-client.test-fixture.ts";
+import { executeKbSearch } from "./search.ts";
+import { executorClient } from "../executor-client.test-fixture.ts";
 
 Deno.test(
   "knowledge search sends a vector string and omits absent SQL-default arguments",
