@@ -10,7 +10,7 @@ export interface ClientToolContext extends ToolScope {
   surface?: string | null;
 }
 
-type ClientFields = Pick<
+export type ClientFields = Pick<
   TablesUpdate<"clients">,
   | "name"
   | "contact_name"
