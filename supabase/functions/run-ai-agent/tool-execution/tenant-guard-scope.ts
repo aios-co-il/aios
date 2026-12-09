@@ -1,5 +1,6 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { tenantGuardedClient, type TenantGuardScope } from "./tenant-guard.ts";
+import type { ClientScope } from "./client-scope.ts";
 
 /** How long one isolate reuses a tenant's shares before reading them again. */
 const SCOPE_TTL_MS = 60_000;
@@ -8,18 +9,21 @@ const scopes = new Map<string, { scope: TenantGuardScope; at: number }>();
 
 /**
  * The client a tool gets: `db` narrowed to the caller's tenant and what
- * partners share with it. CARMEN_TENANT_GUARD=off returns `db` unchanged, a
- * kill switch for a tool the guard breaks (logged on every call).
+ * partners share with it, and to the caller's clients when `clients` is set.
+ * CARMEN_TENANT_GUARD=off returns `db` unchanged, a kill switch for a tool the
+ * guard breaks (logged on every call), which lifts the client scope too.
  */
 export async function guardedToolClient(
   db: DbClient,
   tenantId: string,
+  clients: ClientScope | null = null,
 ): Promise<DbClient> {
   if (Deno.env.get("CARMEN_TENANT_GUARD") === "off") {
     console.warn("[tenant-guard] off (CARMEN_TENANT_GUARD=off)");
     return db;
   }
-  return tenantGuardedClient(db, await loadTenantGuardScope(db, tenantId));
+  const scope = await loadTenantGuardScope(db, tenantId);
+  return tenantGuardedClient(db, { ...scope, clients });
 }
 
 /** The agencies partners share with `tenantId` and their clients; a failed read throws, never widens. */

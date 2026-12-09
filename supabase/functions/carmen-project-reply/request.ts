@@ -29,6 +29,8 @@ export type ReplyBody = {
   requestId: string;
   content: string;
   files: Array<string>;
+  /** Whether the project asked for the answer spoken as a voice note. */
+  voice: boolean;
 };
 
 /** The request id, answer and file links, or null when the body is missing or malformed. */
@@ -46,6 +48,7 @@ export async function readBody(req: Request): Promise<ReplyBody | null> {
     request_id: requestId,
     content,
     files,
+    voice,
   } = raw as Record<string, unknown>;
   if (typeof requestId !== "string" || !UUID.test(requestId)) {
     return null;
@@ -65,6 +68,7 @@ export async function readBody(req: Request): Promise<ReplyBody | null> {
         ? `${trimmed.slice(0, MAX_ANSWER_CHARS)}… (התשובה קוצרה)`
         : trimmed,
     files: links,
+    voice: voice === true,
   };
 }
 

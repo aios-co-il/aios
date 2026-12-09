@@ -36,6 +36,17 @@ Deno.test("buildProjectPrompt", async (t) => {
     );
   });
 
+  await t.step(
+    "tells the project how to answer by voice and write later",
+    () => {
+      assertStringIncludes(prompt, "'<your answer>', '{}'::text[], true);");
+      assertStringIncludes(
+        prompt,
+        "select public.claude_project_notify('99999999-8888-7777-6666-555555555555'::uuid, '<message>', true);",
+      );
+    },
+  );
+
   await t.step("tells a new coordinator how to take the route over", () => {
     assertStringIncludes(
       prompt,

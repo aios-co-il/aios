@@ -15,7 +15,7 @@ import {
 /** The largest file kept, in bytes: WhatsApp's own limit for a video. */
 export const MAX_REPLY_FILE_BYTES = 16 * 1024 * 1024;
 /** How long the chat's link to a kept file works: a year, like other chat files. */
-const REPLY_FILE_LINK_SECONDS = 365 * 24 * 60 * 60;
+export const REPLY_FILE_LINK_SECONDS = 365 * 24 * 60 * 60;
 const MAX_REDIRECTS = 2;
 const REQUEST_TIMEOUT_MS = 20_000;
 
