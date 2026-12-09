@@ -10,12 +10,17 @@
  * The voice is the line's (line-voice.ts), never the caller's: the main line
  * speaks the organization's Carmen voice, a personal line its owner's pick.
  *
+ * A recorded note (a Claude project's ogg/opus answer, aios#1671) comes as
+ * `audio_url`, a short-lived https link the gateway fetches as it is: no
+ * speech, no copy here.
+ *
  * POST body: { tenant_id: string, integration_id: string, to: string,
- * text: string }
+ * text: string } or { …, audio_url: string } instead of text
  */
 import { isServiceRoleRequest } from "../_shared/auth/edge-caller-auth.ts";
 import type { CarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
 import { DEFAULT_SPEECH_VOICE } from "../_shared/carmen/voices/voice-choice.ts";
+import { readRequest, type VoiceNoteRequest } from "./request.ts";
 
 /** The Manus line a voice note leaves from, with what the gateway needs. */
 export type VoiceLine = {
@@ -47,13 +52,6 @@ export type VoiceNoteDeps = {
   sendFile: (line: VoiceLine, to: string, fileUrl: string) => Promise<boolean>;
 };
 
-type VoiceNoteRequest = {
-  tenantId: string;
-  integrationId: string;
-  to: string;
-  text: string;
-};
-
 /** The request handler: caller check, request, line, speech, upload, send. */
 export function createVoiceNoteHandler(
   deps: VoiceNoteDeps,
@@ -75,10 +73,13 @@ export function createVoiceNoteHandler(
       const request = await readRequest(req);
       if (!request) {
         console.warn(
-          "[send-manus-wa-voice] no voice note: tenant_id, integration_id, to or text missing",
+          "[send-manus-wa-voice] no voice note: tenant_id, integration_id, to, or text or an https audio_url missing",
         );
         return json(
-          { error: "tenant_id, integration_id, to and text are required" },
+          {
+            error:
+              "tenant_id, integration_id, to and text (or an https audio_url) are required",
+          },
           400,
         );
       }
@@ -88,37 +89,6 @@ export function createVoiceNoteHandler(
       console.error("[send-manus-wa-voice] failed", error);
       return json({ error: "Internal error" }, 500);
     }
-  };
-}
-
-/** The request body, or null when a required field is missing or the text has nothing to say. */
-async function readRequest(req: Request): Promise<VoiceNoteRequest | null> {
-  const body: unknown = await req.json().catch(() => null);
-  if (typeof body !== "object" || body === null) {
-    return null;
-  }
-  const { tenant_id, integration_id, to, text } = body as Record<
-    string,
-    unknown
-  >;
-  const clean = typeof text === "string" ? cleanForSpeech(text) : "";
-  if (
-    typeof tenant_id !== "string" ||
-    !tenant_id ||
-    typeof integration_id !== "string" ||
-    !integration_id ||
-    typeof to !== "string" ||
-    !to ||
-    !clean
-  ) {
-    return null;
-  }
-
-  return {
-    tenantId: tenant_id,
-    integrationId: integration_id,
-    to,
-    text: clean,
   };
 }
 
@@ -133,6 +103,13 @@ async function sendVoiceNote(
       `[send-manus-wa-voice] no voice note: line ${request.integrationId} is not an active Manus line of tenant ${request.tenantId} with a key and an instance`,
     );
     return json({ error: "Line not available" }, 404);
+  }
+
+  if (request.audioUrl) {
+    if (!(await deps.sendFile(line, request.to, request.audioUrl))) {
+      return json({ error: "gateway rejected voice send" }, 502);
+    }
+    return json({ success: true });
   }
 
   const audio = await speakInLineVoice(deps, line, request.text);
@@ -175,16 +152,4 @@ async function speakInLineVoice(
 /** A JSON response. */
 function json(body: Record<string, unknown>, status = 200): Response {
   return Response.json(body, { status });
-}
-
-/** The text without markdown noise, so text-to-speech reads clean prose. */
-function cleanForSpeech(raw: string): string {
-  return raw
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/[*_#>~|]/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
 }

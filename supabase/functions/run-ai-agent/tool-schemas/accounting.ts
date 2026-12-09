@@ -75,6 +75,22 @@ export const accountingTools = [
     },
   },
   {
+    name: "list_supplier_invoices",
+    description:
+      'חשבוניות ספקים שנקלטו למערכת (כולל הקליטה היומית מהמייל), מהחדשה לישנה, עם שם הספק, סכום, מע"מ וחודש. needs_review=true הן חשבוניות שהקליטה לא הייתה בטוחה בהן ומחכות לבדיקה.',
+    parameters: {
+      type: "object",
+      properties: {
+        month: { type: "string", description: "חודש החשבונית, YYYY-MM" },
+        needs_review: {
+          type: "boolean",
+          description: "true: רק מה שמחכה לבדיקה; false: רק מה שנבדק",
+        },
+        limit: { type: "integer", description: "עד 100, ברירת מחדל 30" },
+      },
+    },
+  },
+  {
     name: "create_one_time_income",
     description:
       "יצירת הכנסה חד-פעמית בהנהלת חשבונות. מכניס לתור אישורים — לא מבצע מיד.",

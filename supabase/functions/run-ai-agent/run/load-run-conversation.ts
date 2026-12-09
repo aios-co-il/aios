@@ -8,7 +8,7 @@ import { fastLaneFits } from "../fast-lane/eligibility.ts";
 import { isGroupChat } from "../finding-draft/reply.ts";
 import { chatTurns } from "../fast-lane/answer.ts";
 
-/** Resolves conversation, emits its ID, parses attachments, then attempts the fast lane. */
+/** Resolves conversation, emits its ID, parses attachments, then starts the fast lane. */
 export async function loadRunConversation(run: RunState) {
   await loadOrCreateConversation(run);
   const reply = await openRunDeviceTurn(run);
@@ -16,7 +16,7 @@ export async function loadRunConversation(run: RunState) {
     return reply;
   }
 
-  return await tryConversationFastLane(run);
+  startConversationFastLane(run);
 }
 
 /** Loads or creates the scoped conversation, then emits its ID. */
@@ -86,8 +86,12 @@ async function loadOrCreateConversation(run: RunState): Promise<void> {
   }
 }
 
-/** Attempts the fast lane only after conversation and attachments are resolved. */
-async function tryConversationFastLane(run: RunState) {
+/**
+ * Starts the fast lane only after conversation and attachments are resolved. It runs beside the
+ * setup (agent.ts); a failure there falls through to the full brain like a hand-over.
+ */
+function startConversationFastLane(run: RunState): void {
+  run.fastLaneReply = null;
   // A quick model answers small talk and what the org brief already covers before the full
   // setup (memory, skills, tools) runs; anything else falls through unchanged (fast-lane/).
   const origin = run.wa_notify ?? run.input.bodyJson.wa_chat_scope;
@@ -126,10 +130,8 @@ async function tryConversationFastLane(run: RunState) {
       ),
     })
   ) {
-    const fastReply = await run.dependencies.tryFastLane(
-      run.supabase,
-      run.input.emit,
-      {
+    run.fastLaneReply = run.dependencies
+      .tryFastLane(run.supabase, run.input.emit, {
         tenantId: run.resolvedTenantId,
         userId: run.callerUserId,
         personaSource: run.personaSource,
@@ -148,9 +150,10 @@ async function tryConversationFastLane(run: RunState) {
           role: run.callerRole,
           managedAgencyIds: run.callerManagedAgencyIds,
         },
-      },
-    );
-
-    return fastReply || undefined;
+      })
+      .catch((error: unknown) => {
+        console.error("[AGENT] fast lane failed", error);
+        return null;
+      });
   }
 }

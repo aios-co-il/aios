@@ -12,7 +12,7 @@ async function noRecursiveTool() {
 
 Deno.test("domain registries retain every legacy switch key", () => {
   assertEquals(Object.keys(TOOL_ROUTES).sort(), Object.keys(contract).sort());
-  assertEquals(Object.keys(TOOL_ROUTES).length, 205);
+  assertEquals(Object.keys(TOOL_ROUTES).length, 207);
 });
 
 Deno.test(

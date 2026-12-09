@@ -20,6 +20,7 @@ GUARD_FILES = (
     'public-api/hosts.ts',
     'staging-outbound-kapso.ts',
     'staging-outbound-reads.ts',
+    'wa-gateway/line-gateway-url.ts',
 )
 
 def download_function(name, target, destination, *, run=subprocess.run, pause=time.sleep):

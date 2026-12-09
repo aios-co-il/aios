@@ -24,7 +24,7 @@ export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 /** One file of the answer: kept under the answer, or only the link the project sent. */
 export type ReplyFile =
-  | { kept: true; attachment: ChannelAttachment }
+  | { kept: true; attachment: ChannelAttachment; mime: string; path: string }
   | { kept: false; name: string; url: string };
 
 /** The answer's files, in the order sent. Never rejects. */
@@ -50,6 +50,8 @@ export async function keepReplyFiles(
         );
         return {
           kept: true,
+          mime: file.mime,
+          path: shared.path ?? "",
           attachment: {
             name,
             url: shared.url,
@@ -78,6 +80,11 @@ export function withLinks(
       : `📎 ${file.name}: ${file.url}`,
   );
   return [text, ...lines].join("\n");
+}
+
+/** Whether WhatsApp plays a file of this type as a voice note: ogg/opus only. */
+export function isVoiceNoteMime(mime: string): boolean {
+  return /^audio\/(ogg|opus)$/i.test(mime.split(";")[0].trim());
 }
 
 /** Whether a file of this type may be kept: pictures, sound, video and PDF. */
