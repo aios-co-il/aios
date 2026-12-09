@@ -74,3 +74,45 @@ async function clientTarget(
     contactName: (data?.contact_name || data?.name) ?? null,
   };
 }
+
+/** The WhatsApp group send_message writes to. */
+export interface GroupTarget {
+  groupId: string;
+  groupName: string | null;
+  tenantId: string;
+}
+
+/**
+ * An unblocked WhatsApp group of the caller's tenants, for send_message with
+ * contact_type "group". A malformed id or another tenant's group finds
+ * nothing; a DB error throws.
+ */
+export async function groupTargetFor(
+  supabase: Pick<DbClient, "from">,
+  groupId: unknown,
+  tenantIds: Array<string>,
+): Promise<GroupTarget | null> {
+  const id = asUuidOrNull(groupId);
+  if (!id) {
+    return null;
+  }
+  const { data, error } = await supabase
+    .from("whatsapp_groups")
+    .select("id, group_name, tenant_id")
+    .eq("id", id)
+    .in("tenant_id", tenantIds)
+    .eq("is_blocked", false)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return null;
+  }
+
+  return {
+    groupId: data.id,
+    groupName: data.group_name ?? null,
+    tenantId: data.tenant_id,
+  };
+}

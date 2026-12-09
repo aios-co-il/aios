@@ -156,3 +156,75 @@ function sharedContactFixture(member: boolean) {
   );
   return { f, tenant };
 }
+
+Deno.test(
+  "send_message to a group sends its groupId, not a phone",
+  async () => {
+    const f = executorClient(
+      [{ id: contactId, group_name: "ביברטק", tenant_id: "t1" }, {}],
+      200,
+      { actorUserId: "actor" },
+    );
+    const result = await executeSendMessage(
+      { contact_type: "group", contact_id: contactId, message_text: "עדכון" },
+      f.context,
+    );
+    assertEquals(
+      new URL(f.calls[0].url).searchParams.get("is_blocked"),
+      "eq.false",
+    );
+    assertEquals(
+      new URL(f.calls[1].url).pathname,
+      "/functions/v1/send-green-api-message",
+    );
+    assertEquals(f.calls[1].body, {
+      groupId: contactId,
+      message: "עדכון",
+      tenantId: "t1",
+      senderUserId: "actor",
+    });
+    assertEquals(result, { sent_to: "ביברטק", group_id: contactId });
+  },
+);
+
+Deno.test(
+  "send_message refuses a group that is missing or blocked",
+  async () => {
+    const f = executorClient([null]);
+    const result = await executeSendMessage(
+      { contact_type: "group", contact_id: contactId, message_text: "hello" },
+      f.context,
+    );
+    assertEquals(result.success, false);
+    assertEquals(f.calls.length, 1);
+  },
+);
+
+Deno.test("send_message to a phone uses the caller's tenant", async () => {
+  const f = executorClient([{}], 200, { actorUserId: "actor" });
+  const result = await executeSendMessage(
+    { contact_type: "phone", contact_id: "050-123-4567", message_text: "hi" },
+    f.context,
+  );
+  assertEquals(f.calls.length, 1);
+  assertEquals(f.calls[0].body, {
+    phoneNumber: "050-123-4567",
+    message: "hi",
+    tenantId: "t1",
+    senderUserId: "actor",
+  });
+  assertEquals(result, { sent_to: "050-123-4567", phone: "050-123-4567" });
+});
+
+Deno.test(
+  "send_message refuses a malformed phone before any call",
+  async () => {
+    const f = executorClient([]);
+    const result = await executeSendMessage(
+      { contact_type: "phone", contact_id: "abc", message_text: "hi" },
+      f.context,
+    );
+    assertEquals(result.success, false);
+    assertEquals(f.calls.length, 0);
+  },
+);

@@ -1,11 +1,17 @@
 export const messagingTools = [
   {
     name: "send_message",
-    description: "שליחת הודעת WhatsApp ללקוח או ליד",
+    description:
+      "שליחת הודעת WhatsApp דרך Green API בשם המשתמש (קו הוואטסאפ האישי שלו). ליד או לקוח לפי מזהה; קבוצת וואטסאפ לפי מזהה מ-list_wa_groups (למשל קבוצת לקוח לעדכון שבועי); או מספר חופשי. זה הכלי לשליחה בשם המשתמש: לא לשלוח ישירות בדרך אחרת כשהוא מתאים.",
     parameters: {
       type: "object",
       properties: {
-        contact_type: { type: "string", enum: ["lead", "client"] },
+        contact_type: {
+          type: "string",
+          enum: ["lead", "client", "group", "phone"],
+          description:
+            "lead/client: contact_id הוא מזהה הליד או הלקוח. group: contact_id הוא id של קבוצה מ-list_wa_groups. phone: contact_id הוא מספר טלפון.",
+        },
         contact_id: { type: "string" },
         message_text: { type: "string" },
       },

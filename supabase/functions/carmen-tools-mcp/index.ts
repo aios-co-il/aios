@@ -22,6 +22,7 @@ import {
   wantsStreamableHttp,
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
+import { SERVER_INSTRUCTIONS } from "./instructions.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -141,6 +142,7 @@ async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
               : PROTOCOL_VERSION,
           capabilities: { tools: { listChanged: false } },
           serverInfo: SERVER_INFO,
+          instructions: SERVER_INSTRUCTIONS,
         });
       case "notifications/initialized":
       case "initialized":
