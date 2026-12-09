@@ -19181,6 +19181,10 @@ export type Database = {
         Args: { p_content: string; p_route_id: string; p_voice?: boolean }
         Returns: Json
       }
+      claude_project_owner_request: {
+        Args: { p_route_id: string }
+        Returns: string
+      }
       claude_project_reply:
         | { Args: { p_content: string; p_request_id: string }; Returns: Json }
         | {
