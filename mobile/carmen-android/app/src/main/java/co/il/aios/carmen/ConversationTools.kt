@@ -12,8 +12,11 @@ class ConversationTools(
     account: AiosAccount,
     private val log: EventLog,
     /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
-    private val projectWord: String? = null,
+    projectWord: String? = null,
 ) {
+
+    /** The call's project; naming Carmen ("כרמן, …") hands the rest of the call to her. */
+    private var projectWord: String? = projectWord
 
     val brain = CarmenBrain(account)
     private val pronunciations = Pronunciations(account)
@@ -32,9 +35,13 @@ class ConversationTools(
      */
     fun run(name: String, args: JSONObject, turns: List<Pair<String, String>>): PhoneTools.Result = when (name) {
         ASK_CARMEN -> {
-            val question = projectQuestion(projectWord, args.optString("question"))
+            val asked = args.optString("question")
+            val toCarmen = projectWord != null && addressesCarmen(asked)
+            if (toCarmen) projectWord = null
+            val question = projectQuestion(projectWord, asked)
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
-            PhoneTools.Result(brain.ask(question, turns))
+            val answer = brain.ask(question, turns)
+            PhoneTools.Result(if (toCarmen) "$answer\n${ProjectCall.CARMEN_TAKES_OVER}" else answer)
         }
         Pronunciations.TOOL -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
@@ -81,7 +88,14 @@ class ConversationTools(
         fun projectQuestion(projectWord: String?, question: String): String {
             val trimmed = question.trim()
             if (projectWord == null || trimmed.isEmpty() || trimmed.startsWith(projectWord)) return trimmed
+            if (addressesCarmen(trimmed)) return trimmed
             return "$projectWord $trimmed"
         }
+
+        /** Carmen's name opening a question ("כרמן, …", "היי מיני מי …"), as the server reads it (focus.ts). */
+        private val CARMEN_ADDRESS = Regex("^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|[\\s,:.!?\\-–—])")
+
+        /** Whether the question names Carmen first, so it is hers and not the call's project. */
+        fun addressesCarmen(question: String): Boolean = CARMEN_ADDRESS.containsMatchIn(question)
     }
 }

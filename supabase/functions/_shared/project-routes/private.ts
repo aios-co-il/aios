@@ -2,23 +2,23 @@
  * A private WhatsApp chat on Carmen's line (aios#1624): a message from a phone listed on one of
  * the org's project routes that opens with that route's word ("CTO …", "מיני מי PA …") goes
  * straight to the project. Carmen does not wake and no Carmen session opens; the answer comes
- * back to the same chat, and so does a reply that quotes a project's answer. A listed phone's
- * message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). Any other message goes on to
- * Claude Direct's words, then to Carmen.
+ * back to the same chat, and so does a reply that quotes a project's answer. The chat's next
+ * messages follow the project until they name Carmen or 30 quiet minutes pass (focus.ts). A
+ * listed phone's message gets 👀 at once and ✅ or ❌ when it lands (inbound.ts). Any other
+ * message goes on to Claude Direct's words, then to Carmen.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import { handOffOutcome } from "./hand-off.ts";
-import { parseProjectTrigger } from "./match.ts";
+import { chatTarget, whatsAppChatKey } from "./focus.ts";
 import { phoneListed } from "./phones.ts";
-import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
+import { PROJECT_ROUTE_COLUMNS } from "./route.ts";
 import {
   type InboundMessage,
   markSeen,
   REACTION,
   settleReaction,
 } from "./inbound.ts";
-import { quotedRoute } from "./prefix.ts";
 import { sharePicture } from "./files.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 
@@ -130,9 +130,14 @@ export async function routePrivateToProject(
   if (inbound) {
     markSeen(inbound);
   }
-  const trigger =
-    parseProjectTrigger(message.messageText, routes) ??
-    quotedTrigger(message, inbound, routes);
+  const trigger = await chatTarget(sb, {
+    tenantId: message.tenantId,
+    chatKey: whatsAppChatKey(message.senderPhone),
+    message: message.messageText,
+    routes,
+    quotedBody: inbound?.quotedBody ?? null,
+    allowEmpty: Boolean(message.picture),
+  });
   if (!trigger) {
     return { handled: false };
   }
@@ -164,15 +169,4 @@ export async function routePrivateToProject(
   // ✅ on the message says it all; a failure is always told in words too.
   const ack = reacted && outcome.status === "sent" ? "" : outcome.reply;
   return { handled: true, provider: "project", ack };
-}
-
-/** A reply quoting a project's answer goes to that project, whole. */
-function quotedTrigger(
-  message: PrivateMessage,
-  inbound: InboundMessage | null,
-  routes: ReadonlyArray<ProjectRoute>,
-): { route: ProjectRoute; content: string } | null {
-  const route = quotedRoute(inbound?.quotedBody ?? null, routes);
-  const content = message.messageText.trim();
-  return route && (content || message.picture) ? { route, content } : null;
 }

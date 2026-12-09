@@ -16,6 +16,8 @@ export type ProjectRequest = {
   id: string;
   tenant_id: string;
   conversation_id: string;
+  /** The project's route. */
+  route_id: string;
   reply_whatsapp: CarmenWaNotify | null;
   label: string;
   /** The route's symbol; null shows the default. */
@@ -89,7 +91,7 @@ export async function loadRequest(
   const { data, error } = await sb
     .from("carmen_project_requests")
     .select(
-      "id, tenant_id, conversation_id, reply_whatsapp, carmen_project_routes(label, emoji)",
+      "id, tenant_id, conversation_id, route_id, reply_whatsapp, carmen_project_routes(label, emoji)",
     )
     .eq("id", requestId)
     .maybeSingle();
@@ -103,6 +105,7 @@ export async function loadRequest(
     id: data.id,
     tenant_id: data.tenant_id,
     conversation_id: data.conversation_id,
+    route_id: data.route_id,
     reply_whatsapp: whatsAppTargetOf(data.reply_whatsapp),
     label: data.carmen_project_routes?.label ?? "Claude",
     emoji: data.carmen_project_routes?.emoji ?? null,

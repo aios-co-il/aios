@@ -52,6 +52,7 @@ export function fakeDb(request: Record<string, unknown> | null) {
     const chain: Record<string, unknown> = {
       select: () => chain,
       eq: () => chain,
+      in: () => chain,
       insert: (row: unknown) => write("insert", row),
       update: (row: unknown) => write("update", row),
       maybeSingle: () => Promise.resolve(result()),
@@ -70,6 +71,7 @@ export function requestRow(replyWhatsapp: CarmenWaNotify | null) {
     id: REQUEST_ID,
     tenant_id: "tenant",
     conversation_id: "conversation",
+    route_id: "route-pa",
     reply_whatsapp: replyWhatsapp,
     carmen_project_routes: { label: "PA", emoji: "🧭" },
   };

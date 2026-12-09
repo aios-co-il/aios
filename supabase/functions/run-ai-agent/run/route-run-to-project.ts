@@ -4,20 +4,23 @@ import {
   projectCallerOf,
   type ProjectCaller,
 } from "../project-routes/authorize.ts";
+import type { ProjectRoute } from "../../_shared/project-routes/match.ts";
 import {
-  parseProjectTrigger,
-  type ProjectRoute,
-} from "../../_shared/project-routes/match.ts";
+  chatTarget,
+  conversationChatKey,
+  focusOn,
+} from "../../_shared/project-routes/focus.ts";
 import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
 import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
-import { readConversationTurns } from "./conversation-history.ts";
+import { appConversation } from "./project-app-conversation.ts";
 import { saveConversationTurn } from "./save-conversation-turn.ts";
 import { turnFiles } from "./project-turn-files.ts";
 
 /**
  * A message that starts with one of the caller's project words ("PA ...", "CTO ...") goes
- * straight to that Claude project, without Carmen's model (aios#1624). Loads the caller's
- * routes for the contact_project tool either way; a turn that may not reach a project loads none.
+ * straight to that Claude project, without Carmen's model (aios#1624), and so do the chat's next
+ * messages until one names Carmen (focus.ts). Loads the caller's routes for the contact_project
+ * tool either way; a turn that may not reach a project loads none.
  */
 export async function routeRunToProject(
   run: RunState,
@@ -33,12 +36,34 @@ export async function routeRunToProject(
   );
   run.projectRoutes = routes;
 
-  const trigger = parseProjectTrigger(String(run.command_text ?? ""), routes);
+  // On WhatsApp the private-chat hand-off already applied the chat's project (focus.ts).
+  const trigger = await chatTarget(run.supabase, {
+    tenantId: run.resolvedTenantId,
+    chatKey:
+      caller.channel === "app"
+        ? conversationChatKey(run.conversation_id)
+        : null,
+    message: String(run.command_text ?? ""),
+    routes,
+  });
   if (!trigger) {
     return;
   }
 
   const conversation = await appConversation(run, caller);
+  // A chat that opens with a project's name has its conversation only now.
+  const newChat =
+    conversation && conversation.id !== run.conversation_id
+      ? conversationChatKey(conversation.id)
+      : null;
+  if (newChat) {
+    await focusOn(
+      run.supabase,
+      run.resolvedTenantId,
+      newChat,
+      trigger.route.id,
+    );
+  }
   const ack = await handOffToProject(run.supabase, {
     route: trigger.route,
     content: trigger.content,
@@ -123,49 +148,4 @@ function runProjectCaller(run: RunState): ProjectCaller | null {
     callerUserId: run.callerUserId,
     callerPhone: run.callerPhone,
   });
-}
-
-/** The caller's app conversation this turn belongs to, opening one when the chat has none. */
-async function appConversation(
-  run: RunState,
-  caller: ProjectCaller,
-): Promise<{
-  id: string;
-  history: ReturnType<typeof readConversationTurns>;
-} | null> {
-  if (caller.channel !== "app" || !caller.userId) {
-    return null;
-  }
-  if (run.conversation_id) {
-    const { data, error } = await run.supabase
-      .from("ai_conversations")
-      .select("id, messages")
-      .eq("id", run.conversation_id)
-      .eq("user_id", caller.userId)
-      .eq("tenant_id", run.resolvedTenantId)
-      .maybeSingle();
-    if (error) {
-      throw new Error(`project turn conversation: ${error.message}`);
-    }
-    if (data) {
-      run.input.emit?.({ type: "conversation_id", id: data.id });
-      return { id: data.id, history: readConversationTurns(data.messages) };
-    }
-  }
-
-  const { data, error } = await run.supabase
-    .from("ai_conversations")
-    .insert({
-      user_id: caller.userId,
-      tenant_id: run.resolvedTenantId,
-      title: String(run.command_text).slice(0, 60),
-      messages: [],
-    })
-    .select("id")
-    .single();
-  if (error) {
-    throw new Error(`project turn conversation: ${error.message}`);
-  }
-  run.input.emit?.({ type: "conversation_id", id: data.id });
-  return { id: data.id, history: [] };
 }

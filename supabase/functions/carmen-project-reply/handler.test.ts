@@ -103,6 +103,18 @@ Deno.test("carmen-project-reply", async (t) => {
     },
   );
 
+  await t.step(
+    "restarts the 30 minutes of the chat still with the project",
+    async () => {
+      const { handle, calls } = handlerWith(requestRow(CHAT));
+      await handle(post({ request_id: REQUEST_ID, content: "בוצע" }));
+      assertEquals(
+        calls.filter((call) => call.table === "carmen_project_focus").length,
+        1,
+      );
+    },
+  );
+
   await t.step("notes a failed WhatsApp send in the conversation", async () => {
     const { handle, calls } = handlerWith(requestRow(CHAT), false);
     const res = await handle(post({ request_id: REQUEST_ID, content: "בוצע" }));

@@ -79,6 +79,7 @@ export const TENANT_TABLES: Record<
   carmen_personas: { agencyId: false, clientId: false },
   carmen_phone_calls: { agencyId: false, clientId: false },
   carmen_phone_lines: { agencyId: false, clientId: false },
+  carmen_project_focus: { agencyId: false, clientId: false },
   carmen_project_requests: { agencyId: false, clientId: false },
   carmen_project_routes: { agencyId: false, clientId: false },
   carmen_pronunciations: { agencyId: false, clientId: false },
