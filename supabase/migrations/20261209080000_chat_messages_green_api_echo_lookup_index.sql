@@ -9,8 +9,8 @@
 -- (tenant_id, raw_provider_data ->> 'idMessage') pair through PostgREST.
 --
 -- 1. A composite index on (tenant_id, idMessage) serves the trigger and those
---    PostgREST lookups. The build locks chat_messages writes for its few
---    seconds; the webhooks wait rather than fail.
+--    PostgREST lookups. The build locks chat_messages writes while it runs
+--    (0.3 s for 250k synthetic rows on a local database).
 -- 2. The trigger filters in a subquery fenced with OFFSET 0 and sorts only the
 --    rows it found, so the ORDER BY cannot steer the scan again.
 -- Same behaviour otherwise: no rows change, nothing is resent.
@@ -82,5 +82,6 @@ BEGIN
   END;
 END;
 $$;
+
 REVOKE ALL ON FUNCTION public.merge_green_api_send_echo()
   FROM PUBLIC, anon, authenticated;
