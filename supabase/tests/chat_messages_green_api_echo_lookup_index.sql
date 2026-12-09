@@ -33,7 +33,8 @@ BEGIN
   END IF;
 
   -- ── Function body ───────────────────────────────────────────────────────
-  IF position('OFFSET 0' IN pg_get_functiondef('public.merge_green_api_send_echo()'::regprocedure)) = 0 THEN
+  -- The fence itself, not the comment above it: OFFSET 0 closing the subquery.
+  IF pg_get_functiondef('public.merge_green_api_send_echo()'::regprocedure) !~ 'OFFSET 0\s*\)\s*AS found_row' THEN
     RAISE EXCEPTION 'merge_green_api_send_echo lost its fenced idMessage lookup';
   END IF;
 
