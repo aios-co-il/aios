@@ -16,10 +16,14 @@ export type ProjectRequest = {
   id: string;
   tenant_id: string;
   conversation_id: string;
+  /** The project's route. */
+  route_id: string;
   reply_whatsapp: CarmenWaNotify | null;
   label: string;
   /** The route's symbol; null shows the default. */
   emoji: string | null;
+  /** The user asked by WhatsApp voice note, so the answer is spoken unless the project says not. */
+  voiceNote: boolean;
 };
 
 /** What a reply carries: the request it answers, the answer and links to its files. */
@@ -27,8 +31,8 @@ export type ReplyBody = {
   requestId: string;
   content: string;
   files: Array<string>;
-  /** Whether the project asked for the answer spoken as a voice note. */
-  voice: boolean;
+  /** Whether the project asked for the answer spoken (true) or written (false); null when unsaid. */
+  voice: boolean | null;
 };
 
 /** The request id, answer and file links, or null when the body is missing or malformed. */
@@ -66,7 +70,7 @@ export async function readBody(req: Request): Promise<ReplyBody | null> {
         ? `${trimmed.slice(0, MAX_ANSWER_CHARS)}… (התשובה קוצרה)`
         : trimmed,
     files: links,
-    voice: voice === true,
+    voice: typeof voice === "boolean" ? voice : null,
   };
 }
 
@@ -93,7 +97,7 @@ export async function loadRequest(
   const { data, error } = await sb
     .from("carmen_project_requests")
     .select(
-      "id, tenant_id, conversation_id, reply_whatsapp, carmen_project_routes(label, emoji)",
+      "id, tenant_id, conversation_id, route_id, reply_whatsapp, carmen_project_routes(label, emoji)",
     )
     .eq("id", requestId)
     .maybeSingle();
@@ -107,10 +111,21 @@ export async function loadRequest(
     id: data.id,
     tenant_id: data.tenant_id,
     conversation_id: data.conversation_id,
+    route_id: data.route_id,
     reply_whatsapp: whatsAppTargetOf(data.reply_whatsapp),
     label: data.carmen_project_routes?.label ?? "Claude",
     emoji: data.carmen_project_routes?.emoji ?? null,
+    voiceNote: isVoiceNoteRequest(data.reply_whatsapp),
   };
+}
+
+/** Whether the stored WhatsApp origin marks a request the user sent as a voice note. */
+function isVoiceNoteRequest(value: unknown): boolean {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    (value as Record<string, unknown>).voice_note === true
+  );
 }
 
 /** The stored WhatsApp origin, or null when the row has none or it is incomplete. */

@@ -35,6 +35,11 @@ import {
 import { pickGreeting } from "./greetings.ts";
 import { agentMoodPrompt } from "../_shared/carmen/agent-mood.ts";
 import { voiceBriefScope } from "./voice-scope.ts";
+import {
+  loadSharedMemory,
+  type SharedMemoryItem,
+  sharedMemoryPromptSection,
+} from "../_shared/carmen/shared-memory.ts";
 
 /** Carmen's settings, pronunciations and org brief for the session's tenant. */
 export type SessionContext = {
@@ -53,6 +58,8 @@ export type SessionContext = {
   speaker: PersonaSpeaker | null;
   /** The caller's own Claude projects, which the call can send requests to (aios#1624). */
   projectRoutes: Array<VoiceProjectRoute>;
+  /** What the caller's projects shared with Carmen; only for a caller who has projects (aios#1710). */
+  sharedMemory: Array<SharedMemoryItem>;
 };
 
 /** Loads what both voice providers speak from; each part falls back on its own. */
@@ -71,6 +78,7 @@ export async function loadSessionContext(
       pulseBrief: null,
       speaker: null,
       projectRoutes: [],
+      sharedMemory: [],
     };
   }
   // The caller hears only the clients the brain would show them (manager: whole org).
@@ -82,6 +90,7 @@ export async function loadSessionContext(
     pulseBrief,
     speaker,
     projectRoutes,
+    sharedMemory,
   ] = await Promise.all([
     loadPronunciations(db, agent.tenantId),
     loadOrgBrief(db, agent.tenantId, new Date(), scope),
@@ -89,6 +98,7 @@ export async function loadSessionContext(
     loadPulseBrief(db, agent.tenantId, scope),
     loadPersonaSpeaker(db, agent.tenantId, { kind: "effective", userId }),
     loadVoiceProjectRoutes(db, agent.tenantId, userId),
+    loadSharedMemory(db, agent.tenantId, userId),
   ]);
   return {
     agent: withPersonaMood(agent, speaker),
@@ -98,6 +108,8 @@ export async function loadSessionContext(
     pulseBrief,
     speaker,
     projectRoutes,
+    // Read in parallel to keep the call fast, kept only when the caller owns a project.
+    sharedMemory: projectRoutes.length > 0 ? sharedMemory : [],
   };
 }
 
@@ -112,6 +124,7 @@ export function sessionInstructions(
     context.orgBrief ? orgBriefInstructions(context.orgBrief) : "",
     context.pulseBrief ? pulseBriefInstructions(context.pulseBrief) : "",
     projectRoutesInstructions(context.projectRoutes),
+    sharedMemoryPromptSection(context.sharedMemory),
     context.lastConversation
       ? lastConversationInstructions(context.lastConversation)
       : "",

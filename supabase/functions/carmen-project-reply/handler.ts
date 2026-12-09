@@ -5,7 +5,8 @@
  * SECURITY DEFINER function posts here with the shared bearer (CLAUDE_MCP_BEARER) from Vault.
  * Files are kept and shown under the answer in the chat; WhatsApp gets a link to each, and the
  * first ogg/opus file goes as a real voice note when the chat's line can send one (aios#1671).
- * With `voice: true` and no such file, the answer is spoken here and sent the same way.
+ * With `voice: true` and no such file, the answer is spoken here and sent the same way; a request
+ * the user sent as a voice note is answered that way too unless the project passes `voice: false`.
  *
  * The request id is the whole address: carmen_project_requests (service role only) holds the
  * tenant, the conversation and the chat, so a project can answer only where it was asked.
@@ -25,6 +26,7 @@ import {
   type ProjectFileStore,
   projectFileStore,
 } from "../_shared/project-routes/files.ts";
+import { renewRequestFocus } from "../_shared/project-routes/focus-store.ts";
 import { loadRequest, readBody } from "./request.ts";
 import { markReplied, saveAnswer } from "./answer-store.ts";
 import { type Fetcher, keepReplyFiles, withLinks } from "./files.ts";
@@ -92,7 +94,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
           deps.fetcher,
         ),
         {
-          voice: body.voice,
+          voice: body.voice ?? request.voiceNote,
           content: body.content,
           tenantId: request.tenant_id,
         },
@@ -131,6 +133,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
         logger,
       );
       await markReplied(sb, request, logger);
+      await renewRequestFocus(sb, request);
       return json({ ok: true, message_id: messageId, whatsapp });
     } catch (error) {
       logger.error(

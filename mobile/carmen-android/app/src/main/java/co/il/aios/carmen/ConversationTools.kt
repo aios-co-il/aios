@@ -12,8 +12,11 @@ class ConversationTools(
     account: AiosAccount,
     private val log: EventLog,
     /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
-    private val projectWord: String? = null,
+    projectWord: String? = null,
 ) {
+
+    /** The call's project; naming Carmen ("כרמן, …") hands the rest of the call to her. */
+    private var projectWord: String? = projectWord
 
     val brain = CarmenBrain(account)
     private val pronunciations = Pronunciations(account)
@@ -32,9 +35,16 @@ class ConversationTools(
      */
     fun run(name: String, args: JSONObject, turns: List<Pair<String, String>>): PhoneTools.Result = when (name) {
         ASK_CARMEN -> {
-            val question = projectQuestion(projectWord, args.optString("question"))
+            val asked = args.optString("question")
+            val toCarmen = projectWord != null && projectWord != CARMEN && addressesCarmen(asked)
+            // Every later question names her too, so the server hands the chat to her even if
+            // this one fails before it arrives.
+            if (toCarmen) projectWord = CARMEN
+            val question = projectQuestion(projectWord, asked)
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
-            PhoneTools.Result(brain.ask(question, turns))
+            val answer = brain.ask(question, turns)
+            // First, so the voice model's cut of a long answer keeps it.
+            PhoneTools.Result(if (toCarmen) "${ProjectCall.CARMEN_TAKES_OVER}\n$answer" else answer)
         }
         Pronunciations.TOOL -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
@@ -80,8 +90,23 @@ class ConversationTools(
          */
         fun projectQuestion(projectWord: String?, question: String): String {
             val trimmed = question.trim()
-            if (projectWord == null || trimmed.isEmpty() || trimmed.startsWith(projectWord)) return trimmed
+            if (projectWord == null || trimmed.isEmpty() || addressesCarmen(trimmed)) return trimmed
+            // Carmen's own name counts only as the server reads it (addressesCarmen), above.
+            if (projectWord != CARMEN && opensWith(trimmed, projectWord)) return trimmed
             return "$projectWord $trimmed"
         }
+
+        /** Whether [text] opens with [word] as a whole word ("כרמן, …" yes, "כרמנית" no). */
+        private fun opensWith(text: String, word: String): Boolean =
+            text.startsWith(word) && (text.length == word.length || !text[word.length].isLetterOrDigit())
+
+        /** The call's project word once Carmen took the call over: her name opens each question. */
+        const val CARMEN = "כרמן"
+
+        /** Carmen's name opening a question ("כרמן, …", "היי מיני מי …"), as the server reads it (focus.ts). */
+        private val CARMEN_ADDRESS = Regex("^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|[\\s,:.!?\\-–—])")
+
+        /** Whether the question names Carmen first, so it is hers and not the call's project. */
+        fun addressesCarmen(question: String): Boolean = CARMEN_ADDRESS.containsMatchIn(question)
     }
 }

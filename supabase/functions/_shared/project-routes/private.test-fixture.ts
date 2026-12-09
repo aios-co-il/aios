@@ -45,14 +45,26 @@ export function inbound(quotedBody: string | null = null) {
   return { handle, reactions };
 }
 
-/** A database fake: the routes, an empty conversation list, and writes that succeed. */
+/**
+ * A database fake: the routes, an empty conversation list, writes that succeed, and the chats'
+ * projects (carmen_project_focus) kept in [focus] by chat key.
+ */
 export function fakeDb(routes: Array<unknown>) {
   const writes: Array<string> = [];
+  const focus = new Map<string, { route_id: string; updated_at: string }>();
+  const rows: Array<{ table: string; row: unknown }> = [];
   /** One query chain on a table. */
   function builder(table: string) {
     let writing = false;
+    let chatKey = "";
     /** What the chain resolves to. */
     function result() {
+      if (table === "carmen_project_focus") {
+        return {
+          data: writing ? null : (focus.get(chatKey) ?? null),
+          error: null,
+        };
+      }
       if (writing) {
         return { data: { id: `${table}-1`, messages: [] }, error: null };
       }
@@ -63,12 +75,42 @@ export function fakeDb(routes: Array<unknown>) {
     }
     const chain: Record<string, unknown> = {
       select: () => chain,
-      eq: () => chain,
+      eq: (column: string, value: string) => {
+        if (column === "chat_key") {
+          chatKey = value;
+        }
+        return chain;
+      },
+      in: () => chain,
+      upsert: (row: {
+        chat_key: string;
+        route_id: string;
+        updated_at: string;
+      }) => {
+        writing = true;
+        focus.set(row.chat_key, {
+          route_id: row.route_id,
+          updated_at: row.updated_at,
+        });
+        return chain;
+      },
+      delete: () => {
+        writing = true;
+        return {
+          eq: () => ({
+            eq: (_column: string, key: string) => {
+              focus.delete(key);
+              return Promise.resolve({ error: null });
+            },
+          }),
+        };
+      },
       order: () => chain,
       limit: () => chain,
-      insert: () => {
+      insert: (row: unknown) => {
         writing = true;
         writes.push(table);
+        rows.push({ table, row });
         return chain;
       },
       update: () => {
@@ -98,6 +140,8 @@ export function fakeDb(routes: Array<unknown>) {
   return {
     db: { from: builder, storage } as unknown as DbClient,
     writes,
+    rows,
     uploads,
+    focus,
   };
 }

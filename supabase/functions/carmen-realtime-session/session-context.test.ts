@@ -24,6 +24,7 @@ Deno.test("sessionInstructions", async (t) => {
           lastConversation: null,
           pulseBrief: null,
           projectRoutes: [],
+          sharedMemory: [],
           speaker: null,
         },
         userAddressLine("דוד", "male"),
@@ -42,6 +43,7 @@ Deno.test("sessionInstructions", async (t) => {
         lastConversation: null,
         pulseBrief: null,
         projectRoutes: [],
+        sharedMemory: [],
         speaker: null,
       },
       userAddressLine(null, null),
@@ -63,6 +65,7 @@ Deno.test("sessionInstructions", async (t) => {
         },
         pulseBrief: null,
         projectRoutes: [],
+        sharedMemory: [],
         speaker: null,
       },
       "",
@@ -80,6 +83,7 @@ Deno.test("sessionInstructions", async (t) => {
         lastConversation: null,
         pulseBrief: null,
         projectRoutes: [],
+        sharedMemory: [],
         speaker: {
           key: "minime",
           persona: BUILTIN_PERSONAS.minime,
@@ -115,6 +119,7 @@ function withMiniMe(gender: "male" | "female" | null): SessionContext {
     lastConversation: null,
     pulseBrief: null,
     projectRoutes: [],
+    sharedMemory: [],
     speaker: gender
       ? {
           key: "minime",
