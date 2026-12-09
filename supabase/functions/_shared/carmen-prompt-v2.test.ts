@@ -43,3 +43,10 @@ Deno.test(
     });
   },
 );
+
+Deno.test("V2 does not send Carmen to recall_memory on every turn", () => {
+  const prompt = v2Prompt(null);
+  // The old rule ("always check recall_memory first") cost a model round on many turns.
+  assert(!prompt.includes("תמיד בתחילת עבודה, בדקי עם recall_memory"));
+  assertStringIncludes(prompt, "אל תקראי ל-recall_memory רק כדי לבדוק הנחיות");
+});

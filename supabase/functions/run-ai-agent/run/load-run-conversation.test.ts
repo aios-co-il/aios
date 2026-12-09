@@ -16,13 +16,15 @@ Deno.test(
       });
       // This stage starts after the verified phone has matched a staff campaigner.
       run.callerCampaignerId = "staff";
-      const response = await loadRunConversation(run);
+      // The stage only starts the fast lane; the setup runs beside it (agent.ts).
+      assertEquals(await loadRunConversation(run), undefined);
       assertEquals(fastReplies, test.expected);
+      const response = await run.fastLaneReply;
       if (test.expected) {
         assert(response instanceof Response);
         assertEquals(await response.text(), "fast answer");
       } else {
-        assertEquals(response, undefined);
+        assertEquals(response, null);
       }
     }
   },
