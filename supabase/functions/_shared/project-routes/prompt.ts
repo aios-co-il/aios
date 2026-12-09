@@ -25,6 +25,8 @@ export function buildProjectPrompt(args: {
   supabaseProjectRef: string;
   /** Files the user sent with the request, as links that expire. */
   files?: ReadonlyArray<ProjectFile>;
+  /** The user sent a voice note on WhatsApp: the answer is spoken by default. */
+  voiceNote?: boolean;
 }): string {
   const from = args.callerName ? ` from ${args.callerName}` : "";
   const project = args.supabaseProjectRef
@@ -50,6 +52,7 @@ export function buildProjectPrompt(args: {
     `select public.claude_project_reply('${args.requestId}'::uuid, '<your answer>', array['https://...']::text[]);`,
     "To answer as a WhatsApp voice note, send the text with voice = true; AIOS speaks it:",
     `select public.claude_project_reply('${args.requestId}'::uuid, '<your answer>', '{}'::text[], true);`,
+    ...voiceNoteSection(args.requestId, args.voiceNote === true),
     "To write to the owner later without a new request (also as voice), run:",
     `select public.claude_project_notify('${args.routeId}'::uuid, '<message>', true);`,
     "",
@@ -62,6 +65,21 @@ export function buildProjectPrompt(args: {
 /** The project ref of a https://<ref>.supabase.co URL, "" for any other address. */
 export function projectRefOf(url: string | undefined): string {
   return url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? "";
+}
+
+/** For a voice-note request: the answer is spoken unless the user asked for text. */
+function voiceNoteSection(
+  requestId: string,
+  voiceNote: boolean,
+): Array<string> {
+  if (!voiceNote) {
+    return [];
+  }
+  return [
+    "The user sent this as a voice note, so every answer to it goes back as a voice note with",
+    "its text. Only when they asked for a text answer, pass voice = false:",
+    `select public.claude_project_reply('${requestId}'::uuid, '<your answer>', '{}'::text[], false);`,
+  ];
 }
 
 /** The files the user sent, one link each, or nothing when there are none. */

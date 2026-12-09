@@ -57,6 +57,8 @@ type HandOff = {
   appConversationId: string | null;
   /** The originating private chat on WhatsApp; null in the app. */
   replyWhatsapp: CarmenWaNotify | null;
+  /** The user sent a voice note: the answer is spoken unless the project says otherwise. */
+  voiceNote?: boolean;
   /** Files the user sent with the request. */
   files?: ReadonlyArray<ProjectFile>;
 };
@@ -80,6 +82,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
     conversationId,
     callerName: args.callerName,
     replyWhatsapp: args.replyWhatsapp,
+    voiceNote: args.voiceNote,
     files: args.files,
   });
 

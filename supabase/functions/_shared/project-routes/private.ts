@@ -9,7 +9,7 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import { handOffOutcome } from "./hand-off.ts";
-import { parseProjectTrigger } from "./match.ts";
+import { isVoiceNoteText, parseProjectTrigger } from "./match.ts";
 import { phoneListed } from "./phones.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import {
@@ -153,6 +153,7 @@ export async function routePrivateToProject(
       phone_number: message.senderPhone,
       is_group: false,
     },
+    voiceNote: isVoiceNoteText(message.messageText),
     files: await sharePicture(sb, message.tenantId, message.picture),
   });
   // A parked message has not reached the project yet: ❌ now, and the reply says it waits.

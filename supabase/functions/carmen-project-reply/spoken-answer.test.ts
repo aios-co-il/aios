@@ -12,8 +12,8 @@ import {
 } from "./handler.test-fixture.ts";
 
 /** The handler with a recording speaker and voice sender. */
-function spokenHandler(audio: Uint8Array | null) {
-  const { db } = fakeDb(requestRow(CHAT));
+function spokenHandler(audio: Uint8Array | null, row = requestRow(CHAT)) {
+  const { db } = fakeDb(row);
   const { store, uploads } = fakeStore();
   const spoken: Array<string> = [];
   const sends: Array<string> = [];
@@ -68,6 +68,28 @@ Deno.test("carmen-project-reply spoken answers", async (t) => {
     assertEquals(spoken, []);
     assertEquals(voices, []);
   });
+
+  await t.step(
+    "a voice-note request is answered by voice unless the project says false",
+    async () => {
+      const voiceNoteRow = requestRow({
+        ...CHAT,
+        voice_note: true,
+      } as typeof CHAT);
+      const unsaid = spokenHandler(ogg, voiceNoteRow);
+      const written = spokenHandler(ogg, voiceNoteRow);
+
+      await unsaid.handle(post({ request_id: REQUEST_ID, content: "שלום" }));
+      await written.handle(
+        post({ request_id: REQUEST_ID, content: "שלום", voice: false }),
+      );
+
+      assertEquals(unsaid.spoken, ["שלום"]);
+      assertEquals(unsaid.sends, ["🧭 *PA*\nשלום"]);
+      assertEquals(written.spoken, []);
+      assertEquals(written.sends, ["🧭 *PA*\nשלום"]);
+    },
+  );
 
   await t.step("failed speech still sends the text", async () => {
     const { handle, sends, voices } = spokenHandler(null);

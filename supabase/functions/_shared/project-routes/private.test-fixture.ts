@@ -48,6 +48,7 @@ export function inbound(quotedBody: string | null = null) {
 /** A database fake: the routes, an empty conversation list, and writes that succeed. */
 export function fakeDb(routes: Array<unknown>) {
   const writes: Array<string> = [];
+  const rows: Array<{ table: string; row: unknown }> = [];
   /** One query chain on a table. */
   function builder(table: string) {
     let writing = false;
@@ -66,9 +67,10 @@ export function fakeDb(routes: Array<unknown>) {
       eq: () => chain,
       order: () => chain,
       limit: () => chain,
-      insert: () => {
+      insert: (row: unknown) => {
         writing = true;
         writes.push(table);
+        rows.push({ table, row });
         return chain;
       },
       update: () => {
@@ -98,6 +100,7 @@ export function fakeDb(routes: Array<unknown>) {
   return {
     db: { from: builder, storage } as unknown as DbClient,
     writes,
+    rows,
     uploads,
   };
 }
