@@ -14,7 +14,7 @@ export type { ProjectVoice };
 type ChatLine = { role: string; content?: string; project?: ProjectVoice };
 
 /** The "<symbol> *label*" line a project's stored reply opens with. */
-const HEADER = /^(\S+) \*([^*\n]+)\*\n/u;
+const HEADER = /^(\S+) \*([^\n]+)\*\n/u;
 
 /**
  * The project a stored reply came from, by its metadata, or undefined for Carmen's own. A reply

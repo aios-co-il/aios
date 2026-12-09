@@ -24,6 +24,12 @@ test("projectOf reads a reply's project, and none for Carmen's own", () => {
   expect(projectOf(null)).toBeUndefined();
 });
 
+test("withoutProjectHeader reads a label with an asterisk", () => {
+  expect(
+    withoutProjectHeader("🧭 *R*D*\nבוצע", { label: "R*D", emoji: "🧭" }),
+  ).toBe("בוצע");
+});
+
 test("withoutProjectHeader drops only that project's header line", () => {
   expect(withoutProjectHeader("🐙 *לילו*\nמחר פנוי", LILO)).toBe("מחר פנוי");
   expect(withoutProjectHeader("📣 *שיווק*\nטקסט", LILO)).toBe(

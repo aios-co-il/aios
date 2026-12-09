@@ -59,6 +59,16 @@ describe("ChatMessageList", () => {
     expect(screen.queryByText(/\*לילו\*/)).toBeNull();
   });
 
+  it("keeps the user's own line as written, even with a project on it", () => {
+    const { container } = list([
+      { role: "user", content: "🐙 *לילו*\nשלום", project: LILO },
+    ]);
+
+    const bubble = container.querySelector(".is-user .cc-msg-bubble");
+    expect(bubble?.querySelector(".font-semibold")).toBeNull();
+    expect(bubble).toHaveTextContent(/🐙.*לילו.*שלום/);
+  });
+
   it("shows a hand-off still streaming as the project answering", () => {
     list([], SENT.content);
 

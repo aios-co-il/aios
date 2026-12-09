@@ -78,7 +78,7 @@ export function ChatMessageList({
             speaker={m.speaker}
             channel={m.channel}
             tool={m.tool}
-            project={m.project}
+            project={m.role === "assistant" ? m.project : undefined}
             onQuickReply={i === lastAnswerIndex ? onQuickReply : undefined}
           />
         );
