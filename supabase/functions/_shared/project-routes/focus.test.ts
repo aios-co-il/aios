@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { focusedRoute } from "./focus.ts";
+import { chatTarget, focusedRoute } from "./focus.ts";
 import { conversationChatKey, whatsAppChatKey } from "./focus-store.ts";
 import { CTO } from "./private.test-fixture.ts";
 
@@ -41,3 +41,40 @@ Deno.test("chat keys", () => {
   assertEquals(conversationChatKey("abc"), "conversation:abc");
   assertEquals(conversationChatKey(null), null);
 });
+
+Deno.test(
+  "a follow-up does not bring back a focus Carmen ended meanwhile",
+  async () => {
+    // The chat's row; a message for Carmen deletes it right after the follow-up reads it.
+    let row: { route_id: string; updated_at: string } | null = {
+      route_id: CTO.id,
+      updated_at: new Date().toISOString(),
+    };
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      in: () => Promise.resolve({ error: null }),
+      update: () => chain,
+      upsert: (value: { route_id: string; updated_at: string }) => {
+        row = value;
+        return Promise.resolve({ error: null });
+      },
+      maybeSingle: () => {
+        const read = row;
+        row = null;
+        return Promise.resolve({ data: read, error: null });
+      },
+    };
+    const sb = { from: () => chain } as unknown as Parameters<
+      typeof chatTarget
+    >[0];
+    const target = await chatTarget(sb, {
+      tenantId: "tenant",
+      chatKey: "whatsapp:972521234567",
+      message: "ומה עם ה-PR?",
+      routes: [CTO],
+    });
+    assertEquals(target?.route.id, CTO.id);
+    assertEquals(row, null);
+  },
+);
