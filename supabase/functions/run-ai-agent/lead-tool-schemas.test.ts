@@ -38,6 +38,9 @@ Deno.test(
   () => {
     const tool = leadCreationTools.find((tool) => tool.name === "list_leads");
     assertEquals(tool?.parameters.properties.status?.type, "string");
-  assertEquals(Object.hasOwn(tool?.parameters.properties.status ?? {}, "enum"), false);
+    assertEquals(
+      Object.hasOwn(tool?.parameters.properties.status ?? {}, "enum"),
+      false,
+    );
   },
 );

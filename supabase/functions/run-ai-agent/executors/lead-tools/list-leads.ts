@@ -6,10 +6,9 @@ import {
 } from "../../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
 
-import type { DbClient } from "../../_shared/supabase-clients.ts";
-import { jerusalemYmd } from "../../_shared/calendarTimeZone.ts";
-import { notRelevantStatusKeys } from "../../_shared/leads/not-relevant.ts";
-
+import type { DbClient } from "../../../_shared/supabase-clients.ts";
+import { jerusalemYmd } from "../../../_shared/calendarTimeZone.ts";
+import { notRelevantStatusKeys } from "../../../_shared/leads/not-relevant.ts";
 
 /** Lists leads within the resolved tenant scope. */
 export async function executeListLeads(
