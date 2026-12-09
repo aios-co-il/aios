@@ -1,4 +1,4 @@
--- claude_send_as (20261209110000_claude_send_as): recipient checks, the
+-- claude_send_as (20261209140000_claude_send_as): recipient checks, the
 -- duplicate window, the hourly limit, recipient normalization and grants.
 -- The checks run before the RPC reads Vault or calls out, so nothing is sent.
 -- Synthetic data inside one transaction that is rolled back.
