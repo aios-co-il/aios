@@ -15,6 +15,12 @@ import {
 
 /** The name the spoken file shows under the answer. */
 const SPOKEN_FILE_NAME = "תשובה-קולית.ogg";
+/** The most text spoken: aiSpeak sends at most 4,000 characters, and a note takes the rest. */
+const MAX_SPOKEN_CHARS = 3_800;
+/** Said at the end of a shortened voice note, so the listener knows the rest is in the text. */
+const SHORTENED_NOTE = "ההמשך בהודעה הכתובה.";
+/** How long speech may take before the text goes without it. */
+const SPEAK_TIMEOUT_MS = 30_000;
 
 /** Speaks text as ogg/opus; null when it could not. */
 export type Speaker = (text: string) => Promise<Uint8Array | null>;
@@ -41,9 +47,11 @@ export async function withSpokenAnswer(
     return files;
   }
   try {
-    const bytes = await speak(spokenText(wanted.content));
+    const bytes = await withinDeadline(speak(spokenText(wanted.content)));
     if (!bytes) {
-      logger.error("[carmen-project-reply] text-to-speech returned nothing");
+      logger.error(
+        "[carmen-project-reply] text-to-speech returned nothing or timed out",
+      );
       return files;
     }
     const mime = "audio/ogg";
@@ -76,11 +84,37 @@ export async function withSpokenAnswer(
   }
 }
 
-/** The answer as it is read aloud: without links and WhatsApp/Markdown marks. */
+/**
+ * The answer as it is read aloud: without links and WhatsApp/Markdown marks. A long answer is
+ * cut at the last sentence end before MAX_SPOKEN_CHARS and says the rest is in the text.
+ */
 export function spokenText(content: string): string {
-  return content
+  const text = content
     .replace(/https?:\/\/\S+/g, "")
     .replace(/[*_~`#>]/g, "")
     .replace(/[ \t]+/g, " ")
     .trim();
+  if (text.length <= MAX_SPOKEN_CHARS) {
+    return text;
+  }
+  const head = text.slice(0, MAX_SPOKEN_CHARS);
+  const end = Math.max(
+    ...[".", "!", "?", "\n"].map((mark) => head.lastIndexOf(mark)),
+  );
+  return `${end > 0 ? head.slice(0, end + 1) : head}\n${SHORTENED_NOTE}`;
+}
+
+/** The speech, or null when it takes longer than SPEAK_TIMEOUT_MS; the text never waits on it. */
+async function withinDeadline(
+  speech: Promise<Uint8Array | null>,
+): Promise<Uint8Array | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), SPEAK_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([speech, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

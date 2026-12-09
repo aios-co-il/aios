@@ -80,6 +80,19 @@ Deno.test("carmen-project-reply spoken answers", async (t) => {
     assertEquals(sends, ["🧭 *PA*\nשלום"]);
   });
 
+  await t.step(
+    "a long answer is cut at a sentence end and says the rest is written",
+    () => {
+      const content = `${"משפט קצר. ".repeat(450)}השורה האחרונה`;
+
+      const spoken = spokenText(content);
+
+      assertEquals(spoken.length <= 3_800 + 30, true);
+      assertEquals(spoken.endsWith(".\nההמשך בהודעה הכתובה."), true);
+      assertEquals(spoken.includes("השורה האחרונה"), false);
+    },
+  );
+
   await t.step("links and marks are not read aloud", () => {
     assertEquals(spokenText("ראה _כאן_ https://x.co/a ותודה"), "ראה כאן ותודה");
   });

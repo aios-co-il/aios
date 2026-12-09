@@ -1,9 +1,10 @@
 -- Claude projects send voice notes as text (David, 2026-12-09): the project passes its answer
 -- with p_voice = true and carmen-project-reply speaks it on the server (ogg/opus, kept in the
 -- private carmen-media bucket) and sends it as a WhatsApp voice note. claude_project_notify lets
--- a project write to the route's owner without a new request: it answers the owner's latest
--- private WhatsApp request of that route, so it reaches only the owner's own chat. Service role
--- only. Changes no existing row. Safe to re-run.
+-- a project write to the route's owner without a new request: it answers the latest private
+-- WhatsApp request of that route sent from the owner's own phone (their campaigner phone), so a
+-- request from another allowed phone is never the target. Service role only. Changes no existing
+-- row. Safe to re-run.
 
 -- Sends the answer (text, up to 4 file links, optionally spoken) to the request's conversation and chat.
 CREATE OR REPLACE FUNCTION public.claude_project_reply(
@@ -104,6 +105,38 @@ $function$;
 REVOKE ALL ON FUNCTION public.claude_project_reply(uuid, text, text[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claude_project_reply(uuid, text, text[]) TO service_role;
 
+-- The owner's latest private WhatsApp request of the route: its chat phone is the owner's
+-- campaigner phone (last 9 digits, as Israeli numbers compare), so a request from another
+-- allowed phone is never chosen. Null when there is none.
+CREATE OR REPLACE FUNCTION public.claude_project_owner_request(p_route_id uuid)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select req.id
+  from public.carmen_project_requests req
+  join public.carmen_project_routes route
+    on route.id = req.route_id
+   and route.tenant_id = req.tenant_id
+   and route.owner_user_id = req.user_id
+  join public.profiles owner_profile on owner_profile.id = route.owner_user_id
+  join public.campaigners owner_campaigner on owner_campaigner.id = owner_profile.campaigner_id
+  where req.route_id = p_route_id
+    and route.active
+    and req.channel = 'whatsapp'
+    and req.reply_whatsapp->>'is_group' = 'false'
+    and length(regexp_replace(coalesce(owner_campaigner.phone, ''), '\D', '', 'g')) >= 9
+    and right(regexp_replace(coalesce(req.reply_whatsapp->>'phone_number', ''), '\D', '', 'g'), 9)
+      = right(regexp_replace(owner_campaigner.phone, '\D', '', 'g'), 9)
+  order by req.created_at desc
+  limit 1;
+$function$;
+
+REVOKE ALL ON FUNCTION public.claude_project_owner_request(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.claude_project_owner_request(uuid) TO service_role;
+
 -- Writes to the route's owner on their own WhatsApp chat: answers their latest private request.
 CREATE OR REPLACE FUNCTION public.claude_project_notify(
   p_route_id uuid,
@@ -116,23 +149,10 @@ SECURITY DEFINER
 SET search_path TO 'pg_catalog', 'public'
 AS $function$
 declare
-  v_request uuid;
+  v_request uuid := public.claude_project_owner_request(p_route_id);
 begin
-  select req.id into v_request
-  from public.carmen_project_requests req
-  join public.carmen_project_routes route
-    on route.id = req.route_id
-   and route.tenant_id = req.tenant_id
-   and route.owner_user_id = req.user_id
-  where req.route_id = p_route_id
-    and route.active
-    and req.channel = 'whatsapp'
-    and req.reply_whatsapp->>'is_group' = 'false'
-  order by req.created_at desc
-  limit 1;
-
   if v_request is null then
-    raise exception 'claude_project_notify: route % has no WhatsApp request from its owner yet', p_route_id;
+    raise exception 'claude_project_notify: route % has no WhatsApp request from its owner''s own phone yet', p_route_id;
   end if;
 
   return public.claude_project_reply(v_request, p_content, '{}'::text[], coalesce(p_voice, false));
