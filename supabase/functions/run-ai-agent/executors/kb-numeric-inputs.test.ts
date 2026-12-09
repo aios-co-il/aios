@@ -1,5 +1,5 @@
-import { executeKbSearch } from "./kb-search.ts";
-import { executeKbLearn } from "./kb-learn.ts";
+import { executeKbSearch } from "./kb/search.ts";
+import { executeKbLearn } from "./kb/learn.ts";
 import { stub } from "jsr:@std/testing@1/mock";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { bindToolRoute, type ToolRoute } from "../tool-execution/route.ts";
@@ -7,8 +7,8 @@ import {
   executorClient,
   MANAGER_SCOPE,
 } from "./executor-client.test-fixture.ts";
-import { executeKbListFolder } from "./kb-list-folder.ts";
-import { executeKbRecallConversation } from "./kb-recall-conversation.ts";
+import { executeKbListFolder } from "./kb/list-folder.ts";
+import { executeKbRecallConversation } from "./kb/recall-conversation.ts";
 import { executeRecallMemoryFts } from "./recall-memory-fts.ts";
 const cases: Array<{
   name: string;

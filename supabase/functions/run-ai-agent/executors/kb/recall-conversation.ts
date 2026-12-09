@@ -1,8 +1,8 @@
-import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
-import type { AgentRow } from "../database-contracts.ts";
+import { optionalToolNumberSchema } from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
+import type { AgentRow } from "../../database-contracts.ts";
 
 /** Preserves the existing kb_recall_conversation executor and side-effect order. */
 export async function executeKbRecallConversation(

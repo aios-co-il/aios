@@ -1,4 +1,4 @@
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { DbClient } from "../../../_shared/supabase-clients.ts";
 
 /**
  * Live source row behind a Carmen memory pointer. Only tables of the generated schema

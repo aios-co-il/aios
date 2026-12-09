@@ -1,11 +1,11 @@
-import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import {
   optionalToolTextSchema,
   optionalToolNumberSchema,
-} from "../tool-input-schemas.ts";
-import type { ToolExecutionContext } from "../tool-context.ts";
-import { aiEmbed } from "../../_shared/ai.ts";
+} from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
+import { aiEmbed } from "../../../_shared/ai.ts";
 
 /** Preserves the existing kb_search executor and side-effect order. */
 export async function executeKbSearch(
