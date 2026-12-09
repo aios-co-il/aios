@@ -1,0 +1,86 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { createProjectReplyHandler } from "./handler.ts";
+import { spokenText } from "./spoken-answer.ts";
+import {
+  CHAT,
+  fakeDb,
+  fakeStore,
+  post,
+  REQUEST_ID,
+  requestRow,
+  SECRET,
+} from "./handler.test-fixture.ts";
+
+/** The handler with a recording speaker and voice sender. */
+function spokenHandler(audio: Uint8Array | null) {
+  const { db } = fakeDb(requestRow(CHAT));
+  const { store, uploads } = fakeStore();
+  const spoken: Array<string> = [];
+  const sends: Array<string> = [];
+  const voices: Array<string> = [];
+  const handle = createProjectReplyHandler({
+    bearerSecret: SECRET,
+    serviceRoleKey: "service-key",
+    createSupabase: () => db,
+    sendWhatsApp: (_sb, _target, text) => {
+      sends.push(text);
+      return Promise.resolve(true);
+    },
+    sendWhatsAppVoice: (_sb, _target, url) => {
+      voices.push(url);
+      return Promise.resolve(true);
+    },
+    speak: (text) => {
+      spoken.push(text);
+      return Promise.resolve(audio);
+    },
+    logger: { error: () => {} },
+    fileStore: () => store,
+  });
+  return { handle, spoken, sends, voices, uploads };
+}
+
+Deno.test("carmen-project-reply spoken answers", async (t) => {
+  const ogg = new Uint8Array([79, 103, 103, 83]);
+
+  await t.step(
+    "voice: true speaks the text and sends it as a voice note from a private file",
+    async () => {
+      const { handle, spoken, sends, voices, uploads } = spokenHandler(ogg);
+
+      await handle(
+        post({ request_id: REQUEST_ID, content: "*בוקר טוב*", voice: true }),
+      );
+
+      assertEquals(spoken, ["בוקר טוב"]);
+      assertEquals(uploads[0].mime, "audio/ogg");
+      assertEquals(uploads[0].path.startsWith("project-files/tenant/"), true);
+      assertEquals(voices, [`https://signed/${uploads[0].path}`]);
+      assertEquals(sends, ["🧭 *PA*\n*בוקר טוב*"]);
+    },
+  );
+
+  await t.step("without voice nothing is spoken", async () => {
+    const { handle, spoken, voices } = spokenHandler(ogg);
+
+    await handle(post({ request_id: REQUEST_ID, content: "שלום" }));
+
+    assertEquals(spoken, []);
+    assertEquals(voices, []);
+  });
+
+  await t.step("failed speech still sends the text", async () => {
+    const { handle, sends, voices } = spokenHandler(null);
+
+    await handle(
+      post({ request_id: REQUEST_ID, content: "שלום", voice: true }),
+    );
+
+    assertEquals(voices, []);
+    assertEquals(sends, ["🧭 *PA*\nשלום"]);
+  });
+
+  await t.step("links and marks are not read aloud", () => {
+    assertEquals(spokenText("ראה _כאן_ https://x.co/a ותודה"), "ראה כאן ותודה");
+  });
+});
