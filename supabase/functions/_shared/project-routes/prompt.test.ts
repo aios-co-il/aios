@@ -47,6 +47,28 @@ Deno.test("buildProjectPrompt", async (t) => {
     },
   );
 
+  await t.step(
+    "says a voice-note request is answered by voice unless text was asked",
+    () => {
+      const spoken = buildProjectPrompt({
+        label: "PA",
+        content: "תזכירי לי לקנות חלב",
+        requestId: "11111111-2222-3333-4444-555555555555",
+        routeId: "99999999-8888-7777-6666-555555555555",
+        conversationId: "conversation",
+        tenantId: "tenant",
+        channel: "whatsapp",
+        callerName: "David",
+        supabaseProjectRef: "",
+        voiceNote: true,
+      });
+
+      assertStringIncludes(spoken, "The user sent this as a voice note");
+      assertStringIncludes(spoken, "'<your answer>', '{}'::text[], false);");
+      assert(!prompt.includes("sent this as a voice note"));
+    },
+  );
+
   await t.step("tells a new coordinator how to take the route over", () => {
     assertStringIncludes(
       prompt,
