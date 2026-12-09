@@ -90,8 +90,9 @@ class ConversationTools(
          */
         fun projectQuestion(projectWord: String?, question: String): String {
             val trimmed = question.trim()
-            if (projectWord == null || trimmed.isEmpty() || opensWith(trimmed, projectWord)) return trimmed
-            if (addressesCarmen(trimmed)) return trimmed
+            if (projectWord == null || trimmed.isEmpty() || addressesCarmen(trimmed)) return trimmed
+            // Carmen's own name counts only as the server reads it (addressesCarmen), above.
+            if (projectWord != CARMEN && opensWith(trimmed, projectWord)) return trimmed
             return "$projectWord $trimmed"
         }
 

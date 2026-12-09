@@ -41,6 +41,7 @@ class ProjectRepliesTest {
         assertEquals("כרמן מה עוד", ConversationTools.projectQuestion(ConversationTools.CARMEN, "מה עוד"))
         assertEquals("כרמן, מה עוד", ConversationTools.projectQuestion(ConversationTools.CARMEN, "כרמן, מה עוד"))
         assertEquals("כרמן כרמנית", ConversationTools.projectQuestion(ConversationTools.CARMEN, "כרמנית"))
+        assertEquals("כרמן כרמן; מה עוד", ConversationTools.projectQuestion(ConversationTools.CARMEN, "כרמן; מה עוד"))
         assertEquals("לילו לילושה", ConversationTools.projectQuestion("לילו", "לילושה"))
     }
 
