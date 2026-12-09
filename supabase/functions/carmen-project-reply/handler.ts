@@ -5,11 +5,12 @@
  * SECURITY DEFINER function posts here with the shared bearer (CLAUDE_MCP_BEARER) from Vault.
  * Files are kept and shown under the answer in the chat; WhatsApp gets a link to each, and the
  * first ogg/opus file goes as a real voice note when the chat's line can send one (aios#1671).
+ * With `voice: true` and no such file, the answer is spoken here and sent the same way.
  *
  * The request id is the whole address: carmen_project_requests (service role only) holds the
  * tenant, the conversation and the chat, so a project can answer only where it was asked.
  *
- * Body: { request_id, content, files? } → { ok, message_id, whatsapp: "sent" | "failed" | "none" }
+ * Body: { request_id, content, files?, voice? } → { ok, message_id, whatsapp: "sent" | "failed" | "none" }
  */
 import { corsHeaders } from "../_shared/cors.ts";
 import { bearerToken } from "../_shared/automation-run-auth.ts";
@@ -28,6 +29,7 @@ import { loadRequest, readBody } from "./request.ts";
 import { markReplied, saveAnswer } from "./answer-store.ts";
 import { type Fetcher, keepReplyFiles, withLinks } from "./files.ts";
 import { sendVoiceNote } from "./voice-note.ts";
+import { type Speaker, withSpokenAnswer } from "./spoken-answer.ts";
 import { answerOnWhatsApp } from "./whatsapp-answer.ts";
 
 export type ProjectReplyDeps = {
@@ -46,6 +48,8 @@ export type ProjectReplyDeps = {
     target: CarmenWaNotify,
     audioUrl: string,
   ) => Promise<boolean>;
+  /** Speaks an answer as ogg/opus when the project asks for voice. */
+  speak?: Speaker;
   logger?: Pick<Console, "error">;
   /** Where the answer's files are kept; the service client's storage by default. */
   fileStore?: (sb: DbClient) => ProjectFileStore;
@@ -79,11 +83,22 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
         return json({ error: "unknown request" }, 404);
       }
       const text = `${projectHeader(request.label, request.emoji)}\n${body.content}`;
-      const files = await keepReplyFiles(
-        (deps.fileStore ?? projectFileStore)(sb),
-        request.tenant_id,
-        body.files,
-        deps.fetcher,
+      const store = (deps.fileStore ?? projectFileStore)(sb);
+      const files = await withSpokenAnswer(
+        await keepReplyFiles(
+          store,
+          request.tenant_id,
+          body.files,
+          deps.fetcher,
+        ),
+        {
+          voice: body.voice,
+          content: body.content,
+          tenantId: request.tenant_id,
+        },
+        deps.speak,
+        store,
+        logger,
       );
       const kept = files.flatMap((file) =>
         file.kept ? [file.attachment] : [],
@@ -100,7 +115,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
       const voice = await sendVoiceNote(
         sb,
         deps,
-        (deps.fileStore ?? projectFileStore)(sb),
+        store,
         request,
         files,
         logger,
