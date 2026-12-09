@@ -106,8 +106,9 @@ REVOKE ALL ON FUNCTION public.claude_project_reply(uuid, text, text[]) FROM PUBL
 GRANT EXECUTE ON FUNCTION public.claude_project_reply(uuid, text, text[]) TO service_role;
 
 -- The owner's latest private WhatsApp request of the route: its chat phone is the owner's
--- campaigner phone, both in full international form (broadcast_normalize_phone), so a request
--- from another allowed phone is never chosen. Null when there is none.
+-- campaigner phone, both in full international form that keeps foreign country codes (digits,
+-- a leading 00 dropped, a local leading 0 read as 972), so a request from another allowed phone,
+-- Israeli or foreign, is never chosen. Null when there is none.
 CREATE OR REPLACE FUNCTION public.claude_project_owner_request(p_route_id uuid)
 RETURNS uuid
 LANGUAGE sql
@@ -123,12 +124,19 @@ AS $function$
    and route.owner_user_id = req.user_id
   join public.profiles owner_profile on owner_profile.id = route.owner_user_id
   join public.campaigners owner_campaigner on owner_campaigner.id = owner_profile.campaigner_id
+  cross join lateral (
+    select
+      regexp_replace(regexp_replace(regexp_replace(coalesce(req.reply_whatsapp->>'phone_number', ''),
+        '\D', '', 'g'), '^00', ''), '^0', '972') as sender,
+      regexp_replace(regexp_replace(regexp_replace(coalesce(owner_campaigner.phone, ''),
+        '\D', '', 'g'), '^00', ''), '^0', '972') as owner
+  ) phone
   where req.route_id = p_route_id
     and route.active
     and req.channel = 'whatsapp'
     and req.reply_whatsapp->>'is_group' = 'false'
-    and public.broadcast_normalize_phone(req.reply_whatsapp->>'phone_number')
-      = public.broadcast_normalize_phone(owner_campaigner.phone)
+    and phone.owner <> ''
+    and phone.sender = phone.owner
   order by req.created_at desc
   limit 1;
 $function$;

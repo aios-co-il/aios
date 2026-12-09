@@ -6,7 +6,8 @@
 -- transaction is rolled back.
 BEGIN;
 
--- The owner's request is chosen over a newer one from another allowed phone and a newer group one.
+-- The owner's request is chosen over newer ones from another allowed phone, foreign phones whose
+-- last digits match (+44, and +501 whose digits equal the owner's without the leading 0), and a group.
 CREATE FUNCTION pg_temp.check_owner_request() RETURNS void LANGUAGE plpgsql AS $fn$
 DECLARE
   v_tag text := substr(md5(random()::text), 1, 8);
@@ -48,6 +49,9 @@ BEGIN
     (v_tenant, v_route, v_user, v_conversation, 'whatsapp',
       jsonb_build_object('tenant_id', v_tenant, 'chat_id', '447501112233@c.us',
         'phone_number', '+44 7501 112233', 'is_group', false), now() - interval '30 minutes'),
+    (v_tenant, v_route, v_user, v_conversation, 'whatsapp',
+      jsonb_build_object('tenant_id', v_tenant, 'chat_id', '501112233@c.us',
+        'phone_number', '+501 112 233', 'is_group', false), now() - interval '20 minutes'),
     (v_tenant, v_route, v_user, v_conversation, 'whatsapp',
       jsonb_build_object('tenant_id', v_tenant, 'chat_id', '120363000000000000@g.us',
         'phone_number', '972501112233', 'is_group', true), now());
