@@ -1,3 +1,4 @@
+import { pulseSnapshotRows } from "../pulse-rows.ts";
 import type { GetLatestCampaignPulseArgs } from "./pulse-inputs.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { PulseCacheRow } from "./pulse-cache-types.ts";
@@ -58,7 +59,7 @@ export async function loadPulseCacheRows(
   if (error) {
     throw error;
   }
-  let rows = data || [];
+  let rows = pulseSnapshotRows(data || []);
   if (args.client_name) {
     const needle = String(args.client_name).toLocaleLowerCase("he");
     rows = rows.filter((row) =>
