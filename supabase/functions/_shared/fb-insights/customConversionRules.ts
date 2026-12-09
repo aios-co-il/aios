@@ -6,6 +6,11 @@
  */
 const RULE_RESULT_PREFIX = "custom_conversion_rule:";
 
+/** Whether a resolved result type is a URL-rule marker. */
+export function isRuleResultType(type: string): boolean {
+  return type.startsWith(RULE_RESULT_PREFIX);
+}
+
 /** Meta reports each custom conversion as this prefix plus its id. */
 const CUSTOM_CONVERSION_PREFIX = "offsite_conversion.custom.";
 
