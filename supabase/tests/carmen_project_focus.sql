@@ -1,4 +1,4 @@
--- aios#1624 (20261209100000_carmen_project_focus): a chat's project row is service only, so a
+-- aios#1624 (20261209120000_carmen_project_focus): a chat's project row is service only, so a
 -- signed-in user reads and writes none, and removing the route ends the chat's project.
 -- Synthetic user, tenant and route inside one transaction that is rolled back.
 BEGIN;

@@ -100,6 +100,12 @@ BEGIN
 
   PERFORM pg_temp.check_owner_request();
 
+  -- 20261209100000: voice left unsaid stays null, so a voice-note request is still spoken.
+  IF position('null::boolean' in pg_get_functiondef('public.claude_project_reply(uuid, text, text[])'::regprocedure)) = 0
+     OR position('coalesce(p_voice' in pg_get_functiondef('public.claude_project_reply(uuid, text, text[], boolean)'::regprocedure)) > 0 THEN
+    RAISE EXCEPTION 'claude_project_reply must pass an unsaid voice through as null';
+  END IF;
+
   IF has_function_privilege('authenticated', 'public.claude_project_notify(uuid, text, boolean)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.claude_project_owner_request(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.claude_project_reply(uuid, text, text[], boolean)', 'EXECUTE') THEN
