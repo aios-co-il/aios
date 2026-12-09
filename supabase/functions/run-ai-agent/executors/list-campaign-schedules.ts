@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ListCampaignSchedulesArgs = {
@@ -11,6 +14,8 @@ export async function executeListCampaignSchedules(
   args: ListCampaignSchedulesArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listCampaignSchedulesInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   let q = supabase
@@ -20,7 +25,7 @@ export async function executeListCampaignSchedules(
     )
     .eq("tenant_id", tenantId)
     .order("next_run_at", { ascending: true })
-    .limit(args.limit || 50);
+    .limit(input.limit ?? 50);
   if (args.client_id) {
     q = q.eq("client_id", args.client_id);
   }
@@ -33,3 +38,10 @@ export async function executeListCampaignSchedules(
   }
   return { count: data.length, schedules: data };
 }
+
+/** Fields consumed by listCampaignSchedules; parse once before executing the tool. */
+const listCampaignSchedulesInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);

@@ -1,3 +1,4 @@
+import { googleAdsRefreshToken } from "../google-ads-config.ts";
 import type { GoogleAdsIntegrationProjection } from "./google-ads-auth-types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -32,7 +33,8 @@ export async function executeListGoogleAdAccounts(
   }
   const gadsInteg = await withGoogleToken(serviceClient(), storedGadsInteg);
 
-  if (!gadsInteg?.settings?.refresh_token) {
+  const gadsRefreshToken = googleAdsRefreshToken(gadsInteg?.settings);
+  if (!gadsRefreshToken) {
     return {
       error:
         "אין חיבור Google Ads פעיל לטננט הזה. יש לחבר תחילה דרך הגדרות האינטגרציות.",
@@ -52,7 +54,7 @@ export async function executeListGoogleAdAccounts(
   const tokResp = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
-      refresh_token: gadsInteg.settings.refresh_token,
+      refresh_token: String(gadsRefreshToken),
       client_id: gClientId,
       client_secret: gClientSecret,
       grant_type: "refresh_token",
