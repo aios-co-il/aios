@@ -5092,6 +5092,63 @@ export type Database = {
           },
         ]
       }
+      carmen_shared_memory: {
+        Row: {
+          content: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          key: string
+          scope: string
+          source_label: string
+          source_route_id: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key: string
+          scope: string
+          source_label: string
+          source_route_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key?: string
+          scope?: string
+          source_label?: string
+          source_route_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_shared_memory_source_route_id_fkey"
+            columns: ["source_route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_shared_memory_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carmen_user_choices: {
         Row: {
           brain_slug: string | null
@@ -19177,6 +19234,11 @@ export type Database = {
         Args: { p_project_id: string; p_session_id: string }
         Returns: Json
       }
+      claude_project_forget: {
+        Args: { p_key: string; p_project_id: string }
+        Returns: Json
+      }
+      claude_project_memory: { Args: { p_project_id: string }; Returns: Json }
       claude_project_notify: {
         Args: { p_content: string; p_route_id: string; p_voice?: boolean }
         Returns: Json
@@ -19184,6 +19246,15 @@ export type Database = {
       claude_project_owner_request: {
         Args: { p_route_id: string }
         Returns: string
+      }
+      claude_project_remember: {
+        Args: {
+          p_content: string
+          p_key: string
+          p_project_id: string
+          p_scope: string
+        }
+        Returns: Json
       }
       claude_project_reply:
         | { Args: { p_content: string; p_request_id: string }; Returns: Json }

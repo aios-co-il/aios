@@ -85,6 +85,7 @@ export const TENANT_TABLES: Record<
   carmen_report_recipients: { agencyId: false, clientId: false },
   carmen_round_state: { agencyId: false, clientId: false },
   carmen_run_cancellations: { agencyId: false, clientId: false },
+  carmen_shared_memory: { agencyId: false, clientId: false },
   carmen_user_choices: { agencyId: false, clientId: false },
   carmen_whatsapp_identities: { agencyId: false, clientId: true },
   carmen_whatsapp_identity_candidates: { agencyId: false, clientId: false },
