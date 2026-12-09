@@ -173,6 +173,29 @@ Deno.test({
     );
 
     await t.step(
+      "a gateway line reads status on its gateway even when MANUS_GATEWAY_URL names that gateway",
+      async () => {
+        const { replies, http } = await run(
+          [
+            {
+              token: SERVICE_KEY,
+              body: { action: "get_status", integrationId: "gateway-1" },
+            },
+          ],
+          {},
+          { MANUS_GATEWAY_URL: OWN_GATEWAY },
+        );
+
+        assertStrictEquals(replies[0].status, 200);
+        const own = http.calls.filter((c) => c.url.origin === OWN_GATEWAY);
+        assertEquals(
+          own.map((c) => c.url.pathname),
+          ["/api/v1/instances/inst-2/status"],
+        );
+      },
+    );
+
+    await t.step(
       "send_message: the Staging guard refuses a phone off the allowlist",
       async () => {
         const { replies, gateway } = await run([
