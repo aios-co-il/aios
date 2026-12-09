@@ -1,6 +1,7 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { TENANT_TABLES } from "./tenant-tables.generated.ts";
 import { assertRowsAllowed } from "./tenant-guard-writes.ts";
+import type { ClientScope } from "./client-scope.ts";
 
 /**
  * Carmen's tools read with the service role, which skips RLS, so a tool that
@@ -8,7 +9,9 @@ import { assertRowsAllowed } from "./tenant-guard-writes.ts";
  * #1684). The guard wraps the client every tool gets: each read, update and
  * delete of a tenant table is narrowed to the caller's tenant, plus the
  * agencies and clients a partner tenant shares with it, and an insert of a row
- * for another tenant throws. A tool cannot widen this by mistake.
+ * for another tenant throws. With a client scope, rows of `clients` and of
+ * every table keyed by client_id are narrowed to the scope's clients too, and
+ * a write naming another client throws. A tool cannot widen this by mistake.
  */
 export function tenantGuardedClient(
   db: DbClient,
@@ -37,6 +40,8 @@ export type TenantGuardScope = {
   sharedAgencies: Array<{ sourceTenantId: string; agencyId: string }>;
   /** Clients of those agencies, for tables keyed by client_id only. */
   sharedClients: Array<{ sourceTenantId: string; clientId: string }>;
+  /** The clients the caller may touch (client-scope.ts); absent or null = every client. */
+  clients?: ClientScope | null;
 };
 
 /** The filter methods the guard adds; every PostgREST filter builder has them. */
@@ -114,7 +119,7 @@ function guardTable<Builder extends object>(
   });
 }
 
-/** Adds the caller's tenant filter to a filter builder. */
+/** Adds the caller's tenant filter, and its client filter, to a filter builder. */
 function narrow(
   builder: unknown,
   table: string,
@@ -123,9 +128,45 @@ function narrow(
 ): unknown {
   const filters = builder as FilterBuilder;
   const partners = partnerFilter(table, scope, read);
+  const clients = clientFilter(table, scope.clients);
+  if (!clients) {
+    return partners
+      ? filters.or(partners)
+      : filters.eq("tenant_id", scope.tenantId);
+  }
+  // One `or` parameter: both conditions must hold, and PostgREST would not
+  // say how it combines two `or` parameters on one request.
   return partners
-    ? filters.or(partners)
-    : filters.eq("tenant_id", scope.tenantId);
+    ? filters.or(`and(or(${partners}),or(${clients}))`)
+    : filters.eq("tenant_id", scope.tenantId).or(clients);
+}
+
+/** Stands in for an empty id list, which `in.()` does not express. */
+const NO_CLIENT = "00000000-0000-0000-0000-000000000000";
+
+/**
+ * The PostgREST `or` filter for a table's rows inside the client scope, or
+ * null when the table is not client data or the caller is not narrowed.
+ */
+export function clientFilter(
+  table: string,
+  clients: ClientScope | null | undefined,
+): string | null {
+  if (!clients) {
+    return null;
+  }
+  const ids = (clients.clientIds.length ? clients.clientIds : [NO_CLIENT]).join(
+    ",",
+  );
+  if (table === "clients") {
+    return `id.in.(${ids})`;
+  }
+  if (!TENANT_TABLES[table]?.clientId) {
+    return null;
+  }
+  return clients.includeUnassigned
+    ? `client_id.in.(${ids}),client_id.is.null`
+    : `client_id.in.(${ids})`;
 }
 
 /** Ids per source tenant. */

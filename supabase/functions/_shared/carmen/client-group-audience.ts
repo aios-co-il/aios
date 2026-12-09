@@ -18,6 +18,16 @@ export function clientGroupAudienceNote(clientName: string): string {
 /** Who the note names when the lookup fails: the turn is treated as a client's group. */
 export const UNKNOWN_GROUP_CLIENT = "הלקוח";
 
+/** The clients a WhatsApp group belongs to, as the turn's checks read them. */
+export type GroupClients =
+  | { status: "none" }
+  | {
+      status: "clients";
+      groupId: string;
+      clients: Array<{ id: string; name: string | null }>;
+    }
+  | { status: "failed" };
+
 /**
  * The names of the clients whose group this chat is, in the tenant; null for
  * a staff group or an unregistered group. A failed lookup is logged and fails
@@ -27,6 +37,27 @@ export async function findGroupClientName(
   db: Pick<DbClient, "from" | "rpc">,
   input: { tenantId: string; chatId: string },
 ): Promise<string | null> {
+  const found = await findGroupClients(db, input);
+  if (found.status === "none") {
+    return null;
+  }
+  const names =
+    found.status === "clients"
+      ? found.clients.map((client) => client.name).filter(Boolean)
+      : [];
+  return names.length ? names.join(" / ") : UNKNOWN_GROUP_CLIENT;
+}
+
+/**
+ * The clients whose group this chat is, in the tenant, by the one rule of
+ * which clients a group belongs to (AIO-242: `whatsapp_group_client_ids`).
+ * "none" is a staff group or an unregistered group; a failed lookup is logged
+ * and returned as "failed", which every caller treats as a client's group.
+ */
+export async function findGroupClients(
+  db: Pick<DbClient, "from" | "rpc">,
+  input: { tenantId: string; chatId: string },
+): Promise<GroupClients> {
   const { data: group, error: groupError } = await db
     .from("whatsapp_groups")
     .select("id")
@@ -36,34 +67,39 @@ export async function findGroupClientName(
     .maybeSingle();
   if (groupError) {
     console.error("[carmen] group lookup for audience failed", groupError);
-    return UNKNOWN_GROUP_CLIENT;
+    return { status: "failed" };
   }
   if (!group) {
-    return null;
+    return { status: "none" };
   }
-  // The one rule of which clients a group belongs to (AIO-242).
   const { data: links, error: linkError } = await db.rpc(
     "whatsapp_group_client_ids",
     { p_group: group.id },
   );
   if (linkError) {
     console.error("[carmen] group client links failed", linkError);
-    return UNKNOWN_GROUP_CLIENT;
+    return { status: "failed" };
   }
   const clientIds = (links ?? []).filter(
     (id): id is string => typeof id === "string",
   );
   if (clientIds.length === 0) {
-    return null;
+    return { status: "none" };
   }
   const { data: clients, error: clientError } = await db
     .from("clients")
-    .select("name")
+    .select("id, name")
     .in("id", clientIds);
   if (clientError) {
     console.error("[carmen] client names for audience failed", clientError);
-    return UNKNOWN_GROUP_CLIENT;
+    return { status: "failed" };
   }
-  const names = (clients ?? []).map((client) => client.name).filter(Boolean);
-  return names.length ? names.join(" / ") : UNKNOWN_GROUP_CLIENT;
+  return {
+    status: "clients",
+    groupId: group.id,
+    clients: clientIds.map((id) => ({
+      id,
+      name: (clients ?? []).find((client) => client.id === id)?.name ?? null,
+    })),
+  };
 }

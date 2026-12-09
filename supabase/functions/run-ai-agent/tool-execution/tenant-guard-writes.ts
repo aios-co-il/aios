@@ -12,6 +12,15 @@ export function assertRowsAllowed(
   const rows = (Array.isArray(values) ? values : [values]).filter(
     (row): row is Row => typeof row === "object" && row !== null,
   );
+  const foreignClient = rows.find((row) => !clientAllowed(table, row, scope));
+  if (foreignClient) {
+    console.error(
+      `[tenant-guard] refused a ${table} write for client ${String(foreignClient.client_id)} outside the caller's clients (${scope.clients?.reason})`,
+    );
+    throw new Error(
+      `tenant guard: ${table} row belongs to a client outside your scope (${String(foreignClient.client_id)})`,
+    );
+  }
   const refused = rows.find((row) => !rowAllowed(table, row, scope));
   if (refused) {
     console.error(
@@ -47,4 +56,24 @@ export function rowAllowed(
         share.sourceTenantId === tenantId && share.clientId === row.client_id,
     );
   return Boolean(sharedAgency || sharedClient);
+}
+
+/**
+ * Whether a row written to a client table names a client in the caller's
+ * client scope. A row with no client_id is left to the read narrowing; new
+ * `clients` rows have no id yet, and an update of `clients` is narrowed by id.
+ */
+export function clientAllowed(
+  table: string,
+  row: Row,
+  scope: TenantGuardScope,
+): boolean {
+  const clientId = row.client_id;
+  if (!scope.clients || !TENANT_TABLES[table]?.clientId) {
+    return true;
+  }
+  if (clientId === undefined || clientId === null) {
+    return true;
+  }
+  return scope.clients.clientIds.includes(String(clientId));
 }
