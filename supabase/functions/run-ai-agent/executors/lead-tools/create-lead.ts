@@ -17,6 +17,7 @@ export async function executeCreateLead(
   const { supabase, tenantId, accessibleTenantIds } = context;
   const input = createLeadInputSchema.parse(args);
 
+  // tenant-scope: agency lookup retains the caller-resolved tenant set used by this creation flow (AIO-95).
   const { data: agency } = await supabase
     .from("agencies")
     .select("id")
