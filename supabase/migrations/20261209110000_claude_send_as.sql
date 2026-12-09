@@ -1,7 +1,8 @@
 -- Claude sends WhatsApp in a person's own name (aios#1711): from the line
--- named for that sender (David's personal phone), only to recipients on that
--- sender's approved list, at most 30 sends an hour, and never the same text
--- to the same chat twice within 10 minutes. claude_send_as_david() queues the
+-- named for that sender (David's personal phone), to any phone or group,
+-- at most 30 sends an hour, and never the same text to the same chat twice
+-- within 10 minutes. Who may be messaged is the sender's call, made when he
+-- asks for the send, not a list here. claude_send_as_david() queues the
 -- send and calls the claude-send-as edge function, which sends through the
 -- line's own sender function (send-manus-wa-message on the gateway, or
 -- send-green-api-message until the line moves) and records the outcome here.
@@ -24,24 +25,6 @@ COMMENT ON TABLE public.claude_send_as_lines IS
 ALTER TABLE public.claude_send_as_lines ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.claude_send_as_lines FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.claude_send_as_lines TO service_role;
-
--- ── Approved recipients ──────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS public.claude_send_as_recipients (
-  tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
-  sender_key text NOT NULL REFERENCES public.claude_send_as_lines (sender_key) ON DELETE CASCADE,
-  -- Digits of a phone (972…) or a group id ending in @g.us (claude_send_as_chat_id).
-  chat_id text NOT NULL CHECK (chat_id ~ '^([0-9]{9,15}|[0-9-]{10,40}@g\.us)$'),
-  label text,
-  added_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (tenant_id, sender_key, chat_id)
-);
-
-COMMENT ON TABLE public.claude_send_as_recipients IS
-  'Chats Claude may message in the sender''s name. Rows are added only with the sender''s approval. Service role only.';
-
-ALTER TABLE public.claude_send_as_recipients ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.claude_send_as_recipients FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.claude_send_as_recipients TO service_role;
 
 -- ── Send log ─────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS public.claude_send_as_log (
@@ -74,7 +57,7 @@ REVOKE ALL ON TABLE public.claude_send_as_log FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.claude_send_as_log TO service_role;
 
 -- ── Helpers ──────────────────────────────────────────────────────────────
--- A recipient as stored in the approved list: a group id as given (lower case), or a phone's digits with a leading 0 read as Israel (972).
+-- A recipient as the log stores it: a group id as given (lower case), or a phone's digits with a leading 0 read as Israel (972).
 CREATE OR REPLACE FUNCTION public.claude_send_as_chat_id(p_recipient text)
 RETURNS text
 LANGUAGE sql
@@ -132,13 +115,8 @@ BEGIN
     RAISE EXCEPTION 'claude_send_as: files must be https URLs';
   END IF;
 
-  IF v_chat IS NULL OR NOT EXISTS (
-    SELECT 1 FROM public.claude_send_as_recipients AS r
-    WHERE r.tenant_id = v_line.tenant_id
-      AND r.sender_key = v_line.sender_key
-      AND r.chat_id = v_chat
-  ) THEN
-    RAISE EXCEPTION 'claude_send_as: % is not on the approved recipients of %', coalesce(v_chat, p_recipient), p_sender;
+  IF v_chat IS NULL OR v_chat !~ '^([0-9]{9,15}|[0-9-]{10,40}@g\.us)$' THEN
+    RAISE EXCEPTION 'claude_send_as: % is not a phone number or group id', coalesce(p_recipient, 'null');
   END IF;
 
   -- One send at a time per sender, so the rate and duplicate checks see each other.
@@ -254,8 +232,7 @@ GRANT EXECUTE ON FUNCTION public.claude_send_as_status(uuid) TO service_role;
 
 -- ── David's line ─────────────────────────────────────────────────────────
 -- Production only (the line exists nowhere else): David's personal phone, on
--- Green API until it moves to the gateway. No recipient is approved here, so
--- nothing can be sent until David approves the first ones.
+-- Green API until it moves to the gateway.
 INSERT INTO public.claude_send_as_lines (sender_key, tenant_id, integration_id, sender_user_id)
 SELECT 'david', ti.tenant_id, ti.id, ti.user_id
 FROM public.tenant_integrations AS ti

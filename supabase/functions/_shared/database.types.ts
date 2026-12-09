@@ -5826,45 +5826,6 @@ export type Database = {
           },
         ]
       }
-      claude_send_as_recipients: {
-        Row: {
-          added_at: string
-          chat_id: string
-          label: string | null
-          sender_key: string
-          tenant_id: string
-        }
-        Insert: {
-          added_at?: string
-          chat_id: string
-          label?: string | null
-          sender_key: string
-          tenant_id: string
-        }
-        Update: {
-          added_at?: string
-          chat_id?: string
-          label?: string | null
-          sender_key?: string
-          tenant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "claude_send_as_recipients_sender_key_fkey"
-            columns: ["sender_key"]
-            isOneToOne: false
-            referencedRelation: "claude_send_as_lines"
-            referencedColumns: ["sender_key"]
-          },
-          {
-            foreignKeyName: "claude_send_as_recipients_tenant_id_fkey"
-            columns: ["tenant_id"]
-            isOneToOne: false
-            referencedRelation: "tenants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       claude_session_messages: {
         Row: {
           claimed_at: string | null
