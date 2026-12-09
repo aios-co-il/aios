@@ -78,6 +78,7 @@ async function clientTarget(
 /** The WhatsApp group send_message writes to. */
 export interface GroupTarget {
   groupId: string;
+  groupChatId: string;
   groupName: string | null;
   tenantId: string;
 }
@@ -98,7 +99,7 @@ export async function groupTargetFor(
   }
   const { data, error } = await supabase
     .from("whatsapp_groups")
-    .select("id, group_name, tenant_id")
+    .select("id, group_name, group_chat_id, tenant_id")
     .eq("id", id)
     .eq("tenant_id", tenantId)
     .eq("is_blocked", false)
@@ -112,6 +113,7 @@ export async function groupTargetFor(
 
   return {
     groupId: data.id,
+    groupChatId: data.group_chat_id,
     groupName: data.group_name ?? null,
     tenantId: data.tenant_id,
   };

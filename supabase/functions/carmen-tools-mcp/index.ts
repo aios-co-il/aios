@@ -22,7 +22,7 @@ import {
   wantsStreamableHttp,
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
-import { SERVER_INSTRUCTIONS } from "./instructions.ts";
+import { SERVER_HANDSHAKE, SERVER_INFO } from "./instructions.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -36,7 +36,6 @@ const corsHeaders = {
   "Access-Control-Expose-Headers": "Mcp-Session-Id",
 };
 
-const SERVER_INFO = { name: "carmen-tools-mcp", version: "1.0.0" };
 const PROTOCOL_VERSION = "2024-11-05";
 const DEFAULT_USER_ID = "ac7b2493-dcfa-47d8-80cc-b3900a406c46"; // David
 const MAX_RESULT = 60_000;
@@ -141,8 +140,7 @@ async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
               ? (params as any).protocolVersion
               : PROTOCOL_VERSION,
           capabilities: { tools: { listChanged: false } },
-          serverInfo: SERVER_INFO,
-          instructions: SERVER_INSTRUCTIONS,
+          ...SERVER_HANDSHAKE,
         });
       case "notifications/initialized":
       case "initialized":

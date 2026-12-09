@@ -68,7 +68,13 @@ Deno.test("sendTargetFor", async (t) => {
 Deno.test("groupTargetFor", async (t) => {
   const groups = {
     whatsapp_groups: [
-      { id: CA, tenant_id: T, group_name: "קבוצה", is_blocked: false },
+      {
+        id: CA,
+        tenant_id: T,
+        group_name: "קבוצה",
+        group_chat_id: "1@g.us",
+        is_blocked: false,
+      },
       { id: CB, tenant_id: T2, group_name: "אחרת", is_blocked: false },
       { id: L1, tenant_id: T, group_name: "חסומה", is_blocked: true },
     ],
@@ -78,6 +84,7 @@ Deno.test("groupTargetFor", async (t) => {
     const { db } = fakeDb(groups);
     assertEquals(await groupTargetFor(db, CA, T), {
       groupId: CA,
+      groupChatId: "1@g.us",
       groupName: "קבוצה",
       tenantId: T,
     });
