@@ -22,8 +22,20 @@ describe("draftOfForm", () => {
         claude_project_id: null,
         allowed_phones: ["0521234567"],
         allowed_groups: ["120363000000000001@g.us"],
+        is_default: false,
       },
     });
+  });
+
+  it("keeps the default switch", () => {
+    const result = draftOfForm({
+      ...EMPTY_PROJECT_ROUTE_FORM,
+      trigger_word: "לילו",
+      cloud_session_id: "session_abc123",
+      is_default: true,
+    });
+
+    expect("draft" in result && result.draft.is_default).toBe(true);
   });
 
   it("takes a claude.ai/code link as the session", () => {

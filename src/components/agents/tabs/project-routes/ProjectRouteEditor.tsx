@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -109,6 +110,19 @@ export function ProjectRouteEditor({
         selected={form.allowed_groups}
         onChange={(groups) => setForm({ ...form, allowed_groups: groups })}
       />
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="project-route-is-default"
+          checked={form.is_default}
+          onCheckedChange={(checked) =>
+            setForm({ ...form, is_default: checked === true })
+          }
+        />
+        <Label htmlFor="project-route-is-default" className="leading-snug">
+          ברירת מחדל: הודעה פרטית שלי בלי שם פרויקט מגיעה לכאן, וכרמן עונה רק
+          כשפונים אליה בשם או כשהפרויקט לא זמין
+        </Label>
+      </div>
       <div className="flex gap-2">
         <Button size="sm" disabled={save.isPending} onClick={submit}>
           שמירה

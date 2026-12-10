@@ -27,6 +27,7 @@ const ROUTE = {
   cloud_session_id: "session_abc",
   allowed_phones: [],
   emoji: null,
+  is_default: false,
 };
 
 type Tables = {

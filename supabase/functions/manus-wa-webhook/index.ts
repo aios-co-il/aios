@@ -4,7 +4,7 @@ import { checkWebhookSecret, recordSecretCheck } from "./webhook-secret.ts";
 // operator on outbound messages (stops Carmen replying in the operator's private chats).
 // redeploy trigger: session identity is chat JID only — never newest session / speaker phone (2026-08-27)
 // redeploy trigger: refuse Carmen turns without a canonical chat_id (2026-08-27b)
-import { resolveCarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
+import { manusLineRole } from "../_shared/carmen-connection-role.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database, Json } from "../_shared/database.types.ts";
 import { serviceClient } from "../_shared/agent-channel/store.ts";
@@ -1912,10 +1912,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           isManualOutgoing: isOutgoingFromPhone,
           isGroup: true,
           sourceChannel: "own_instance",
-          connectionRole: resolveCarmenConnectionRole(
-            { integration_type: "manus_wa", settings: integ.settings },
-            { tenantHasActiveManus: true },
-          ),
+          connectionRole: manusLineRole(integ.settings),
           isVoiceMessage: messageIsVoice(
             payload,
             msgContainer,
@@ -2020,8 +2017,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const senderName = (payload.senderName || payload.fromName || null) as
       string | null;
 
-    // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
-    // ack goes back to this chat (project-routes/private.ts).
+    const connectionRole = manusLineRole(integ.settings);
+    // Project words, the owner's default and "קלוד"/"קרסר" skip Carmen (project-routes/private.ts).
     const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     if (!pairedFromGreenApi) {
       const direct = await routePrivateMessage(supabase, {
@@ -2033,6 +2030,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         // The configured phone: an outgoing @lid sender's digits are not the line's.
         linePhone: myPhone || null,
         outgoing: isOutgoingFromPhone,
+        carmenLine: connectionRole !== "none",
         // Read only if the message goes to a project, with this line's key.
         picture: manusPicture(payload, msgContainer, integ.api_key),
         inbound,
@@ -2093,10 +2091,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         isManualOutgoing: isOutgoingFromPhone,
         isGroup: false,
         sourceChannel: "own_instance",
-        connectionRole: resolveCarmenConnectionRole(
-          { integration_type: "manus_wa", settings: integ.settings },
-          { tenantHasActiveManus: true },
-        ),
+        connectionRole,
         isVoiceMessage: messageIsVoice(payload, msgContainer, resolvedMsg),
         // Read only if the turn reaches Carmen's brain, with this line's key (AIO-683).
         picture: manusPicture(payload, msgContainer, integ.api_key),
