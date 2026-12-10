@@ -1878,10 +1878,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             }
           }
         } catch (bindErr) {
-          console.warn(
-            "[manus-wa group] activation bind failed (non-fatal)",
-            bindErr,
-          );
+          console.warn("[manus-wa group] activation bind failed", bindErr);
         }
       }
 
@@ -1890,6 +1887,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         !isOutgoingFromPhone &&
         (await routeGroupToProject(supabase, {
           tenantId: groupTenantId,
+          integrationId: integ.id,
           connectionUserId,
           groupChatId,
           authorPhone: authorPhone || null,

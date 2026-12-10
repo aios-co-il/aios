@@ -109,6 +109,23 @@ export function mergePrivatePhoneAllowlist(params: {
   );
 }
 
+/** The rows with each new phone of `added` appended; rows already listed are kept as they are. */
+export function addPrivatePhones(
+  rows: Array<PrivatePhoneRow>,
+  added: Array<PrivatePhoneRow>,
+): Array<PrivatePhoneRow> {
+  const listed = new Set(rows.map((row) => normalizePrivatePhone(row.phone)));
+  const fresh = added.filter((row) => {
+    const phone = normalizePrivatePhone(row.phone);
+    if (phone.length < 9 || listed.has(phone)) {
+      return false;
+    }
+    listed.add(phone);
+    return true;
+  });
+  return [...rows, ...fresh];
+}
+
 /** Decode stored JSON without discarding supported custom string metadata.
  */
 export function decodePrivatePhoneRows(

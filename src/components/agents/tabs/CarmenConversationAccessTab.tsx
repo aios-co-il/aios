@@ -1,4 +1,5 @@
 import {
+  addPrivatePhones,
   mergePrivatePhoneAllowlist,
   decodePrivatePhoneRows,
   type PrivatePhoneRow,
@@ -397,9 +398,7 @@ export function CarmenConversationAccessTab({
       qc.invalidateQueries({ queryKey: ["carmen-manus-groups", tenantId] });
       qc.invalidateQueries({ queryKey: ["carmen-manus-sync-info", tenantId] });
       if (data.warning) {
-        toast.warning(
-          `${data.syncedCount ?? 0} קבוצות נטענו — ${data.warning}`,
-        );
+        toast.warning(`${data.syncedCount ?? 0} קבוצות נטענו: ${data.warning}`);
       } else {
         toast.success(`סונכרנו ${data.syncedCount ?? 0} קבוצות מ-Manus`);
       }
@@ -444,10 +443,11 @@ export function CarmenConversationAccessTab({
       }
       const built = buildPolicyFromAutomation(automationCfg, manusGroups || []);
       setPhonesDirty(true);
-      setPhones(built.phones);
-      setGroupIds(built.groupIds);
-      setOpenMemberGroups(built.openMemberGroups);
-      toast.success("עודכן מהאוטומציה — לחץ שמור להחיל");
+      // Adds the automation's phones and groups; nothing listed is removed.
+      setPhones(addPrivatePhones(phones, built.phones));
+      setGroupIds([...new Set([...groupIds, ...built.groupIds])]);
+      setOpenMemberGroups(openMemberGroups || built.openMemberGroups);
+      toast.success("נוספו מהאוטומציה — לחץ שמור להחיל");
     },
     onError: (e: Error) => toast.error(e.message),
   });
