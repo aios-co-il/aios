@@ -9,9 +9,9 @@ import {
   FB_INSIGHTS_FIELD_KEYS,
   FB_INSIGHTS_FIELD_NAMES,
   FB_INSIGHTS_FIELD_TYPES,
-  fetchLastMetaCampaignActivity,
   latestCampaignUpdatedTime,
 } from "../_shared/fbInsights.ts";
+import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import {
   buildDestinationTypeMaps,
   fetchAdsets,
