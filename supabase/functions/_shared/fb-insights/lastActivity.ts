@@ -59,9 +59,18 @@ function isAdObject(activity: Activity): boolean {
   );
 }
 
-/** True when the page runs newest first, so later pages hold only older entries. */
+/**
+ * True when the page runs strictly newest first, so later pages hold only older entries.
+ * A one-entry or same-second page says nothing about the order, so paging goes on.
+ */
 function newestFirst(page: Array<Activity>): boolean {
-  return page.length < 2 || activityTime(page[0]) >= activityTime(page.at(-1)!);
+  return (
+    page.length > 1 &&
+    page.every(
+      (activity, index) =>
+        index === 0 || activityTime(page[index - 1]) > activityTime(activity),
+    )
+  );
 }
 
 /** Last campaign/ad-set/ad edit from Meta Ads Manager activities (not insights). */
@@ -90,7 +99,8 @@ export async function fetchLastMetaCampaignActivity(
   let url: string | null =
     `https://graph.facebook.com/v21.0/act_${account}/activities?${params}`;
   let latest: Activity | null = null;
-  let readAny = false;
+  // True only when the log was read to its end, so "no change" is a real answer.
+  let complete = false;
   try {
     for (let page = 0; url && page < MAX_PAGES; page++) {
       const response = await fetchImpl(url, { signal: controller.signal });
@@ -98,7 +108,6 @@ export async function fetchLastMetaCampaignActivity(
       if (!response.ok || payload?.error || !Array.isArray(payload?.data)) {
         break;
       }
-      readAny = true;
       const entries = payload.data as Array<Activity>;
       for (const activity of entries.filter(isAdObject)) {
         if (!latest || activityTime(activity) > activityTime(latest)) {
@@ -110,6 +119,7 @@ export async function fetchLastMetaCampaignActivity(
       }
       url =
         typeof payload?.paging?.next === "string" ? payload.paging.next : null;
+      complete = !url;
     }
   } catch {
     // A timeout or a failed later page keeps what the earlier pages found.
@@ -118,7 +128,7 @@ export async function fetchLastMetaCampaignActivity(
   }
   if (!latest) {
     return empty(
-      readAny ? "no_campaign_change_in_30d" : "meta_api_unavailable",
+      complete ? "no_campaign_change_in_30d" : "meta_api_unavailable",
     );
   }
   return {

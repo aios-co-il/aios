@@ -101,3 +101,37 @@ Deno.test("a failed first page says the API was unavailable", async () => {
 
   assertEquals(result.availability, "meta_api_unavailable");
 });
+
+Deno.test("a same-second page does not stop the paging", async () => {
+  const { asked, fetchImpl } = graph([
+    {
+      data: [
+        entry("2026-11-29T12:18:18+0000", "AD"),
+        entry("2026-11-29T12:18:18+0000", "AD"),
+      ],
+      next: "https://graph.facebook.com/page2",
+    },
+    { data: [entry("2026-12-06T08:54:00+0000", "AD", "חדש")] },
+  ]);
+
+  const result = await fetchLastMetaCampaignActivity("t", "1", fetchImpl);
+
+  assertEquals(asked.length, 2);
+  assertEquals(result.object, "חדש");
+});
+
+Deno.test(
+  "an unfinished read with no match says unavailable, not no change",
+  async () => {
+    const { fetchImpl } = graph([
+      {
+        data: [entry("2026-12-06T08:56:00+0000", "AD_ACCOUNT")],
+        next: "https://graph.facebook.com/page2",
+      },
+    ]);
+
+    const result = await fetchLastMetaCampaignActivity("t", "1", fetchImpl);
+
+    assertEquals(result.availability, "meta_api_unavailable");
+  },
+);
