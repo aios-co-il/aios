@@ -21,7 +21,8 @@ Deno.test(
     // (docs/site-cms-plan.md §3.7) joined after the SEO actions, and when the pulse tools took
     // campaigner_name for one campaigner's pulse, and when list_leads hid not-relevant leads,
     // get_whatsapp_media_link joined after save_media_from_chat and list_supplier_invoices
-    // after list_invoice_uploads.
+    // after list_invoice_uploads, and when send_message learned the group and phone
+    // contact types.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -32,7 +33,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "86c9ec251ab9e07448a3e2bac7097816b98812485e923b101c0e5267161cff21",
+      "131feb6f416789225f98041ed4b14a2d8e89e1fe092972fa16aa857b132a6c8c",
     );
   },
 );
