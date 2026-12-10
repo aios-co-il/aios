@@ -50,8 +50,12 @@ class ProjectReplies(private val account: AiosAccount, startedAt: Long) {
             }.filter { it.content.isNotBlank() }
         }
 
-        /** What Carmen is told so she reads the answer aloud, marked as not the user's words. */
-        fun spokenNote(reply: ProjectReply): String {
+        /**
+         * What Carmen is told so she reads the answer aloud, marked as not the user's words; in a
+         * call with [project] it is that project's own answer (aios#1749).
+         */
+        fun spokenNote(reply: ProjectReply, project: String? = null): String {
+            if (project != null) return ProjectCall.ownReplyNote(project, reply.content.take(MAX_SPOKEN))
             val from = reply.label?.let { "מהפרויקט $it" } ?: "מהפרויקט"
             return "[הודעת מערכת, לא מהמשתמש] הגיעה תשובה $from לשאלה שהועברה אליו:\n" +
                 "${reply.content.take(MAX_SPOKEN)}\n" +
