@@ -56,6 +56,12 @@ Deno.test("defaultTarget", async (t) => {
       assertEquals(defaultTarget("מה יש לי היום?", [CTO], true), null);
     },
   );
+
+  await t.step("two owners' defaults for one sender: neither takes it", () => {
+    const other = { ...LILO, id: "route-other", owner_user_id: "ana" };
+
+    assertEquals(defaultTarget("מה יש לי היום?", [LILO, other], true), null);
+  });
 });
 
 Deno.test(

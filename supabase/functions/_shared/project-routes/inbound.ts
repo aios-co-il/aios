@@ -11,6 +11,13 @@ export const REACTION = {
   none: "",
 } as const;
 
+/** The verdict for a hand-off: a parked message has not reached the project yet, so ❌. */
+export function handOffEmoji(status: string): string {
+  return status === "failed" || status === "parked"
+    ? REACTION.failed
+    : REACTION.done;
+}
+
 /** The message as the line received it; the webhook builds it for its provider. */
 export type InboundMessage = {
   /** The text of the message it replies to, or null. */

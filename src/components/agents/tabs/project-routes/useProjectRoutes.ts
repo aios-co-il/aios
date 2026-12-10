@@ -25,25 +25,6 @@ export type ProjectRouteDraft = Pick<
   | "is_default"
 >;
 
-/**
- * Unsets the owner's other default route in this org, so the one being saved can be the
- * default (one per owner, aios#1736). RLS limits the update to the signed-in owner's rows.
- */
-async function clearOtherDefaults(tenantId: string, keepId: string | null) {
-  let query = supabase
-    .from("carmen_project_routes")
-    .update({ is_default: false })
-    .eq("tenant_id", tenantId)
-    .eq("is_default", true);
-  if (keepId) {
-    query = query.neq("id", keepId);
-  }
-  const { error } = await query;
-  if (error) {
-    throw error;
-  }
-}
-
 /** The query key of one org's routes. */
 function routesKey(tenantId: string | null) {
   return ["carmen-project-routes", tenantId];
@@ -87,9 +68,6 @@ export function useProjectRouteMutations(tenantId: string | null) {
     }) => {
       if (!tenantId) {
         throw new Error("לא נבחר ארגון");
-      }
-      if (args.draft.is_default) {
-        await clearOtherDefaults(tenantId, args.id);
       }
       const { error } = args.id
         ? await supabase

@@ -1,6 +1,7 @@
--- The owner's default project (20261210190000_carmen_project_route_default, aios#1736): a super
--- admin marks one of their own routes as the default, a second active default is refused, and
--- an inactive one does not count. Synthetic user and tenant inside a rolled-back transaction.
+-- The owner's default project (20261210190000_carmen_project_route_default and
+-- 20261210193000_carmen_project_route_default_swap, aios#1736): a super admin marks one of their
+-- own routes as the default, a new default replaces the old one in the same write, a failed
+-- write keeps the old one, and an inactive one does not count. Synthetic user and tenant inside a rolled-back transaction.
 BEGIN;
 
 -- Signs in as the user; the caller then switches to the authenticated role.
@@ -45,16 +46,30 @@ BEGIN
   VALUES (v_tenant, v_admin, 'CTO', 'CTO', 'session_abc123')
   RETURNING id INTO v_cto;
 
-  -- A second active default is refused.
+  -- A new default replaces the old one.
+  UPDATE public.carmen_project_routes SET is_default = true WHERE id = v_cto;
+  IF (SELECT is_default FROM public.carmen_project_routes WHERE id = v_lilo) THEN
+    RAISE EXCEPTION 'the previous default must be unmarked';
+  END IF;
+
+  -- A default write that fails keeps the previous default.
   BEGIN
-    UPDATE public.carmen_project_routes SET is_default = true WHERE id = v_cto;
-    RAISE EXCEPTION 'a second active default for the same owner must be refused';
+    INSERT INTO public.carmen_project_routes
+      (tenant_id, owner_user_id, trigger_word, label, cloud_session_id, is_default)
+    VALUES (v_tenant, v_admin, 'cto', 'CTO 2', 'session_abc123', true);
+    RAISE EXCEPTION 'a taken trigger word must be refused';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
+  IF NOT (SELECT is_default FROM public.carmen_project_routes WHERE id = v_cto) THEN
+    RAISE EXCEPTION 'a failed write must keep the previous default';
+  END IF;
 
-  -- An inactive default does not count.
-  UPDATE public.carmen_project_routes SET active = false WHERE id = v_lilo;
-  UPDATE public.carmen_project_routes SET is_default = true WHERE id = v_cto;
+  -- An inactive default does not count: the index still refuses two active ones.
+  UPDATE public.carmen_project_routes SET active = false WHERE id = v_cto;
+  UPDATE public.carmen_project_routes SET is_default = true WHERE id = v_lilo;
+  IF NOT (SELECT is_default FROM public.carmen_project_routes WHERE id = v_cto) THEN
+    RAISE EXCEPTION 'an inactive default must stay as it was';
+  END IF;
   RESET ROLE;
 END;
 $test$;

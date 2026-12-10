@@ -85,6 +85,10 @@ export async function routeRunToProject(
     park: !trigger.byDefault,
   });
   if (carmenTakesOver(trigger, outcome)) {
+    // Carmen answers in the chat this turn already opened, not in a second one.
+    if (conversation) {
+      run.conversation_id = conversation.id;
+    }
     return;
   }
   const ack = outcome.reply;

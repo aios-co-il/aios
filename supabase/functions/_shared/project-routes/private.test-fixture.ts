@@ -30,6 +30,7 @@ export function message(
     messageText: text,
     linePhone: "972501112222",
     outgoing: false,
+    carmenLine: true,
   };
 }
 

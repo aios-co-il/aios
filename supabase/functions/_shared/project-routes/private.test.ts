@@ -226,6 +226,43 @@ Deno.test("the owner's default project (aios#1736)", async (t) => {
     },
   );
 
+  await t.step(
+    "leaves the message to Carmen, unparked, when the session refuses it",
+    async () => {
+      // The worker runs but never reports a send: the session refused the message.
+      const { db } = fakeDb([CTO, LILO]);
+      const calls: Array<string> = [];
+      const spied = Object.assign(Object.create(db), {
+        rpc: (name: string) => {
+          calls.push(name);
+          return Promise.resolve({ data: null, error: null });
+        },
+      });
+      Deno.env.set("CLAUDE_SESSION_WORKER", "1");
+      let routed;
+      try {
+        routed = await routePrivateToProject(spied, message("מה יש לי היום?"));
+      } finally {
+        Deno.env.delete("CLAUDE_SESSION_WORKER");
+      }
+
+      assertEquals(routed, { handled: false });
+      assert(!calls.includes("carmen_project_park_request"));
+    },
+  );
+
+  await t.step("never on a line where Carmen does not answer", async () => {
+    const { db, writes } = fakeDb([CTO, LILO], { workerSends: true });
+
+    const routed = await routePrivateToProject(db, {
+      ...message("מה יש לי היום?"),
+      carmenLine: false,
+    });
+
+    assertEquals(routed, { handled: false });
+    assertEquals(writes, []);
+  });
+
   await t.step("leaves a message named for Carmen to her", async () => {
     const { db, writes } = fakeDb([CTO, LILO]);
 

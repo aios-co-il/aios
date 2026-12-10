@@ -16,6 +16,7 @@ import { isVoiceNoteText } from "./match.ts";
 import { phoneListed } from "./phones.ts";
 import { PROJECT_ROUTE_COLUMNS } from "./route.ts";
 import {
+  handOffEmoji,
   type InboundMessage,
   markSeen,
   REACTION,
@@ -35,6 +36,8 @@ export type PrivateMessage = {
   linePhone: string | null;
   /** Sent from the line's phone. senderPhone is then the recipient, so only a chat with itself counts. */
   outgoing: boolean;
+  /** Carmen answers on this line (carmen_role not "none"): required for the owner's default. */
+  carmenLine: boolean;
   /** The message's picture, not downloaded yet: read only when it goes to a project. */
   picture?: InboundPicture | null;
   /** The message on the line, to react to and read its quote; null when unknown. */
@@ -139,7 +142,7 @@ export async function routePrivateToProject(
     routes,
     quotedBody: inbound?.quotedBody ?? null,
     allowEmpty: Boolean(message.picture),
-    useDefault: !message.outgoing,
+    useDefault: message.carmenLine && !message.outgoing,
   });
   if (!trigger) {
     return { handled: false };
@@ -168,12 +171,7 @@ export async function routePrivateToProject(
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };
   }
-  // A parked message has not reached the project yet: ❌ now, and the reply says it waits.
-  const failed = outcome.status === "failed" || outcome.status === "parked";
-  const reacted = await settleReaction(
-    inbound,
-    failed ? REACTION.failed : REACTION.done,
-  );
+  const reacted = await settleReaction(inbound, handOffEmoji(outcome.status));
   // ✅ on the message says it all; a failure is always told in words too.
   const ack = reacted && outcome.status === "sent" ? "" : outcome.reply;
   return { handled: true, provider: "project", ack };

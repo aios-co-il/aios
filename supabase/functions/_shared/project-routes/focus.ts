@@ -40,7 +40,10 @@ export function defaultTarget(
   routes: ReadonlyArray<ProjectRoute>,
   sendable: boolean,
 ): ChatTarget {
-  const route = routes.find((candidate) => candidate.is_default);
+  // One owner holds one default; two defaults for the same sender belong to two owners, and
+  // neither may take the other's message, so Carmen answers.
+  const defaults = routes.filter((candidate) => candidate.is_default);
+  const route = defaults.length === 1 ? defaults[0] : null;
   if (!route || !sendable || addressesCarmen(message)) {
     return null;
   }
