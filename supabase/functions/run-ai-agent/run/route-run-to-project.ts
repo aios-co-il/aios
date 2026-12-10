@@ -11,7 +11,10 @@ import {
   focusOn,
 } from "../../_shared/project-routes/focus-store.ts";
 import { loadProjectRoutes } from "../../_shared/project-routes/route.ts";
-import { handOffToProject } from "../../_shared/project-routes/hand-off.ts";
+import {
+  carmenTakesOver,
+  handOffOutcome,
+} from "../../_shared/project-routes/hand-off.ts";
 import {
   appConversation,
   ownConversationId,
@@ -22,8 +25,10 @@ import { turnFiles } from "./project-turn-files.ts";
 /**
  * A message that starts with one of the caller's project words ("PA ...", "CTO ...") goes
  * straight to that Claude project, without Carmen's model (aios#1624), and so do the chat's next
- * messages until one names Carmen (focus.ts). Loads the caller's routes for the contact_project
- * tool either way; a turn that may not reach a project loads none.
+ * messages until one names Carmen (focus.ts). In the app, a message with no project goes to the
+ * owner's default route, and Carmen answers it when that project cannot take it (aios#1736).
+ * Loads the caller's routes for the contact_project tool either way; a turn that may not reach a
+ * project loads none.
  */
 export async function routeRunToProject(
   run: RunState,
@@ -39,12 +44,14 @@ export async function routeRunToProject(
   );
   run.projectRoutes = routes;
 
-  // On WhatsApp the private-chat hand-off already applied the chat's project (focus.ts).
+  // On WhatsApp the private-chat hand-off already applied the chat's project and its default
+  // (focus.ts): a message that reaches Carmen there is one the default project did not take.
   const trigger = await chatTarget(run.supabase, {
     tenantId: run.resolvedTenantId,
     chatKey: conversationChatKey(await ownConversationId(run, caller)),
     message: String(run.command_text ?? ""),
     routes,
+    useDefault: caller.channel !== "whatsapp",
   });
   if (!trigger) {
     return;
@@ -64,7 +71,7 @@ export async function routeRunToProject(
       trigger.route.id,
     );
   }
-  const ack = await handOffToProject(run.supabase, {
+  const outcome = await handOffOutcome(run.supabase, {
     route: trigger.route,
     content: trigger.content,
     tenantId: run.resolvedTenantId,
@@ -75,7 +82,12 @@ export async function routeRunToProject(
     replyWhatsapp:
       caller.channel === "whatsapp" ? (run.wa_notify ?? null) : null,
     files: await turnFiles(run),
+    park: !trigger.byDefault,
   });
+  if (carmenTakesOver(trigger, outcome)) {
+    return;
+  }
+  const ack = outcome.reply;
 
   if (conversation) {
     await saveConversationTurn(run.supabase, {

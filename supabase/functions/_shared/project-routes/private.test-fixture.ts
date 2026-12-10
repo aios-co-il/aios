@@ -14,6 +14,7 @@ export const CTO = {
   cloud_session_id: "session_abc",
   allowed_phones: ["0521234567"],
   emoji: "🛠️",
+  is_default: false,
 };
 
 /** A message from David's phone. */

@@ -9,7 +9,7 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
-import { handOffOutcome } from "./hand-off.ts";
+import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
 import { chatTarget } from "./focus.ts";
 import { whatsAppChatKey } from "./focus-store.ts";
 import { isVoiceNoteText } from "./match.ts";
@@ -139,6 +139,7 @@ export async function routePrivateToProject(
     routes,
     quotedBody: inbound?.quotedBody ?? null,
     allowEmpty: Boolean(message.picture),
+    useDefault: !message.outgoing,
   });
   if (!trigger) {
     return { handled: false };
@@ -162,7 +163,11 @@ export async function routePrivateToProject(
     },
     voiceNote: isVoiceNoteText(message.messageText),
     files: await sharePicture(sb, message.tenantId, message.picture),
+    park: !trigger.byDefault,
   });
+  if (carmenTakesOver(trigger, outcome)) {
+    return { handled: false };
+  }
   // A parked message has not reached the project yet: ❌ now, and the reply says it waits.
   const failed = outcome.status === "failed" || outcome.status === "parked";
   const reacted = await settleReaction(

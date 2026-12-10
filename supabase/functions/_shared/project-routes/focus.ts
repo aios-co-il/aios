@@ -3,6 +3,7 @@
  * chat's next messages go on to that project without its name, so Carmen does not answer them.
  * Naming Carmen ("כרמן …", "מיני מי …") or another project moves the chat, and 30 quiet minutes
  * end it. carmen_project_focus holds the project per chat (service role only); no row is Carmen.
+ * A message with no project left goes to the owner's default route, when one is set (aios#1736).
  * A failed read or write is logged and the message is routed as if the chat had no project.
  */
 import type { DbClient } from "../supabase-clients.ts";
@@ -20,8 +21,31 @@ import type { ProjectRoute } from "./route.ts";
 /** How long a chat stays with a project after its last message there. */
 export const FOCUS_MINUTES = 30;
 
-/** Where a message goes: a project and what it gets, or null for Carmen. */
-export type ChatTarget = { route: ProjectRoute; content: string } | null;
+/**
+ * Where a message goes: a project and what it gets, or null for Carmen. [byDefault] marks a
+ * message only the default route took: Carmen answers it when that project cannot take it.
+ */
+export type ChatTarget = {
+  route: ProjectRoute;
+  content: string;
+  byDefault?: boolean;
+} | null;
+
+/**
+ * The route a message with no project goes to: the default route, unless the message names
+ * Carmen or is empty. Pure.
+ */
+export function defaultTarget(
+  message: string,
+  routes: ReadonlyArray<ProjectRoute>,
+  sendable: boolean,
+): ChatTarget {
+  const route = routes.find((candidate) => candidate.is_default);
+  if (!route || !sendable || addressesCarmen(message)) {
+    return null;
+  }
+  return { route, content: message.trim(), byDefault: true };
+}
 
 /**
  * The project a message without a project's name goes to: the chat's project, unless the
@@ -48,6 +72,8 @@ export function focusedRoute(
  * quoting its answer ([quotedBody]), moves the chat there; a message without one stays with the
  * chat's project; a message for Carmen ends it. [chatKey] null routes by name and quote only.
  * [allowEmpty] lets an empty message (a picture) follow a quote or the chat's project.
+ * [useDefault] sends what is left to the default route; off where Carmen already got a
+ * message the default project could not take.
  */
 export async function chatTarget(
   sb: DbClient,
@@ -58,6 +84,7 @@ export async function chatTarget(
     routes: ReadonlyArray<ProjectRoute>;
     quotedBody?: string | null;
     allowEmpty?: boolean;
+    useDefault?: boolean;
   },
 ): Promise<ChatTarget> {
   const content = args.message.trim();
@@ -68,8 +95,14 @@ export async function chatTarget(
     (quoted && sendable && !addressesCarmen(args.message)
       ? { route: quoted, content }
       : null);
+  /** What is left goes to the default route, when asked. */
+  function fallback(): ChatTarget {
+    return args.useDefault
+      ? defaultTarget(args.message, args.routes, sendable)
+      : null;
+  }
   if (!args.chatKey) {
-    return named;
+    return named ?? fallback();
   }
   if (named) {
     await focusOn(sb, args.tenantId, args.chatKey, named.route.id);
@@ -85,5 +118,5 @@ export async function chatTarget(
   if (focus) {
     await endFocus(sb, args.tenantId, args.chatKey);
   }
-  return null;
+  return fallback();
 }
