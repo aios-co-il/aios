@@ -21,6 +21,13 @@
 
         <TextView
             android:textColor="@color/carmen_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/wake_words" />
+
+        <TextView
+            android:textColor="@color/carmen_text"
             android:id="@+id/status_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
