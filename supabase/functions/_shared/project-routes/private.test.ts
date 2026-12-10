@@ -198,7 +198,7 @@ Deno.test("the owner's default project (aios#1736)", async (t) => {
   };
 
   await t.step("takes a message that names no project", async () => {
-    const { db, rows } = fakeDb([CTO, LILO]);
+    const { db, rows } = fakeDb([CTO, LILO], { workerSends: true });
     Deno.env.set("CLAUDE_SESSION_WORKER", "1");
     let routed;
     try {
