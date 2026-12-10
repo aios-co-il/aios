@@ -42,13 +42,13 @@ Deno.test("buildProjectPrompt", async (t) => {
       assertStringIncludes(prompt, "'<your answer>', '{}'::text[], true);");
       assertStringIncludes(
         prompt,
-        "select public.claude_project_notify('99999999-8888-7777-6666-555555555555'::uuid, '<message>', true);",
+        "select public.claude_project_notify('99999999-8888-7777-6666-555555555555'::uuid, '<message>', false);",
       );
     },
   );
 
   await t.step(
-    "says a voice-note request is answered by voice unless text was asked",
+    "says a voice-note request is answered in text unless a spoken answer was asked",
     () => {
       const spoken = buildProjectPrompt({
         label: "PA",
@@ -64,7 +64,11 @@ Deno.test("buildProjectPrompt", async (t) => {
       });
 
       assertStringIncludes(spoken, "The user sent this as a voice note");
-      assertStringIncludes(spoken, "'<your answer>', '{}'::text[], false);");
+      assertStringIncludes(
+        spoken,
+        "answer in text (voice = false) all the same",
+      );
+      assert(!spoken.includes("goes back as a voice note"));
       assert(!prompt.includes("sent this as a voice note"));
     },
   );
