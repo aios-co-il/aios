@@ -3,7 +3,7 @@ import {
   type CardDraftWritePorts,
   cardDraftWritePorts,
 } from "../_shared/manager-round/card-draft-write.ts";
-import { rememberDaily } from "../_shared/carmen/shared-memory.ts";
+import { rememberDaily } from "../_shared/carmen/daily-memory.ts";
 import { sendStaffAlert } from "../_shared/staff-alert/send.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { tenantAppLink } from "./app-link.ts";

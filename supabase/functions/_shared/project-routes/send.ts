@@ -11,7 +11,8 @@ import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
 import { parkRequest } from "./refused.ts";
 import { deliverToLiveSession } from "./deliver.ts";
-import { dailyItems, loadSharedMemory } from "../carmen/shared-memory.ts";
+import { dailyItems } from "../carmen/daily-memory.ts";
+import { loadSharedMemory } from "../carmen/shared-memory.ts";
 
 /**
  * How a hand-off ended: sent, not sent, taken by the worker without a verdict, or parked
