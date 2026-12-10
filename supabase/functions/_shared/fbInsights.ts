@@ -16,6 +16,8 @@ import {
 
 import {
   dominantAdsetValueByCampaign,
+  type GraphAdset,
+  optimizesForPixelEvent,
   resolveDestinationType,
   type DestinationTypeMaps,
 } from "./fb-insights/adsets.ts";
@@ -341,17 +343,19 @@ export interface ResultMetricMaps {
   byAdset: Record<string, CampaignResultMetric>;
 }
 
-/** Map campaign and ad set ids to their configured ecommerce result metric. */
+/**
+ * Map campaign and ad set ids to their configured ecommerce result metric.
+ * A pixel event left in the promoted object of an ad set that optimizes for
+ * something else (e.g. WhatsApp conversations) is not its Result.
+ */
 export function buildResultMetricMaps(
-  adsets: Array<{
-    id?: string | null;
-    campaign_id?: string | null;
-    promoted_object?: unknown;
-  }>,
+  adsets: Array<GraphAdset>,
 ): ResultMetricMaps {
   const maps: ResultMetricMaps = { byCampaign: {}, byAdset: {} };
   for (const adset of adsets || []) {
-    const metric = resolveCampaignResultMetric(adset?.promoted_object);
+    const metric = optimizesForPixelEvent(adset?.optimization_goal)
+      ? resolveCampaignResultMetric(adset?.promoted_object)
+      : null;
     if (!metric) {
       continue;
     }
