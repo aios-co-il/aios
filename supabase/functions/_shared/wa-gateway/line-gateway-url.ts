@@ -55,3 +55,18 @@ export function lineGatewayUrl(
 
   return url.origin;
 }
+
+/**
+ * Where a line's calls go: `base` is its own `settings.gateway_url` when that names an allowed
+ * host, else `manusBase` (the Manus gateway, which the `MANUS_GATEWAY_URL` secret may override).
+ * `own` is compared with the Manus constant, not with `manusBase`: that secret may name the AIOS
+ * gateway too, and its lines must still skip the Manus admin API.
+ */
+export function lineRoute(
+  settings: unknown,
+  manusBase: string,
+): { base: string; own: boolean } {
+  const url = lineGatewayUrl(settings);
+  const own = url !== MANUS_GATEWAY_URL;
+  return { base: own ? url : manusBase, own };
+}
