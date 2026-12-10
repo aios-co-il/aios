@@ -23,6 +23,9 @@ class ConversationTools(
     private val whatsApp = WhatsAppSend(account)
     private val phone = PhoneTools(context)
 
+    /** The project this call's questions go to now, or null when Carmen answers herself. */
+    fun activeProject(): String? = projectWord?.takeIf { it != CARMEN }
+
     fun handles(name: String): Boolean =
         name == ASK_CARMEN || name == Pronunciations.TOOL || name == WhatsAppSend.TOOL || phone.handles(name)
 
@@ -43,8 +46,15 @@ class ConversationTools(
             val question = projectQuestion(projectWord, asked)
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
             val answer = brain.ask(question, turns)
-            // First, so the voice model's cut of a long answer keeps it.
-            PhoneTools.Result(if (toCarmen) "${ProjectCall.CARMEN_TAKES_OVER}\n$answer" else answer)
+            val project = activeProject()
+            PhoneTools.Result(
+                when {
+                    // First, so the voice model's cut of a long answer keeps it.
+                    toCarmen -> "${ProjectCall.CARMEN_TAKES_OVER}\n$answer"
+                    project != null -> ProjectCall.handedOffNote(project, answer)
+                    else -> answer
+                },
+            )
         }
         Pronunciations.TOOL -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
