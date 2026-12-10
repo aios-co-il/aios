@@ -92,7 +92,7 @@ Deno.test("sendBriefIfDue", async (t) => {
         }),
       );
       await brief(w, { mode: "team", notify_since: SINCE });
-      assertEquals(w.sent[0].message.includes("1) #5 ברמת בעלים"), true);
+      assertEquals(w.sent[0].message.includes("1️⃣ #5 ברמת בעלים"), true);
       assertEquals(/#6|#7|#8/.test(w.sent[0].message), false);
       assertEquals(
         w.deliveries.map((d) => [d.finding_id, d.slot, d.status]),
@@ -123,11 +123,15 @@ Deno.test("sendBriefIfDue", async (t) => {
 
       await brief(w, { mode: "david_only", notify_since: SINCE }, { ports });
 
-      // The world's activity lines follow; this step checks the decisions and drafts lines.
-      assertEquals(w.sent[0].message.split("\n").slice(1, 4), [
-        "דורש החלטה שלך:",
-        "1) #5 ברמת בעלים",
-        `📝 2 עדכונים לכרטיסי לקוחות מחכים לאישור: ${link}`,
+      // The world's activity block follows; this step checks the decisions and drafts blocks.
+      assertEquals(w.sent[0].message.split("\n").slice(1, 8), [
+        "",
+        "❗ *מחכה להחלטה שלך*",
+        "1️⃣ #5 ברמת בעלים",
+        "",
+        "📝 *2 עדכונים לכרטיסי לקוחות מחכים לאישור*",
+        link,
+        "",
       ]);
       assertEquals(
         w.deliveries.map((d) => d.finding_id),
@@ -146,7 +150,7 @@ Deno.test("sendBriefIfDue", async (t) => {
         { dryRun: true },
       );
       assertEquals(report?.sent[0].status, "preview");
-      assertEquals(report?.sent[0].text?.startsWith("בוקר טוב דוד"), true);
+      assertEquals(report?.sent[0].text?.startsWith("☀️ *בוקר טוב דוד"), true);
       assertEquals([w.sent.length, w.slots.length], [0, 0]);
     },
   );
