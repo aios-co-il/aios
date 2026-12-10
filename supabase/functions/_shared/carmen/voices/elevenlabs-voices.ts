@@ -19,6 +19,12 @@ export const ELEVENLABS_VOICES: ReadonlyArray<ElevenLabsVoice> = [
     label: "דנית – טבעית ושיחתית",
   },
   { id: "zina", voiceId: "Tbj9UQjXon5RB9MPEyc2", label: "זינה – צעירה ורגשית" },
+  // Lilo's voice, which she chose for herself (aios#1751, 10 Dec 2026).
+  {
+    id: "dalit",
+    voiceId: "MEuFCMd6dNJqQaLoEa8r",
+    label: "דלית – טבעית וקלילה",
+  },
 ];
 
 /**

@@ -68,6 +68,10 @@
     <string name="organization_during_call">אי אפשר להחליף ארגון באמצע שיחה</string>
     <string name="organization_during_answer">אי אפשר להחליף ארגון בזמן שכרמן עונה</string>
     <string name="organization_not_member">אינך חבר בארגון הזה</string>
+    <!-- The voice picker's first step (aios#1751). -->
+    <string name="voice_engine_title">מנוע הקול</string>
+    <string name="voice_engine_openai">OpenAI</string>
+    <string name="voice_engine_elevenlabs">ElevenLabs</string>
     <string name="voice_title">הקול של כרמן</string>
     <string name="voice_default">קול: ברירת המחדל של כרמן</string>
     <string name="voice_default_option">ברירת המחדל של כרמן</string>
