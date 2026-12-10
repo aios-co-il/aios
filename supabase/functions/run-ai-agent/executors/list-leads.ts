@@ -1,0 +1,85 @@
+import type { DbClient } from "../../_shared/supabase-clients.ts";
+import { jerusalemYmd } from "../../_shared/calendarTimeZone.ts";
+import { notRelevantStatusKeys } from "../../_shared/leads/not-relevant.ts";
+
+export type ListLeadsArgs = {
+  status?: string;
+  response_status?: string;
+  include_not_relevant?: boolean;
+  follow_up?: "today" | "overdue";
+  limit?: number;
+};
+
+const LEAD_COLUMNS =
+  "id, company_name, contact_name, phone, status, response_status, follow_up_date, source, created_at";
+
+/**
+ * list_leads: the newest leads of the caller's tenants. Like the leads screen,
+ * it hides "not relevant" leads unless asked for them (include_not_relevant)
+ * or for one response status by name.
+ */
+export async function listLeads(
+  supabase: Pick<DbClient, "from">,
+  tenantIds: Array<string>,
+  args: ListLeadsArgs,
+) {
+  const hidden =
+    args.include_not_relevant || args.response_status
+      ? []
+      : await notRelevantKeysFor(supabase, tenantIds);
+
+  // tenant-scope: accessibleTenantIds, the caller's tenant plus agencies shared with it (as before).
+  let query = supabase
+    .from("leads")
+    .select(LEAD_COLUMNS)
+    .in("tenant_id", tenantIds)
+    .order("created_at", { ascending: false })
+    .limit(Math.min(args.limit || 20, 100));
+  if (args.status) {
+    query = query.eq("status", args.status);
+  }
+  if (args.response_status) {
+    query = query.eq("response_status", args.response_status);
+  }
+  if (hidden.length > 0) {
+    query = query.or(
+      `response_status.is.null,response_status.not.in.(${hidden.map(quoted).join(",")})`,
+    );
+  }
+  if (args.follow_up === "today") {
+    query = query.eq("follow_up_date", jerusalemYmd(new Date()));
+  } else if (args.follow_up === "overdue") {
+    query = query.lt("follow_up_date", jerusalemYmd(new Date()));
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw error;
+  }
+  return {
+    count: data.length,
+    leads: data,
+    ...(hidden.length > 0 ? { hidden_response_statuses: hidden } : {}),
+  };
+}
+
+/** The not-relevant response-status keys of these tenants (built-in plus custom labels). */
+async function notRelevantKeysFor(
+  supabase: Pick<DbClient, "from">,
+  tenantIds: Array<string>,
+): Promise<Array<string>> {
+  // tenant-scope: the same accessibleTenantIds as the leads read.
+  const { data, error } = await supabase
+    .from("lead_statuses")
+    .select("status_key, label")
+    .in("tenant_id", tenantIds);
+  if (error) {
+    throw error;
+  }
+  return notRelevantStatusKeys(data ?? []);
+}
+
+/** A PostgREST list value: custom status keys can hold commas or quotes. */
+function quoted(key: string): string {
+  return `"${key.replace(/["\\]/g, "\\$&")}"`;
+}

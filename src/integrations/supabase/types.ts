@@ -4804,6 +4804,42 @@ export type Database = {
           },
         ]
       }
+      carmen_project_focus: {
+        Row: {
+          chat_key: string
+          route_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          chat_key: string
+          route_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          chat_key?: string
+          route_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_project_focus_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_project_focus_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carmen_project_requests: {
         Row: {
           channel: string
@@ -5085,6 +5121,63 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "carmen_run_cancellations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      carmen_shared_memory: {
+        Row: {
+          content: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          key: string
+          scope: string
+          source_label: string
+          source_route_id: string | null
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key: string
+          scope: string
+          source_label: string
+          source_route_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          key?: string
+          scope?: string
+          source_label?: string
+          source_route_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_shared_memory_source_route_id_fkey"
+            columns: ["source_route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "carmen_shared_memory_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -5641,6 +5734,190 @@ export type Database = {
           tool?: string
         }
         Relationships: []
+      }
+      claude_fire_log: {
+        Row: {
+          error: string | null
+          fired_at: string
+          http_status: number | null
+          id: string
+          latency_ms: number | null
+          link_id: string | null
+          net_request_id: number | null
+          responded_at: string | null
+          session_id: string | null
+          session_url: string | null
+          source: string
+          status: string
+          tenant_id: string
+          text_preview: string
+        }
+        Insert: {
+          error?: string | null
+          fired_at?: string
+          http_status?: number | null
+          id?: string
+          latency_ms?: number | null
+          link_id?: string | null
+          net_request_id?: number | null
+          responded_at?: string | null
+          session_id?: string | null
+          session_url?: string | null
+          source: string
+          status?: string
+          tenant_id: string
+          text_preview?: string
+        }
+        Update: {
+          error?: string | null
+          fired_at?: string
+          http_status?: number | null
+          id?: string
+          latency_ms?: number | null
+          link_id?: string | null
+          net_request_id?: number | null
+          responded_at?: string | null
+          session_id?: string | null
+          session_url?: string | null
+          source?: string
+          status?: string
+          tenant_id?: string
+          text_preview?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_fire_log_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_claude_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claude_fire_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_send_as_lines: {
+        Row: {
+          hourly_limit: number
+          integration_id: string
+          sender_key: string
+          sender_user_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          hourly_limit?: number
+          integration_id: string
+          sender_key: string
+          sender_user_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          hourly_limit?: number
+          integration_id?: string
+          sender_key?: string
+          sender_user_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_send_as_lines_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claude_send_as_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_send_as_log: {
+        Row: {
+          chat_id: string
+          content: string
+          content_hash: string
+          created_at: string
+          error: string | null
+          files: string[]
+          id: string
+          integration_id: string
+          provider_message_id: string | null
+          request_id: number | null
+          requested_by: string | null
+          sender_key: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          chat_id: string
+          content: string
+          content_hash: string
+          created_at?: string
+          error?: string | null
+          files?: string[]
+          id?: string
+          integration_id: string
+          provider_message_id?: string | null
+          request_id?: number | null
+          requested_by?: string | null
+          sender_key: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          chat_id?: string
+          content?: string
+          content_hash?: string
+          created_at?: string
+          error?: string | null
+          files?: string[]
+          id?: string
+          integration_id?: string
+          provider_message_id?: string | null
+          request_id?: number | null
+          requested_by?: string | null
+          sender_key?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_send_as_log_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claude_send_as_log_sender_key_fkey"
+            columns: ["sender_key"]
+            isOneToOne: false
+            referencedRelation: "claude_send_as_lines"
+            referencedColumns: ["sender_key"]
+          },
+          {
+            foreignKeyName: "claude_send_as_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       claude_session_messages: {
         Row: {
@@ -9781,6 +10058,42 @@ export type Database = {
           },
           {
             foreignKeyName: "lead_notification_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_orphan_stage_moves: {
+        Row: {
+          lead_id: string
+          moved_at: string
+          old_status: string
+          tenant_id: string
+        }
+        Insert: {
+          lead_id: string
+          moved_at?: string
+          old_status: string
+          tenant_id: string
+        }
+        Update: {
+          lead_id?: string
+          moved_at?: string
+          old_status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_orphan_stage_moves_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_orphan_stage_moves_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -16225,6 +16538,136 @@ export type Database = {
           },
         ]
       }
+      tenant_claude_links: {
+        Row: {
+          created_at: string
+          fire_token_secret: string
+          fire_url_secret: string
+          id: string
+          label: string
+          last_fired_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          fire_token_secret: string
+          fire_url_secret: string
+          id?: string
+          label: string
+          last_fired_at?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          fire_token_secret?: string
+          fire_url_secret?: string
+          id?: string
+          label?: string
+          last_fired_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_claude_routes: {
+        Row: {
+          active: boolean
+          allowed_phones: string[]
+          created_at: string
+          delivery: string
+          id: string
+          label: string
+          link_id: string | null
+          tenant_id: string
+          updated_at: string
+          wake_word: string
+        }
+        Insert: {
+          active?: boolean
+          allowed_phones?: string[]
+          created_at?: string
+          delivery?: string
+          id?: string
+          label: string
+          link_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          wake_word: string
+        }
+        Update: {
+          active?: boolean
+          allowed_phones?: string[]
+          created_at?: string
+          delivery?: string
+          id?: string
+          label?: string
+          link_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          wake_word?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_routes_link_fk"
+            columns: ["tenant_id", "link_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_claude_links"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "tenant_claude_routes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_claude_settings: {
+        Row: {
+          claude_byo_enabled: boolean
+          created_at: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          claude_byo_enabled?: boolean
+          created_at?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          claude_byo_enabled?: boolean
+          created_at?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_heartbeat_settings: {
         Row: {
           active_hours_end: number
@@ -16417,6 +16860,44 @@ export type Database = {
             columns: ["shared_from_integration_id"]
             isOneToOne: false
             referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_pa_memory: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          key: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          key: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          key?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_pa_memory_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -17095,6 +17576,87 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      wa_media_links: {
+        Row: {
+          created_at: string
+          expires_at: string
+          message_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          message_id: string
+          tenant_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          message_id?: string
+          tenant_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_media_links_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wa_media_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wa_message_media: {
+        Row: {
+          bucket_path: string
+          created_at: string
+          file_size: number
+          message_id: string
+          mime_type: string
+          tenant_id: string
+        }
+        Insert: {
+          bucket_path: string
+          created_at?: string
+          file_size: number
+          message_id: string
+          mime_type: string
+          tenant_id: string
+        }
+        Update: {
+          bucket_path?: string
+          created_at?: string
+          file_size?: number
+          message_id?: string
+          mime_type?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_message_media_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wa_message_media_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wa_pending_activations: {
         Row: {
@@ -18812,6 +19374,8 @@ export type Database = {
         Args: { p_daily_limit: number; p_user_id: string }
         Returns: string
       }
+      claude_fire_log_collect: { Args: never; Returns: number }
+      claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json
@@ -18824,12 +19388,68 @@ export type Database = {
         Args: { p_project_id: string; p_session_id: string }
         Returns: Json
       }
+      claude_project_forget: {
+        Args: { p_key: string; p_project_id: string }
+        Returns: Json
+      }
+      claude_project_memory: { Args: { p_project_id: string }; Returns: Json }
+      claude_project_notify: {
+        Args: { p_content: string; p_route_id: string; p_voice?: boolean }
+        Returns: Json
+      }
+      claude_project_owner_request: {
+        Args: { p_route_id: string }
+        Returns: string
+      }
+      claude_project_remember: {
+        Args: {
+          p_content: string
+          p_key: string
+          p_project_id: string
+          p_scope: string
+        }
+        Returns: Json
+      }
       claude_project_reply:
         | { Args: { p_content: string; p_request_id: string }; Returns: Json }
         | {
             Args: { p_content: string; p_files: string[]; p_request_id: string }
             Returns: Json
           }
+        | {
+            Args: {
+              p_content: string
+              p_files: string[]
+              p_request_id: string
+              p_voice: boolean
+            }
+            Returns: Json
+          }
+      claude_routine_fire: {
+        Args: { p_link_id: string; p_source?: string; p_text: string }
+        Returns: string
+      }
+      claude_send_as: {
+        Args: {
+          p_content: string
+          p_files?: string[]
+          p_recipient: string
+          p_requested_by?: string
+          p_sender: string
+        }
+        Returns: Json
+      }
+      claude_send_as_chat_id: { Args: { p_recipient: string }; Returns: string }
+      claude_send_as_david: {
+        Args: {
+          p_content: string
+          p_files?: string[]
+          p_recipient: string
+          p_requested_by?: string
+        }
+        Returns: Json
+      }
+      claude_send_as_status: { Args: { p_log_id: string }; Returns: Json }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_auto_send_allowed: {
@@ -19149,6 +19769,7 @@ export type Database = {
           p_follow_up_to?: string
           p_follow_up_today?: boolean
           p_from_date?: string
+          p_hide_response_statuses?: string[]
           p_limit_per_stage?: number
           p_offset_per_stage?: number
           p_response_statuses?: string[]
@@ -20367,6 +20988,14 @@ export type Database = {
       video_voice_matches: {
         Args: { p_meta: Json; p_voice: string }
         Returns: boolean
+      }
+      wa_media_link: {
+        Args: {
+          p_message_id: string
+          p_tenant_id: string
+          p_valid_minutes?: number
+        }
+        Returns: string
       }
       whatsapp_group_client_ids: {
         Args: { p_group: string }

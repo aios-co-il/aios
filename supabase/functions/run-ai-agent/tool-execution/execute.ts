@@ -5,6 +5,9 @@ import type { FindingDraftReply } from "../finding-draft/reply.ts";
 import { prepareToolDispatch } from "../tool-dispatch.ts";
 import { loadDevEscalationTierFromDb } from "../../_shared/carmen-access-policy.ts";
 import { getAccessibleTenantIds } from "./tenants.ts";
+import { guardedToolClient } from "./tenant-guard-scope.ts";
+import { loadTenantGuardScope } from "./tenant-guard-scope.ts";
+import { loadClientScope } from "./client-scope.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { SUPABASE_URL } from "../runtime.ts";
 import { SUPABASE_SERVICE_ROLE_KEY } from "../runtime.ts";
@@ -44,6 +47,8 @@ export async function executeTool({
     {
       loadTier: (caller) => loadDevEscalationTierFromDb(supabase, caller),
       accessibleTenants: (id) => getAccessibleTenantIds(supabase, id),
+      sharedAgencyGrants: async (id) =>
+        (await loadTenantGuardScope(supabase, id)).sharedAgencies,
     },
   );
 
@@ -51,9 +56,24 @@ export async function executeTool({
     return prepared.refusal;
   }
 
+  const clients = await loadClientScope(supabase, {
+    tenantId,
+    surface,
+    callerPhone,
+    callerCampaignerId,
+    callerRole,
+    callerManagedAgencyIds,
+    waNotify,
+  });
+  if (clients) {
+    console.log(
+      `[client-scope] ${name}: ${clients.reason}, ${clients.clientIds.length} clients${clients.includeUnassigned ? " + unassigned rows" : ""}`,
+    );
+  }
+
   const toolContext: ToolExecutionContext = {
     ...prepared.scope,
-    supabase,
+    supabase: await guardedToolClient(supabase, tenantId, clients),
     tenantId,
     userId,
     name,

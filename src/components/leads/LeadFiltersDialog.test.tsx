@@ -31,6 +31,7 @@ const filters: FilterState = {
   dateField: "created_at",
   followUpToday: false,
   followUpOverdue: false,
+  showNotRelevant: false,
 };
 
 describe("LeadFiltersDialog save as preset", () => {

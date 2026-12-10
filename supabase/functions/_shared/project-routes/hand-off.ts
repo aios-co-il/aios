@@ -8,6 +8,7 @@ import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { type ProjectSendStatus, sendToProject } from "./send.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import type { ProjectFile } from "./files.ts";
+import { sentLine } from "./hand-off-line.ts";
 
 /** How a hand-off ended, and the line Carmen tells the user. */
 export type HandOffOutcome = {
@@ -40,7 +41,7 @@ export async function handOffOutcome(
     );
     return {
       status: "failed",
-      reply: handOffReply(args.route.label, "failed"),
+      reply: handOffReply(args.route, "failed"),
     };
   }
 }
@@ -57,6 +58,8 @@ type HandOff = {
   appConversationId: string | null;
   /** The originating private chat on WhatsApp; null in the app. */
   replyWhatsapp: CarmenWaNotify | null;
+  /** The user sent a voice note; the answer is still text unless they ask to hear it. */
+  voiceNote?: boolean;
   /** Files the user sent with the request. */
   files?: ReadonlyArray<ProjectFile>;
 };
@@ -80,6 +83,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
     conversationId,
     callerName: args.callerName,
     replyWhatsapp: args.replyWhatsapp,
+    voiceNote: args.voiceNote,
     files: args.files,
   });
 
@@ -88,21 +92,22 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
   );
   return {
     status: result.status,
-    reply: handOffReply(args.route.label, result.status, result.error),
+    reply: handOffReply(args.route, result.status, result.error),
   };
 }
 
 /** What Carmen says after the hand-off. */
 export function handOffReply(
-  label: string,
+  route: Pick<ProjectRoute, "label" | "emoji">,
   status: ProjectSendStatus,
   error?: string,
 ): string {
+  const label = route.label;
   if (status === "parked") {
     return parkedReply(label);
   }
   if (status === "sent") {
-    return `העברתי ל-${label} ✅ התשובה תגיע לכאן.`;
+    return sentLine(label, route.emoji);
   }
   if (status === "unconfirmed") {
     return `שלחתי ל-${label}, אבל לא קיבלתי אישור שזה הגיע. אם לא תגיע תשובה, שלחו שוב.`;

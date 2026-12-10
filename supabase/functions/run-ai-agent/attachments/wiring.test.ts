@@ -51,7 +51,7 @@ Deno.test("attached pictures are wired through Carmen's loop", async (t) => {
   });
 
   await t.step("a turn with pictures never takes the fast lane", () => {
-    const pinned = between("pinned: Boolean(", "const fastReply");
+    const pinned = between("pinned: Boolean(", ".tryFastLane(");
 
     assert(pinned.includes("asksForPictures(pictureRequest) ||"));
     assertStrictEquals(

@@ -16,6 +16,8 @@ export type ProjectRequest = {
   id: string;
   tenant_id: string;
   conversation_id: string;
+  /** The project's route. */
+  route_id: string;
   reply_whatsapp: CarmenWaNotify | null;
   label: string;
   /** The route's symbol; null shows the default. */
@@ -27,6 +29,8 @@ export type ReplyBody = {
   requestId: string;
   content: string;
   files: Array<string>;
+  /** Whether the project asked for the answer spoken (true) or written (false); null when unsaid. */
+  voice: boolean | null;
 };
 
 /** The request id, answer and file links, or null when the body is missing or malformed. */
@@ -44,6 +48,7 @@ export async function readBody(req: Request): Promise<ReplyBody | null> {
     request_id: requestId,
     content,
     files,
+    voice,
   } = raw as Record<string, unknown>;
   if (typeof requestId !== "string" || !UUID.test(requestId)) {
     return null;
@@ -63,6 +68,7 @@ export async function readBody(req: Request): Promise<ReplyBody | null> {
         ? `${trimmed.slice(0, MAX_ANSWER_CHARS)}… (התשובה קוצרה)`
         : trimmed,
     files: links,
+    voice: typeof voice === "boolean" ? voice : null,
   };
 }
 
@@ -89,7 +95,7 @@ export async function loadRequest(
   const { data, error } = await sb
     .from("carmen_project_requests")
     .select(
-      "id, tenant_id, conversation_id, reply_whatsapp, carmen_project_routes(label, emoji)",
+      "id, tenant_id, conversation_id, route_id, reply_whatsapp, carmen_project_routes(label, emoji)",
     )
     .eq("id", requestId)
     .maybeSingle();
@@ -103,6 +109,7 @@ export async function loadRequest(
     id: data.id,
     tenant_id: data.tenant_id,
     conversation_id: data.conversation_id,
+    route_id: data.route_id,
     reply_whatsapp: whatsAppTargetOf(data.reply_whatsapp),
     label: data.carmen_project_routes?.label ?? "Claude",
     emoji: data.carmen_project_routes?.emoji ?? null,

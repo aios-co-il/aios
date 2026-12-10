@@ -50,7 +50,7 @@ async function syncedCampaignRows(fetchImpl: typeof fetch) {
       "2026-11-01",
       "token",
       { [CAMPAIGN]: { objective: "OUTCOME_TRAFFIC" } },
-      {},
+      { byCampaign: {}, byAdset: {} },
       {},
       { byCampaign: {}, byAdset: {} },
       { byCampaign: { [CAMPAIGN]: "INSTAGRAM_PROFILE" }, byAdset: {} },

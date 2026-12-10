@@ -61,7 +61,7 @@ Deno.test(
     const query = new URL(fixture.calls[1].url).searchParams;
     assertEquals(query.get("status"), "in.(active,onboarding)");
     assertEquals(query.get("id"), "in.(client)");
-    assertEquals(query.get("tenant_id"), "in.(t1,shared)");
+    assertEquals(query.get("or"), "(tenant_id.in.(t1,shared))");
   },
 );
 

@@ -87,13 +87,13 @@ export function clientPerformanceEntry(input: {
     }) !== "leads";
   const ecomAlert =
     roas7 !== null && roas7 < 1
-      ? "🔴 ROAS<1 הפסד"
+      ? "🔴 הפסד: ROAS מתחת ל-1"
       : current.purchases === 0 && current.ecommerceSpend > 0
         ? "🔴 אין רכישות"
         : roas7 !== null && roas7 < 1.5
-          ? "🟠 ROAS נמוך"
+          ? "🟠 החזר נמוך (ROAS)"
           : cppChangePct !== null && cppChangePct > 25
-            ? "🟠 CPP עלה"
+            ? "🟠 עלות לרכישה (CPP) עלתה"
             : "🟢 תקין";
   const leadAlert =
     spendChangePct !== null && spendChangePct > 15

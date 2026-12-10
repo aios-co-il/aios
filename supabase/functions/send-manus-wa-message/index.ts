@@ -6,6 +6,7 @@ import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
 
 const corsHeaders = {
@@ -13,8 +14,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-const BASE_URL = "https://whatsappgw-pzpyrrww.manus.space";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -241,8 +240,8 @@ Deno.serve(async (req) => {
     }
 
     const url = groupChatId
-      ? `${BASE_URL}/api/v1/instances/${instanceId}/send/group`
-      : `${BASE_URL}/api/v1/instances/${instanceId}/send/text`;
+      ? `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/group`
+      : `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/text`;
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };

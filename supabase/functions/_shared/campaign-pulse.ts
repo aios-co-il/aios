@@ -190,7 +190,7 @@ export function buildHealthWhatsAppDigest(input: {
   dashboardUrl: string;
 }): string {
   const lines = [
-    "*בדיקת תקינות מערכות וקמפיינים*",
+    "🩺 *בדיקת תקינות מערכות וקמפיינים*",
     `נבדקו ${input.activeConnections} חיבורי קמפיינים פעילים ו-${input.systemChecks} שירותי מערכת.`,
   ];
   if (input.issueCount === 0) {
@@ -202,7 +202,7 @@ export function buildHealthWhatsAppDigest(input: {
       `נמצאו ${input.issueCount} נקודות לטיפול — הפירוט בדשבורד בלבד.`,
     );
   }
-  lines.push("", "צפה בדשבורד בדיקת דופק:", input.dashboardUrl);
+  lines.push("", "🔗 *צפה בדשבורד בדיקת דופק*", input.dashboardUrl);
   return lines.join("\n");
 }
 
@@ -213,7 +213,7 @@ const ALERT_TYPE_LABELS: Record<string, string> = {
   ad_account_billing_issue: "בעיית חיוב בחשבון הפרסום",
   no_live_ads: "אין מודעה באוויר",
   campaign_with_issues: "תקלה בקמפיין",
-  cpl_spike: "CPL חורג",
+  cpl_spike: "עלות לליד (CPL) חורגת",
 };
 
 export type CampaignAlertLike = {
@@ -475,10 +475,10 @@ export function classifyCampaignPulseStatus(input: ClassifyPulseInput): {
       flags.push("הוצאה ללא רכישות");
     } else if (input.roas !== null && input.roas < 1) {
       status = "critical";
-      flags.push("ROAS נמוך מ-1");
+      flags.push("החזר על ההוצאה (ROAS) נמוך מ-1");
     } else if (input.roas !== null && input.roas < 1.5) {
       status = "warning";
-      flags.push("ROAS נמוך");
+      flags.push("החזר על ההוצאה (ROAS) נמוך");
     }
   } else if (input.spend7 > 0 && input.leads7 === 0 && held) {
     status = "warning";
@@ -488,7 +488,7 @@ export function classifyCampaignPulseStatus(input: ClassifyPulseInput): {
     flags.push("הוצאה ללא לידים");
   } else if (input.cplChangePct !== null && input.cplChangePct > 25) {
     status = "warning";
-    flags.push(`CPL עלה ב-${Math.round(input.cplChangePct * 10) / 10}%`);
+    flags.push(`עלות לליד עלתה ב-${Math.round(input.cplChangePct * 10) / 10}%`);
   }
 
   if (stalePlatforms.length) {
@@ -922,7 +922,7 @@ export function buildPulseCategoryDigestLines(
     return [];
   }
 
-  const lines: Array<string> = ["*לפי קטגוריה:*"];
+  const lines: Array<string> = ["📊 *לפי קטגוריה*"];
   for (const [goal, label] of PULSE_CATEGORY_LABELS) {
     const inGoal = campaigns.filter((campaign) => campaign.goal === goal);
     if (!inGoal.length) {
@@ -956,7 +956,7 @@ export function buildPulseCategoryDigestLines(
     (campaign) => campaign.alert_eligible === true,
   );
   if (exceptions.length) {
-    lines.push("", "*חריגות מאומתות:*");
+    lines.push("", "🚨 *חריגות מאומתות*");
     for (const campaign of exceptions.slice(0, 3)) {
       const client = campaign.client_name ? `${campaign.client_name} — ` : "";
       lines.push(
@@ -1048,14 +1048,14 @@ export function buildPulseWhatsAppDigest(
       ? [`📞 ${NO_RECENT_CLIENT_CALL_TEXT}`]
       : [];
     return [
-      `*בדיקת דופק${name}${goalSuffix}*`,
+      `🩺 *בדיקת דופק${name}${goalSuffix}*`,
       `סטטוס: ${label}`,
       metricLine,
       ...callLine,
       ...(categoryLines.length ? ["", ...categoryLines] : []),
       ...issueLines,
       "",
-      "פירוט מלא בדשבורד בדיקת דופק:",
+      "🔗 *פירוט מלא בדשבורד בדיקת דופק*",
       dashboardUrl,
     ].join("\n");
   }
@@ -1092,7 +1092,7 @@ export function buildPulseWhatsAppDigest(
     );
   }
   return [
-    "*בדיקת דופק הושלמה*",
+    "🩺 *בדיקת דופק הושלמה*",
     `נבדקו ${clients.length} לקוחות פעילים`,
     "",
     `🔴 *${tally.critical}* דורשים טיפול`,
@@ -1110,7 +1110,7 @@ export function buildPulseWhatsAppDigest(
     ...agencyLines,
     ...issueLines,
     "",
-    "צפה בדשבורד בדיקת דופק:",
+    "🔗 *צפה בדשבורד בדיקת דופק*",
     dashboardUrl,
   ].join("\n");
 }

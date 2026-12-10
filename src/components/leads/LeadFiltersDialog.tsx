@@ -50,6 +50,8 @@ export interface FilterState {
   dateField: LeadDateField;
   followUpToday: boolean; // Follow-up date is today (Israel)
   followUpOverdue: boolean; // Follow-up date is before today
+  /** Off by default: leads marked "לא רלוונטי" are hidden. */
+  showNotRelevant: boolean;
 }
 
 function FilterModeToggle({
@@ -191,9 +193,6 @@ export function LeadFiltersDialog({
         stageFilterMode: normalizeLeadValueFilterMode(
           currentFilters.stageFilterMode,
         ),
-        responseStatusFilterMode: normalizeLeadValueFilterMode(
-          currentFilters.responseStatusFilterMode,
-        ),
       });
       setStatusSearch("");
       setTagSearch("");
@@ -201,10 +200,6 @@ export function LeadFiltersDialog({
       setStageSearch("");
     }
   }, [open, currentFilters]);
-
-  const handleOpenChange = (isOpen: boolean) => {
-    onOpenChange(isOpen);
-  };
 
   const handleApply = () => {
     onApply(filters);
@@ -225,6 +220,7 @@ export function LeadFiltersDialog({
       dateField: DEFAULT_LEAD_DATE_FIELD,
       followUpToday: false,
       followUpOverdue: false,
+      showNotRelevant: false,
     };
     setFilters(resetFilters);
     onApply(resetFilters);
@@ -447,11 +443,12 @@ export function LeadFiltersDialog({
     !!filters.startDate ||
     !!filters.endDate ||
     filters.followUpToday ||
-    filters.followUpOverdue;
+    filters.followUpOverdue ||
+    filters.showNotRelevant;
 
   return (
     <>
-      <Dialog open={open} onOpenChange={handleOpenChange}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[500px]" dir="rtl">
           <DialogHeader>
             <DialogTitle className="text-xl">
@@ -858,6 +855,7 @@ export function LeadFiltersDialog({
             <LeadFollowUpFilterFields
               today={filters.followUpToday}
               overdue={filters.followUpOverdue}
+              showNotRelevant={filters.showNotRelevant}
               onChange={(change) =>
                 setFilters((prev) => ({ ...prev, ...change }))
               }

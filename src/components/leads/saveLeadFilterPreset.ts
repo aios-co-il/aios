@@ -63,5 +63,6 @@ export function toPresetFilters(filters: FilterState): Json {
     dateField: filters.dateField,
     followUpToday: filters.followUpToday,
     followUpOverdue: filters.followUpOverdue,
+    showNotRelevant: filters.showNotRelevant,
   };
 }

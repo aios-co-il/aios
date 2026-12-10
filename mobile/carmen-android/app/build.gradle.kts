@@ -105,8 +105,8 @@ android {
         applicationId = "co.il.aios.carmen"
         minSdk = 30
         targetSdk = 35
-        versionCode = 33
-        versionName = "0.9.18"
+        versionCode = 35
+        versionName = "0.9.20"
         // 64-bit phones only: keeps the APK small enough to download reliably to a phone.
         ndk { abiFilters += listOf("arm64-v8a") }
         // Chat pictures (ChatPictures.kt): the site's limits and bucket, never a copy.

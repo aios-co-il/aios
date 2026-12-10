@@ -34,6 +34,8 @@ export type ProjectSend = {
   callerName: string | null;
   /** The originating private chat, for a WhatsApp turn; null for the app. */
   replyWhatsapp: CarmenWaNotify | null;
+  /** The user sent a voice note; the answer is still text unless they ask to hear it. */
+  voiceNote?: boolean;
   /** Files the user sent with the request. */
   files?: ReadonlyArray<ProjectFile>;
 };
@@ -64,6 +66,7 @@ export async function sendToProject(
     callerName: send.callerName,
     supabaseProjectRef: projectRefOf(env.SUPABASE_URL),
     files: send.files,
+    voiceNote: send.voiceNote === true && send.replyWhatsapp !== null,
   });
   const result = await deliverToLiveSession(sb, send, prompt);
 
@@ -100,7 +103,7 @@ async function recordRequest(sb: DbClient, send: ProjectSend): Promise<string> {
       conversation_id: send.conversationId,
       channel: send.replyWhatsapp ? "whatsapp" : "app",
       reply_whatsapp: send.replyWhatsapp
-        ? whatsAppTargetRow(send.replyWhatsapp)
+        ? whatsAppTargetRow(send.replyWhatsapp, send.voiceNote === true)
         : null,
     })
     .select("id")
@@ -111,8 +114,8 @@ async function recordRequest(sb: DbClient, send: ProjectSend): Promise<string> {
   return data.id;
 }
 
-/** The WhatsApp origin as the request row stores it. */
-function whatsAppTargetRow(target: CarmenWaNotify) {
+/** The WhatsApp origin as the request row stores it; voice_note marks a spoken request. */
+function whatsAppTargetRow(target: CarmenWaNotify, voiceNote: boolean) {
   return {
     surface: target.surface,
     tenant_id: target.tenant_id,
@@ -121,6 +124,7 @@ function whatsAppTargetRow(target: CarmenWaNotify) {
     chat_id: target.chat_id,
     phone_number: target.phone_number,
     is_group: target.is_group,
+    ...(voiceNote ? { voice_note: true } : {}),
   };
 }
 

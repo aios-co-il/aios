@@ -80,7 +80,11 @@ class RealtimeConversation(
             if (!response.isSuccessful) {
                 throw IOException(json.optString("message").ifEmpty { json.optString("error", "HTTP ${response.code}") })
             }
-            greeting = json.optString("greeting").ifBlank { FALLBACK_GREETING }
+            greeting = if (projectWord != null) {
+                ProjectCall.GREETING
+            } else {
+                json.optString("greeting").ifBlank { FALLBACK_GREETING }
+            }
             json.getString("client_secret") to json.optString("model", "gpt-realtime")
         }
     }
@@ -241,7 +245,7 @@ class RealtimeConversation(
         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
         transcript.carmen(reply.content)
         listener.onTranscript(reply.content)
-        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply)))
+        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.activeProject())))
         if (responses.requestCreate()) requestResponse()
         resetIdleTimer()
     }

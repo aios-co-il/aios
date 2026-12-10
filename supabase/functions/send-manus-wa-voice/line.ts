@@ -5,6 +5,7 @@
 import { resolveCarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import type { VoiceLine } from "./handler.ts";
 
 /** A tenant_integrations row as far as the voice note needs it. */
@@ -64,7 +65,9 @@ function gatewayLine(row: LineRow | null): VoiceLine | null {
     apiKey: row.api_key,
     instanceId,
     gatewayUrl:
-      typeof settings.gateway_url === "string" ? settings.gateway_url : null,
+      typeof settings.gateway_url === "string"
+        ? lineGatewayUrl(settings)
+        : null,
   };
 }
 

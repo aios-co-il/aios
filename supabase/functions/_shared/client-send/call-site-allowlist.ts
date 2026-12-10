@@ -64,6 +64,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "_shared/calendar-conference.ts":
     "AIO-248 Carmen's calendar notification parameters",
   "_shared/signature-automation.ts": "AIO-267 signature emails, automations",
+  "_shared/wa-gateway/send-text.ts":
+    "AIO-267 Manus text send for automation steps, same as trigger-automation",
   "auto-sync-new-lead/index.ts": "AIO-267 ManyChat flow per new lead",
   "bulk-sync-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
   "resync-all-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",

@@ -18,11 +18,9 @@ import {
   replyDestinationIsConsistent,
   requireOriginChatId,
 } from "./carmen-session-identity.ts";
-import {
-  buildGroupSenderContextNote,
-  managerGroupAccessViaAllowedPhones,
-} from "./carmen-group-sender.ts";
+import { buildGroupSenderContextNote } from "./carmen-group-sender.ts";
 import { buildObservedGroupMembersNote } from "./carmen-observe-group-member.ts";
+import { serviceCallHeaders } from "./edge-region.ts";
 import {
   type CarmenSourceChannel,
   groupScopeGate,
@@ -42,18 +40,15 @@ import {
 } from "./carmen/group-reply-level.ts";
 import { loadGroupReplyLevel } from "./carmen/load-group-reply-level.ts";
 import { sendStaffAlert } from "./staff-alert/send.ts";
-import { resolveCarmenIdentityPhone } from "./carmen/identity-phone.ts";
+import { resolveCarmenGroupIdentity } from "./carmen/group-identity.ts";
+import { samePhone } from "./carmen/same-phone.ts";
 import { whereConnectionUser } from "./carmen/connection-user-scope.ts";
 import {
   loadGroupAgencyVoice,
   loadRelationshipNote,
 } from "./carmen-group-verification.ts";
 import {
-  SURFACE_GROUP,
-  identityAllowsSurface,
   mergeCarmenScopeConfig,
-  parsePolicyPhones,
-  policyPhoneList,
   filterPolicyGroupsToManus,
 } from "./carmen-access-policy.ts";
 import {
@@ -63,7 +58,6 @@ import {
   PermanentError,
   hasValidCarmenIntegrationPin,
   mergeCarmenStepConfig,
-  policyEntriesAreParsed,
   type CarmenAutomationConfig,
 } from "./carmen-config.ts";
 import {
@@ -103,27 +97,6 @@ const CARMEN_SESSION_IDLE_MINUTES_DEFAULT = 5;
 const PICTURE_ONLY_TEXT = "[תמונה]";
 
 type CarmenSessionRow = Tables<"carmen_whatsapp_sessions">;
-
-type CarmenIdentityRow = Tables<"carmen_whatsapp_identities">;
-
-type CarmenGroupIdentityRow = Pick<
-  CarmenIdentityRow,
-  | "id"
-  | "phone"
-  | "entity_type"
-  | "entity_id"
-  | "client_id"
-  | "display_name"
-  | "role_title"
-  | "status"
-  | "verified_at"
-> &
-  Partial<
-    Pick<
-      CarmenIdentityRow,
-      "surfaces" | "scope_mode" | "allowed_group_ids" | "dev_escalation_tier"
-    >
-  >;
 
 type CarmenTriggerStep = {
   automation_id: string;
@@ -1170,13 +1143,7 @@ export async function findCarmenSessionAutomation(
       if (
         mode === "specific_phone" &&
         phoneDigits &&
-        allowedPhones.some(
-          (p) =>
-            p &&
-            (p === phoneDigits ||
-              phoneDigits.endsWith(p) ||
-              p.endsWith(phoneDigits)),
-        )
+        allowedPhones.some((p) => samePhone(p, phoneDigits))
       ) {
         return 100;
       }
@@ -1445,10 +1412,7 @@ export async function runCarmenAI(
   const attempt = async (): Promise<string> => {
     const res = await fetch(`${supabaseUrl}/functions/v1/run-ai-agent`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${serviceKey}`,
-      },
+      headers: serviceCallHeaders(serviceKey),
       body,
     });
     if (!res.ok) {
@@ -1704,116 +1668,8 @@ export type CarmenHandleResult =
         "ended" | "active" | "started" | "error" | "deferred_to_other_carmen";
     };
 
-type CarmenIdentityAccess =
-  | { allowed: true; context: string; role: "staff" | "client_contact" }
-  | { allowed: false; reply: string | null; reason: string };
-
-function phoneTail(value: string | null | undefined): string {
-  return String(value || "")
-    .replace(/\D/g, "")
-    .slice(-9);
-}
-
-type CarmenTenantStaff = {
-  campaignerId: string;
-  displayName: string | null;
-  role: string;
-  isManager: boolean;
-};
-
-const CARMEN_MANAGER_ROLES = new Set([
-  "owner",
-  "agency_owner",
-  "team_manager",
-  "super_admin",
-]);
-
 /**
- * A user may belong to several tenants while their profile points at one shared
- * campaigner row. Resolve that relationship by phone instead of requiring a
- * duplicate campaigner row in every tenant.
- */
-async function findCarmenTenantStaffByPhone(
-  supabase: DbClient,
-  tenantId: string,
-  phoneNumber: string,
-): Promise<CarmenTenantStaff | null> {
-  const tail = phoneTail(phoneNumber);
-  if (!tail) {
-    return null;
-  }
-
-  const { data: phoneCampaigners } = await supabase
-    .from("campaigners")
-    .select("id, tenant_id, full_name, phone, active")
-    .eq("active", true)
-    .limit(500);
-  const matches = (phoneCampaigners || []).filter(
-    (row) => phoneTail(row.phone) === tail,
-  );
-  if (!matches.length) {
-    return null;
-  }
-
-  const direct = matches.find((row) => row.tenant_id === tenantId);
-  const campaignerIds = matches.map((row) => row.id);
-  const { data: profiles } = await supabase
-    .from("profiles")
-    .select("id, full_name, campaigner_id")
-    .in("campaigner_id", campaignerIds)
-    .limit(20);
-  const profileIds = (profiles || []).map((row) => row.id);
-
-  let tenantRole: string | null = null;
-  let matchedProfile: NonNullable<typeof profiles>[number] | undefined;
-  if (profileIds.length) {
-    const [{ data: tenantUsers }, { data: userRoles }] = await Promise.all([
-      supabase
-        .from("tenant_users")
-        .select("user_id, role")
-        .eq("tenant_id", tenantId)
-        .in("user_id", profileIds),
-      supabase
-        .from("user_roles")
-        .select("user_id, role")
-        .eq("tenant_id", tenantId)
-        .in("user_id", profileIds),
-    ]);
-    const memberships = [...(tenantUsers || []), ...(userRoles || [])];
-    const membership =
-      memberships.find((row) => CARMEN_MANAGER_ROLES.has(String(row.role))) ||
-      memberships.find((row) => String(row.role) === "campaigner") ||
-      memberships[0];
-    if (membership) {
-      matchedProfile = (profiles || []).find(
-        (row) => row.id === membership.user_id,
-      );
-      tenantRole = String(membership.role || "campaigner");
-    }
-  }
-
-  // A tenant-local active campaigner is sufficient even when no login profile
-  // exists. Cross-tenant campaigner reuse requires an explicit tenant role.
-  if (!direct && (!matchedProfile || !tenantRole)) {
-    return null;
-  }
-  const campaigner =
-    direct ||
-    matches.find((row) => row.id === matchedProfile?.campaigner_id) ||
-    matches[0];
-  const role = tenantRole || "campaigner";
-  return {
-    campaignerId: campaigner.id,
-    displayName: matchedProfile?.full_name || campaigner.full_name || null,
-    role,
-    isManager: CARMEN_MANAGER_ROLES.has(role),
-  };
-}
-
-/**
- * Resolve the current group author. Client-group membership authorizes client
- * contacts for that client only; employees still require explicit approval and
- * phone verification.
+ * The tenant's Carmen access policy for this agent and its approved Manus groups.
  */
 async function loadCarmenAccessContext(
   supabase: DbClient,
@@ -1849,217 +1705,6 @@ async function loadCarmenAccessContext(
     }
   }
   return { policy, groupChatIds, mergedScope: null };
-}
-
-async function resolveCarmenGroupIdentity(
-  supabase: DbClient,
-  tenantId: string,
-  chatId: string,
-  phoneNumber: string,
-  senderName: string | null | undefined,
-  messageText: string,
-  allowedPhones: unknown,
-  policyPhoneEntries: Array<unknown> = [],
-): Promise<CarmenIdentityAccess> {
-  const digits = await resolveCarmenIdentityPhone(
-    { from: () => supabase.from("wa_lid_map") },
-    phoneNumber,
-  );
-  const tail = phoneTail(digits);
-  console.log("[carmen] group identity check", {
-    tenantId,
-    chatId,
-    phoneNumber: digits || phoneNumber,
-    senderName,
-  });
-  const { data: group } = await supabase
-    .from("whatsapp_groups")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("group_chat_id", chatId)
-    .maybeSingle();
-  const { data: groupClient } = group?.id
-    ? await supabase
-        .from("clients")
-        .select("id, name, status")
-        .eq("tenant_id", tenantId)
-        .eq("whatsapp_group_id", group.id)
-        .maybeSingle()
-    : { data: null };
-  if (!tail) {
-    return {
-      allowed: false,
-      reason: "unresolved_group_author",
-      reply:
-        "אני לא מזהה אותך. בקש ממנהל המערכת להוסיף את מספר הטלפון שלך להגדרות קארמן, כדי שאוכל לזהות אותך ולתת לך שירות.",
-    };
-  }
-
-  const { data: identities, error: identityErr } = await supabase
-    .from("carmen_whatsapp_identities")
-    .select(
-      "id, phone, entity_type, entity_id, client_id, display_name, role_title, status, verified_at, surfaces, scope_mode, allowed_group_ids, dev_escalation_tier",
-    )
-    .eq("tenant_id", tenantId)
-    .or(`phone.eq.${digits},phone.ilike.%${tail}`)
-    .limit(3);
-  // Schema lag: conversation-access columns may be missing — retry without them.
-  let identityRows: Array<CarmenGroupIdentityRow> | null = identities;
-  if (identityErr) {
-    console.warn(
-      "[carmen] identity select with surfaces failed, retrying base columns",
-      identityErr.message || identityErr,
-    );
-    const { data: fallback } = await supabase
-      .from("carmen_whatsapp_identities")
-      .select(
-        "id, phone, entity_type, entity_id, client_id, display_name, role_title, status, verified_at",
-      )
-      .eq("tenant_id", tenantId)
-      .or(`phone.eq.${digits},phone.ilike.%${tail}`)
-      .limit(3);
-    identityRows = fallback;
-  }
-  const identity = (identityRows || []).find(
-    (row) => phoneTail(row.phone) === tail,
-  );
-  if (identity?.status === "approved") {
-    if (!identityAllowsSurface(identity, SURFACE_GROUP)) {
-      return {
-        allowed: false,
-        reason: "identity_group_surface_denied",
-        reply:
-          "המספר שלך מורשה לשיחה פרטית, אבל לא בקבוצות WhatsApp. בקש ממנהל המערכת להוסיף הרשאת קבוצה.",
-      };
-    }
-    if (
-      Array.isArray(identity.allowed_group_ids) &&
-      identity.allowed_group_ids.length > 0 &&
-      group?.id
-    ) {
-      if (!identity.allowed_group_ids.includes(group.id)) {
-        return {
-          allowed: false,
-          reason: "identity_group_not_listed",
-          reply: "אני מזהה אותך, אבל הקבוצה הזו לא ברשימת הקבוצות שמורשות לך.",
-        };
-      }
-    }
-    if (
-      identity.entity_type === "client_contact" &&
-      group?.id &&
-      identity.client_id
-    ) {
-      const { data: cga } = await supabase
-        .from("carmen_client_group_access")
-        .select("allow_client_contacts, info_boundary")
-        .eq("tenant_id", tenantId)
-        .eq("client_id", identity.client_id)
-        .eq("whatsapp_group_id", group.id)
-        .maybeSingle();
-      if (cga && !cga.allow_client_contacts) {
-        return {
-          allowed: false,
-          reason: "client_group_access_denied",
-          reply: null,
-        };
-      }
-    }
-    if (identity.entity_type === "campaigner") {
-      const tenantStaff = await findCarmenTenantStaffByPhone(
-        supabase,
-        tenantId,
-        digits,
-      );
-      if (tenantStaff?.isManager) {
-        return {
-          allowed: true,
-          role: "staff",
-          context: `\n\n[הרשאת זהות מחייבת] הדובר הוא ${tenantStaff.displayName || identity.display_name || senderName || "מנהל"} בתפקיד ${tenantStaff.role} בארגון הנוכחי. מותר לענות במסגרת הארגון הנוכחי בלבד. אין לחשוף מידע מארגונים אחרים.`,
-        };
-      }
-      const { data: assignments } = await supabase
-        .from("client_team")
-        .select("client_id, clients(name, status)")
-        .eq("campaigner_id", identity.entity_id);
-      const clients = (assignments || [])
-        .filter(
-          (a) =>
-            a.clients?.status === "active" ||
-            a.clients?.status === "onboarding",
-        )
-        .map((a) => `${a.clients?.name || a.client_id} (${a.client_id})`);
-      if (
-        groupClient &&
-        !(assignments || []).some((a) => a.client_id === groupClient.id)
-      ) {
-        return {
-          allowed: false,
-          reason: "campaigner_not_assigned_to_group_client",
-          reply:
-            "אני מזהה אותך כאיש צוות, אבל הלקוח של הקבוצה הזו לא משויך אליך ולכן אין לי אפשרות למסור מידע.",
-        };
-      }
-      return {
-        allowed: true,
-        role: "staff",
-        context: `\n\n[הרשאת זהות מחייבת] הדובר הוא איש צוות מאומת: ${identity.display_name || senderName || "ללא שם"}. מותר לענות רק לגבי הלקוחות הפעילים המשויכים אליו: ${clients.join(", ") || "אין לקוחות משויכים"}. אין לחשוף מידע על לקוחות אחרים.`,
-      };
-    }
-    if (!groupClient || identity.client_id !== groupClient.id) {
-      return {
-        allowed: false,
-        reason: "client_contact_wrong_group",
-        reply: null,
-      };
-    }
-    return {
-      allowed: true,
-      role: "client_contact",
-      context: `\n\n[הרשאת זהות מחייבת] הדובר הוא איש קשר של הלקוח ${groupClient?.name || identity.client_id} (${identity.client_id}). חברותו בקבוצת הלקוח מאשרת שירות בקבוצה זו. מותר לענות רק במידע חיצוני שאושר ללקוח זה. אסור לחשוף תקשורת פנימית, הערות צוות, מידע כספי פנימי, לקוחות אחרים או דיוני הנהלה.`,
-    };
-  }
-
-  if (identity) {
-    return {
-      allowed: false,
-      reason: `identity_${identity.status}`,
-      reply:
-        "אני מזהה את המספר, אבל הוא אינו מורשה כרגע. בקש ממנהל המערכת לאשר אותו בהגדרות קארמן.",
-    };
-  }
-
-  const staff = await findCarmenTenantStaffByPhone(supabase, tenantId, digits);
-  const parsedEntries = policyEntriesAreParsed(policyPhoneEntries)
-    ? policyPhoneEntries
-    : parsePolicyPhones(policyPhoneEntries);
-  const phoneAllowList = policyPhoneList(parsedEntries).length
-    ? policyPhoneList(parsedEntries)
-    : Array.isArray(allowedPhones)
-      ? (allowedPhones as Array<unknown>)
-          .map((p) => String(p).replace(/\D/g, ""))
-          .filter(Boolean)
-      : [];
-  if (
-    managerGroupAccessViaAllowedPhones({
-      phoneDigits: digits,
-      allowedPhones: phoneAllowList,
-      isManager: !!staff?.isManager,
-    })
-  ) {
-    return {
-      allowed: true,
-      role: "staff",
-      context: `\n\n[הרשאת זהות מחייבת] הדובר הוא ${staff?.displayName || senderName || "מנהל"} (${digits}) — מנהל מורשה לפי carmen_allowed_phones. מותר לענות במסגרת הארגון בקבוצה זו בלבד.`,
-    };
-  }
-
-  return {
-    allowed: false,
-    reason: "unknown_identity",
-    reply:
-      "אני לא מזהה אותך. בקש ממנהל המערכת להוסיף את מספר הטלפון שלך להגדרות קארמן, כדי שאוכל לזהות אותך ולתת לך שירות.",
-  };
 }
 
 // Top-level Carmen message handler. Returns whether the message was consumed by Carmen.
@@ -2513,18 +2158,19 @@ export async function handleCarmenMessage(
   // Authorization is independent from group scope. Being in a group where
   // Carmen is enabled does not grant the author permission to use her.
   let identityContext = "";
+  // The phone run-ai-agent identifies the caller by: in a group, the author's
+  // real phone (a LID resolved), so the tools scope to the same person.
+  let callerPhone = phoneNumber;
   if (isGroup) {
     identityContext = buildGroupSenderContextNote(phoneNumber, senderName);
-    const access = await resolveCarmenGroupIdentity(
-      supabase,
+    const access = await resolveCarmenGroupIdentity(supabase, {
       tenantId,
       chatId,
       phoneNumber,
       senderName,
-      messageText,
-      mergedScope.allowedPhones,
-      mergedScope.policyPhones,
-    );
+      allowedPhones: mergedScope.allowedPhones,
+      policyPhoneEntries: mergedScope.policyPhones,
+    });
     const clientAuthor =
       groupLevel === "client" && groupRowId
         ? await findGroupClientAuthor(supabase, {
@@ -2564,6 +2210,7 @@ export async function handleCarmenMessage(
       return { handled: true, outcome: "active" };
     }
     identityContext += access.context;
+    callerPhone = access.phone;
     // Everything said in a client's group reaches the client (AIO-349).
     const audienceClient = await findGroupClientName(supabase, {
       tenantId,
@@ -2763,7 +2410,7 @@ export async function handleCarmenMessage(
               identityContext +
               isolationNote,
             mergedHistory,
-            effectivePhone,
+            callerPhone || effectivePhone,
             effectiveName,
             waNotify,
             // Only the automation that routes this session may contribute
@@ -2896,12 +2543,10 @@ export async function handleCarmenMessage(
       .concat(isManualOutgoing ? [] : [sourcePhoneNumber])
       .map((p) => (p || "").replace(/[^0-9]/g, ""))
       .filter(Boolean);
-    const isPhoneAllowed = allowedPhones.some((p: string) => {
-      const a = p.replace(/[^0-9]/g, "");
-      return phoneCandidates.some(
-        (candidate: string) => candidate.endsWith(a) || a.endsWith(candidate),
-      );
-    });
+    // Full last-nine-digit match: a short allowlist entry never admits by suffix.
+    const isPhoneAllowed = allowedPhones.some((p: string) =>
+      phoneCandidates.some((candidate: string) => samePhone(candidate, p)),
+    );
     if (!isPhoneAllowed) {
       console.log("[carmen] blocked by scope_phone", {
         chatId,
@@ -3113,7 +2758,7 @@ export async function handleCarmenMessage(
             identityContext +
             isolationNote,
           mergedHistory,
-          phoneNumber,
+          callerPhone,
           senderName,
           waNotify,
           automationCtx,
@@ -3193,7 +2838,7 @@ export async function handleCarmenMessage(
         tenantId,
         openerPrompt + identityContext,
         mergedHistory,
-        phoneNumber,
+        callerPhone,
         senderName,
         waNotify,
         automationCtx,

@@ -18,12 +18,13 @@ export function readRunStages(): string {
       (match) => [match[1], match[2]],
     ),
   );
-  const stages =
-    source
-      .match(/const stages = \[([\s\S]*?)\];/)?.[1]
-      .split(",")
-      .map((name) => name.trim())
-      .filter(Boolean) || [];
+  // The opening, setup and closing stage lists, in the order agent.ts declares them.
+  const stages = [
+    ...source.matchAll(/const \w+_STAGES: Array<RunStage> = \[([\s\S]*?)\];/g),
+  ]
+    .flatMap((match) => match[1].split(","))
+    .map((name) => name.trim())
+    .filter(Boolean);
   const nested: Record<string, Array<string>> = {
     buildRunBasePrompt: [
       "build-v2-run-prompt",

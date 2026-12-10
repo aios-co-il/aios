@@ -3,6 +3,7 @@
 // this seam (handler.test.ts) without a database or the gateway.
 import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { internalError, json } from "../_shared/telephony/response.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import type { DeliverInput, GatewayOutcome, MediaToSend } from "./gateway.ts";
 import { type PrepareDeps, prepareSend, type SendContext } from "./prepare.ts";
 
@@ -34,6 +35,7 @@ export async function handleFileSend(
     }
     const media = await mediaToSend(deps, send);
     const outcome = await deps.deliver({
+      gatewayUrl: lineGatewayUrl(send.line.settings),
       instanceId: lineSetting(send.line.settings, "instance_id") ?? "",
       apiKey: send.line.api_key ?? "",
       to: send.target.to,

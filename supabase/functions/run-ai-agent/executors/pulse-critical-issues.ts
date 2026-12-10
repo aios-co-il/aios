@@ -10,9 +10,20 @@ import { readReportSettings } from "../report-settings.ts";
  */
 export async function loadPulseCriticalIssues(
   supabase: DbClient,
-  accessibleTenantIds: Array<string>,
-  rows: Array<{ client_id: string; client_name?: string | null }>,
+  ownTenantIds: Array<string>,
+  rows: Array<{
+    client_id: string;
+    client_name?: string | null;
+    tenant_id?: string | null;
+  }>,
 ) {
+  // The pulse rows are already scoped; their tenants hold the alerts.
+  const tenantIds = [
+    ...new Set([
+      ...ownTenantIds,
+      ...rows.map((row) => row.tenant_id).filter((id): id is string => !!id),
+    ]),
+  ];
   const clientIds = rows.map((row) => row.client_id).filter(Boolean);
   if (!clientIds.length) {
     return [];
@@ -31,7 +42,8 @@ export async function loadPulseCriticalIssues(
         .select(
           "client_id, ad_account_id, campaign_id, campaign_name, alert_type, severity",
         )
-        .in("tenant_id", accessibleTenantIds)
+        .in("tenant_id", tenantIds)
+        .in("client_id", clientIds)
         .is("resolved_at", null)
         .order("created_at", { ascending: false })
         .limit(500),

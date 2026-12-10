@@ -17,7 +17,8 @@ Deno.test(
       ],
     );
     // Golden digest of the original schemas at develop 2fe5ef954, including text,
-    // property order, required fields, and optional-field omission.
+    // property order, required fields, and optional-field omission; recaptured when
+    // list_leads took response_status, include_not_relevant and follow_up.
     const digest = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(JSON.stringify(tools)),
@@ -27,7 +28,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "5f552c9de23309ba8f3f52a61455fe29e5e052d6a9ee8b7672feab1ce7d76965",
+      "a96438a9dd904cdc104cea6de2939b209ecc33e3a95fc43da4214e8999b674cd",
     );
   },
 );

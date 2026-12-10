@@ -3,12 +3,15 @@
  * (aios#1624) and sends it back to the WhatsApp chat the request came from. The project calls
  * claude_project_reply(request_id, text[, file links]) through its Supabase connector; that
  * SECURITY DEFINER function posts here with the shared bearer (CLAUDE_MCP_BEARER) from Vault.
- * Files are kept and shown under the answer in the chat; WhatsApp gets a link to each.
+ * Files are kept and shown under the answer in the chat; WhatsApp gets a link to each, and the
+ * first ogg/opus file goes as a real voice note when the chat's line can send one (aios#1671).
+ * With `voice: true` and no such file, the answer is spoken here and sent the same way; a request
+ * the user sent as a voice note is answered that way too unless the project passes `voice: false`.
  *
  * The request id is the whole address: carmen_project_requests (service role only) holds the
  * tenant, the conversation and the chat, so a project can answer only where it was asked.
  *
- * Body: { request_id, content, files? } → { ok, message_id, whatsapp: "sent" | "failed" | "none" }
+ * Body: { request_id, content, files?, voice? } → { ok, message_id, whatsapp: "sent" | "failed" | "none" }
  */
 import { corsHeaders } from "../_shared/cors.ts";
 import { bearerToken } from "../_shared/automation-run-auth.ts";
@@ -18,15 +21,17 @@ import {
 } from "../_shared/timing-safe-equal.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
-import { insertMessage } from "../_shared/agent-channel/store.ts";
 import { projectHeader } from "../_shared/project-routes/prefix.ts";
-import type { ChannelAttachment } from "../_shared/agent-channel/types.ts";
 import {
   type ProjectFileStore,
   projectFileStore,
 } from "../_shared/project-routes/files.ts";
-import { loadRequest, readBody, type ProjectRequest } from "./request.ts";
+import { renewRequestFocus } from "../_shared/project-routes/focus-store.ts";
+import { loadRequest, readBody } from "./request.ts";
+import { markReplied, saveAnswer } from "./answer-store.ts";
 import { type Fetcher, keepReplyFiles, withLinks } from "./files.ts";
+import { sendVoiceNote } from "./voice-note.ts";
+import { type Speaker, withSpokenAnswer } from "./spoken-answer.ts";
 import { answerOnWhatsApp } from "./whatsapp-answer.ts";
 
 export type ProjectReplyDeps = {
@@ -39,6 +44,14 @@ export type ProjectReplyDeps = {
     target: CarmenWaNotify,
     text: string,
   ) => Promise<boolean>;
+  /** Sends an ogg/opus file as a voice note to the originating chat; true when it was sent. */
+  sendWhatsAppVoice?: (
+    sb: DbClient,
+    target: CarmenWaNotify,
+    audioUrl: string,
+  ) => Promise<boolean>;
+  /** Speaks an answer as ogg/opus when the project asks for voice. */
+  speak?: Speaker;
   logger?: Pick<Console, "error">;
   /** Where the answer's files are kept; the service client's storage by default. */
   fileStore?: (sb: DbClient) => ProjectFileStore;
@@ -72,11 +85,22 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
         return json({ error: "unknown request" }, 404);
       }
       const text = `${projectHeader(request.label, request.emoji)}\n${body.content}`;
-      const files = await keepReplyFiles(
-        (deps.fileStore ?? projectFileStore)(sb),
-        request.tenant_id,
-        body.files,
-        deps.fetcher,
+      const store = (deps.fileStore ?? projectFileStore)(sb);
+      const files = await withSpokenAnswer(
+        await keepReplyFiles(
+          store,
+          request.tenant_id,
+          body.files,
+          deps.fetcher,
+        ),
+        {
+          voice: body.voice === true,
+          content: body.content,
+          tenantId: request.tenant_id,
+        },
+        deps.speak,
+        store,
+        logger,
       );
       const kept = files.flatMap((file) =>
         file.kept ? [file.attachment] : [],
@@ -90,14 +114,26 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
         ),
         kept,
       );
+      const voice = await sendVoiceNote(
+        sb,
+        deps,
+        store,
+        request,
+        files,
+        logger,
+      );
       const whatsapp = await answerOnWhatsApp(
         sb,
         deps.sendWhatsApp,
         request,
-        withLinks(text, files),
+        withLinks(
+          text,
+          files.filter((file) => file !== voice),
+        ),
         logger,
       );
       await markReplied(sb, request, logger);
+      await renewRequestFocus(sb, request);
       return json({ ok: true, message_id: messageId, whatsapp });
     } catch (error) {
       logger.error(
@@ -123,47 +159,6 @@ function authorized(
     (secret !== "" && timingSafeEqualStr(token, secret)) ||
     isServiceKey(token, (deps.serviceRoleKey || "").trim())
   );
-}
-
-/** Writes the answer, with its kept files, where the open chat shows it at once. */
-async function saveAnswer(
-  sb: DbClient,
-  request: ProjectRequest,
-  text: string,
-  attachments: Array<ChannelAttachment>,
-): Promise<string> {
-  const { row } = await insertMessage(sb, {
-    tenant_id: request.tenant_id,
-    conversation_id: request.conversation_id,
-    role: "assistant",
-    speaker: "claude",
-    channel: "claude",
-    content: text,
-    metadata: {
-      project_label: request.label,
-      project_request_id: request.id,
-      ...(attachments.length ? { attachments } : {}),
-    },
-  });
-  return row.id;
-}
-
-/** Records when the project last answered; a failed write is logged, the answer stands. */
-async function markReplied(
-  sb: DbClient,
-  request: ProjectRequest,
-  logger: Pick<Console, "error">,
-): Promise<void> {
-  const { error } = await sb
-    .from("carmen_project_requests")
-    .update({ last_reply_at: new Date().toISOString() })
-    .eq("tenant_id", request.tenant_id)
-    .eq("id", request.id);
-  if (error) {
-    logger.error(
-      `[carmen-project-reply] last_reply_at for ${request.id}: ${error.message}`,
-    );
-  }
 }
 
 /** A JSON response with CORS headers. */

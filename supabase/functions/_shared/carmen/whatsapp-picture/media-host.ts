@@ -4,6 +4,7 @@
  * webhook payload names, and every redirect it leads to, is checked here first, so a forged
  * or odd payload cannot point the server at another host or a private address.
  */
+import { allowedGatewayHosts } from "../../wa-gateway/line-gateway-url.ts";
 import { isPrivateHost } from "../brain-connections/url.ts";
 
 /** The line that received the picture, as its own webhook knows it. */
@@ -16,16 +17,16 @@ export type PictureLine =
   | { provider: "meta_whatsapp" };
 
 /**
- * Green API's media storage. Its shared buckets hold every customer's files, so an address
- * there must also sit under the receiving instance's id; per-instance hosts carry the first
- * four digits of that id.
+ * Green API's media storage. Every host holds many instances' files, so an address there
+ * must also sit under the receiving instance's id. The four digits in a numbered host name
+ * a storage server, not the instance: instance 7103… is served from do-media-7107.
  */
 const GREEN_SHARED_HOSTS: ReadonlyArray<string> = [
   "sw-media-out.storage.yandexcloud.net",
 ];
 const GREEN_INSTANCE_HOSTS: ReadonlyArray<RegExp> = [
-  /^(\d{4})\.media\.greenapi\.com$/,
-  /^do-media-(\d{4})\.[a-z0-9]+\.digitaloceanspaces\.com$/,
+  /^\d{4}\.media\.greenapi\.com$/,
+  /^do-media-\d{4}\.[a-z0-9]+\.digitaloceanspaces\.com$/,
 ];
 
 /** The Manus WhatsApp gateway that every Manus line in AIOS sends and receives through. */
@@ -78,7 +79,7 @@ function hostProblem(url: URL, line: PictureLine): PictureUrlProblem | null {
   const host = url.hostname.toLowerCase();
 
   if (line.provider === "manus_wa") {
-    return host === MANUS_MEDIA_HOST ? null : "host_not_allowed";
+    return allowedGatewayHosts().has(host) ? null : "host_not_allowed";
   }
   if (line.provider === "meta_whatsapp") {
     return host === META_GRAPH_HOST || host === META_MEDIA_HOST
@@ -89,27 +90,26 @@ function hostProblem(url: URL, line: PictureLine): PictureUrlProblem | null {
 }
 
 /**
- * A Green API address: one of its media hosts, a per-instance host of this instance, and a
- * file under this instance's id (`/<id>/…` or `/waInstance<id>/…`).
+ * A Green API address: one of its media hosts, and a file under this instance's id
+ * (`/<id>/…` or `/waInstance<id>/…`).
  */
 function greenHostProblem(
   url: URL,
   host: string,
   instanceId: string,
 ): PictureUrlProblem | null {
-  const instance = GREEN_INSTANCE_HOSTS.map((pattern) =>
-    pattern.exec(host),
-  ).find(Boolean);
-  if (!instance && !GREEN_SHARED_HOSTS.includes(host)) {
+  const known =
+    GREEN_SHARED_HOSTS.includes(host) ||
+    GREEN_INSTANCE_HOSTS.some((pattern) => pattern.test(host));
+  if (!known) {
     return "host_not_allowed";
   }
   if (!/^\d{6,}$/.test(instanceId)) {
     return "other_line";
   }
-  const ownPrefix = !instance || instanceId.startsWith(instance[1]);
   const firstFolder = url.pathname.split("/")[1] ?? "";
   const ownFolder =
     firstFolder === instanceId || firstFolder === `waInstance${instanceId}`;
 
-  return ownPrefix && ownFolder ? null : "other_line";
+  return ownFolder ? null : "other_line";
 }

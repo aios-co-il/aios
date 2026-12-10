@@ -224,6 +224,12 @@ verify_jwt = false
 entrypoint = "./functions/claude-notify/entry.ts"
 verify_jwt = false
 
+# Called from Postgres (claude_send_as) with the CLAUDE_MCP_BEARER shared
+# secret, not a Supabase JWT. Must stay false.
+[functions.claude-send-as]
+entrypoint = "./functions/claude-send-as/entry.ts"
+verify_jwt = false
+
 [functions.carmen-project-reply]
 entrypoint = "./functions/carmen-project-reply/entry.ts"
 verify_jwt = false
@@ -896,6 +902,14 @@ verify_jwt = true
 
 [functions.carmen-reconcile-worker]
 entrypoint = "./functions/carmen-reconcile-worker/entry.ts"
+verify_jwt = true
+
+[functions.wa-media]
+entrypoint = "./functions/wa-media/entry.ts"
+verify_jwt = false
+
+[functions.wa-media-archive]
+entrypoint = "./functions/wa-media-archive/entry.ts"
 verify_jwt = true
 
 [functions.carmen-save-media]

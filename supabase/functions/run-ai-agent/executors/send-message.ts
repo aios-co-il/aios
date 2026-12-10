@@ -2,6 +2,7 @@ import { tenantUserAccess } from "../../_shared/auth/tenant-access.ts";
 import { FunctionsHttpError } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { sendTargetFor } from "../chat-scope/send-target.ts";
+import { executeSendAsDavid } from "./send-as-david.ts";
 
 /** Preserves the existing send_message executor and side-effect order. */
 export async function executeSendMessage(
@@ -10,6 +11,13 @@ export async function executeSendMessage(
 ) {
   const { supabase, tenantId, accessibleTenantIds, actorUserId, userId } =
     context;
+
+  if (args.contact_type === "group" || args.contact_type === "phone") {
+    return executeSendAsDavid(
+      { ...args, contact_type: args.contact_type },
+      context,
+    );
+  }
 
   const {
     phone,
@@ -55,7 +63,7 @@ export async function executeSendMessage(
 }
 
 type SendMessageArgs = {
-  contact_type: "lead" | "client";
+  contact_type: "lead" | "client" | "group" | "phone";
   contact_id: string;
   message_text: string;
 };

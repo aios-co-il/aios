@@ -1,103 +1,16 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { createProjectReplyHandler } from "./handler.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
-import type { ProjectFileStore } from "../_shared/project-routes/files.ts";
-
-const REQUEST_ID = "11111111-2222-3333-4444-555555555555";
-const SECRET = "shared-secret";
-
-/** A WhatsApp origin as the request row stores it. */
-const CHAT: CarmenWaNotify = {
-  surface: "whatsapp",
-  tenant_id: "tenant",
-  automation_id: null,
-  connection_user_id: "line-owner",
-  chat_id: "972521234567@c.us",
-  phone_number: "972521234567",
-  is_group: false,
-};
-
-type Call = { table: string; op: string; payload?: unknown };
-
-/**
- * A database fake for the chains the handler runs: the request row (or none), message inserts
- * and the conversation's JSON copy. Records every write.
- */
-function fakeDb(request: Record<string, unknown> | null) {
-  const calls: Array<Call> = [];
-  let messages = 0;
-  /** One query chain on a table; its result follows the last write it made. */
-  function builder(table: string) {
-    let op = "select";
-    /** What the chain resolves to. */
-    function result() {
-      if (op === "insert") {
-        messages += 1;
-        return { data: { id: `message-${messages}` }, error: null };
-      }
-      if (op === "update") {
-        return { data: null, error: null };
-      }
-      if (table === "carmen_project_requests") {
-        return { data: request, error: null };
-      }
-      return { data: { messages: [] }, error: null };
-    }
-    /** Records a write and keeps the chain going. */
-    function write(kind: string, payload: unknown) {
-      op = kind;
-      calls.push({ table, op, payload });
-      return chain;
-    }
-    const chain: Record<string, unknown> = {
-      select: () => chain,
-      eq: () => chain,
-      insert: (row: unknown) => write("insert", row),
-      update: (row: unknown) => write("update", row),
-      maybeSingle: () => Promise.resolve(result()),
-      single: () => Promise.resolve(result()),
-      then: (resolve: (value: unknown) => unknown) => resolve(result()),
-    };
-    return chain;
-  }
-  const db = { from: builder } as unknown as DbClient;
-  return { db, calls };
-}
-
-/** A request row with its route's label. */
-function requestRow(replyWhatsapp: CarmenWaNotify | null) {
-  return {
-    id: REQUEST_ID,
-    tenant_id: "tenant",
-    conversation_id: "conversation",
-    reply_whatsapp: replyWhatsapp,
-    carmen_project_routes: { label: "PA", emoji: "🧭" },
-  };
-}
-
-/** A POST with the shared bearer. */
-function post(body: unknown, token = SECRET): Request {
-  return new Request("https://x/functions/v1/carmen-project-reply", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: JSON.stringify(body),
-  });
-}
-
-/** A storage fake that records uploads and signs each path as https://signed/<path>. */
-function fakeStore() {
-  const uploads: Array<{ path: string; mime: string }> = [];
-  const store: ProjectFileStore = {
-    download: () => Promise.reject(new Error("not used")),
-    upload: (path, _bytes, mime) => {
-      uploads.push({ path, mime });
-      return Promise.resolve();
-    },
-    sign: (path) => Promise.resolve(`https://signed/${path}`),
-  };
-  return { store, uploads };
-}
+import {
+  type Call,
+  CHAT,
+  fakeDb,
+  fakeStore,
+  post,
+  REQUEST_ID,
+  requestRow,
+  SECRET,
+} from "./handler.test-fixture.ts";
 
 /** Serves a 4-byte PNG at any address. */
 function fakeFetch(): Promise<Response> {
@@ -174,6 +87,7 @@ Deno.test("carmen-project-reply", async (t) => {
         messageRows(calls).map((r) => [r.role, r.content]),
         [["assistant", "🧭 *PA*\nמחר פנוי"]],
       );
+      assertEquals(messageRows(calls)[0].metadata.project_emoji, "🧭");
       assertEquals(sends, []);
     },
   );
@@ -187,6 +101,18 @@ Deno.test("carmen-project-reply", async (t) => {
       );
       assertEquals((await res.json()).whatsapp, "sent");
       assertEquals(sends, [{ target: CHAT, text: "🧭 *PA*\nבוצע" }]);
+    },
+  );
+
+  await t.step(
+    "restarts the 30 minutes of the chat still with the project",
+    async () => {
+      const { handle, calls } = handlerWith(requestRow(CHAT));
+      await handle(post({ request_id: REQUEST_ID, content: "בוצע" }));
+      assertEquals(
+        calls.filter((call) => call.table === "carmen_project_focus").length,
+        1,
+      );
     },
   );
 
