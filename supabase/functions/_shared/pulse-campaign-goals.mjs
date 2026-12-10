@@ -19,6 +19,7 @@ import {
   UNNAMED_CAMPAIGN,
 } from "./pulse/campaign-target.ts";
 import { gatePulseAlert } from "./pulse/alert-gate.ts";
+import { campaignLastChangeAt } from "./pulse/last-change.ts";
 import { resolvePulseCostRules } from "./pulse/cost-rules.ts";
 import {
   noResultsStatus,
@@ -750,14 +751,11 @@ function pulseCampaignRow(items, places, context) {
   const efficiencyToday = useRoas ? today.roas : today.efficiency;
   const baselineEfficiency3 = useRoas ? baseline3.roas : baseline3.efficiency;
   const baselineEfficiency7 = useRoas ? baseline7.roas : baseline7.efficiency;
-  const lastChangeCandidates = [
-    ...items.map((item) => item.record.data.updated_time),
-    settings.last_campaign_updated_at,
-    settings.last_meta_activity?.at,
-  ]
-    .filter(Boolean)
-    .map(String)
-    .sort();
+  const lastChangeAt = campaignLastChangeAt(
+    items.map((item) => item.record.data.updated_time),
+    settings,
+    sample.identity.id,
+  );
 
   return {
     campaign_key: sample.campaignKey,
@@ -817,7 +815,7 @@ function pulseCampaignRow(items, places, context) {
     revenue_today: round(today.revenue),
     efficiency_today: round(efficiencyToday),
     data_fresh_through: today.freshest || current7.freshest,
-    last_change_at: lastChangeCandidates.at(-1) || null,
+    last_change_at: lastChangeAt,
     last_sync_at: settings.last_sync_at || null,
     partial_today_excluded: true,
     today_partial_included: Boolean(today.freshest),

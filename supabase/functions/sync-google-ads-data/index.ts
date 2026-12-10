@@ -26,8 +26,8 @@ import { coveredFromFetched, elementorLookback } from "./elementor-lookback.ts";
 import { carryStoredVerifiedLeads } from "./stored-verified-leads.ts";
 import { resolveManualSyncWindow } from "../_shared/ads-sync/requested-window.ts";
 import type { GoogleCampaignGoal } from "../_shared/campaign-goal/google-classify.ts";
-import { operationalCampaignStates } from "../_shared/campaign-goal/delivery-status.ts";
 import { enrichConversionCategories } from "./conversion-enrichment.ts";
+import { operationalSettingsPatch } from "./operational-patch.ts";
 import {
   AD_CONTENT_GAQL_FIELDS,
   type GoogleAdContent,
@@ -774,22 +774,13 @@ Deno.serve(async (req) => {
             .filter((campaign: OperationalCampaignState) => campaign.id),
       );
       const checkedAt = new Date().toISOString();
-      // The pulse reads each campaign's status from these states (Google rows
-      // carry none). An answer that did not parse keeps the stored states.
-      await patchIntegrationSettings(
-        supabaseAdmin,
-        table_id,
-        {
-          operational_status_checked_at: checkedAt,
-          ...(batches.length
-            ? {
-                operational_campaign_states:
-                  operationalCampaignStates(campaigns),
-              }
-            : {}),
-        },
-        settings,
-      );
+      // The pulse reads each campaign's status and last change from these (Google
+      // rows carry neither). An answer that did not parse keeps the stored value.
+      const patch = await operationalSettingsPatch(runGaqlSearch, {
+        checkedAt,
+        campaigns: batches.length ? campaigns : null,
+      });
+      await patchIntegrationSettings(supabaseAdmin, table_id, patch, settings);
       // An answer that did not parse reads as no batches: judge nothing rather
       // than report "nothing live" and close every open alert.
       const alerts = batches.length
