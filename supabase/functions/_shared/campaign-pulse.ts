@@ -190,7 +190,7 @@ export function buildHealthWhatsAppDigest(input: {
   dashboardUrl: string;
 }): string {
   const lines = [
-    "*בדיקת תקינות מערכות וקמפיינים*",
+    "🩺 *בדיקת תקינות מערכות וקמפיינים*",
     `נבדקו ${input.activeConnections} חיבורי קמפיינים פעילים ו-${input.systemChecks} שירותי מערכת.`,
   ];
   if (input.issueCount === 0) {
@@ -202,7 +202,7 @@ export function buildHealthWhatsAppDigest(input: {
       `נמצאו ${input.issueCount} נקודות לטיפול — הפירוט בדשבורד בלבד.`,
     );
   }
-  lines.push("", "צפה בדשבורד בדיקת דופק:", input.dashboardUrl);
+  lines.push("", "🔗 *צפה בדשבורד בדיקת דופק*", input.dashboardUrl);
   return lines.join("\n");
 }
 
@@ -922,7 +922,7 @@ export function buildPulseCategoryDigestLines(
     return [];
   }
 
-  const lines: Array<string> = ["*לפי קטגוריה:*"];
+  const lines: Array<string> = ["📊 *לפי קטגוריה*"];
   for (const [goal, label] of PULSE_CATEGORY_LABELS) {
     const inGoal = campaigns.filter((campaign) => campaign.goal === goal);
     if (!inGoal.length) {
@@ -956,7 +956,7 @@ export function buildPulseCategoryDigestLines(
     (campaign) => campaign.alert_eligible === true,
   );
   if (exceptions.length) {
-    lines.push("", "*חריגות מאומתות:*");
+    lines.push("", "🚨 *חריגות מאומתות*");
     for (const campaign of exceptions.slice(0, 3)) {
       const client = campaign.client_name ? `${campaign.client_name} — ` : "";
       lines.push(
@@ -1048,14 +1048,14 @@ export function buildPulseWhatsAppDigest(
       ? [`📞 ${NO_RECENT_CLIENT_CALL_TEXT}`]
       : [];
     return [
-      `*בדיקת דופק${name}${goalSuffix}*`,
+      `🩺 *בדיקת דופק${name}${goalSuffix}*`,
       `סטטוס: ${label}`,
       metricLine,
       ...callLine,
       ...(categoryLines.length ? ["", ...categoryLines] : []),
       ...issueLines,
       "",
-      "פירוט מלא בדשבורד בדיקת דופק:",
+      "🔗 *פירוט מלא בדשבורד בדיקת דופק*",
       dashboardUrl,
     ].join("\n");
   }
@@ -1092,7 +1092,7 @@ export function buildPulseWhatsAppDigest(
     );
   }
   return [
-    "*בדיקת דופק הושלמה*",
+    "🩺 *בדיקת דופק הושלמה*",
     `נבדקו ${clients.length} לקוחות פעילים`,
     "",
     `🔴 *${tally.critical}* דורשים טיפול`,
@@ -1110,7 +1110,7 @@ export function buildPulseWhatsAppDigest(
     ...agencyLines,
     ...issueLines,
     "",
-    "צפה בדשבורד בדיקת דופק:",
+    "🔗 *צפה בדשבורד בדיקת דופק*",
     dashboardUrl,
   ].join("\n");
 }
