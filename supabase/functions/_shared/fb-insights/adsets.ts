@@ -15,6 +15,20 @@ export type GraphAdset = {
   destination_type?: string;
 };
 
+/**
+ * Optimization goals whose Result is the pixel event in the promoted object.
+ * Other goals (conversations, leads, clicks, …) can carry a stale pixel event
+ * there that Ads Manager ignores. No goal read keeps the old behaviour.
+ */
+const PIXEL_EVENT_GOALS = new Set(["OFFSITE_CONVERSIONS", "VALUE"]);
+
+/** Whether an ad set's optimization goal makes its pixel event the Result. */
+export function optimizesForPixelEvent(
+  goal: string | null | undefined,
+): boolean {
+  return !goal || PIXEL_EVENT_GOALS.has(goal.toUpperCase());
+}
+
 /** One page of the Graph API's ad set list. */
 type AdsetPage = {
   data?: Array<GraphAdset>;
