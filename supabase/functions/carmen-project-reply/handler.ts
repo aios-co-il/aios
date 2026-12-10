@@ -94,7 +94,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
           deps.fetcher,
         ),
         {
-          voice: body.voice ?? request.voiceNote,
+          voice: body.voice === true,
           content: body.content,
           tenantId: request.tenant_id,
         },

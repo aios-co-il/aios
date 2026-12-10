@@ -5801,6 +5801,124 @@ export type Database = {
           },
         ]
       }
+      claude_send_as_lines: {
+        Row: {
+          hourly_limit: number
+          integration_id: string
+          sender_key: string
+          sender_user_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          hourly_limit?: number
+          integration_id: string
+          sender_key: string
+          sender_user_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          hourly_limit?: number
+          integration_id?: string
+          sender_key?: string
+          sender_user_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_send_as_lines_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claude_send_as_lines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_send_as_log: {
+        Row: {
+          chat_id: string
+          content: string
+          content_hash: string
+          created_at: string
+          error: string | null
+          files: string[]
+          id: string
+          integration_id: string
+          provider_message_id: string | null
+          request_id: number | null
+          requested_by: string | null
+          sender_key: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          chat_id: string
+          content: string
+          content_hash: string
+          created_at?: string
+          error?: string | null
+          files?: string[]
+          id?: string
+          integration_id: string
+          provider_message_id?: string | null
+          request_id?: number | null
+          requested_by?: string | null
+          sender_key: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          chat_id?: string
+          content?: string
+          content_hash?: string
+          created_at?: string
+          error?: string | null
+          files?: string[]
+          id?: string
+          integration_id?: string
+          provider_message_id?: string | null
+          request_id?: number | null
+          requested_by?: string | null
+          sender_key?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_send_as_log_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "claude_send_as_log_sender_key_fkey"
+            columns: ["sender_key"]
+            isOneToOne: false
+            referencedRelation: "claude_send_as_lines"
+            referencedColumns: ["sender_key"]
+          },
+          {
+            foreignKeyName: "claude_send_as_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       claude_session_messages: {
         Row: {
           claimed_at: string | null
@@ -19311,6 +19429,27 @@ export type Database = {
         Args: { p_link_id: string; p_source?: string; p_text: string }
         Returns: string
       }
+      claude_send_as: {
+        Args: {
+          p_content: string
+          p_files?: string[]
+          p_recipient: string
+          p_requested_by?: string
+          p_sender: string
+        }
+        Returns: Json
+      }
+      claude_send_as_chat_id: { Args: { p_recipient: string }; Returns: string }
+      claude_send_as_david: {
+        Args: {
+          p_content: string
+          p_files?: string[]
+          p_recipient: string
+          p_requested_by?: string
+        }
+        Returns: Json
+      }
+      claude_send_as_status: { Args: { p_log_id: string }; Returns: Json }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
       client_auto_send_allowed: {

@@ -4,7 +4,7 @@ import {
   assertStrictEquals,
 } from "jsr:@std/assert@1";
 import { fakeDb } from "./fake-db.ts";
-import { sendTargetFor } from "./send-target.ts";
+import { groupTargetFor, sendTargetFor } from "./send-target.ts";
 import { CA, CB, L1, L2, T, T2 } from "./test-fixtures.ts";
 
 const contacts = {
@@ -62,5 +62,46 @@ Deno.test("sendTargetFor", async (t) => {
       Error,
       "db down",
     );
+  });
+});
+
+Deno.test("groupTargetFor", async (t) => {
+  const groups = {
+    whatsapp_groups: [
+      {
+        id: CA,
+        tenant_id: T,
+        group_name: "קבוצה",
+        group_chat_id: "1@g.us",
+        is_blocked: false,
+      },
+      { id: CB, tenant_id: T2, group_name: "אחרת", is_blocked: false },
+      { id: L1, tenant_id: T, group_name: "חסומה", is_blocked: true },
+    ],
+  };
+
+  await t.step("finds an unblocked group of the caller's tenant", async () => {
+    const { db } = fakeDb(groups);
+    assertEquals(await groupTargetFor(db, CA, T), {
+      groupId: CA,
+      groupChatId: "1@g.us",
+      groupName: "קבוצה",
+      tenantId: T,
+    });
+  });
+
+  await t.step(
+    "finds nothing for another tenant or a blocked group",
+    async () => {
+      const { db } = fakeDb(groups);
+      assertEquals(await groupTargetFor(db, CB, T), null);
+      assertEquals(await groupTargetFor(db, L1, T), null);
+    },
+  );
+
+  await t.step("a malformed id finds nothing without a query", async () => {
+    const { db, queries } = fakeDb(groups);
+    assertEquals(await groupTargetFor(db, "nope", T), null);
+    assertEquals(queries.length, 0);
   });
 });
