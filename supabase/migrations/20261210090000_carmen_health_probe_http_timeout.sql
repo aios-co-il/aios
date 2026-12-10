@@ -7,14 +7,15 @@
 -- The job was created outside the migrations and its command carries a key,
 -- so it is found by its function URL and only the timeout changes: the
 -- schedule, URL, headers and body stay as they are, and this migration carries
--- no key. A command that already sets a timeout gets the new value; one that
--- calls net.http_post with named arguments gets `timeout_milliseconds` as its
--- first argument. Anything else is left unchanged with a WARNING.
+-- no key. A command that sets a shorter timeout gets 60 s; one that calls
+-- net.http_post with named arguments and no timeout gets `timeout_milliseconds`
+-- as its first argument. Anything else is left unchanged with a WARNING.
 -- Environments without the job (Staging, Preview branches) skip it with a NOTICE.
 DO $health_probe_timeout$
 DECLARE
   probe_timeout_ms constant integer := 60000;
   job record;
+  current_timeout_ms integer;
   new_command text;
   found_job boolean := false;
 BEGIN
@@ -30,17 +31,23 @@ BEGIN
   LOOP
     found_job := true;
 
-    IF job.command ~ 'timeout_milliseconds\s*(:=|=>)\s*\d+' THEN
+    current_timeout_ms := substring(job.command FROM '(?i)timeout_milliseconds\s*(?::=|=>)\s*(\d+)')::integer;
+
+    IF current_timeout_ms >= probe_timeout_ms THEN
+      new_command := job.command;
+    ELSIF current_timeout_ms IS NOT NULL THEN
       new_command := regexp_replace(
         job.command,
         'timeout_milliseconds\s*(:=|=>)\s*\d+',
-        'timeout_milliseconds := ' || probe_timeout_ms
+        'timeout_milliseconds := ' || probe_timeout_ms,
+        'i'
       );
-    ELSIF job.command ~ 'net\.http_post\s*\(\s*url\s*(:=|=>)' THEN
+    ELSIF job.command ~* 'net\.http_post\s*\(\s*url\s*(:=|=>)' THEN
       new_command := regexp_replace(
         job.command,
         'net\.http_post\s*\(',
-        'net.http_post(timeout_milliseconds := ' || probe_timeout_ms || ', '
+        'net.http_post(timeout_milliseconds := ' || probe_timeout_ms || ', ',
+        'i'
       );
     ELSE
       RAISE WARNING 'health probe timeout: job % (%) does not call net.http_post with named arguments, left unchanged',
@@ -50,11 +57,12 @@ BEGIN
 
     IF new_command = job.command THEN
       RAISE NOTICE 'health probe timeout: job % (%) already waits % ms, left unchanged',
-        job.jobid, job.jobname, probe_timeout_ms;
+        job.jobid, job.jobname, current_timeout_ms;
       CONTINUE;
     END IF;
 
     PERFORM cron.alter_job(job.jobid, command := new_command);
+    RAISE NOTICE 'health probe timeout: job % (%) now waits % ms', job.jobid, job.jobname, probe_timeout_ms;
   END LOOP;
 
   IF NOT found_job THEN

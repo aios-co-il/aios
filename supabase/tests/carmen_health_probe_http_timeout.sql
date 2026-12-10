@@ -1,8 +1,9 @@
 -- Health probe timeout (20261210090000_carmen_health_probe_http_timeout,
 -- aios#1679): runs the migration file itself (\ir) against synthetic cron jobs
 -- and expects the carmen-health-probe job to wait 60 s with its schedule and
--- the rest of its command unchanged, a job that sets 5 s to get 60 s, and other
--- jobs untouched. Rolled back. Skipped where pg_cron is not installed.
+-- the rest of its command unchanged (literal URL and the Vault `project_url`
+-- shape), a job that sets 5 s to get 60 s, one that sets 120 s to keep it, and
+-- other functions' jobs untouched. Rolled back. Skipped where pg_cron is not installed.
 BEGIN;
 
 DO $setup$
@@ -21,6 +22,16 @@ BEGIN
     'qa-rollback-health-probe-5s',
     '5,15,25,35,45,55 * * * *',
     $$SELECT net.http_post(url := 'https://qa.example.test/functions/v1/carmen-health-probe', body := '{}'::jsonb, timeout_milliseconds := 5000);$$
+  );
+  PERFORM cron.schedule(
+    'qa-rollback-health-probe-vault',
+    '*/10 * * * *',
+    $$SELECT NET.HTTP_POST(URL := rtrim((SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'project_url'), '/') || '/functions/v1/carmen-health-probe', body := '{}'::jsonb);$$
+  );
+  PERFORM cron.schedule(
+    'qa-rollback-health-probe-120s',
+    '*/10 * * * *',
+    $$SELECT net.http_post(url := 'https://qa.example.test/functions/v1/carmen-health-probe', timeout_milliseconds := 120000);$$
   );
   PERFORM cron.schedule(
     'qa-rollback-other-function',
@@ -48,6 +59,10 @@ BEGIN
         $$select net.http_post(timeout_milliseconds := 60000, url:='https://qa.example.test/functions/v1/carmen-health-probe', headers:='{"Content-Type": "application/json"}'::jsonb, body:='{}'::jsonb) as request_id;$$),
       ('qa-rollback-health-probe-5s', '5,15,25,35,45,55 * * * *',
         $$SELECT net.http_post(url := 'https://qa.example.test/functions/v1/carmen-health-probe', body := '{}'::jsonb, timeout_milliseconds := 60000);$$),
+      ('qa-rollback-health-probe-vault', '*/10 * * * *',
+        $$SELECT net.http_post(timeout_milliseconds := 60000, URL := rtrim((SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'project_url'), '/') || '/functions/v1/carmen-health-probe', body := '{}'::jsonb);$$),
+      ('qa-rollback-health-probe-120s', '*/10 * * * *',
+        $$SELECT net.http_post(url := 'https://qa.example.test/functions/v1/carmen-health-probe', timeout_milliseconds := 120000);$$),
       ('qa-rollback-other-function', '*/10 * * * *',
         $$select net.http_post(url:='https://qa.example.test/functions/v1/carmen-health-probe-report', body:='{}'::jsonb);$$)
     ) AS jobs (jobname, schedule, command)
@@ -67,9 +82,11 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- The rewritten command still plans: named arguments in any order.
+  -- The rewritten commands still plan: named arguments in any order.
   EXECUTE 'EXPLAIN ' || rtrim(
     (SELECT command FROM cron.job WHERE jobname = 'qa-rollback-health-probe'), ';');
+  EXECUTE 'EXPLAIN ' || rtrim(
+    (SELECT command FROM cron.job WHERE jobname = 'qa-rollback-health-probe-vault'), ';');
 END;
 $test$;
 
