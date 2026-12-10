@@ -16,7 +16,7 @@ import androidx.appcompat.widget.SwitchCompat
 
 /**
  * Carmen's home on the phone: her portrait, "דברו עם כרמן" for a live conversation right
- * away, and the wake word listening switch ("היי כרמן" or "היי מיני מי"). The system's chat
+ * away, and the wake word listening switch (the phrases show only in settings, aios#1750). The chat
  * opens from here.
  */
 class MainActivity : AppCompatActivity() {
