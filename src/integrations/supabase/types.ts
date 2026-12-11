@@ -3866,6 +3866,7 @@ export type Database = {
           agency_id: string | null
           allow_assigned_campaigners: boolean
           allow_client_contacts: boolean
+          answer_client_reports: boolean
           client_id: string
           created_at: string
           id: string
@@ -3878,6 +3879,7 @@ export type Database = {
           agency_id?: string | null
           allow_assigned_campaigners?: boolean
           allow_client_contacts?: boolean
+          answer_client_reports?: boolean
           client_id: string
           created_at?: string
           id?: string
@@ -3890,6 +3892,7 @@ export type Database = {
           agency_id?: string | null
           allow_assigned_campaigners?: boolean
           allow_client_contacts?: boolean
+          answer_client_reports?: boolean
           client_id?: string
           created_at?: string
           id?: string
