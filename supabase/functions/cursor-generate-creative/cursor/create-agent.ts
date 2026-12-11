@@ -4,7 +4,11 @@ import {
   resolveCreativeCursorModel,
 } from "../../_shared/cursorCreativeModel.ts";
 import { getRepoUrl } from "../../_shared/github-repo.ts";
-import { cursorFetch, parseAgentResponse, parseCursorError } from "./client.ts";
+import {
+  cursorFetch,
+  parseAgentResponse,
+  parseCursorError,
+} from "../../_shared/cursor/client.ts";
 
 /** Open a new Creative Direct agent, retrying without a model the API rejects. */
 export async function createCreativeAgent(

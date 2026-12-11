@@ -39,6 +39,7 @@ import {
 import { getRepoUrl } from "../_shared/github-repo.ts";
 import { GLOBAL_SKIN_RULE } from "../_shared/carmen/learned-skin-scope.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import { cursorFetch, parseAgentResponse } from "../_shared/cursor/client.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -381,56 +382,6 @@ async function fireGrokWebhook(
     reused: false,
     viaWebhook: true,
   };
-}
-
-function cursorAuthHeaders(
-  apiKey: string,
-  basic = false,
-): Record<string, string> {
-  return {
-    Authorization: basic ? `Basic ${btoa(`${apiKey}:`)}` : `Bearer ${apiKey}`,
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "User-Agent": "aios-grok-mcp/1.0",
-  };
-}
-
-async function cursorFetch(
-  apiKey: string,
-  url: string,
-  init: RequestInit,
-): Promise<Response> {
-  const headers = {
-    ...cursorAuthHeaders(apiKey, false),
-    ...(init.headers || {}),
-  };
-  let resp = await fetch(url, { ...init, headers });
-  if (resp.status === 401 || resp.status === 403) {
-    const basicHeaders = {
-      ...cursorAuthHeaders(apiKey, true),
-      ...(init.headers || {}),
-    };
-    resp = await fetch(url, { ...init, headers: basicHeaders });
-  }
-  return resp;
-}
-
-function parseAgentResponse(raw: string): { url: string; id: string } {
-  let data: any = {};
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    /* ignore */
-  }
-  const agent = data?.agent || data;
-  const id = String(agent?.id || data?.id || "");
-  const url = String(
-    agent?.url ||
-      data?.url ||
-      (id ? `https://cursor.com/agents/${id}` : "") ||
-      "(agent created)",
-  );
-  return { url, id: id || url };
 }
 
 async function getStickyAgentId(
