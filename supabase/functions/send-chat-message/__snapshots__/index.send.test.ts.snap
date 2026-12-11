@@ -1,0 +1,429 @@
+export const snapshot = {};
+
+snapshot[`send-chat-message sends 1`] = `
+{
+  body: {
+    provider: {
+      status: "success",
+    },
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+    },
+    {
+      body: {
+        data: {
+          content: {
+            messages: [
+              {
+                text: "היי",
+                type: "text",
+              },
+            ],
+            type: "whatsapp",
+          },
+          version: "v2",
+        },
+        message_tag: "ACCOUNT_UPDATE",
+        subscriber_id: "sub-1",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.manychat.com/fb/sending/sendContent",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "44444444-4444-4444-8444-444444444444",
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        message_text: "היי",
+        provider: "manychat",
+        raw_provider_data: {
+          status: "success",
+        },
+        send_kind: "chat",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-chat-message sends 2`] = `
+{
+  body: {
+    provider: {
+      status: "success",
+    },
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id,name:company_name,manychat_subscriber_id,tenant_id,agency_id&id=eq.55555555-5555-4555-8555-555555555555",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+    },
+    {
+      body: {
+        data: {
+          content: {
+            messages: [
+              {
+                text: "שלום",
+                type: "text",
+              },
+            ],
+            type: "instagram",
+          },
+          version: "v2",
+        },
+        message_tag: "ACCOUNT_UPDATE",
+        subscriber_id: "sub-1",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.manychat.com/fb/sending/sendContent",
+    },
+    {
+      body: {
+        channel: "instagram",
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        lead_id: "55555555-5555-4555-8555-555555555555",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          status: "success",
+        },
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-chat-message sends 3`] = `
+{
+  body: {
+    provider: {
+      status: "success",
+    },
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+    },
+    {
+      body: {
+        data: {
+          content: {
+            messages: [
+              {
+                text: "היי",
+                type: "text",
+              },
+            ],
+            type: null,
+          },
+          version: "v2",
+        },
+        message_tag: "ACCOUNT_UPDATE",
+        subscriber_id: "sub-1",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.manychat.com/fb/sending/sendContent",
+    },
+    {
+      body: {
+        channel: null,
+        client_id: "44444444-4444-4444-8444-444444444444",
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        message_text: "היי",
+        provider: "manychat",
+        raw_provider_data: {
+          status: "success",
+        },
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-chat-message sends 4`] = `
+{
+  body: {
+    details: {
+      message: "bad id",
+    },
+    error: "Failed to send message via ManyChat",
+    hint: "The subscriber ID may be incorrect. Check if you need to use a different ID format or if the subscriber exists in ManyChat.",
+    subscriberId: "sub-1",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+    },
+    {
+      body: {
+        data: {
+          content: {
+            messages: [
+              {
+                text: "היי",
+                type: "text",
+              },
+            ],
+            type: "whatsapp",
+          },
+          version: "v2",
+        },
+        message_tag: "ACCOUNT_UPDATE",
+        subscriber_id: "sub-1",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.manychat.com/fb/sending/sendContent",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`send-chat-message sends 5`] = `
+{
+  body: {
+    provider: {
+      status: "success",
+    },
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+    },
+    {
+      body: {
+        data: {
+          content: {
+            messages: [
+              {
+                text: "היי",
+                type: "text",
+              },
+            ],
+            type: "whatsapp",
+          },
+          version: "v2",
+        },
+        message_tag: "ACCOUNT_UPDATE",
+        subscriber_id: "sub-1",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.manychat.com/fb/sending/sendContent",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "44444444-4444-4444-8444-444444444444",
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        message_text: "היי",
+        provider: "manychat",
+        raw_provider_data: {
+          status: "success",
+        },
+        send_kind: "chat",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-chat-message sends 6`] = `
+{
+  body: {
+    details: \`Unexpected token 'o', "oops" is not valid JSON\`,
+    error: "Internal server error",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+    },
+    {
+      body: {
+        data: {
+          content: {
+            messages: [
+              {
+                text: "היי",
+                type: "text",
+              },
+            ],
+            type: "whatsapp",
+          },
+          version: "v2",
+        },
+        message_tag: "ACCOUNT_UPDATE",
+        subscriber_id: "sub-1",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.manychat.com/fb/sending/sendContent",
+    },
+  ],
+  status: 500,
+}
+`;

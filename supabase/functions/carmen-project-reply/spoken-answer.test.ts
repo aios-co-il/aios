@@ -70,25 +70,24 @@ Deno.test("carmen-project-reply spoken answers", async (t) => {
   });
 
   await t.step(
-    "a voice-note request is answered in text unless the project says true (aios#1741)",
+    "a voice-note request is answered by voice unless the project says false",
     async () => {
       const voiceNoteRow = requestRow({
         ...CHAT,
         voice_note: true,
       } as typeof CHAT);
       const unsaid = spokenHandler(ogg, voiceNoteRow);
-      const asked = spokenHandler(ogg, voiceNoteRow);
+      const written = spokenHandler(ogg, voiceNoteRow);
 
       await unsaid.handle(post({ request_id: REQUEST_ID, content: "שלום" }));
-      await asked.handle(
-        post({ request_id: REQUEST_ID, content: "שלום", voice: true }),
+      await written.handle(
+        post({ request_id: REQUEST_ID, content: "שלום", voice: false }),
       );
 
-      assertEquals(unsaid.spoken, []);
-      assertEquals(unsaid.voices, []);
+      assertEquals(unsaid.spoken, ["שלום"]);
       assertEquals(unsaid.sends, ["🧭 *PA*\nשלום"]);
-      assertEquals(asked.spoken, ["שלום"]);
-      assertEquals(asked.sends, ["🧭 *PA*\nשלום"]);
+      assertEquals(written.spoken, []);
+      assertEquals(written.voices, []);
     },
   );
 
