@@ -12,7 +12,7 @@ import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCommandCenterSidecar } from "@/contexts/CommandCenterSidecarContext";
 import { useCommandCenterAccess } from "@/components/carmen-command/access";
 import { Button } from "@/components/ui/button";
-import { WorkshopFeed } from "@/components/workshop/WorkshopFeed";
+import { WorkshopFeed } from "@/components/workshop/WorkshopFeed/WorkshopFeed";
 import { useWorkshopArtifacts } from "@/components/workshop/useWorkshopArtifacts";
 import { useStoryboardBoard } from "@/components/workshop/useStoryboardBoard";
 import { filmAspect } from "@/components/workshop/storyboardScenes";
