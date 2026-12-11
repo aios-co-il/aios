@@ -3,9 +3,12 @@ import {
   bearerFromHeader,
   isAllowedReadTool,
   isPaMemoryTool,
+  isStaticToken,
   isToolInScope,
+  jwtClaim,
   paMemoryToolDefs,
   parseMemoryWrite,
+  scopeForKeySource,
   sha256Hex,
   tokenScope,
 } from "./policy.ts";
@@ -82,4 +85,28 @@ Deno.test("only a write token may write PA memory", () => {
     paMemoryToolDefs("write").map((t) => t.name),
     ["pa_memory_read", "pa_memory_write"],
   );
+});
+
+Deno.test("a key in the URL is never more than read", () => {
+  assertEquals(scopeForKeySource("write", true), "read");
+  assertEquals(scopeForKeySource("write", false), "write");
+  assertEquals(scopeForKeySource("read", false), "read");
+});
+
+Deno.test("AIOS tokens are told apart from OAuth tokens", () => {
+  assertEquals(isStaticToken("aiosc_abc"), true);
+  assertEquals(isStaticToken("eyJhbGciOi.x.y"), false);
+});
+
+Deno.test("jwtClaim reads a string claim and refuses junk", () => {
+  const payload = btoa(JSON.stringify({ client_id: "c-1", n: 3 }))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  const token = `h.${payload}.s`;
+  assertEquals(jwtClaim(token, "client_id"), "c-1");
+  assertEquals(jwtClaim(token, "n"), null);
+  assertEquals(jwtClaim(token, "missing"), null);
+  assertEquals(jwtClaim("not-a-jwt", "client_id"), null);
+  assertEquals(jwtClaim("h.%%%.s", "client_id"), null);
 });

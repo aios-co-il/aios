@@ -243,8 +243,16 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/ahrefs-webhook/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/ahrefs-webhook/crm/table.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/ahrefs-webhook/report/owner.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/ahrefs-webhook/report/save.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/ai-detection-scan/index.ts": {
