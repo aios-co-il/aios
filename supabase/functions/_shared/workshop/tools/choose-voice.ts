@@ -1,4 +1,5 @@
-import { loadProject, voiceHelpers } from "../project-io.ts";
+import { voiceHelpers } from "../voice-helpers.ts";
+import { loadProject } from "../project-io.ts";
 import { type ToolContext } from "../tool-context.ts";
 import { chooseVoice } from "../voice-tool.ts";
 

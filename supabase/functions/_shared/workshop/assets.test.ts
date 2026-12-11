@@ -4,13 +4,9 @@ import {
   assertMatch,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
-import {
-  assetForCarmen,
-  assetTypeFor,
-  clientAssetRows,
-  syncClientAssets,
-  type AssetView,
-} from "./assets.ts";
+import { assetForCarmen, assetTypeFor, type AssetView } from "./assets.ts";
+import { clientAssetRows } from "./client-asset-rows.ts";
+import { syncClientAssets } from "./client-assets.ts";
 
 const scope = { tenantId: "t1", itemId: "i1" };
 const publicUrl = (path: string) => `https://files.test/${path}`;
