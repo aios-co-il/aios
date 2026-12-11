@@ -1123,6 +1123,14 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/campaigner/chat-id.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/campaigner/sender.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/carmen-sender/resolve-sender.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1136,7 +1144,7 @@
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 17,
+    "unscoped": 12,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/lead-payload.ts": {

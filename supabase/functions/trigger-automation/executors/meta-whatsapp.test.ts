@@ -1,50 +1,23 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { executeMetaWhatsappMessage } from "./meta-whatsapp.ts";
+import {
+  fakeStepDb,
+  type StepWorld,
+  withFetch,
+} from "./step-db.test-fixture.ts";
 
-/** Rows each table answers with; every query resolves to its table's answer. */
-type World = Record<string, unknown>;
-
-/** A query-builder stand-in that records each table it read, in order. */
-function fakeDb(world: World, reads: Array<string>) {
-  const query = (table: string) => {
-    const builder: Record<string, unknown> = {};
-    for (const op of ["select", "eq", "in", "or", "order", "limit", "neq"]) {
-      builder[op] = () => builder;
-    }
-    builder.maybeSingle = () => answer(table);
-    builder.then = (ok: (v: unknown) => unknown) => answer(table).then(ok);
-    return builder;
-  };
-  const answer = (table: string) => {
-    reads.push(table);
-    return Promise.resolve(world[table] ?? { data: null, error: null });
-  };
-  return {
-    from: query,
-    rpc: (name: string) => answer(`rpc:${name}`),
-  };
-}
-
-/** Runs the step with fetch stubbed; returns the result and the posted bodies. */
-async function run(world: World, config: Record<string, unknown>) {
+/** Runs the step with fetch stubbed; returns the result, reads and posts. */
+async function run(world: StepWorld, config: Record<string, unknown>) {
   const reads: Array<string> = [];
-  const posts: Array<{ url: string; body: unknown }> = [];
-  const realFetch = globalThis.fetch;
-  globalThis.fetch = ((url: string, init: RequestInit) => {
-    posts.push({ url, body: JSON.parse(String(init.body)) });
-    return Promise.resolve(new Response(JSON.stringify({ id: "wamid" })));
-  }) as typeof fetch;
-  try {
-    const result = await executeMetaWhatsappMessage(
-      fakeDb(world, reads),
+  const { result, posts } = await withFetch({ id: "wamid" }, () =>
+    executeMetaWhatsappMessage(
+      fakeStepDb(world, reads),
       config,
       { phone: "972501234567", contact_name: "Dana", lead_id: "lead-1" },
       "tenant-1",
-    );
-    return { result, reads, posts };
-  } finally {
-    globalThis.fetch = realFetch;
-  }
+    ),
+  );
+  return { result, reads, posts };
 }
 
 const OWN_INTEGRATION = {

@@ -75,6 +75,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
     "AIO-267 Green API staff messages to campaigners, moved from trigger-automation/index.ts",
   "trigger-automation/manychat/tags.ts":
     "AIO-267 ManyChat tag re-trigger, moved from trigger-automation/index.ts",
+  "trigger-automation/whatsapp/single-send.ts":
+    "AIO-267 Green API and Manus single-chat sends, moved from trigger-automation/index.ts",
   "trigger-automation/whatsapp/send-message.ts":
     "AIO-267 Green API sends, moved from trigger-automation/index.ts",
 };
