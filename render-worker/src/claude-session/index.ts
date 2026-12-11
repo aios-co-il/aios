@@ -5,7 +5,8 @@
 import { runSlots } from "../loop.ts";
 import { createSupabaseRest } from "../supabaseRest.ts";
 import { loadTargets } from "../targets.ts";
-import { sendToCloudSession } from "./cli.ts";
+import { checkAuth } from "./auth-check.ts";
+import { runCommand, sendToCloudSession } from "./cli.ts";
 import { deliverNext } from "./deliver.ts";
 import { queueWakeups } from "./realtime.ts";
 
@@ -32,11 +33,25 @@ let stopping = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
     stopping = true;
+    clearInterval(authTimer);
     wakeups.close();
   });
 }
 
 console.log(`[claude-session] ${WORKER_ID} serving ${target.name}`);
+
+/** The sign-in is checked at start and hourly; the owner is alerted at most once a day. */
+const AUTH_CHECK_MS = 60 * 60 * 1000;
+function runAuthCheck() {
+  checkAuth({
+    db,
+    run: runCommand,
+    target: target.name,
+    log: (line) => console.log(`[claude-session] ${line}`),
+  }).catch((error) => console.error("[claude-session] auth check", error));
+}
+runAuthCheck();
+const authTimer = setInterval(runAuthCheck, AUTH_CHECK_MS);
 await runSlots({
   concurrency: 1,
   shouldStop: () => stopping,

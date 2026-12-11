@@ -133,13 +133,17 @@ export function handOffReply(
     return `שלחתי ל-${label}, אבל לא קיבלתי אישור שזה הגיע. אם לא תגיע תשובה, שלחו שוב.`;
   }
   if (error === SESSION_REFUSED) {
-    // Retrying cannot help: the route names a session claude.ai already replaced.
-    return `❌ ${label} לא זמין כרגע: הסשן של הפרויקט התחלף ולא קיבל את ההודעה. אין טעם לנסות שוב עד שהניתוב יתעדכן בהגדרות.`;
+    // A retry now meets the same refusal: a replaced session or a signed-out worker.
+    return `❌ ${label} לא זמין כרגע: ההעברה לפרויקט נכשלה ולא נשמרה. נסו שוב מאוחר יותר.`;
   }
   return `לא הצלחתי להעביר ל-${label} כרגע. נסו שוב בעוד רגע.`;
 }
 
-/** What Carmen says when the message waits for the project's new coordinator. */
+/**
+ * What Carmen says when the message waits to be sent again. The worker refused it: the route's
+ * session was replaced, or the worker itself could not send (its sign-in expired), so the reply
+ * names neither.
+ */
 export function parkedReply(label: string): string {
-  return `⏳ ${label} לא קיבל עדיין: סשן הרכזת של הפרויקט התחלף. שמרתי את ההודעה, והיא תישלח מעצמה ברגע שהרכזת החדשה תתחבר. כדי לחבר עכשיו, כתבו בצ'אט של הפרויקט ${label}: "חבר את כרמן".`;
+  return `⏳ ${label} לא קיבל עדיין: ההעברה לפרויקט נכשלה. שמרתי את ההודעה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`;
 }
