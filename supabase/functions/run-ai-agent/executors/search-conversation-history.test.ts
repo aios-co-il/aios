@@ -70,6 +70,11 @@ Deno.test("group lookup error is not reported as a missing group", async () => {
   const f = history(
     [
       [{ role: "owner" }],
+      // The client-group check fails, so the owner is narrowed to the group…
+      new Response(JSON.stringify({ message: "db unavailable" }), {
+        status: 500,
+      }),
+      // …whose own lookup fails too, which must throw, not read as "no group".
       new Response(JSON.stringify({ message: "db unavailable" }), {
         status: 500,
       }),
@@ -79,7 +84,7 @@ Deno.test("group lookup error is not reported as a missing group", async () => {
   await assertRejects(() =>
     executeSearchConversationHistory({}, f.context, f.read),
   );
-  assertEquals(f.calls.length, 2);
+  assertEquals(f.calls.length, 3);
 });
 
 Deno.test("refused history performs no conversation reads", async () => {
