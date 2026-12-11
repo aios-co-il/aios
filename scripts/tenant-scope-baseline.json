@@ -311,8 +311,32 @@
     "unscoped": 4,
     "tenantList": 0
   },
-  "supabase/functions/carmen-health-probe/index.ts": {
-    "unscoped": 9,
+  "supabase/functions/carmen-health-probe/digest/tenant-digest.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/openai-budget.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/openai-key.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/openai-quota-alert.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/provider-keys.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/quota-flip-alert.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/recall.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/carmen-introduce-group/index.ts": {
