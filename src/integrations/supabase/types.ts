@@ -11648,11 +11648,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "meeting_summary_shares_recording_id_fkey"
-            columns: ["recording_id"]
-            isOneToOne: false
+            foreignKeyName: "meeting_summary_shares_recording_fkey"
+            columns: ["tenant_id", "recording_id"]
+            isOneToOne: true
             referencedRelation: "zoom_recordings"
-            referencedColumns: ["id"]
+            referencedColumns: ["tenant_id", "id"]
           },
           {
             foreignKeyName: "meeting_summary_shares_tenant_id_fkey"
@@ -11715,11 +11715,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "meeting_summary_tasks_recording_id_fkey"
-            columns: ["recording_id"]
+            foreignKeyName: "meeting_summary_tasks_recording_fkey"
+            columns: ["tenant_id", "recording_id"]
             isOneToOne: false
             referencedRelation: "zoom_recordings"
-            referencedColumns: ["id"]
+            referencedColumns: ["tenant_id", "id"]
           },
           {
             foreignKeyName: "meeting_summary_tasks_tenant_id_fkey"
