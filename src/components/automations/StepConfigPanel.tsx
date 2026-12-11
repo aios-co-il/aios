@@ -95,6 +95,7 @@ import {
   type FacebookPage,
 } from "./facebookFormTypes";
 import { getAvailableFields } from "./availableFields";
+import { useNodeConfigChange } from "./step-config/useNodeConfigChange";
 import { CreateAgentDialog } from "./step-config/create-agent/CreateAgentDialog";
 import { CreateTaskActionConfig } from "./step-config/create-task/CreateTaskActionConfig";
 import { ManyChatWhatsAppActionConfig } from "./step-config/manychat/ManyChatWhatsAppActionConfig";
@@ -137,6 +138,11 @@ export function StepConfigPanel({
     },
   });
 
+  const { handleConfigChange, handleBulkConfigChange } = useNodeConfigChange(
+    node,
+    onUpdate,
+  );
+
   if (!node) {
     return null;
   }
@@ -160,18 +166,6 @@ export function StepConfigPanel({
 
   const handleLabelChange = (value: string) => {
     onUpdate(node.id, { label: value });
-  };
-
-  const handleConfigChange = (key: string, value: any) => {
-    onUpdate(node.id, {
-      configuration: { ...node.configuration, [key]: value },
-    });
-  };
-
-  const handleBulkConfigChange = (updates: Record<string, any>) => {
-    onUpdate(node.id, {
-      configuration: { ...node.configuration, ...updates },
-    });
   };
 
   const options =
