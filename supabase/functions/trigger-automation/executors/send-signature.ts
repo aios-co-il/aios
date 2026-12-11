@@ -1,8 +1,6 @@
-import {
-  cloneSignatureFromTemplate,
-  resolveTenantOwnerId,
-  sendSignatureDocumentEmails,
-} from "../../_shared/signature-automation.ts";
+import { cloneSignatureFromTemplate } from "../../_shared/signature/clone-template.ts";
+import { resolveTenantOwnerId } from "../../_shared/signature/email-settings.ts";
+import { sendSignatureDocumentEmails } from "../../_shared/signature/send-signing-emails.ts";
 import { replaceTemplateVariables } from "../template-variables.ts";
 
 export async function executeSendSignature(

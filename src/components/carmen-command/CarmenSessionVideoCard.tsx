@@ -7,7 +7,7 @@ import { CarmenOrbBuddy } from "@/components/carmen/CarmenOrbBuddy";
 import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
 import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-roles";
 import type { useDraggableCard } from "./useDraggableCard";
-import type { CarmenFaceState } from "./CarmenFace";
+import type { CarmenFaceState } from "./carmenFaceState";
 
 interface CarmenSessionVideoCardProps {
   videoCard: ReturnType<typeof useDraggableCard>;

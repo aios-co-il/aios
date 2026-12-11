@@ -39,7 +39,7 @@ import {
   filterPulsePlansByCampaignerName,
   filterMissingPhoneCampaignersByName,
   type PulseDeliveryPlan,
-} from "../_shared/pulse-delivery.ts";
+} from "./delivery/plans.ts";
 import { PULSE_MANUAL_TRIGGER_SOURCE } from "../_shared/pulse/manual-trigger-source.ts";
 import { gatedInstantAlerts, noInstantAlerts } from "./instant-alerts-gate.ts";
 import { loadOpenIntegrationDisconnects } from "../_shared/pulse/connection-disconnects.ts";
