@@ -18,11 +18,8 @@ import {
   loadScenes,
   stringList,
 } from "../scene-helpers.ts";
-import {
-  type SceneRow,
-  planSceneUpdate,
-  sceneSummary,
-} from "../scene-update.ts";
+import { sceneSummary } from "../scene-summary.ts";
+import { type SceneRow, planSceneUpdate } from "../scene-update.ts";
 import { storyboardPageWith } from "../storyboard-text.ts";
 import { type ToolContext } from "../tool-context.ts";
 
