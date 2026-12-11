@@ -1,14 +1,13 @@
 import type { Tables } from "@/integrations/supabase/types";
 import type { PrivatePhoneRow } from "@/lib/carmenPrivatePhoneAllowlist";
+import type { GroupAccessFlags } from "../../../../../supabase/functions/_shared/carmen/group-reply-level.ts";
 
 /** One client ↔ WhatsApp group link as the tab edits it before saving. */
-export type ClientGroupRow = {
+export type ClientGroupRow = GroupAccessFlags & {
   id?: string;
   client_id: string;
   agency_id?: string | null;
   whatsapp_group_id: string;
-  allow_client_contacts: boolean;
-  allow_assigned_campaigners: boolean;
   info_boundary: Tables<"carmen_client_group_access">["info_boundary"];
 };
 

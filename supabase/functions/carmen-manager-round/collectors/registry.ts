@@ -1,6 +1,6 @@
 /**
  * The collector registry. A new detector (unanswered requests AIO-252,
- * contact AIO-253, group updates AIO-254; the kinds without a detector yet
+ * contact AIO-253, group updates AIO-254, pulse exceptions; the kinds without a detector yet
  * are listed in _shared/manager-round/kinds.ts) is one module in this folder
  * (a file, or a folder such as chat/ or group-updates/) implementing
  * `Collector` (types.ts) and one entry here. Ids share
@@ -13,6 +13,7 @@ import type { RoundStateRow } from "../state/store.ts";
 import { chatCollector } from "./chat/collector.ts";
 import { contactCollector } from "./contact/collector.ts";
 import { groupUpdatesCollector } from "./group-updates/collector.ts";
+import { pulseCollector } from "./pulse/collector.ts";
 import { selfTestCollector } from "./self-test.ts";
 import type { Collector } from "./types.ts";
 
@@ -21,6 +22,7 @@ export const COLLECTORS: ReadonlyArray<Collector> = [
   chatCollector,
   contactCollector,
   groupUpdatesCollector,
+  pulseCollector,
 ];
 
 export type DueCollector = {

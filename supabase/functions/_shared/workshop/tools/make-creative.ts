@@ -1,22 +1,20 @@
 import { spendBudget } from "../budget.ts";
 import { estimateImages, imageFormatsFrom } from "../defaults.ts";
-import { gatePaid, refundMissing } from "../gate.ts";
-import { lookOf, stillPrompt } from "../look.ts";
-import {
-  failedPatch,
-  openPlaceholders,
-  settlePlaceholder,
-} from "../placeholders.ts";
-import {
-  briefProject,
-  loadProject,
-  mirrorReferences,
-  savePayload,
-} from "../project-io.ts";
-import { asRecord, recordArtifact } from "../record.ts";
-import { RUNNING_WINDOW_MS, loadScenes } from "../scene-helpers.ts";
+import { gatePaid } from "../gate.ts";
+import { lookOf } from "../look.ts";
+import { openPlaceholders } from "../placeholders.ts";
+import { briefProject } from "../brief-project.ts";
+import { loadProject, mirrorReferences, savePayload } from "../project-io.ts";
+import { asRecord } from "../record.ts";
+import { loadScenes } from "../scene-helpers.ts";
 import { type ToolContext } from "../tool-context.ts";
+import {
+  creativeResult,
+  generateCreativeImages,
+} from "./make-creative-images.ts";
+import { creativePrompt, creativeRunning } from "./make-creative-start.ts";
 
+/** workshop_make_creative: one ad picture per format, after the briefing and the cost approval. */
 export async function workshopMakeCreative(ctx: ToolContext) {
   const { supabase, tenantId, args, assertClientAccess, deps } = ctx;
   const itemId = String(args.item_id ?? "").trim();
@@ -36,16 +34,7 @@ export async function workshopMakeCreative(ctx: ToolContext) {
     return loaded;
   }
   const { project } = loaded;
-  const prompt = (
-    String(args.prompt ?? "").trim() ||
-    (typeof project.payload.workshop_last_prompt === "string"
-      ? project.payload.workshop_last_prompt.trim()
-      : "") ||
-    [project.title, lookOf(project.payload).bible]
-      .filter(Boolean)
-      .join(". ")
-      .trim()
-  ).slice(0, 2000);
+  const prompt = creativePrompt(args, project);
   if (!prompt) {
     return {
       error: "prompt נדרש: תיאור הוויזואל באנגלית (נושא, סגנון, תאורה)",
@@ -109,16 +98,7 @@ export async function workshopMakeCreative(ctx: ToolContext) {
   if ("stop" in gate) {
     return gate.stop;
   }
-  const running = await supabase
-    .from("workshop_artifacts")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("item_id", itemId)
-    .eq("status", "pending")
-    .eq("kind", "image")
-    .eq("meta->>placeholder", "true")
-    .gte("created_at", new Date(Date.now() - RUNNING_WINDOW_MS).toISOString());
-  if (Array.isArray(running.data) && running.data.length > 0) {
+  if (await creativeRunning(supabase, tenantId, itemId)) {
     return {
       success: true,
       already_running: true,
@@ -142,82 +122,22 @@ export async function workshopMakeCreative(ctx: ToolContext) {
       meta: { format },
     })),
   );
-  const artifacts: Array<Record<string, any>> = [];
-  const generateAll = () =>
-    Promise.all(
-      formats.map(async (format, index) => {
-        try {
-          const made = await deps.generateImage!(
-            stillPrompt({
-              visual: prompt,
-              look,
-              userReferences: look.references.length,
-              hasAnchor: false,
-              suffix: "",
-            }),
-            format,
-            look.references,
-            brief.engine ?? undefined,
-          );
-          if (!made.image_url) {
-            await settlePlaceholder(
-              supabase,
-              tenantId,
-              holders[index],
-              failedPatch(made.error ?? "לא התקבלה תמונה"),
-            );
-            return { format, ...made };
-          }
-          const meta = { prompt, format };
-          const settled = await settlePlaceholder(
-            supabase,
-            tenantId,
-            holders[index],
-            {
-              status: "ready",
-              url: made.image_url,
-              thumb_url: made.image_url,
-              meta,
-            },
-          );
-          artifacts.push(
-            settled ??
-              (await recordArtifact(supabase, {
-                tenantId,
-                itemId,
-                kind: "image",
-                title: `${project.title || "תמונה"} · ${format}`,
-                url: made.image_url,
-                meta,
-              })),
-          );
-          return { format, ...made };
-        } catch (error) {
-          const message =
-            error instanceof Error ? error.message : "יצירת התמונה נכשלה";
-          await settlePlaceholder(
-            supabase,
-            tenantId,
-            holders[index],
-            failedPatch(message),
-          );
-          return { format, error: message };
-        }
-      }),
-    );
-  const generate = async () => {
-    const results = await generateAll();
-    await refundMissing(
-      supabase,
-      tenantId,
-      itemId,
-      "workshop_make_creative",
-      results.filter((result) => !result.image_url).length,
-    );
-    return results;
+  const artifacts: Array<Record<string, unknown>> = [];
+  const job = {
+    supabase,
+    tenantId,
+    itemId,
+    title: project.title,
+    prompt,
+    look,
+    formats,
+    holders,
+    engine: brief.engine,
+    generateImage: deps.generateImage,
+    artifacts,
   };
   if (deps.background && holders.every(Boolean)) {
-    deps.background(generate().catch(() => []));
+    deps.background(generateCreativeImages(job).catch(() => []));
     return {
       success: true,
       started: true,
@@ -226,20 +146,6 @@ export async function workshopMakeCreative(ctx: ToolContext) {
       workshop: { event: "artifacts", item_id: itemId },
     };
   }
-  const results = await generate();
-  const failed = results.filter((result) => !result.image_url);
-  return {
-    success: artifacts.length > 0,
-    created: artifacts.length,
-    failed: failed.map((entry) => ({
-      format: entry.format,
-      error: entry.error ?? "לא התקבלה תמונה",
-    })),
-    artifacts,
-    workshop: {
-      event: "artifacts",
-      item_id: itemId,
-      artifact_id: artifacts[artifacts.length - 1]?.id,
-    },
-  };
+  const results = await generateCreativeImages(job);
+  return creativeResult(results, artifacts, itemId);
 }

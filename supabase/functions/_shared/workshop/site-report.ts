@@ -3,6 +3,11 @@
  * uses and which pictures it shows. Plain TypeScript over the page's HTML; no network here.
  */
 
+import { siteCopy } from "./site-copy.ts";
+import { absolute, attr, textOf, unique, withoutNoise } from "./site-html.ts";
+import { siteImages } from "./site-images.ts";
+import { colorsFrom, fontsFrom } from "./site-style.ts";
+
 export interface SiteImage {
   url: string;
   alt: string;
@@ -25,182 +30,17 @@ export interface SiteReport {
   stylesheets: Array<string>;
 }
 
-const ENTITIES: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-  nbsp: " ",
-};
-
-export const decodeEntities = (value: string) =>
-  value
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) =>
-      String.fromCodePoint(Number.parseInt(n, 16)),
-    )
-    .replace(
-      /&([a-z]+);/gi,
-      (match, name) => ENTITIES[name.toLowerCase()] ?? match,
-    );
-
-const textOf = (html: string) =>
-  decodeEntities(html.replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ")
-    .trim();
-
-const withoutNoise = (html: string) =>
-  html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
-    .replace(/<!--[\s\S]*?-->/g, " ");
-
-const attr = (tag: string, name: string) => {
-  const match = tag.match(
-    new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"),
-  );
-  return match ? decodeEntities(match[2] ?? match[3] ?? match[4] ?? "") : "";
-};
-
-const absolute = (value: string, base: string): string | null => {
-  const trimmed = value.trim();
-  if (!trimmed || /^(data|javascript|blob|mailto|tel):/i.test(trimmed)) {
-    return null;
-  }
-  try {
-    const url = new URL(trimmed, base);
-    return url.protocol === "https:" || url.protocol === "http:"
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-};
-
-const unique = <T>(values: Array<T>) => [...new Set(values)];
-
-function hexToRgb(hex: string): [number, number, number] {
-  return [
-    Number.parseInt(hex.slice(0, 2), 16),
-    Number.parseInt(hex.slice(2, 4), 16),
-    Number.parseInt(hex.slice(4, 6), 16),
-  ];
-}
-
-/** A color worth naming: greys, black and white are the page's neutrals, not its brand. */
-function isChromatic(hex: string): boolean {
-  const [r, g, b] = hexToRgb(hex);
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  return max - min >= 28 && max >= 40;
-}
-
-/** The brand colors in a stretch of CSS or markup, most used first. */
-export function colorsFrom(text: string, limit = 6): Array<string> {
-  const counts = new Map<string, number>();
-  for (const match of text.matchAll(
-    /#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3})\b/gi,
-  )) {
-    let hex = match[1].toLowerCase();
-    if (hex.length === 3) {
-      hex = hex
-        .split("")
-        .map((c) => c + c)
-        .join("");
-    }
-    hex = hex.slice(0, 6);
-    if (!isChromatic(hex)) {
-      continue;
-    }
-    counts.set(hex, (counts.get(hex) ?? 0) + 1);
-  }
-  for (const match of text.matchAll(
-    /rgba?\(\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})/gi,
-  )) {
-    const parts = [match[1], match[2], match[3]].map((n) =>
-      Math.min(255, Number(n)),
-    );
-    const hex = parts.map((n) => n.toString(16).padStart(2, "0")).join("");
-    if (!isChromatic(hex)) {
-      continue;
-    }
-    counts.set(hex, (counts.get(hex) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([hex]) => `#${hex}`);
-}
-
-const GENERIC_FONTS = new Set([
-  "inherit",
-  "initial",
-  "unset",
-  "sans-serif",
-  "serif",
-  "monospace",
-  "cursive",
-  "fantasy",
-  "system-ui",
-  "ui-sans-serif",
-  "ui-serif",
-  "ui-monospace",
-  "-apple-system",
-  "blinkmacsystemfont",
-  "arial",
-  "helvetica",
-  "helvetica neue",
-  "times new roman",
-  "segoe ui",
-  "roboto",
-  "tahoma",
-  "verdana",
-  "georgia",
-  "courier new",
-]);
-
-/** The fonts a page names, skipping the system fallbacks every page lists. */
-export function fontsFrom(text: string, limit = 4): Array<string> {
-  const found: Array<string> = [];
-  for (const match of text.matchAll(/font-family\s*:\s*([^;}{]+)/gi)) {
-    for (const part of match[1].split(",")) {
-      const name = part
-        .replace(/!important/i, "")
-        .replace(/["']/g, "")
-        .trim();
-      if (!name || name.startsWith("var(") || name.length > 40) {
-        continue;
-      }
-      if (GENERIC_FONTS.has(name.toLowerCase())) {
-        continue;
-      }
-      found.push(name);
-    }
-  }
-  for (const match of text.matchAll(
-    /fonts\.googleapis\.com\/css2?\?([^"'\s)>]+)/gi,
-  )) {
-    for (const family of match[1].matchAll(/family=([^&:;]+)/g)) {
-      found.push(decodeURIComponent(family[1].replace(/\+/g, " ")));
-    }
-  }
-  return unique(found).slice(0, limit);
-}
-
-const BAD_IMAGE =
-  /(pixel|tracking|spacer|sprite|1x1|blank\.|facebook\.com\/tr|analytics|badge|icon-)/i;
-const IMAGE_EXT = /\.(jpe?g|png|webp|gif)(\?|#|$)/i;
-const OTHER_EXT = /\.(svg|ico|avif|bmp|tiff?|mp4|webm|pdf)(\?|#|$)/i;
-
+/** Links to the site's social profiles. */
 const SOCIAL =
   /^https?:\/\/(www\.)?(facebook|instagram|linkedin|tiktok|youtube|twitter|x)\.com\//i;
 
+/** Reads the page's title, language, colours, fonts, copy, pictures, logo and links. */
 export function siteReport(html: string, pageUrl: string): SiteReport {
   const page = withoutNoise(html);
   const head = html.match(/<head[\s\S]*?<\/head>/i)?.[0] ?? html;
   const metas = [...head.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]);
-  const meta = (key: string) => {
+  /** The content of the head's meta tag with this name or property. */
+  function meta(key: string) {
     for (const tag of metas) {
       const name = (attr(tag, "name") || attr(tag, "property")).toLowerCase();
       if (name === key) {
@@ -208,7 +48,7 @@ export function siteReport(html: string, pageUrl: string): SiteReport {
       }
     }
     return "";
-  };
+  }
   const title =
     textOf(head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "") ||
     meta("og:title");
@@ -226,91 +66,9 @@ export function siteReport(html: string, pageUrl: string): SiteReport {
   const colors = colorsFrom(cssBlob);
   const fonts = fontsFrom(`${cssBlob}\n${markup}`);
 
-  const headings = unique(
-    [...page.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)]
-      .map((m) => textOf(m[1]))
-      .filter((t) => t.length >= 3 && t.length <= 140),
-  ).slice(0, 10);
+  const { headings, copy, buttons } = siteCopy(page);
 
-  const copy = unique(
-    [...page.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
-      .map((m) => textOf(m[1]))
-      .filter((t) => t.length >= 40),
-  )
-    .slice(0, 6)
-    .map((t) => (t.length > 280 ? `${t.slice(0, 277)}...` : t));
-
-  const buttons = unique(
-    [
-      ...[...page.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/gi)].map((m) =>
-        textOf(m[1]),
-      ),
-      ...[...page.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)]
-        .filter((m) => /(btn|button|cta)/i.test(attr(`<a ${m[1]}>`, "class")))
-        .map((m) => textOf(m[2])),
-    ].filter((t) => t.length >= 2 && t.length <= 40),
-  ).slice(0, 6);
-
-  const images: Array<SiteImage> = [];
-  const seen = new Set<string>();
-  const push = (raw: string, alt: string, role: SiteImage["role"]) => {
-    const url = absolute(raw, pageUrl);
-    if (!url || seen.has(url) || BAD_IMAGE.test(url) || OTHER_EXT.test(url)) {
-      return;
-    }
-    if (
-      role !== "og" &&
-      role !== "logo" &&
-      !IMAGE_EXT.test(url) &&
-      /\.[a-z0-9]{2,4}(\?|$)/i.test(new URL(url).pathname)
-    ) {
-      return;
-    }
-    seen.add(url);
-    images.push({ url, alt: alt.slice(0, 120), role });
-  };
-
-  let logo: string | null = null;
-  const ogImage = meta("og:image");
-  if (ogImage) {
-    push(ogImage, "תמונת שיתוף של האתר", "og");
-  }
-  for (const m of page.matchAll(/<img\b[^>]*>/gi)) {
-    const tag = m[0];
-    const src =
-      attr(tag, "src") ||
-      attr(tag, "data-src") ||
-      attr(tag, "data-lazy-src") ||
-      attr(tag, "data-original");
-    if (!src) {
-      continue;
-    }
-    const width = Number(attr(tag, "width"));
-    const height = Number(attr(tag, "height"));
-    if ((width && width < 60) || (height && height < 60)) {
-      continue;
-    }
-    const alt = attr(tag, "alt");
-    const isLogo = /logo/i.test(`${src} ${alt} ${attr(tag, "class")}`);
-    if (isLogo) {
-      const url = absolute(src, pageUrl);
-      if (url && !logo) {
-        logo = url;
-      }
-      continue;
-    }
-    push(src, alt, "image");
-  }
-  if (!logo) {
-    for (const m of head.matchAll(/<link\b[^>]*>/gi)) {
-      if (/apple-touch-icon/i.test(attr(m[0], "rel"))) {
-        logo = absolute(attr(m[0], "href"), pageUrl);
-        if (logo) {
-          break;
-        }
-      }
-    }
-  }
+  const { images, logo } = siteImages(page, head, pageUrl, meta("og:image"));
 
   const stylesheets = unique(
     [...head.matchAll(/<link\b[^>]*>/gi)]

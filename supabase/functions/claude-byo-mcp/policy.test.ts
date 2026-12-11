@@ -1,0 +1,85 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import {
+  bearerFromHeader,
+  isAllowedReadTool,
+  isPaMemoryTool,
+  isToolInScope,
+  paMemoryToolDefs,
+  parseMemoryWrite,
+  sha256Hex,
+  tokenScope,
+} from "./policy.ts";
+
+Deno.test("only the read-only allowlist is callable", () => {
+  assertEquals(isAllowedReadTool("list_leads"), true);
+  for (const blocked of [
+    "send_whatsapp_message",
+    "delete_lead",
+    "update_lead",
+    "create_task",
+    "approve_queue_item",
+    "",
+  ]) {
+    assertEquals(isAllowedReadTool(blocked), false);
+  }
+});
+
+Deno.test("memory tools are recognised", () => {
+  assertEquals(isPaMemoryTool("pa_memory_read", "write"), true);
+  assertEquals(isPaMemoryTool("pa_memory_delete", "write"), false);
+});
+
+Deno.test("bearer parsing and hashing", async () => {
+  assertEquals(bearerFromHeader("Bearer  abc "), "abc");
+  assertEquals(bearerFromHeader(null), "");
+  assertEquals(
+    await sha256Hex("abc"),
+    "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  );
+});
+
+Deno.test("memory writes validate key and size", () => {
+  assertEquals(parseMemoryWrite({ key: "preferences", content: "x" }), {
+    key: "preferences",
+    content: "x",
+  });
+  assertEquals(
+    "error" in parseMemoryWrite({ key: "Bad Key", content: "x" }),
+    true,
+  );
+  assertEquals(
+    "error" in parseMemoryWrite({ key: "k", content: "x".repeat(16385) }),
+    true,
+  );
+});
+
+Deno.test(
+  "a read token keeps the allowlist; a write token takes run-ai-agent's pool",
+  () => {
+    assertEquals(isToolInScope("list_leads", "read"), true);
+    assertEquals(isToolInScope("create_task", "read"), false);
+    assertEquals(isToolInScope("send_message", "read"), false);
+    assertEquals(isToolInScope("create_task", "write"), true);
+  },
+);
+
+Deno.test("an unknown or missing scope is read", () => {
+  assertEquals(tokenScope("write"), "write");
+  assertEquals(tokenScope("read"), "read");
+  assertEquals(tokenScope("admin"), "read");
+  assertEquals(tokenScope(undefined), "read");
+});
+
+Deno.test("only a write token may write PA memory", () => {
+  assertEquals(isPaMemoryTool("pa_memory_read", "read"), true);
+  assertEquals(isPaMemoryTool("pa_memory_write", "read"), false);
+  assertEquals(isPaMemoryTool("pa_memory_write", "write"), true);
+  assertEquals(
+    paMemoryToolDefs("read").map((t) => t.name),
+    ["pa_memory_read"],
+  );
+  assertEquals(
+    paMemoryToolDefs("write").map((t) => t.name),
+    ["pa_memory_read", "pa_memory_write"],
+  );
+});

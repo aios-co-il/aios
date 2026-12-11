@@ -1,0 +1,21 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MetaWhatsAppWarming characterization > keeps the same calls, toasts and DOM for each flow 1`] = `
+[
+  "empty list: b22e13eac6bebead",
+  "props and list: 08f8f707701b7e08",
+  "auto reply on: 9a8513ef8605cd0f",
+  "auto reply error: 3e7246c7b00bd5b7",
+  "template note then error: f36e67aff1b28f8f",
+  "preview default: add06e06778163a6",
+  "manual audience: c5e0e91bff9dad9e",
+  "create error: 0336bbd90e438e45",
+  "launch gated: d5e40c39cab2ace5",
+  "launch completes: f2f9c5eb65e1c198",
+  "launch daily cap: cbc7eb117bfcecd3",
+  "launch error: 82ec7615d20a4a15",
+  "zero recipients: 3d31137c6fcafe38",
+  "second draft resets: 34ea580166f71454",
+  "running row: d2640d7acd5bc513",
+]
+`;

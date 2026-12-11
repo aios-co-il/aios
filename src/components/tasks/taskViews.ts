@@ -6,7 +6,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { ViewMode } from "./WeeklyTaskBoard";
+import type { ViewMode } from "./board/viewMode";
 
 /** The Tasks views, shared by the mobile switcher and the side panel. */
 export const TASK_VIEWS: Array<{

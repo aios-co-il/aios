@@ -16,7 +16,7 @@ import {
   KnowledgeSection,
   ToolsSection,
 } from "./SettingsSections";
-import type { SettingsSection } from "./settingsSections";
+import type { SettingsSection } from "./settingsSectionList";
 import type { CarmenAgent } from "./useCarmenAgent";
 import { WhatsAppConnections } from "./WhatsAppConnections";
 
