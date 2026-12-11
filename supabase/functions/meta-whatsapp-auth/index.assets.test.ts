@@ -4,8 +4,9 @@
 // Update with: deno test -A --no-check <this file> -- --update
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 
-import { act, graph } from "./index.test-fixture.ts";
+import { act } from "./index.test-fixture.ts";
 import {
+  graph,
   rest,
   Status,
 } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";

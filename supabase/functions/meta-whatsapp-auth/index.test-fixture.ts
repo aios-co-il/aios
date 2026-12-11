@@ -32,25 +32,6 @@ for (const [key, value] of Object.entries(ENV)) {
 
 const handler = await loadServedHandler(new URL("./index.ts", import.meta.url));
 
-/** Answers a Graph API call whose path (after the version) starts with `path`. */
-export function graph(
-  method: string,
-  path: string,
-  answer: unknown | ((call: Call) => unknown),
-): Route {
-  return (call) => {
-    const marker = "graph.facebook.com/v99.0/";
-    const at = call.url.indexOf(marker);
-    if (at < 0 || call.method !== method) {
-      return undefined;
-    }
-    if (!call.url.slice(at + marker.length).startsWith(path)) {
-      return undefined;
-    }
-    return typeof answer === "function" ? answer(call) : answer;
-  };
-}
-
 /** Posts `action` for the tenant and records what the handler did. */
 export async function act(
   action: string | undefined,

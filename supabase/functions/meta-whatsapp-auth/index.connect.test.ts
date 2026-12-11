@@ -4,8 +4,9 @@
 // Update with: deno test -A --no-check <this file> -- --update
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 
-import { act, graph, OTHER_TENANT, TENANT } from "./index.test-fixture.ts";
+import { act, OTHER_TENANT, TENANT } from "./index.test-fixture.ts";
 import {
+  graph,
   rest,
   Status,
   type Call,

@@ -78,6 +78,28 @@ export function external(part: string, answer: unknown): Route {
   return (call) => (call.url.includes(part) ? answer : undefined);
 }
 
+/**
+ * Matches a Graph API call by method and the path after `base` (the host and
+ * version the line's transport uses).
+ */
+export function graph(
+  method: string,
+  path: string,
+  answer: unknown | ((call: Call) => unknown),
+  base = "graph.facebook.com/v99.0/",
+): Route {
+  return (call) => {
+    const at = call.url.indexOf(base);
+    if (at < 0 || call.method !== method) {
+      return undefined;
+    }
+    if (!call.url.slice(at + base.length).startsWith(path)) {
+      return undefined;
+    }
+    return typeof answer === "function" ? answer(call) : answer;
+  };
+}
+
 /** A response that is not 200 JSON. */
 export class Status {
   constructor(
