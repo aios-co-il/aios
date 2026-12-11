@@ -1,9 +1,7 @@
 import { withManyChatDestinationLock } from "../../_shared/manychat-destination-lock.ts";
 import { ensureManyChatPhoneCustomFieldMC } from "../manychat/phone-field.ts";
-import {
-  type ManyChatSendContext,
-  readManyChatApiKey,
-} from "../manychat/send-whatsapp/context.ts";
+import { type ManyChatSendContext } from "../manychat/send-whatsapp/context.ts";
+import { readManyChatApiKey } from "../manychat/integration.ts";
 import {
   deliverBySendFlow,
   deliverByTag,

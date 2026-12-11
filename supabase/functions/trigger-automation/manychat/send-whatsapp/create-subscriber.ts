@@ -6,11 +6,11 @@ import {
 import { extractManyChatWaIdFromCreateError } from "../subscriber-lookup.ts";
 import { findSubscriberByWhatsAppPhoneMC } from "../whatsapp-subscriber.ts";
 import {
-  MANYCHAT_BASE_URL,
   type ManyChatSendContext,
   persistManychatSubscriberId,
   shouldLinkSubscriberToCrm,
 } from "./context.ts";
+import { MANYCHAT_BASE_URL } from "../integration.ts";
 
 export interface CreatedSubscriber {
   subscriberId: string | null;

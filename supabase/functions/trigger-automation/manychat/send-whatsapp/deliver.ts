@@ -5,7 +5,7 @@ import {
   retriggerManyChatTag,
   waitForManyChatTagRemoved,
 } from "../tags.ts";
-import { MANYCHAT_BASE_URL } from "./context.ts";
+import { MANYCHAT_BASE_URL } from "../integration.ts";
 
 export interface ManyChatDelivery {
   apiKey: string;

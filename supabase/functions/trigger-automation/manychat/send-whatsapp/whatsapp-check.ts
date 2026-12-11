@@ -1,4 +1,4 @@
-import { MANYCHAT_BASE_URL } from "./context.ts";
+import { MANYCHAT_BASE_URL } from "../integration.ts";
 
 /** True when the subscriber is live and has a WhatsApp phone (not Messenger). */
 export async function subscriberHasWhatsApp(

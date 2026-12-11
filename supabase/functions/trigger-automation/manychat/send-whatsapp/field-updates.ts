@@ -1,7 +1,7 @@
 import { sanitizeTemplateParameter } from "../../../_shared/meta-whatsapp.ts";
 import { replaceTemplateVariables } from "../../template-variables.ts";
 import { syncManyChatLeadAlertFields } from "../lead-alert-fields.ts";
-import { MANYCHAT_BASE_URL } from "./context.ts";
+import { MANYCHAT_BASE_URL } from "../integration.ts";
 
 export interface ManyChatFieldUpdate {
   field_id?: number;

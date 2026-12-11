@@ -1152,7 +1152,11 @@
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 8,
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/manychat/lead-subscriber/lead.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/manychat/send-whatsapp/crm-contact.ts": {

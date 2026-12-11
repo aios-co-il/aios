@@ -1,9 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
-  isValidSubscriberId,
   type ManyChatSendContext,
   shouldLinkSubscriberToCrm,
 } from "./context.ts";
+import { isValidSubscriberId } from "../integration.ts";
 
 function ctx(
   phoneField: string,

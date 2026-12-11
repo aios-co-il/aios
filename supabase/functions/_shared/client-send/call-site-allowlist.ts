@@ -73,6 +73,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "trigger-automation/index.ts": "AIO-267 direct Green, Manus, Telegram steps",
   "trigger-automation/campaigner/send.ts":
     "AIO-267 Green API staff messages to campaigners, moved from trigger-automation/index.ts",
+  "trigger-automation/manychat/lead-subscriber/tag.ts":
+    "AIO-267 ManyChat tag for the create-subscriber step, moved from trigger-automation/index.ts",
   "trigger-automation/manychat/send-whatsapp/deliver.ts":
     "AIO-267 ManyChat sendFlow delivery, moved from trigger-automation/index.ts",
   "trigger-automation/manychat/tags.ts":

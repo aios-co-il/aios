@@ -2,10 +2,10 @@ import { getPhoneNumberFieldIdMC } from "../phone-field.ts";
 import { extractSubscriberId } from "../subscriber-lookup.ts";
 import { findSubscriberByWhatsAppPhoneMC } from "../whatsapp-subscriber.ts";
 import {
-  MANYCHAT_BASE_URL,
   type ManyChatSendContext,
   persistManychatSubscriberId,
 } from "./context.ts";
+import { MANYCHAT_BASE_URL } from "../integration.ts";
 
 function systemPhoneFormats(contactPhone: string): Array<string> {
   const cleanPhone = contactPhone.replace(/\D/g, "");

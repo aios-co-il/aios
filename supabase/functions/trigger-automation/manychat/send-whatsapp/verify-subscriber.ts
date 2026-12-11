@@ -2,10 +2,10 @@ import { getPhoneNumberFieldIdMC } from "../phone-field.ts";
 import { findSubscriberByCustomFieldMC } from "../subscriber-lookup.ts";
 import {
   type CrmContactType,
-  isValidSubscriberId,
   type ManyChatSendContext,
   shouldLinkSubscriberToCrm,
 } from "./context.ts";
+import { isValidSubscriberId } from "../integration.ts";
 import { subscriberHasWhatsApp } from "./whatsapp-check.ts";
 
 function verifyPhoneCandidates(phone: string): Array<string> {

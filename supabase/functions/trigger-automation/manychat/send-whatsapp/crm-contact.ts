@@ -1,8 +1,8 @@
 import {
-  isValidSubscriberId,
   type ManyChatSendContext,
   shouldLinkSubscriberToCrm,
 } from "./context.ts";
+import { isValidSubscriberId } from "../integration.ts";
 import { verifyAndFixSubscriberId } from "./verify-subscriber.ts";
 
 /**
