@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import type { CronJob } from "./cronJob";
 
 /**
@@ -10,7 +9,6 @@ import type { CronJob } from "./cronJob";
  */
 export function useSystemCronJobs(onSaved: () => void) {
   const qc = useQueryClient();
-  const { tenantId } = useCurrentTenant();
   const jobsQuery = useQuery({
     queryKey: ["system-cron-jobs"],
     queryFn: listJobs,
@@ -19,7 +17,7 @@ export function useSystemCronJobs(onSaved: () => void) {
 
   /** Refetch the list after a write. */
   function invalidate() {
-    qc.invalidateQueries({ queryKey: ["system-cron-jobs", tenantId] });
+    qc.invalidateQueries({ queryKey: ["system-cron-jobs"] });
   }
 
   const toggleActive = useMutation({
