@@ -447,8 +447,12 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/facebook-auth/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/facebook-auth/pages/integration.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-auth/pages/subscribe.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/facebook-lead-webhook/index.ts": {
