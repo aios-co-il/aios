@@ -79,7 +79,7 @@ vi.mock("@/components/workshop/useWorkshopScenes", () => ({
     return { mutateAsync: vi.fn() };
   },
 }));
-vi.mock("@/components/workshop/WorkshopFeed", () => ({
+vi.mock("@/components/workshop/WorkshopFeed/WorkshopFeed", () => ({
   WorkshopFeed: (props: {
     projectId: string | null;
     storyboard: { aspect: string };
