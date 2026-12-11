@@ -1,0 +1,630 @@
+{
+  "preflight": {
+    "status": 200,
+    "location": null,
+    "type": null,
+    "body": "",
+    "calls": []
+  },
+  "authUrl": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"auth_url\":\"https://www.facebook.com/v21.0/dialog/oauth?client_id=app-id&redirect_uri=https%3A%2F%2Ffb-test.supabase.co%2Ffunctions%2Fv1%2Ffacebook-auth%3Faction%3Doauth_callback&scope=pages_show_list%2Cpages_manage_ads%2Cleads_retrieval%2Cpages_read_engagement%2Cpages_manage_metadata%2Cads_management%2Cbusiness_management%2Cpages_manage_posts%2Cpages_manage_engagement%2Cinstagram_basic%2Cinstagram_content_publish%2Cinstagram_manage_comments&state=tenant-1%3Auuid-1&response_type=code\"}",
+    "calls": [
+      {
+        "method": "POST",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings",
+        "body": {
+          "tenant_id": "tenant-1",
+          "setting_key": "facebook_oauth_state_uuid-1",
+          "setting_value": {
+            "user_id": "user-1",
+            "integration_type": "facebook_lead_ads",
+            "frontend_redirect_uri": "https://app.example.com/t/acme/integrations",
+            "created_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      }
+    ]
+  },
+  "authUrlInBody": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"auth_url\":\"https://www.facebook.com/v21.0/dialog/oauth?client_id=app-id&redirect_uri=https%3A%2F%2Ffb-test.supabase.co%2Ffunctions%2Fv1%2Ffacebook-auth%3Faction%3Doauth_callback&scope=pages_show_list%2Cpages_manage_ads%2Cleads_retrieval%2Cpages_read_engagement%2Cpages_manage_metadata%2Cads_management%2Cbusiness_management%2Cpages_manage_posts%2Cpages_manage_engagement%2Cinstagram_basic%2Cinstagram_content_publish%2Cinstagram_manage_comments&state=tenant-1%3Auuid-2&response_type=code\"}",
+    "calls": [
+      {
+        "method": "POST",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings",
+        "body": {
+          "tenant_id": "tenant-1",
+          "setting_key": "facebook_oauth_state_uuid-2",
+          "setting_value": {
+            "integration_type": "facebook_lead_ads",
+            "created_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      }
+    ]
+  },
+  "authUrlNoTenant": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"tenant_id is required\"}",
+    "calls": []
+  },
+  "authUrlNoApp": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Facebook integration not configured. Please contact system administrator.\"}",
+    "calls": []
+  },
+  "callbackError": {
+    "status": 200,
+    "location": null,
+    "type": "text/html",
+    "body": "<html><body><script>window.location.href = '/?facebook_error=No%20way';</script></body></html>",
+    "calls": []
+  },
+  "callbackNoCode": {
+    "status": 200,
+    "location": null,
+    "type": "text/html",
+    "body": "<html><body><h1>Error: Missing code or state</h1></body></html>",
+    "calls": []
+  },
+  "callbackBadState": {
+    "status": 200,
+    "location": null,
+    "type": "text/html",
+    "body": "<html><body><h1>Error: Invalid or expired state</h1></body></html>",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_missing",
+        "body": null
+      }
+    ]
+  },
+  "callbackBadCode": {
+    "status": 200,
+    "location": null,
+    "type": "text/html",
+    "body": "<html><body><script>window.location.href = 'https://app.example.com/?facebook_error=bad%20code';</script></body></html>",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?client_id=app-id&redirect_uri=https%3A%2F%2Ffb-test.supabase.co%2Ffunctions%2Fv1%2Ffacebook-auth%3Faction%3Doauth_callback&client_secret=app-secret&code=bad",
+        "body": null
+      }
+    ]
+  },
+  "callbackNoPerm": {
+    "status": 200,
+    "location": null,
+    "type": "text/html",
+    "body": "<html><body><script>window.location.href = 'https://app.example.com/?facebook_error=Missing%20Facebook%20permissions%3A%20pages_manage_metadata.%20Connect%20again%20and%20allow%20them.';</script></body></html>",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?client_id=app-id&redirect_uri=https%3A%2F%2Ffb-test.supabase.co%2Ffunctions%2Fv1%2Ffacebook-auth%3Faction%3Doauth_callback&client_secret=app-secret&code=noperm",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=app-id&client_secret=app-secret&fb_exchange_token=short-noperm",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/permissions?access_token=long-short-noperm",
+        "body": null
+      }
+    ]
+  },
+  "callbackNew": {
+    "status": 302,
+    "location": "https://app.example.com/t/acme/integrations?facebook_success=true&pages_count=2",
+    "type": null,
+    "body": "",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?client_id=app-id&redirect_uri=https%3A%2F%2Ffb-test.supabase.co%2Ffunctions%2Fv1%2Ffacebook-auth%3Faction%3Doauth_callback&client_secret=app-secret&code=good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=app-id&client_secret=app-secret&fb_exchange_token=short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/permissions?access_token=long-short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&limit=100&access_token=long-short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?after=2&access_token=long-short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=id%2Csettings%2Cupdated_at&tenant_id=eq.tenant-1&integration_type=eq.facebook_lead_ads&shared_from_integration_id=is.null&user_id=eq.user-new",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=id",
+        "body": {
+          "tenant_id": "tenant-1",
+          "user_id": "user-new",
+          "integration_type": "facebook_lead_ads",
+          "api_key": "long-short-good",
+          "api_token_last_4": "good",
+          "is_active": true,
+          "settings": {
+            "pages": [
+              {
+                "id": "p1",
+                "name": "Page one",
+                "access_token": "page-token-1"
+              },
+              {
+                "id": "p2",
+                "name": "Page two",
+                "access_token": "page-token-2"
+              }
+            ],
+            "token_expires_at": "2026-11-25T10:16:40.000Z"
+          },
+          "updated_at": "2026-11-25T10:00:00.000Z"
+        }
+      }
+    ]
+  },
+  "callbackExisting": {
+    "status": 200,
+    "location": null,
+    "type": "text/html",
+    "body": "<html><body><script>window.location.href = 'https://app.example.com/?facebook_error=Could%20not%20save%20the%20Facebook%20connection.%20Try%20again.';</script></body></html>",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_again",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_again",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?client_id=app-id&redirect_uri=https%3A%2F%2Ffb-test.supabase.co%2Ffunctions%2Fv1%2Ffacebook-auth%3Faction%3Doauth_callback&client_secret=app-secret&code=good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=app-id&client_secret=app-secret&fb_exchange_token=short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/permissions?access_token=long-short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&limit=100&access_token=long-short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?after=2&access_token=long-short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=id%2Csettings%2Cupdated_at&tenant_id=eq.tenant-1&integration_type=eq.facebook_lead_ads&shared_from_integration_id=is.null&user_id=eq.user-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-1&updated_at=eq.2026-11-01T00%3A00%3A00Z&select=id",
+        "body": {
+          "tenant_id": "tenant-1",
+          "user_id": "user-1",
+          "integration_type": "facebook_lead_ads",
+          "api_key": "long-short-good",
+          "api_token_last_4": "good",
+          "is_active": true,
+          "settings": {
+            "pages": [
+              {
+                "id": "p1",
+                "name": "Page one",
+                "access_token": "page-token-1"
+              },
+              {
+                "id": "p2",
+                "name": "Page two",
+                "access_token": "page-token-2"
+              }
+            ],
+            "form_mappings": {
+              "f1": "a"
+            },
+            "token_expires_at": "2026-11-25T10:16:40.000Z"
+          },
+          "updated_at": "2026-11-25T10:00:00.000Z"
+        }
+      }
+    ]
+  },
+  "callbackNoApp": {
+    "status": 200,
+    "location": null,
+    "type": "text/html",
+    "body": "<html><body><h1>Error: Facebook integration not configured</h1></body></html>",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_fresh",
+        "body": null
+      }
+    ]
+  },
+  "legacyCallback": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"success\":true,\"pages\":[{\"id\":\"p1\",\"name\":\"Page one\",\"access_token\":\"page-token-1\"}]}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_legacy",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_legacy",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?client_id=app-id&redirect_uri=https%3A%2F%2Fapp.example.com%2Fcb&client_secret=app-secret&code=good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?grant_type=fb_exchange_token&client_id=app-id&client_secret=app-secret&fb_exchange_token=short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?access_token=long-short-good",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=id&tenant_id=eq.tenant-1&integration_type=eq.facebook_lead_ads&shared_from_integration_id=is.null&user_id=eq.user-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-1",
+        "body": {
+          "tenant_id": "tenant-1",
+          "user_id": "user-1",
+          "integration_type": "facebook_lead_ads",
+          "api_key": "long-short-good",
+          "api_token_last_4": "good",
+          "is_active": true,
+          "settings": {
+            "pages": [
+              {
+                "id": "p1",
+                "name": "Page one",
+                "access_token": "page-token-1"
+              }
+            ],
+            "token_expires_at": "2026-11-25T10:16:40.000Z"
+          },
+          "updated_at": "2026-11-25T10:00:00.000Z"
+        }
+      }
+    ]
+  },
+  "legacyCallbackBadCode": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Failed to exchange code for token\",\"details\":{\"error\":{\"message\":\"bad code\"}}}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_legacy",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_legacy",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/oauth/access_token?client_id=app-id&redirect_uri=https%3A%2F%2Fapp.example.com%2Ft%2Facme%2Fintegrations&client_secret=app-secret&code=bad",
+        "body": null
+      }
+    ]
+  },
+  "legacyCallbackMissing": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"code and state are required\"}",
+    "calls": []
+  },
+  "legacyCallbackBadState": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Invalid or expired state\"}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.tenant-1&setting_key=eq.facebook_oauth_state_missing",
+        "body": null
+      }
+    ]
+  },
+  "pages": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"pages\":[{\"id\":\"p1\",\"name\":\"Page one\",\"access_token\":\"page-token-1\"}]}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?access_token=user-token",
+        "body": null
+      }
+    ]
+  },
+  "pagesMissing": {
+    "status": 404,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Integration not found\"}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.nope",
+        "body": null
+      }
+    ]
+  },
+  "forms": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"forms\":[{\"id\":\"form-1\",\"name\":\"Form\"}]}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/p2/leadgen_forms?access_token=page-token-2",
+        "body": null
+      }
+    ]
+  },
+  "formsFail": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Failed to fetch forms\",\"details\":{\"error\":{\"message\":\"nope\"}}}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/bad/leadgen_forms?access_token=user-token",
+        "body": null
+      }
+    ]
+  },
+  "formsMissing": {
+    "status": 404,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Integration not found\"}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.nope",
+        "body": null
+      }
+    ]
+  },
+  "subscribeShared": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"success\":true}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-shared",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "graph.facebook.com/v21.0/p1/subscribed_apps?subscribed_fields=leadgen&access_token=page-token-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-shared",
+        "body": {
+          "settings": {
+            "page_id": "p1",
+            "page_name": "Page one"
+          },
+          "updated_at": "2026-11-25T10:00:00.000Z"
+        }
+      }
+    ]
+  },
+  "subscribeQuery": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"success\":true}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "graph.facebook.com/v21.0/p2/subscribed_apps?subscribed_fields=leadgen&access_token=page-token-2",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-1",
+        "body": {
+          "settings": {
+            "pages": [
+              {
+                "id": "p1",
+                "name": "Page one",
+                "access_token": "page-token-1"
+              },
+              {
+                "id": "p2",
+                "name": "Page two",
+                "access_token": "page-token-2"
+              }
+            ],
+            "form_mappings": {
+              "f1": "a"
+            },
+            "page_id": "p2",
+            "page_name": "Page two"
+          },
+          "updated_at": "2026-11-25T10:00:00.000Z"
+        }
+      }
+    ]
+  },
+  "subscribeNoToken": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Page access token not found\"}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      }
+    ]
+  },
+  "subscribeMissing": {
+    "status": 404,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Integration not found\"}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.nope",
+        "body": null
+      }
+    ]
+  },
+  "invalid": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Invalid action\"}",
+    "calls": []
+  },
+  "noAction": {
+    "status": 400,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Invalid action\"}",
+    "calls": []
+  },
+  "brokenBody": {
+    "status": 500,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"error\":\"Expected property name or '}' in JSON at position 1 (line 1 column 2)\"}",
+    "calls": []
+  }
+}
