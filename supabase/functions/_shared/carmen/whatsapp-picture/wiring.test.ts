@@ -31,7 +31,7 @@ Deno.test("WhatsApp pictures are wired only into Carmen's turn", async (t) => {
       for (const [webhook, maker, calls, projectCalls] of [
         ["green-api-webhook/contact/carmen-turn.ts", "greenApiPicture(", 1, 0],
         ["manus-wa-webhook/index.ts", "manusPicture(", 2, 1],
-        ["meta-whatsapp-webhook/index.ts", "metaPicture(", 1, 0],
+        ["meta-whatsapp-webhook/carmen/carmen-turn.ts", "metaPicture(", 1, 0],
       ] as const) {
         const text = source(webhook);
         const handed = calls + projectCalls;

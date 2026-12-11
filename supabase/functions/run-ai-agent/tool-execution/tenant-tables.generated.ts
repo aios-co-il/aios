@@ -291,5 +291,6 @@ export const TENANT_TABLES: Record<
   wordpress_sites_shared_tenants: { agencyId: false, clientId: false },
   workshop_artifacts: { agencyId: false, clientId: false },
   workshop_assets: { agencyId: false, clientId: false },
+  zoom_recording_summary_versions: { agencyId: false, clientId: false },
   zoom_recordings: { agencyId: true, clientId: true },
 };

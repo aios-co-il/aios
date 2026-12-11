@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { cloudSessionSender } from "../src/claude-session/cli.ts";
+import { cloudSessionSender, runFailure } from "../src/claude-session/cli.ts";
 import type { RunCommand } from "../src/claude-session/cli.ts";
+import type { ExecFileException } from "node:child_process";
 
 /** A CLI that prints the given output, recording how it was called. */
 function fakeCli(answer: Partial<Awaited<ReturnType<RunCommand>>>) {
@@ -54,6 +55,16 @@ describe("cloudSessionSender", () => {
     await expect(cloudSessionSender(run)(message)).rejects.toThrow(/ENOENT/);
   });
 
+  test("what the CLI printed leads the error, ahead of the exit summary", async () => {
+    const { run } = fakeCli({
+      stderr: "Error: session not found",
+      failure: "the CLI exited with code 1",
+    });
+    await expect(cloudSessionSender(run)(message)).rejects.toThrow(
+      /^Error: session not found \| the CLI exited with code 1$/,
+    );
+  });
+
   test("output the worker does not recognise counts as not sent", async () => {
     const { run } = fakeCli({ stdout: "" });
     await expect(cloudSessionSender(run)(message)).rejects.toThrow(
@@ -72,5 +83,38 @@ describe("cloudSessionSender", () => {
     );
     await expect(send({ ...message, prompt: "  " })).rejects.toThrow(/empty/);
     expect(calls).toEqual([]);
+  });
+});
+
+describe("runFailure", () => {
+  /** execFile's error for a run of `claude -p <prompt> --cloud <session>`. */
+  function execError(fields: Partial<ExecFileException>): ExecFileException {
+    return Object.assign(
+      new Error("Command failed: claude -p שומעת אותי? --cloud session_01AbC"),
+      fields,
+    );
+  }
+
+  test("never repeats the command line, so the prompt cannot hide the CLI's output", () => {
+    for (const error of [
+      execError({ code: 1 }),
+      execError({ killed: true, signal: "SIGTERM" }),
+      execError({ code: "ENOENT" }),
+      execError({ signal: "SIGKILL" }),
+    ]) {
+      expect(runFailure(error)).not.toMatch(/claude -p|שומעת/);
+    }
+  });
+
+  test("names how the run ended", () => {
+    expect(runFailure(execError({ code: 1 }))).toBe(
+      "the CLI exited with code 1",
+    );
+    expect(runFailure(execError({ killed: true, signal: "SIGTERM" }))).toBe(
+      "the CLI timed out",
+    );
+    expect(runFailure(execError({ code: "ENOENT" }))).toBe(
+      "the CLI did not start (ENOENT)",
+    );
   });
 });
