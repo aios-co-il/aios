@@ -1,4 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { mayNotifyChannel } from "./caller-access.ts";
+import { groupChatId, phoneChatId } from "./chat-id.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -66,6 +69,15 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
       );
+    }
+
+    if (
+      !(await mayNotifyChannel(serviceClient(), channelId, tenantId, user.id))
+    ) {
+      return new Response(JSON.stringify({ error: "Access denied" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const baseUrl = Deno.env.get("SITE_URL") || "https://aios.co.il";
@@ -315,19 +327,8 @@ Deno.serve(async (req) => {
         }
 
         if (resolvedGroupLink) {
-          let groupChatId = resolvedGroupLink.trim();
-          if (!groupChatId.endsWith("@g.us")) {
-            const match = groupChatId.match(/([0-9-]+@g\.us)/);
-            if (match) {
-              groupChatId = match[1];
-            } else {
-              const digits = groupChatId.replace(/[^0-9-]/g, "");
-              if (digits) {
-                groupChatId = digits + "@g.us";
-              }
-            }
-          }
-          await sendGreenApi(groupChatId, `קבוצה: ${groupChatId}`);
+          const chatId = groupChatId(resolvedGroupLink);
+          await sendGreenApi(chatId, `קבוצה: ${chatId}`);
         } else {
           return new Response(
             JSON.stringify({
@@ -341,14 +342,10 @@ Deno.serve(async (req) => {
           );
         }
       } else if (targetOverride.type === "contact" && targetOverride.phone) {
-        let digits = targetOverride.phone.replace(/[^0-9]/g, "");
-        if (digits.startsWith("00")) {
-          digits = digits.slice(2);
-        }
-        if (digits.startsWith("0") && digits.length <= 10) {
-          digits = "972" + digits.slice(1);
-        }
-        await sendGreenApi(digits + "@c.us", targetOverride.name || "איש קשר");
+        await sendGreenApi(
+          phoneChatId(targetOverride.phone),
+          targetOverride.name || "איש קשר",
+        );
       }
 
       return new Response(
@@ -366,31 +363,13 @@ Deno.serve(async (req) => {
 
     // Send to groups
     for (const groupLink of groupsToNotify) {
-      let groupChatId = groupLink.trim();
-      if (!groupChatId.endsWith("@g.us")) {
-        const match = groupChatId.match(/([0-9-]+@g\.us)/);
-        if (match) {
-          groupChatId = match[1];
-        } else {
-          const digits = groupChatId.replace(/[^0-9-]/g, "");
-          if (digits) {
-            groupChatId = digits + "@g.us";
-          }
-        }
-      }
-      await sendGreenApi(groupChatId, `קבוצה: ${groupChatId}`);
+      const chatId = groupChatId(groupLink);
+      await sendGreenApi(chatId, `קבוצה: ${chatId}`);
     }
 
     // Send to individual phones
     for (const target of phonesToNotify) {
-      let digits = target.phone.replace(/[^0-9]/g, "");
-      if (digits.startsWith("00")) {
-        digits = digits.slice(2);
-      }
-      if (digits.startsWith("0") && digits.length <= 10) {
-        digits = "972" + digits.slice(1);
-      }
-      await sendGreenApi(digits + "@c.us", target.name);
+      await sendGreenApi(phoneChatId(target.phone), target.name);
     }
 
     const totalTargets = phonesToNotify.length + groupsToNotify.size;

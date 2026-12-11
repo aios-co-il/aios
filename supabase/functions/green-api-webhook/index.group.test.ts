@@ -13,7 +13,10 @@ import {
   message,
   run,
 } from "./index.test-fixture.ts";
-import { external, rest } from "./index.network.test-fixture.ts";
+import {
+  external,
+  rest,
+} from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 
 const GROUP_NAME = 'לקוח - דנה בע"מ';
 
