@@ -76,6 +76,10 @@ async function sendFile(req: Request): Promise<Response> {
   if (!tenantId) {
     return reply({ error: "Tenant not found" }, 404);
   }
+  // A group the tenant does not own would otherwise fall through to a phone send.
+  if (fields.groupId && !groupChatId) {
+    return reply({ error: "contact_not_found" }, 400);
+  }
   const admin = serviceClient();
   const send = await prepareGreenFileSend(
     {
