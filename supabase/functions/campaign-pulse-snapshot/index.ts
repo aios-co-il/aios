@@ -11,7 +11,6 @@ import {
   detectCampaignGoalMode,
   goalRecentRecordCount,
   goalTables,
-  isPulseDeliveryExcludedPhone,
   reportTableGoal,
   selectPulseCriticalAlerts,
   tableMatchesServices,
@@ -31,15 +30,19 @@ import {
 } from "./report-digest.ts";
 import { keptDigest } from "./remember-pulse.ts";
 import { deliverScopedPulseRecipients } from "./scoped-delivery.ts";
+import { getMetaToken } from "./meta-token.ts";
+import { bearerAuthorized } from "./request/auth.ts";
+import { runDailyClientRetention } from "./retention.ts";
+import { queuePulseWhatsApp } from "./delivery/queue-whatsapp.ts";
+import { loadTeamManagerDeliveryPlans } from "./delivery/team-managers.ts";
 import {
   mergePulseDeliveryPlans,
   planCampaignerPulseDeliveries,
-  planTeamManagerPulseDeliveries,
   findCampaignersMissingPulsePhone,
   filterPulsePlansByCampaignerName,
   filterMissingPhoneCampaignersByName,
   type PulseDeliveryPlan,
-} from "../_shared/pulse-delivery.ts";
+} from "./delivery/plans.ts";
 import { PULSE_MANUAL_TRIGGER_SOURCE } from "../_shared/pulse/manual-trigger-source.ts";
 import { gatedInstantAlerts, noInstantAlerts } from "./instant-alerts-gate.ts";
 import { loadOpenIntegrationDisconnects } from "../_shared/pulse/connection-disconnects.ts";
@@ -75,145 +78,6 @@ function clientCampaignServices(client: any): Set<string> {
   return servicesFromClient(client?.services);
 }
 
-async function getMetaToken(
-  supabase: any,
-  tenantId: string,
-): Promise<string | null> {
-  let { data } = await supabase
-    .from("tenant_integrations")
-    .select("api_key, shared_from_integration_id")
-    .eq("tenant_id", tenantId)
-    .in("integration_type", ["facebook", "facebook_lead_ads"])
-    .eq("is_active", true)
-    .limit(1)
-    .maybeSingle();
-  if (data && !data.api_key && data.shared_from_integration_id) {
-    const source = await supabase
-      .from("tenant_integrations")
-      .select("api_key")
-      .eq("id", data.shared_from_integration_id)
-      .eq("is_active", true)
-      .maybeSingle();
-    if (source.data?.api_key) {
-      data = { ...data, api_key: source.data.api_key };
-    }
-  }
-  return data?.api_key || null;
-}
-
-function bearerAuthorized(authHeader: string | null): boolean {
-  if (!authHeader) {
-    return false;
-  }
-  const cronSecret = Deno.env.get("CAMPAIGN_PULSE_CRON_SECRET");
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
-    return true;
-  }
-  if (SERVICE_KEY && authHeader === `Bearer ${SERVICE_KEY}`) {
-    return true;
-  }
-  // Accept any service_role JWT for this project (keys can differ between
-  // callers / rotated secrets while still being valid for the same ref).
-  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-  try {
-    const payloadPart = token.split(".")[1];
-    if (!payloadPart) {
-      return false;
-    }
-    const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
-    const payload = JSON.parse(atob(padded));
-    const projectRef =
-      Deno.env.get("SUPABASE_PROJECT_ID") || "nzuaubfalileuihehlso";
-    return (
-      payload?.role === "service_role" &&
-      (!payload?.ref || payload.ref === projectRef)
-    );
-  } catch {
-    return false;
-  }
-}
-
-async function queuePulseWhatsApp(
-  supabase: any,
-  tenantId: string,
-  tenantSlug: string,
-  message: string,
-  chatId: string | null,
-): Promise<boolean> {
-  if (isPulseDeliveryExcludedPhone(chatId, tenantSlug)) {
-    return false;
-  }
-  const delivery = await supabase.rpc("claude_notify_david", {
-    p_message: message,
-    p_tenant: tenantId,
-    p_chat_id: chatId,
-  });
-  return !delivery.error && delivery.data?.queued === true;
-}
-
-async function runDailyClientRetention(_supabase: any, _tenantId?: string) {
-  // Paused until David defines the situations. Do not queue WhatsApp.
-  return {
-    mode: "retention_daily",
-    enabled: false,
-    sent: false,
-    queued: false,
-  };
-}
-
-async function loadTeamManagerDeliveryPlans(
-  supabase: any,
-  tenantId: string,
-  tenantSlug: string,
-  snapshots: Array<{ client_id: string; agency_id?: string | null }>,
-): Promise<Array<PulseDeliveryPlan>> {
-  const { data: roles } = await supabase
-    .from("user_roles")
-    .select("user_id")
-    .eq("tenant_id", tenantId)
-    .eq("role", "team_manager");
-  const userIds = Array.from(
-    new Set((roles || []).map((row: any) => row.user_id).filter(Boolean)),
-  );
-  if (!userIds.length) {
-    return [];
-  }
-
-  const [{ data: profiles }, { data: managed }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id, full_name, campaigner_id, campaigners ( phone )")
-      .in("id", userIds),
-    supabase
-      .from("user_managed_agencies")
-      .select("user_id, agency_id")
-      .in("user_id", userIds),
-  ]);
-
-  const agenciesByUser = new Map<string, Array<string>>();
-  for (const row of managed || []) {
-    if (!row.user_id || !row.agency_id) {
-      continue;
-    }
-    agenciesByUser.set(row.user_id, [
-      ...(agenciesByUser.get(row.user_id) || []),
-      row.agency_id,
-    ]);
-  }
-
-  return planTeamManagerPulseDeliveries(
-    snapshots,
-    (profiles || []).map((profile: any) => ({
-      user_id: profile.id,
-      full_name: profile.full_name,
-      phone: profile.campaigners?.phone || null,
-      agency_ids: agenciesByUser.get(profile.id) || [],
-    })),
-    tenantSlug,
-  );
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok");
@@ -229,8 +93,8 @@ Deno.serve(async (req) => {
     /* empty cron body */
   }
   if (body.retention_daily === true) {
-    const retention = await runDailyClientRetention(supabase, body.tenant_id);
-    return json(retention, retention.error ? 500 : 200);
+    const retention = await runDailyClientRetention();
+    return json(retention);
   }
   // Only explicit deliver:true may send the digest — sync crons refresh snapshots only.
   // Instant alerts: see gatedInstantAlerts.

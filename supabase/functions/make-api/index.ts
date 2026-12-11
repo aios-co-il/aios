@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { resolveMakeCredentials } from "./resolve-credentials.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -190,9 +192,6 @@ serve(async (req) => {
     const body: MakeAPIRequest = await req.json();
     const {
       action,
-      api_token,
-      team_id,
-      region = "eu1",
       scenario_id,
       connection_id,
       data,
@@ -209,15 +208,14 @@ serve(async (req) => {
       end_date,
     } = body;
 
-    if (!api_token || !team_id) {
-      return new Response(
-        JSON.stringify({ error: "API token and Team ID are required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    const creds = await resolveMakeCredentials(serviceClient(), user.id, body);
+    if (!creds.ok) {
+      return new Response(JSON.stringify({ error: creds.error }), {
+        status: creds.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+    const { apiToken: api_token, teamId: team_id, region } = creds.credentials;
 
     let result;
 
