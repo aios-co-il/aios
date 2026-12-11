@@ -36,6 +36,8 @@ export interface FacebookPage {
   id: string;
   name: string;
   access_token?: string;
+  /** Set instead of access_token when the server keeps the page's token. */
+  has_token?: boolean;
 }
 
 /** The props of the form mapping section. */

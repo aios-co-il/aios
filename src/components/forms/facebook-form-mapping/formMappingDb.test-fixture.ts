@@ -39,11 +39,6 @@ export function fakeFrom(table: string) {
       };
     } else if (ops.some((o) => o[0] === "update")) {
       out = { error: fm.c.updateError ? { message: "update failed" } : null };
-    } else if (cols === "api_key") {
-      out = {
-        data: fm.c.sourceKey ? { api_key: fm.c.sourceKey } : null,
-        error: null,
-      };
     } else if (cols === "settings") {
       out = { data: { settings: fm.c.settings }, error: null };
     }
@@ -60,8 +55,31 @@ export async function fakeInvoke(name: string, opts: any) {
       ? { data: null, error: { message: "sub" } }
       : { data: {}, error: null };
   }
+  if (opts?.body?.integration_id) {
+    return serverAnswer(opts.body);
+  }
   if (!opts?.body?.page_id) {
     return fm.c.pages;
   }
   return { data: { forms: fm.c.forms }, error: null };
+}
+
+/** get-facebook-forms for integration_id: the source's token stays on the server. */
+function serverAnswer(body: any) {
+  if (!fm.c.sourceKey) {
+    return { data: { no_token: true, pages: [], forms: [] }, error: null };
+  }
+  if (body.page_id) {
+    return { data: { forms: fm.c.forms }, error: null };
+  }
+  const pages = fm.c.pages.data?.pages;
+  if (!pages) {
+    return fm.c.pages;
+  }
+  const held = pages.map((p: any) => ({
+    id: p.id,
+    name: p.name,
+    has_token: !!p.access_token,
+  }));
+  return { ...fm.c.pages, data: { pages: held } };
 }
