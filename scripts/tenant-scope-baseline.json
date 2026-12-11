@@ -1127,6 +1127,14 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/campaigner/chat-id.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/campaigner/sender.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/carmen-sender/resolve-sender.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1135,19 +1143,35 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/carmen-sender/tenant-carmen-step.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/executors/crm-updates.ts": {
     "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 17,
+    "unscoped": 10,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/lead-payload.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/notifications/task/peer-update.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/whatsapp/integration.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/whatsapp/single-chat-id.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/whatsapp/single-sender.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
