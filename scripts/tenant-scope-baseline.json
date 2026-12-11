@@ -411,8 +411,12 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/create-org-for-client/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/create-org-for-client/owner-contact.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/create-org-for-client/share-assets.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/create-task-calendar-event/index.ts": {
