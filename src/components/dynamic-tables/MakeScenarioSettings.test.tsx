@@ -8,6 +8,7 @@ import {
   fakeFetch,
   invokeMakeApi,
   MAKE_CASES,
+  fakeRpc,
   makeBuilder,
   mk,
   rec,
@@ -15,7 +16,11 @@ import {
 import { MakeScenarioSettings } from "./MakeScenarioSettings";
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { from: makeBuilder, functions: { invoke: invokeMakeApi } },
+  supabase: {
+    from: makeBuilder,
+    rpc: fakeRpc,
+    functions: { invoke: invokeMakeApi },
+  },
 }));
 vi.mock("sonner", () => ({
   toast: {
