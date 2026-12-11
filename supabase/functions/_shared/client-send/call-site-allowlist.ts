@@ -41,8 +41,8 @@ export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
   "send-manus-wa-file/gateway.ts": {
     proof: "send-manus-wa-file/handler.test.ts",
   },
-  "send-green-api-file/index.ts": {
-    proof: "send-green-api-file/prepare.test.ts",
+  "send-green-api-file/send/green-upload.ts": {
+    proof: "send-green-api-file/send/prepare.test.ts",
   },
 };
 
@@ -71,7 +71,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "_shared/signature/resend.ts": "AIO-267 signature emails, automations",
   "_shared/wa-gateway/send-text.ts":
     "AIO-267 Manus text send for automation steps, same as trigger-automation",
-  "auto-sync-new-lead/index.ts": "AIO-267 ManyChat flow per new lead",
+  "auto-sync-new-lead/subscriber-update.ts":
+    "AIO-267 ManyChat flow per new lead, moved from auto-sync-new-lead/index.ts",
   "bulk-sync-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
   "resync-all-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
   "run-sync-job/index.ts": "AIO-267 ManyChat tags from a background job",

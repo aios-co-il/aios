@@ -287,9 +287,17 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/campaign-pulse-snapshot/index.ts": {
-    "unscoped": 5,
-    "tenantList": 1
+  "supabase/functions/campaign-pulse-snapshot/meta-token.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/campaign-pulse-snapshot/tenant/onboarding.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/campaign-pulse-snapshot/tenant/report-tables.ts": {
+    "unscoped": 1,
+    "tenantList": 0
   },
   "supabase/functions/campaign-scheduler-cron/index.ts": {
     "unscoped": 1,
@@ -311,8 +319,32 @@
     "unscoped": 4,
     "tenantList": 0
   },
-  "supabase/functions/carmen-health-probe/index.ts": {
-    "unscoped": 9,
+  "supabase/functions/carmen-health-probe/digest/tenant-digest.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/openai-budget.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/openai-key.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/openai-quota-alert.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/provider-keys.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/quota-flip-alert.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-health-probe/probes/recall.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/carmen-introduce-group/index.ts": {
@@ -411,7 +443,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-ahrefs/index.ts": {
+  "supabase/functions/cron-sync-ahrefs/tables/client-data.ts": {
     "unscoped": 2,
     "tenantList": 0
   },
@@ -635,7 +667,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/process-invoice-emails/index.ts": {
+  "supabase/functions/process-invoice-emails/auth.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -739,8 +771,12 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/run-agent-task/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/run-agent-task/handler.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-agent-task/steps/find-agent.ts": {
+    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/run-ai-agent-v2/index.ts": {
