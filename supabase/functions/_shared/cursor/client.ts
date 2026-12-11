@@ -1,4 +1,7 @@
-/** Cursor Cloud Agents HTTP helpers: auth headers, retrying fetch and response parsing. */
+/**
+ * Cursor Cloud Agents HTTP helpers: auth headers, retrying fetch and response parsing. The one
+ * copy every Cursor caller imports (agent channel, cursor-mcp, grok-mcp, goals, creative).
+ */
 
 function cursorAuthHeaders(
   apiKey: string,
@@ -8,7 +11,7 @@ function cursorAuthHeaders(
     Authorization: basic ? `Basic ${btoa(`${apiKey}:`)}` : `Bearer ${apiKey}`,
     "Content-Type": "application/json",
     Accept: "application/json",
-    "User-Agent": "aios-cursor-creative/1.0",
+    "User-Agent": "aios-cursor/1.0",
   };
 }
 

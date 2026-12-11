@@ -4,6 +4,7 @@
  */
 
 import { getRepoUrl } from "./github-repo.ts";
+import { cursorFetch, parseAgentResponse } from "./cursor/client.ts";
 
 export type GoalCursorFireResult = {
   cursorAgentId: string;
@@ -12,52 +13,6 @@ export type GoalCursorFireResult = {
   delivered: boolean;
   parallel?: boolean;
 };
-
-function cursorAuthHeaders(
-  apiKey: string,
-  basic = false,
-): Record<string, string> {
-  return {
-    Authorization: basic ? `Basic ${btoa(`${apiKey}:`)}` : `Bearer ${apiKey}`,
-    "Content-Type": "application/json",
-    Accept: "application/json",
-    "User-Agent": "aios-goal-cursor/1.0",
-  };
-}
-
-async function cursorFetch(
-  apiKey: string,
-  url: string,
-  init: RequestInit,
-): Promise<Response> {
-  const headers = {
-    ...cursorAuthHeaders(apiKey, false),
-    ...(init.headers || {}),
-  };
-  let resp = await fetch(url, { ...init, headers });
-  if (resp.status === 401 || resp.status === 403) {
-    resp = await fetch(url, {
-      ...init,
-      headers: { ...cursorAuthHeaders(apiKey, true), ...(init.headers || {}) },
-    });
-  }
-  return resp;
-}
-
-function parseAgentResponse(raw: string): { url: string; id: string } {
-  let data: Record<string, unknown> = {};
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    /* ignore */
-  }
-  const agent = (data?.agent || data) as Record<string, unknown>;
-  const id = String(agent?.id || data?.id || "");
-  const url = String(
-    agent?.url || data?.url || (id ? `https://cursor.com/agents/${id}` : ""),
-  );
-  return { url, id: id || url };
-}
 
 export async function getPlanStepCursorAgent(
   supabase: { from: (t: string) => any },

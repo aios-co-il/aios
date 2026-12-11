@@ -6,7 +6,8 @@
  * Files are kept under the answer in the chat; WhatsApp gets a link to each, and the first
  * ogg/opus file goes as a voice note (aios#1671) or not at all. Each answer goes once (once.ts).
  * With `voice: true` and no such file, the answer is spoken here and sent the same way; a request
- * the user sent as a voice note is answered that way too unless the project passes `voice: false`.
+ * the user sent as a voice note is answered that way too unless the project passes `voice: false`
+ * (David, 11.12: a voice question gets a voice answer).
  *
  * The request id is the whole address: carmen_project_requests (service role only) holds the
  * tenant, the conversation and the chat, so a project can answer only where it was asked.
@@ -100,7 +101,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
           deps.fetcher,
         ),
         {
-          voice: body.voice === true,
+          voice: body.voice ?? request.reply_whatsapp?.voice_note === true,
           content: body.content,
           tenantId: request.tenant_id,
         },
