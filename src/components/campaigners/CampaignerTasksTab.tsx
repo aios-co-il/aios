@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { CheckCircle2, Circle, Plus, Clock, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import AddTaskForm from "@/components/forms/AddTaskForm";
-import { TaskDetailDialog } from "@/components/tasks/TaskDetailDialog";
+import { TaskDetailDialog } from "@/components/tasks/detail/TaskDetailDialog";
 import { EntityTaskCard } from "@/components/tasks/EntityTaskCard";
 import { withTaskCreatorNames } from "@/lib/taskCreators";
 import { chunkIds } from "@/lib/taskFilters";
