@@ -1,6 +1,6 @@
 // The shared lines of Carmen's WhatsApp pulse answers: the client status
 // label and the "🔴 דורש טיפול" block.
-import type { PulseCriticalIssue } from "../campaign-pulse.ts";
+import type { PulseCriticalIssue } from "./critical-alerts.ts";
 
 /** Keep the WhatsApp digest readable — remaining issues are counted, not listed. */
 export const PULSE_CRITICAL_LINE_LIMIT = 5;

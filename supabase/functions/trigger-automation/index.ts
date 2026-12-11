@@ -34,13 +34,8 @@ import {
 import { authorizeTenantCaller } from "../_shared/automation-run-auth.ts";
 import { skipLogMessage } from "../_shared/automations/skipped-run-log.ts";
 import { serviceClient, userClient } from "../_shared/supabase-clients.ts";
-import {
-  delayMs,
-  MAX_INLINE_DELAY_MS,
-  resumeDelayStepId,
-  stepsAfter,
-} from "./delay-step.ts";
-import { pauseRunAtDelay } from "./pause-run.ts";
+import { resumeDelayStepId, stepsAfter } from "./delay-step.ts";
+import { runDelayNode } from "./flow/delay-node.ts";
 import {
   automationLoopKey,
   firesStatusTriggers,
@@ -54,7 +49,7 @@ import {
   skipCarmenAgentNode,
 } from "./agent/carmen-guard.ts";
 import { buildFlowAgentRequest } from "./agent/flow-request.ts";
-import { legacyAgentBody } from "./agent/legacy-body.ts";
+import { runLegacyAction } from "./run/legacy-action.ts";
 import { saveAgentTurn } from "./agent/session-history.ts";
 import { automationRunCaller, type AutomationRunCaller } from "./run-caller.ts";
 import {
@@ -71,10 +66,7 @@ import {
 import { executeCreateLead } from "./executors/create-lead.ts";
 import { executeCreateTask } from "./executors/create-task.ts";
 import { executeEmail } from "./executors/email.ts";
-import {
-  executeNotification,
-  executeStatusUpdate,
-} from "./executors/status-update.ts";
+import { executeStatusUpdate } from "./executors/status-update.ts";
 import {
   executeRunManusTask,
   executeSendManusMessage,
@@ -555,42 +547,19 @@ Deno.serve(async (req) => {
 
                 // ── DELAY ───────────────────────────────────────────────────
                 if (step.step_type === "delay") {
-                  const ms = delayMs(stepConfig);
-                  if (ms <= MAX_INLINE_DELAY_MS) {
-                    await new Promise((r) => setTimeout(r, ms));
-                    stepResponse = { delayed_ms: ms };
-                  } else if (isTestRun) {
-                    // A test run shows the whole flow now instead of pausing.
-                    stepResponse = { delayed_ms: ms, skipped_in_test: true };
-                  } else {
-                    // Pause: store the run and stop this branch here.
-                    // automation-delay-worker runs the next steps at resume_at.
-                    // The branch is cut before the write, so a failed pause
-                    // fails this step instead of sending right away.
-                    for (const edge of outEdges[step.id] || []) {
-                      skippedNodes.add(edge.targetId);
-                    }
-                    const resumeAt = new Date(Date.now() + ms);
-                    const delayedRunId = await pauseRunAtDelay(
-                      serviceClient(),
-                      {
-                        tenantId,
-                        automationId: automation.id,
-                        delayStepId: step.id,
-                        entityId: entityKey !== "no-entity" ? entityKey : null,
-                        triggerType:
-                          requestBody.trigger_type || automation.trigger_type,
-                        payload: payloadData,
-                        config: stepConfig,
-                        resumeAt,
-                      },
-                    );
-                    stepResponse = {
-                      delayed_ms: ms,
-                      waiting_until: resumeAt.toISOString(),
-                      delayed_run_id: delayedRunId,
-                    };
-                  }
+                  stepResponse = await runDelayNode({
+                    tenantId,
+                    automationId: automation.id,
+                    stepId: step.id,
+                    entityKey,
+                    triggerType:
+                      requestBody.trigger_type || automation.trigger_type,
+                    payload: payloadData,
+                    config: stepConfig,
+                    isTestRun,
+                    outEdges,
+                    skippedNodes,
+                  });
                   nodeOutputs[step.id] = stepData;
                   actionCount++;
                   stepResults.push({
@@ -1050,135 +1019,14 @@ Deno.serve(async (req) => {
             };
           } else {
             // Non-flow: execute single action as before
-            if (automation.action_type === "webhook") {
-              response = await executeWebhook(
-                automation.configuration,
-                payloadData,
-              );
-            } else if (automation.action_type === "email") {
-              response = await executeEmail(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (automation.action_type === "notification") {
-              response = await executeNotification(
-                automation.configuration,
-                payloadData,
-              );
-            } else if (automation.action_type === "update_status") {
-              response = await executeStatusUpdate(
-                supabase,
-                automation.configuration,
-                payloadData,
-              );
-            } else if (automation.action_type === "send_whatsapp") {
-              response = await executeSendWhatsapp(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (
-              automation.action_type === "create_manychat_subscriber"
-            ) {
-              response = await executeCreateManychatSubscriber(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (
-              automation.action_type === "send_greenapi_message" ||
-              automation.action_type === "send_manus_message"
-            ) {
-              response = await executeGreenApiMessage(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (
-              automation.action_type === "send_meta_whatsapp_message"
-            ) {
-              response = await executeMetaWhatsappMessage(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (
-              automation.action_type === "send_greenapi_to_campaigner"
-            ) {
-              response = await executeGreenApiToCampaigner(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (automation.action_type === "add_lead_update") {
-              response = await executeAddLeadUpdate(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (automation.action_type === "add_client_update") {
-              response = await executeAddClientUpdate(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (automation.action_type === "create_task") {
-              response = await executeCreateTask(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (automation.action_type === "create_lead") {
-              response = await executeCreateLead(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (isLeadAction(automation.action_type)) {
-              response = await executeLeadAction(
-                supabase,
-                tenantId,
-                automation.action_type,
-                automation.configuration || {},
-                payloadData,
-                requestBody.trigger_type || automation.trigger_type,
-              );
-            } else if (automation.action_type === "send_signature") {
-              response = await executeSendSignature(
-                supabase,
-                automation.configuration,
-                payloadData,
-                tenantId,
-              );
-            } else if (automation.action_type === "agent") {
-              const agentConfig = automation.configuration || {};
-              const agentId = agentConfig.agent_id;
-              if (agentId) {
-                const agentRun = await prepareAgentRun(
-                  supabase,
-                  runCaller,
-                  { tenantId, agentId },
-                  legacyAgentBody(agentId, automation.id, payloadData),
-                );
-                response =
-                  "refusal" in agentRun
-                    ? { error: agentRun.refusal }
-                    : await callRunAiAgent(agentRun);
-              } else {
-                response = { error: "No agent_id configured in automation" };
-              }
-            }
+            response = await runLegacyAction(
+              supabase,
+              runCaller,
+              tenantId,
+              automation,
+              payloadData,
+              requestBody.trigger_type || automation.trigger_type,
+            );
           }
 
           const executionTime = Date.now() - startTime;

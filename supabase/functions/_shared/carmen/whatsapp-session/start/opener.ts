@@ -11,10 +11,9 @@ import { runCarmenAI } from "../run-ai.ts";
 import type { CallerFacts, RoutedTurn } from "../turn/contracts.ts";
 import { saveFirstExchange } from "./first-exchange.ts";
 
-/** What the opener needs to name: the call word, the end word and the agent's name. */
+/** What the opener needs to name: the call word and the agent's name. */
 export type OpenerWords = {
   triggerKeyword: string;
-  endKeyword: string;
   agentName: string;
 };
 
@@ -64,7 +63,7 @@ export async function sendOpener(
     console.error("[CARMEN] contextual opener failed, falling back:", err);
     opener = hasPriorContext
       ? "אני קוראת את ההודעות האחרונות וממשיכה מהבקשה הקודמת."
-      : `היי, ${words.agentName} כאן. מה תרצה לבדוק? (לסיום: "${words.endKeyword}")`;
+      : `היי, ${words.agentName} כאן. מה תרצה לבדוק?`;
   }
 
   const history: Array<SessionTurn> = [
@@ -77,10 +76,10 @@ export async function sendOpener(
   await saveFirstExchange(turn, session, history, opener);
 }
 
-/** The instruction for a bare call word: pick up the open topic, or greet once. */
+/** The instruction for a bare call word: pick up the open topic, or greet once without an end word. */
 function openerPrompt(hasPriorContext: boolean, words: OpenerWords): string {
-  const { triggerKeyword, endKeyword } = words;
+  const { triggerKeyword } = words;
   return hasPriorContext
     ? `המשתמש פנה אלייך שוב במילת הטריגר "${triggerKeyword}" בלי לחזור על הבקשה. קראי את היסטוריית השיחה המצורפת לפי הסדר לפני שאת עונה. זה אינו מפגש ראשון: אסור לענות תשובה כללית כמו "כן, מה צריך?", "במה לעזור?" או "איך אפשר לעזור?". זהי את הבקשה, השאלה או הפעולה האחרונה שעדיין פתוחה והמשיכי ממנה באופן ענייני. אם חסר פרט, שאלי שאלת המשך ספציפית שמוכיחה שהבנת את הנושא. אם הכול כבר נסגר, התייחסי במפורש לנושא האחרון ושאלי שאלה ספציפית לגביו. אל תציגי את עצמך מחדש ואל תזכירי את מילת הסיום אלא אם נשאלת.`
-    : `המשתמש פתח שיחה חדשה במילת הטריגר "${triggerKeyword}" בלי שאלה ספציפית. אין היסטוריית שיחה איתו. ברכי אותו במשפט קצר וטבעי ושאלי במה לעזור. ציין את מילת הסיום "${endKeyword}" פעם אחת בלבד.`;
+    : `המשתמש פתח שיחה חדשה במילת הטריגר "${triggerKeyword}" בלי שאלה ספציפית. אין היסטוריית שיחה איתו. ברכי אותו במשפט קצר וטבעי ושאלי במה לעזור. אל תזכירי מילת סיום ואל תחתמי בה, לא כאן ולא בתשובות הבאות.`;
 }

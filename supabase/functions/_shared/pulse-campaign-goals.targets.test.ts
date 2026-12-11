@@ -199,7 +199,7 @@ Deno.test(
       assertStrictEquals(row.target_value, 60);
       assertStrictEquals(row.target_source, "approved");
       assertStrictEquals(row.target_table_id, "t1");
-      assertMatch(row.status_reason, /היעד המאושר \(CPL 60\)/);
+      assertMatch(row.status_reason, /היעד המאושר: בפועל CPL 75 מול יעד 60/);
       assertStrictEquals(row.alert_eligible, true);
       assertStrictEquals(row.spend_7d, 1050, "one table's rows per day");
       assertEquals(
