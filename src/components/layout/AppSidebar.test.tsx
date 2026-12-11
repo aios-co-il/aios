@@ -82,6 +82,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("AppSidebar", () => {
@@ -153,10 +154,7 @@ describe("AppSidebar", () => {
   });
 
   it("switches organization, saving it as active and keeping the module", async () => {
-    state.tenants.push({
-      tenant_id: "tenant-2",
-      tenants: { id: "tenant-2", name: "Beta" },
-    });
+    addBeta();
     const user = userEvent.setup();
     renderSidebar("/t/acme/clients");
 
@@ -176,10 +174,7 @@ describe("AppSidebar", () => {
 
   it("does not save the active organization inside the Carmen app", async () => {
     state.webView = true;
-    state.tenants.push({
-      tenant_id: "tenant-2",
-      tenants: { id: "tenant-2", name: "Beta" },
-    });
+    addBeta();
     const user = userEvent.setup();
     renderSidebar("/t/acme/clients");
 
@@ -193,19 +188,67 @@ describe("AppSidebar", () => {
       ),
     ).toBe(false);
   });
+
+  it("keeps the old organization when saving the active one fails", async () => {
+    addBeta();
+    state.fetch.mockImplementation(async (input) =>
+      String(input).includes("/user_active_tenant")
+        ? Response.json({ message: "denied" }, { status: 403 })
+        : respond(String(input)),
+    );
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    renderSidebar("/t/acme/clients");
+
+    await user.click(await screen.findByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "Beta" }));
+
+    await waitFor(() => expect(console.error).toHaveBeenCalled());
+    expect(location.href).toBe("");
+  });
+
+  it("loads the organizations while the sidebar is collapsed", async () => {
+    renderSidebar("/t/acme/clients", false);
+
+    await waitFor(() =>
+      expect(state.fetch.mock.calls.join()).toContain("/tenant_users"),
+    );
+  });
+
+  it("stops catching the install prompt once the sidebar unmounts", async () => {
+    renderSidebar("/t/acme/clients");
+    await screen.findByRole("link", { name: "בית" });
+
+    const whileMounted = new Event("beforeinstallprompt", { cancelable: true });
+    window.dispatchEvent(whileMounted);
+    expect(whileMounted.defaultPrevented).toBe(true);
+
+    cleanup();
+    const afterUnmount = new Event("beforeinstallprompt", { cancelable: true });
+    window.dispatchEvent(afterUnmount);
+    expect(afterUnmount.defaultPrevented).toBe(false);
+  });
 });
 
 /** Render the sidebar at a route inside the providers it needs. */
-function renderSidebar(route: string) {
+function renderSidebar(route: string, open = true) {
   render(
     withTestQuery(
       <MemoryRouter initialEntries={[route]}>
-        <SidebarProvider>
+        <SidebarProvider defaultOpen={open}>
           <AppSidebar />
         </SidebarProvider>
       </MemoryRouter>,
     ),
   );
+}
+
+/** Give the user a second organization, Beta. */
+function addBeta() {
+  state.tenants.push({
+    tenant_id: "tenant-2",
+    tenants: { id: "tenant-2", name: "Beta" },
+  });
 }
 
 /** Build a menu_items row with defaults. */

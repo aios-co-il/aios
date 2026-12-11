@@ -8,13 +8,16 @@ import {
 import { useTenant } from "@/contexts/TenantContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { switchSidebarTenant } from "./switchSidebarTenant";
-import { useSidebarTenants } from "./useSidebarTenants";
+import type { SidebarTenant } from "./useSidebarTenants";
 
 /** The organization name, or a picker when the user belongs to several. */
-export function SidebarTenantPicker() {
+export function SidebarTenantPicker({
+  userTenants,
+}: {
+  userTenants: Array<SidebarTenant> | undefined;
+}) {
   const { userId } = useCurrentUser();
   const { currentTenantId } = useTenant();
-  const userTenants = useSidebarTenants(userId);
 
   if (userTenants?.length === 1) {
     return (

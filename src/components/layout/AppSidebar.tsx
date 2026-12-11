@@ -8,6 +8,7 @@ import {
   SidebarMenu,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { InstallAppButton } from "./sidebar/InstallAppButton";
 import { SidebarCollapsedHeader } from "./sidebar/SidebarCollapsedHeader";
@@ -17,6 +18,7 @@ import { SidebarSectionGroup } from "./sidebar/SidebarSectionGroup";
 import { SidebarSkeleton } from "./sidebar/SidebarSkeleton";
 import { useSidebarActiveTab } from "./sidebar/useSidebarActiveTab";
 import { useSidebarMenu } from "./sidebar/useSidebarMenu";
+import { useSidebarTenants } from "./sidebar/useSidebarTenants";
 
 /** The app's right-hand menu: tabs, their sections, and the home link. */
 export function AppSidebar() {
@@ -24,10 +26,22 @@ export function AppSidebar() {
   const { buildPath } = useTenantPath();
   const { tabs, filterItems, getLabel, isLoading } = useSidebarMenu();
   const { activeTab, setActiveTab } = useSidebarActiveTab();
+  // Subscribed while collapsed too, so a new organization shows on reopening.
+  const { userId } = useCurrentUser();
+  const userTenants = useSidebarTenants(userId);
   const isCollapsed = !isMobile && state === "collapsed";
 
   if (isLoading) {
-    return <SidebarSkeleton />;
+    // The same Sidebar root as below, so the mobile sheet stays mounted.
+    return (
+      <Sidebar
+        collapsible="icon"
+        side="right"
+        className="text-sidebar-foreground"
+      >
+        <SidebarSkeleton />
+      </Sidebar>
+    );
   }
 
   // The admin tab lives in the header's menu (UserMenu), not in the sidebar.
@@ -52,7 +66,11 @@ export function AppSidebar() {
         {isCollapsed ? (
           <SidebarCollapsedHeader {...tabProps} />
         ) : (
-          <SidebarExpandedHeader {...tabProps} isMobile={isMobile} />
+          <SidebarExpandedHeader
+            {...tabProps}
+            isMobile={isMobile}
+            userTenants={userTenants}
+          />
         )}
       </SidebarHeader>
       <SidebarContent>
