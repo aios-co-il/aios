@@ -41,8 +41,8 @@ export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
   "send-manus-wa-file/gateway.ts": {
     proof: "send-manus-wa-file/handler.test.ts",
   },
-  "send-green-api-file/index.ts": {
-    proof: "send-green-api-file/prepare.test.ts",
+  "send-green-api-file/send/green-upload.ts": {
+    proof: "send-green-api-file/send/prepare.test.ts",
   },
 };
 

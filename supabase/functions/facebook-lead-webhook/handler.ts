@@ -31,8 +31,13 @@ export async function handleRequest(req: Request): Promise<Response> {
 
     if (req.method === "POST") {
       const rawBody = await req.text();
-      if (
-        facebookAppSecret &&
+      if (!facebookAppSecret) {
+        // David's call (11.12): keep taking leads without the secret, but
+        // say so in every log so the gap is visible.
+        console.warn(
+          "facebook-lead-webhook: META_APP_SECRET is not set; signature not checked",
+        );
+      } else if (
         !(await hasValidSignature(
           rawBody,
           req.headers.get("x-hub-signature-256") ?? "",
