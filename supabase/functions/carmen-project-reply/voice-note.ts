@@ -14,7 +14,8 @@ const VOICE_LINK_SECONDS = 10 * 60;
 /**
  * The answer's first ogg/opus file sent to the chat as a voice note (aios#1671), through a link
  * signed for VOICE_LINK_SECONDS: the gateway fetches it at once, and nothing public remains.
- * Returns the file when it went out, null otherwise; then its link stays in the text.
+ * Returns that file whether or not it went out, so its link stays out of the text: a voice note
+ * that failed leaves a text-only answer, never a file link (David, 11.12). Null without one.
  */
 export async function sendVoiceNote(
   sb: DbClient,
@@ -28,8 +29,11 @@ export async function sendVoiceNote(
   const audio = files.find(
     (file) => file.kept && file.path && isVoiceNoteMime(file.mime),
   );
-  if (!target || !deps.sendWhatsAppVoice || !audio?.kept) {
+  if (!audio?.kept) {
     return null;
+  }
+  if (!target || !deps.sendWhatsAppVoice) {
+    return audio;
   }
   try {
     const url = await store.sign(audio.path, VOICE_LINK_SECONDS);
@@ -37,13 +41,13 @@ export async function sendVoiceNote(
       return audio;
     }
     logger.error(
-      `[carmen-project-reply] voice note for ${request.id} not sent; its link goes in the text`,
+      `[carmen-project-reply] voice note for ${request.id} not sent; the answer goes as text only`,
     );
   } catch (error) {
     logger.error(
-      `[carmen-project-reply] voice note for ${request.id} failed; its link goes in the text:`,
+      `[carmen-project-reply] voice note for ${request.id} failed; the answer goes as text only:`,
       error instanceof Error ? error.message : String(error),
     );
   }
-  return null;
+  return audio;
 }
