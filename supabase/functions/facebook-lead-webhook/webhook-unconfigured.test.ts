@@ -7,7 +7,7 @@ import {
 
 const SUPABASE_URL = "https://this-project.supabase.co";
 
-/** A leadgen delivery nobody signed, as anyone on the internet can send it. */
+/** A leadgen delivery with no signature. */
 function unsignedLeadgen(): Request {
   return new Request(SUPABASE_URL, {
     method: "POST",
@@ -55,15 +55,24 @@ async function runWithoutSecret(req: Request) {
 }
 
 Deno.test({
-  name: "facebook-lead-webhook refuses deliveries when no app secret is set",
+  name: "facebook-lead-webhook takes leads without a secret, with a warning",
   sanitizeOps: false,
   sanitizeResources: false,
   fn: async () => {
-    assertEquals(await runWithoutSecret(unsignedLeadgen()), {
-      status: 503,
-      body: "Webhook not configured",
-      calls: [],
-    });
+    const warnings: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => warnings.push(String(args[0]));
+    try {
+      const res = await runWithoutSecret(unsignedLeadgen());
+
+      assertEquals(res.status, 200);
+      assertEquals(res.calls.length > 0, true);
+      assertEquals(warnings, [
+        "facebook-lead-webhook: META_APP_SECRET is not set; signature not checked",
+      ]);
+    } finally {
+      console.warn = warn;
+    }
   },
 });
 

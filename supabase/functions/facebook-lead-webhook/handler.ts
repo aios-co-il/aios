@@ -30,14 +30,14 @@ export async function handleRequest(req: Request): Promise<Response> {
     }
 
     if (req.method === "POST") {
-      if (!facebookAppSecret) {
-        // Without the secret nobody can prove a delivery came from Meta;
-        // refuse it (Meta retries) rather than take leads from anyone.
-        console.error("facebook-lead-webhook: META_APP_SECRET is not set");
-        return new Response("Webhook not configured", { status: 503 });
-      }
       const rawBody = await req.text();
-      if (
+      if (!facebookAppSecret) {
+        // David's call (11.12): keep taking leads without the secret, but
+        // say so in every log so the gap is visible.
+        console.warn(
+          "facebook-lead-webhook: META_APP_SECRET is not set; signature not checked",
+        );
+      } else if (
         !(await hasValidSignature(
           rawBody,
           req.headers.get("x-hub-signature-256") ?? "",
