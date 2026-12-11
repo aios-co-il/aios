@@ -3,22 +3,27 @@ import type { ControlNodeInput } from "./control-node.ts";
 import { dataNode } from "./data-nodes.ts";
 
 /** A control-node input for one step with these children and outputs. */
-const input = (
+function input(
   step_type: string,
   stepConfig: Record<string, unknown>,
   stepData: Record<string, unknown>,
   handles: Array<string> = [],
   nodeOutputs: Record<string, unknown> = {},
-): ControlNodeInput => ({
-  step: { id: "s", step_type },
-  stepConfig,
-  stepData,
-  outEdges: {
-    s: handles.map((sourceHandle, i) => ({ targetId: `c${i}`, sourceHandle })),
-  },
-  nodeOutputs,
-  stepResults: [],
-});
+): ControlNodeInput {
+  return {
+    step: { id: "s", step_type },
+    stepConfig,
+    stepData,
+    outEdges: {
+      s: handles.map((sourceHandle, i) => ({
+        targetId: `c${i}`,
+        sourceHandle,
+      })),
+    },
+    nodeOutputs,
+    stepResults: [],
+  };
+}
 
 Deno.test("merge lays earlier node outputs over the step data", () => {
   const merged = dataNode(

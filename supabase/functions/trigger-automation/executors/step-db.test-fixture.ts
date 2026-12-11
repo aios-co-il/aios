@@ -3,11 +3,13 @@ export type StepWorld = Record<string, unknown>;
 
 /** A query-builder stand-in that records each table it read or wrote, in order. */
 export function fakeStepDb(world: StepWorld, reads: Array<string>) {
-  const answer = (table: string) => {
+  /** Records the read and resolves to the table's answer. */
+  function answer(table: string) {
     reads.push(table);
     return Promise.resolve(world[table] ?? { data: null, error: null });
-  };
-  const query = (table: string) => {
+  }
+  /** A builder whose every call returns itself until it is awaited. */
+  function query(table: string) {
     const builder: Record<string, unknown> = {};
     for (const op of [
       "select",
@@ -28,7 +30,7 @@ export function fakeStepDb(world: StepWorld, reads: Array<string>) {
     builder.maybeSingle = () => answer(table);
     builder.then = (ok: (v: unknown) => unknown) => answer(table).then(ok);
     return builder;
-  };
+  }
   return { from: query, rpc: (name: string) => answer(`rpc:${name}`) };
 }
 

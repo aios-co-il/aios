@@ -3,22 +3,27 @@ import { branchNode } from "./branch-nodes.ts";
 import type { ControlNodeInput } from "./control-node.ts";
 
 /** A control-node input for one step with these children. */
-const input = (
+function input(
   step_type: string,
   stepConfig: Record<string, unknown>,
   stepData: Record<string, unknown>,
   handles: Array<string | null>,
   stepResults: Array<unknown> = [],
-): ControlNodeInput => ({
-  step: { id: "s", step_type },
-  stepConfig,
-  stepData,
-  outEdges: {
-    s: handles.map((sourceHandle, i) => ({ targetId: `c${i}`, sourceHandle })),
-  },
-  nodeOutputs: {},
-  stepResults,
-});
+): ControlNodeInput {
+  return {
+    step: { id: "s", step_type },
+    stepConfig,
+    stepData,
+    outEdges: {
+      s: handles.map((sourceHandle, i) => ({
+        targetId: `c${i}`,
+        sourceHandle,
+      })),
+    },
+    nodeOutputs: {},
+    stepResults,
+  };
+}
 
 Deno.test("condition cuts the branch that was not taken", () => {
   const config = {

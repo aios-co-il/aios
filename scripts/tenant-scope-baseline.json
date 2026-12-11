@@ -1148,10 +1148,14 @@
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 12,
+    "unscoped": 10,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/lead-payload.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/notifications/task/peer-update.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
