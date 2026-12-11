@@ -25,7 +25,7 @@ export function FacebookFormMappingSection(props: FacebookFormMappingProps) {
   const m = useFormMappingSection(props);
   const shared = !!props.sharedFromIntegrationId;
 
-  if (!m.effectiveAccessToken) {
+  if (!m.hasCredential) {
     return <NoTokenCard shared={shared} />;
   }
   if (m.tokenExpired) {
