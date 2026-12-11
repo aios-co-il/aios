@@ -4,11 +4,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { subscribeComposerPrefill } from "@/lib/workshopBridge";
 import { withTestQuery } from "@/test/withTestQuery";
 import { WorkshopFeed } from "./WorkshopFeed";
-import type { WorkshopArtifact } from "./workshopFeedModel";
+import type { WorkshopArtifact } from "../workshopFeedModel";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 
-vi.mock("./useWorkshopAssets", () => ({
+vi.mock("../useWorkshopAssets", () => ({
   useWorkshopAssets: () => ({ data: [], isLoading: false }),
 }));
 
