@@ -74,6 +74,9 @@ async function savedTenantCredentials(
     .select("settings")
     .eq("tenant_id", tenantId)
     .eq("integration_type", "make_api")
+    // A tenant should have one make_api row (the settings screen keeps it
+    // that way); if there are more, the oldest wins, so the pick is stable.
+    .order("created_at", { ascending: true })
     .limit(1);
   if (error) {
     throw new Error(`make_api lookup failed: ${error.message}`);

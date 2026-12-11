@@ -23,6 +23,13 @@ function db(failing: Record<string, string> = {}) {
         {
           tenant_id: OTHER,
           integration_type: "make_api",
+          created_at: "2026-02-01T00:00:00Z",
+          settings: { api_token: "tok-newer", team_id: "8" },
+        },
+        {
+          tenant_id: OTHER,
+          integration_type: "make_api",
+          created_at: "2026-01-01T00:00:00Z",
           settings: { api_token: "tok-b", team_id: "9" },
         },
         {
@@ -121,15 +128,18 @@ Deno.test("tenant_id alone reads that tenant's saved account", async (t) => {
     );
   });
 
-  await t.step("a super admin gets any tenant's account", async () => {
-    assertEquals(
-      await resolveMakeCredentials(db(), ADMIN, { tenant_id: OTHER }),
-      {
-        ok: true,
-        credentials: { apiToken: "tok-b", teamId: "9", region: "eu1" },
-      },
-    );
-  });
+  await t.step(
+    "a super admin gets any tenant's account, the oldest row when there are two",
+    async () => {
+      assertEquals(
+        await resolveMakeCredentials(db(), ADMIN, { tenant_id: OTHER }),
+        {
+          ok: true,
+          credentials: { apiToken: "tok-b", teamId: "9", region: "eu1" },
+        },
+      );
+    },
+  );
 
   await t.step(
     "the lookup is scoped to the tenant and to make_api",
