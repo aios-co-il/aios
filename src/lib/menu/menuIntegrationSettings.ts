@@ -8,7 +8,7 @@ import {
   Send,
   Share2,
 } from "lucide-react";
-import type { MenuModule } from "./menuStructure";
+import type { MenuModule } from "./menuTypes";
 
 /** Settings pages reachable only from /integrations or /lead-integrations.
  *  Shown in workspace as connected to their parent module.
