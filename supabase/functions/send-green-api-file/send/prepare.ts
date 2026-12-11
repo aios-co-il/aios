@@ -2,25 +2,25 @@
 // belongs to the tenant, the line is one the tenant may use, there is a
 // recipient, the client send guard lets the file reach it (AIO-261), and
 // this environment may send there.
-import { clientSendRefusal } from "../_shared/client-send/response.ts";
-import { clientSendRefusalOf } from "../_shared/client-send/sender-step.ts";
-import type { ClientSendGuard } from "../_shared/client-send/types.ts";
-import type { GuardResult } from "../_shared/integration-guard.ts";
+import { clientSendRefusal } from "../../_shared/client-send/response.ts";
+import { clientSendRefusalOf } from "../../_shared/client-send/sender-step.ts";
+import type { ClientSendGuard } from "../../_shared/client-send/types.ts";
+import type { GuardResult } from "../../_shared/integration-guard.ts";
 import {
   callerMaySendForTenant,
   lineSetting,
   resolveSenderLine,
-} from "../_shared/report-sender/line-access.ts";
+} from "../../_shared/report-sender/line-access.ts";
 import type {
   LineStore,
   SenderLine,
-} from "../_shared/report-sender/line-store.ts";
+} from "../../_shared/report-sender/line-store.ts";
 import {
   lineRefusal,
   type SendRefusal,
   stagingRefusal,
-} from "../_shared/report-sender/refusals.ts";
-import { resolveGreenApiChatTarget } from "../_shared/send-green-api-file-chat-resolve.mjs";
+} from "../../_shared/report-sender/refusals.ts";
+import { resolveGreenApiChatTarget } from "../../_shared/send-green-api-file-chat-resolve.mjs";
 
 export type GreenFileSendDeps = {
   store: LineStore;
