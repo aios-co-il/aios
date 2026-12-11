@@ -415,7 +415,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-ahrefs/index.ts": {
+  "supabase/functions/cron-sync-ahrefs/tables/client-data.ts": {
     "unscoped": 2,
     "tenantList": 0
   },
