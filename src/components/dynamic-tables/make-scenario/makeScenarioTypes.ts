@@ -21,9 +21,14 @@ export interface MakeScenario {
   name: string;
 }
 
-/** The tenant's Make.com API connection settings. */
+/**
+ * The tenant's Make.com connection as this panel needs it: which tenant to
+ * send to make-api (it reads the saved account itself) and whether a token
+ * is saved. The token never reaches the browser.
+ */
 export interface MakeApiSettings {
-  api_token?: string;
+  tenant_id: string;
+  has_token: boolean;
   team_id?: string;
   region?: string;
 }
