@@ -185,6 +185,7 @@ import {
 } from "../_shared/carmen.ts";
 import { extractCampaignShutdownJob } from "../_shared/client-campaign-shutdown.ts";
 import { runClientCampaignShutdownJob } from "../_shared/client-campaign-shutdown-runner.ts";
+import { findTaskAgent } from "./task-agent.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -483,24 +484,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Find the agent
-    // Find the agent - try task's agent_id first, then fallback
-    let { data: agent } = await supabase
-      .from("ai_agents")
-      .select("*")
-      .eq("id", task.agent_id)
-      .maybeSingle();
-
-    if (!agent) {
-      // Fallback to any active agent
-      const { data: fallback } = await supabase
-        .from("ai_agents")
-        .select("*")
-        .eq("active", true)
-        .limit(1)
-        .maybeSingle();
-      agent = fallback;
-    }
+    // Find the agent: the task's own, else an active one, of the task's tenant only.
+    const agent = await findTaskAgent(supabase, task);
 
     if (!agent) {
       await supabase
