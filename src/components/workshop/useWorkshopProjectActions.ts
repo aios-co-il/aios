@@ -2,10 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { requireTenantId } from "@/lib/requireTenantId";
-import {
-  ASSET_BUCKET,
-  syncClientAssets,
-} from "../../../supabase/functions/_shared/workshop/assets.ts";
+import { ASSET_BUCKET } from "../../../supabase/functions/_shared/workshop/assets.ts";
+import { syncClientAssets } from "../../../supabase/functions/_shared/workshop/client-assets.ts";
 
 /** The project types a user picks when opening a project by hand (workshop_create_project). */
 export const PROJECT_KINDS = [

@@ -6,7 +6,7 @@ import { executeVideoDirectorTool } from "../../_shared/video-director-tools.ts"
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { isCardDraftTool } from "../card-draft-approval/tool.ts";
 import { executeCardDraftTool } from "../card-draft-approval/tool.ts";
-import { isCreativeStudioTool } from "../../_shared/creative-studio-tools.ts";
+import { isCreativeStudioTool } from "../../_shared/creative-studio/schemas.ts";
 import { executeCreativeStudioTool } from "../../_shared/creative-studio-tools.ts";
 import { isFindingDraftTool } from "../finding-draft/tool.ts";
 import { executeFindingDraftTool } from "../finding-draft/tool.ts";

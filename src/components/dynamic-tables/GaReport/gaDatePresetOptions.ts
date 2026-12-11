@@ -1,0 +1,21 @@
+/** The period picker's presets, in menu order. */
+export const GA_DATE_PRESET_OPTIONS = [
+  { value: "all", label: "כל התקופה" },
+  { value: "today", label: "היום" },
+  { value: "yesterday", label: "אתמול" },
+  { value: "this_week", label: "השבוע" },
+  { value: "last_week", label: "שבוע שעבר" },
+  { value: "last_7_days", label: "7 ימים אחרונים" },
+  { value: "last_9_days", label: "9 ימים אחרונים" },
+  { value: "last_14_days", label: "14 יום אחרונים" },
+  { value: "last_30_days", label: "30 יום אחרונים" },
+  { value: "last_60_days", label: "60 יום אחרונים" },
+  { value: "last_70_days", label: "70 יום אחרונים" },
+  { value: "last_90_days", label: "90 יום אחרונים" },
+  { value: "last_120_days", label: "120 יום אחרונים" },
+  { value: "last_180_days", label: "6 חודשים אחרונים" },
+  { value: "last_365_days", label: "שנה אחרונה" },
+  { value: "this_month", label: "החודש" },
+  { value: "last_month", label: "חודש שעבר" },
+  { value: "custom", label: "בחירה ידנית" },
+];

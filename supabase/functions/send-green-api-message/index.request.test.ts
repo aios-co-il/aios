@@ -100,7 +100,7 @@ Deno.test("send-green-api-message tenant lookup", async (t) => {
     );
   });
 
-  await t.step("reads only the chat of a group with a tenant", async () => {
+  await t.step("reads the chat of the tenant's own group", async () => {
     await assertSnapshot(
       t,
       await send(
