@@ -65,6 +65,8 @@ import { useFolderLinksAndAttachments } from "@/hooks/useFolderLinksAndAttachmen
 import { useMeetingScheduler } from "@/hooks/useMeetingScheduler";
 import { useAgencies } from "@/hooks/useEntityLists";
 import { CampaignerAssignmentPicker } from "@/components/clients/CampaignerAssignmentPicker";
+import { ClientPilotCardFields } from "@/components/clients/pilot-card/ClientPilotCardFields";
+import { useClientCampaigners } from "@/components/clients/pilot-card/useClientCampaigners";
 import { resolveClientChildTenantId } from "@/lib/clientContactTenant";
 import { type ClientAdLinks, isAdAccountLink } from "@/lib/adAccountUrl";
 import { useClientAdLinks } from "@/hooks/useClientAdLinks";
@@ -301,26 +303,8 @@ export function EditClientDialog({
 
   const { data: agencies } = useAgencies();
 
-  const { data: assignedCampaigners, refetch: refetchAssigned } = useQuery({
-    queryKey: ["client-campaigners", client.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("client_team")
-        .select(
-          `
-          id,
-          campaigner_id,
-          campaigner_payment,
-          campaigners (full_name)
-        `,
-        )
-        .eq("client_id", client.id);
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-  });
+  const { data: assignedCampaigners, refetch: refetchAssigned } =
+    useClientCampaigners(client.id);
 
   const assignCampaignerMutation = useMutation({
     mutationFn: async (campaignerId: string) => {
@@ -1430,6 +1414,7 @@ export function EditClientDialog({
                       }
                     />
                   </div>
+                  <ClientPilotCardFields clientId={client.id} />
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4">
