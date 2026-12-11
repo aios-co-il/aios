@@ -86,6 +86,12 @@ export class Status {
   ) {}
 }
 
+/** A PostgREST count (`head: true`): no rows, the total in Content-Range. */
+export function counted(total: number): () => Response {
+  return () =>
+    new Response(null, { headers: { "Content-Range": `*/${total}` } });
+}
+
 /** Masks timestamps in a log entry's body. */
 function parseBody(text: string): unknown {
   if (!text) {
@@ -112,6 +118,9 @@ function answerFor(routes: Array<Route>, call: Call): unknown {
 
 /** Builds the HTTP response PostgREST or the API would send. */
 function respond(answer: unknown, accept: string): Response {
+  if (answer instanceof Response) {
+    return answer;
+  }
   if (answer instanceof Status) {
     return Response.json(answer.body, { status: answer.status });
   }

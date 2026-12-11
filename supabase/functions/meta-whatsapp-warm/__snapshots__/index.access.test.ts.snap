@@ -1,0 +1,765 @@
+export const snapshot = {};
+
+snapshot[`meta-whatsapp-warm gate 1`] = `
+{
+  body: "",
+  calls: [],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 2`] = `
+{
+  body: {
+    error: "method_not_allowed",
+  },
+  calls: [],
+  status: 405,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 3`] = `
+{
+  body: {
+    error: "unauthorized",
+  },
+  calls: [],
+  status: 401,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 4`] = `
+{
+  body: {
+    error: "action_tenant_id_integration_id_required",
+  },
+  calls: [],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 5`] = `
+{
+  body: {
+    error: "unauthorized",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+  ],
+  status: 401,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 6`] = `
+{
+  body: {
+    error: "forbidden",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+  ],
+  status: 403,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 7`] = `
+{
+  body: {
+    error: "integration_access_denied",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+  ],
+  status: 403,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 8`] = `
+{
+  body: {
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: {
+        status: "paused",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/wa_warm_campaigns?id=eq.c1&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.running",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 9`] = `
+{
+  body: {
+    campaigns: [],
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+        p_tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/tenant_can_use_integration",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/wa_warm_campaigns?select=id,name,status,stats,optin_template_name,audience_source,created_at,started_at,completed_at,daily_cap&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_id=eq.88888888-8888-4888-8888-888888888888&order=created_at.desc&limit=30",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-warm gate 10`] = `
+{
+  body: {
+    error: "unsupported_action",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 1`] = `
+{
+  body: {
+    settings: {
+      warm_auto_reply_enabled: true,
+      warm_auto_reply_text: "תודה!",
+      warm_suppress_carmen: false,
+    },
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: {
+        settings: {
+          graph_version: "v21.0",
+          waba_id: "waba-1",
+          warm_auto_reply_enabled: true,
+          warm_auto_reply_text: "תודה!",
+          warm_optin_button_payload: "LEAD_OPTIN_YES",
+          warm_suppress_carmen: false,
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 2`] = `
+{
+  body: {
+    error: "manage_access_required",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+  ],
+  status: 403,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 3`] = `
+{
+  body: {
+    error: "unknown_error",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: {
+        settings: {
+          graph_version: "v21.0",
+          waba_id: "waba-1",
+          warm_auto_reply_enabled: false,
+          warm_auto_reply_text: "תודה שפניתם אלינו. זהו מספר טלפון לשליחת לידים ועדכונים. תודה שאישרתם קבלת לידים.",
+          warm_optin_button_payload: "LEAD_OPTIN_YES",
+          warm_suppress_carmen: true,
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 4`] = `
+{
+  body: {
+    error: "waba_id_missing",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 5`] = `
+{
+  body: {
+    error: "meta_whatsapp_token_missing",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 6`] = `
+{
+  body: {
+    created: false,
+    note: "התבנית כבר מאושרת — אפשר לשלוח חימום.",
+    success: true,
+    template: {
+      id: "t1",
+      name: "lead_optin_confirm_he",
+      status: "APPROVED",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v21.0/waba-1/message_templates?name=lead_optin_confirm_he&fields=id,name,status,language,category,components",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 7`] = `
+{
+  body: {
+    created: false,
+    note: "התבנית קיימת בסטטוס PENDING. יש להמתין לאישור Meta.",
+    success: true,
+    template: {
+      id: "t2",
+      name: "custom",
+      status: "PENDING",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v21.0/waba-1/message_templates?name=custom&fields=id,name,status,language,category,components",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 8`] = `
+{
+  body: {
+    created: true,
+    note: "התבנית נשלחה לאישור Meta. שליחת חימום אפשרית רק אחרי סטטוס APPROVED.",
+    success: true,
+    template: {
+      category: "UTILITY",
+      id: "t3",
+      status: "PENDING",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v21.0/waba-1/message_templates?name=lead_optin_confirm_he&fields=id,name,status,language,category,components",
+    },
+    {
+      body: {
+        category: "UTILITY",
+        components: [
+          {
+            text: "היי, לקבלת לידים ועדכונים מהמערכת שלנו, נא לאשר קבלת לידים מהמספר הזה.",
+            type: "BODY",
+          },
+          {
+            buttons: [
+              {
+                text: "אני מאשר/ת קבלת לידים",
+                type: "QUICK_REPLY",
+              },
+            ],
+            type: "BUTTONS",
+          },
+        ],
+        language: "he",
+        name: "lead_optin_confirm_he",
+        parameter_format: "positional",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v21.0/waba-1/message_templates",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-warm line setup 9`] = `
+{
+  body: {
+    error: "קטגוריה שגויה",
+    hint: "אם Meta דוחה UTILITY — צרו ידנית כ-MARKETING ב-Business Manager עם אותו שם וטקסט.",
+    meta_error: {
+      error_user_msg: "קטגוריה שגויה",
+      message: "bad",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id,role&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,connection_visibility,settings,is_active,display_name&id=eq.88888888-8888-4888-8888-888888888888&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v21.0/waba-1/message_templates?name=lead_optin_confirm_he&fields=id,name,status,language,category,components",
+    },
+    {
+      body: {
+        category: "UTILITY",
+        components: [
+          {
+            text: "היי, לקבלת לידים ועדכונים מהמערכת שלנו, נא לאשר קבלת לידים מהמספר הזה.",
+            type: "BODY",
+          },
+          {
+            buttons: [
+              {
+                text: "אני מאשר/ת קבלת לידים",
+                type: "QUICK_REPLY",
+              },
+            ],
+            type: "BUTTONS",
+          },
+        ],
+        language: "he",
+        name: "lead_optin_confirm_he",
+        parameter_format: "positional",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v21.0/waba-1/message_templates",
+    },
+  ],
+  status: 502,
+}
+`;
