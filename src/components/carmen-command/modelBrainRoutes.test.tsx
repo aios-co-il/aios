@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  FALLBACK_BRAIN_ROUTES,
   rememberRouteLabels,
   speakerLabel,
   type BrainRoute,
@@ -9,7 +8,6 @@ import {
   conversationMatchesRoute,
   filterMessagesForRoute,
 } from "@/lib/agentSeats";
-import { seatSelectOptions } from "./AgentSeatRail";
 
 const gpt: BrainRoute = {
   id: "r-gpt",
@@ -45,22 +43,6 @@ describe("model brains", () => {
         gpt,
       ),
     ).toBe(false);
-  });
-
-  it("the header select lists every active brain the rail does not cover", () => {
-    const routes = [...FALLBACK_BRAIN_ROUTES, gpt, gemini];
-    const { seats, extras } = seatSelectOptions(routes);
-    expect(seats).toContain("cursor");
-    expect(extras.map((r) => r.slug)).toEqual([
-      "chatgpt",
-      "gpt-copy",
-      "gemini",
-    ]);
-  });
-
-  it("a hidden built-in brain drops out of the select", () => {
-    const routes = FALLBACK_BRAIN_ROUTES.filter((r) => r.slug !== "grok");
-    expect(seatSelectOptions(routes).seats).not.toContain("grok");
   });
 
   it("replies show the brain's name", () => {

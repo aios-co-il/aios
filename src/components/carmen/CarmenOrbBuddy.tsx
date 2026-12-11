@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { CarmenOrb } from "@/components/carmen/CarmenOrb";
-import type { CarmenFaceState } from "@/components/carmen-command/CarmenFace";
+import type { CarmenFaceState } from "@/components/carmen-command/carmenFaceState";
 import "./orb-buddy.css";
 
 /** Her face states, plus working: eyes glance aside and the hands tap. */
