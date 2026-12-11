@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MetaWhatsAppTemplates characterization > keeps the same calls, toasts and DOM for each flow 1`] = `
+[
+  "list manage truncated: 35bfb03f0ba38b3a",
+  "list read only: 930fbd1128068c32",
+  "empty: f2e04bebd8d726dc",
+  "list data error: 5a6a5eff8781c1c6",
+  "list http payload: 5143f64c1bac6f38",
+  "list http no json: 72b38e2260564022",
+  "list throws then refresh: 87d26c5a78ec9196",
+  "delete: 60ec9c28cdb3f629",
+  "send with values: 333d9db0db60c668",
+  "send failures: fb84049c805b1d5f",
+  "send http error: a4c8f7091a265402",
+  "create text header: 4a6c02bcc3237d85",
+  "create invalid inputs: 948faa3c60c77eac",
+  "create media header: 73c8f557036187c6",
+  "create http errors: 649e8ea817d81e0c",
+  "create edge inputs: 7916808948c9366a",
+  "create footer and file reset: e53ddf4a0f6dc389",
+  "send letters only phone: 8f4844ca8b831822",
+]
+`;

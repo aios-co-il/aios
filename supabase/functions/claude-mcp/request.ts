@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION, SERVER_INFO, corsHeaders } from "./config.ts";
 import { TOOLS } from "./tools/schemas.ts";
 import { rpcError, rpcResult } from "./rpc.ts";
-import { bearerFrom, resolveContext } from "./auth.ts";
+import { bearerFrom, hasMcpBearer, resolveContext } from "./auth.ts";
 import { handleToolCall } from "./tools/handlers.ts";
 
 /** Answers one MCP request: health GET, bearer check, then JSON-RPC. */
@@ -34,10 +34,10 @@ export async function handleRequest(req: Request): Promise<Response> {
 
   const { id, method, params } = msg ?? {};
 
-  // Optional shared-secret gate. If CLAUDE_MCP_BEARER is set, every caller must
-  // present it (Carmen's MCP client forwards the connection's bearer token).
-  const requiredBearer = Deno.env.get("CLAUDE_MCP_BEARER");
-  if (requiredBearer && bearerFrom(req) !== requiredBearer) {
+  // Shared-secret gate, fails closed: every caller must present
+  // CLAUDE_MCP_BEARER (Carmen's MCP client forwards the connection's bearer
+  // token). With the secret unset nobody gets in.
+  if (!hasMcpBearer(bearerFrom(req), Deno.env.get("CLAUDE_MCP_BEARER"))) {
     return rpcError(
       id,
       -32001,
