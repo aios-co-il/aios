@@ -1155,6 +1155,14 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/whatsapp/single-chat-id.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/whatsapp/single-sender.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/update-user-agencies/index.ts": {
     "unscoped": 1,
     "tenantList": 0
