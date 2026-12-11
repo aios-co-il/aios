@@ -98,6 +98,16 @@ Deno.test("meta-whatsapp-templates access", async (t) => {
     );
   });
 
+  await t.step("refuses another org's line without a grant", async () => {
+    await assertSnapshot(
+      t,
+      await act("list", {}, [
+        line({ tenant_id: OTHER_TENANT }),
+        rest("POST", "rpc/tenant_can_use_integration", false),
+      ]),
+    );
+  });
+
   await t.step("fails when the grant check fails", async () => {
     await assertSnapshot(
       t,
