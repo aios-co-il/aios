@@ -3,16 +3,17 @@ import {
   assertMatch,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
+import { checkBudget, requestBudget } from "./budget-check.ts";
+import {
+  refundBudget,
+  settleProduction,
+  spendBudget,
+} from "./budget-ledger.ts";
 import {
   approvalCode,
   approvesRequest,
   budgetOf,
   budgetPrompt,
-  checkBudget,
-  refundBudget,
-  requestBudget,
-  settleProduction,
-  spendBudget,
   suggestCap,
 } from "./budget.ts";
 import type { Quote } from "./budget-types.ts";

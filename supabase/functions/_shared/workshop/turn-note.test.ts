@@ -5,7 +5,8 @@ import {
   assertStrictEquals,
 } from "jsr:@std/assert@1";
 import { approveFromMessage } from "./budget-approve.ts";
-import { budgetOf, requestBudget } from "./budget.ts";
+import { requestBudget } from "./budget-check.ts";
+import { budgetOf } from "./budget.ts";
 import { APPROVE_SCRIPT, SCRIPT_CHOICE } from "./script-approval.ts";
 import {
   ANY_KIND,

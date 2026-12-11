@@ -9,15 +9,7 @@
  * (clips with lip sync, narration, music) fit the approved budget.
  */
 
-import type {
-  Budget,
-  BudgetCheck,
-  BudgetContext,
-  BudgetRefusal,
-  BudgetRequest,
-  PaidTool,
-  Quote,
-} from "./budget-types.ts";
+import type { Budget, BudgetRequest, Quote } from "./budget-types.ts";
 
 const KEY = "workshop_budget";
 
@@ -29,15 +21,18 @@ const asRecord = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
-const money = (value: unknown) => {
+/** A positive dollar amount rounded to cents; anything else is 0. */
+export function money(value: unknown) {
   const amount = Number(value);
   return Number.isFinite(amount) && amount > 0
     ? Math.round(amount * 100) / 100
     : 0;
-};
+}
 
-const unit = (quote: Quote) =>
-  quote.count > 0 ? quote.usd / quote.count : quote.usd;
+/** The price of one unit of a quoted step. */
+export function unitPrice(quote: Quote) {
+  return quote.count > 0 ? quote.usd / quote.count : quote.usd;
+}
 
 /** The four characters the user sends back to approve; derived from the token. */
 export const approvalCode = (token: string) =>
@@ -115,163 +110,4 @@ export function suggestCap(budget: Budget, quote: Quote, wantedUsd?: unknown) {
     return Math.ceil(wanted);
   }
   return Math.max(1, Math.ceil(needed * 1.25));
-}
-
-export const requestFresh = (request: BudgetRequest, now = new Date()) =>
-  now.getTime() - Date.parse(request.asked_at) <= REQUEST_TTL_MS;
-
-/** Stores a budget request; any earlier request stops being valid. */
-export function requestBudget(
-  payload: Record<string, unknown>,
-  capUsd: number,
-  turnId: string | null,
-  token: string,
-  now = new Date(),
-  tool?: PaidTool,
-): { payload: Record<string, unknown>; request: BudgetRequest } {
-  const request: BudgetRequest = {
-    cap_usd: capUsd,
-    token,
-    code: approvalCode(token),
-    turn_id: turnId,
-    asked_at: now.toISOString(),
-    ...(tool ? { tool } : {}),
-  };
-  return {
-    payload: withBudget(payload, { ...budgetOf(payload), request }),
-    request,
-  };
-}
-
-/** Whether this step may run, and the payload to carry on with when it may. */
-export function checkBudget(
-  payload: Record<string, unknown>,
-  quote: Quote,
-  context: BudgetContext,
-  now = new Date(),
-): BudgetCheck {
-  const budget = budgetOf(payload);
-  const priced = {
-    ...budget,
-    unit_usd: { ...budget.unit_usd, [quote.tool]: unit(quote) },
-  };
-  if (quote.usd <= 0 || context.approvedOutOfBand) {
-    return { ok: true, payload: withBudget(payload, priced) };
-  }
-  if (remainingUsd(budget) + 0.005 >= quote.usd) {
-    return { ok: true, payload: withBudget(payload, priced) };
-  }
-  const short: BudgetRefusal = budget.cap_usd > 0 ? "over_budget" : "no_budget";
-  // The user's own message carrying the request's code is the approval. The token is not
-  // required: Carmen cannot carry a tool result into the next turn, only the conversation.
-  const request = budget.request;
-  if (!request) {
-    return { ok: false, reason: short };
-  }
-  if (!context.turnId) {
-    return { ok: false, reason: "no_turn" };
-  }
-  if (request.turn_id === context.turnId) {
-    return { ok: false, reason: "same_turn" };
-  }
-  if (!requestFresh(request, now)) {
-    return { ok: false, reason: "expired" };
-  }
-  if (!approvesRequest(context.userText, request.code)) {
-    return { ok: false, reason: "not_user" };
-  }
-  if (request.cap_usd - budget.spent_usd + 0.005 < quote.usd) {
-    return { ok: false, reason: "over_budget" };
-  }
-  return {
-    ok: true,
-    payload: withBudget(payload, {
-      ...priced,
-      cap_usd: request.cap_usd,
-      request: undefined,
-    }),
-  };
-}
-
-/** Records what a step spent, at the unit price it was checked at. */
-export function spendBudget(
-  payload: Record<string, unknown>,
-  tool: PaidTool,
-  units: number,
-): Record<string, unknown> {
-  const budget = budgetOf(payload);
-  const price = Number(budget.unit_usd[tool]) || 0;
-  const amount = price * Math.max(0, units);
-  return withBudget(payload, {
-    ...budget,
-    spent_usd: Math.round((budget.spent_usd + amount) * 100) / 100,
-    quoted_usd: {
-      ...budget.quoted_usd,
-      [tool]:
-        Math.round((Number(budget.quoted_usd?.[tool] ?? 0) + amount) * 100) /
-        100,
-    },
-  });
-}
-
-/** Gives back what a step reserved for pictures that were not made. */
-export function refundBudget(
-  payload: Record<string, unknown>,
-  tool: PaidTool,
-  units: number,
-): Record<string, unknown> {
-  const budget = budgetOf(payload);
-  const price = Number(budget.unit_usd[tool]) || 0;
-  const amount = Math.min(price * Math.max(0, units), budget.spent_usd);
-  if (amount <= 0) {
-    return payload;
-  }
-  return withBudget(payload, {
-    ...budget,
-    spent_usd: Math.round((budget.spent_usd - amount) * 100) / 100,
-    quoted_usd: {
-      ...budget.quoted_usd,
-      [tool]: Math.max(
-        0,
-        Math.round((Number(budget.quoted_usd?.[tool] ?? 0) - amount) * 100) /
-          100,
-      ),
-    },
-  });
-}
-
-/**
- * What the films really cost replace their quotes once the render worker reports charges: while
- * runs are still in flight the larger of the two counts, and when they are done only the real
- * charge does. `run.usd` is every production of the project so far, so a film quoted since the
- * last settle counts on top of what that settle counted, and a quote given back since then comes
- * off it: spend, refund and settle each move spent_usd and this production part together, in
- * any order. Pictures stay at their quote.
- */
-export function settleProduction(
-  payload: Record<string, unknown>,
-  run: { usd: number; inFlight: boolean },
-): Record<string, unknown> {
-  const budget = budgetOf(payload);
-  const quoted = Number(budget.quoted_usd?.workshop_produce_video ?? 0);
-  // Nothing to settle: no film was quoted or settled, and nothing was charged.
-  if (quoted <= 0 && run.usd <= 0 && budget.production_usd === undefined) {
-    return payload;
-  }
-  const real = money(run.usd);
-  // A budget settled before production_quoted_usd was kept had all its quotes settled.
-  const settledQuote =
-    budget.production_quoted_usd ??
-    (budget.production_usd !== undefined ? quoted : 0);
-  // The production part of spent_usd now. Below zero past the last settle is a refund of a quote
-  // that settle counted (refundBudget took it off spent_usd too), not a new quote.
-  const before = (budget.production_usd ?? 0) + quoted - settledQuote;
-  const counted = run.inFlight ? Math.max(before, real) : real;
-  const spent = Math.max(0, budget.spent_usd - before + counted);
-  return withBudget(payload, {
-    ...budget,
-    spent_usd: Math.round(spent * 100) / 100,
-    production_usd: Math.round(counted * 100) / 100,
-    production_quoted_usd: quoted,
-  });
 }
