@@ -17,6 +17,17 @@ function createFixture() {
           project_type: "static",
           format: "1:1",
           brief_text: "בריף סטטי",
+          copy_text: "קופי משויך לסטטי",
+          linked_copy_title: "פרויקט קופי א",
+          approved_concepts: [
+            {
+              id: "concept-a",
+              name: "קונספט א",
+              bigIdea: "רעיון גדול",
+              visualLanguage: "צבעוני",
+              hook: "הוק חזק",
+            },
+          ],
           variations: [
             {
               id: "var-a",
@@ -24,8 +35,17 @@ function createFixture() {
               imageUrl: "https://img.example/a.png",
               format: "1:1",
               layers: [],
-              comments: [],
+              comments: [{ id: "c-1", text: "הערה ראשונה" }],
               createdAt: "2026-12-09T00:00:00.000Z",
+            },
+            {
+              id: "var-b",
+              name: "וריאציה ב",
+              imageUrl: "https://img.example/b.png",
+              format: "1:1",
+              layers: [],
+              comments: [],
+              createdAt: "2026-12-08T00:00:00.000Z",
             },
           ],
         },

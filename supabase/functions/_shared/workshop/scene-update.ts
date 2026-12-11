@@ -17,14 +17,13 @@
  * The user's own pictures and videos are never replaced by invented ones.
  */
 
-import { changedMotionRefusal } from "./motion-direction.ts";
 import { asRecord } from "./record.ts";
-import { isSceneOverlay } from "./scene-overlays.ts";
-import { talkingLine } from "./talking.ts";
-import { isTitleEmphasis } from "./title-emphasis.ts";
-import { isSceneTransition } from "./film-look.ts";
-import { isTitleSize, isTitleStyle } from "./title-styles.ts";
 import { type SceneEngine, speaksNatively } from "./scene-engine.ts";
+import { applyMetaChanges } from "./scene-meta-changes.ts";
+import { sceneUpdateRefusal } from "./scene-refusal.ts";
+import { applyTextChanges } from "./scene-text-changes.ts";
+import { isOwnFootage } from "./scene-text.ts";
+import { talkingLine } from "./talking.ts";
 
 export interface SceneRow {
   id: string;
@@ -53,32 +52,6 @@ export interface SceneUpdate {
 }
 
 /**
- * Text limits. The board's own edit (workshop_edit_scene_text) keeps the same ones for the texts
- * it changes, and save_video_storyboard caps speaker and dialogue alike.
- */
-const LIMITS = {
-  title: 120,
-  overlay_text: 300,
-  voiceover_text: 2000,
-  motion_prompt: 2000,
-  visual_prompt: 4000,
-  dialogue: 1000,
-  speaker: 300,
-} as const;
-
-const given = (args: Record<string, unknown>, key: string) =>
-  Object.prototype.hasOwnProperty.call(args, key) && args[key] !== null;
-
-const clean = (value: unknown, max: number) =>
-  String(value ?? "")
-    .trim()
-    .slice(0, max);
-
-/** The user's own video: a clip with no picture behind it. */
-export const isOwnFootage = (scene: SceneRow) =>
-  Boolean(scene.clip_asset_id) && !scene.still_asset_id;
-
-/**
  * The write for one scene. `ownPicture`: the scene's still is a picture the user uploaded.
  * `engine`: the film's scene engine (payload.video.scene_engine), when one was chosen.
  * Returns an error in Carmen's words when the request cannot apply to this scene.
@@ -95,128 +68,20 @@ export function planSceneUpdate(
   const footage = isOwnFootage(scene);
   const patch: Record<string, unknown> = {};
   const changed: Array<string> = [];
-  const setText = (key: keyof typeof LIMITS & string) => {
-    if (!given(args, key)) {
-      return;
-    }
-    const next = clean(args[key], LIMITS[key]);
-    const current = (scene as unknown as Record<string, unknown>)[key];
-    if (next === String(current ?? "").trim()) {
-      return;
-    }
-    patch[key] = next;
-    changed.push(key);
-  };
-
-  if (
-    footage &&
-    (given(args, "visual_prompt") || given(args, "motion_prompt"))
-  ) {
-    return {
-      error:
-        "הסצנה הזו היא סרטון של המשתמש: אין לה תיאור תמונה או תנועה לשנות. אפשר לשנות בה כיתוב, קריינות, שם ואורך.",
-    };
+  const refusal = sceneUpdateRefusal(scene, args, { footage, ownPicture });
+  if (refusal) {
+    return refusal;
   }
-  if (footage && (args.lipsync === true || args.redo_clip === true)) {
-    return {
-      error:
-        "הסצנה הזו היא סרטון של המשתמש: אי אפשר להנפיש אותו מחדש או להוסיף לו ליפ סינק. אפשר לשנות בה כיתוב, קריינות, שם ואורך.",
-    };
+  const badText = applyTextChanges(scene, args, patch, changed);
+  if (badText) {
+    return badText;
   }
-  if (given(args, "visual_prompt")) {
-    if (!clean(args.visual_prompt, LIMITS.visual_prompt)) {
-      return { error: "visual_prompt לא יכול להיות ריק." };
-    }
-    if (ownPicture) {
-      return {
-        error:
-          "התמונה בסצנה הזו היא התמונה של המשתמש ולא נוצרה מתיאור, ולכן אין מה לשנות ב-visual_prompt. תמונה אחרת: המשתמש מעלה אותה בלשונית הנכסים, ואז עורכים מחדש עם workshop_edit_from_assets.",
-      };
-    }
-  }
-
-  const posing = changedMotionRefusal(scene, args);
-  if (posing) {
-    return posing;
-  }
-
-  setText("title");
-  setText("overlay_text");
-  setText("voiceover_text");
-  setText("motion_prompt");
-  setText("visual_prompt");
-
-  if (given(args, "duration_s")) {
-    const seconds = Number(args.duration_s);
-    if (!Number.isFinite(seconds) || seconds <= 0) {
-      return { error: "duration_s חייב להיות מספר שניות חיובי." };
-    }
-    const next = Math.round(Math.min(Math.max(seconds, 0.5), 120) * 100) / 100;
-    if (next !== Number(scene.duration_s)) {
-      patch.duration_s = next;
-      changed.push("duration_s");
-    }
-  }
-
-  // The talking part lives in meta, merged over what the scene already holds.
-  const nextMeta: Record<string, unknown> = { ...meta };
-  let metaChanged = false;
-  const setMeta = (key: "dialogue" | "speaker") => {
-    if (!given(args, key)) {
-      return;
-    }
-    const next = clean(args[key], LIMITS[key]);
-    if (next === String(meta[key] ?? "").trim()) {
-      return;
-    }
-    nextMeta[key] = next;
-    changed.push(key);
-    metaChanged = true;
-  };
-  setMeta("dialogue");
-  setMeta("speaker");
-  if (
-    typeof args.lipsync === "boolean" &&
-    args.lipsync !== (meta.lipsync === true)
-  ) {
-    nextMeta.lipsync = args.lipsync;
-    changed.push("lipsync");
-    metaChanged = true;
-  }
-  // The cut into this scene as a skin switch (the Remotion film's flash), or not: assembly only.
-  if (
-    typeof args.skin_switch === "boolean" &&
-    args.skin_switch !== meta.skin_switch
-  ) {
-    nextMeta.skin_switch = args.skin_switch;
-    changed.push("skin_switch");
-    metaChanged = true;
-  }
-  // How the scene's text enters, how large it is and how its key words are emphasised
-  // (title-styles.ts, title-emphasis.ts), the graphics over its picture (scene-overlays.ts) and
-  // the transition into it (film-look.ts): assembly only.
-  for (const [key, valid] of [
-    ["title_style", isTitleStyle],
-    ["title_size", isTitleSize],
-    ["title_emphasis", isTitleEmphasis],
-    ["scene_overlay", isSceneOverlay],
-    ["transition", isSceneTransition],
-  ] as const) {
-    if (valid(args[key]) && args[key] !== meta[key]) {
-      nextMeta[key] = args[key];
-      changed.push(key);
-      metaChanged = true;
-    }
-  }
-  // A picture of the user's that starts talking says its line in the project's chosen voice.
-  if (
-    nextMeta.lipsync === true &&
-    ownPicture &&
-    nextMeta.chosen_voice !== true
-  ) {
-    nextMeta.chosen_voice = true;
-    metaChanged = true;
-  }
+  const { nextMeta, metaChanged } = applyMetaChanges(
+    meta,
+    args,
+    ownPicture,
+    changed,
+  );
   if (metaChanged) {
     patch.meta = nextMeta;
   }
@@ -266,29 +131,4 @@ export function planSceneUpdate(
     };
   }
   return { patch, changed, clipRedo, lineRedo, stillRedo };
-}
-
-/** The scene as Carmen and the board see it after the change. */
-export function sceneSummary(scene: SceneRow, number: number) {
-  const meta = asRecord(scene.meta);
-  return {
-    scene_id: scene.id,
-    number,
-    title: String(scene.title ?? ""),
-    duration_s: Number(scene.duration_s) || 0,
-    overlay_text: String(scene.overlay_text ?? ""),
-    voiceover_text: String(scene.voiceover_text ?? ""),
-    motion_prompt: String(scene.motion_prompt ?? ""),
-    visual_prompt: String(scene.visual_prompt ?? "").slice(0, 300),
-    lipsync: meta.lipsync === true,
-    dialogue: String(meta.dialogue ?? ""),
-    speaker: String(meta.speaker ?? ""),
-    chosen_voice: meta.chosen_voice === true,
-    ...(typeof meta.skin_switch === "boolean"
-      ? { skin_switch: meta.skin_switch }
-      : {}),
-    has_still: Boolean(scene.still_asset_id),
-    has_clip: Boolean(scene.clip_asset_id),
-    clip_outdated: scene.clip_stale === true,
-  };
 }
