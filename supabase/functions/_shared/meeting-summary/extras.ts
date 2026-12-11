@@ -1,7 +1,7 @@
 // The short WhatsApp version and the task list of a meeting summary
 // (aios#1769). Both come from the saved full summary, whichever model wrote it,
 // so every summary path gets them the same way.
-import { logAiUsage, resolveOpenAIKey } from "../ai.ts";
+import { logAiUsage } from "../ai.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { openAISummaryModel } from "./openai.ts";
 import { parseSummaryExtras, type SummaryExtras } from "./extras-parse.ts";
@@ -78,10 +78,12 @@ export async function summaryExtrasForRecording(
   summary: string,
 ): Promise<SummaryExtras | null> {
   try {
-    const apiKey = await resolveOpenAIKey();
+    // Platform key only: the integration-key fallback in resolveOpenAIKey() is
+    // not tenant-scoped, and the extras are optional.
+    const apiKey = Deno.env.get("OPENAI_API_KEY");
     if (!apiKey) {
       console.error(
-        "[meeting-summary] no OpenAI key for summary extras",
+        "[meeting-summary] no platform OpenAI key for summary extras",
         recordingId,
       );
       return null;
