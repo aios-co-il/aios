@@ -3,7 +3,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   CAMPAIGN_TABLE_TYPES,
   buildPulseDashboardAbsoluteUrl,
-  buildPulseWhatsAppDigest,
   classifyCampaignPulseStatus,
   clientAdAccountIds,
   clientCampaignServices as servicesFromClient,
@@ -30,6 +29,7 @@ import {
   deliverMissingPhoneAlert,
   deliverReportDigest,
 } from "./report-digest.ts";
+import { keptDigest } from "./remember-pulse.ts";
 import { deliverScopedPulseRecipients } from "./scoped-delivery.ts";
 import {
   mergePulseDeliveryPlans,
@@ -924,11 +924,9 @@ Deno.serve(async (req) => {
       }
     }
     const dashboardUrl = buildPulseDashboardAbsoluteUrl(tenantSlug);
-    const digest = buildPulseWhatsAppDigest(
-      snapshots,
-      dashboardUrl,
-      criticalIssues,
-    );
+    const fullOrg = !previewOnlyDelivery && !campaignerNameFilter;
+    const pulse = { snapshots, dashboardUrl, criticalIssues, fullOrg };
+    const digest = await keptDigest(supabase, tenantId, report, pulse);
     let sent = false;
     let deliveryClaimed = false;
     const scopedDeliveries: Array<any> = [];

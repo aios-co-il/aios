@@ -357,7 +357,7 @@ function classifyStatus({
       (target.direction === "minimum"
         ? current3Efficiency < target.value
         : current3Efficiency > target.value);
-    const reasons = targetStatusReasons(target);
+    const reasons = targetStatusReasons(target, currentEfficiency);
     if (bad7 && bad3) {
       return {
         status: "critical",

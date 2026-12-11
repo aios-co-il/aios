@@ -18,7 +18,8 @@ export type ProjectRequest = {
   conversation_id: string;
   /** The project's route. */
   route_id: string;
-  reply_whatsapp: CarmenWaNotify | null;
+  /** The chat to answer; voice_note when the user asked by voice note (send.ts). */
+  reply_whatsapp: (CarmenWaNotify & { voice_note?: boolean }) | null;
   label: string;
   /** The route's symbol; null shows the default. */
   emoji: string | null;
@@ -123,7 +124,7 @@ export async function loadRequest(
 }
 
 /** The stored WhatsApp origin, or null when the row has none or it is incomplete. */
-function whatsAppTargetOf(value: unknown): CarmenWaNotify | null {
+function whatsAppTargetOf(value: unknown): ProjectRequest["reply_whatsapp"] {
   if (!value || typeof value !== "object") {
     return null;
   }
@@ -146,5 +147,6 @@ function whatsAppTargetOf(value: unknown): CarmenWaNotify | null {
     chat_id: chatId,
     phone_number: text("phone_number"),
     is_group: row.is_group,
+    ...(row.voice_note === true ? { voice_note: true } : {}),
   };
 }

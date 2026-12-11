@@ -1,0 +1,24 @@
+// The rows a dispatch run works on.
+import type { Database, Json, Tables } from "../_shared/database.types.ts";
+
+/** A broadcast the run works (a broadcast_dispatch_candidates row). */
+export type Broadcast =
+  Database["public"]["Functions"]["broadcast_dispatch_candidates"]["Returns"][number];
+
+export type Recipient = Tables<"broadcast_recipients">;
+
+/** One recipient's send: the provider's message id, or why it failed. */
+export type SendOutcome = { ok: boolean; messageId?: string; error?: string };
+
+/** An automation stream (no audience source) never completes; it waits for recipients. */
+export function isStream(b: {
+  origin: string | null;
+  audience_filter: Json;
+}): boolean {
+  const filter = b.audience_filter;
+  const source =
+    filter && typeof filter === "object" && !Array.isArray(filter)
+      ? filter.source
+      : undefined;
+  return b.origin === "automation" && !source;
+}

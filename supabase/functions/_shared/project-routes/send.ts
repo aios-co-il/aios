@@ -11,6 +11,8 @@ import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
 import { parkRequest } from "./refused.ts";
 import { deliverToLiveSession } from "./deliver.ts";
+import { dailyItems } from "../carmen/daily-memory.ts";
+import { loadSharedMemory } from "../carmen/shared-memory.ts";
 
 /**
  * How a hand-off ended: sent, not sent, taken by the worker without a verdict, or parked
@@ -72,6 +74,7 @@ export async function sendToProject(
     supabaseProjectRef: projectRefOf(env.SUPABASE_URL),
     files: send.files,
     voiceNote: send.voiceNote === true && send.replyWhatsapp !== null,
+    dailyPicture: await ownerDailyPicture(sb, send),
   });
   const result = await deliverToLiveSession(sb, send, prompt);
 
@@ -82,6 +85,17 @@ export async function sendToProject(
   }
   await closeRequest(sb, send.tenantId, requestId, result);
   return { ...result, requestId };
+}
+
+/**
+ * The route owner's daily picture (aios#1752); nothing for anyone else, since the shared
+ * memory belongs to the owner alone. A failed read leaves the prompt without it.
+ */
+async function ownerDailyPicture(sb: DbClient, send: ProjectSend) {
+  if (send.userId !== send.route.owner_user_id) {
+    return [];
+  }
+  return dailyItems(await loadSharedMemory(sb, send.tenantId, send.userId));
 }
 
 /** Parks the refused message; when it cannot be parked, the request fails as before. */
