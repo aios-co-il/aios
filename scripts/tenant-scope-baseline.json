@@ -1123,8 +1123,28 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/carmen-sender/resolve-sender.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/carmen-sender/step-integration.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/executors/crm-updates.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 23,
+    "unscoped": 17,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/lead-payload.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/whatsapp/integration.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/update-user-agencies/index.ts": {
