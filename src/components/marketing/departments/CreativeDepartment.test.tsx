@@ -163,11 +163,20 @@ describe("CreativeDepartment workspace", () => {
     expect((await screen.findAllByText("מודעת סטטי")).length).toBeGreaterThan(
       0,
     );
+    await user.click(screen.getByRole("button", { name: "עוד פעולות" }));
+    await screen.findByText("מחק פרויקט");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: /צור וריאציות/ }));
+    await screen.findByText("וריאציה אחת");
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "מקורות ומותג" }));
     await user.keyboard("{Escape}");
     await user.click(
       await screen.findByRole("button", { name: "גרסאות והערות" }),
     );
+    await user.click(await screen.findByText("בריף, קופי וקונספטים"));
+    await user.click(await screen.findByText(/גרסאות ישנות/));
+    await screen.findByText("קונספט א");
     await user.keyboard("{Escape}");
     await user.click(await screen.findByRole("button", { name: "פרויקטים" }));
     await user.keyboard("{Escape}");

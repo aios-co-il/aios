@@ -39,7 +39,6 @@ import {
 } from "@/components/marketing/clientFilter";
 import { CreativeCostDialog } from "@/components/marketing/departments/creative/CreativeCostDialog";
 import { CreativeBriefEditor } from "@/components/marketing/departments/creative/CreativeBriefEditor";
-import { CreativeImage } from "@/components/marketing/departments/creative/CreativeImage";
 import { CreativeLayerEditor } from "@/components/marketing/departments/creative/CreativeLayerEditor";
 import { CreativeStoryboardEditor } from "@/components/marketing/departments/creative/CreativeStoryboardEditor";
 import {
@@ -60,7 +59,6 @@ import {
 import { CreativeVariationGrid } from "@/components/marketing/departments/creative/CreativeVariationGrid";
 import { copyBlockLabel } from "@/components/marketing/departments/creative/copyVariations";
 import type {
-  CreativeAssetRow,
   CreativeComment,
   CreativeItem,
   CreativeProjectDraft,
@@ -147,12 +145,6 @@ import {
 } from "@/components/marketing/copyHandoff";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -162,21 +154,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
@@ -216,23 +198,22 @@ import { useProjectVariations } from "./creative-department/data/useProjectVaria
 import { useCreativeClients } from "./creative-department/data/useCreativeClients";
 import { useCreativeItems } from "./creative-department/data/useCreativeItems";
 
+import { StudioTitle } from "./creative-department/workspace/StudioTitle";
+import { StaticGenerateMenu } from "./creative-department/workspace/StaticGenerateMenu";
+import { VersionsPanel } from "./creative-department/workspace/VersionsPanel";
 import { NewCreativeProjectDialog } from "./creative-department/new-project/NewCreativeProjectDialog";
 import { StatusDot } from "./creative-department/StatusDot";
 import { errorMessage } from "./creative-department/creativeErrors";
 import {
-  ChevronDown,
   Coins,
   Clapperboard,
   FolderOpen,
   History,
   Image as ImageIcon,
   Layers,
-  Link2,
   Loader2,
   MessageSquare,
-  MoreHorizontal,
   Palette,
-  PenLine,
   Plus,
   Send,
   Settings,
@@ -240,7 +221,6 @@ import {
   Square,
   ThumbsDown,
   Trash2,
-  WandSparkles,
 } from "lucide-react";
 
 interface Props {
@@ -2634,338 +2614,40 @@ export function CreativeDepartment({
   );
 
   const versionsPanel = (
-    <>
-      <ScrollArea className="flex-1">
-        <div className="space-y-3 p-3">
-          {(getBriefText(selected) ||
-            getLinkedCopyText(selected) ||
-            getConceptBrief(selected)) && (
-            <Collapsible defaultOpen={false}>
-              <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-xs font-semibold hover:bg-muted/50">
-                <span>בריף, קופי וקונספטים</span>
-                <ChevronDown className="h-4 w-4 shrink-0 opacity-60 transition-transform [[data-state=open]_&]:rotate-180" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-2 space-y-2">
-                {getBriefText(selected) && (
-                  <Card className="p-3">
-                    <Badge variant="secondary" className="mb-2">
-                      בריף מקור
-                    </Badge>
-                    <p className="text-xs leading-relaxed whitespace-pre-wrap">
-                      {getBriefText(selected)}
-                    </p>
-                  </Card>
-                )}
-                {getLinkedCopyText(selected) && (
-                  <Card className="p-3">
-                    <Badge variant="outline" className="mb-2 gap-1">
-                      <PenLine className="h-3 w-3" />
-                      קופי משויך
-                    </Badge>
-                    <p className="text-xs leading-relaxed whitespace-pre-wrap">
-                      {getLinkedCopyText(selected)}
-                    </p>
-                    {Boolean(selected?.payload?.linked_copy_title) && (
-                      <p className="mt-2 text-[10px] text-muted-foreground">
-                        מקור: {String(selected?.payload?.linked_copy_title)}
-                      </p>
-                    )}
-                  </Card>
-                )}
-                {getApprovedCopyConcepts(selected).map((concept) => {
-                  const linked = copyJobs.find(
-                    (job) => job.concept?.id === concept.id,
-                  )?.copy;
-                  return (
-                    <Card key={concept.id} className="p-3">
-                      <Badge className="mb-2 bg-emerald-600 hover:bg-emerald-600">
-                        קונספט מאושר
-                      </Badge>
-                      <div className="text-xs font-semibold">
-                        {concept.name}
-                      </div>
-                      {concept.bigIdea && (
-                        <p className="mt-1 text-xs leading-relaxed">
-                          {concept.bigIdea}
-                        </p>
-                      )}
-                      {concept.visualLanguage && (
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          ויזואל: {concept.visualLanguage}
-                        </p>
-                      )}
-                      {concept.hook && (
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          הוק: {concept.hook}
-                        </p>
-                      )}
-                      {linked && (
-                        <p
-                          className="mt-1 text-[11px] text-violet-700 [unicode-bidi:plaintext]"
-                          dir="auto"
-                        >
-                          קופי: {copyBlockLabel(linked)}
-                          {linked.parts?.headline
-                            ? ` · ${linked.parts.headline}`
-                            : ""}
-                        </p>
-                      )}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="mt-2 h-7 w-full gap-1 text-[11px]"
-                            disabled={loadingContext || !selected?.client_id}
-                          >
-                            <WandSparkles className="h-3 w-3" />
-                            צור וריאציה מהקונספט
-                            <ChevronDown className="h-3 w-3" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="end"
-                          className="min-w-[12rem]"
-                        >
-                          <DropdownMenuItem
-                            onClick={() =>
-                              requestSingleVariation(concept.id, false)
-                            }
-                          >
-                            עם טקסט (סופי)
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              requestSingleVariation(concept.id, true)
-                            }
-                          >
-                            בלי טקסט (שכבות)
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </Card>
-                  );
-                })}
-              </CollapsibleContent>
-            </Collapsible>
-          )}
-
-          {selectedVariation && (
-            <Card className="overflow-hidden p-0 ring-2 ring-pink-400">
-              {selectedVariation.imageUrl && (
-                <CreativeImage
-                  src={selectedVariation.imageUrl}
-                  alt={selectedVariation.name}
-                  className="aspect-video w-full object-cover"
-                />
-              )}
-              <div className="p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <Badge>גרסה נוכחית</Badge>
-                  <span className="text-[10px] text-muted-foreground">
-                    {new Date(selectedVariation.createdAt).toLocaleString(
-                      "he-IL",
-                    )}
-                  </span>
-                </div>
-                <div className="text-xs font-semibold">
-                  {selectedVariation.name}
-                </div>
-                {selectedVariation.conceptName && (
-                  <div className="mt-1 text-[11px] text-emerald-700">
-                    {selectedVariation.conceptName}
-                  </div>
-                )}
-                {selectedVariation.comments.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {selectedVariation.comments.slice(-3).map((comment) => (
-                      <div
-                        key={comment.id}
-                        className="rounded-md bg-muted/60 px-2 py-1 text-[10px] leading-relaxed"
-                      >
-                        {comment.text}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </Card>
-          )}
-
-          {(variations.filter((v) => v.id !== selectedVariationId).length > 0 ||
-            (assetVersions as Array<CreativeAssetRow>).length > 0) && (
-            <Collapsible defaultOpen={false}>
-              <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-xs font-semibold hover:bg-muted/50">
-                <span>
-                  גרסאות ישנות (
-                  {variations.filter((v) => v.id !== selectedVariationId)
-                    .length + (assetVersions as Array<CreativeAssetRow>).length}
-                  )
-                </span>
-                <ChevronDown className="h-4 w-4 shrink-0 opacity-60 transition-transform [[data-state=open]_&]:rotate-180" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-2 space-y-2">
-                {variations
-                  .filter((variation) => variation.id !== selectedVariationId)
-                  .map((variation, index) => (
-                    <Card
-                      key={variation.id}
-                      className="cursor-pointer overflow-hidden p-0 hover:bg-muted/20"
-                      onClick={() => setSelectedVariationId(variation.id)}
-                    >
-                      {variation.imageUrl && (
-                        <CreativeImage
-                          src={variation.imageUrl}
-                          alt={variation.name}
-                          className="aspect-video w-full object-cover"
-                        />
-                      )}
-                      <div className="p-3">
-                        <div className="mb-2 flex items-center justify-between">
-                          <Badge variant="outline">גרסה {index + 1}</Badge>
-                          <span className="text-[10px] text-muted-foreground">
-                            {new Date(variation.createdAt).toLocaleString(
-                              "he-IL",
-                            )}
-                          </span>
-                        </div>
-                        <div className="text-xs font-semibold">
-                          {variation.name}
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-                {(assetVersions as Array<CreativeAssetRow>).map(
-                  (asset, index) => (
-                    <Card key={asset.id} className="p-3">
-                      <div className="mb-2 flex items-center justify-between">
-                        <Badge variant="outline">
-                          שמירה{" "}
-                          {(assetVersions as Array<CreativeAssetRow>).length -
-                            index}
-                        </Badge>
-                        <span className="text-[10px] text-muted-foreground">
-                          {new Date(asset.created_at).toLocaleString("he-IL")}
-                        </span>
-                      </div>
-                      {asset.meta?.source === "manual_edit" && (
-                        <div className="text-[10px] text-muted-foreground">
-                          עריכה ידנית
-                        </div>
-                      )}
-                    </Card>
-                  ),
-                )}
-              </CollapsibleContent>
-            </Collapsible>
-          )}
-
-          {selected && variations.length === 0 && projectType === "static" && (
-            <div className="py-8 text-center text-xs text-muted-foreground">
-              הגרסה הראשונה תופיע כאן
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-
-      {variationDraft && (
-        <div className="border-t p-3">
-          <Label className="flex items-center gap-1 text-xs">
-            <MessageSquare className="h-3.5 w-3.5" />
-            הערה לגרסה הנוכחית
-          </Label>
-          <Textarea
-            className="mt-2 min-h-16 text-xs"
-            value={commentDraft}
-            onChange={(event) => setCommentDraft(event.target.value)}
-            placeholder="פידבק ללקוח, לצוות או לכרמן..."
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            className="mt-2 w-full"
-            onClick={addComment}
-            disabled={!commentDraft.trim()}
-          >
-            שמור הערה
-          </Button>
-        </div>
-      )}
-    </>
+    <VersionsPanel
+      selected={selected}
+      copyJobs={copyJobs}
+      generateDisabled={loadingContext || !selected?.client_id}
+      onGenerateFromConcept={requestSingleVariation}
+      selectedVariation={selectedVariation}
+      variations={variations}
+      assetVersions={assetVersions}
+      selectedVariationId={selectedVariationId}
+      onSelectVariation={setSelectedVariationId}
+      projectType={projectType}
+      canComment={!!variationDraft}
+      commentDraft={commentDraft}
+      setCommentDraft={setCommentDraft}
+      addComment={addComment}
+    />
   );
 
   // Studio top bar: who/what on one side, the one primary action on the other.
   // Everything else lives in the side rail drawers or the ⋯ menu.
-  const studioModeLabel = selected
-    ? `${isVideoWorkspace ? "סרטון" : projectTypeLabel(projectType)} · ${defaultFormat(selected.payload)}`
-    : "";
   const studioTitle = selected ? (
-    <div className="flex min-w-0 items-center gap-2">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 to-violet-600 text-white">
-        {isVideoWorkspace ? (
-          <Clapperboard className="h-4 w-4" />
-        ) : (
-          <Palette className="h-4 w-4" />
-        )}
-      </div>
-      <div className="min-w-0">
-        <h2 className="max-w-[16rem] truncate text-sm font-bold">
-          {selected.title}
-        </h2>
-        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-            {studioModeLabel}
-          </Badge>
-          {!isVideoWorkspace && (
-            <span className="truncate">
-              {getVisualStyle(selected.payload).label}
-            </span>
-          )}
-        </div>
-      </div>
-      <DropdownMenu dir="rtl">
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0"
-            aria-label="עוד פעולות"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-[15rem]">
-          <DropdownMenuItem onClick={() => setLinkCopyOpen(true)}>
-            <Link2 className="me-2 h-3.5 w-3.5" />
-            משוך קופי וקונספטים
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setCostOpen(true)}>
-            <Coins className="me-2 h-3.5 w-3.5" />
-            עלויות ·{" "}
-            {formatUsd(
-              costRows.find((row) => row.item.id === selected.id)?.spent
-                .costUsd ?? 0,
-            )}
-          </DropdownMenuItem>
-          {!isVideoWorkspace && (
-            <DropdownMenuCheckboxItem
-              checked={nextLiveTextLayers}
-              onCheckedChange={(checked) => setNextLiveTextLayers(!!checked)}
-            >
-              טקסט כשכבות עריכות כברירת מחדל
-            </DropdownMenuCheckboxItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className="text-destructive focus:text-destructive"
-            onClick={() => setDeleteTarget(selected)}
-          >
-            <Trash2 className="me-2 h-3.5 w-3.5" />
-            מחק פרויקט
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <StudioTitle
+      selected={selected}
+      isVideoWorkspace={isVideoWorkspace}
+      projectType={projectType}
+      spentUsd={
+        costRows.find((row) => row.item.id === selected.id)?.spent.costUsd ?? 0
+      }
+      liveTextDefault={nextLiveTextLayers}
+      onLiveTextDefaultChange={setNextLiveTextLayers}
+      onLinkCopy={() => setLinkCopyOpen(true)}
+      onOpenCosts={() => setCostOpen(true)}
+      onDelete={() => setDeleteTarget(selected)}
+    />
   ) : null;
 
   const approveButton = selected ? (
@@ -2983,62 +2665,17 @@ export function CreativeDepartment({
 
   const staticGenerateMenu =
     selected && !isVideoWorkspace ? (
-      <DropdownMenu dir="rtl">
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="sm"
-            className="gap-1.5 bg-gradient-to-r from-pink-600 to-violet-600 text-white"
-            disabled={loadingContext || !selected?.client_id}
-          >
-            {workInFlight ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <WandSparkles className="h-3.5 w-3.5" />
-            )}
-            צור וריאציות
-            <ChevronDown className="h-3.5 w-3.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[17rem]">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            {generateFromConcepts ? "לכל הקונספטים" : "לכל הקופי"}
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("same", false)}
-          >
-            עם טקסט על התמונה
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("same", true)}
-          >
-            טקסט כשכבות עריכות
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("mixed", false)}
-          >
-            מבנה שונה לכל אחד · עם טקסט
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("mixed", true)}
-          >
-            מבנה שונה לכל אחד · שכבות
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            וריאציה אחת
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => requestSingleVariation(undefined, false)}
-          >
-            עם טקסט על התמונה
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => requestSingleVariation(undefined, true)}
-          >
-            טקסט כשכבות עריכות
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <StaticGenerateMenu
+        disabled={loadingContext || !selected?.client_id}
+        busy={workInFlight}
+        fromConcepts={generateFromConcepts}
+        onGenerateAll={(styleMode, liveTextLayers) =>
+          void generateAllFromCopy(styleMode, liveTextLayers)
+        }
+        onGenerateOne={(liveTextLayers) =>
+          requestSingleVariation(undefined, liveTextLayers)
+        }
+      />
     ) : null;
 
   // The video studio puts this same title and approve button into its own toolbar,
