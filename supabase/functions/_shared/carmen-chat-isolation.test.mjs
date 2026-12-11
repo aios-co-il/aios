@@ -2,6 +2,10 @@ import { assertMatch, assertNotMatch } from "jsr:@std/assert@1";
 import { readFileSync } from "node:fs";
 
 const carmen = readFileSync(new URL("./carmen.ts", import.meta.url), "utf8");
+const chatContext = readFileSync(
+  new URL("./carmen/whatsapp-session/chat-context.ts", import.meta.url),
+  "utf8",
+);
 const agent = readFileSync(
   new URL(
     "../run-ai-agent/executors/search-conversation-history.ts",
@@ -14,20 +18,23 @@ const agent = readFileSync(
 Deno.test.ignore(
   "private chats use session_only — never phone-scan chat_messages for background",
   () => {
-    assertMatch(carmen, /export function backgroundChatContextMode\(isGroup/);
-    assertMatch(carmen, /session_only/);
     assertMatch(
-      carmen,
+      chatContext,
+      /export function backgroundChatContextMode\(isGroup/,
+    );
+    assertMatch(chatContext, /session_only/);
+    assertMatch(
+      chatContext,
       /skip private background history — session chat_id only/,
     );
     // Private branch must not ilike sender_phone inside fetchRecentChatContext.
-    const fnStart = carmen.indexOf(
+    const fnStart = chatContext.indexOf(
       "export async function fetchRecentChatContext",
     );
-    const fnEnd = carmen.indexOf(
+    const fnEnd = chatContext.indexOf(
       "export function excludeCurrentTurnFromContext",
     );
-    const fn = carmen.slice(fnStart, fnEnd);
+    const fn = chatContext.slice(fnStart, fnEnd);
     assertNotMatch(fn, /ilike\('sender_phone'/);
     assertMatch(fn, /group_id/);
   },

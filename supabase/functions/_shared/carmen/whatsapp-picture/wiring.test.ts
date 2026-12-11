@@ -11,6 +11,7 @@ function count(text: string, needle: string): number {
 }
 
 const carmen = source("_shared/carmen.ts");
+const runAi = source("_shared/carmen/whatsapp-session/run-ai.ts");
 
 // These steps read the handlers as text, as run-ai-agent/attachments/wiring.test.ts does:
 // the webhooks and handleCarmenMessage are too large to run with fakes here (AIO-123).
@@ -59,7 +60,7 @@ Deno.test("WhatsApp pictures are wired only into Carmen's turn", async (t) => {
     "runCarmenAI sends the stored path as the attachments field",
     () => {
       assert(
-        carmen.includes("...(attachments.length > 0 ? { attachments } : {}),"),
+        runAi.includes("...(attachments.length > 0 ? { attachments } : {}),"),
       );
     },
   );
