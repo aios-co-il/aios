@@ -395,10 +395,6 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/cursor-generate-creative/index.ts": {
-    "unscoped": 3,
-    "tenantList": 0
-  },
   "supabase/functions/debug-facebook-ecommerce/index.ts": {
     "unscoped": 2,
     "tenantList": 0
