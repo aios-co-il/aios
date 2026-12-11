@@ -17,7 +17,7 @@ npm run build      # בדיקת build
 ```
 src/pages/CarmenCommandCenter.tsx        # העמוד — פריסה, מצב הפנים, Realtime
 src/components/carmen-command/
-  CarmenFace.tsx        # הפנים (Canvas): idle / listening / speaking / alert
+  carmenFaceState.ts    # מצב הפנים: idle / listening / speaking / alert
   CarmenChatBar.tsx     # הקלדה + Realtime + בורר מוח (ערוץ ישיר / פרלמנט)
   BrainRouteSelector.tsx
   useBrainChannel.ts    # gateway agent-channel-send
