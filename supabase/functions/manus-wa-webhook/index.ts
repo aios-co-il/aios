@@ -47,7 +47,12 @@ import { observeManusGroupMember } from "../_shared/carmen-observe-group-member.
 import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts";
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
-import { gatewayOf, manusInbound, manusPicture } from "./inbound-message.ts";
+import {
+  gatewayOf,
+  groupReactionAuthor,
+  manusInbound,
+  manusPicture,
+} from "./inbound-message.ts";
 import { manusLineColumns } from "./line-row.ts";
 
 const corsHeaders = {
@@ -1891,6 +1896,22 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           authorPhone: authorPhone || null,
           senderName,
           messageText,
+          // A group reaction names its author as the message's key does (wa-gateway PR 6).
+          inbound: manusInbound(
+            { ...payload, chatId: groupChatId },
+            integ.api_key,
+            fetch,
+            lineGateway,
+            groupReactionAuthor(
+              [
+                key.participant,
+                payload.participant,
+                payload.author,
+                payload.senderLid,
+              ],
+              authorRaw,
+            ),
+          ),
         }))
       ) {
         return ok({ received: true, group: true, project: true });

@@ -1,8 +1,10 @@
 /**
- * A private Manus WhatsApp message's own handle (aios#1624): the text it quotes, and a reaction
- * sent through the Manus gateway with the receiving line's own API key. Needs a gateway that
+ * A Manus WhatsApp message's own handle (aios#1624): the text it quotes, and a reaction sent
+ * through the Manus gateway with the receiving line's own API key. Needs a gateway that
  * forwards quotedBody and serves send/reaction (aios-co-il/wa-gateway); an older one refuses
- * the reaction, and the caller then answers in text as before.
+ * the reaction, and the caller then answers in text as before. A group message's reaction also
+ * names its author (`participant`), and counts only when the gateway echoes it back: a gateway
+ * that ignores the author answers 200 but reacts nowhere.
  */
 import { MANUS_GATEWAY_URL } from "../send-manus-wa-file/gateway.ts";
 import {
@@ -29,19 +31,25 @@ type ManusInboundFields = {
   quotedBody?: unknown;
 };
 
-/** The message's handle; it cannot react when the payload does not name it, or in a group. */
+/**
+ * The message's handle; it cannot react when the payload does not name it, or in a group
+ * without the author's JID (`participant`, as the group message's key carries it).
+ */
 export function manusInbound(
   payload: ManusInboundFields,
   apiKey: string | null | undefined,
   fetcher: typeof fetch = fetch,
   gatewayUrl: string = MANUS_GATEWAY_URL,
+  participant: string | null = null,
 ): InboundHandle {
   const instanceId = textOf(payload.instanceId);
   const messageId = textOf(payload.messageId) || textOf(payload.id);
   const chatId = textOf(payload.chatId);
+  const author = textOf(participant);
+  const group = chatId.endsWith("@g.us");
   const named = apiKey && instanceId && messageId && chatId;
   const react =
-    named && !chatId.endsWith("@g.us")
+    named && (!group || author)
       ? (emoji: string) =>
           sendReaction(fetcher, {
             gatewayUrl,
@@ -50,6 +58,7 @@ export function manusInbound(
             chatId,
             messageId,
             emoji,
+            participant: group ? author : null,
           })
       : null;
   return inboundHandle(textOf(payload.quotedBody) || null, react);
@@ -65,6 +74,8 @@ async function sendReaction(
     chatId: string;
     messageId: string;
     emoji: string;
+    /** A group message's author; the gateway must echo it for the reaction to count. */
+    participant: string | null;
   },
 ): Promise<boolean> {
   for (let attempt = 1; attempt <= REACTION_ATTEMPTS; attempt++) {
@@ -81,15 +92,21 @@ async function sendReaction(
             to: r.chatId,
             messageId: r.messageId,
             emoji: r.emoji,
+            ...(r.participant ? { participant: r.participant } : {}),
           }),
           signal: AbortSignal.timeout(REACTION_TIMEOUT_MS),
         },
       );
-      await response.body?.cancel();
       if (!response.ok) {
+        await response.body?.cancel();
         console.warn(`[manus-wa] reaction refused: ${response.status}`);
+        return false;
       }
-      return response.ok;
+      if (!r.participant) {
+        await response.body?.cancel();
+        return true;
+      }
+      return await echoesParticipant(response, r.participant);
     } catch (error) {
       console.warn(
         `[manus-wa] reaction ${r.emoji} attempt ${attempt} failed: ${error instanceof Error ? error.name : "error"}`,
@@ -97,6 +114,37 @@ async function sendReaction(
     }
   }
   return false;
+}
+
+/**
+ * The group author's JID as the message's key carries it: the first named JID of the payload's
+ * author fields, else the author the webhook resolved; null when none names one.
+ */
+export function groupReactionAuthor(
+  candidates: ReadonlyArray<unknown>,
+  resolved: string,
+): string | null {
+  const jid = [...candidates, resolved]
+    .map(textOf)
+    .find((value) => value.includes("@") && !value.endsWith("@g.us"));
+  return jid || null;
+}
+
+/** Whether the gateway's answer names the group author it reacted for. */
+async function echoesParticipant(
+  response: Response,
+  participant: string,
+): Promise<boolean> {
+  const body: unknown = await response.json().catch(() => null);
+  const echoed =
+    body && typeof body === "object"
+      ? textOf((body as { participant?: unknown }).participant)
+      : "";
+  if (echoed !== participant) {
+    console.warn("[manus-wa] gateway ignored the group reaction's author");
+    return false;
+  }
+  return true;
 }
 
 /** A string field's trimmed text, or "" for anything else. */

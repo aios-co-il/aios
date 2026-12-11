@@ -1,13 +1,19 @@
 /**
  * A bound group's receipt (aios#1624): when a message reaches the project, the group sees at
- * once that it arrived, so nobody waits in silence for the project's answer. Only between 07:00
- * and 21:00 Israel time, and at most once per group in each ten-minute window, so a burst of
- * messages gets one receipt.
+ * once that it arrived, so nobody waits in silence for the project's answer. The message itself
+ * gets 👀 and then ✅ (❌ when it did not reach the project), as on Lilo's private line. Where the
+ * line cannot react, a text receipt stands in: only between 07:00 and 21:00 Israel time, and at
+ * most once per group in each ten-minute window, so a burst of messages gets one receipt.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import type { ProjectRoute } from "./route.ts";
 import { sendWhatsAppAnswer } from "./whatsapp.ts";
+import {
+  handOffEmoji,
+  type InboundMessage,
+  settleReaction,
+} from "./inbound.ts";
 
 const ACK_PROVIDER = "carmen_project_group_ack";
 const ACK_WINDOW_MS = 10 * 60_000;
@@ -67,5 +73,32 @@ export async function ackGroupMessage(
     console.error(
       `[project-routes] group receipt to ${target.chat_id} was not sent`,
     );
+  }
+}
+
+/** Puts 👀 on the message, when the line gave it a handle. */
+export function markGroupSeen(
+  inbound: InboundMessage | null | undefined,
+): void {
+  if (inbound) {
+    markSeen(inbound);
+  }
+}
+
+/**
+ * Replaces the message's 👀 with the hand-off's verdict; when the project has the message but
+ * the line put no reaction on, sends the text receipt instead.
+ */
+export async function settleGroupMessage(
+  sb: DbClient,
+  route: Pick<ProjectRoute, "label" | "emoji">,
+  target: CarmenWaNotify,
+  inbound: InboundMessage | null | undefined,
+  status: string,
+  ack: typeof ackGroupMessage = ackGroupMessage,
+): Promise<void> {
+  const reacted = await settleReaction(inbound, handOffEmoji(status));
+  if (status === "sent" && !reacted) {
+    await ack(sb, route, target);
   }
 }

@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { manusInbound } from "./inbound-message.ts";
+import { groupReactionAuthor, manusInbound } from "./inbound-message.ts";
 
 const PAYLOAD = {
   instanceId: "inst-1",
@@ -82,7 +82,7 @@ Deno.test("manusInbound", async (t) => {
   });
 
   await t.step(
-    "never reacts in a group or without the message's id",
+    "never reacts in a group without its author, or without the message's id",
     async () => {
       const { calls, fetcher } = gateway();
       const group = manusInbound(
@@ -107,5 +107,76 @@ Deno.test("manusInbound", async (t) => {
       manusInbound({ ...PAYLOAD, quotedBody: null }, "k", fetcher)
         .quotedBody === null,
     );
+  });
+});
+
+const GROUP_PAYLOAD = { ...PAYLOAD, chatId: "120363000000000001@g.us" };
+const AUTHOR = "123456789012345@lid";
+
+/** A gateway fake whose answer body is given. */
+function answering(body: unknown) {
+  const calls: Array<RequestInit> = [];
+  const fetcher = ((_url: string, init: RequestInit) => {
+    calls.push(init);
+    return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  }) as typeof fetch;
+  return { calls, fetcher };
+}
+
+Deno.test("manusInbound in a group", async (t) => {
+  await t.step("names the author and counts the echoed reaction", async () => {
+    const { calls, fetcher } = answering({ ok: true, participant: AUTHOR });
+    const inbound = manusInbound(
+      GROUP_PAYLOAD,
+      "key-1",
+      fetcher,
+      undefined,
+      AUTHOR,
+    );
+    assertEquals(await inbound.react("👀"), true);
+    assertEquals(JSON.parse(String(calls[0].body)), {
+      to: GROUP_PAYLOAD.chatId,
+      messageId: "MSG1",
+      emoji: "👀",
+      participant: AUTHOR,
+    });
+  });
+
+  await t.step(
+    "treats a gateway that ignores the author as no reaction",
+    async () => {
+      const { fetcher } = answering({ ok: true });
+      assertEquals(
+        await manusInbound(
+          GROUP_PAYLOAD,
+          "key-1",
+          fetcher,
+          undefined,
+          AUTHOR,
+        ).react("👀"),
+        false,
+      );
+    },
+  );
+
+  await t.step("leaves a private reaction without an author", async () => {
+    const { calls, fetcher } = answering({});
+    await manusInbound(PAYLOAD, "key-1", fetcher, undefined, AUTHOR).react(
+      "👀",
+    );
+    assertEquals("participant" in JSON.parse(String(calls[0].body)), false);
+  });
+});
+
+Deno.test("groupReactionAuthor", async (t) => {
+  await t.step("takes the first named JID, skipping the group", () => {
+    assertEquals(
+      groupReactionAuthor([undefined, "1203@g.us", AUTHOR], "972@c.us"),
+      AUTHOR,
+    );
+  });
+  await t.step("falls back to the resolved author, else null", () => {
+    assertEquals(groupReactionAuthor([null, 5], "972@c.us"), "972@c.us");
+    assertEquals(groupReactionAuthor(["972"], ""), null);
   });
 });
