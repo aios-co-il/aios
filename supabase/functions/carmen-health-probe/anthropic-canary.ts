@@ -25,12 +25,14 @@ export async function anthropicCanaryKey(
 async function anthropicInUse(sb: DbClient): Promise<boolean> {
   const [routes, connections] = await Promise.all([
     sb
+      // tenant-scope: platform-wide yes/no for the shared Anthropic key; reads only ids
       .from("agent_brain_routes")
       .select("id")
       .eq("active", true)
       .eq("provider", "anthropic")
       .limit(1),
     sb
+      // tenant-scope: platform-wide yes/no for the shared Anthropic key; reads only ids
       .from("carmen_brain_connections")
       .select("id")
       .or("provider_preset.eq.anthropic,model.ilike.%claude%")
