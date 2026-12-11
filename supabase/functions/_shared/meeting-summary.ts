@@ -1,129 +1,11 @@
-// Shared meeting-summary pipeline: AI summary → RTL DOCX → storage + attachments →
-// optional auto marketing brief. Used by summarize-recording (manual, JWT) and
+// Shared meeting-summary pipeline: RTL DOCX → storage + attachments →
+// optional auto marketing brief; the summary itself is written in
+// ./meeting-summary/generate.ts. Used by summarize-recording (manual, JWT) and
 // ingest-extension-recording (automatic, after extension upload).
 import { zipSync } from "https://esm.sh/fflate@0.8.2";
-import {
-  buildSummaryUserPrompt,
-  MEETING_SUMMARY_SYSTEM_PROMPT,
-  prepareDetailedSummarySource,
-} from "./meeting-summary-prompts.ts";
-import {
-  summarizeWithOpenRouter,
-  tenantSummaryKey,
-} from "./meeting-summary-openrouter.ts";
+import { tenantSummaryKey } from "./meeting-summary-openrouter.ts";
 import { applyMeetingDetailsFromSummary } from "./meeting-details/apply.ts";
-import { compactTranscript } from "./meeting-summary/compact-transcript.ts";
-
-export class AiHttpError extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-// ─── AI summary ───
-
-async function requestMeetingCompletion(
-  openaiKey: string,
-  systemPrompt: string,
-  userPrompt: string,
-  maxCompletionTokens: number,
-): Promise<string> {
-  const aiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${openaiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      temperature: 0.1,
-      max_completion_tokens: maxCompletionTokens,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-  });
-
-  if (!aiResponse.ok) {
-    if (aiResponse.status === 429) {
-      throw new AiHttpError(429, "חריגה ממגבלת בקשות, נסה שוב בעוד כמה דקות");
-    }
-    if (aiResponse.status === 402) {
-      throw new AiHttpError(402, "נדרש תשלום - נא להוסיף קרדיטים");
-    }
-    const errText = await aiResponse.text();
-    console.error("AI error:", aiResponse.status, errText);
-    throw new Error("שגיאה ביצירת סיכום AI");
-  }
-
-  const aiData = await aiResponse.json();
-  const content = aiData.choices?.[0]?.message?.content;
-  if (!content) {
-    throw new Error("לא התקבל סיכום מה-AI");
-  }
-  return content;
-}
-
-export interface MeetingSummaryKeys {
-  openaiKey: string;
-  /** The tenant's OpenRouter key, or "" when the tenant has none. */
-  openRouterKey: string;
-  tenantId: string;
-}
-
-/**
- * The summary from the tenant's OpenRouter model when it has a key; otherwise,
- * or when that call fails, from the chunked gpt-4o-mini path.
- */
-export async function generateMeetingSummary(
-  keys: MeetingSummaryKeys,
-  transcript: string,
-  recordingInfo: string,
-  focusPrompt: string,
-): Promise<string> {
-  // Recall stores a word per line; rebuilt turns halve the tokens (AIO-582).
-  transcript = compactTranscript(transcript);
-  if (keys.openRouterKey) {
-    try {
-      return await summarizeWithOpenRouter({
-        apiKey: keys.openRouterKey,
-        tenantId: keys.tenantId,
-        transcript,
-        recordingInfo,
-        focusPrompt,
-      });
-    } catch (err) {
-      console.error(
-        "[meeting-summary] OpenRouter summary failed; using gpt-4o-mini",
-        err instanceof Error ? err.message : err,
-      );
-    }
-  }
-  const openaiKey = keys.openaiKey;
-  // Long meetings need a coverage pass before synthesis. Asking one completion
-  // to both scan a long transcript and write polished prose caused late agenda
-  // items to disappear and encouraged the model to fill gaps.
-  const source = await prepareDetailedSummarySource(
-    transcript,
-    (systemPrompt, userPrompt, maxCompletionTokens) =>
-      requestMeetingCompletion(
-        openaiKey,
-        systemPrompt,
-        userPrompt,
-        maxCompletionTokens,
-      ),
-  );
-
-  return await requestMeetingCompletion(
-    openaiKey,
-    MEETING_SUMMARY_SYSTEM_PROMPT,
-    buildSummaryUserPrompt(source, recordingInfo, focusPrompt),
-    7_000,
-  );
-}
+import { summaryExtrasForRecording } from "./meeting-summary/extras.ts";
 
 // ─── Save summary: DOCX → storage → attachments → summary_file_url ───
 
@@ -141,6 +23,8 @@ export interface SaveSummaryOptions {
    * reclassified (AIO-563).
    */
   assign_client_from_summary?: boolean;
+  /** The model that wrote the summary, saved on the recording (aios#1769). */
+  model?: string | null;
 }
 
 export async function saveSummaryForTarget(
@@ -157,6 +41,7 @@ export async function saveSummaryForTarget(
     recording_id,
     created_by,
     assign_client_from_summary,
+    model,
   } = opts;
 
   const dateStr = new Date().toLocaleDateString("he-IL");
@@ -205,12 +90,21 @@ export async function saveSummaryForTarget(
   // the UI renders in-app; the DOCX is for download/sharing. A failure here
   // stops before the target gets an attachment.
   if (recording_id) {
+    const extras = await summaryExtrasForRecording(
+      admin,
+      tenant_id,
+      recording_id,
+      summary,
+    );
     const { error: recordingError } = await admin
       .from("zoom_recordings")
       // deno-lint-ignore no-explicit-any
       .update({
         summary_file_url: fileUrl,
         summary_md: summary,
+        summary_short: extras?.short ?? null,
+        summary_tasks: extras?.tasks ?? null,
+        summary_model: model ?? null,
         summary_generated_at: new Date().toISOString(),
       } as any)
       .eq("tenant_id", tenant_id)
