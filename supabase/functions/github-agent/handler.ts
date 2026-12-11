@@ -1,0 +1,134 @@
+// The served request: CORS preflight, caller check, then one action.
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { handleAnalyzeError } from "./actions/analyze-error.ts";
+import { handleApproval } from "./actions/approval.ts";
+import { handleChatSupport } from "./actions/chat-support.ts";
+import { handleCheckPermissions } from "./actions/check-permissions.ts";
+import { handleFixCode } from "./actions/fix-code.ts";
+import { type AgentRequest, corsHeaders } from "./config.ts";
+import { getGithubToken } from "./github-token.ts";
+
+export async function handle(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!OPENAI_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error("Missing environment variables");
+    }
+
+    // Auth
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      throw new Error("Missing authorization header");
+    }
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const token = authHeader.replace("Bearer ", "");
+
+    // Internal calls from run-ai-agent come in with the service-role key as
+    // the bearer. service-role tokens have no user, so getUser() returns 401.
+    // Skip user auth for internal calls; identity is carried via tenant_id
+    // in the request body.
+    const isInternalCall = token === SUPABASE_SERVICE_ROLE_KEY;
+    if (!isInternalCall) {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser(token);
+      if (authError || !user) {
+        throw new Error("Unauthorized");
+      }
+    }
+
+    const request = (await req.json()) as AgentRequest;
+    const { action, tenant_id } = request;
+
+    if (!tenant_id) {
+      throw new Error("Missing tenant_id");
+    }
+
+    // Get GitHub token for this tenant
+    const githubToken = await getGithubToken(supabase, tenant_id);
+
+    switch (action) {
+      case "chat_support":
+        return await handleChatSupport(
+          supabase,
+          request,
+          user.id,
+          tenant_id,
+          OPENAI_API_KEY,
+          githubToken,
+        );
+
+      case "analyze_error":
+        return await handleAnalyzeError(
+          supabase,
+          request,
+          user.id,
+          tenant_id,
+          OPENAI_API_KEY,
+          githubToken,
+        );
+
+      case "fix_code":
+        return await handleFixCode(
+          supabase,
+          request,
+          user.id,
+          tenant_id,
+          OPENAI_API_KEY,
+          githubToken,
+        );
+
+      case "check_permissions":
+        return await handleCheckPermissions(
+          supabase,
+          request,
+          user.id,
+          tenant_id,
+        );
+
+      case "approve_action":
+        return await handleApproval(
+          supabase,
+          request,
+          user.id,
+          tenant_id,
+          githubToken,
+          "approved",
+        );
+
+      case "reject_action":
+        return await handleApproval(
+          supabase,
+          request,
+          user.id,
+          tenant_id,
+          githubToken,
+          "rejected",
+        );
+
+      default:
+        throw new Error(`Unknown action: ${action}`);
+    }
+  } catch (error) {
+    console.error("Error:", error);
+    return new Response(
+      JSON.stringify({
+        error: error instanceof Error ? error.message : "Unknown error",
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
+    );
+  }
+}
