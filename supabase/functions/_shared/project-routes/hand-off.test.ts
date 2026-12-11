@@ -6,10 +6,10 @@ import { sentLineProject } from "./hand-off-line.ts";
 const PA = { label: "PA", emoji: null };
 
 Deno.test("handOffReply", async (t) => {
-  await t.step("says the project's session was replaced, not to retry", () => {
+  await t.step("says a refused message was not kept, to retry later", () => {
     const reply = handOffReply(PA, "failed", SESSION_REFUSED);
     assert(reply.startsWith("❌ PA לא זמין כרגע"));
-    assert(reply.includes("אין טעם לנסות שוב"));
+    assert(reply.includes("נסו שוב מאוחר יותר"));
   });
   await t.step("asks to retry any other failure", () => {
     assertEquals(
@@ -23,8 +23,9 @@ Deno.test("handOffReply for a parked message", () => {
   const reply = handOffReply(PA, "parked", SESSION_REFUSED);
 
   assert(reply.startsWith("⏳ PA לא קיבל עדיין"));
-  assert(reply.includes("תישלח מעצמה"));
-  assert(reply.includes('"חבר את כרמן"'));
+  assert(reply.includes("תישלח ברגע שהחיבור לפרויקט יחזור"));
+  // A signed-out worker refuses too: the reply blames no session.
+  assert(!reply.includes("התחלף"));
 });
 
 Deno.test(
