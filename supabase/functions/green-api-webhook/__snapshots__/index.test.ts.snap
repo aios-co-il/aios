@@ -1,0 +1,969 @@
+export const snapshot = {};
+
+snapshot[`green-api-webhook gate 1`] = `
+{
+  body: null,
+  calls: [],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook gate 2`] = `
+{
+  body: {
+    error: "Missing instance ID",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`green-api-webhook gate 3`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    success: true,
+    tenantId: "11111111-1111-4111-8111-111111111111",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: {
+        external_message_id: "88888888-8888-4888-8888-888888888888:BAE5MSG0001",
+        processed_at: "<time>",
+        provider: "green_api",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/processed_webhook_messages",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages?select=id,team_forward:raw_provider_data->>team_forward&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&raw_provider_data->>idMessage=eq.BAE5MSG0001&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/blocked_contacts?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&sender_phone=eq.972521234567",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)&active_chat_provider=eq.green_api",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)&active_chat_provider=eq.green_api",
+    },
+    {
+      body: null,
+      method: "DELETE",
+      prefer: null,
+      url: "http://db.test/rest/v1/hidden_chats?tenant_id=eq.11111111-1111-4111-8111-111111111111&sender_phone=eq.972521234567",
+    },
+    {
+      body: {
+        chatId: "972521234567@c.us",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101000001/getAvatar/line-api-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "44444444-4444-4444-8444-444444444444",
+        direction: "inbound",
+        is_blocked: false,
+        lead_id: null,
+        message_text: "שלום, אפשר פרטים?",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5MSG0001",
+          instanceData: {
+            idInstance: "1101000001",
+            wid: "972500000001@c.us",
+          },
+          messageData: {
+            textMessageData: {
+              textMessage: "שלום, אפשר פרטים?",
+            },
+            typeMessage: "textMessage",
+          },
+          senderData: {
+            chatId: "972521234567@c.us",
+            chatName: "Dana",
+            sender: "972521234567@c.us",
+            senderName: "Dana",
+          },
+          typeWebhook: "incomingMessageReceived",
+        },
+        sender_name: "Dana",
+        sender_phone: "972521234567",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: "return=representation",
+      url: "http://db.test/rest/v1/chat_messages?select=id",
+    },
+    {
+      body: {
+        completed_at: "<time>",
+      },
+      method: "PATCH",
+      prefer: "return=representation",
+      url: "http://db.test/rest/v1/processed_webhook_messages?provider=eq.green_api&tenant_id=eq.11111111-1111-4111-8111-111111111111&external_message_id=eq.88888888-8888-4888-8888-888888888888:BAE5MSG0001&processed_at=eq.<time>&select=external_message_id",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channel_whatsapp_links?select=channel_id,forward_files,display_name&tenant_id=eq.11111111-1111-4111-8111-111111111111&whatsapp_chat_id=eq.972521234567@c.us",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_tags?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(name.ilike.%לא+נקרא%,name.ilike.%unread%)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manus_wa&is_active=eq.true&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_contact_tags?select=tag_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&sender_phone=eq.972521234567",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&is_active=eq.true&integration_type=in.(green_api,manus_wa,meta_whatsapp)",
+    },
+    {
+      body: {
+        completed_at: "<time>",
+        external_message_id: "BAE5MSG0001",
+        provider: "green_api_dispatch",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/processed_webhook_messages",
+    },
+    {
+      body: {
+        data: {
+          chat_id: "972521234567@c.us",
+          connection_user_id: "44444444-4444-4444-8444-444444444444",
+          contact_id: null,
+          contact_name: "Dana",
+          contact_type: "unknown",
+          direction: "incoming",
+          group_chat_id: null,
+          group_id: null,
+          group_name: null,
+          message_text: "שלום, אפשר פרטים?",
+          sender_name: "Dana",
+          sender_phone: "972521234567",
+          source_phone: "972521234567",
+          source_phone_number: "972521234567",
+          tags: [],
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        trigger_type: "whatsapp_message_received",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/functions/v1/trigger-automation",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook gate 4`] = `
+{
+  body: {
+    received: true,
+    self_echo: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook gate 5`] = `
+{
+  body: {
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook outgoing status 1`] = `
+{
+  body: {
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook outgoing status 2`] = `
+{
+  body: {
+    contactId: null,
+    contactType: "unknown",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&raw_provider_data->>idMessage=eq.BAE5STAT02",
+    },
+    {
+      body: {
+        chatId: "972521234567@c.us",
+        idMessage: "BAE5STAT02",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101000001/getMessage/line-api-token",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/blocked_contacts?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&sender_phone=eq.972521234567",
+    },
+    {
+      body: {
+        chatId: "972521234567@c.us",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101000001/getContactInfo/line-api-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "44444444-4444-4444-8444-444444444444",
+        direction: "outbound",
+        is_blocked: false,
+        lead_id: null,
+        message_text: "נשלח מהטלפון",
+        provider: "green_api",
+        raw_provider_data: {
+          chatId: "972521234567@c.us",
+          fetchedMessageContent: {
+            extendedTextMessageData: {
+              text: "נשלח מהטלפון",
+            },
+            typeMessage: "extendedTextMessage",
+          },
+          idMessage: "BAE5STAT02",
+          instanceData: {
+            idInstance: "1101000001",
+            wid: "972500000001@c.us",
+          },
+          sendByApi: false,
+          typeWebhook: "outgoingMessageStatus",
+        },
+        sender_name: "Dana Phone",
+        sender_phone: "972521234567",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook outgoing status 3`] = `
+{
+  body: {
+    contactType: "group",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&raw_provider_data->>idMessage=eq.BAE5STAT03",
+    },
+    {
+      body: {
+        chatId: "120363416882903532@g.us",
+        idMessage: "BAE5STAT03",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101000001/getMessage/line-api-token",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/whatsapp_groups?select=id,is_blocked&tenant_id=eq.11111111-1111-4111-8111-111111111111&group_chat_id=eq.120363416882903532@g.us",
+    },
+    {
+      body: {
+        groupId: "120363416882903532@g.us",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101000001/getGroupData/line-api-token",
+    },
+    {
+      body: {
+        group_chat_id: "120363416882903532@g.us",
+        group_name: "קבוצת לקוחות",
+        invite_link: "https://chat.whatsapp.com/INVITE",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: "return=representation",
+      url: "http://db.test/rest/v1/whatsapp_groups?select=id",
+    },
+    {
+      body: {
+        invite_link: "https://chat.whatsapp.com/INVITE",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/whatsapp_groups?group_chat_id=eq.120363416882903532@g.us&invite_link=neq.https://chat.whatsapp.com/INVITE",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/blocked_contacts?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&group_id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        connection_user_id: "44444444-4444-4444-8444-444444444444",
+        direction: "outbound",
+        group_id: "66666666-6666-4666-8666-666666666666",
+        is_blocked: false,
+        message_text: "תמונה לקבוצה",
+        provider: "green_api",
+        raw_provider_data: {
+          chatId: "120363416882903532@g.us",
+          fetchedMessageContent: {
+            fileMessageData: {
+              caption: "תמונה לקבוצה",
+            },
+            typeMessage: "imageMessage",
+          },
+          idMessage: "BAE5STAT03",
+          instanceData: {
+            idInstance: "1101000001",
+            wid: "972500000001@c.us",
+          },
+          sendByApi: false,
+          typeWebhook: "outgoingMessageStatus",
+        },
+        sender_phone: "972500000001",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook outgoing status 4`] = `
+{
+  body: {
+    blocked: true,
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&raw_provider_data->>idMessage=eq.BAE5STAT04",
+    },
+    {
+      body: {
+        chatId: "972521234567@c.us",
+        idMessage: "BAE5STAT04",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101000001/getMessage/line-api-token",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/blocked_contacts?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&client_id=eq.55555555-5555-4555-8555-555555555555",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook read status 1`] = `
+{
+  body: {
+    readSynced: true,
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    },
+    {
+      body: {
+        read_at: "<time>",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages?tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&lead_id=eq.77777777-7777-4777-8777-777777777777&direction=eq.inbound&read_at=is.null",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook read status 2`] = `
+{
+  body: {
+    readSynced: true,
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    },
+    {
+      body: {
+        read_at: "<time>",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages?tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&sender_phone=eq.972521234567&client_id=is.null&lead_id=is.null&group_id=is.null&direction=eq.inbound&read_at=is.null",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook read status 3`] = `
+{
+  body: {
+    readSynced: true,
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/whatsapp_groups?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&group_chat_id=eq.120363416882903532@g.us",
+    },
+    {
+      body: {
+        read_at: "<time>",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages?tenant_id=eq.11111111-1111-4111-8111-111111111111&connection_user_id=eq.44444444-4444-4444-8444-444444444444&group_id=eq.66666666-6666-4666-8666-666666666666&direction=eq.inbound&read_at=is.null",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`green-api-webhook read status 4`] = `
+{
+  body: {
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=id&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,instance_id,api_key&integration_type=eq.green_api&is_active=eq.true&instance_id=eq.1101000001&order=created_at.desc&limit=1",
+    },
+    {
+      body: {
+        p_integration_id: "88888888-8888-4888-8888-888888888888",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/green_api_webhook_tokens",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=full_name&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: {
+        settings: {
+          carmen_role: "none",
+          phone_number: "972500000001",
+          wid: "972500000001@c.us",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+  ],
+  status: 200,
+}
+`;

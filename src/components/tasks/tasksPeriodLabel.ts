@@ -1,6 +1,6 @@
 import { addDays, format, isSameMonth } from "date-fns";
 import { he } from "date-fns/locale";
-import type { ViewMode } from "./WeeklyTaskBoard";
+import type { ViewMode } from "./board/viewMode";
 
 /**
  * The period a calendar view shows, as its header reads it: the day, the

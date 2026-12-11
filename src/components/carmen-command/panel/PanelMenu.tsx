@@ -5,7 +5,7 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import { SETTINGS_SECTIONS } from "./settingsSections";
+import { SETTINGS_SECTIONS } from "./settingsSectionList";
 
 /** The panel's root menu: tasks first, then every setting. */
 export function PanelMenu({

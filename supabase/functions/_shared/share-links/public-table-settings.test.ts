@@ -199,19 +199,36 @@ Deno.test("missing or malformed settings give an empty object", () => {
   );
 });
 
-/** Reads a share-link function's source two folders above this module. */
-function functionSource(name: string): Promise<string> {
-  return Deno.readTextFile(new URL(`../../${name}/index.ts`, import.meta.url));
+/** Reads every source file (not tests) of a share-link function two folders above this module. */
+async function functionSource(name: string): Promise<string> {
+  const sources: Array<string> = [];
+  await readSources(new URL(`../../${name}/`, import.meta.url), sources);
+  return sources.join("\n");
+}
+
+/** Appends the folder's non-test .ts files, recursing into subfolders. */
+async function readSources(dir: URL, sources: Array<string>) {
+  for await (const entry of Deno.readDir(dir)) {
+    if (entry.isDirectory) {
+      await readSources(new URL(`${entry.name}/`, dir), sources);
+    } else if (
+      entry.name.endsWith(".ts") &&
+      !/\.test(-fixture)?\.ts$/.test(entry.name)
+    ) {
+      sources.push(await Deno.readTextFile(new URL(entry.name, dir)));
+    }
+  }
 }
 
 // The helper tests above pass even if a response stops calling the helper, so
 // this reads the functions themselves. It sees only `integration_settings:` and
-// `_integrationSettings:` properties, and the site counts are floors: a new
+// `_integrationSettings:` properties, and the site counts are floors (public-table's
+// GA and GSC tables share one site): a new
 // response that sends settings under another name needs its own check.
 Deno.test(
   "share-link responses send table settings only through the allowlist",
   async () => {
-    const responseSites = { "public-table": 4, "public-dashboard": 1 };
+    const responseSites = { "public-table": 3, "public-dashboard": 1 };
     for (const [name, expected] of Object.entries(responseSites)) {
       const source = await functionSource(name);
       const filteredNames = new Set(

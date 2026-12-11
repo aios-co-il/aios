@@ -38,6 +38,8 @@ export type World = {
   heartbeats: Array<TablesInsert<"heartbeat_logs">>;
   cardEntries: Array<ClientCardEntryInput>;
   sent: Array<{ phone: string; message: string }>;
+  /** Briefs kept in shared memory (RoundDeps.rememberBrief). */
+  remembered: Array<{ userId: string; text: string }>;
   decisions: Array<RouteDecision>;
   marks: Array<MissingScope>;
   /** Fingerprints the fake upsert refuses, with the outcome it reports. */
@@ -67,6 +69,7 @@ export function world(fields: Partial<World> = {}): World {
     heartbeats: [],
     cardEntries: [],
     sent: [],
+    remembered: [],
     decisions: [],
     marks: [],
     refused: {},

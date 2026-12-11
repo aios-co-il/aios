@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { generateClip } from "../src/jobs/clip.ts";
 import { generateLipsync } from "../src/jobs/lipsync.ts";
-import { loadFilmSources } from "../src/jobs/render.ts";
+import { loadFilmSources } from "../src/jobs/film-sources.ts";
 import { speaksInChosenVoice } from "../src/narration.ts";
 import { kenBurnsClip } from "../src/providers/mock.ts";
 import { dbCalls, lipsyncProviderOf } from "./fakes.ts";
