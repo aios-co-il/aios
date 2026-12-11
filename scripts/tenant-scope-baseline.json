@@ -1275,7 +1275,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/transcribe-recording/index.ts": {
+  "supabase/functions/transcribe-recording/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
