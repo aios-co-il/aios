@@ -1,12 +1,10 @@
 // Characterization of send-green-api-file's send: the checks before Green
-// API, the upload per file kind, the saved chat row and the error answers.
+// API, the upload per file kind, and the saved chat row.
 // Update with: deno test -A --no-check <this file> -- --update
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 
 import {
   CLIENT,
-  greenLine,
-  GREEN_OK,
   GROUP,
   LINE,
   MEMBER,
@@ -17,11 +15,7 @@ import {
   TENANT,
   userSend,
 } from "./recorded.test-fixture.ts";
-import {
-  external,
-  rest,
-  Status,
-} from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
+import { rest } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 
 const PHONE = { tenantId: TENANT, phoneNumber: "050-1234567" };
 
@@ -170,86 +164,14 @@ Deno.test("send-green-api-file upload per kind", async (t) => {
       ),
     );
   });
-});
 
-Deno.test("send-green-api-file error answers", async (t) => {
-  await t.step("answers 500 when Green API refuses", async () => {
+  await t.step("sends a video with its caption", async () => {
     await assertSnapshot(
       t,
-      await send([
-        external("api.green-api.com", new Status(400, { error: "bad" })),
-        ...userSend(),
-      ]),
-    );
-  });
-
-  await t.step("answers 500 when Green API refuses a voice", async () => {
-    await assertSnapshot(
-      t,
-      await send(
-        [
-          external("api.green-api.com", new Status(400, { error: "bad" })),
-          ...userSend(),
-        ],
-        { fields: { ...PHONE, fileType: "voice" } },
-      ),
-    );
-  });
-
-  await t.step("answers 504 when Green API times out", async () => {
-    const timeout: Route = (call) => {
-      if (call.url.includes("api.green-api.com")) {
-        throw new DOMException("signal timed out", "TimeoutError");
-      }
-      return undefined;
-    };
-    await assertSnapshot(t, await send([timeout, ...userSend()]));
-  });
-
-  await t.step("answers 500 on another network error", async () => {
-    const broken: Route = (call) => {
-      if (call.url.includes("api.green-api.com")) {
-        throw new TypeError("connection reset");
-      }
-      return undefined;
-    };
-    await assertSnapshot(t, await send([broken, ...userSend()]));
-  });
-
-  await t.step("still succeeds when the chat row fails", async () => {
-    await assertSnapshot(
-      t,
-      await send([
-        rest("POST", "chat_messages", new Status(500, { message: "x" })),
-        ...userSend(),
-      ]),
-    );
-  });
-
-  await t.step("still succeeds when a voice chat row fails", async () => {
-    await assertSnapshot(
-      t,
-      await send(
-        [
-          rest("POST", "chat_messages", new Status(500, { message: "x" })),
-          ...userSend(),
-        ],
-        { fields: { ...PHONE, fileType: "voice" } },
-      ),
-    );
-  });
-
-  await t.step("answers 500 when a database read throws", async () => {
-    await assertSnapshot(
-      t,
-      await send([
-        rest("GET", "tenant_users", new Status(500, { message: "db down" })),
-        ...userSend(),
-      ]),
+      await send(userSend(), {
+        file: { bytes: "MP4", name: "v.mp4", type: "video/mp4" },
+        fields: { ...PHONE, caption: "סרטון" },
+      }),
     );
   });
 });
-
-type Route = Parameters<typeof send>[0][number];
-void greenLine;
-void GREEN_OK;

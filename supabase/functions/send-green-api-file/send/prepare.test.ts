@@ -1,13 +1,13 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { authorizeClientSend } from "../_shared/client-send/authorize.ts";
+import { authorizeClientSend } from "../../_shared/client-send/authorize.ts";
 import {
   CLIENT,
   guardDb,
   resolved,
-} from "../_shared/client-send/fake-guard-db.ts";
-import type { ClientSendRequest } from "../_shared/client-send/types.ts";
-import type { GuardResult } from "../_shared/integration-guard.ts";
-import type { SenderLine } from "../_shared/report-sender/line-store.ts";
+} from "../../_shared/client-send/fake-guard-db.ts";
+import type { ClientSendRequest } from "../../_shared/client-send/types.ts";
+import type { GuardResult } from "../../_shared/integration-guard.ts";
+import type { SenderLine } from "../../_shared/report-sender/line-store.ts";
 import {
   type GreenFileSendDeps,
   type GreenFileSendInput,
@@ -20,13 +20,15 @@ const COLLEAGUE = "user-colleague";
 const GROUP = "66666666-6666-4666-8666-666666666666";
 
 /** A ready Green API line of the given tenant and owner. */
-const line = (id: string, tenant_id: string, user_id = MEMBER): SenderLine => ({
-  id,
-  tenant_id,
-  user_id,
-  api_key: "token",
-  settings: { instance_id: `inst-${id}` },
-});
+function line(id: string, tenant_id: string, user_id = MEMBER): SenderLine {
+  return {
+    id,
+    tenant_id,
+    user_id,
+    api_key: "token",
+    settings: { instance_id: `inst-${id}` },
+  };
+}
 
 const lines: Record<string, SenderLine> = {
   own: line("own", TENANT),
