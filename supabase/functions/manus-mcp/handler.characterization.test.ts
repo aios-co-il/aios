@@ -3,6 +3,8 @@
 // UUID, recording fake network) and pins a SHA-256 of every response and every
 // outbound call. The digest was measured under Deno 2 on develop's handler
 // before the split into topic files, and the split gives the same one.
+// The bearer gate then became mandatory: with MANUS_MCP_BEARER unset every
+// POST is 401; the 901 scenarios with the secret set are unchanged.
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -13,7 +15,7 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "2baadf0525cfe258e9d130d77c4d397cd5c97405141f667859348b4fe5c0bfe8";
+  "6e8e9fd5451e98adea08868fddb26ff441d3e2f38c404d3dee5621f13d802ac9";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const BASE_ENV = [
   "SUPABASE_URL",

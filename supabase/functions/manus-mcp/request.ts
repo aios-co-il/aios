@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION, SERVER_INFO, corsHeaders } from "./config.ts";
 import { TOOLS } from "./tools/schemas.ts";
 import { rpcError, rpcResult } from "./rpc.ts";
-import { bearerFrom, resolveContext } from "./auth.ts";
+import { bearerFrom, hasMcpBearer, resolveContext } from "./auth.ts";
 import { handleToolCall } from "./tools/handlers.ts";
 
 /** Answers one MCP request: health GET, bearer check, then JSON-RPC. */
@@ -33,9 +33,9 @@ export async function handleRequest(req: Request): Promise<Response> {
 
   const { id, method, params } = msg ?? {};
 
-  // Bearer gate — MANUS_MCP_BEARER must match
-  const requiredBearer = Deno.env.get("MANUS_MCP_BEARER");
-  if (requiredBearer && bearerFrom(req) !== requiredBearer) {
+  // Bearer gate, fails closed: every caller must present MANUS_MCP_BEARER.
+  // With the secret unset nobody gets in.
+  if (!hasMcpBearer(bearerFrom(req), Deno.env.get("MANUS_MCP_BEARER"))) {
     return rpcError(
       id,
       -32001,
