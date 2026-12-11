@@ -1,5 +1,6 @@
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { timingSafeEqualStr } from "../_shared/timing-safe-equal.ts";
 
 export function bearerFrom(req: Request): string | undefined {
   const h =
@@ -9,6 +10,15 @@ export function bearerFrom(req: Request): string | undefined {
   }
   const m = h.match(/^Bearer\s+(.+)$/i);
   return m ? m[1].trim() : undefined;
+}
+
+/** Whether the caller's bearer equals MANUS_MCP_BEARER, compared in constant time. Unset secret: false. */
+export function hasMcpBearer(
+  bearer: string | undefined,
+  secret: string | undefined,
+): boolean {
+  const want = (secret || "").trim();
+  return Boolean(want && bearer && timingSafeEqualStr(bearer, want));
 }
 
 export function sbClient() {
