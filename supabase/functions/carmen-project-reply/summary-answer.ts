@@ -28,8 +28,10 @@ export async function saveSummaryAnswer(
   // The thread writes the short version and tasks itself; null (missing) is saved as such
   // rather than asking a paid model for them.
   const { summary, extras } = splitClaudeSummaryAnswer(answer);
+  // The job was written with the request, but a job naming another tenant is never saved.
   if (
     !job ||
+    job.tenant_id !== request.tenant_id ||
     !(await persistMeetingSummaryReply(
       sb,
       request.summary_job,
