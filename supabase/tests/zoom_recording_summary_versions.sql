@@ -28,6 +28,8 @@ $test$;
 
 INSERT INTO summary_version_results SELECT 'signed-in users cannot write summary versions',
   NOT has_table_privilege('authenticated', 'public.zoom_recording_summary_versions', 'INSERT');
+INSERT INTO summary_version_results SELECT 'signed-in users cannot truncate summary versions',
+  NOT has_table_privilege('authenticated', 'public.zoom_recording_summary_versions', 'TRUNCATE');
 
 INSERT INTO summary_version_results SELECT 'the archive function is closed to callers',
   NOT has_function_privilege('authenticated', 'public.archive_replaced_recording_summary()', 'EXECUTE');

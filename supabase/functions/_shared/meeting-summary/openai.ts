@@ -11,6 +11,8 @@ const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
 export const DEFAULT_OPENAI_SUMMARY_MODEL = "gpt-5.5";
 // Reasoning tokens count against this cap too, and Hebrew takes many tokens a word.
 const MAX_SUMMARY_TOKENS = 32_000;
+// Covers the request and reading the reply, and leaves time for the chunked fallback.
+const OPENAI_SUMMARY_TIMEOUT_MS = 180_000;
 
 export interface OpenAISummaryInput {
   apiKey: string;
@@ -32,6 +34,7 @@ export async function summarizeWithOpenAI(
   const model = openAISummaryModel();
   const res = await fetchImpl(OPENAI_CHAT_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(OPENAI_SUMMARY_TIMEOUT_MS),
     headers: {
       Authorization: `Bearer ${input.apiKey}`,
       "Content-Type": "application/json",
