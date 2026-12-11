@@ -1,5 +1,8 @@
 // Harness for the green-api-webhook characterization tests: runs one webhook
-// call through the deployed handler on a recorded network.
+// call through the deployed handler on a recorded network. The network is not
+// _shared/client-send/served-handler.ts's fake: a snapshot needs each call's
+// query string, Prefer header and order across the database and Green API.
+import { loadServedHandler } from "../_shared/client-send/served-handler.ts";
 import {
   recordNetwork,
   rest,
@@ -37,7 +40,7 @@ Deno.env.set("SUPABASE_URL", "http://db.test");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
 
-const handler = await captureHandler();
+const handler = await loadServedHandler(new URL("./index.ts", import.meta.url));
 
 /** Sends one webhook call through the handler and records what it did. */
 export async function run(
@@ -115,22 +118,4 @@ function baseRoutes(): Array<Route> {
     ),
     rest("GET", "profiles", [{ full_name: "Line Owner" }]),
   ];
-}
-
-/** Imports the function with Deno.serve stubbed, returning its handler. */
-async function captureHandler(): Promise<(req: Request) => Promise<Response>> {
-  const serve = Deno.serve;
-  let captured: ((req: Request) => Promise<Response>) | null = null;
-  Object.defineProperty(Deno, "serve", {
-    value: (h: (req: Request) => Promise<Response>) => {
-      captured = h;
-    },
-    configurable: true,
-  });
-  await import("./index.ts");
-  Object.defineProperty(Deno, "serve", { value: serve, configurable: true });
-  if (!captured) {
-    throw new Error("index.ts did not call Deno.serve");
-  }
-  return captured;
 }
