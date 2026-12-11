@@ -1152,7 +1152,11 @@
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 7,
+    "unscoped": 4,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/lead-payload.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/manychat/lead-subscriber/lead.ts": {
@@ -1163,7 +1167,15 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/lead-payload.ts": {
+  "supabase/functions/trigger-automation/matching/carmen-session.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/find-automations.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/flow-automations.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

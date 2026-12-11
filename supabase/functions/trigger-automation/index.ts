@@ -1,6 +1,7 @@
 import { summarizeExecution } from "./execution-summary.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { buildFlowGraph } from "./flow/graph.ts";
+import { findAutomations } from "./matching/find-automations.ts";
 import { validateFlowTriggerConfig } from "./flow/trigger-match/validate-flow-trigger.ts";
 import { runControlNode } from "./flow/run-control-node.ts";
 import { addFacebookFieldsFromNotes } from "./flow/test-payload-notes.ts";
@@ -88,17 +89,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-interface AutomationPayload {
-  trigger_type?: string;
-  data?: any;
-  tenant_id?: string;
-  // Support direct automation execution by ID
-  automationId?: string;
-  payload?: any;
-  // Source separation: 'crm' = only CRM automations, 'flow' = only the specific flow
-  source?: "crm" | "flow";
-}
 
 Deno.serve(async (req) => {
   // Handle CORS preflight
@@ -267,349 +257,25 @@ Deno.serve(async (req) => {
 
     // ===== END SAFETY GUARDS =====
 
-    let automations: Array<any> = [];
-    let payloadData: any;
-    let tenantId: string;
-
-    // Check if this is a direct automation execution by ID
-    if (requestBody.automationId) {
-      // Direct execution mode - fetch the specific automation
-      const { data: automation, error: fetchError } = await supabase
-        .from("automations")
-        .select("*")
-        .eq("id", requestBody.automationId)
-        .single();
-
-      if (fetchError) {
-        console.error("Error fetching automation by ID:", fetchError);
-        throw fetchError;
-      }
-
-      if (!automation) {
-        throw new Error(`Automation not found: ${requestBody.automationId}`);
-      }
-
-      automations = [automation];
-      // Support both 'payload' and 'data' field names for the actual data
-      payloadData = requestBody.payload || requestBody.data || requestBody;
-      // A resumed run keeps the org it paused in: a shared automation runs in
-      // the org whose lead triggered it, not in its owner's.
-      tenantId =
-        resumeAfterStepId && typeof requestBody.tenant_id === "string"
-          ? requestBody.tenant_id
-          : automation.tenant_id;
-    } else {
-      // Standard trigger mode - find automations by trigger_type
-      const payload = requestBody as AutomationPayload;
-      payloadData = payload.data;
-      tenantId = payload.tenant_id!;
-
-      // Resolve automation_ids visible to this tenant: own + shared mirrors
-      const { data: sharedRows } = await supabase
-        .from("automation_shared_tenants")
-        .select("automation_id")
-        .eq("tenant_id", payload.tenant_id);
-      const sharedAutomationIds: Array<string> = (sharedRows || []).map(
-        (r: any) => r.automation_id,
+    const matched = await findAutomations(
+      supabase,
+      requestBody,
+      resumeAfterStepId,
+    );
+    if (matched.echo) {
+      return new Response(
+        JSON.stringify({ success: true, skipped: "carmen_echo" }),
+        {
+          status: 200,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+          },
+        },
       );
-
-      // 1. Find non-flow automations by trigger_type — own OR shared into this tenant
-      const ownOrSharedFilter =
-        sharedAutomationIds.length > 0
-          ? `tenant_id.eq.${payload.tenant_id},id.in.(${sharedAutomationIds.join(",")})`
-          : null;
-
-      let foundQuery = supabase
-        .from("automations")
-        .select("*")
-        .eq("trigger_type", payload.trigger_type)
-        .eq("active", true);
-      foundQuery = ownOrSharedFilter
-        ? foundQuery.or(ownOrSharedFilter)
-        : foundQuery.eq("tenant_id", payload.tenant_id);
-
-      const { data: foundAutomations, error: fetchError } = await foundQuery;
-
-      if (fetchError) {
-        console.error("Error fetching automations:", fetchError);
-        throw fetchError;
-      }
-
-      // CRITICAL: Exclude flow automations from generic trigger_type lookup.
-      // Flow automations must ONLY be matched via trigger step configuration
-      // (which validates group_id, keyword, source_filter etc.)
-      // Without this, flows bypass their trigger step filters entirely.
-      automations = (foundAutomations || []).filter((a: any) => !a.is_flow);
-
-      // Same action can listen to additional trigger types stored on the row.
-      let extraTriggerQuery = supabase
-        .from("automations")
-        .select("*")
-        .eq("active", true)
-        .eq("is_flow", false)
-        .contains("configuration", {
-          trigger_types: [payload.trigger_type],
-        });
-      extraTriggerQuery = ownOrSharedFilter
-        ? extraTriggerQuery.or(ownOrSharedFilter)
-        : extraTriggerQuery.eq("tenant_id", payload.tenant_id);
-      const { data: extraTriggerAutomations, error: extraTriggerError } =
-        await extraTriggerQuery;
-      if (extraTriggerError) {
-        console.error(
-          "Error fetching multi-trigger automations:",
-          extraTriggerError,
-        );
-      } else if (extraTriggerAutomations) {
-        const seen = new Set(automations.map((row: any) => row.id));
-        for (const row of extraTriggerAutomations) {
-          if (row.is_flow || seen.has(row.id)) {
-            continue;
-          }
-          const types = row.configuration?.trigger_types;
-          if (!Array.isArray(types) || !types.includes(payload.trigger_type)) {
-            continue;
-          }
-          automations.push(row);
-          seen.add(row.id);
-        }
-      }
-
-      // 2. Also find flow automations — BUT ONLY if source is NOT 'crm'
-      // When source === 'crm', we skip flow lookup entirely to prevent CRM leads from triggering flows
-      if (payload.source !== "crm") {
-        // CARMEN SESSION CHECK: before keyword filtering, check if there's an active Carmen session
-        // for this sender. If yes, bypass keyword requirement so mid-session messages are routed.
-        let hasActiveCarmenSession = false;
-        const senderPhone =
-          payloadData?.sender_phone || payloadData?.phone || "";
-        const chatId = payloadData?.chat_id || payloadData?.group_chat_id || "";
-        const connectionUserId = payloadData?.connection_user_id || "";
-        const origin = requireOriginChatId(chatId);
-        if (origin.ok) {
-          // Lookup by chat JID only. Phone is the last speaker — filtering on it
-          // dropped the same group when a different member spoke, and matching
-          // phone across chats would steal another group's session.
-          const sessionQuery = supabase
-            .from("carmen_whatsapp_sessions")
-            .select(
-              "id, agent_id, conversation_history, end_keyword, last_message_at, automation_id",
-            )
-            .eq("tenant_id", payload.tenant_id)
-            .eq("status", "active")
-            .eq("chat_id", origin.chatId);
-          // connection_user_id is optional — only filter if present
-          if (connectionUserId) {
-            sessionQuery.eq("connection_user_id", connectionUserId);
-          }
-          const { data: activeSession } = await sessionQuery
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          // 🔁 ECHO/LOOP GUARD: if incoming text equals Carmen's last assistant reply in this
-          // session, it's a self-echo from the WhatsApp provider — skip session continuation.
-          if (activeSession) {
-            const hist = activeSession.conversation_history || [];
-            const lastAssistant = [...hist]
-              .reverse()
-              .find((m: any) => m?.role === "assistant");
-            const incomingText = String(payloadData?.message_text || "").trim();
-            const lastText = String(lastAssistant?.content || "").trim();
-            if (
-              incomingText &&
-              lastText &&
-              (incomingText === lastText ||
-                lastText.startsWith(incomingText) ||
-                incomingText.startsWith(lastText))
-            ) {
-              console.log(
-                "[CARMEN] Dropping echoed assistant reply for session",
-                activeSession.id,
-              );
-              return new Response(
-                JSON.stringify({ success: true, skipped: "carmen_echo" }),
-                {
-                  status: 200,
-                  headers: {
-                    ...corsHeaders,
-                    "Content-Type": "application/json",
-                  },
-                },
-              );
-            }
-          }
-
-          if (activeSession) {
-            // ── Timeout check: if session is stale, close it ──────────────────────
-            // We need the trigger config to know the timeout setting
-            // Fetch it from the automation's trigger step
-            let sessionTimeoutMinutes = 60; // default
-            if (activeSession.automation_id) {
-              const { data: tStep } = await supabase
-                .from("automation_flow_steps")
-                .select("configuration")
-                .eq("automation_id", activeSession.automation_id)
-                .eq("step_type", "trigger")
-                .limit(1)
-                .maybeSingle();
-              if (tStep?.configuration?.session_timeout_minutes != null) {
-                sessionTimeoutMinutes =
-                  tStep.configuration.session_timeout_minutes;
-              }
-            }
-            if (sessionTimeoutMinutes > 0 && activeSession.last_message_at) {
-              const lastMsg = new Date(activeSession.last_message_at).getTime();
-              const idleMs = Date.now() - lastMsg;
-              if (idleMs > sessionTimeoutMinutes * 60 * 1000) {
-                // Session timed out — close it
-                await supabase
-                  .from("carmen_whatsapp_sessions")
-                  .update({
-                    status: "ended",
-                    ended_at: new Date().toISOString(),
-                  })
-                  .eq("id", activeSession.id);
-                console.log(
-                  `[CARMEN] Session ${activeSession.id} timed out after ${sessionTimeoutMinutes} min`,
-                );
-                // Don't set hasActiveCarmenSession — let it fall through to keyword check
-              } else {
-                hasActiveCarmenSession = true;
-                // Check if this message is the end keyword — if so, close session
-                const msgText = (payloadData?.message_text || "").toLowerCase();
-                const endKw = (
-                  activeSession.end_keyword || "סיימנו"
-                ).toLowerCase();
-                if (msgText.includes(endKw)) {
-                  await supabase
-                    .from("carmen_whatsapp_sessions")
-                    .update({
-                      status: "ended",
-                      ended_at: new Date().toISOString(),
-                    })
-                    .eq("id", activeSession.id);
-                  hasActiveCarmenSession = false;
-                  payloadData._carmen_session_ended = true;
-                  console.log(
-                    `[CARMEN] Session ${activeSession.id} closed by end keyword`,
-                  );
-                } else {
-                  // Inject session context into payload for the AI agent
-                  payloadData._carmen_session_id = activeSession.id;
-                  payloadData._carmen_agent_id = activeSession.agent_id;
-                  payloadData._carmen_history =
-                    activeSession.conversation_history || [];
-                  // Update last_message_at
-                  await supabase
-                    .from("carmen_whatsapp_sessions")
-                    .update({ last_message_at: new Date().toISOString() })
-                    .eq("id", activeSession.id);
-                }
-              }
-            } else {
-              // No timeout configured — session stays active indefinitely
-              hasActiveCarmenSession = true;
-              const msgText = (payloadData?.message_text || "").toLowerCase();
-              const endKw = (
-                activeSession.end_keyword || "סיימנו"
-              ).toLowerCase();
-              if (msgText.includes(endKw)) {
-                await supabase
-                  .from("carmen_whatsapp_sessions")
-                  .update({
-                    status: "ended",
-                    ended_at: new Date().toISOString(),
-                  })
-                  .eq("id", activeSession.id);
-                hasActiveCarmenSession = false;
-                payloadData._carmen_session_ended = true;
-              } else {
-                payloadData._carmen_session_id = activeSession.id;
-                payloadData._carmen_agent_id = activeSession.agent_id;
-                payloadData._carmen_history =
-                  activeSession.conversation_history || [];
-                await supabase
-                  .from("carmen_whatsapp_sessions")
-                  .update({ last_message_at: new Date().toISOString() })
-                  .eq("id", activeSession.id);
-              }
-            }
-          }
-        }
-
-        const triggerTypesToMatch =
-          payload.trigger_type === "whatsapp_message_received"
-            ? ["whatsapp_message_received", "carmen_whatsapp_session"]
-            : [payload.trigger_type];
-
-        // Include flow steps from own tenant OR from automations shared into this tenant
-        const flowStepFilter =
-          sharedAutomationIds.length > 0
-            ? `tenant_id.eq.${payload.tenant_id},automation_id.in.(${sharedAutomationIds.join(",")})`
-            : null;
-
-        let flowStepsQuery = supabase
-          .from("automation_flow_steps")
-          .select("automation_id, configuration, tenant_id")
-          .eq("step_type", "trigger")
-          .in("action_type", triggerTypesToMatch);
-        flowStepsQuery = flowStepFilter
-          ? flowStepsQuery.or(flowStepFilter)
-          : flowStepsQuery.eq("tenant_id", payload.tenant_id);
-
-        const { data: flowTriggerSteps, error: flowError } =
-          await flowStepsQuery;
-
-        if (flowError) {
-          console.error("Error fetching flow trigger steps:", flowError);
-        }
-
-        if (flowTriggerSteps && flowTriggerSteps.length > 0) {
-          // Filter by trigger configuration BEFORE fetching automations
-          const matchingSteps = flowTriggerSteps.filter((step: any) => {
-            const config = step.configuration || {};
-            const validation = validateFlowTriggerConfig(
-              config,
-              {
-                ...payloadData,
-                status_kind:
-                  payloadData?.status_kind ||
-                  impliedStatusKind(step.action_type),
-              },
-              hasActiveCarmenSession,
-            );
-            return validation.matches;
-          });
-          const flowAutomationIds = matchingSteps.map(
-            (s: any) => s.automation_id,
-          );
-          // Filter out IDs already found
-          const existingIds = new Set(automations.map((a: any) => a.id));
-          const newFlowIds = flowAutomationIds.filter(
-            (id: string) => !existingIds.has(id),
-          );
-
-          if (newFlowIds.length > 0) {
-            const { data: flowAutomations, error: flowAutoError } =
-              await supabase
-                .from("automations")
-                .select("*")
-                .in("id", newFlowIds)
-                .eq("active", true);
-
-            if (flowAutoError) {
-              console.error("Error fetching flow automations:", flowAutoError);
-            } else if (flowAutomations) {
-              automations = [...automations, ...flowAutomations];
-            }
-          }
-        }
-      } else {
-        // When source is 'crm', also filter out any flow automations that were found in CRM automations
-        automations = automations.filter((a: any) => !a.is_flow);
-      }
     }
+    const { automations, tenantId } = matched;
+    let payloadData = matched.payloadData;
 
     payloadData = await enrichLeadPayloadData(supabase, payloadData || {});
 
