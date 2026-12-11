@@ -1,4 +1,5 @@
-import { buildDesignedCopyLayers, ensureLogoLayer } from "./designedLayers.ts";
+import { buildDesignedCopyLayers } from "./designedLayers.ts";
+import { ensureLogoLayer } from "./designed/logo-layer.ts";
 import {
   pickVariationComposition,
   type CompositionId,

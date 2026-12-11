@@ -1,4 +1,4 @@
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** Reject mismatched contact references before a message can be sent or stored. */
 export async function contactMatchesTenant(
