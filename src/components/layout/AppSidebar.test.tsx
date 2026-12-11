@@ -7,8 +7,9 @@ import type { Database } from "@/integrations/supabase/types";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import type { MenuItem } from "@/hooks/useMenuItems";
 import { stubRadixPointer } from "@/test/stubRadixPointer";
-import { withTestQuery } from "@/test/withTestQuery";
+import { createTestQueryHarness } from "@/test/withTestQuery";
 import { AppSidebar } from "./AppSidebar";
+import { menuItem } from "./AppSidebar.test-fixture";
 
 const state = vi.hoisted(() => ({
   fetch: vi.fn<typeof fetch>(),
@@ -19,13 +20,14 @@ const state = vi.hoisted(() => ({
     tenants: { id: string; name: string };
   }>,
   webView: false,
+  loading: false,
 }));
 
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/hooks/useUserPermissions", () => ({
   useUserPermissions: () => ({
     hasPermission: (key: string) => !state.denied.has(key),
-    isLoading: false,
+    isLoading: state.loading,
   }),
 }));
 vi.mock("@/contexts/ThemeContext", () => ({
@@ -69,6 +71,7 @@ beforeEach(() => {
   state.denied = new Set();
   state.menuItems = [];
   state.webView = false;
+  state.loading = false;
   state.tenants = [
     { tenant_id: "tenant-1", tenants: { id: "tenant-1", name: "Acme" } },
   ];
@@ -228,19 +231,33 @@ describe("AppSidebar", () => {
     window.dispatchEvent(afterUnmount);
     expect(afterUnmount.defaultPrevented).toBe(false);
   });
+
+  it("keeps the same sidebar root while permissions finish loading", async () => {
+    state.loading = true;
+    const view = renderSidebar("/t/acme/clients");
+    const root = document.querySelector('[data-side="right"]');
+    expect(root).not.toBeNull();
+
+    state.loading = false;
+    view.rerender();
+
+    await screen.findByRole("link", { name: "בית" });
+    expect(document.querySelector('[data-side="right"]')).toBe(root);
+  });
 });
 
 /** Render the sidebar at a route inside the providers it needs. */
 function renderSidebar(route: string, open = true) {
-  render(
-    withTestQuery(
-      <MemoryRouter initialEntries={[route]}>
-        <SidebarProvider defaultOpen={open}>
-          <AppSidebar />
-        </SidebarProvider>
-      </MemoryRouter>,
-    ),
+  const { wrapper } = createTestQueryHarness();
+  const tree = (
+    <MemoryRouter initialEntries={[route]}>
+      <SidebarProvider defaultOpen={open}>
+        <AppSidebar />
+      </SidebarProvider>
+    </MemoryRouter>
   );
+  const view = render(tree, { wrapper });
+  return { rerender: () => view.rerender(tree) };
 }
 
 /** Give the user a second organization, Beta. */
@@ -249,24 +266,6 @@ function addBeta() {
     tenant_id: "tenant-2",
     tenants: { id: "tenant-2", name: "Beta" },
   });
-}
-
-/** Build a menu_items row with defaults. */
-function menuItem(
-  menuKey: string,
-  overrides: Partial<MenuItem> = {},
-): MenuItem {
-  return {
-    id: menuKey,
-    menu_key: menuKey,
-    custom_label: null,
-    original_label: menuKey,
-    is_visible: true,
-    sort_order: 0,
-    icon: null,
-    route: `/${menuKey}`,
-    ...overrides,
-  };
 }
 
 /** Answer the REST calls the sidebar makes. */
