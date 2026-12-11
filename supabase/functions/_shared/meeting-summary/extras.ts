@@ -127,6 +127,7 @@ export async function summaryExtrasForRecording(
 export async function deriveSummaryExtras(
   input: SummaryExtrasInput,
   fetchImpl: typeof fetch = fetch,
+  timeoutMs = EXTRAS_TIMEOUT_MS,
 ): Promise<SummaryExtras> {
   const model = openAISummaryModel();
   const res = await fetchImpl(OPENAI_CHAT_URL, {
@@ -135,7 +136,7 @@ export async function deriveSummaryExtras(
       Authorization: `Bearer ${input.apiKey}`,
       "Content-Type": "application/json",
     },
-    signal: AbortSignal.timeout(EXTRAS_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model,
       reasoning_effort: "low",
