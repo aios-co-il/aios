@@ -55,6 +55,8 @@ INSERT INTO meeting_task_results SELECT 'share links stay closed to anon',
   NOT has_table_privilege('anon', 'public.meeting_summary_shares', 'SELECT');
 INSERT INTO meeting_task_results SELECT 'tasks stay closed to anon',
   NOT has_table_privilege('anon', 'public.meeting_summary_tasks', 'SELECT');
+INSERT INTO meeting_task_results SELECT 'signed-in users cannot truncate meeting tasks',
+  NOT has_table_privilege('authenticated', 'public.meeting_summary_tasks', 'TRUNCATE');
 INSERT INTO meeting_task_results SELECT 'sync function is not callable by authenticated',
   NOT has_function_privilege('authenticated', 'public.sync_meeting_summary_tasks()', 'EXECUTE');
 

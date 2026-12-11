@@ -72,6 +72,9 @@ create policy meeting_summary_tasks_tenant_access
 
 revoke all on public.meeting_summary_shares from anon;
 revoke all on public.meeting_summary_tasks from anon;
+-- RLS does not filter these, so signed-in clients never get them.
+revoke truncate, references, trigger on public.meeting_summary_shares from authenticated;
+revoke truncate, references, trigger on public.meeting_summary_tasks from authenticated;
 
 -- Guards tasks a person adds (link or app): at most 200 tasks per meeting,
 -- and at most 20 link tasks per meeting in 10 minutes. Summary tasks skip it,
