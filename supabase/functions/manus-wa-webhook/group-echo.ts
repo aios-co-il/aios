@@ -31,6 +31,7 @@ export async function isOwnGroupEcho(
   if (groupIds.length === 0) {
     return false;
   }
+
   const since = new Date(check.now.getTime() - GROUP_ECHO_WINDOW_MS);
   const { data, error } = await db
     .from("chat_messages")
@@ -42,6 +43,7 @@ export async function isOwnGroupEcho(
     .eq("message_text", check.messageText)
     .gte("created_at", since.toISOString())
     .limit(1);
+
   if (error) {
     console.error("[manus-wa group] echo lookup failed:", error.message);
     return false;

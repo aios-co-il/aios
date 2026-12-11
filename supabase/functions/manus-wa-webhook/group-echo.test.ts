@@ -1,10 +1,12 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../_shared/database.types.ts";
+import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
 import { GROUP_ECHO_WINDOW_MS, isOwnGroupEcho } from "./group-echo.ts";
 
 type Row = Record<string, unknown>;
 
+const SUPABASE_URL = "http://echo-db.test";
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const OTHER_TENANT = "22222222-2222-4222-8222-222222222222";
 const GROUP_CHAT = "120363000000000001@g.us";
@@ -32,57 +34,24 @@ function outbound(extra: Row): Row {
 }
 
 /**
- * A real client over a fake PostgREST that applies eq, in and gte filters, records each
- * query string, and answers 400 to `eq.null` on a uuid column as PostgREST does.
+ * A real client over the shared in-memory PostgREST, and every query it sent. That fake
+ * matches `eq.null` against null cells, which real PostgREST refuses on a uuid column
+ * (the 400 of aios#1695), so the tests also check that no query sends it.
  */
 function fakeDb(tables: Record<string, Array<Row>>) {
-  const queries: Array<string> = [];
-
-  /** Answers one request from the fixture tables. */
-  function answer(request: Request): Response {
-    const url = new URL(request.url);
-    queries.push(url.search);
-    const filters = [...url.searchParams].filter(
-      ([column]) => !["select", "limit"].includes(column),
-    );
-    if (filters.some(([, value]) => value === "eq.null")) {
-      const message = 'invalid input syntax for type uuid: "null"';
-      return Response.json({ code: "22P02", message }, { status: 400 });
-    }
-    const table = url.pathname.split("/").pop() ?? "";
-    const rows = (tables[table] ?? []).filter((row) =>
-      filters.every(([column, value]) => passes(row[column], value)),
-    );
-    const limit = url.searchParams.get("limit");
-    return Response.json(limit ? rows.slice(0, Number(limit)) : rows);
-  }
-
-  const db = createClient<Database>("http://echo-db.test", "service-role-key", {
-    global: {
-      fetch: (resource, init) =>
-        Promise.resolve(answer(new Request(resource, init))),
-    },
+  const { fetch, calls } = fakeSupabaseHttp({
+    supabaseUrl: SUPABASE_URL,
+    tables,
+  });
+  const db = createClient<Database>(SUPABASE_URL, "service-role-key", {
+    global: { fetch },
     auth: { persistSession: false },
   });
-  return { db, queries };
-}
-
-/** Whether a cell passes one PostgREST filter of the kinds the guard sends. */
-function passes(cell: unknown, filter: string): boolean {
-  if (filter.startsWith("eq.")) {
-    return String(cell) === filter.slice(3);
-  }
-  if (filter.startsWith("gte.")) {
-    return String(cell) >= filter.slice(4);
-  }
-  if (filter.startsWith("in.(")) {
-    const values = filter
-      .slice(4, -1)
-      .split(",")
-      .map((v) => v.replace(/^"|"$/g, ""));
-    return values.includes(String(cell));
-  }
-  return false;
+  const sentEqNull = () =>
+    calls.some((call) =>
+      [...call.url.searchParams.values()].includes("eq.null"),
+    );
+  return { db, calls, sentEqNull };
 }
 
 const CHECK = {
@@ -96,16 +65,13 @@ Deno.test("isOwnGroupEcho", async (t) => {
   await t.step(
     "matches our outbound to the same group in the window",
     async () => {
-      const { db, queries } = fakeDb({
+      const { db, sentEqNull } = fakeDb({
         whatsapp_groups: GROUPS,
         chat_messages: [outbound({})],
       });
 
       assertEquals(await isOwnGroupEcho(db, CHECK), true);
-      assertEquals(
-        queries.some((query) => query.includes("eq.null")),
-        false,
-      );
+      assertEquals(sentEqNull(), false);
     },
   );
 
@@ -150,12 +116,12 @@ Deno.test("isOwnGroupEcho", async (t) => {
   });
 
   await t.step("keeps the message when the group is unknown", async () => {
-    const { db, queries } = fakeDb({
+    const { db, calls } = fakeDb({
       whatsapp_groups: [],
       chat_messages: [outbound({})],
     });
 
     assertEquals(await isOwnGroupEcho(db, CHECK), false);
-    assertEquals(queries.length, 1);
+    assertEquals(calls.length, 1);
   });
 });
