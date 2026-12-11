@@ -18,10 +18,11 @@ export function useFormMappingSection(props: FacebookFormMappingProps) {
   const { tenantId, integrationId } = props;
   const s = useEditorState();
   const clients = useRoutingClients(tenantId);
-  const { effectiveAccessToken, pagesQuery } = useFacebookPages(
+  const { credential, pagesQuery } = useFacebookPages(
     tenantId,
     props.accessToken,
     props.sharedFromIntegrationId,
+    integrationId,
   );
   const pagesData = pagesQuery.data;
   // Merge the pages' own tokens with manually entered ones
@@ -32,7 +33,7 @@ export function useFormMappingSection(props: FacebookFormMappingProps) {
   const formsQuery = usePageForms(
     tenantId,
     s.selectedPageId,
-    effectiveAccessToken,
+    credential,
     effectivePageTokens,
     s.manualPageToken,
   );
@@ -57,7 +58,8 @@ export function useFormMappingSection(props: FacebookFormMappingProps) {
     ...s,
     ...mutations,
     clients,
-    effectiveAccessToken,
+    credential,
+    hasCredential: !!credential && pagesData?.noToken !== true,
     pagesQuery,
     pages: pagesData?.pages || [],
     tokenExpired: pagesData?.tokenExpired === true,

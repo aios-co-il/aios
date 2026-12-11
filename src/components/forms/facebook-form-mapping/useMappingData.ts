@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- integration settings JSON is untyped */
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  credentialKey,
+  pageTokenToSend,
+  type FacebookCredential,
+} from "./useFacebookPages";
 
 /** The tenant's clients a form can route its leads to. */
 export function useRoutingClients(tenantId: string) {
@@ -26,7 +31,7 @@ export function useRoutingClients(tenantId: string) {
 export function usePageForms(
   tenantId: string,
   selectedPageId: string,
-  effectiveAccessToken: string | null | undefined,
+  credential: FacebookCredential | null,
   effectivePageTokens: Record<string, string>,
   manualPageToken: string,
 ) {
@@ -34,23 +39,25 @@ export function usePageForms(
     queryKey: [
       "facebook-forms",
       selectedPageId,
-      effectiveAccessToken,
+      credentialKey(credential),
       effectivePageTokens[selectedPageId],
     ],
     queryFn: async () => {
-      if (!effectiveAccessToken || !selectedPageId) {
+      if (!credential || !selectedPageId) {
         return { forms: [] };
       }
-      // Use page-specific token from the effective tokens map
-      const pageAccessToken =
-        effectivePageTokens[selectedPageId] || manualPageToken || null;
+      // Use page-specific token from the effective tokens map; a token the
+      // server holds is not sent, and the server looks it up.
+      const pageAccessToken = pageTokenToSend(
+        effectivePageTokens[selectedPageId] || manualPageToken,
+      );
       const { data, error } = await supabase.functions.invoke(
         "get-facebook-forms",
         {
           body: {
             tenant_id: tenantId,
             page_id: selectedPageId,
-            access_token: effectiveAccessToken,
+            ...credential,
             page_access_token: pageAccessToken,
           },
         },
@@ -61,9 +68,7 @@ export function usePageForms(
       return data;
     },
     enabled:
-      !!effectiveAccessToken &&
-      !!selectedPageId &&
-      !!effectivePageTokens[selectedPageId],
+      !!credential && !!selectedPageId && !!effectivePageTokens[selectedPageId],
   });
 }
 
