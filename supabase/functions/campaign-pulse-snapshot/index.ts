@@ -1,18 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
-  CAMPAIGN_TABLE_TYPES,
   buildPulseDashboardAbsoluteUrl,
   classifyCampaignPulseStatus,
-  clientAdAccountIds,
-  clientCampaignServices as servicesFromClient,
   countStoppedCampaignsByClient,
   computeGoalMetricsFromRecords,
   detectCampaignGoalMode,
   goalRecentRecordCount,
   goalTables,
   reportTableGoal,
-  selectPulseCriticalAlerts,
   tableMatchesServices,
   worstPulseStatus,
 } from "../_shared/campaign-pulse.ts";
@@ -31,6 +27,13 @@ import {
 import { keptDigest } from "./remember-pulse.ts";
 import { deliverScopedPulseRecipients } from "./scoped-delivery.ts";
 import { getMetaToken } from "./meta-token.ts";
+import { clientCampaignServices } from "./context.ts";
+import { loadTenantAgencies } from "./tenant/agencies.ts";
+import { loadActiveClients } from "./tenant/clients.ts";
+import { loadOnboardingClients } from "./tenant/onboarding.ts";
+import { loadClientReportTables } from "./tenant/report-tables.ts";
+import { loadLatestClientCalls } from "./tenant/client-calls.ts";
+import { loadCriticalIssues } from "./tenant/critical-issues.ts";
 import { bearerAuthorized } from "./request/auth.ts";
 import { runDailyClientRetention } from "./retention.ts";
 import { queuePulseWhatsApp } from "./delivery/queue-whatsapp.ts";
@@ -56,7 +59,7 @@ import {
   noResultsDaysByClientOf,
 } from "./client-no-results.ts";
 import type { OffReportSpend } from "../_shared/pulse/report-off-spending.ts";
-import { loadOffReportSpend, splitReportTables } from "./report-tables.ts";
+import { loadOffReportSpend } from "./report-tables.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const json = (body: unknown, status = 200) =>
@@ -73,10 +76,6 @@ const jerusalemYmd = (value = new Date()) =>
     month: "2-digit",
     day: "2-digit",
   }).format(value);
-
-function clientCampaignServices(client: any): Set<string> {
-  return servicesFromClient(client?.services);
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -125,201 +124,41 @@ Deno.serve(async (req) => {
   for (const setting of settings || []) {
     const started = Date.now();
     const tenantId = setting.tenant_id;
-    const [
-      { data: ownedAgencies, error: ownedAgenciesError },
-      { data: sharedAgencies, error: sharedAgenciesError },
-    ] = await Promise.all([
-      supabase.from("agencies").select("id").eq("tenant_id", tenantId),
-      supabase
-        .from("agency_tenant_access")
-        .select("agency_id, source_tenant_id")
-        .eq("accessing_tenant_id", tenantId),
-    ]);
-    if (ownedAgenciesError || sharedAgenciesError) {
-      results.push({
-        tenant_id: tenantId,
-        error: ownedAgenciesError?.message || sharedAgenciesError?.message,
-      });
+    const agencies = await loadTenantAgencies(supabase, tenantId);
+    if ("error" in agencies) {
+      results.push({ tenant_id: tenantId, error: agencies.error });
       continue;
     }
-    const agencyIds = Array.from(
-      new Set([
-        ...(ownedAgencies || []).map((agency: any) => agency.id),
-        ...(sharedAgencies || []).map((agency: any) => agency.agency_id),
-      ]),
-    );
-    // Alerts for a shared agency are recorded under the agency's source tenant.
-    const alertTenantIds = Array.from(
-      new Set([
-        tenantId,
-        ...(sharedAgencies || [])
-          .map((agency: any) => agency.source_tenant_id)
-          .filter(Boolean),
-      ]),
-    );
-    const { data: clients, error: clientsError } = await supabase
-      .from("clients")
-      .select(
-        "id, name, tenant_id, agency_id, is_ecommerce, services, pulse_no_results_days, agencies(name)",
-      )
-      .in(
-        "agency_id",
-        agencyIds.length ? agencyIds : ["00000000-0000-0000-0000-000000000000"],
-      )
-      .eq("status", "active")
-      .order("name");
-    if (clientsError) {
-      results.push({ tenant_id: tenantId, error: clientsError.message });
+    const { agencyIds, alertTenantIds } = agencies;
+    const active = await loadActiveClients(supabase, agencyIds);
+    if ("error" in active) {
+      results.push({ tenant_id: tenantId, error: active.error });
       continue;
     }
-    const { data: onboardingClientsRaw, error: onboardingClientsError } =
-      await supabase
-        .from("clients")
-        .select("id, name, agency_id, agencies(name)")
-        .in(
-          "agency_id",
-          agencyIds.length
-            ? agencyIds
-            : ["00000000-0000-0000-0000-000000000000"],
-        )
-        .eq("status", "onboarding")
-        .order("name");
-    if (onboardingClientsError) {
-      results.push({
-        tenant_id: tenantId,
-        error: onboardingClientsError.message,
-      });
+    const onboarding = await loadOnboardingClients(supabase, agencyIds);
+    if ("error" in onboarding) {
+      results.push({ tenant_id: tenantId, error: onboarding.error });
       continue;
     }
-    const onboardingClientIds = (onboardingClientsRaw || []).map(
-      (client: any) => client.id,
-    );
-    const [onboardingResult, tasksResult] = onboardingClientIds.length
-      ? await Promise.all([
-          supabase
-            .from("client_onboarding")
-            .select("client_id, status, updated_at")
-            .in("client_id", onboardingClientIds)
-            .order("updated_at", { ascending: false }),
-          supabase
-            .from("tasks")
-            .select("client_id, title, status, due_date, created_at")
-            .in("client_id", onboardingClientIds)
-            .in("status", ["open", "in_progress"])
-            .order("due_date", { ascending: true, nullsFirst: false })
-            .order("created_at", { ascending: true }),
-        ])
-      : [
-          { data: [], error: null },
-          { data: [], error: null },
-        ];
-    if (onboardingResult.error || tasksResult.error) {
-      results.push({
-        tenant_id: tenantId,
-        error: onboardingResult.error?.message || tasksResult.error?.message,
-      });
-      continue;
-    }
-    const latestOnboardingByClient = new Map<string, any>();
-    for (const onboarding of onboardingResult.data || []) {
-      if (!latestOnboardingByClient.has(onboarding.client_id)) {
-        latestOnboardingByClient.set(onboarding.client_id, onboarding);
-      }
-    }
-    const openTasksByClient = new Map<string, Array<any>>();
-    for (const task of tasksResult.data || []) {
-      openTasksByClient.set(task.client_id, [
-        ...(openTasksByClient.get(task.client_id) || []),
-        task,
-      ]);
-    }
-    const onboardingClients = (onboardingClientsRaw || []).map(
-      (client: any) => ({
-        client_name: client.name,
-        agency_name: (client.agencies as any)?.name || null,
-        onboarding_status:
-          latestOnboardingByClient.get(client.id)?.status || null,
-        open_tasks: openTasksByClient.get(client.id) || [],
-      }),
-    );
-    const campaignClients = (clients || []).filter(
+    const { onboardingClients } = onboarding;
+    const campaignClients = active.clients.filter(
       (client: any) => clientCampaignServices(client).size > 0,
     );
     const clientIds = campaignClients.map((client: any) => client.id);
-    const tableResult = clientIds.length
-      ? await supabase
-          .from("crm_tables")
-          .select(
-            "id, client_id, name, integration_type, category, integration_settings, campaign_active, last_sync_at",
-          )
-          .in("client_id", clientIds)
-          .in("integration_type", [...CAMPAIGN_TABLE_TYPES])
-      : { data: [], error: null };
-    if (tableResult.error) {
-      results.push({ tenant_id: tenantId, error: tableResult.error.message });
+    const tables = await loadClientReportTables(supabase, campaignClients);
+    if ("error" in tables) {
+      results.push({ tenant_id: tenantId, error: tables.error });
       continue;
     }
-    // Client-call freshness and alerts are additive signals: when their schema is
-    // not deployed yet the pulse must still be computed and delivered.
-    const callUpdateResult = clientIds.length
-      ? await supabase.rpc("get_latest_client_call_updates", {
-          p_client_ids: clientIds,
-        })
-      : { data: [], error: null };
-    if (callUpdateResult.error) {
-      console.warn(
-        "[campaign-pulse] client call lookup unavailable",
-        callUpdateResult.error.message,
-      );
-    }
-    const clientCallDataAvailable = !callUpdateResult.error;
-    const latestCallByClient = new Map<string, any>();
-    for (const update of callUpdateResult.data || []) {
-      latestCallByClient.set(update.client_id, update);
-    }
-    // Switched-off tables never feed the numbers or the campaign alerts; only
-    // their recent spend is read, for report_off_spending (AIO-501).
-    const reportTables = splitReportTables(
-      tableResult.data || [],
-      (table: any) => {
-        const client = campaignClients.find(
-          (item: any) => item.id === table.client_id,
-        );
-        return (
-          !!client &&
-          tableMatchesServices(table, clientCampaignServices(client))
-        );
-      },
-    );
+    const { latestCallByClient, clientCallDataAvailable } =
+      await loadLatestClientCalls(supabase, clientIds);
+    const { reportTables } = tables;
     const activeTablesByClient = reportTables.activeByClient;
-    // Critical alerts (stopped campaigns, disapproved ads) are only reported for
-    // clients that still have an active campaign table.
-    const alertResult = await supabase
-      .from("campaign_alerts")
-      .select(
-        "client_id, ad_account_id, campaign_id, campaign_name, alert_type, severity",
-      )
-      .in("tenant_id", alertTenantIds)
-      .is("resolved_at", null)
-      .order("created_at", { ascending: false })
-      .limit(500);
-    if (alertResult.error) {
-      console.warn(
-        "[campaign-pulse] campaign alerts unavailable",
-        alertResult.error.message,
-      );
-    }
-    const criticalIssues = selectPulseCriticalAlerts(
-      alertResult.data || [],
-      campaignClients.map((client: any) => {
-        const activeTables = activeTablesByClient.get(client.id) || [];
-        return {
-          clientId: client.id,
-          clientName: client.name,
-          adAccountIds: clientAdAccountIds(activeTables),
-          hasActiveCampaignTable: activeTables.length > 0,
-        };
-      }),
+    const criticalIssues = await loadCriticalIssues(
+      supabase,
+      alertTenantIds,
+      campaignClients,
+      activeTablesByClient,
     );
     const stoppedByClient = countStoppedCampaignsByClient(criticalIssues);
 
@@ -451,7 +290,7 @@ Deno.serve(async (req) => {
             .filter(Boolean)
             .sort()
             .reverse()[0] || null;
-        const configuredForClient = (tableResult.data || []).filter(
+        const configuredForClient = reportTables.allTables.filter(
           (table: any) =>
             table.client_id === client.id &&
             tableMatchesServices(table, clientCampaignServices(client)),
