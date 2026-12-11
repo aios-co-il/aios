@@ -1,11 +1,13 @@
 /**
  * A meeting-summary request's answer (aios#1769): the summary thread's text is saved on the
- * recording and its target the way a Cursor summary is, and nothing is sent to a chat. The
+ * recording and its target the way a Cursor summary is, with the short version and tasks the
+ * thread wrote after the extras marker, and nothing is sent to a chat. The
  * request's conversation only logs that the summary arrived.
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { persistMeetingSummaryReply } from "../_shared/meeting-summary-cursor.ts";
 import { meetingSummaryJobFromMetadata } from "../_shared/meeting-summary-prompts.ts";
+import { splitClaudeSummaryAnswer } from "../_shared/meeting-summary/claude-answer.ts";
 import { markReplied, saveAnswer } from "./answer-store.ts";
 import type { ProjectRequest } from "./request.ts";
 
@@ -19,13 +21,21 @@ export type SummaryAnswerResult = { ok: boolean; saved: boolean };
 export async function saveSummaryAnswer(
   sb: DbClient,
   request: ProjectRequest,
-  summary: string,
+  answer: string,
   logger: Pick<Console, "error">,
 ): Promise<SummaryAnswerResult> {
   const job = meetingSummaryJobFromMetadata(request.summary_job);
+  // The thread writes the short version and tasks itself; null (missing) is saved as such
+  // rather than asking a paid model for them.
+  const { summary, extras } = splitClaudeSummaryAnswer(answer);
   if (
     !job ||
-    !(await persistMeetingSummaryReply(sb, request.summary_job, summary))
+    !(await persistMeetingSummaryReply(
+      sb,
+      request.summary_job,
+      summary,
+      extras,
+    ))
   ) {
     logger.error(
       `[carmen-project-reply] summary request ${request.id} has no usable job`,

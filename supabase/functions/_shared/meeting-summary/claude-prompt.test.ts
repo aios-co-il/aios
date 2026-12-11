@@ -1,6 +1,8 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import { buildClaudeSummaryPrompt } from "./claude-prompt.ts";
 import { MEETING_SUMMARY_SYSTEM_PROMPT } from "../meeting-summary-prompts.ts";
+import { EXTRAS_MARKER } from "./claude-answer.ts";
+import { SUMMARY_EXTRAS_SYSTEM_PROMPT } from "./extras.ts";
 
 const REQUEST = "11111111-2222-3333-4444-555555555555";
 
@@ -22,10 +24,11 @@ Deno.test(
     );
     assertStringIncludes(
       prompt,
-      `select public.claude_project_reply('${REQUEST}'::uuid, $summary$<the summary>$summary$);`,
+      `select public.claude_project_reply('${REQUEST}'::uuid, $summary$<the summary>\n${EXTRAS_MARKER}\n<the JSON>$summary$);`,
     );
     assertStringIncludes(prompt, "on Supabase project abc");
-    assertEquals(prompt.endsWith(MEETING_SUMMARY_SYSTEM_PROMPT), true);
+    assertStringIncludes(prompt, MEETING_SUMMARY_SYSTEM_PROMPT);
+    assertEquals(prompt.endsWith(SUMMARY_EXTRAS_SYSTEM_PROMPT), true);
     assertEquals(prompt.includes("דגשים שהמשתמש ביקש"), false);
   },
 );

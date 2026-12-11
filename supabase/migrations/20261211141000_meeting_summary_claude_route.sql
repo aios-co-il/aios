@@ -69,7 +69,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path TO 'pg_catalog', 'public'
+SET search_path = ''
 AS $function$
 declare
   v_job jsonb;
@@ -116,7 +116,7 @@ CREATE OR REPLACE FUNCTION public.claude_meeting_summary_attach(
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'pg_catalog', 'public'
+SET search_path = ''
 AS $function$
 declare
   v_owner uuid;
