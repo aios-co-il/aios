@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useClientCampaigners } from "./useClientCampaigners";
+import { WeeklyUpdateSwitch } from "./WeeklyUpdateSwitch";
 
 /** Sunday (0) to Saturday (6), as clients.meeting_weekday stores them. */
 export const MEETING_WEEKDAY_LABELS = [
@@ -126,6 +127,7 @@ export function ClientPilotCardFields({ clientId }: { clientId: string }) {
           </SelectContent>
         </Select>
       </div>
+      <WeeklyUpdateSwitch clientId={clientId} />
     </div>
   );
 }
