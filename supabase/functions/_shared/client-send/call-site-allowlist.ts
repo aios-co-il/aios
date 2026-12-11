@@ -48,7 +48,7 @@ export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
   "add-manychat-tag/index.ts": "a person tags one subscriber",
   "gmail-api/index.ts": "the person's own Gmail",
   "invite-user/index.ts": "an owner invites a team member",
-  "send-chat-message/index.ts": "the chat screen",
+  "send-chat-message/manychat/send-text.ts": "the chat screen",
   "send-meeting-notification/index.ts": "a person triggers one ManyChat flow",
 };
 

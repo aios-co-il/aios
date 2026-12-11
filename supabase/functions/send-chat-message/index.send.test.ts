@@ -5,6 +5,7 @@
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 
 import {
+  CLIENT,
   clientSend,
   contactRow,
   LEAD,
@@ -32,6 +33,15 @@ Deno.test("send-chat-message sends", async (t) => {
         [SIGNED_IN, contactRow("leads"), MEMBER, MANYCHAT_LINE, MANYCHAT_OK],
         { body: { leadId: LEAD, message: "שלום", channel: "instagram" } },
       ),
+    );
+  });
+
+  await t.step("sends a null channel as given", async () => {
+    await assertSnapshot(
+      t,
+      await send(clientSend(), {
+        body: { clientId: CLIENT, message: "היי", channel: null },
+      }),
     );
   });
 
