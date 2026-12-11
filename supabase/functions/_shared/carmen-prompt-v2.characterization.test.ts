@@ -22,7 +22,7 @@ function call(fn: () => unknown): string {
 Deno.test(
   "carmen-prompt-v2: every builder returns the pre-split text",
   async () => {
-    const out: string[] = [];
+    const out: Array<string> = [];
     for (const ctx of promptContexts()) {
       const agent = ctx.agent;
       out.push(

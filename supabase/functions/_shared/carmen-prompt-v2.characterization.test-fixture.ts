@@ -19,7 +19,7 @@ const SKILLS = [
   "nope",
 ];
 
-function pick<T>(items: T[], i: number): T {
+function pick<T>(items: Array<T>, i: number): T {
   return items[i % items.length];
 }
 
@@ -63,8 +63,8 @@ function callerFor(i: number): any {
 }
 
 /** 400 contexts that vary every field the builders read. */
-export function promptContexts(): any[] {
-  const contexts: any[] = [];
+export function promptContexts(): Array<any> {
+  const contexts: Array<any> = [];
   for (let i = 0; i < 400; i++) {
     contexts.push({
       agent: agentFor(i),
