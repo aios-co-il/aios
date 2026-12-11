@@ -43,8 +43,9 @@ export function cloudSessionSender(
     // The CLI can print the line and then exit badly or hit the timeout: the session has the
     // message, and reporting a failure would start a second delivery through a new session.
     if (!stdout.includes(SENT)) {
+      // What the CLI printed comes first: the worker keeps only 500 characters of the error.
       throw new Error(
-        [failure, stderr.trim(), stdout.trim()].filter(Boolean).join(" | ") ||
+        [stdout.trim(), stderr.trim(), failure].filter(Boolean).join(" | ") ||
           "the CLI printed nothing",
       );
     }
@@ -65,7 +66,26 @@ function runCommand(
       args,
       { timeout: timeoutMs, maxBuffer: 1024 * 1024 },
       (error, stdout, stderr) =>
-        resolve({ stdout, stderr, failure: error ? error.message : null }),
+        resolve({ stdout, stderr, failure: error ? runFailure(error) : null }),
     );
   });
+}
+
+/**
+ * Why the run failed, without the command line: execFile's own message repeats it, prompt
+ * included, and would push the CLI's output out of the stored error.
+ */
+export function runFailure(error: {
+  message: string;
+  code?: unknown;
+  killed?: boolean;
+  signal?: unknown;
+}): string {
+  if (error.killed) {
+    return `timed out (${String(error.signal ?? "killed")})`;
+  }
+  if (typeof error.code === "number") {
+    return `exit code ${error.code}`;
+  }
+  return error.message.split("\n")[0];
 }
