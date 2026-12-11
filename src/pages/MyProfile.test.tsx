@@ -47,6 +47,15 @@ vi.mock("@/integrations/supabase/client", () => ({
 beforeEach(() => {
   state.fetch.mockReset();
   state.fetch.mockImplementation(async (input) => respond(String(input)));
+  // The shared client hands back an existing channel of the same name, and
+  // removeChannel is stubbed, so a later test would get an already-subscribed
+  // channel. A unique name per call keeps each subscription fresh.
+  const channel = supabase.channel.bind(supabase);
+  let channels = 0;
+  vi.spyOn(supabase, "channel").mockImplementation((name, opts) => {
+    channels += 1;
+    return channel(`${name}-${channels}`, opts);
+  });
   vi.spyOn(supabase, "removeChannel").mockResolvedValue("ok");
 });
 
