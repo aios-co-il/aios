@@ -8,10 +8,6 @@ import { validateFlowTriggerConfig } from "./flow/trigger-match/validate-flow-tr
 import { runControlNode } from "./flow/run-control-node.ts";
 import { addFacebookFieldsFromNotes } from "./flow/test-payload-notes.ts";
 import {
-  buildWaNotifyFromOrigin,
-  requireOriginChatId,
-} from "../_shared/carmen-session-identity.ts";
-import {
   deliverPendingLeadAlertFailureNotifications,
   isLeadAlertSendWhatsappFailure,
   queueLeadAlertFailureNotification,
@@ -52,6 +48,14 @@ import {
 } from "./status-fanout.ts";
 import { moveLeadStatus } from "./lead-statuses.ts";
 import { prepareAgentRun } from "./agent-run.ts";
+import { callRunAiAgent } from "./agent/call.ts";
+import {
+  isCarmenSessionFlow,
+  skipCarmenAgentNode,
+} from "./agent/carmen-guard.ts";
+import { buildFlowAgentRequest } from "./agent/flow-request.ts";
+import { legacyAgentBody } from "./agent/legacy-body.ts";
+import { saveAgentTurn } from "./agent/session-history.ts";
 import { automationRunCaller, type AutomationRunCaller } from "./run-caller.ts";
 import {
   CLIENT_FOLLOW_UP_NOTIFICATION_TYPES,
@@ -602,51 +606,14 @@ Deno.serve(async (req) => {
                 if (effectiveActionType === "agent") {
                   const agentId = stepConfig.agent_id;
                   if (agentId) {
-                    // CARMEN SESSION: detect from trigger step config OR legacy automation.configuration
-                    // Trigger step config takes priority (new Flow Builder approach)
-                    const triggerStepForCarmen = (flowSteps || []).find(
-                      (s: any) => s.step_type === "trigger",
-                    );
-                    const triggerCfg =
-                      triggerStepForCarmen?.configuration || {};
-                    const isCarmenFlow =
-                      triggerStepForCarmen?.action_type ===
-                        "carmen_whatsapp_session" ||
-                      triggerCfg.carmen_session_mode ||
-                      (automation as any).configuration?.carmen_session_mode;
-
-                    // HARD GUARD: Carmen WhatsApp flows are now owned end-to-end by
-                    // `handleCarmenMessage` in the webhooks (green-api-webhook / manus-wa-webhook).
-                    // Running this legacy path duplicates replies AND leaks the agent step's
-                    // `step_instruction` (treated as a user message) back into the chat as
-                    // "ההנחיות נשמרו" loops. Skip the agent + downstream send entirely.
-                    if (isCarmenFlow) {
-                      console.log(
-                        "[trigger-automation] Skipping legacy Carmen agent path — owned by webhook handler",
-                        { automationId: automation.id },
-                      );
-                      // Mark all downstream steps as skipped so the executed send step
-                      // (which would otherwise log "send_manus_message" without text) is
-                      // not reported as a successful run.
-                      const queue: Array<string> = [step.id];
-                      while (queue.length) {
-                        const cur = queue.shift()!;
-                        for (const edge of outEdges[cur] || []) {
-                          if (!skippedNodes.has(edge.targetId)) {
-                            skippedNodes.add(edge.targetId);
-                            queue.push(edge.targetId);
-                          }
-                        }
-                      }
-                      stepResponse = {
-                        success: true,
-                        skipped: "carmen_owned_by_webhook",
-                      };
-                      previousStepOutput = {
-                        success: true,
-                        output: "",
-                        skipped: "carmen_owned_by_webhook",
-                      };
+                    if (isCarmenSessionFlow(flowSteps, automation)) {
+                      ({ stepResponse, previousStepOutput } =
+                        skipCarmenAgentNode(
+                          step.id,
+                          outEdges,
+                          skippedNodes,
+                          automation.id,
+                        ));
                       nodeOutputs[step.id] = stepData;
                       stepResults.push({
                         step_id: step.id,
@@ -656,216 +623,32 @@ Deno.serve(async (req) => {
                       });
                       continue;
                     }
-
-                    // Build command_text from step_instruction with variable replacement
-                    let commandText =
-                      stepConfig.step_instruction ||
-                      payloadData?.command_text ||
-                      payloadData?.text ||
-                      "הפעל את האוטומציה";
-
-                    // Replace {{variable}} placeholders with actual values from stepData
-                    // Use [^}]+ instead of \w+ to support Hebrew characters and special symbols in variable names
-                    commandText = commandText.replace(
-                      /\{\{([^}]+)\}\}/g,
-                      (match: string, key: string) => {
-                        const trimmedKey = key.trim();
-                        if (
-                          stepData[trimmedKey] !== undefined &&
-                          stepData[trimmedKey] !== null
-                        ) {
-                          return String(stepData[trimmedKey]);
-                        }
-                        if (
-                          payloadData?.[trimmedKey] !== undefined &&
-                          payloadData?.[trimmedKey] !== null
-                        ) {
-                          return String(payloadData[trimmedKey]);
-                        }
-                        return match; // Keep placeholder if no value found
-                      },
-                    );
-
-                    // Append output format instruction if specified
-                    const outputFormat = stepConfig.output_format;
-                    let agentTemperature: number | undefined = undefined;
-                    if (outputFormat === "json") {
-                      commandText +=
-                        "\n\nחשוב: החזר את התשובה בפורמט JSON בלבד, ללא טקסט נוסף.";
-                      agentTemperature = 0.1;
-                    } else if (outputFormat === "single_value") {
-                      commandText +=
-                        "\n\nחשוב: החזר ערך בודד בלבד, ללא הסברים או טקסט נוסף.";
-                      agentTemperature = 0.1;
-                    } else if (outputFormat === "single_reply") {
-                      commandText +=
-                        '\n\nחשוב מאוד: החזר תשובה אחת ישירה בלבד, במשפט קצר, ללא רשימות, ללא חלופות, ללא הומור וללא ניסוחים כמו "הנה כמה אפשרויות".';
-                      agentTemperature = 0.1;
-                    }
-
-                    const agentUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/run-ai-agent`;
-                    // Build conversation history — only from THIS chat's session.
-                    // Never restore by speaker phone: the same person is in many groups.
-                    let carmenHistory: Array<any> =
-                      payloadData?._carmen_history || [];
-                    if (carmenHistory.length === 0) {
-                      const originChat = requireOriginChatId(
-                        payloadData?.chat_id ||
-                          payloadData?.group_chat_id ||
-                          "",
-                      );
-
-                      if (originChat.ok) {
-                        const freshSince = new Date(
-                          Date.now() - 30 * 60_000,
-                        ).toISOString();
-                        let previousSessionQuery = supabase
-                          .from("carmen_whatsapp_sessions")
-                          .select("id, conversation_history, last_message_at")
-                          .eq("tenant_id", tenantId)
-                          .eq("chat_id", originChat.chatId)
-                          .gte("last_message_at", freshSince)
-                          .order("last_message_at", { ascending: false })
-                          .order("created_at", { ascending: false })
-                          .limit(1);
-
-                        if (payloadData?.connection_user_id) {
-                          previousSessionQuery = previousSessionQuery.eq(
-                            "connection_user_id",
-                            payloadData.connection_user_id,
-                          );
-                        }
-                        if (payloadData?._carmen_session_id) {
-                          previousSessionQuery = previousSessionQuery.neq(
-                            "id",
-                            payloadData._carmen_session_id,
-                          );
-                        }
-
-                        const { data: previousSession } =
-                          await previousSessionQuery.maybeSingle();
-                        const previousHistory = Array.isArray(
-                          previousSession?.conversation_history,
-                        )
-                          ? previousSession.conversation_history
-                          : [];
-
-                        if (previousHistory.length > 0) {
-                          carmenHistory = previousHistory;
-                          payloadData._carmen_history = previousHistory;
-                          console.log(
-                            `[CARMEN] Restored ${previousHistory.length} history items from recent session ${previousSession?.id}`,
-                          );
-                        }
-                      }
-                    }
-                    const agentBody: any = {
-                      agent_id: agentId,
-                      command_text: commandText,
-                      temperature: agentTemperature,
-                      automation_id: automation.id,
-                      user_name: payloadData?.user_name || "מערכת",
-                      lead_data: {
-                        lead_id: stepData.lead_id,
-                        contact_name: stepData.contact_name,
-                        phone: stepData.phone,
-                        email: stepData.email,
-                        company_name: stepData.company_name,
-                        source: stepData.source,
-                        notes: stepData.notes,
-                        status: stepData.status,
-                        pipeline_stage: stepData.pipeline_stage,
-                        agency_name: stepData.agency_name,
-                        ...Object.fromEntries(
-                          Object.entries(stepData).filter(([k]) =>
-                            k.startsWith("fb_"),
-                          ),
-                        ),
-                      },
-                    };
-                    // Pin a skin on this agent node (Strangler-additive): a flow
-                    // node may set configuration.skin_slugs (array) or .skin
-                    // (string) to force a specific skin from the ai_skills catalog
-                    // (e.g. "campaigner"/"seo"/"analyst"). Passed through as
-                    // task_skills, which run-ai-agent resolves by slug. If unset,
-                    // behavior is unchanged.
-                    const nodeSkins: Array<string> = Array.isArray(
-                      stepConfig.skin_slugs,
-                    )
-                      ? stepConfig.skin_slugs
-                      : stepConfig.skin
-                        ? [stepConfig.skin]
-                        : [];
-                    if (nodeSkins.length > 0) {
-                      agentBody.task_skills = nodeSkins;
-                    }
-                    // Pass conversation history for Carmen sessions
-                    if (carmenHistory.length > 0) {
-                      agentBody.conversation_history = carmenHistory;
-                    }
-                    const waNotify = buildWaNotifyFromOrigin({
+                    const request = await buildFlowAgentRequest(supabase, {
                       tenantId,
                       automationId: automation.id,
-                      connectionUserId: String(
-                        payloadData?.connection_user_id || "",
-                      ),
-                      chatId:
-                        payloadData?.chat_id ||
-                        payloadData?.group_chat_id ||
-                        "",
-                      speakerPhone:
-                        payloadData?.sender_phone || payloadData?.phone || null,
+                      agentId,
+                      stepConfig,
+                      stepData,
+                      payloadData,
                     });
-                    if (waNotify) {
-                      agentBody.wa_notify = waNotify;
-                    }
                     const agentRun = await prepareAgentRun(
                       supabase,
                       runCaller,
                       { tenantId, agentId },
-                      agentBody,
+                      request.body,
                     );
                     if ("refusal" in agentRun) {
                       throw new Error(agentRun.refusal);
                     }
-                    const agentRes = await fetch(agentUrl, {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-                      },
-                      body: JSON.stringify(agentRun.body),
-                    });
-                    stepResponse = await agentRes.json();
+                    stepResponse = await callRunAiAgent(agentRun);
                     previousStepOutput = stepResponse;
-                    // SESSION: save updated history after agent responds (for whatsapp_session step)
-                    if (stepResponse?.output) {
-                      const updatedHistory = [
-                        ...carmenHistory,
-                        {
-                          role: "user",
-                          content: commandText,
-                          ts: new Date().toISOString(),
-                        },
-                        {
-                          role: "assistant",
-                          content: stepResponse.output,
-                          ts: new Date().toISOString(),
-                        },
-                      ];
-                      // Store in payloadData so the whatsapp_session step can use it
-                      payloadData._pending_session_history = updatedHistory;
-                      // Also update carmen_whatsapp_sessions if applicable
-                      if (payloadData?._carmen_session_id) {
-                        await supabase
-                          .from("carmen_whatsapp_sessions")
-                          .update({
-                            conversation_history: updatedHistory,
-                            last_message_at: new Date().toISOString(),
-                          })
-                          .eq("id", payloadData._carmen_session_id);
-                      }
-                    }
+                    await saveAgentTurn(
+                      supabase,
+                      payloadData,
+                      request.carmenHistory,
+                      request.commandText,
+                      stepResponse,
+                    );
                   }
                 } else if (
                   effectiveActionType === "send_greenapi_message" ||
@@ -1382,46 +1165,16 @@ Deno.serve(async (req) => {
               const agentConfig = automation.configuration || {};
               const agentId = agentConfig.agent_id;
               if (agentId) {
-                const agentUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/run-ai-agent`;
                 const agentRun = await prepareAgentRun(
                   supabase,
                   runCaller,
                   { tenantId, agentId },
-                  {
-                    agent_id: agentId,
-                    command_text:
-                      payloadData?.command_text ||
-                      payloadData?.text ||
-                      "הפעל את האוטומציה",
-                    automation_id: automation.id,
-                    user_name: payloadData?.user_name || "מערכת",
-                    lead_data: {
-                      lead_id: payloadData?.lead_id,
-                      contact_name: payloadData?.contact_name,
-                      phone: payloadData?.phone,
-                      email: payloadData?.email,
-                      company_name: payloadData?.company_name,
-                      source: payloadData?.source,
-                      notes: payloadData?.notes,
-                      status: payloadData?.status,
-                      pipeline_stage: payloadData?.pipeline_stage,
-                      agency_name: payloadData?.agency_name,
-                    },
-                  },
+                  legacyAgentBody(agentId, automation.id, payloadData),
                 );
-                if ("refusal" in agentRun) {
-                  response = { error: agentRun.refusal };
-                } else {
-                  const agentRes = await fetch(agentUrl, {
-                    method: "POST",
-                    headers: {
-                      "Content-Type": "application/json",
-                      Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-                    },
-                    body: JSON.stringify(agentRun.body),
-                  });
-                  response = await agentRes.json();
-                }
+                response =
+                  "refusal" in agentRun
+                    ? { error: agentRun.refusal }
+                    : await callRunAiAgent(agentRun);
               } else {
                 response = { error: "No agent_id configured in automation" };
               }
