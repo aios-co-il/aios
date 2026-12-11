@@ -190,6 +190,8 @@ export const TENANT_TABLES: Record<
   maskyoo_numbers: { agencyId: false, clientId: true },
   maskyoo_settings: { agencyId: false, clientId: false },
   meeting_bot_sessions: { agencyId: true, clientId: true },
+  meeting_summary_shares: { agencyId: false, clientId: false },
+  meeting_summary_tasks: { agencyId: false, clientId: true },
   menu_items: { agencyId: false, clientId: false },
   message_templates: { agencyId: false, clientId: false },
   meta_whatsapp_tenant_credentials: { agencyId: false, clientId: false },

@@ -120,6 +120,10 @@ verify_jwt = false
 entrypoint = "./functions/ga-event-users/entry.ts"
 verify_jwt = false
 
+[functions.public-meeting-summary]
+entrypoint = "./functions/public-meeting-summary/entry.ts"
+verify_jwt = false
+
 [functions.public-seo-monthly]
 entrypoint = "./functions/public-seo-monthly/entry.ts"
 verify_jwt = false

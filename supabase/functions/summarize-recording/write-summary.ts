@@ -8,10 +8,8 @@ import {
 import { generateMeetingSummary } from "../_shared/meeting-summary/generate.ts";
 import { tenantSummaryKey } from "../_shared/meeting-summary-openrouter.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import {
-  assignRecording,
-  copyToMeetingRecordings,
-} from "./recording-updates.ts";
+import { copyToMeetingRecordings } from "../_shared/meeting-summary/meeting-copy.ts";
+import { assignRecording } from "./recording-updates.ts";
 
 export type SummaryTargetType = "client" | "lead" | "campaigner" | "agency";
 
