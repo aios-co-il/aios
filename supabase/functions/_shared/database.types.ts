@@ -19696,6 +19696,7 @@ export type Database = {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json
       }
+      claude_oauth_access_token_hook: { Args: { event: Json }; Returns: Json }
       claude_oauth_consent_tenants: {
         Args: never
         Returns: {
