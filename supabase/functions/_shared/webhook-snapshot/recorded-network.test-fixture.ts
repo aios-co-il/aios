@@ -1,6 +1,8 @@
-// A recorded network for the green-api-webhook characterization test: every
-// fetch (PostgREST, Green API, trigger-automation) is answered by a route and
-// written to a log, so a refactor that keeps the log keeps the behaviour.
+// A recorded network for webhook characterization tests: every fetch
+// (PostgREST, the provider's API, other edge functions) is answered by a route
+// and written to a log, so a refactor that keeps the log keeps the behaviour.
+// Unlike _shared/client-send/served-handler.ts it keeps each call's query
+// string, Prefer header and order, which a snapshot needs.
 
 export type Call = {
   method: string;
