@@ -1,0 +1,67 @@
+/**
+ * The group echo guard's body check: Manus mirrors our own sends to a group back as
+ * inbound, so a group message whose text matches an outbound we sent to that same group
+ * in the last two minutes is our echo (aios#1695).
+ */
+import type { DbClient } from "../_shared/supabase-clients.ts";
+
+/** How far back an outbound to the group still explains a matching inbound. */
+export const GROUP_ECHO_WINDOW_MS = 2 * 60 * 1000;
+
+/** The providers whose sends Manus mirrors back into the group. */
+const ECHO_PROVIDERS = ["manus_wa", "green_api"];
+
+/** The message to check: the group, the tenants that may own it, and its text. */
+export type GroupEchoCheck = {
+  tenantIds: Array<string>;
+  groupChatId: string;
+  messageText: string;
+  now: Date;
+};
+
+/**
+ * Whether an outbound with this text went to this group within the window. A failed read
+ * is logged and answers false, so the message is kept rather than dropped.
+ */
+export async function isOwnGroupEcho(
+  db: Pick<DbClient, "from">,
+  check: GroupEchoCheck,
+): Promise<boolean> {
+  const groupIds = await groupRowIds(db, check);
+  if (groupIds.length === 0) {
+    return false;
+  }
+  const since = new Date(check.now.getTime() - GROUP_ECHO_WINDOW_MS);
+  const { data, error } = await db
+    .from("chat_messages")
+    .select("id")
+    .in("tenant_id", check.tenantIds)
+    .in("group_id", groupIds)
+    .eq("direction", "outbound")
+    .in("provider", ECHO_PROVIDERS)
+    .eq("message_text", check.messageText)
+    .gte("created_at", since.toISOString())
+    .limit(1);
+  if (error) {
+    console.error("[manus-wa group] echo lookup failed:", error.message);
+    return false;
+  }
+  return (data ?? []).length > 0;
+}
+
+/** The whatsapp_groups ids of this group chat under the given tenants. */
+async function groupRowIds(
+  db: Pick<DbClient, "from">,
+  check: GroupEchoCheck,
+): Promise<Array<string>> {
+  const { data, error } = await db
+    .from("whatsapp_groups")
+    .select("id")
+    .in("tenant_id", check.tenantIds)
+    .eq("group_chat_id", check.groupChatId);
+  if (error) {
+    console.error("[manus-wa group] echo group lookup failed:", error.message);
+    return [];
+  }
+  return (data ?? []).map((row) => row.id);
+}
