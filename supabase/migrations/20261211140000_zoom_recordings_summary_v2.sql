@@ -34,6 +34,8 @@ create index if not exists zoom_recording_summary_versions_recording_idx
 alter table public.zoom_recording_summary_versions enable row level security;
 
 -- Members of the recording's tenant read its earlier summaries; only the trigger writes them.
+drop policy if exists "Users can view summary versions in their tenant"
+  on public.zoom_recording_summary_versions;
 create policy "Users can view summary versions in their tenant"
   on public.zoom_recording_summary_versions
   for select
