@@ -4,16 +4,23 @@
 -- add one. Tasks live in their own table, not in public.tasks, so a link
 -- visitor never triggers task notifications or WhatsApp sends.
 
+-- Lets the share and task rows point at (tenant_id, id), so a row can only
+-- name a recording of its own tenant.
+alter table public.zoom_recordings
+  add constraint zoom_recordings_tenant_id_id_key unique (tenant_id, id);
+
 create table if not exists public.meeting_summary_shares (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
-  recording_id uuid not null references public.zoom_recordings(id) on delete cascade,
+  recording_id uuid not null,
   share_token text not null default encode(extensions.gen_random_bytes(24), 'hex'),
   is_active boolean not null default true,
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
   constraint meeting_summary_shares_token_key unique (share_token),
-  constraint meeting_summary_shares_tenant_recording_key unique (tenant_id, recording_id)
+  constraint meeting_summary_shares_tenant_recording_key unique (tenant_id, recording_id),
+  constraint meeting_summary_shares_recording_fkey foreign key (tenant_id, recording_id)
+    references public.zoom_recordings (tenant_id, id) on delete cascade
 );
 
 comment on table public.meeting_summary_shares is
@@ -22,7 +29,7 @@ comment on table public.meeting_summary_shares is
 create table if not exists public.meeting_summary_tasks (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
-  recording_id uuid not null references public.zoom_recordings(id) on delete cascade,
+  recording_id uuid not null,
   client_id uuid references public.clients(id) on delete set null,
   title text not null check (char_length(title) between 1 and 300),
   owner text check (owner is null or char_length(owner) <= 120),
@@ -32,7 +39,9 @@ create table if not exists public.meeting_summary_tasks (
   done_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint meeting_summary_tasks_recording_title_key unique (tenant_id, recording_id, title)
+  constraint meeting_summary_tasks_recording_title_key unique (tenant_id, recording_id, title),
+  constraint meeting_summary_tasks_recording_fkey foreign key (tenant_id, recording_id)
+    references public.zoom_recordings (tenant_id, id) on delete cascade
 );
 
 comment on table public.meeting_summary_tasks is
@@ -63,6 +72,45 @@ create policy meeting_summary_tasks_tenant_access
 
 revoke all on public.meeting_summary_shares from anon;
 revoke all on public.meeting_summary_tasks from anon;
+
+-- Guards tasks a person adds (link or app): at most 200 tasks per meeting,
+-- and at most 20 link tasks per meeting in 10 minutes. Summary tasks skip it,
+-- so saving a summary never fails here. The per-recording lock makes
+-- concurrent inserts count one after another.
+create or replace function public.guard_meeting_summary_task_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.source = 'summary' then
+    return new;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(new.recording_id::text, 0));
+
+  if (select count(*) from public.meeting_summary_tasks t
+       where t.tenant_id = new.tenant_id and t.recording_id = new.recording_id) >= 200 then
+    raise exception 'meeting_tasks_limit' using errcode = 'P0001';
+  end if;
+
+  if new.source = 'link' and (select count(*) from public.meeting_summary_tasks t
+       where t.tenant_id = new.tenant_id and t.recording_id = new.recording_id
+         and t.source = 'link' and t.created_at > now() - interval '10 minutes') >= 20 then
+    raise exception 'meeting_tasks_rate_limit' using errcode = 'P0001';
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function public.guard_meeting_summary_task_insert() from public, anon, authenticated;
+
+drop trigger if exists trg_guard_meeting_summary_task_insert on public.meeting_summary_tasks;
+create trigger trg_guard_meeting_summary_task_insert
+  before insert on public.meeting_summary_tasks
+  for each row execute function public.guard_meeting_summary_task_insert();
 
 -- Copies a recording's summary tasks into meeting_summary_tasks (new titles
 -- only, so a re-summary keeps done marks and link-added tasks) and keeps the

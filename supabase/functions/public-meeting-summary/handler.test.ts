@@ -38,6 +38,9 @@ function oneShare(): ShareSource & { tasksList: Array<SharedMeetingTask> } {
       }),
     tasks: () => Promise.resolve([...tasksList]),
     addTask(_share, task) {
+      if (task.title === "limit") {
+        return Promise.resolve("limited" as const);
+      }
       tasksList.push({
         ...task,
         id: "new",
@@ -45,7 +48,7 @@ function oneShare(): ShareSource & { tasksList: Array<SharedMeetingTask> } {
         source: "link",
         done: false,
       });
-      return Promise.resolve();
+      return Promise.resolve("added" as const);
     },
     setDone(_share, taskId, done) {
       const task = tasksList.find((t) => t.id === taskId);
@@ -104,6 +107,15 @@ describe("public-meeting-summary", () => {
       (await done.json()).tasks.map((t: SharedMeetingTask) => t.done),
       [true, false],
     );
+  });
+
+  it("answers 429 when the database refuses a task over the limit", async () => {
+    const res = await handleSharedSummary(
+      post({ token: TOKEN, action: "add_task", title: "limit" }),
+      oneShare(),
+    );
+
+    assertEquals(res.status, 429);
   });
 
   it("refuses an empty title and an unknown task", async () => {

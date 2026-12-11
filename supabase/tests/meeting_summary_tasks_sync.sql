@@ -4,7 +4,7 @@ CREATE TEMP TABLE meeting_task_results (test text, passed boolean) ON COMMIT DRO
 
 DO $test$
 DECLARE
-  tenant uuid; rec uuid; task_count int; done_title text;
+  tenant uuid; other_tenant uuid; rec uuid; task_count int; done_title text; refused boolean;
 BEGIN
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA ROLLBACK meeting tasks', 'qa-meeting-tasks-' || gen_random_uuid()) RETURNING id INTO tenant;
@@ -25,6 +25,29 @@ BEGIN
     done_at IS NOT NULL FROM public.meeting_summary_tasks WHERE recording_id = rec AND title = done_title;
   INSERT INTO meeting_task_results SELECT 'a due date that is not ISO is dropped',
     due_date IS NULL FROM public.meeting_summary_tasks WHERE recording_id = rec AND title = 'לבדוק מלאי';
+
+  INSERT INTO public.tenants (name, slug)
+    VALUES ('QA ROLLBACK meeting tasks other', 'qa-meeting-tasks-' || gen_random_uuid()) RETURNING id INTO other_tenant;
+  refused := false;
+  BEGIN
+    INSERT INTO public.meeting_summary_shares (tenant_id, recording_id) VALUES (other_tenant, rec);
+  EXCEPTION WHEN foreign_key_violation THEN refused := true;
+  END;
+  INSERT INTO meeting_task_results VALUES ('a share cannot point at another tenant''s recording', refused);
+
+  INSERT INTO public.meeting_summary_tasks (tenant_id, recording_id, title, source)
+    SELECT tenant, rec, 'link task ' || n, 'link' FROM generate_series(1, 20) AS n;
+  refused := false;
+  BEGIN
+    INSERT INTO public.meeting_summary_tasks (tenant_id, recording_id, title, source)
+      VALUES (tenant, rec, 'one too many', 'link');
+  EXCEPTION WHEN raise_exception THEN refused := SQLERRM = 'meeting_tasks_rate_limit';
+  END;
+  INSERT INTO meeting_task_results VALUES ('the 21st link task in 10 minutes is refused', refused);
+
+  UPDATE public.zoom_recordings SET summary_tasks = '[{"title":"עוד משימה מהסיכום"}]'::jsonb WHERE id = rec;
+  INSERT INTO meeting_task_results SELECT 'summary tasks skip the link limit',
+    EXISTS (SELECT 1 FROM public.meeting_summary_tasks WHERE recording_id = rec AND title = 'עוד משימה מהסיכום');
 END;
 $test$;
 

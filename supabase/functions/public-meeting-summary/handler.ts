@@ -17,18 +17,16 @@ export interface ShareTarget {
   recordingId: string;
 }
 
-/** Most tasks one meeting may hold, so an open link cannot be flooded. */
-export const MAX_TASKS_PER_MEETING = 200;
-
 /** Where the page reads and writes; the tests pass a fake. */
 export interface ShareSource {
   findShare(token: string): Promise<ShareTarget | null>;
   summary(share: ShareTarget): Promise<Omit<SharedMeetingSummary, "tasks">>;
   tasks(share: ShareTarget): Promise<Array<SharedMeetingTask>>;
+  /** "limited" when the database's per-meeting cap or link rate limit refuses it. */
   addTask(
     share: ShareTarget,
     task: Extract<SharedTaskAction, { action: "add_task" }>,
-  ): Promise<void>;
+  ): Promise<"added" | "limited">;
   setDone(share: ShareTarget, taskId: string, done: boolean): Promise<boolean>;
 }
 
@@ -80,10 +78,10 @@ export async function handleSharedSummary(
 
     const action = parseTaskAction(body);
     if (!action) {
-      console.warn(
-        "public-meeting-summary: refused body",
-        JSON.stringify(body),
-      );
+      // The token is a credential: log only what was asked, never the body.
+      console.warn("public-meeting-summary: refused action", {
+        action: (body as { action?: unknown } | null)?.action ?? null,
+      });
       return reply(400, { error: "invalid_request" });
     }
     return await applyAction(source, share, action);
@@ -99,11 +97,9 @@ async function applyAction(
   action: SharedTaskAction,
 ): Promise<Response> {
   if (action.action === "add_task") {
-    const existing = await source.tasks(share);
-    if (existing.length >= MAX_TASKS_PER_MEETING) {
-      return reply(409, { error: "too_many_tasks" });
+    if ((await source.addTask(share, action)) === "limited") {
+      return reply(429, { error: "too_many_tasks" });
     }
-    await source.addTask(share, action);
   } else if (!(await source.setDone(share, action.task_id, action.done))) {
     return reply(404, { error: "task_not_found" });
   }

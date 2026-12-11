@@ -94,9 +94,14 @@ export function databaseShareSource(db: DbClient): ShareSource {
         onConflict: "tenant_id,recording_id,title",
         ignoreDuplicates: true,
       });
+      if (error?.message.startsWith("meeting_tasks_")) {
+        console.warn("public-meeting-summary: task refused", error.message);
+        return "limited";
+      }
       if (error) {
         throw new Error(`task insert failed: ${error.message}`);
       }
+      return "added";
     },
 
     async setDone(share, taskId, done) {
