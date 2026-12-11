@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bottom tabs (AppTabs): the open screen's tab in the accent, the others muted. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/carmen_accent" android:state_selected="true" />
+    <item android:color="@color/carmen_muted" />
+</selector>

@@ -36,14 +36,17 @@
         <activity
             android:name=".ChatActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".TasksActivity"
+            android:exported="false" />
 
         <activity
             android:name=".CommandCenterActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false"
-            android:parentActivityName=".MainActivity" />
+            android:parentActivityName=".SettingsActivity" />
 
         <activity
             android:name=".SignInActivity"
@@ -66,8 +69,7 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
-            android:label="@string/settings"
-            android:parentActivityName=".MainActivity" />
+            android:label="@string/settings" />
 
         <activity
             android:name=".CarmenActivity"

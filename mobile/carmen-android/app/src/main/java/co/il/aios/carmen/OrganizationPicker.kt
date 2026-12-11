@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import kotlin.concurrent.thread
 
 /**
- * The app's organization button, on the home and settings screens: it shows the organization
+ * The app's organization button, on the chat, tasks and settings screens: it shows the organization
  * Carmen works in on the phone and opens the picker of the user's organizations. A pick applies
  * from the next call or request and never changes the organization the website has open.
  * After a pick it forgets the typed chat's conversation and runs [refreshFor] with the screen's
@@ -20,6 +20,8 @@ class OrganizationPicker(
     private val button: Button,
     private val onLookChanged: () -> Unit = {},
     private val onVoiceChanged: () -> Unit = {},
+    /** The tabbed screens' small pill shows the name alone; settings say "ארגון: <name>". */
+    private val nameOnly: Boolean = false,
 ) {
 
     private val account = AiosAccount(activity)
@@ -32,9 +34,12 @@ class OrganizationPicker(
     fun render() {
         val organization = account.organization
         button.isEnabled = organization != null
-        button.text = organization?.name?.takeIf { it.isNotEmpty() }
-            ?.let { activity.getString(R.string.organization_current, it) }
-            ?: activity.getString(R.string.organization_unknown)
+        val name = organization?.name?.takeIf { it.isNotEmpty() }
+        button.text = when {
+            name == null -> activity.getString(R.string.organization_unknown)
+            nameOnly -> name
+            else -> activity.getString(R.string.organization_current, name)
+        }
         if (organization == null || organization.name.isNotEmpty()) return
 
         thread(name = "carmen-organization-name") {

@@ -225,6 +225,26 @@ class AiosAccount(context: Context) {
         return owner
     }
 
+    /**
+     * Blocking. The user's tasks in the app's organization for [filter] (TaskList): assigned to
+     * their staff rows or created by them, as on the web board's "mine" queue.
+     */
+    fun tasks(filter: TaskFilter, today: java.time.LocalDate): List<AppTask> {
+        val session = session()
+        val rpcCampaigner = runCatching { rpc("get_user_campaigner_id", JSONObject().put("_user_id", session.userId)) }
+            .onFailure { android.util.Log.w(TAG, "Reading the user's campaigner failed; using the profile's", it) }
+            .getOrNull()
+        val owner = TaskList.owner(session.userId, restGet(TaskList.ownerQuery(session.userId)), rpcCampaigner)
+        return TaskList.parse(restGet(TaskList.query(session.tenantId, owner, filter, today)))
+    }
+
+    /** Blocking. Marks a task of the app's organization done or open again; throws when no row changed. */
+    fun setTaskDone(taskId: String, done: Boolean) {
+        val session = session()
+        val rows = restWrite("PATCH", TaskList.updateQuery(session.tenantId, taskId), TaskList.statusBody(done))
+        if (rows.length() == 0) throw IOException("task $taskId was not updated")
+    }
+
     /** Forgets the account and what was cached for it. */
     fun signOut() {
         prefs.edit { clear() }
@@ -408,6 +428,8 @@ class AiosAccount(context: Context) {
     }
 
     companion object {
+        private const val TAG = "AiosAccount"
+
         /**
          * Whether a failed refresh means the refresh token itself is bad, so the saved account
          * must go: Supabase Auth answers an invalid or revoked refresh token with 400 or 401.

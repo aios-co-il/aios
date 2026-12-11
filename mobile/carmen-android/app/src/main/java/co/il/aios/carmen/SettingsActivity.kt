@@ -21,8 +21,8 @@ import androidx.core.net.toUri
 import kotlin.concurrent.thread
 
 /**
- * Settings and test screen: AIOS sign-in, the app's organization, listening on/off, Carmen's voice, setup shortcuts,
- * counters and log export.
+ * The settings tab: listening on/off, Carmen's voice, AIOS sign-in, the app's organization, the
+ * Command Center, setup shortcuts, counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
 
@@ -53,6 +53,8 @@ class SettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         keepClearOfSystemBars()
+        bindTabs(AppTab.SETTINGS)
+        backToChat()
         Notifications.createChannels(this)
         log = EventLog(this)
         statusText = findViewById(R.id.status_text)
@@ -64,6 +66,9 @@ class SettingsActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.full_screen_button).setOnClickListener { openFullScreenSetting() }
         findViewById<Button>(R.id.export_button).setOnClickListener { exportLog() }
+        findViewById<Button>(R.id.command_center_button).setOnClickListener {
+            startActivity(Intent(this, CommandCenterActivity::class.java))
+        }
         accountSection = AccountSection(this, onSignedOut = ::renderAccountChoices)
         voicePreference = VoicePreference(this)
         // Another organization has its own stored voice: show it once read.

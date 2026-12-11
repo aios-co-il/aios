@@ -9,14 +9,32 @@
     <string name="google_opening">ממשיכים ב-Google…</string>
     <string name="google_failed">ההתחברות עם Google נכשלה: %1$s</string>
     <string name="env_label">סביבה: %1$s</string>
-    <string name="talk_to_carmen">דברו עם כרמן</string>
-    <string name="listen_for_wake_word">האזנה למילת ההפעלה</string>
-    <string name="home_listening">מאזינה למילת ההפעלה — אפשר לדבר בכל רגע</string>
-    <string name="home_off">ההאזנה כבויה — לחצו \"דברו עם כרמן\" או הפעילו האזנה</string>
-    <string name="home_starting">כרמן מתעוררת…</string>
-    <string name="home_active">כרמן איתך בשיחה</string>
-    <string name="write_to_carmen">כתבו לכרמן</string>
-    <string name="command_center_short">מרכז הפיקוד</string>
+    <!-- The bottom tabs (AppTabs) and the three screens' own lines. -->
+    <string name="tab_chat">שיחה</string>
+    <string name="tab_tasks">משימות</string>
+    <string name="tab_settings">הגדרות</string>
+    <string name="chat_live">שיחה חיה</string>
+    <string name="chat_call_mark">שיחה חיה</string>
+    <string name="tasks_today">היום</string>
+    <string name="tasks_open">פתוחות</string>
+    <string name="tasks_done">הושלמו</string>
+    <string name="tasks_group_late">באיחור</string>
+    <string name="tasks_group_today">היום</string>
+    <string name="tasks_group_later">בהמשך</string>
+    <string name="tasks_group_undated">בלי תאריך</string>
+    <string name="tasks_group_done">הושלמו בשבועיים האחרונים</string>
+    <string name="tasks_loading">טוענת משימות…</string>
+    <string name="tasks_load_failed">לא הצלחתי לטעון את המשימות. בדקו את החיבור ונסו שוב.</string>
+    <string name="tasks_none">אין משימות פתוחות כאן</string>
+    <string name="tasks_none_done">עוד לא הושלמו משימות בשבועיים האחרונים</string>
+    <string name="tasks_mark_done">סימון כבוצעה</string>
+    <string name="tasks_mark_open">החזרה לפתוחה</string>
+    <string name="tasks_marked_done">כל הכבוד, המשימה הושלמה</string>
+    <string name="tasks_update_failed">המשימה לא עודכנה. נסו שוב.</string>
+    <string name="settings_listening">האזנה</string>
+    <string name="settings_account">חשבון וארגון</string>
+    <string name="settings_device">טלפון ובדיקות</string>
+    <string name="command_center_short">פתיחת מרכז הפיקוד</string>
     <!-- Lines about the assistant use the site's slots (AssistantVoice.line): {name}, and
          {feminine|masculine} for whoever the look names (CarmenLook.voice). -->
     <string name="carmen_name">כרמן</string>
@@ -46,7 +64,7 @@
     <string name="settings">הגדרות כרמן</string>
     <!-- Wake phrases appear only on the settings screen (aios#1750); WakePhrase.kt decides them. -->
     <string name="wake_words">מילות ההפעלה: \"היי לילו\", \"היי כרמן\" או \"היי מיני מי\"</string>
-    <string name="title">כרמן — בדיקת מילת ההפעלה</string>
+    <string name="title">הגדרות</string>
     <string name="start_listening">הפעל האזנה</string>
     <string name="stop_listening">עצור האזנה</string>
     <string name="status_stopped">ההאזנה כבויה</string>

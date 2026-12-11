@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bottom tabs every main screen ends with; AppTabs wires them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:background="@drawable/tabs_bg"
+    android:layoutDirection="rtl"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/tab_chat"
+        style="@style/Carmen.Tab"
+        android:text="@string/tab_chat"
+        app:drawableTopCompat="@drawable/ic_tab_chat" />
+
+    <TextView
+        android:id="@+id/tab_tasks"
+        style="@style/Carmen.Tab"
+        android:text="@string/tab_tasks"
+        app:drawableTopCompat="@drawable/ic_tab_tasks" />
+
+    <TextView
+        android:id="@+id/tab_settings"
+        style="@style/Carmen.Tab"
+        android:text="@string/tab_settings"
+        app:drawableTopCompat="@drawable/ic_tab_settings" />
+</LinearLayout>
