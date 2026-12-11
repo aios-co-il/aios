@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SEO/GEO department > the AI dialog builds a plan (0) 1`] = `
+[
+  [
+    "כרמן בנתה תוכנית מנתוני 4 דוחות ו-9 ביטויים",
+  ],
+]
+`;
+
+exports[`SEO/GEO department > the AI dialog builds a plan (1) 1`] = `
+[
+  [
+    "אין מפתח מודל",
+  ],
+]
+`;
+
+exports[`SEO/GEO department > the AI dialog builds a plan (2) 1`] = `
+[
+  [
+    "שגיאת שרת",
+  ],
+]
+`;
