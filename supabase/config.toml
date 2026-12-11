@@ -120,6 +120,10 @@ verify_jwt = false
 entrypoint = "./functions/ga-event-users/entry.ts"
 verify_jwt = false
 
+[functions.public-meeting-summary]
+entrypoint = "./functions/public-meeting-summary/entry.ts"
+verify_jwt = false
+
 [functions.public-seo-monthly]
 entrypoint = "./functions/public-seo-monthly/entry.ts"
 verify_jwt = false
@@ -204,6 +208,10 @@ verify_jwt = false
 entrypoint = "./functions/carmen-tools-mcp/entry.ts"
 verify_jwt = false
 
+[functions.claude-byo-mcp]
+entrypoint = "./functions/claude-byo-mcp/entry.ts"
+verify_jwt = false
+
 [functions.supplier-invoice-intake]
 entrypoint = "./functions/supplier-invoice-intake/entry.ts"
 # Called by the daily Claude task with x-intake-secret, not a user or service JWT.
@@ -232,6 +240,11 @@ verify_jwt = false
 
 [functions.carmen-project-reply]
 entrypoint = "./functions/carmen-project-reply/entry.ts"
+verify_jwt = false
+
+# Called from pg_cron with the service-role key (aios#1769); the handler checks it.
+[functions.meeting-summary-sweep]
+entrypoint = "./functions/meeting-summary-sweep/entry.ts"
 verify_jwt = false
 
 # Called from Postgres (carmen_send_activation) with the CLAUDE_MCP_BEARER

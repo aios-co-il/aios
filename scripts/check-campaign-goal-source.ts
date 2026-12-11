@@ -20,7 +20,8 @@ export const CAMPAIGN_GOAL_MODULE = "supabase/functions/_shared/campaign-goal/";
  */
 export const ALLOWED_FILES = new Set([
   "supabase/functions/_shared/meta-ads/campaign-objectives.ts",
-  "supabase/functions/_shared/fbInsights.ts",
+  "supabase/functions/_shared/fb-insights/insight-record/lead-signals.ts",
+  "supabase/functions/_shared/fb-insights/insight-record/objective-flags.ts",
   "supabase/functions/_shared/fb-insights/resultLeadTypes.ts",
 ]);
 

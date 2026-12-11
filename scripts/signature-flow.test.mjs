@@ -126,19 +126,23 @@ test("service helper refuses a document outside the authorized tenant before any
       return query;
     },
   };
-  const helpers = moduleFrom(
-    "supabase/functions/_shared/signature-automation.ts",
+  const prepare = moduleFrom(
+    "supabase/functions/_shared/signature/prepare-signing.ts",
+    { Deno: { env: { get: () => undefined } } },
+  );
+  const clone = moduleFrom(
+    "supabase/functions/_shared/signature/clone-template.ts",
     { Deno: { env: { get: () => undefined } } },
   );
   await expect(
-    helpers.prepareSignatureDocumentForSigning(client, {
+    prepare.prepareSignatureDocumentForSigning(client, {
       documentId: "doc",
       tenantId: "tenant-a",
       createdBy: "user",
     }),
   ).rejects.toThrow();
   await expect(
-    helpers.cloneSignatureFromTemplate(client, {
+    clone.cloneSignatureFromTemplate(client, {
       templateDocumentId: "doc",
       tenantId: "tenant-a",
       createdBy: "user",
@@ -222,7 +226,7 @@ test("the real Functions client receives a signing-link object immediately after
       "../_shared/signature-access.ts": {
         requireSignatureAccess: async () => "tenant",
       },
-      "../_shared/signature-automation.ts": {
+      "../_shared/signature/prepare-signing.ts": {
         prepareSignatureDocumentForSigning: async () => ({
           documentId: "doc",
           signingLinks: [link],

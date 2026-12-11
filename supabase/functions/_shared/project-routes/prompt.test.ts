@@ -47,31 +47,24 @@ Deno.test("buildProjectPrompt", async (t) => {
     },
   );
 
-  await t.step(
-    "says a voice-note request is answered in text unless a spoken answer was asked",
-    () => {
-      const spoken = buildProjectPrompt({
-        label: "PA",
-        content: "תזכירי לי לקנות חלב",
-        requestId: "11111111-2222-3333-4444-555555555555",
-        routeId: "99999999-8888-7777-6666-555555555555",
-        conversationId: "conversation",
-        tenantId: "tenant",
-        channel: "whatsapp",
-        callerName: "David",
-        supabaseProjectRef: "",
-        voiceNote: true,
-      });
+  await t.step("says a voice-note request is answered by voice", () => {
+    const spoken = buildProjectPrompt({
+      label: "PA",
+      content: "תזכירי לי לקנות חלב",
+      requestId: "11111111-2222-3333-4444-555555555555",
+      routeId: "99999999-8888-7777-6666-555555555555",
+      conversationId: "conversation",
+      tenantId: "tenant",
+      channel: "whatsapp",
+      callerName: "David",
+      supabaseProjectRef: "",
+      voiceNote: true,
+    });
 
-      assertStringIncludes(spoken, "The user sent this as a voice note");
-      assertStringIncludes(
-        spoken,
-        "answer in text (voice = false) all the same",
-      );
-      assert(!spoken.includes("goes back as a voice note"));
-      assert(!prompt.includes("sent this as a voice note"));
-    },
-  );
+    assertStringIncludes(spoken, "The user sent this as a voice note");
+    assertStringIncludes(spoken, "your answer goes back as a voice note");
+    assert(!prompt.includes("sent this as a voice note"));
+  });
 
   await t.step("tells a new coordinator how to take the route over", () => {
     assertStringIncludes(
@@ -96,5 +89,62 @@ Deno.test("buildProjectPrompt", async (t) => {
     assertStringIncludes(withFiles, "each link works for 24 hours");
     assertStringIncludes(withFiles, "- screen.png: https://signed/screen");
     assert(!prompt.includes("Files the user sent"));
+  });
+
+  await t.step(
+    "gives the owner's daily picture and says to answer from it at once",
+    () => {
+      const withPicture = buildProjectPrompt({
+        label: "לילו",
+        content: "לילו מה העדכון היומי?",
+        requestId: "r",
+        routeId: "route",
+        conversationId: "c",
+        tenantId: "t",
+        channel: "app",
+        callerName: "David",
+        supabaseProjectRef: "",
+        dailyPicture: [
+          {
+            source_label: "כרמן · סיכום בוקר",
+            content: "☀️ *בוקר טוב דוד*",
+            updated_at: "2026-12-10T06:00:00Z",
+          },
+        ],
+      });
+      assertStringIncludes(
+        withPicture,
+        "[כרמן · סיכום בוקר, updated 10.12 08:00]",
+      );
+      assertStringIncludes(withPicture, "☀️ *בוקר טוב דוד*");
+      assertStringIncludes(withPicture, "answer at once from this");
+      assertStringIncludes(withPicture, "claude_project_remember(");
+      assert(!prompt.includes("daily picture"));
+    },
+  );
+
+  await t.step("keeps group answers free of sensitive data", () => {
+    const group = (role: "owner" | "client") =>
+      buildProjectPrompt({
+        label: "CTO",
+        content: "מה מצב הקמפיין?",
+        requestId: "11111111-2222-3333-4444-555555555555",
+        routeId: "99999999-8888-7777-6666-555555555555",
+        conversationId: "conversation",
+        tenantId: "tenant",
+        channel: "whatsapp",
+        callerName: "אנה (972521234567)",
+        groupSenderRole: role,
+        supabaseProjectRef: "nzuaubfalileuihehlso",
+      });
+    const client = group("client");
+    assertStringIncludes(client, "its author is a client's contact");
+    assertStringIncludes(client, "Keep out of it anything sensitive");
+    assertStringIncludes(client, "Only the owner may start a change");
+
+    const owner = group("owner");
+    assertStringIncludes(owner, "Keep out of it anything sensitive");
+    assert(!owner.includes("Only the owner may start a change"));
+    assert(!prompt.includes("WhatsApp group"));
   });
 });

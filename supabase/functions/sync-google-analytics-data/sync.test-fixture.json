@@ -1,0 +1,1200 @@
+{
+  "repointed": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "records_synced": 9
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&id=eq.ga-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-1"]
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&integration_type=eq.google_analytics&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-1", "int-2"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "7daysAgo",
+              "endDate": "yesterday"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            }
+          ],
+          "limit": 1
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "7daysAgo",
+              "endDate": "yesterday"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            }
+          ],
+          "limit": 1
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.ga-1",
+        "body": {
+          "integration_settings": {
+            "integrationId": "int-2",
+            "propertyId": "123"
+          },
+          "updated_at": "2026-06-15T10:00:00.000Z"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "sessionSourceMedium"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "totalUsers"
+            },
+            {
+              "name": "newUsers"
+            },
+            {
+              "name": "screenPageViews"
+            },
+            {
+              "name": "bounceRate"
+            },
+            {
+              "name": "averageSessionDuration"
+            },
+            {
+              "name": "addToCarts"
+            },
+            {
+              "name": "ecommercePurchases"
+            },
+            {
+              "name": "purchaseRevenue"
+            },
+            {
+              "name": "totalRevenue"
+            }
+          ],
+          "orderBys": [
+            {
+              "metric": {
+                "metricName": "sessions"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 50
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "date"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "totalUsers"
+            },
+            {
+              "name": "screenPageViews"
+            },
+            {
+              "name": "conversions"
+            },
+            {
+              "name": "addToCarts"
+            },
+            {
+              "name": "ecommercePurchases"
+            },
+            {
+              "name": "purchaseRevenue"
+            },
+            {
+              "name": "totalRevenue"
+            }
+          ],
+          "orderBys": [
+            {
+              "dimension": {
+                "dimensionName": "date"
+              },
+              "desc": false
+            }
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "date"
+            },
+            {
+              "name": "sessionSourceMedium"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "totalUsers"
+            },
+            {
+              "name": "newUsers"
+            },
+            {
+              "name": "screenPageViews"
+            },
+            {
+              "name": "bounceRate"
+            },
+            {
+              "name": "averageSessionDuration"
+            },
+            {
+              "name": "addToCarts"
+            },
+            {
+              "name": "ecommercePurchases"
+            },
+            {
+              "name": "purchaseRevenue"
+            },
+            {
+              "name": "totalRevenue"
+            }
+          ],
+          "orderBys": [
+            {
+              "dimension": {
+                "dimensionName": "date"
+              },
+              "desc": false
+            },
+            {
+              "metric": {
+                "metricName": "sessions"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 10000
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "date"
+            },
+            {
+              "name": "sessionDefaultChannelGroup"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "engagedSessions"
+            },
+            {
+              "name": "engagementRate"
+            },
+            {
+              "name": "averageSessionDuration"
+            },
+            {
+              "name": "eventsPerSession"
+            },
+            {
+              "name": "totalUsers"
+            },
+            {
+              "name": "ecommercePurchases"
+            },
+            {
+              "name": "purchaseRevenue"
+            },
+            {
+              "name": "keyEvents"
+            },
+            {
+              "name": "totalRevenue"
+            }
+          ],
+          "orderBys": [
+            {
+              "dimension": {
+                "dimensionName": "date"
+              },
+              "desc": false
+            },
+            {
+              "metric": {
+                "metricName": "sessions"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 10000
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "pagePath"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "screenPageViews"
+            },
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "averageSessionDuration"
+            }
+          ],
+          "orderBys": [
+            {
+              "metric": {
+                "metricName": "screenPageViews"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 20
+        }
+      },
+      {
+        "method": "DELETE",
+        "url": "this-project.supabase.co/rest/v1/crm_records?table_id=eq.ga-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "report_type",
+          "name": "סוג דוח",
+          "type": "text",
+          "position": 0,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "source_medium",
+          "name": "מקור / ערוץ",
+          "type": "text",
+          "position": 1,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "date",
+          "name": "תאריך",
+          "type": "date",
+          "position": 2,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "page_path",
+          "name": "נתיב עמוד",
+          "type": "text",
+          "position": 3,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "sessions",
+          "name": "Sessions",
+          "type": "number",
+          "position": 4,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "users",
+          "name": "Users",
+          "type": "number",
+          "position": 5,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "new_users",
+          "name": "New Users",
+          "type": "number",
+          "position": 6,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "pageviews",
+          "name": "Pageviews",
+          "type": "number",
+          "position": 7,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "bounce_rate",
+          "name": "Bounce Rate (%)",
+          "type": "number",
+          "position": 8,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "avg_session_duration",
+          "name": "Avg Duration (sec)",
+          "type": "number",
+          "position": 9,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "conversions",
+          "name": "Conversions",
+          "type": "number",
+          "position": 10,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "add_to_cart",
+          "name": "Add To Cart",
+          "type": "number",
+          "position": 11,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "purchases",
+          "name": "Purchases",
+          "type": "number",
+          "position": 12,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "purchase_value",
+          "name": "Purchase Value",
+          "type": "number",
+          "position": 13,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "total_revenue",
+          "name": "Total Revenue",
+          "type": "number",
+          "position": 14,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "channel_group",
+          "name": "Channel Group",
+          "type": "text",
+          "position": 15,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "engaged_sessions",
+          "name": "Engaged Sessions",
+          "type": "number",
+          "position": 16,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "engagement_rate",
+          "name": "Engagement Rate",
+          "type": "number",
+          "position": 17,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "events_per_session",
+          "name": "Events per Session",
+          "type": "number",
+          "position": 18,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "event_name",
+          "name": "Event Name",
+          "type": "text",
+          "position": 19,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?on_conflict=table_id%2Ckey",
+        "body": {
+          "table_id": "ga-1",
+          "key": "event_count",
+          "name": "Event Count",
+          "type": "number",
+          "position": 20,
+          "is_visible": true,
+          "is_required": false,
+          "config": {}
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "date"
+            },
+            {
+              "name": "eventName"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "eventCount"
+            },
+            {
+              "name": "keyEvents"
+            }
+          ],
+          "orderBys": [
+            {
+              "metric": {
+                "metricName": "eventCount"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 5000
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "eventName"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "eventCount"
+            },
+            {
+              "name": "keyEvents"
+            }
+          ],
+          "orderBys": [
+            {
+              "metric": {
+                "metricName": "eventCount"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 500
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "date"
+            },
+            {
+              "name": "eventName"
+            },
+            {
+              "name": "sessionSourceMedium"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "eventCount"
+            },
+            {
+              "name": "keyEvents"
+            }
+          ],
+          "dimensionFilter": {
+            "notExpression": {
+              "filter": {
+                "fieldName": "eventName",
+                "inListFilter": {
+                  "values": [
+                    "page_view",
+                    "session_start",
+                    "first_visit",
+                    "user_engagement",
+                    "scroll"
+                  ]
+                }
+              }
+            }
+          },
+          "orderBys": [
+            {
+              "metric": {
+                "metricName": "eventCount"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 10000
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2024-06-15",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "yearMonth"
+            },
+            {
+              "name": "sessionDefaultChannelGroup"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "totalUsers"
+            }
+          ],
+          "dimensionFilter": {
+            "filter": {
+              "fieldName": "sessionDefaultChannelGroup",
+              "stringFilter": {
+                "matchType": "EXACT",
+                "value": "Organic Search",
+                "caseSensitive": false
+              }
+            }
+          },
+          "orderBys": [
+            {
+              "dimension": {
+                "dimensionName": "yearMonth"
+              },
+              "desc": false
+            }
+          ],
+          "limit": 100
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22agency_id%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "traffic_source",
+              "source_medium": "google / organic",
+              "date": null,
+              "page_path": null,
+              "sessions": 1,
+              "users": 2,
+              "new_users": 3,
+              "pageviews": 4,
+              "bounce_rate": "550.0",
+              "avg_session_duration": "6.5",
+              "add_to_cart": 7,
+              "purchases": 8,
+              "purchase_value": 9.5,
+              "total_revenue": 10.5,
+              "conversions": 8
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "daily",
+              "source_medium": null,
+              "date": "2026-06-01",
+              "page_path": null,
+              "sessions": 1,
+              "users": 2,
+              "new_users": null,
+              "pageviews": 3,
+              "bounce_rate": null,
+              "avg_session_duration": null,
+              "conversions": 4,
+              "add_to_cart": 5,
+              "purchases": 6,
+              "purchase_value": 7.5,
+              "total_revenue": 8.5
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "daily_source",
+              "source_medium": "google / organic",
+              "date": "2026-06-01",
+              "page_path": null,
+              "sessions": 1,
+              "users": 2,
+              "new_users": 3,
+              "pageviews": 4,
+              "bounce_rate": "550.0",
+              "avg_session_duration": "6.5",
+              "add_to_cart": 7,
+              "purchases": 8,
+              "purchase_value": 9.5,
+              "total_revenue": 10.5,
+              "conversions": 8
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "top_pages",
+              "source_medium": null,
+              "date": null,
+              "page_path": "/home",
+              "sessions": 2,
+              "users": null,
+              "new_users": null,
+              "pageviews": 1,
+              "bounce_rate": null,
+              "avg_session_duration": "3.5",
+              "conversions": null,
+              "add_to_cart": null,
+              "purchases": null,
+              "purchase_value": null
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "channel_group",
+              "channel_group": "Organic Search",
+              "source_medium": null,
+              "date": "2026-06-01",
+              "page_path": null,
+              "sessions": 1,
+              "engaged_sessions": 2,
+              "engagement_rate": "350.0",
+              "avg_session_duration": "4.5",
+              "events_per_session": "5.50",
+              "users": 6,
+              "purchases": 7,
+              "purchase_value": 8.5,
+              "key_events": 9.5,
+              "conversions": 9.5,
+              "total_revenue": 10.5,
+              "new_users": null,
+              "pageviews": null,
+              "bounce_rate": null,
+              "add_to_cart": null
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "event_total",
+              "event_name": "phone_click",
+              "channel_group": null,
+              "event_count": 2,
+              "key_events": 2,
+              "source_medium": null,
+              "date": "2026-06-01",
+              "page_path": null,
+              "sessions": null,
+              "users": null,
+              "new_users": null,
+              "pageviews": null,
+              "bounce_rate": null,
+              "avg_session_duration": null,
+              "conversions": null,
+              "add_to_cart": null,
+              "purchases": null,
+              "purchase_value": null
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "event_aggregate",
+              "event_name": "phone_click",
+              "channel_group": null,
+              "event_count": 2,
+              "key_events": 2,
+              "source_medium": null,
+              "date": null,
+              "page_path": null,
+              "sessions": null,
+              "users": null,
+              "new_users": null,
+              "pageviews": null,
+              "bounce_rate": null,
+              "avg_session_duration": null,
+              "conversions": null,
+              "add_to_cart": null,
+              "purchases": null,
+              "purchase_value": null
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "event_source",
+              "event_name": "phone_click",
+              "source_medium": "google / organic",
+              "date": "2026-06-01",
+              "event_count": 2,
+              "key_events": 2,
+              "channel_group": null,
+              "page_path": null,
+              "sessions": null,
+              "users": null,
+              "new_users": null,
+              "pageviews": null,
+              "bounce_rate": null,
+              "avg_session_duration": null,
+              "conversions": null,
+              "add_to_cart": null,
+              "purchases": null,
+              "purchase_value": null
+            }
+          },
+          {
+            "table_id": "ga-1",
+            "tenant_id": "tenant-1",
+            "agency_id": "agency-1",
+            "data": {
+              "report_type": "monthly_organic",
+              "month": "2026-05",
+              "sessions": 1,
+              "users": 2,
+              "channel_group": "Organic Search",
+              "source_medium": null,
+              "date": "2026-05-01",
+              "page_path": null,
+              "event_name": null,
+              "event_count": null,
+              "key_events": null,
+              "new_users": null,
+              "pageviews": null,
+              "bounce_rate": null,
+              "avg_session_duration": null,
+              "conversions": null,
+              "add_to_cart": null,
+              "purchases": null,
+              "purchase_value": null
+            }
+          }
+        ]
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.ga-1",
+        "body": {
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "integration_settings": {
+            "integrationId": "int-1",
+            "propertyId": "123",
+            "last_sync_at": "2026-06-15T10:00:00.000Z"
+          }
+        }
+      }
+    ],
+    "gaTokens": [
+      "token-1",
+      "token-2",
+      "token-2",
+      "token-2",
+      "token-2",
+      "token-2",
+      "token-2",
+      "token-2",
+      "token-2",
+      "token-2",
+      "token-2"
+    ]
+  },
+  "quotaOnStored": {
+    "status": 500,
+    "body": {
+      "error": "RESOURCE_EXHAUSTED"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&id=eq.ga-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-1"]
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&integration_type=eq.google_analytics&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-1", "int-2"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "7daysAgo",
+              "endDate": "yesterday"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            }
+          ],
+          "limit": 1
+        }
+      },
+      {
+        "method": "POST",
+        "url": "analyticsdata.googleapis.com/v1beta/properties/123:runReport",
+        "body": {
+          "dateRanges": [
+            {
+              "startDate": "2026-05-16",
+              "endDate": "2026-06-15"
+            }
+          ],
+          "dimensions": [
+            {
+              "name": "sessionSourceMedium"
+            }
+          ],
+          "metrics": [
+            {
+              "name": "sessions"
+            },
+            {
+              "name": "totalUsers"
+            },
+            {
+              "name": "newUsers"
+            },
+            {
+              "name": "screenPageViews"
+            },
+            {
+              "name": "bounceRate"
+            },
+            {
+              "name": "averageSessionDuration"
+            },
+            {
+              "name": "addToCarts"
+            },
+            {
+              "name": "ecommercePurchases"
+            },
+            {
+              "name": "purchaseRevenue"
+            },
+            {
+              "name": "totalRevenue"
+            }
+          ],
+          "orderBys": [
+            {
+              "metric": {
+                "metricName": "sessions"
+              },
+              "desc": true
+            }
+          ],
+          "limit": 50
+        }
+      }
+    ],
+    "gaTokens": ["token-1", "token-1"]
+  }
+}

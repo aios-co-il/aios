@@ -6,6 +6,18 @@ import { assertMatch, assertNotMatch } from "jsr:@std/assert@1";
  * (scoped-delivery.test.ts, report-digest.test.ts).
  */
 const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+const clientsSource = await Deno.readTextFile(
+  new URL("./tenant/clients.ts", import.meta.url),
+);
+const recordsSource = await Deno.readTextFile(
+  new URL("./client/client-records.ts", import.meta.url),
+);
+const goalsSource = await Deno.readTextFile(
+  new URL("./client/goal-classification.ts", import.meta.url),
+);
+const builderSource = await Deno.readTextFile(
+  new URL("./client/client-snapshot.ts", import.meta.url),
+);
 
 Deno.test("campaign-pulse-snapshot wiring", async (t) => {
   await t.step(
@@ -50,13 +62,14 @@ Deno.test("campaign-pulse-snapshot wiring", async (t) => {
     "the client goal mode comes from its campaigns' report goals (AIO-494)",
     () => {
       assertMatch(
-        source,
-        /const goalMode = clientGoalModeOf\(\{\s*records,\s*goalOf: \(row\) => verdictOf\(row\)\?\.goal,\s*tables: activeTables,\s*sinceYmd: windows\.recent30Start,/,
+        recordsSource,
+        /const goalOf = \(row: any\) => verdictOf\(row\)\?\.goal;/,
       );
       assertMatch(
-        source,
-        /goalTables\(\s*activeTables,\s*"ecommerce",\s*ecommerceRecords,?\s*\)/,
+        recordsSource,
+        /const goalMode = clientGoalModeOf\(\{\s*records,\s*goalOf,\s*tables: activeTables,\s*sinceYmd: windows\.recent30Start,/,
       );
+      assertMatch(goalsSource, /goalTables\(activeTables, goal, goalRecords\)/);
     },
   );
 
@@ -64,20 +77,20 @@ Deno.test("campaign-pulse-snapshot wiring", async (t) => {
     "the client's no-results days reach the rows and both client statuses (AIO-502)",
     () => {
       assertMatch(
-        source,
+        clientsSource,
         /\.from\("clients"\)\s*\.select\(\s*"[^"]*pulse_no_results_days[^"]*"/,
       );
       assertMatch(
-        source,
+        recordsSource,
         /noResultsDaysByClient: noResultsDaysByClientOf\(client\)/,
       );
       assertMatch(
-        source,
-        /noResultsWindow: clientNoResultsWindow\(\s*client,\s*leadRecords,\s*"leads",\s*windows\.end,?\s*\)/,
+        goalsSource,
+        /noResultsWindow: clientNoResultsWindow\(\s*client,\s*goalRecords,\s*goal,\s*windows\.end,?\s*\)/,
       );
       assertMatch(
-        source,
-        /noResultsWindow: clientNoResultsWindow\(\s*client,\s*ecommerceRecords,\s*"ecommerce",\s*windows\.end,?\s*\)/,
+        builderSource,
+        /recordsByGoal: \{\s*leads: scored\.leadRecords,\s*ecommerce: scored\.ecommerceRecords,\s*\}/,
       );
     },
   );
