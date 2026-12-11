@@ -1,10 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { requireSignatureAccess } from "../_shared/signature-access.ts";
 import { corsHeaders } from "../_shared/cors.ts";
-import {
-  prepareSignatureDocumentForSigning,
-  sendSignatureDocumentEmails,
-} from "../_shared/signature-automation.ts";
+import { prepareSignatureDocumentForSigning } from "../_shared/signature/prepare-signing.ts";
+import { sendSignatureDocumentEmails } from "../_shared/signature/send-signing-emails.ts";
 
 interface SendSignatureRequest {
   documentId: string;
