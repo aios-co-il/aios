@@ -3,7 +3,8 @@
  * brief recipient, from Carmen's own line. Each recipient's slot is claimed
  * just before their send, so a failure never sends it twice, and a recipient
  * the call had no time for gets it on the next call within the slot's stale
- * window. Each outcome is recorded on the findings the brief listed.
+ * window. Each outcome is recorded on the findings the brief listed, and a
+ * brief that went out is kept in the person's shared memory (aios#1752).
  */
 import { jerusalemYmd } from "../../_shared/calendarTimeZone.ts";
 import { BRIEF_CRON } from "../../_shared/manager-round/brief-schedule.ts";
@@ -27,7 +28,19 @@ export const BRIEF_STATE_PREFIX = "brief:";
 export type BriefDeps = GatherDeps & {
   state: RoundStateStore;
   send: SendStaffMessage;
+  /**
+   * Keeps the brief the owner got in their shared memory (aios#1752), so Lilo and Carmen
+   * answer "what's new today" from it at once. Never throws.
+   */
+  rememberBrief?: RememberBrief;
 };
+
+/** Saves the brief text for one user of one org. */
+export type RememberBrief = (
+  tenantId: string,
+  userId: string,
+  text: string,
+) => Promise<unknown>;
 
 export type BriefRun = {
   tenantId: string;
@@ -165,5 +178,8 @@ async function briefOne(
     .slice(0, BRIEF_MAX_DECISIONS)
     .map((item) => item.id);
   await deps.deliveries.recordBrief(run.tenantId, listed, recipient, outcome);
+  if (wentOut(outcome.status) && recipient.user_id && deps.rememberBrief) {
+    await deps.rememberBrief(run.tenantId, recipient.user_id, text);
+  }
   return { key: recipient.key, status: outcome.status };
 }

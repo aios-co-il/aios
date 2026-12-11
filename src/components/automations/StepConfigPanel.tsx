@@ -38,11 +38,6 @@ import {
   Plus,
   Sparkles,
   Copy,
-  FileText,
-  Phone,
-  Scissors,
-  Languages,
-  RotateCcw,
   ChevronDown,
   ClipboardCopy,
 } from "lucide-react";
@@ -72,9 +67,9 @@ import { DelayStepConfig } from "./DelayStepConfig";
 import { EmailActionConfig } from "./EmailActionConfig";
 import SendSignatureActionConfig from "./SendSignatureActionConfig";
 import MailingActionConfig from "./MailingActionConfig";
-import { MAILING_ACTION_OPTIONS, isMailingAction } from "./mailingActions";
+import { isMailingAction } from "./mailingActions";
 import LeadActionConfig from "./LeadActionConfig";
-import { LEAD_ACTION_OPTIONS, isLeadAction } from "./leadActions";
+import { isLeadAction } from "./leadActions";
 import StatusFilterTriggerConfig from "./StatusFilterTriggerConfig";
 import { StatusStageSelect } from "./StatusStageSelect";
 import { StatusTriggersOption } from "./StatusTriggersOption";
@@ -83,290 +78,27 @@ import {
   encodeStoredActionStatus,
   triggerScope,
 } from "../../../supabase/functions/_shared/automation-status.ts";
-
-// Trigger options organized by category for the Flow Builder
-export const TRIGGER_CATEGORIES = [
-  {
-    label: "👤 לידים",
-    options: [
-      { value: "lead_created", label: "ליד נוצר" },
-      { value: "lead_updated", label: "ליד עודכן" },
-      { value: "lead_status_changed", label: "סטאטוס ליד השתנה" },
-      { value: "lead_note_added", label: "הערה נוספה לליד" },
-      { value: "lead_inactive_days", label: "ליד לא פעיל X ימים" },
-    ],
-  },
-  {
-    label: "🏢 לקוחות",
-    options: [
-      { value: "client_created", label: "לקוח נוצר" },
-      { value: "client_status_changed", label: "סטאטוס לקוח השתנה" },
-      { value: "client_note_added", label: "הערה נוספה ללקוח" },
-    ],
-  },
-  {
-    label: "✅ משימות",
-    options: [
-      { value: "task_created", label: "משימה נוצרה" },
-      { value: "task_status_changed", label: "סטאטוס משימה השתנה" },
-      { value: "task_completed", label: "משימה הושלמה" },
-      { value: "task_assigned", label: "משימה שוייכה" },
-      { value: "task_collaborator_added", label: "קמפיינר נוסף למשימה" },
-      { value: "task_update_added", label: "עדכון נוסף למשימה" },
-      { value: "task_overdue", label: "משימה באיחור" },
-    ],
-  },
-  {
-    label: "📅 פגישות",
-    options: [
-      { value: "meeting_created", label: "פגישה נוצרה" },
-      { value: "meeting_updated", label: "פגישה עודכנה" },
-      { value: "meeting_cancelled", label: "פגישה בוטלה" },
-    ],
-  },
-  {
-    label: "💬 הודעות",
-    options: [
-      {
-        value: "whatsapp_message_received",
-        label: "הודעת WhatsApp נכנסת (Green API)",
-      },
-      { value: "carmen_whatsapp_session", label: "שיחת כרמן ב-WhatsApp" },
-      { value: "telegram_message_received", label: "הודעת טלגרם נכנסת" },
-      { value: "email_received", label: "אימייל נכנס(Gmail)" },
-    ],
-  },
-  {
-    label: "📈 Google Workspace",
-    options: [
-      { value: "google_sheet_new_row", label: "שורה חדשה ב-Google Sheets" },
-      {
-        value: "google_sheet_row_updated",
-        label: "שורה עודכנה ב-Google Sheets",
-      },
-      {
-        value: "google_calendar_event_created",
-        label: "אירוע חדש ב-Google Calendar",
-      },
-      { value: "google_form_submitted", label: "טופס Google Forms נשלח" },
-    ],
-  },
-  {
-    label: "⏰ לוח זמנים",
-    options: [
-      { value: "scheduled_daily", label: "טריגר יומי בשעה קבועה" },
-      { value: "scheduled_weekly", label: "טריגר שבועי" },
-      { value: "scheduled_monthly", label: "טריגר חודשי" },
-    ],
-  },
-  {
-    label: "🔗 אינטגרציות",
-    options: [
-      {
-        value: "inbound_webhook_task",
-        label: "Webhook נכנס (ספציפי לאוטומציה)",
-      },
-      { value: "inbound_webhook_lead", label: "Webhook ליד (ללא יצירה ב-CRM)" },
-      { value: "facebook_lead_form", label: "טופס ליד פייסבוק" },
-      { value: "instagram_message", label: "הודעת אינסטגרם" },
-      { value: "typeform_submitted", label: "Typeform נשלח" },
-      { value: "stripe_payment", label: "תשלום Stripe" },
-      {
-        value: "integration_disconnected",
-        label: "⚠️ חיבור התנתק / דורש חיבור מחדש",
-      },
-      {
-        value: "ad_account_blocked",
-        label: "🚫 חשבון מודעות נחסם (אשראי / מדיניות)",
-      },
-    ],
-  },
-  {
-    label: "💬 צ'אט ופקודות",
-    options: [{ value: "manual_command", label: "פקודה ידנית (צ'אט)" }],
-  },
-];
-
-// Flat list for backward compat
-const TRIGGER_OPTIONS = TRIGGER_CATEGORIES.flatMap((c) => c.options);
-
-const ACTION_OPTIONS = [
-  { value: "send_whatsapp", label: "שלח WhatsApp (ManyChat)" },
-  { value: "send_greenapi_message", label: "שלח WhatsApp (Green API / Manus)" },
-  { value: "send_meta_whatsapp_message", label: "שלח WhatsApp (Meta הרשמי)" },
-  { value: "send_manus_message", label: "שלח WhatsApp (Manus - legacy)" },
-  { value: "send_telegram", label: "שלח הודעת Telegram" },
-  { value: "create_task", label: "צור משימה" },
-  { value: "add_lead_update", label: "הוסף עדכון לליד" },
-  { value: "add_client_update", label: "הוסף עדכון ללקוח" },
-  { value: "create_manychat_subscriber", label: "צור subscriber ב-ManyChat" },
-  { value: "update_status", label: "שנה סטטוס או שלב במשפך" },
-  ...LEAD_ACTION_OPTIONS,
-  { value: "webhook", label: "Webhook" },
-  { value: "email", label: "אימייל" },
-  { value: "send_signature", label: "שלח הסכם (חתימה דיגיטלית)" },
-  ...MAILING_ACTION_OPTIONS,
-  { value: "notification", label: "התראה" },
-  { value: "run_manus_task", label: "🤖 הרץ משימת Manus (ברקע)" },
-  { value: "send_manus_direct", label: "💬 שלח הודעה ישירה ל-Manus" },
-];
-
-const LEAD_SOURCE_OPTIONS = [
-  { value: "any", label: "ליד חדש בארגון (כל מקור)" },
-  { value: "facebook_form", label: "ליד מטופס ליד (Facebook)" },
-];
-
-// Available fields by trigger type
-function getAvailableFields(
-  triggerType: string | undefined,
-  triggerConfig?: Record<string, any>,
-): Array<{ key: string; label: string }> {
-  let fields: Array<{ key: string; label: string }> = [];
-  switch (triggerType) {
-    case "lead_created":
-      fields = [
-        { key: "contact_name", label: "שם איש קשר" },
-        { key: "company_name", label: "שם חברה" },
-        { key: "phone", label: "טלפון" },
-        { key: "email", label: "אימייל" },
-        { key: "source", label: "מקור" },
-        { key: "notes", label: "הערות" },
-        { key: "client_name", label: "שם הלקוח המקבל" },
-        { key: "client_phone", label: "טלפון הלקוח המקבל" },
-        { key: "client_email", label: "אימייל הלקוח המקבל" },
-        { key: "form_qa_summary", label: "כל שאלות ותשובות הסינון" },
-      ];
-      break;
-    case "inbound_webhook_task":
-      fields = [
-        { key: "title", label: "כותרת" },
-        { key: "notes", label: "הערות / תיאור" },
-        { key: "status", label: "סטטוס" },
-        { key: "contact_name", label: "שם איש קשר" },
-        { key: "phone", label: "טלפון" },
-        { key: "email", label: "אימייל" },
-        { key: "client_name", label: "שם לקוח" },
-        { key: "client_phone", label: "טלפון לקוח" },
-        { key: "external_id", label: "מזהה חיצוני" },
-      ];
-      break;
-    case "facebook_lead_form":
-    case "inbound_webhook_lead":
-      fields = [
-        { key: "contact_name", label: "שם הליד" },
-        { key: "company_name", label: "שם חברה" },
-        { key: "phone", label: "טלפון הליד" },
-        { key: "email", label: "אימייל הליד" },
-        { key: "client_name", label: "שם הלקוח המקבל" },
-        { key: "client_phone", label: "טלפון הלקוח המקבל" },
-        { key: "client_email", label: "אימייל הלקוח המקבל" },
-        { key: "form_qa_summary", label: "כל שאלות ותשובות הסינון" },
-      ];
-      break;
-    case "lead_status_changed":
-      fields = [
-        { key: "contact_name", label: "שם איש קשר" },
-        { key: "company_name", label: "שם חברה" },
-        { key: "phone", label: "טלפון" },
-        { key: "email", label: "אימייל" },
-        { key: "old_status", label: "סטטוס קודם" },
-        { key: "new_status", label: "סטטוס חדש" },
-      ];
-      break;
-    case "client_created":
-    case "client_status_changed":
-      fields = [
-        { key: "name", label: "שם לקוח" },
-        { key: "contact_name", label: "שם איש קשר" },
-        { key: "phone", label: "טלפון" },
-        { key: "email", label: "אימייל" },
-      ];
-      break;
-    case "task_assigned":
-    case "task_status_changed":
-    case "task_overdue":
-      fields = [
-        { key: "title", label: "כותרת משימה" },
-        { key: "assignee_name", label: "שם מבצע" },
-      ];
-      break;
-    case "meeting_created":
-      fields = [
-        { key: "title", label: "כותרת פגישה" },
-        { key: "date", label: "תאריך" },
-      ];
-      break;
-    case "manual_command":
-      fields = [
-        { key: "command_text", label: "טקסט הפקודה" },
-        { key: "user_name", label: "שם המשתמש" },
-      ];
-      break;
-    case "whatsapp_message_received":
-      fields = [
-        { key: "sender_name", label: "שם השולח" },
-        { key: "sender_phone", label: "טלפון השולח" },
-        { key: "message_text", label: "תוכן ההודעה" },
-        { key: "group_id", label: "מזהה קבוצה" },
-        { key: "group_name", label: "שם הקבוצה" },
-        { key: "group_invite_link", label: "קישור הזמנה לקבוצה" },
-        { key: "group_chat_id", label: "מזהה צ'אט קבוצה (WhatsApp)" },
-        { key: "contact_type", label: "סוג איש קשר (client/lead/group)" },
-        { key: "contact_id", label: "מזהה איש קשר" },
-        { key: "contact_name", label: "שם איש קשר" },
-        { key: "connection_user_id", label: "מזהה חיבור" },
-      ];
-      break;
-    case "integration_disconnected":
-    case "integration_reconnected":
-    case "ad_account_blocked":
-      fields = [
-        { key: "provider", label: "ספק (קוד)" },
-        { key: "provider_label", label: "שם הספק (עברית)" },
-        { key: "reason", label: "סיבה (קוד)" },
-        { key: "reason_he", label: "סיבה (עברית)" },
-        { key: "account_id", label: "מזהה חשבון" },
-        { key: "account_name", label: "שם חשבון" },
-        { key: "client_name", label: "שם לקוח" },
-        { key: "client_id", label: "מזהה לקוח" },
-        { key: "tenant_name", label: "שם ארגון" },
-        { key: "account_link", label: "קישור לחשבון בספק" },
-        { key: "internal_link", label: "קישור פנימי (אינטגרציות)" },
-        { key: "occurred_at", label: "מועד התרחשות" },
-      ];
-      break;
-    default:
-      fields = [
-        { key: "contact_name", label: "שם איש קשר" },
-        { key: "phone", label: "טלפון" },
-        { key: "email", label: "אימייל" },
-      ];
-      break;
-  }
-
-  // Add Facebook form fields if trigger is lead_created with facebook_form source
-  if (
-    triggerType === "lead_created" &&
-    triggerConfig?.lead_source === "facebook_form"
-  ) {
-    const fbFields = triggerConfig?.facebook_form_fields as
-      Array<{ key: string; label: string; type?: string }> | undefined;
-    if (fbFields && Array.isArray(fbFields)) {
-      const existingKeys = new Set(fields.map((f) => f.key));
-      for (const fbField of fbFields) {
-        const fieldKey = `fb_${fbField.key}`;
-        if (!existingKeys.has(fieldKey)) {
-          fields.push({
-            key: fieldKey,
-            label: `📋 ${fbField.label || fbField.key}`,
-          });
-        }
-      }
-    }
-  }
-
-  return fields;
-}
+import {
+  ACTION_OPTIONS,
+  LEAD_SOURCE_OPTIONS,
+  TRIGGER_CATEGORIES,
+  TRIGGER_OPTIONS,
+} from "./stepConfigOptions";
+import {
+  AI_ENGINES,
+  OUTPUT_FORMATS,
+  QUICK_TEMPLATES,
+} from "./agentStepOptions";
+import {
+  type FacebookForm,
+  type FacebookFormField,
+  type FacebookPage,
+} from "./facebookFormTypes";
+import {
+  LEAD_ALERT_MANYCHAT_FIELDS,
+  LEAD_ALERT_MANYCHAT_FLOW_NS,
+} from "./leadAlertManyChat";
+import { getAvailableFields } from "./availableFields";
 
 interface StepConfigPanelProps {
   node: FlowNodeData | null;
@@ -376,25 +108,6 @@ interface StepConfigPanelProps {
   allNodes?: Array<FlowNodeData>;
   automationId?: string;
   automationName?: string;
-}
-
-interface FacebookPage {
-  id: string;
-  name: string;
-  access_token?: string;
-}
-
-interface FacebookFormField {
-  key: string;
-  label: string;
-  type?: string;
-}
-
-interface FacebookForm {
-  id: string;
-  name: string;
-  status: string;
-  fields?: Array<FacebookFormField>;
 }
 
 export function StepConfigPanel({
@@ -1802,36 +1515,6 @@ export function StepConfigPanel({
   );
 }
 
-const LEAD_ALERT_MANYCHAT_FLOW_NS = "content20260805211918_552368";
-
-const LEAD_ALERT_MANYCHAT_FIELDS = [
-  {
-    field_id: 14845212,
-    field_name: "client_name",
-    value_template: "{{client_name}}",
-  },
-  {
-    field_id: 14845211,
-    field_name: "lead_name",
-    value_template: "{{lead_name}}",
-  },
-  {
-    field_id: 14845213,
-    field_name: "lead_phone",
-    value_template: "{{lead_phone}}",
-  },
-  {
-    field_id: 14845214,
-    field_name: "lead_email",
-    value_template: "{{lead_email}}",
-  },
-  {
-    field_id: 14845215,
-    field_name: "form_qa_summary",
-    value_template: "{{form_qa_summary}}",
-  },
-] as const;
-
 /** ManyChat send = set custom fields + apply tag (Flow in ManyChat UI sends the WA template). */
 function ManyChatWhatsAppActionConfig({
   tenantId,
@@ -2855,54 +2538,6 @@ function GreenAPIActionConfig({
     </div>
   );
 }
-
-// AI Agent step configuration
-const AI_ENGINES = [
-  { value: "google/gemini-2.5-flash", label: "Gemini 2.5 Flash" },
-  { value: "google/gemini-2.5-flash-lite", label: "Gemini 2.5 Flash Lite" },
-  { value: "google/gemini-2.5-pro", label: "Gemini 2.5 Pro" },
-  { value: "google/gemini-3-flash-preview", label: "Gemini 3 Flash" },
-  { value: "google/gemini-3-pro-preview", label: "Gemini 3 Pro" },
-  { value: "openai/gpt-5", label: "GPT-5" },
-  { value: "openai/gpt-5-mini", label: "GPT-5 Mini" },
-  { value: "openai/gpt-5-nano", label: "GPT-5 Nano" },
-  { value: "openai/gpt-5.2", label: "GPT-5.2" },
-];
-
-const QUICK_TEMPLATES = [
-  {
-    icon: Phone,
-    label: "📱 פרמוט טלפון",
-    text: "פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט.",
-  },
-  {
-    icon: Scissors,
-    label: "✂️ הפרדת שם",
-    text: 'הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {"first_name": "...", "last_name": "..."}',
-  },
-  {
-    icon: Languages,
-    label: "🌐 תרגום לעברית",
-    text: "תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם.",
-  },
-  {
-    icon: FileText,
-    label: "📝 סיכום טקסט",
-    text: "סכם את הטקסט הבא בצורה תמציתית:\n{{notes}}",
-  },
-  {
-    icon: RotateCcw,
-    label: "🔄 המרת פורמט",
-    text: "המר את הנתונים הבאים לפורמט JSON מובנה:\n{{notes}}",
-  },
-];
-
-const OUTPUT_FORMATS = [
-  { value: "text", label: "טקסט חופשי" },
-  { value: "single_reply", label: "תשובה אחת ישירה" },
-  { value: "json", label: "JSON מובנה" },
-  { value: "single_value", label: "ערך בודד" },
-];
 
 function AgentStepConfig({
   tenantId,
@@ -4087,6 +3722,7 @@ function CarmenSessionConfig({
     </div>
   );
 }
+
 function WhatsAppTriggerConfig({
   tenantId,
   configuration,

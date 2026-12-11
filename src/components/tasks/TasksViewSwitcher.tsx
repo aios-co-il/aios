@@ -1,7 +1,7 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { TASK_VIEWS } from "./taskViews";
-import type { ViewMode } from "./WeeklyTaskBoard";
+import type { ViewMode } from "./board/viewMode";
 
 /**
  * The Tasks views as one segmented control: the selected view sits on a
