@@ -49,7 +49,7 @@ create or replace function public.archive_replaced_recording_summary()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 begin
   if TG_OP = 'UPDATE' then
