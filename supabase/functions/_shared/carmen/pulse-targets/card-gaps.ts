@@ -104,6 +104,7 @@ async function cardRows(
   ctx: PulseTargetToolContext,
   scope: Array<string> | null,
 ): Promise<Array<CardRow>> {
+  // tenant-scope: the caller's accessible tenants, the scope get_pulse_targets reads too.
   let query = db
     .from("clients")
     .select(
