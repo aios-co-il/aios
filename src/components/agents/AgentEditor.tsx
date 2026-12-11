@@ -185,8 +185,6 @@ function AgentTabsWithUrl({
     params.set("tab", v);
     setParams(params, { replace: true });
   };
-  const visualIdentity = readAgentIdentity(agent.metadata);
-  const identity = useCarmenIdentity();
 
   const groups: Array<{
     label: string;

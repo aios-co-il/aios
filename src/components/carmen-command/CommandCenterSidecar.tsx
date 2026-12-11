@@ -1,14 +1,13 @@
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useRef, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
 import { CarmenChatBar, CarmenChatBarHandle } from "./CarmenChatBar";
 import { BrainRouteSelector } from "./BrainRouteSelector";
 import { CarmenSkinSwitcher } from "./CarmenSkinSwitcher";
 import { useDraggableCard } from "./useDraggableCard";
 import { useBrainChannel } from "./useBrainChannel";
 import { useSystemFixContext } from "@/hooks/useSystemFixContext";
-import type { CarmenFaceState } from "./CarmenFace";
+import type { CarmenFaceState } from "./carmenFaceState";
 import { CommandCenterSidecarHeader } from "./CommandCenterSidecarHeader";
 import { CarmenSessionVideoCard } from "./CarmenSessionVideoCard";
 import { useSidecarSessionDefaults } from "./useSidecarSessionDefaults";
@@ -137,23 +136,5 @@ export function CommandCenterSidecar({
         {faceState}
       </span>
     </div>
-  );
-}
-
-/** Compact close control for mobile sheet header. */
-export function CommandCenterSidecarSheetHeader({
-  onClose,
-}: {
-  onClose: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClose}
-      className="absolute left-3 top-3 rounded-sm opacity-70 hover:opacity-100"
-      aria-label="סגור"
-    >
-      <X className="h-4 w-4" />
-    </button>
   );
 }

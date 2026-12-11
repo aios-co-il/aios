@@ -36,7 +36,9 @@ type ManusInboundFields = {
   /** A group message's author, as its key names it. */
   participant?: unknown;
   author?: unknown;
+  /** The author's LID or phone as bare digits: how the AIOS gateway names a group author. */
   senderLid?: unknown;
+  senderPhone?: unknown;
 };
 
 /**
@@ -80,13 +82,30 @@ function groupChatOf(payload: ManusInboundFields): string {
   );
 }
 
-/** A group message's author JID, as its key names it; null when none does. */
+/**
+ * A group message's author JID, as its key names it; null when none does. The AIOS gateway
+ * sends only the author's bare LID or phone digits, so those become the JID its key holds:
+ * the LID when the group addresses its members by LID, else the phone.
+ */
 export function groupAuthorOf(payload: ManusInboundFields): string | null {
-  return (
-    [payload.participant, payload.author, payload.senderLid]
-      .map(textOf)
-      .find((value) => value.includes("@") && !value.endsWith("@g.us")) ?? null
-  );
+  const named = [payload.participant, payload.author, payload.senderLid]
+    .map(textOf)
+    .find((value) => value.includes("@") && !value.endsWith("@g.us"));
+  if (named) {
+    return named;
+  }
+  const lid = digitsOf(payload.senderLid);
+  if (lid) {
+    return `${lid}@lid`;
+  }
+  const phone = digitsOf(payload.senderPhone);
+  return phone ? `${phone}@s.whatsapp.net` : null;
+}
+
+/** A field that is only digits, as the gateway writes an author's LID or phone; "" otherwise. */
+function digitsOf(value: unknown): string {
+  const text = textOf(value);
+  return /^\d{5,20}$/.test(text) ? text : "";
 }
 
 /** One reaction, retried once after a timeout or a dropped call; logged and false on failure, never thrown. */

@@ -7,95 +7,19 @@
  * nothing is changed: the change would enter that production unpriced.
  */
 
-import type { Db } from "../db.ts";
 import { PRODUCTION_LOCKED, productionRunning } from "../production.ts";
-import { loadProject, savePayload } from "../project-io.ts";
+import { loadProject } from "../project-io.ts";
 import { asRecord } from "../record.ts";
 import { isSceneEngine } from "../scene-engine.ts";
-import {
-  REDO_KEY,
-  SCENE_COLUMNS,
-  loadScenes,
-  stringList,
-} from "../scene-helpers.ts";
-import {
-  type SceneRow,
-  planSceneUpdate,
-  sceneSummary,
-} from "../scene-update.ts";
-import { storyboardPageWith } from "../storyboard-text.ts";
+import { SCENE_COLUMNS, loadScenes } from "../scene-helpers.ts";
+import { sceneSummary } from "../scene-summary.ts";
+import { type SceneRow, planSceneUpdate } from "../scene-update.ts";
 import { type ToolContext } from "../tool-context.ts";
+import { queueStillRedo, refreshStoryboardPage } from "./update-scene-board.ts";
+import { findScene, isOwnPicture } from "./update-scene-find.ts";
+import { sceneUpdateMessage } from "./update-scene-message.ts";
 
-/** The scene asked for: by id, else by its number on the board (1 = first). */
-function findScene(
-  scenes: Array<Record<string, any>>,
-  args: Record<string, unknown>,
-) {
-  const id = String(args.scene_id ?? "").trim();
-  if (id) {
-    const index = scenes.findIndex((scene) => String(scene.id) === id);
-    return index >= 0 ? { scene: scenes[index], number: index + 1 } : null;
-  }
-  const number = Math.round(Number(args.scene_number));
-  return Number.isInteger(number) && number >= 1 && number <= scenes.length
-    ? { scene: scenes[number - 1], number }
-    : null;
-}
-
-/** The scene's still is a picture the user uploaded (workshop_edit_from_assets attaches it so). */
-async function isOwnPicture(supabase: Db, tenantId: string, scene: SceneRow) {
-  if (!scene.still_asset_id) {
-    return false;
-  }
-  const { data } = await supabase
-    .from("marketing_assets")
-    .select("id, meta")
-    .eq("id", scene.still_asset_id)
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
-  return asRecord(data?.meta).source === "user_asset";
-}
-
-/**
- * The storyboard page on the board shows the scenes as they were written: bring this scene up to
- * date there too, so the board refreshes (realtime on workshop_artifacts). Cosmetic: a failure
- * here never fails the change itself.
- */
-async function refreshStoryboardPage(
-  supabase: Db,
-  tenantId: string,
-  itemId: string,
-  scene: SceneRow,
-  edit: boolean,
-) {
-  try {
-    const { data } = await supabase
-      .from("workshop_artifacts")
-      .select("id, meta")
-      .eq("tenant_id", tenantId)
-      .eq("item_id", itemId)
-      .eq("kind", "storyboard")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (!data?.id) {
-      return null;
-    }
-    const meta = storyboardPageWith(data.meta, scene, edit);
-    if (!meta) {
-      return null;
-    }
-    const updated = await supabase
-      .from("workshop_artifacts")
-      .update({ meta })
-      .eq("id", data.id)
-      .eq("tenant_id", tenantId);
-    return updated?.error ? null : String(data.id);
-  } catch {
-    return null;
-  }
-}
-
+/** Runs workshop_update_scene: plans the change, writes the scene, queues its redo and says what changed. */
 export async function workshopUpdateScene(ctx: ToolContext) {
   const { supabase, tenantId, args, assertClientAccess } = ctx;
   const itemId = String(args.item_id ?? "").trim();
@@ -163,24 +87,14 @@ export async function workshopUpdateScene(ctx: ToolContext) {
     }
     scene = written.data as SceneRow;
   }
-  // A new description for a generated picture: only this picture waits for workshop_make_stills.
-  // The payload is read again just before the write: a production that started meanwhile keeps
-  // its video.production.
   if (plan.stillRedo) {
-    const fresh = await supabase
-      .from("marketing_work_items")
-      .select("payload")
-      .eq("id", itemId)
-      .eq("tenant_id", tenantId)
-      .maybeSingle();
-    const payload = asRecord(fresh?.data?.payload ?? project.payload);
-    const waiting = stringList(payload[REDO_KEY]);
-    if (!waiting.includes(target.id)) {
-      await savePayload(supabase, tenantId, itemId, {
-        ...payload,
-        [REDO_KEY]: [...waiting, target.id],
-      });
-    }
+    await queueStillRedo(
+      supabase,
+      tenantId,
+      itemId,
+      project.payload,
+      target.id,
+    );
   }
   const pageId = await refreshStoryboardPage(
     supabase,
@@ -189,18 +103,6 @@ export async function workshopUpdateScene(ctx: ToolContext) {
     scene,
     project.payload.workshop_edit === true,
   );
-  const next = [
-    `סצנה ${found.number} עודכנה בלוח (${plan.changed.join(", ") || "redo_clip"}), בלי עלות.`,
-    plan.clipRedo
-      ? "רק הסרטון של הסצנה הזו ייעשה מחדש בהפקה הבאה (workshop_produce_video, לפי הצעת המחיר והתקציב). שאר הסצנות נשארות כמו שהן."
-      : plan.lineRedo
-        ? "הסרטון של הסצנה נשאר: בהפקה הבאה (workshop_produce_video) המשפט החדש יוקלט בקול של הפרויקט ויסונכרן לשפתיים מחדש, לפי הצעת המחיר והתקציב."
-        : "שום סצנה לא מונפשת מחדש: workshop_produce_video מרכיב את הסרט מחדש עם השינוי.",
-    plan.stillRedo
-      ? "התמונה של הסצנה לא תואמת עוד לתיאור החדש: workshop_make_stills יוצר מחדש רק אותה (עולה כסף, דרך התקציב)."
-      : "",
-    "אמרי למשתמש במשפט אחד מה השתנה, ושאלי אם להרכיב את הסרט מחדש.",
-  ].filter(Boolean);
   return {
     success: true,
     scene: sceneSummary(scene, found.number),
@@ -208,7 +110,7 @@ export async function workshopUpdateScene(ctx: ToolContext) {
     ...(plan.clipRedo ? { clip_redo: true } : {}),
     ...(plan.lineRedo ? { lipsync_redo: true } : {}),
     ...(plan.stillRedo ? { still_redo: true } : {}),
-    message: next.join(" "),
+    message: sceneUpdateMessage(plan, found.number),
     workshop: {
       event: "artifacts",
       item_id: itemId,

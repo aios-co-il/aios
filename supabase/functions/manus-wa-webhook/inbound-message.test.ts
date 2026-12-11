@@ -173,4 +173,19 @@ Deno.test("groupAuthorOf", async (t) => {
   await t.step("is null when no field names a JID", () => {
     assertEquals(groupAuthorOf({ participant: "972", author: 5 }), null);
   });
+  await t.step("makes the gateway's bare LID the author's LID JID", () => {
+    assertEquals(
+      groupAuthorOf({
+        senderLid: "224686986293269",
+        senderPhone: "972507677613",
+      }),
+      "224686986293269@lid",
+    );
+  });
+  await t.step("falls back to the gateway's bare phone", () => {
+    assertEquals(
+      groupAuthorOf({ senderLid: null, senderPhone: "972507677613" }),
+      "972507677613@s.whatsapp.net",
+    );
+  });
 });

@@ -43,16 +43,6 @@ export const AGENT_SPRITES: Record<AgentSeatKey, string> = {
   user: "/command-center/ghost-carmen.png",
 };
 
-/** Top rail order: shared space, then direct agents. */
-export const RAIL_SEAT_ORDER: Array<AgentSeatKey> = [
-  "shared",
-  "carmen",
-  "cursor",
-  "grok",
-  "codex",
-  "claude",
-];
-
 export function seatKeyFromRoute(
   route: BrainRoute | null | undefined,
 ): AgentSeatKey {

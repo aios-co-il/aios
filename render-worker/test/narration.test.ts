@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { buildWorkshopManifest } from "../src/compose/workshop-manifest.ts";
-import { loadFilmSources } from "../src/jobs/render.ts";
+import { loadFilmSources } from "../src/jobs/film-sources.ts";
 import { joinNarration, spokenLine } from "../src/narration.ts";
 import { runOf, sceneOf, timelineOf } from "./fakes.ts";
 import { fakeDb } from "./film-fixtures.ts";

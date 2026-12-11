@@ -6,6 +6,8 @@
  * a database trigger into the project's reference list, so every picture Carmen makes follows them.
  */
 
+import { asRecord } from "./asset-values.ts";
+
 export const ASSET_TYPES = [
   "image",
   "video",
@@ -48,14 +50,6 @@ export interface AssetView {
   created_at: string;
 }
 
-const asRecord = (value: unknown): Record<string, unknown> =>
-  value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-
-const str = (value: unknown, max = 300) =>
-  typeof value === "string" ? value.trim().slice(0, max) : "";
-
 const IMAGE_NAME = /\.(jpe?g|png|webp|gif)$/i;
 const VIDEO_NAME = /\.(mp4|mov|webm)$/i;
 
@@ -92,170 +86,6 @@ export function hostLabel(url: string): string {
   } catch {
     return url.slice(0, 60);
   }
-}
-
-export interface ClientForAssets {
-  id: string;
-  name?: string | null;
-  industry?: string | null;
-  website?: string | null;
-  notes?: string | null;
-  services?: unknown;
-  folder_links?: unknown;
-  attachments?: unknown;
-}
-
-const servicesText = (services: unknown): string =>
-  (Array.isArray(services) ? services : [])
-    .map((entry) =>
-      typeof entry === "string" ? entry : str(asRecord(entry).name),
-    )
-    .filter(Boolean)
-    .join(", ");
-
-/**
- * The assets a client brings to a project: the client's brief (notes, field, services), its website,
- * its folder links and its files. All carry source "client" so a change of client replaces them.
- */
-export function clientAssetRows(
-  client: ClientForAssets,
-  scope: { tenantId: string; itemId: string },
-  publicUrl: (path: string) => string,
-): Array<AssetRow> {
-  const base = {
-    tenant_id: scope.tenantId,
-    item_id: scope.itemId,
-    source: "client" as const,
-    use_as_reference: false,
-  };
-  const rows: Array<AssetRow> = [];
-  const brief = [
-    client.name && `לקוח: ${str(client.name)}`,
-    client.industry && `תחום: ${str(client.industry)}`,
-    servicesText(client.services) &&
-      `שירותים: ${servicesText(client.services)}`,
-    client.notes && `הערות על הלקוח:\n${str(client.notes, MAX_ASSET_TEXT)}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  if (brief.replace(/^לקוח: .*\n?/, "").trim()) {
-    rows.push({
-      ...base,
-      asset_type: "text",
-      title: "בריף הלקוח",
-      url: null,
-      storage_path: null,
-      text: brief,
-      meta: { from: "client_brief", client_id: client.id },
-    });
-  }
-  if (isHttpUrl(client.website) || str(client.website)) {
-    const raw = str(client.website, 500);
-    const url = isHttpUrl(raw) ? raw : `https://${raw}`;
-    if (isHttpUrl(url)) {
-      rows.push({
-        ...base,
-        asset_type: "site",
-        title: `האתר של הלקוח · ${hostLabel(url)}`,
-        url,
-        storage_path: null,
-        text: null,
-        meta: { from: "client_website", client_id: client.id },
-      });
-    }
-  }
-  for (const link of Array.isArray(client.folder_links)
-    ? client.folder_links
-    : []) {
-    const entry = asRecord(link);
-    const url = str(entry.url, 500);
-    if (!isHttpUrl(url)) {
-      continue;
-    }
-    rows.push({
-      ...base,
-      asset_type: "link",
-      title: str(entry.name, 120) || hostLabel(url),
-      url,
-      storage_path: null,
-      text: null,
-      meta: { from: "client_folder_link", client_id: client.id },
-    });
-  }
-  for (const file of Array.isArray(client.attachments)
-    ? client.attachments
-    : []) {
-    const entry = asRecord(file);
-    const path = str(entry.path, 500);
-    const name = str(entry.name, 200) || path.split("/").pop() || "קובץ";
-    const type = assetTypeFor({ name, mime: str(entry.type, 80) || undefined });
-    if (!path && !isHttpUrl(entry.url)) {
-      continue;
-    }
-    rows.push({
-      ...base,
-      asset_type: type,
-      title: name,
-      url: path ? publicUrl(path) : str(entry.url, 500),
-      storage_path: path || null,
-      text: null,
-      meta: { from: "client_file", client_id: client.id },
-    });
-  }
-  return rows.slice(0, 40);
-}
-
-/** Minimal slice of the supabase client the sync needs. */
-// deno-lint-ignore no-explicit-any
-type Db = any;
-
-/**
- * Replaces a project's client assets with the current client's. Passing no client only removes
- * them. Assets the user or Carmen added themselves are never touched.
- */
-export async function syncClientAssets(
-  db: Db,
-  scope: { tenantId: string; itemId: string; clientId: string | null },
-  publicUrl: (path: string) => string,
-): Promise<{ added: number; error?: string }> {
-  const removed = await db
-    .from("workshop_assets")
-    .delete()
-    .eq("item_id", scope.itemId)
-    .eq("tenant_id", scope.tenantId)
-    .eq("source", "client");
-  if (removed.error) {
-    return { added: 0, error: removed.error.message };
-  }
-  if (!scope.clientId) {
-    return { added: 0 };
-  }
-  const loaded = await db
-    .from("clients")
-    .select(
-      "id, name, industry, website, notes, services, folder_links, attachments",
-    )
-    .eq("id", scope.clientId)
-    .maybeSingle();
-  if (loaded.error) {
-    return { added: 0, error: loaded.error.message };
-  }
-  if (!loaded.data) {
-    return { added: 0 };
-  }
-  const rows = clientAssetRows(
-    loaded.data as ClientForAssets,
-    { tenantId: scope.tenantId, itemId: scope.itemId },
-    publicUrl,
-  );
-  if (rows.length === 0) {
-    return { added: 0 };
-  }
-  const inserted = await db.from("workshop_assets").insert(rows);
-  if (inserted.error) {
-    return { added: 0, error: inserted.error.message };
-  }
-  return { added: rows.length };
 }
 
 const UNTRUSTED_NOTE =

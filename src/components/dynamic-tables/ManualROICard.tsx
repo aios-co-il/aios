@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
+
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { ChevronDown } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+
+import { RoiField, RoiInputField } from "./manual-roi/RoiField";
+import { inputText, roiFigures, signColor } from "./manual-roi/roiFigures";
+import {
+  type ManualRoi,
+  useManualRoiSave,
+} from "./manual-roi/useManualRoiSave";
 
 interface ManualROICardProps {
   tableId: string;
@@ -19,21 +23,17 @@ interface ManualROICardProps {
   initialClosures?: number | null;
   initialRevenue?: number | null;
   readOnly?: boolean;
-  /**
-   * Full integration_settings object (so we don't overwrite other keys on save).
-   */
-  integrationSettings?: Record<string, any> | null;
+  /** Not read: saves are merge-only patches. Kept for existing callers. */
+  integrationSettings?: Record<string, unknown> | null;
   /**
    * Optional custom save function. When provided (e.g. shared-link viewers
    * who don't have a Supabase session), it's called instead of the default
    * direct Supabase update.
    */
-  saveFn?: (manual_roi: {
-    closures: number | null;
-    revenue: number | null;
-  }) => Promise<void>;
+  saveFn?: (manual_roi: ManualRoi) => Promise<void>;
 }
 
+/** Closures and revenue a client enters for an ad table, with profit and ROI. */
 export function ManualROICard({
   tableId,
   spend,
@@ -42,92 +42,28 @@ export function ManualROICard({
   initialClosures,
   initialRevenue,
   readOnly = false,
-  integrationSettings,
   saveFn,
 }: ManualROICardProps) {
-  const [closures, setClosures] = useState<string>(
-    initialClosures != null ? String(initialClosures) : "",
-  );
-  const [revenue, setRevenue] = useState<string>(
-    initialRevenue != null ? String(initialRevenue) : "",
-  );
-  const [saving, setSaving] = useState(false);
-  const debounceRef = useRef<number | null>(null);
+  const [closures, setClosures] = useState(inputText(initialClosures));
+  const [revenue, setRevenue] = useState(inputText(initialRevenue));
+  const [open, setOpen] = useState(false);
+  const { saving, scheduleSave } = useManualRoiSave({
+    tableId,
+    readOnly,
+    saveFn,
+  });
 
   // Sync if initial values change (e.g., table refetch)
   useEffect(() => {
-    setClosures(initialClosures != null ? String(initialClosures) : "");
-    setRevenue(initialRevenue != null ? String(initialRevenue) : "");
+    setClosures(inputText(initialClosures));
+    setRevenue(inputText(initialRevenue));
   }, [initialClosures, initialRevenue]);
 
-  const closuresNum = parseFloat(closures) || 0;
-  const revenueNum = parseFloat(revenue) || 0;
-  const hasData = closures !== "" || revenue !== "";
-
-  const closingRate = leads > 0 ? (closuresNum / leads) * 100 : 0;
-  const costPerClosure = closuresNum > 0 ? spend / closuresNum : 0;
-  const profit = revenueNum - spend;
-  const roi = spend > 0 ? (profit / spend) * 100 : 0;
-
-  const save = async (newClosures: string, newRevenue: string) => {
-    if (readOnly) {
-      return;
-    }
-    setSaving(true);
-    try {
-      const payload = {
-        closures: newClosures === "" ? null : parseFloat(newClosures) || 0,
-        revenue: newRevenue === "" ? null : parseFloat(newRevenue) || 0,
-      };
-      if (saveFn) {
-        await saveFn(payload);
-      } else {
-        if (!tableId) {
-          return;
-        }
-        // Merge-only patch so currency / sync metadata are not wiped by a stale settings blob.
-        const { error } = await supabase.functions.invoke("crm-tables", {
-          method: "PATCH",
-          body: {
-            table_id: tableId,
-            integration_settings: { manual_roi: payload },
-          },
-        });
-        if (error) {
-          throw error;
-        }
-      }
-    } catch (e: any) {
-      toast.error("שגיאה בשמירת נתוני ROI: " + (e?.message || ""));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const scheduleSave = (c: string, r: string) => {
-    if (debounceRef.current) {
-      window.clearTimeout(debounceRef.current);
-    }
-    debounceRef.current = window.setTimeout(() => save(c, r), 600);
-  };
-
-  const formatCurrency = (n: number) =>
-    `${currency}${n.toLocaleString("he-IL", { maximumFractionDigits: 0 })}`;
-
-  const profitColor =
-    profit > 0
-      ? "text-green-600"
-      : profit < 0
-        ? "text-red-600"
-        : "text-muted-foreground";
-  const roiColor =
-    roi > 0
-      ? "text-green-600"
-      : roi < 0
-        ? "text-red-600"
-        : "text-muted-foreground";
-
-  const [open, setOpen] = useState(false);
+  const figures = roiFigures({ spend, leads, closures, revenue });
+  /** An amount in the table's currency, whole units. */
+  function formatCurrency(n: number) {
+    return `${currency}${n.toLocaleString("he-IL", { maximumFractionDigits: 0 })}`;
+  }
 
   return (
     <Card className="mb-4 p-4" dir="rtl">
@@ -145,90 +81,61 @@ export function ManualROICard({
         </div>
 
         <CollapsibleContent>
-          {/* Row 1: read-only context */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 mb-4 text-sm">
-            <div>
-              <div className="text-muted-foreground text-xs">הוצאה</div>
-              <div className="font-medium">{formatCurrency(spend)}</div>
-            </div>
-            <div>
-              <div className="text-muted-foreground text-xs">לידים</div>
-              <div className="font-medium">{leads.toLocaleString("he-IL")}</div>
-            </div>
-            <div>
-              <div className="text-muted-foreground text-xs">סגירות</div>
-              {readOnly ? (
-                <div className="font-medium">
-                  {hasData ? closuresNum.toLocaleString("he-IL") : "—"}
-                </div>
-              ) : (
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={closures}
-                  placeholder="0"
-                  onChange={(e) => {
-                    setClosures(e.target.value);
-                    scheduleSave(e.target.value, revenue);
-                  }}
-                  className="h-8 text-sm"
-                />
-              )}
-            </div>
-            <div>
-              <div className="text-muted-foreground text-xs">הכנסות</div>
-              {readOnly ? (
-                <div className="font-medium">
-                  {hasData ? formatCurrency(revenueNum) : "—"}
-                </div>
-              ) : (
-                <Input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={revenue}
-                  placeholder="0"
-                  onChange={(e) => {
-                    setRevenue(e.target.value);
-                    scheduleSave(closures, e.target.value);
-                  }}
-                  className="h-8 text-sm"
-                />
-              )}
-            </div>
+            <RoiField label="הוצאה">{formatCurrency(spend)}</RoiField>
+            <RoiField label="לידים">{leads.toLocaleString("he-IL")}</RoiField>
+            <RoiInputField
+              label="סגירות"
+              readOnly={readOnly}
+              shown={
+                figures.hasData ? figures.closures.toLocaleString("he-IL") : "—"
+              }
+              value={closures}
+              onChange={(value) => {
+                setClosures(value);
+                scheduleSave(value, revenue);
+              }}
+            />
+            <RoiInputField
+              label="הכנסות"
+              readOnly={readOnly}
+              shown={figures.hasData ? formatCurrency(figures.revenue) : "—"}
+              value={revenue}
+              onChange={(value) => {
+                setRevenue(value);
+                scheduleSave(closures, value);
+              }}
+            />
           </div>
 
-          {/* Row 2: calculations */}
-          {hasData ? (
+          {figures.hasData ? (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t text-sm">
-              <div>
-                <div className="text-muted-foreground text-xs">אחוז סגירה</div>
-                <div className="font-medium">
-                  {closingRate.toLocaleString("he-IL", {
-                    maximumFractionDigits: 1,
-                  })}
-                  %
-                </div>
-              </div>
-              <div>
-                <div className="text-muted-foreground text-xs">עלות לסגירה</div>
-                <div className="font-medium">
-                  {closuresNum > 0 ? formatCurrency(costPerClosure) : "—"}
-                </div>
-              </div>
-              <div>
-                <div className="text-muted-foreground text-xs">רווח</div>
-                <div className={`font-semibold ${profitColor}`}>
-                  {formatCurrency(profit)}
-                </div>
-              </div>
-              <div>
-                <div className="text-muted-foreground text-xs">ROI</div>
-                <div className={`font-semibold ${roiColor}`}>
-                  {roi.toLocaleString("he-IL", { maximumFractionDigits: 1 })}%
-                </div>
-              </div>
+              <RoiField label="אחוז סגירה">
+                {figures.closingRate.toLocaleString("he-IL", {
+                  maximumFractionDigits: 1,
+                })}
+                %
+              </RoiField>
+              <RoiField label="עלות לסגירה">
+                {figures.closures > 0
+                  ? formatCurrency(figures.costPerClosure)
+                  : "—"}
+              </RoiField>
+              <RoiField
+                label="רווח"
+                className={`font-semibold ${signColor(figures.profit)}`}
+              >
+                {formatCurrency(figures.profit)}
+              </RoiField>
+              <RoiField
+                label="ROI"
+                className={`font-semibold ${signColor(figures.roi)}`}
+              >
+                {figures.roi.toLocaleString("he-IL", {
+                  maximumFractionDigits: 1,
+                })}
+                %
+              </RoiField>
             </div>
           ) : (
             !readOnly && (
