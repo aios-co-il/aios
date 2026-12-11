@@ -1,0 +1,729 @@
+{
+  "firstBatch": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "tables_synced": 4,
+      "tables_failed": 0,
+      "tables_skipped": 2,
+      "results": [
+        {
+          "table": "Direct d1",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Direct d2",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Direct d3-rl",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Make m1",
+          "status": "triggered",
+          "date": "2026-11-24"
+        },
+        {
+          "table": "Make m2",
+          "status": "skipped",
+          "reason": "No scenario ID"
+        },
+        {
+          "table": "Make m3",
+          "status": "skipped",
+          "reason": "No Make integration"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.google_ads&campaign_active=not.is.false&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d1",
+          "start_date": "2026-01-01",
+          "end_date": "2026-01-31",
+          "history_backfill": true,
+          "update_last_sync": false
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d2",
+          "start_date": "2026-10-28",
+          "end_date": "2026-11-17",
+          "scheduled_history_from": "2026-10-28",
+          "update_last_sync": false
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d3-rl",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d1",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d2",
+          "start_date": "2026-11-18",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d3-rl",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/rpc/kick_internal_function",
+        "body": {
+          "p_function": "cron-sync-google-ads",
+          "p_body": {
+            "batch_offset": 3
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=eq.t-1&integration_type=eq.make_api",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "us1.make.com/api/v2/scenarios/42/blueprint",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "us1.make.com/api/v2/scenarios/42",
+        "body": {
+          "blueprint": "{\"flow\":[{\"id\":5,\"module\":\"google-ads:runCampaignReport\",\"mapper\":{\"accountId\":\"1234567890\",\"startDate\":\"24/11/2026\",\"endDate\":\"24/11/2026\"},\"metadata\":{\"connection\":{\"id\":99}},\"parameters\":{\"__IMTCONN__\":99}},{\"id\":6,\"module\":\"http:ActionSendData\",\"mapper\":{\"url\":\"https://this-project.supabase.co/functions/v1/webhook-google-ads-sync\",\"jsonStringBodyContent\":\"{\\\"table_id\\\":\\\"m1\\\",\\\"campaign_type\\\":\\\"sales\\\",\\\"tenant_id\\\":\\\"t-1\\\",\\\"start_date\\\":\\\"2026-11-24\\\",\\\"end_date\\\":\\\"2026-11-24\\\",\\\"records\\\":[{\\\"date\\\":\\\"{{5.dimensions.date}}\\\",\\\"campaign_id\\\":\\\"{{5.dimensions.campaignId}}\\\",\\\"campaign_name\\\":\\\"{{5.dimensions.campaignName}}\\\",\\\"impressions\\\":\\\"{{5.metrics.impressions}}\\\",\\\"clicks\\\":\\\"{{5.metrics.clicks}}\\\",\\\"cost\\\":\\\"{{5.metrics.cost}}\\\",\\\"conversions\\\":\\\"{{5.metrics.conversions}}\\\",\\\"ctr\\\":\\\"{{5.metrics.ctr}}\\\",\\\"average_cpc\\\":\\\"{{5.metrics.averageCpc}}\\\",\\\"cost_micros\\\":\\\"{{5.metrics.costMicros}}\\\",\\\"conversions_value\\\":\\\"{{5.metrics.conversionsValue}}\\\",\\\"all_conversions\\\":\\\"{{5.metrics.allConversions}}\\\"}]}\"}}]}"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "us1.make.com/api/v2/scenarios/42/run",
+        "body": {}
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.d1&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A28.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.t-1&title=eq.%F0%9F%9A%A8+%D7%97%D7%A9%D7%91%D7%95%D7%9F+Google+Ads+%D7%A2%D7%A6%D7%A8%3A+Search+One&created_at=gte.2026-11-24T12%3A00%3A28.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ai_agents?select=id&tenant_id=eq.t-1&active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "t-1",
+          "agent_id": "agent-1",
+          "title": "🚨 חשבון Google Ads עצר: Search One",
+          "description": "הקמפיין \"Search One\" (c1) לא הוציא כסף ב-2 הימים האחרונים, למרות שהוציא 12.00 ב-7 הימים הקודמים. ייתכן שהחשבון עצר.",
+          "status": "open",
+          "priority": 1,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/trigger-automation",
+        "body": {
+          "trigger_type": "account_stopped_spending",
+          "tenant_id": "t-1",
+          "data": {
+            "provider": "google_ads",
+            "campaign_name": "Search One",
+            "campaign_id": "c1",
+            "table_name": "Direct d1",
+            "recent_spend": 0,
+            "prior_spend": 12
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.d2&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A28.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.d3-rl&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A28.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.m1&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A28.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.m2&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A28.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=eq.t-2&integration_type=eq.make_api",
+        "body": null
+      }
+    ]
+  },
+  "lastBatch": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "tables_synced": 1,
+      "tables_failed": 1,
+      "tables_skipped": 0,
+      "batch_offset": 3,
+      "results": [
+        {
+          "table": "Direct d4-bad",
+          "status": "error",
+          "source": "direct_api",
+          "reason": "HTTP 500: boom"
+        },
+        {
+          "table": "Direct d5",
+          "status": "synced",
+          "source": "direct_api"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.google_ads&campaign_active=not.is.false&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d4-bad",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d5",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/campaign-pulse-snapshot",
+        "body": {
+          "deliver": false,
+          "source": "google_ads_sync"
+        }
+      }
+    ]
+  },
+  "operational": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "tables_synced": 3,
+      "tables_failed": 0,
+      "tables_skipped": 0,
+      "batch_offset": 0,
+      "results": [
+        {
+          "table": "Direct d1",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Direct d2",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Direct d3-rl",
+          "status": "synced",
+          "source": "direct_api"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.google_ads&campaign_active=not.is.false&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d1",
+          "operational_only": true
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d2",
+          "operational_only": true
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d3-rl",
+          "operational_only": true
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d3-rl",
+          "operational_only": true
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/rpc/kick_internal_function",
+        "body": {
+          "p_function": "cron-sync-google-ads",
+          "p_body": {
+            "batch_offset": 3,
+            "operational_only": true
+          }
+        }
+      }
+    ]
+  },
+  "operationalLast": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "tables_synced": 1,
+      "tables_failed": 1,
+      "tables_skipped": 0,
+      "operational_only": true,
+      "batch_offset": 3,
+      "results": [
+        {
+          "table": "Direct d4-bad",
+          "status": "error",
+          "source": "direct_api",
+          "reason": "HTTP 500: boom"
+        },
+        {
+          "table": "Direct d5",
+          "status": "synced",
+          "source": "direct_api"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.google_ads&campaign_active=not.is.false&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d4-bad",
+          "operational_only": true
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d5",
+          "operational_only": true
+        }
+      }
+    ]
+  },
+  "makeBackfill": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "tables_synced": 4,
+      "tables_failed": 0,
+      "tables_skipped": 2,
+      "results": [
+        {
+          "table": "Direct d1",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Direct d2",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Direct d3-rl",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Make m1",
+          "status": "backfilled",
+          "days": 1,
+          "failed_days": [
+            {
+              "date": "2026-11-01",
+              "reason": "Make API 500: {\"ok\":false}"
+            }
+          ]
+        },
+        {
+          "table": "Make m2",
+          "status": "skipped",
+          "reason": "No scenario ID"
+        },
+        {
+          "table": "Make m3",
+          "status": "skipped",
+          "reason": "No Make integration"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.google_ads&campaign_active=not.is.false&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d1",
+          "start_date": "2026-01-01",
+          "end_date": "2026-01-31",
+          "history_backfill": true,
+          "update_last_sync": false
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d2",
+          "start_date": "2026-10-28",
+          "end_date": "2026-11-17",
+          "scheduled_history_from": "2026-10-28",
+          "update_last_sync": false
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d3-rl",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d1",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d2",
+          "start_date": "2026-11-18",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d3-rl",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/rpc/kick_internal_function",
+        "body": {
+          "p_function": "cron-sync-google-ads",
+          "p_body": {
+            "batch_offset": 3,
+            "backfill_from": "2026-11-01",
+            "backfill_to": "2026-11-02"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=eq.t-1&integration_type=eq.make_api",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "us1.make.com/api/v2/scenarios/42/blueprint",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "us1.make.com/api/v2/scenarios/42",
+        "body": {
+          "blueprint": "{\"flow\":[{\"id\":5,\"module\":\"google-ads:runCampaignReport\",\"mapper\":{\"accountId\":\"1234567890\",\"startDate\":\"01/11/2026\",\"endDate\":\"01/11/2026\"},\"metadata\":{\"connection\":{\"id\":99}},\"parameters\":{\"__IMTCONN__\":99}},{\"id\":6,\"module\":\"http:ActionSendData\",\"mapper\":{\"url\":\"https://this-project.supabase.co/functions/v1/webhook-google-ads-sync\",\"jsonStringBodyContent\":\"{\\\"table_id\\\":\\\"m1\\\",\\\"campaign_type\\\":\\\"sales\\\",\\\"tenant_id\\\":\\\"t-1\\\",\\\"start_date\\\":\\\"2026-11-01\\\",\\\"end_date\\\":\\\"2026-11-01\\\",\\\"records\\\":[{\\\"date\\\":\\\"{{5.dimensions.date}}\\\",\\\"campaign_id\\\":\\\"{{5.dimensions.campaignId}}\\\",\\\"campaign_name\\\":\\\"{{5.dimensions.campaignName}}\\\",\\\"impressions\\\":\\\"{{5.metrics.impressions}}\\\",\\\"clicks\\\":\\\"{{5.metrics.clicks}}\\\",\\\"cost\\\":\\\"{{5.metrics.cost}}\\\",\\\"conversions\\\":\\\"{{5.metrics.conversions}}\\\",\\\"ctr\\\":\\\"{{5.metrics.ctr}}\\\",\\\"average_cpc\\\":\\\"{{5.metrics.averageCpc}}\\\",\\\"cost_micros\\\":\\\"{{5.metrics.costMicros}}\\\",\\\"conversions_value\\\":\\\"{{5.metrics.conversionsValue}}\\\",\\\"all_conversions\\\":\\\"{{5.metrics.allConversions}}\\\"}]}\"}}]}"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "us1.make.com/api/v2/scenarios/42/run",
+        "body": {}
+      },
+      {
+        "method": "GET",
+        "url": "us1.make.com/api/v2/scenarios/42/blueprint",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "us1.make.com/api/v2/scenarios/42",
+        "body": {
+          "blueprint": "{\"flow\":[{\"id\":5,\"module\":\"google-ads:runCampaignReport\",\"mapper\":{\"accountId\":\"1234567890\",\"startDate\":\"02/11/2026\",\"endDate\":\"02/11/2026\"},\"metadata\":{\"connection\":{\"id\":99}},\"parameters\":{\"__IMTCONN__\":99}},{\"id\":6,\"module\":\"http:ActionSendData\",\"mapper\":{\"url\":\"https://this-project.supabase.co/functions/v1/webhook-google-ads-sync\",\"jsonStringBodyContent\":\"{\\\"table_id\\\":\\\"m1\\\",\\\"campaign_type\\\":\\\"sales\\\",\\\"tenant_id\\\":\\\"t-1\\\",\\\"start_date\\\":\\\"2026-11-02\\\",\\\"end_date\\\":\\\"2026-11-02\\\",\\\"records\\\":[{\\\"date\\\":\\\"{{5.dimensions.date}}\\\",\\\"campaign_id\\\":\\\"{{5.dimensions.campaignId}}\\\",\\\"campaign_name\\\":\\\"{{5.dimensions.campaignName}}\\\",\\\"impressions\\\":\\\"{{5.metrics.impressions}}\\\",\\\"clicks\\\":\\\"{{5.metrics.clicks}}\\\",\\\"cost\\\":\\\"{{5.metrics.cost}}\\\",\\\"conversions\\\":\\\"{{5.metrics.conversions}}\\\",\\\"ctr\\\":\\\"{{5.metrics.ctr}}\\\",\\\"average_cpc\\\":\\\"{{5.metrics.averageCpc}}\\\",\\\"cost_micros\\\":\\\"{{5.metrics.costMicros}}\\\",\\\"conversions_value\\\":\\\"{{5.metrics.conversionsValue}}\\\",\\\"all_conversions\\\":\\\"{{5.metrics.allConversions}}\\\"}]}\"}}]}"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "us1.make.com/api/v2/scenarios/42/run",
+        "body": {}
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.d1&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A31.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.t-1&title=eq.%F0%9F%9A%A8+%D7%97%D7%A9%D7%91%D7%95%D7%9F+Google+Ads+%D7%A2%D7%A6%D7%A8%3A+Search+One&created_at=gte.2026-11-24T12%3A00%3A31.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ai_agents?select=id&tenant_id=eq.t-1&active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "t-1",
+          "agent_id": "agent-1",
+          "title": "🚨 חשבון Google Ads עצר: Search One",
+          "description": "הקמפיין \"Search One\" (c1) לא הוציא כסף ב-2 הימים האחרונים, למרות שהוציא 12.00 ב-7 הימים הקודמים. ייתכן שהחשבון עצר.",
+          "status": "open",
+          "priority": 1,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/trigger-automation",
+        "body": {
+          "trigger_type": "account_stopped_spending",
+          "tenant_id": "t-1",
+          "data": {
+            "provider": "google_ads",
+            "campaign_name": "Search One",
+            "campaign_id": "c1",
+            "table_name": "Direct d1",
+            "recent_spend": 0,
+            "prior_spend": 12
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.d2&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A31.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.d3-rl&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A31.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.m1&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A31.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.m2&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A31.000Z&limit=1000",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=eq.t-2&integration_type=eq.make_api",
+        "body": null
+      }
+    ]
+  },
+  "selectedTables": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "tables_synced": 1,
+      "tables_failed": 1,
+      "tables_skipped": 0,
+      "results": [
+        {
+          "table": "Direct d5",
+          "status": "synced",
+          "source": "direct_api"
+        },
+        {
+          "table": "Make m1",
+          "status": "error",
+          "reason": "Make API 500: {\"ok\":false}"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.google_ads&campaign_active=not.is.false&order=id.asc&id=in.%28m1%2Cd5%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/sync-google-ads-data",
+        "body": {
+          "table_id": "d5",
+          "start_date": "2026-11-25",
+          "end_date": "2026-11-25",
+          "scheduled_synced_through": "2026-11-25",
+          "scheduled_lookback_on": "2026-11-25",
+          "scheduled_history_from": "2026-07-01"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=eq.t-1&integration_type=eq.make_api",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "us1.make.com/api/v2/scenarios/42/blueprint",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "us1.make.com/api/v2/scenarios/42",
+        "body": {
+          "blueprint": "{\"flow\":[{\"id\":5,\"module\":\"google-ads:runCampaignReport\",\"mapper\":{\"accountId\":\"1234567890\",\"startDate\":\"24/11/2026\",\"endDate\":\"24/11/2026\"},\"metadata\":{\"connection\":{\"id\":99}},\"parameters\":{\"__IMTCONN__\":99}},{\"id\":6,\"module\":\"http:ActionSendData\",\"mapper\":{\"url\":\"https://this-project.supabase.co/functions/v1/webhook-google-ads-sync\",\"jsonStringBodyContent\":\"{\\\"table_id\\\":\\\"m1\\\",\\\"campaign_type\\\":\\\"sales\\\",\\\"tenant_id\\\":\\\"t-1\\\",\\\"start_date\\\":\\\"2026-11-24\\\",\\\"end_date\\\":\\\"2026-11-24\\\",\\\"records\\\":[{\\\"date\\\":\\\"{{5.dimensions.date}}\\\",\\\"campaign_id\\\":\\\"{{5.dimensions.campaignId}}\\\",\\\"campaign_name\\\":\\\"{{5.dimensions.campaignName}}\\\",\\\"impressions\\\":\\\"{{5.metrics.impressions}}\\\",\\\"clicks\\\":\\\"{{5.metrics.clicks}}\\\",\\\"cost\\\":\\\"{{5.metrics.cost}}\\\",\\\"conversions\\\":\\\"{{5.metrics.conversions}}\\\",\\\"ctr\\\":\\\"{{5.metrics.ctr}}\\\",\\\"average_cpc\\\":\\\"{{5.metrics.averageCpc}}\\\",\\\"cost_micros\\\":\\\"{{5.metrics.costMicros}}\\\",\\\"conversions_value\\\":\\\"{{5.metrics.conversionsValue}}\\\",\\\"all_conversions\\\":\\\"{{5.metrics.allConversions}}\\\"}]}\"}}]}"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "us1.make.com/api/v2/scenarios/42/run",
+        "body": {}
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_records?select=data&table_id=eq.m1&tenant_id=eq.t-1&created_at=gte.2026-11-11T12%3A00%3A02.000Z&limit=1000",
+        "body": null
+      }
+    ]
+  },
+  "noTables": {
+    "status": 200,
+    "body": {
+      "message": "No Google Ads tables found"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.google_ads&campaign_active=not.is.false&order=id.asc&id=in.%28missing%29",
+        "body": null
+      }
+    ]
+  }
+}

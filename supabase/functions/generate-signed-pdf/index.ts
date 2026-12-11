@@ -4,10 +4,8 @@ import fontkit from "https://esm.sh/@pdf-lib/fontkit@1.0.0";
 import { signatureStoragePath } from "../_shared/signature-storage.ts";
 import { formatSignatureDateValue } from "../_shared/signature-field-text.ts";
 import { corsHeaders } from "../_shared/cors.ts";
-import {
-  emailSignedDocumentCopies,
-  saveSignedPdfToEntity,
-} from "../_shared/signature-automation.ts";
+import { saveSignedPdfToEntity } from "../_shared/signature/save-signed-pdf.ts";
+import { emailSignedDocumentCopies } from "../_shared/signature/signed-copies.ts";
 import {
   buildCertificateId,
   renderAiosStampPng,
