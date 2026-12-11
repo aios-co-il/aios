@@ -1,7 +1,7 @@
 // Campaign "Result" as configured in Meta (ad set promoted_object), stored by the
 // Facebook sync as `results` / `result_kind` / `result_label` on each record.
 
-/** Keep in sync with RESULT_KIND_LABELS in supabase/functions/_shared/fbInsights.ts. */
+/** Keep in sync with RESULT_KIND_LABELS in supabase/functions/_shared/fb-insights/result-kinds.ts. */
 export const FACEBOOK_RESULT_KIND_LABELS: Record<string, string> = {
   purchases: "רכישות",
   initiate_checkout: "התחלות תשלום",

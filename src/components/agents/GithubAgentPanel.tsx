@@ -13,7 +13,7 @@ import { useGithubAgentData } from "./github-agent/useGithubAgentData";
 export function GithubAgentPanel() {
   const { tenantId } = useCurrentTenant();
   const data = useGithubAgentData(tenantId);
-  const actions = useGithubAgentActions(tenantId, data.credential);
+  const actions = useGithubAgentActions(tenantId);
   const { approvals } = data;
 
   return (
