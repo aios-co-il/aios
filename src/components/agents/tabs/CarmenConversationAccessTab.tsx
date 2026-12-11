@@ -657,9 +657,6 @@ export function CarmenConversationAccessTab({
     ]);
   };
 
-  const groupName = (id: string) =>
-    (manusGroups || []).find((g) => g.id === id)?.group_name || id;
-
   const assignGroupLink = (
     groupId: string,
     patch: { client_id?: string; agency_id?: string },

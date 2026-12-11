@@ -46,7 +46,7 @@ import {
 } from "@/lib/workshopBridge";
 import { answerableIndex } from "@/lib/quickReplies";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import type { CarmenFaceState } from "./CarmenFace";
+import type { CarmenFaceState } from "./carmenFaceState";
 import {
   type RealtimeCallbacks,
   startRealtimeVoice,
