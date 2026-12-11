@@ -10,7 +10,7 @@ import {
   denyConsent,
   loadConsentRequest,
   loadConsentTenants,
-} from "./oauthConsent";
+} from "./consentApi";
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

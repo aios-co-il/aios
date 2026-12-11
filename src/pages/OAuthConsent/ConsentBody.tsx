@@ -20,7 +20,7 @@ import {
   type ConsentScope,
   type ConsentTenant,
   isClaudeRedirect,
-} from "./oauthConsent";
+} from "./consentApi";
 
 /** Where the consent page is: loading, failed, or showing a request. */
 export type ConsentState =

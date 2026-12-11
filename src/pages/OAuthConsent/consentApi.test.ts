@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
-import { isClaudeRedirect } from "./oauthConsent";
+import { isClaudeRedirect } from "./consentApi";
 
 describe("isClaudeRedirect", () => {
   it("approves https Claude hosts", () => {
