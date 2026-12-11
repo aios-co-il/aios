@@ -10,7 +10,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { TaskDetailDialog } from "./TaskDetailDialog";
+import { TaskDetailDialog } from "./detail/TaskDetailDialog";
 import { QuickTaskInput, type QuickTaskPayload } from "./QuickTaskInput";
 import { ChatTaskRow } from "./ChatTaskRow";
 import {

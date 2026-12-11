@@ -81,7 +81,7 @@ Deno.test("service-only fields: source guards", async (t) => {
         /Authorization: `Bearer \$\{serviceKey\}`/,
       );
       const automation = readFileSync(
-        new URL("../trigger-automation/index.ts", import.meta.url),
+        new URL("../trigger-automation/agent/call.ts", import.meta.url),
         "utf8",
       );
       const calls = automation.split("fetch(agentUrl, {").slice(1);

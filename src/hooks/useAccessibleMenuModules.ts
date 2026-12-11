@@ -7,7 +7,7 @@ import {
   type MenuModule,
   type MenuTabId,
 } from "@/lib/menuStructure";
-import { computeSidebarOverlay } from "@/visual-workspace/hooks/useSitemap";
+import { computeSidebarOverlay } from "@/visual-workspace/sitemap/sidebarOverlay";
 
 export type AccessibleMenuGroup = {
   id: MenuTabId;
