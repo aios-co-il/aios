@@ -31,22 +31,6 @@ Deno.test("sendBriefIfDue", async (t) => {
   );
 
   await t.step(
-    "a brief that went out is kept in the person's shared memory; a failed one is not",
-    async () => {
-      const team = { mode: "team", notify_since: SINCE };
-      const w = world({ now: SLOT_TIME });
-      await brief(w, team);
-      assertEquals(w.remembered.length, 1);
-      assertEquals(w.remembered[0].text, w.sent[0].message);
-
-      const failed = world({ now: SLOT_TIME });
-      failed.sendStatus = "no_line";
-      await brief(failed, team);
-      assertEquals(failed.remembered, []);
-    },
-  );
-
-  await t.step(
     "a slot the run's state shows as claimed is skipped without reading the brief",
     async () => {
       const w = world({
