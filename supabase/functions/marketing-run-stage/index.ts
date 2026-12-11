@@ -4,6 +4,7 @@ import { requireAuth } from "../_shared/security.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { buildSkillsBlockBySlug } from "../_shared/skills/registry.ts";
 import { formatApprovedConceptsFromPayload } from "../_shared/copy-concepts.ts";
+import { postManusWaSend } from "../_shared/whatsapp/manus-send.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -554,19 +555,15 @@ serve(async (req) => {
 
           // Send WhatsApp if phone available
           if (profile.phone) {
-            await fetch(`${supaUrl}/functions/v1/send-manus-wa-message`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${supaService}`,
-              },
-              body: JSON.stringify({
-                tenantId: item.tenant_id,
-                phoneNumber: profile.phone,
-                message: msgText,
-                senderUserId: owner.user_id,
-              }),
-            }).catch((e) => console.error("WhatsApp notification failed:", e));
+            const wa = await postManusWaSend("staff_alert", {
+              tenantId: item.tenant_id,
+              phoneNumber: profile.phone,
+              message: msgText,
+              senderUserId: owner.user_id,
+            });
+            if (!wa.sent) {
+              console.error("WhatsApp notification failed:", wa.error);
+            }
           }
         }
       } catch (notifErr) {

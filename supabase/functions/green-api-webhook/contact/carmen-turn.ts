@@ -14,7 +14,6 @@ import { handleCarmenMessage } from "../../_shared/carmen.ts";
 import { greenApiPicture } from "../inbound-picture.ts";
 import type { InboundMessage } from "../message/inbound-message.ts";
 import type { WebhookCall } from "../request/webhook-call.ts";
-import { isKnownBotGroupMessage } from "./bot-sender.ts";
 
 /** Carmen's outcome when she handled the message, else null. */
 export async function runCarmenTurn(
@@ -22,8 +21,7 @@ export async function runCarmenTurn(
   message: InboundMessage,
 ): Promise<string | null> {
   const { carmenRole, carmenRoleGuessed } = await lineCarmenRole(call);
-  const fromBot = await isKnownBotGroupMessage(call, message);
-  if (!(call.isIncoming || call.isManualOutgoing) || fromBot) {
+  if (!(call.isIncoming || call.isManualOutgoing)) {
     return null;
   }
   if (carmenRole === "none") {
@@ -45,7 +43,7 @@ export async function runCarmenTurn(
       messageText: message.messageText,
       isIncoming: call.isIncoming,
       isManualOutgoing: call.isManualOutgoing,
-      isGroup: message.isGroup,
+      isGroup: false,
       // Operator mirror: this channel sees ALL the operator's personal groups,
       // so open-member-groups mode must never activate here.
       sourceChannel: "operator_mirror",
@@ -100,23 +98,16 @@ async function lineCarmenRole(
 }
 
 /**
- * The chat and phone Carmen sees. A manual outgoing message inside a group is
- * still a GROUP turn: the group chat id for scope and history, the real
- * participant phone for identity. Turning chatId into a private chat made an
- * authenticated owner look like an unknown group participant.
+ * The chat and phone Carmen sees. Only private chats reach Carmen here (a
+ * group message goes to handleGroupMessage); a message typed on the owner's
+ * phone is filed under the owner's own chat.
  */
 function carmenChat(
   call: WebhookCall,
   message: InboundMessage,
 ): { chatId: string; phoneNumber: string } {
-  const { isGroup, sourcePhoneNumber, phoneNumber, senderData } = message;
+  const { sourcePhoneNumber, phoneNumber, senderData } = message;
   const fromOwnPhone = call.isManualOutgoing && sourcePhoneNumber;
-  if (isGroup) {
-    return {
-      chatId: senderData.chatId,
-      phoneNumber: sourcePhoneNumber || phoneNumber,
-    };
-  }
   return fromOwnPhone
     ? { chatId: `${sourcePhoneNumber}@c.us`, phoneNumber: sourcePhoneNumber }
     : { chatId: senderData.chatId, phoneNumber };
