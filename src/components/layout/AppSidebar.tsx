@@ -159,7 +159,7 @@ import {
   type MenuSection,
   type MenuTabId,
 } from "@/lib/menuStructure";
-import { computeSidebarOverlay } from "@/visual-workspace/hooks/useSitemap";
+import { computeSidebarOverlay } from "@/visual-workspace/sitemap/sidebarOverlay";
 import { AiosOrbMark } from "@/components/brand/AiosOrbMark";
 import { isCarmenAppWebView } from "@/lib/carmenAppWebView";
 
