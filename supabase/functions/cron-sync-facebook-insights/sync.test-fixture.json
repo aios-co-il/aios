@@ -1,0 +1,1602 @@
+{
+  "fullRun": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "total": 2,
+      "batch_offset": 0,
+      "batch_size": 2,
+      "has_more": false,
+      "synced": 1,
+      "failed": 0,
+      "errors": [],
+      "completed_at": "2026-11-25T03:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.facebook_insights&campaign_active=not.is.false&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=api_key%2Cshared_from_integration_id%2Cconnection_visibility&tenant_id=eq.tenant-1&integration_type=in.%28facebook%2Cfacebook_lead_ads%29&is_active=eq.true&connection_visibility=in.%28org%2Cprivate%29&order=updated_at.desc&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/campaigns?fields=id,name,effective_status,configured_status,objective,updated_time&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/adsets?fields=id,campaign_id,optimization_goal,promoted_object,destination_type&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1?fields=account_status,disable_reason,name&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?select=key&table_id=eq.fb-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?columns=%22table_id%22%2C%22key%22%2C%22name%22%2C%22type%22%2C%22position%22",
+        "body": [
+          {
+            "table_id": "fb-1",
+            "key": "campaign_name",
+            "name": "שם הקמפיין",
+            "type": "text",
+            "position": 1
+          },
+          {
+            "table_id": "fb-1",
+            "key": "campaign_id",
+            "name": "מזהה קמפיין",
+            "type": "text",
+            "position": 2
+          },
+          {
+            "table_id": "fb-1",
+            "key": "impressions",
+            "name": "חשיפות",
+            "type": "number",
+            "position": 3
+          },
+          {
+            "table_id": "fb-1",
+            "key": "reach",
+            "name": "תפוצה",
+            "type": "number",
+            "position": 4
+          },
+          {
+            "table_id": "fb-1",
+            "key": "frequency",
+            "name": "תדירות",
+            "type": "number",
+            "position": 5
+          },
+          {
+            "table_id": "fb-1",
+            "key": "clicks",
+            "name": "קליקים",
+            "type": "number",
+            "position": 6
+          },
+          {
+            "table_id": "fb-1",
+            "key": "link_clicks",
+            "name": "קליקים על קישור",
+            "type": "number",
+            "position": 7
+          },
+          {
+            "table_id": "fb-1",
+            "key": "conversations",
+            "name": "שיחות",
+            "type": "number",
+            "position": 8
+          },
+          {
+            "table_id": "fb-1",
+            "key": "video_views",
+            "name": "צפיות וידאו",
+            "type": "number",
+            "position": 9
+          },
+          {
+            "table_id": "fb-1",
+            "key": "post_engagements",
+            "name": "אינטראקציות",
+            "type": "number",
+            "position": 10
+          },
+          {
+            "table_id": "fb-1",
+            "key": "results",
+            "name": "תוצאות",
+            "type": "number",
+            "position": 11
+          },
+          {
+            "table_id": "fb-1",
+            "key": "result_kind",
+            "name": "סוג תוצאה",
+            "type": "text",
+            "position": 12
+          },
+          {
+            "table_id": "fb-1",
+            "key": "lp_or_form_views",
+            "name": "צפיות LP / פתיחות טופס",
+            "type": "number",
+            "position": 13
+          },
+          {
+            "table_id": "fb-1",
+            "key": "cpm",
+            "name": "עלות ל-1000 חשיפות",
+            "type": "number",
+            "position": 14
+          },
+          {
+            "table_id": "fb-1",
+            "key": "ctr",
+            "name": "אחוז קליקים",
+            "type": "number",
+            "position": 15
+          },
+          {
+            "table_id": "fb-1",
+            "key": "leads",
+            "name": "לידים",
+            "type": "number",
+            "position": 16
+          },
+          {
+            "table_id": "fb-1",
+            "key": "form_leads",
+            "name": "לידים מטופס",
+            "type": "number",
+            "position": 17
+          },
+          {
+            "table_id": "fb-1",
+            "key": "cost_per_lead",
+            "name": "עלות לליד",
+            "type": "number",
+            "position": 18
+          },
+          {
+            "table_id": "fb-1",
+            "key": "spend",
+            "name": "הוצאה",
+            "type": "number",
+            "position": 19
+          },
+          {
+            "table_id": "fb-1",
+            "key": "purchases",
+            "name": "רכישות",
+            "type": "number",
+            "position": 20
+          },
+          {
+            "table_id": "fb-1",
+            "key": "purchase_value",
+            "name": "ערך רכישות",
+            "type": "number",
+            "position": 21
+          },
+          {
+            "table_id": "fb-1",
+            "key": "add_to_cart",
+            "name": "הוספות לעגלה",
+            "type": "number",
+            "position": 22
+          },
+          {
+            "table_id": "fb-1",
+            "key": "roas",
+            "name": "ROAS",
+            "type": "number",
+            "position": 23
+          },
+          {
+            "table_id": "fb-1",
+            "key": "campaign_objective",
+            "name": "מטרת קמפיין",
+            "type": "text",
+            "position": 24
+          },
+          {
+            "table_id": "fb-1",
+            "key": "optimization_goal",
+            "name": "אירוע אופטימיזציה",
+            "type": "text",
+            "position": 25
+          },
+          {
+            "table_id": "fb-1",
+            "key": "campaign_type",
+            "name": "סוג קמפיין",
+            "type": "text",
+            "position": 26
+          },
+          {
+            "table_id": "fb-1",
+            "key": "effective_status",
+            "name": "סטטוס בפועל",
+            "type": "text",
+            "position": 27
+          },
+          {
+            "table_id": "fb-1",
+            "key": "configured_status",
+            "name": "סטטוס מוגדר",
+            "type": "text",
+            "position": 28
+          },
+          {
+            "table_id": "fb-1",
+            "key": "updated_time",
+            "name": "עדכון אחרון בקמפיין",
+            "type": "text",
+            "position": 29
+          },
+          {
+            "table_id": "fb-1",
+            "key": "result_label",
+            "name": "תווית תוצאה",
+            "type": "text",
+            "position": 30
+          },
+          {
+            "table_id": "fb-1",
+            "key": "new_followers",
+            "name": "עוקבים חדשים",
+            "type": "number",
+            "position": 31
+          },
+          {
+            "table_id": "fb-1",
+            "key": "destination_type",
+            "name": "מיקום ההמרה",
+            "type": "text",
+            "position": 32
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/customconversions?fields=id,custom_event_type,pixel_rule&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=campaign&fields=campaign_id,campaign_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-10-28%22,%22until%22:%222026-11-17%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=adset&fields=campaign_id,campaign_name,adset_id,adset_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-10-28%22,%22until%22:%222026-11-17%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=ad&fields=campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-10-28%22,%22until%22:%222026-11-17%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "this-project.supabase.co/rest/v1/crm_records?table_id=eq.fb-1&or=%28and%28data-%3E%3Edate.gte.2026-10-28%2Cdata-%3E%3Edate.lte.2026-11-23%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-17",
+              "entity_level": "campaign",
+              "campaign_id": "c3",
+              "campaign_name": "Running",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "ACTIVE",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          },
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-23",
+              "entity_level": "campaign",
+              "campaign_id": "c1",
+              "campaign_name": "Rejected",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "DISAPPROVED",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/customconversions?fields=id,custom_event_type,pixel_rule&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=campaign&fields=campaign_id,campaign_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-11-18%22,%22until%22:%222026-11-25%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=adset&fields=campaign_id,campaign_name,adset_id,adset_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-11-18%22,%22until%22:%222026-11-25%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=ad&fields=campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-11-18%22,%22until%22:%222026-11-25%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "this-project.supabase.co/rest/v1/crm_records?table_id=eq.fb-1&or=%28and%28data-%3E%3Edate.gte.2026-11-17%2Cdata-%3E%3Edate.lte.2026-11-25%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-17",
+              "entity_level": "campaign",
+              "campaign_id": "c3",
+              "campaign_name": "Running",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "ACTIVE",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          },
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-23",
+              "entity_level": "campaign",
+              "campaign_id": "c1",
+              "campaign_name": "Rejected",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "DISAPPROVED",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/activities?fields=event_time%2Cdate_time_in_timezone%2Cevent_type%2Ctranslated_event_type%2Cactor_name%2Cobject_id%2Cobject_name%2Cobject_type&add_children=true&since=1792983600&limit=100&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "ad_account_id": "1",
+            "account_status": "active",
+            "scheduled_history_from": "2026-10-28",
+            "scheduled_synced_through": "2026-11-25",
+            "scheduled_lookback_on": "2026-11-25",
+            "last_insights_until": "2026-11-25",
+            "last_campaign_updated_at": "2026-11-20T00:00:00+0000",
+            "last_meta_activity": {
+              "at": null,
+              "type": null,
+              "actor": null,
+              "object": null,
+              "availability": "no_campaign_change_in_30d"
+            },
+            "account_disable_reason": null,
+            "last_sync_at": "2026-11-25T03:00:00.000Z",
+            "last_sync_attempt_at": "2026-11-25T03:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "ok",
+              "rows": 2,
+              "at": "2026-11-25T03:00:00.000Z",
+              "levels_ok": ["campaign", "adset", "ad"],
+              "source": "cron-sync-facebook-insights"
+            },
+            "sync_failed_streak": 0
+          },
+          "last_sync_at": "2026-11-25T03:00:00.000Z"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T03:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "ok",
+            "rows": 2,
+            "at": "2026-11-25T03:00:00.000Z",
+            "levels_ok": ["campaign", "adset", "ad"],
+            "source": "cron-sync-facebook-insights"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ai_agents?select=id&tenant_id=eq.tenant-1&active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%E2%9D%8C+%D7%A7%D7%9E%D7%A4%D7%99%D7%99%D7%9F+%D7%A0%D7%93%D7%97%D7%94+%D7%A2%D7%B4%D7%99+%D7%A4%D7%99%D7%99%D7%A1%D7%91%D7%95%D7%A7%3A+Rejected&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "tenant-1",
+          "agent_id": "agent-1",
+          "title": "❌ קמפיין נדחה ע״י פייסבוק: Rejected",
+          "description": "הקמפיין \"Rejected\" (c1) בחשבון \"Client One\" במצב: קמפיין נדחה ע״י פייסבוק (DISAPPROVED).\n\nזהו אות סטטוס רשמי מפייסבוק. בדקי ועדכני את הצוות.",
+          "status": "open",
+          "priority": 1,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%E2%9D%8C+%D7%A7%D7%9E%D7%A4%D7%99%D7%99%D7%9F+%D7%A0%D7%93%D7%97%D7%94+%D7%A2%D7%B4%D7%99+%D7%A4%D7%99%D7%99%D7%A1%D7%91%D7%95%D7%A7%3A+Old+Rejected&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%E2%9A%A0%EF%B8%8F+%D7%91%D7%A2%D7%99%D7%94+%D7%91%D7%A7%D7%9E%D7%A4%D7%99%D7%99%D7%9F%3A+Issues&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/c2?fields=issues_info&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "tenant-1",
+          "agent_id": "agent-1",
+          "title": "⚠️ בעיה בקמפיין: Issues",
+          "description": "הקמפיין \"Issues\" (c2) בחשבון \"Client One\" במצב: בעיה בקמפיין (WITH_ISSUES).\n\nפרטי הבעיה: Bad creative\n\nזהו אות סטטוס רשמי מפייסבוק. בדקי ועדכני את הצוות.",
+          "status": "open",
+          "priority": 1,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%F0%9F%93%89+%D7%99%D7%A8%D7%99%D7%93%D7%94+%D7%97%D7%93%D7%94+%D7%91%D7%94%D7%95%D7%A6%D7%90%D7%94+%E2%80%94+%D7%97%D7%A9%D7%91%D7%95%D7%9F+Client+One&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ai_agents?select=id&tenant_id=eq.tenant-1&active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "tenant-1",
+          "agent_id": "agent-1",
+          "title": "📉 ירידה חדה בהוצאה — חשבון Client One",
+          "description": "1 קמפיינים פעילים בחשבון \"Client One\" הפסיקו להוציא בימים האחרונים (3 ימים שלמים מול 7 ימים קודמים):\n\n• Running (הוציא 50.00 בשבוע הקודם)\n\nכדאי לבדוק שהתקציב והאשראי תקינים.",
+          "status": "open",
+          "priority": 2,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/report_alerts?select=*&table_id=eq.fb-1&tenant_id=eq.tenant-1&is_active=eq.true",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/trigger-automation",
+        "body": {
+          "trigger_type": "report_alert_triggered",
+          "tenant_id": "tenant-1",
+          "data": {
+            "alert_name": "Spend over 10",
+            "campaign_name": "Running",
+            "campaign_id": "c3",
+            "alert_type": "חריגה בהוצאות",
+            "current_value": "50",
+            "previous_value": "",
+            "change_percent": "",
+            "table_name": "Client One",
+            "metric": "spend",
+            "spend": 50,
+            "leads": 2,
+            "cost_per_lead": 25
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/report_alerts?id=eq.ra-spend",
+        "body": {
+          "last_triggered_at": "2026-11-25T03:00:00.000Z",
+          "last_triggered_data": {
+            "campaign_name": "Running",
+            "campaign_id": "c3",
+            "metric": "spend",
+            "value": 50,
+            "triggered_at": "2026-11-25T03:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/trigger-automation",
+        "body": {
+          "trigger_type": "report_alert_triggered",
+          "tenant_id": "tenant-1",
+          "data": {
+            "alert_name": "Blocked",
+            "campaign_name": "Rejected",
+            "campaign_id": "c1",
+            "alert_type": "חסימת קמפיין",
+            "current_value": "DISAPPROVED",
+            "previous_value": "",
+            "change_percent": "",
+            "table_name": "Client One",
+            "metric": "effective_status",
+            "spend": 50,
+            "leads": 2,
+            "cost_per_lead": 25
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/report_alerts?id=eq.ra-status",
+        "body": {
+          "last_triggered_at": "2026-11-25T03:00:00.000Z",
+          "last_triggered_data": {
+            "campaign_name": "Rejected",
+            "campaign_id": "c1",
+            "metric": "effective_status",
+            "value": "DISAPPROVED",
+            "triggered_at": "2026-11-25T03:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=api_key%2Cshared_from_integration_id%2Cconnection_visibility&tenant_id=eq.tenant-2&integration_type=in.%28facebook%2Cfacebook_lead_ads%29&is_active=eq.true&connection_visibility=in.%28org%2Cprivate%29&order=updated_at.desc&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=api_key%2Cshared_from_integration_id%2Cconnection_visibility&tenant_id=eq.tenant-2&integration_type=in.%28facebook%2Cfacebook_lead_ads%29&is_active=eq.true&order=updated_at.desc&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/campaign-pulse-snapshot",
+        "body": {
+          "deliver": false,
+          "source": "post_facebook_sync"
+        }
+      }
+    ]
+  },
+  "billingBlocked": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "total": 1,
+      "batch_offset": 0,
+      "batch_size": 1,
+      "has_more": false,
+      "synced": 1,
+      "failed": 0,
+      "errors": [],
+      "completed_at": "2026-11-25T03:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.facebook_insights&campaign_active=not.is.false&order=id.asc&id=in.%28fb-1%29",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=api_key%2Cshared_from_integration_id%2Cconnection_visibility&tenant_id=eq.tenant-1&integration_type=in.%28facebook%2Cfacebook_lead_ads%29&is_active=eq.true&connection_visibility=in.%28org%2Cprivate%29&order=updated_at.desc&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/campaigns?fields=id,name,effective_status,configured_status,objective,updated_time&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/adsets?fields=id,campaign_id,optimization_goal,promoted_object,destination_type&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1?fields=account_status,disable_reason,name&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?select=key&table_id=eq.fb-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_fields?columns=%22table_id%22%2C%22key%22%2C%22name%22%2C%22type%22%2C%22position%22",
+        "body": [
+          {
+            "table_id": "fb-1",
+            "key": "campaign_name",
+            "name": "שם הקמפיין",
+            "type": "text",
+            "position": 1
+          },
+          {
+            "table_id": "fb-1",
+            "key": "campaign_id",
+            "name": "מזהה קמפיין",
+            "type": "text",
+            "position": 2
+          },
+          {
+            "table_id": "fb-1",
+            "key": "impressions",
+            "name": "חשיפות",
+            "type": "number",
+            "position": 3
+          },
+          {
+            "table_id": "fb-1",
+            "key": "reach",
+            "name": "תפוצה",
+            "type": "number",
+            "position": 4
+          },
+          {
+            "table_id": "fb-1",
+            "key": "frequency",
+            "name": "תדירות",
+            "type": "number",
+            "position": 5
+          },
+          {
+            "table_id": "fb-1",
+            "key": "clicks",
+            "name": "קליקים",
+            "type": "number",
+            "position": 6
+          },
+          {
+            "table_id": "fb-1",
+            "key": "link_clicks",
+            "name": "קליקים על קישור",
+            "type": "number",
+            "position": 7
+          },
+          {
+            "table_id": "fb-1",
+            "key": "conversations",
+            "name": "שיחות",
+            "type": "number",
+            "position": 8
+          },
+          {
+            "table_id": "fb-1",
+            "key": "video_views",
+            "name": "צפיות וידאו",
+            "type": "number",
+            "position": 9
+          },
+          {
+            "table_id": "fb-1",
+            "key": "post_engagements",
+            "name": "אינטראקציות",
+            "type": "number",
+            "position": 10
+          },
+          {
+            "table_id": "fb-1",
+            "key": "results",
+            "name": "תוצאות",
+            "type": "number",
+            "position": 11
+          },
+          {
+            "table_id": "fb-1",
+            "key": "result_kind",
+            "name": "סוג תוצאה",
+            "type": "text",
+            "position": 12
+          },
+          {
+            "table_id": "fb-1",
+            "key": "lp_or_form_views",
+            "name": "צפיות LP / פתיחות טופס",
+            "type": "number",
+            "position": 13
+          },
+          {
+            "table_id": "fb-1",
+            "key": "cpm",
+            "name": "עלות ל-1000 חשיפות",
+            "type": "number",
+            "position": 14
+          },
+          {
+            "table_id": "fb-1",
+            "key": "ctr",
+            "name": "אחוז קליקים",
+            "type": "number",
+            "position": 15
+          },
+          {
+            "table_id": "fb-1",
+            "key": "leads",
+            "name": "לידים",
+            "type": "number",
+            "position": 16
+          },
+          {
+            "table_id": "fb-1",
+            "key": "form_leads",
+            "name": "לידים מטופס",
+            "type": "number",
+            "position": 17
+          },
+          {
+            "table_id": "fb-1",
+            "key": "cost_per_lead",
+            "name": "עלות לליד",
+            "type": "number",
+            "position": 18
+          },
+          {
+            "table_id": "fb-1",
+            "key": "spend",
+            "name": "הוצאה",
+            "type": "number",
+            "position": 19
+          },
+          {
+            "table_id": "fb-1",
+            "key": "purchases",
+            "name": "רכישות",
+            "type": "number",
+            "position": 20
+          },
+          {
+            "table_id": "fb-1",
+            "key": "purchase_value",
+            "name": "ערך רכישות",
+            "type": "number",
+            "position": 21
+          },
+          {
+            "table_id": "fb-1",
+            "key": "add_to_cart",
+            "name": "הוספות לעגלה",
+            "type": "number",
+            "position": 22
+          },
+          {
+            "table_id": "fb-1",
+            "key": "roas",
+            "name": "ROAS",
+            "type": "number",
+            "position": 23
+          },
+          {
+            "table_id": "fb-1",
+            "key": "campaign_objective",
+            "name": "מטרת קמפיין",
+            "type": "text",
+            "position": 24
+          },
+          {
+            "table_id": "fb-1",
+            "key": "optimization_goal",
+            "name": "אירוע אופטימיזציה",
+            "type": "text",
+            "position": 25
+          },
+          {
+            "table_id": "fb-1",
+            "key": "campaign_type",
+            "name": "סוג קמפיין",
+            "type": "text",
+            "position": 26
+          },
+          {
+            "table_id": "fb-1",
+            "key": "effective_status",
+            "name": "סטטוס בפועל",
+            "type": "text",
+            "position": 27
+          },
+          {
+            "table_id": "fb-1",
+            "key": "configured_status",
+            "name": "סטטוס מוגדר",
+            "type": "text",
+            "position": 28
+          },
+          {
+            "table_id": "fb-1",
+            "key": "updated_time",
+            "name": "עדכון אחרון בקמפיין",
+            "type": "text",
+            "position": 29
+          },
+          {
+            "table_id": "fb-1",
+            "key": "result_label",
+            "name": "תווית תוצאה",
+            "type": "text",
+            "position": 30
+          },
+          {
+            "table_id": "fb-1",
+            "key": "new_followers",
+            "name": "עוקבים חדשים",
+            "type": "number",
+            "position": 31
+          },
+          {
+            "table_id": "fb-1",
+            "key": "destination_type",
+            "name": "מיקום ההמרה",
+            "type": "text",
+            "position": 32
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/customconversions?fields=id,custom_event_type,pixel_rule&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=campaign&fields=campaign_id,campaign_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-10-28%22,%22until%22:%222026-11-17%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=adset&fields=campaign_id,campaign_name,adset_id,adset_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-10-28%22,%22until%22:%222026-11-17%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=ad&fields=campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-10-28%22,%22until%22:%222026-11-17%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "this-project.supabase.co/rest/v1/crm_records?table_id=eq.fb-1&or=%28and%28data-%3E%3Edate.gte.2026-10-28%2Cdata-%3E%3Edate.lte.2026-11-23%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-17",
+              "entity_level": "campaign",
+              "campaign_id": "c3",
+              "campaign_name": "Running",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "ACTIVE",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          },
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-23",
+              "entity_level": "campaign",
+              "campaign_id": "c1",
+              "campaign_name": "Rejected",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "DISAPPROVED",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/customconversions?fields=id,custom_event_type,pixel_rule&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=campaign&fields=campaign_id,campaign_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-11-18%22,%22until%22:%222026-11-25%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=adset&fields=campaign_id,campaign_name,adset_id,adset_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-11-18%22,%22until%22:%222026-11-25%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/insights?level=ad&fields=campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,impressions,reach,frequency,clicks,inline_link_clicks,cpm,ctr,actions,action_values,conversions,cost_per_action_type,cost_per_conversion,spend&time_range={%22since%22:%222026-11-18%22,%22until%22:%222026-11-25%22}&time_increment=1&use_unified_attribution_setting=true&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "this-project.supabase.co/rest/v1/crm_records?table_id=eq.fb-1&or=%28and%28data-%3E%3Edate.gte.2026-11-17%2Cdata-%3E%3Edate.lte.2026-11-25%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-17",
+              "entity_level": "campaign",
+              "campaign_id": "c3",
+              "campaign_name": "Running",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "ACTIVE",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          },
+          {
+            "table_id": "fb-1",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "date": "2026-11-23",
+              "entity_level": "campaign",
+              "campaign_id": "c1",
+              "campaign_name": "Rejected",
+              "impressions": 1000,
+              "reach": 0,
+              "frequency": 0,
+              "clicks": 10,
+              "link_clicks": 0,
+              "conversations": 0,
+              "video_views": 0,
+              "post_engagements": 0,
+              "results": 2,
+              "result_kind": "leads",
+              "result_label": "לידים",
+              "lp_or_form_views": 0,
+              "cpm": 0,
+              "ctr": 0,
+              "leads": 2,
+              "form_leads": 0,
+              "cost_per_lead": 25,
+              "spend": 50,
+              "purchases": 0,
+              "purchase_value": 0,
+              "add_to_cart": 0,
+              "roas": 0,
+              "campaign_objective": "OUTCOME_LEADS",
+              "optimization_goal": null,
+              "campaign_type": "lead",
+              "new_followers": 0,
+              "destination_type": null,
+              "effective_status": "DISAPPROVED",
+              "configured_status": "ACTIVE",
+              "updated_time": "2026-11-20T00:00:00+0000"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/activities?fields=event_time%2Cdate_time_in_timezone%2Cevent_type%2Ctranslated_event_type%2Cactor_name%2Cobject_id%2Cobject_name%2Cobject_type&add_children=true&since=1792983600&limit=100&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "ad_account_id": "1",
+            "account_status": "unsettled",
+            "scheduled_history_from": "2026-10-28",
+            "scheduled_synced_through": "2026-11-25",
+            "scheduled_lookback_on": "2026-11-25",
+            "last_insights_until": "2026-11-25",
+            "last_campaign_updated_at": "2026-11-20T00:00:00+0000",
+            "last_meta_activity": {
+              "at": null,
+              "type": null,
+              "actor": null,
+              "object": null,
+              "availability": "no_campaign_change_in_30d"
+            },
+            "account_disable_reason": "UNPAID",
+            "last_sync_at": "2026-11-25T03:00:00.000Z",
+            "last_sync_attempt_at": "2026-11-25T03:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "ok",
+              "rows": 2,
+              "at": "2026-11-25T03:00:00.000Z",
+              "levels_ok": ["campaign", "adset", "ad"],
+              "source": "cron-sync-facebook-insights"
+            },
+            "sync_failed_streak": 0
+          },
+          "last_sync_at": "2026-11-25T03:00:00.000Z"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T03:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "ok",
+            "rows": 2,
+            "at": "2026-11-25T03:00:00.000Z",
+            "levels_ok": ["campaign", "adset", "ad"],
+            "source": "cron-sync-facebook-insights"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ai_agents?select=id&tenant_id=eq.tenant-1&active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "tenant-1",
+          "agent_id": "agent-1",
+          "title": "🚨 בעיית חיוב/חשבון מודעות — Client One",
+          "description": "חשבון המודעות של \"Client One\" (act_1) נכנס למצב: בעיית חיוב (חוב לא משולם).\nסיבה: UNPAID.\nיש לבדוק את אמצעי התשלום בפייסבוק ולעדכן את הלקוח.",
+          "status": "open",
+          "priority": 1,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/integration_alerts_log?select=id&tenant_id=eq.tenant-1&provider=eq.facebook&alert_type=eq.blocked&fired_at=gte.2026-11-24T21%3A00%3A00.000Z&limit=1&account_id=eq.act_1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenants?select=id%2Cname%2Cslug&id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/trigger-automation",
+        "body": {
+          "trigger_type": "ad_account_blocked",
+          "tenant_id": "tenant-1",
+          "data": {
+            "provider": "facebook",
+            "provider_label": "Meta / Facebook Ads",
+            "alert_type": "blocked",
+            "reason": "UNPAID",
+            "reason_he": "UNPAID",
+            "account_id": "act_1",
+            "account_name": "Client One",
+            "client_id": "",
+            "client_name": "",
+            "tenant_name": "",
+            "account_link": "https://business.facebook.com/adsmanager/manage/accounts?act=1",
+            "internal_link": "/integrations",
+            "occurred_at": "2026-11-25T03:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/integration_alerts_log",
+        "body": {
+          "tenant_id": "tenant-1",
+          "provider": "facebook",
+          "account_id": "act_1",
+          "alert_type": "blocked",
+          "reason": "UNPAID",
+          "payload": {
+            "provider": "facebook",
+            "provider_label": "Meta / Facebook Ads",
+            "alert_type": "blocked",
+            "reason": "UNPAID",
+            "reason_he": "UNPAID",
+            "account_id": "act_1",
+            "account_name": "Client One",
+            "client_id": "",
+            "client_name": "",
+            "tenant_name": "",
+            "account_link": "https://business.facebook.com/adsmanager/manage/accounts?act=1",
+            "internal_link": "/integrations",
+            "occurred_at": "2026-11-25T03:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ai_agents?select=id&tenant_id=eq.tenant-1&active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%E2%9D%8C+%D7%A7%D7%9E%D7%A4%D7%99%D7%99%D7%9F+%D7%A0%D7%93%D7%97%D7%94+%D7%A2%D7%B4%D7%99+%D7%A4%D7%99%D7%99%D7%A1%D7%91%D7%95%D7%A7%3A+Rejected&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "tenant-1",
+          "agent_id": "agent-1",
+          "title": "❌ קמפיין נדחה ע״י פייסבוק: Rejected",
+          "description": "הקמפיין \"Rejected\" (c1) בחשבון \"Client One\" במצב: קמפיין נדחה ע״י פייסבוק (DISAPPROVED).\n\nזהו אות סטטוס רשמי מפייסבוק. בדקי ועדכני את הצוות.",
+          "status": "open",
+          "priority": 1,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%E2%9D%8C+%D7%A7%D7%9E%D7%A4%D7%99%D7%99%D7%9F+%D7%A0%D7%93%D7%97%D7%94+%D7%A2%D7%B4%D7%99+%D7%A4%D7%99%D7%99%D7%A1%D7%91%D7%95%D7%A7%3A+Old+Rejected&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%E2%9A%A0%EF%B8%8F+%D7%91%D7%A2%D7%99%D7%94+%D7%91%D7%A7%D7%9E%D7%A4%D7%99%D7%99%D7%9F%3A+Issues&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/c2?fields=issues_info&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "tenant-1",
+          "agent_id": "agent-1",
+          "title": "⚠️ בעיה בקמפיין: Issues",
+          "description": "הקמפיין \"Issues\" (c2) בחשבון \"Client One\" במצב: בעיה בקמפיין (WITH_ISSUES).\n\nפרטי הבעיה: Bad creative\n\nזהו אות סטטוס רשמי מפייסבוק. בדקי ועדכני את הצוות.",
+          "status": "open",
+          "priority": 1,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks?select=id&tenant_id=eq.tenant-1&title=eq.%F0%9F%93%89+%D7%99%D7%A8%D7%99%D7%93%D7%94+%D7%97%D7%93%D7%94+%D7%91%D7%94%D7%95%D7%A6%D7%90%D7%94+%E2%80%94+%D7%97%D7%A9%D7%91%D7%95%D7%9F+Client+One&created_at=gte.2026-11-18T03%3A00%3A00.000Z&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ai_agents?select=id&tenant_id=eq.tenant-1&active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/agent_tasks",
+        "body": {
+          "tenant_id": "tenant-1",
+          "agent_id": "agent-1",
+          "title": "📉 ירידה חדה בהוצאה — חשבון Client One",
+          "description": "1 קמפיינים פעילים בחשבון \"Client One\" הפסיקו להוציא בימים האחרונים (3 ימים שלמים מול 7 ימים קודמים):\n\n• Running (הוציא 50.00 בשבוע הקודם)\n\nכדאי לבדוק שהתקציב והאשראי תקינים.",
+          "status": "open",
+          "priority": 2,
+          "task_mode": "anomaly_alert"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/report_alerts?select=*&table_id=eq.fb-1&tenant_id=eq.tenant-1&is_active=eq.true",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/trigger-automation",
+        "body": {
+          "trigger_type": "report_alert_triggered",
+          "tenant_id": "tenant-1",
+          "data": {
+            "alert_name": "Spend over 10",
+            "campaign_name": "Running",
+            "campaign_id": "c3",
+            "alert_type": "חריגה בהוצאות",
+            "current_value": "50",
+            "previous_value": "",
+            "change_percent": "",
+            "table_name": "Client One",
+            "metric": "spend",
+            "spend": 50,
+            "leads": 2,
+            "cost_per_lead": 25
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/report_alerts?id=eq.ra-spend",
+        "body": {
+          "last_triggered_at": "2026-11-25T03:00:00.000Z",
+          "last_triggered_data": {
+            "campaign_name": "Running",
+            "campaign_id": "c3",
+            "metric": "spend",
+            "value": 50,
+            "triggered_at": "2026-11-25T03:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/trigger-automation",
+        "body": {
+          "trigger_type": "report_alert_triggered",
+          "tenant_id": "tenant-1",
+          "data": {
+            "alert_name": "Blocked",
+            "campaign_name": "Rejected",
+            "campaign_id": "c1",
+            "alert_type": "חסימת קמפיין",
+            "current_value": "DISAPPROVED",
+            "previous_value": "",
+            "change_percent": "",
+            "table_name": "Client One",
+            "metric": "effective_status",
+            "spend": 50,
+            "leads": 2,
+            "cost_per_lead": 25
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/report_alerts?id=eq.ra-status",
+        "body": {
+          "last_triggered_at": "2026-11-25T03:00:00.000Z",
+          "last_triggered_data": {
+            "campaign_name": "Rejected",
+            "campaign_id": "c1",
+            "metric": "effective_status",
+            "value": "DISAPPROVED",
+            "triggered_at": "2026-11-25T03:00:00.000Z"
+          }
+        }
+      }
+    ]
+  },
+  "tablesFail": {
+    "status": 500,
+    "body": {
+      "error": "down"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.facebook_insights&campaign_active=not.is.false&order=id.asc",
+        "body": null
+      }
+    ]
+  },
+  "graphDown": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "total": 1,
+      "batch_offset": 0,
+      "batch_size": 1,
+      "has_more": false,
+      "synced": 0,
+      "failed": 1,
+      "errors": [
+        "Client One: Unexpected token '<', \"<html>bad \"... is not valid JSON"
+      ],
+      "completed_at": "2026-11-25T03:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=*&integration_type=eq.facebook_insights&campaign_active=not.is.false&order=id.asc&id=in.%28fb-1%29",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=api_key%2Cshared_from_integration_id%2Cconnection_visibility&tenant_id=eq.tenant-1&integration_type=in.%28facebook%2Cfacebook_lead_ads%29&is_active=eq.true&connection_visibility=in.%28org%2Cprivate%29&order=updated_at.desc&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/act_1/campaigns?fields=id,name,effective_status,configured_status,objective,updated_time&limit=500&access_token=fb-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "ad_account_id": "1",
+            "account_status": "active",
+            "last_sync_attempt_at": "2026-11-25T03:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "failed",
+              "rows": 0,
+              "at": "2026-11-25T03:00:00.000Z",
+              "source": "cron-sync-facebook-insights"
+            },
+            "sync_failed_streak": 1
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.fb-1&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T03:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "failed",
+            "rows": 0,
+            "at": "2026-11-25T03:00:00.000Z",
+            "error": "Unexpected token '<', \"<html>bad \"... is not valid JSON",
+            "source": "cron-sync-facebook-insights"
+          }
+        }
+      }
+    ]
+  }
+}

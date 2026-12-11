@@ -31,6 +31,9 @@ export function fakeDb(request: Record<string, unknown> | null) {
     let op = "select";
     /** What the chain resolves to. */
     function result() {
+      if (table === "processed_webhook_messages") {
+        return { data: null, error: null };
+      }
       if (op === "insert") {
         messages += 1;
         return { data: { id: `message-${messages}` }, error: null };
@@ -55,6 +58,7 @@ export function fakeDb(request: Record<string, unknown> | null) {
       in: () => chain,
       insert: (row: unknown) => write("insert", row),
       update: (row: unknown) => write("update", row),
+      delete: () => write("delete", null),
       maybeSingle: () => Promise.resolve(result()),
       single: () => Promise.resolve(result()),
       then: (resolve: (value: unknown) => unknown) => resolve(result()),
