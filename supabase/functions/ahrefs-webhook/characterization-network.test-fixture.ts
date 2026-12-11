@@ -19,11 +19,13 @@ export type Scenario = {
   down?: boolean;
 };
 
-const j = (v: unknown, s = 200) =>
-  new Response(JSON.stringify(v), {
+/** A JSON response. */
+function j(v: unknown, s = 200): Response {
+  return new Response(JSON.stringify(v), {
     status: s,
     headers: { "content-type": "application/json" },
   });
+}
 
 /** The key a REST request is answered by. */
 function keyOf(u: URL, method: string): string {

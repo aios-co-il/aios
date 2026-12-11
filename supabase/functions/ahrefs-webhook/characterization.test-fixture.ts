@@ -17,9 +17,14 @@ export function rng(seed: number) {
 }
 
 export type Rand = () => number;
-export const pick = <T>(r: Rand, xs: Array<T>): T =>
-  xs[Math.floor(r() * xs.length)];
-export const chance = (r: Rand, p: number) => r() < p;
+/** One of `xs`, by the generator. */
+export function pick<T>(r: Rand, xs: Array<T>): T {
+  return xs[Math.floor(r() * xs.length)];
+}
+/** True with probability `p`. */
+export function chance(r: Rand, p: number): boolean {
+  return r() < p;
+}
 
 const FAILABLE = [
   "GET ahrefs_reports:tenant_id",
