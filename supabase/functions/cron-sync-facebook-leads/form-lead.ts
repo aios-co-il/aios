@@ -20,7 +20,6 @@ export async function processFormLead(
   formId: string,
   mapping: FormMapping,
   fbLead: any,
-  firstPage: boolean,
 ): Promise<void> {
   const { supabase, totals } = ctx;
   const leadgenId = fbLead.id;
@@ -46,7 +45,6 @@ export async function processFormLead(
     fieldData,
     clientId: routedClient?.client_id || null,
     formQaSummary: routingPayload.form_qa_summary,
-    firstPage,
   });
 
   if (mapping.create_crm_lead === false) {
@@ -69,6 +67,5 @@ export async function processFormLead(
     leadRecord,
     routingPayload,
     fieldData,
-    firstPage,
   });
 }

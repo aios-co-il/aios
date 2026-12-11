@@ -19,7 +19,6 @@ export async function importCrmLead(
     leadRecord: Record<string, any>;
     routingPayload: Record<string, unknown>;
     fieldData: Record<string, string>;
-    firstPage: boolean;
   },
 ): Promise<void> {
   const { supabase, totals } = ctx;
@@ -31,9 +30,7 @@ export async function importCrmLead(
     .single();
 
   if (insertError) {
-    if (lead.firstPage) {
-      console.error(`Error inserting lead ${leadgenId}:`, insertError);
-    }
+    console.error(`Error inserting lead ${leadgenId}:`, insertError);
     totals.errors.push(
       `Lead ${leadgenId}: Insert error - ${insertError.message}`,
     );
@@ -73,20 +70,10 @@ export async function importCrmLead(
       facebook_form_id: lead.formId,
       facebook_leadgen_id: leadgenId,
       ...lead.routingPayload,
-      // Later pages (pagination) never sent the fb_ fields.
-      ...(lead.firstPage ? fbFieldsOf(lead.fieldData) : {}),
+      ...fbFieldsOf(lead.fieldData),
     },
     tenant_id: lead.tenantId,
   };
-  if (!lead.firstPage) {
-    try {
-      await postTrigger(ctx, payload);
-    } catch (e) {
-      console.error("Automation error:", e);
-    }
-    return;
-  }
-
   // Trigger lead_created automation
   try {
     const automationResponse = await postTrigger(ctx, payload);

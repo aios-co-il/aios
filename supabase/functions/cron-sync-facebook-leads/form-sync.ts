@@ -1,5 +1,5 @@
 // Reads one integration-mapped form's leads since the given time, page by
-// page, and processes each lead.
+// page, and processes each lead the same way on every page.
 import { processFormLead } from "./form-lead.ts";
 import type { FormMapping, SyncContext } from "./sync-context.ts";
 
@@ -26,7 +26,7 @@ export async function syncMappedForm(
 
     const fbData = await fbResponse.json();
     for (const fbLead of fbData.data || []) {
-      await processFormLead(ctx, integration, formId, mapping, fbLead, true);
+      await processFormLead(ctx, integration, formId, mapping, fbLead);
     }
 
     // Handle pagination if there are more leads
@@ -39,7 +39,7 @@ export async function syncMappedForm(
 
       const nextData = await nextResponse.json();
       for (const fbLead of nextData.data || []) {
-        await processFormLead(ctx, integration, formId, mapping, fbLead, false);
+        await processFormLead(ctx, integration, formId, mapping, fbLead);
       }
 
       nextUrl = nextData.paging?.next;

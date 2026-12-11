@@ -10,7 +10,7 @@ import { NOW, scenario } from "./sync-scenarios.test-fixture.ts";
 import { worldRoutes } from "./sync-world.test-fixture.ts";
 
 const DIGEST =
-  "c09fc921dd58f164c9d345e49ce896d1801a3abfff03974c49982e8adf00af9c";
+  "2e1e791b03493b90aa6a2a5de1e62f7a92e64dd7c5468eb8b93da481de494259";
 
 type Handler = (req: Request) => Promise<Response>;
 
