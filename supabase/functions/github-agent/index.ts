@@ -158,18 +158,19 @@ Deno.serve(async (req: Request) => {
 // ==========================================
 // Get GitHub token from secure storage
 // ==========================================
+/**
+ * The tenant's GitHub token, decrypted from Vault (migration
+ * 20261211230000); agent_credentials keeps only a marker, never the token.
+ */
 async function getGithubToken(
   supabase: any,
   tenantId: string,
 ): Promise<string | null> {
-  const { data } = await supabase
-    .from("agent_credentials")
-    .select("encrypted_value")
-    .eq("tenant_id", tenantId)
-    .eq("credential_type", "github_token")
-    .single();
+  const { data } = await supabase.rpc("github_agent_token", {
+    p_tenant_id: tenantId,
+  });
 
-  return data?.encrypted_value || null;
+  return typeof data === "string" && data ? data : null;
 }
 
 // ==========================================
