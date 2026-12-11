@@ -423,7 +423,7 @@
     "unscoped": 6,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-google-ads/index.ts": {
+  "supabase/functions/cron-sync-google-ads/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
