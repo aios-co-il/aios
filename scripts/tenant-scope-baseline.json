@@ -1071,8 +1071,16 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/sync-google-analytics-data/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/sync-google-analytics-data/access/candidates.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-analytics-data/access/stored-connection.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-analytics-data/table.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/sync-google-search-console-data/sync-access.ts": {
