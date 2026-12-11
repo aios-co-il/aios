@@ -1139,6 +1139,10 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/carmen-sender/tenant-carmen-step.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/executors/crm-updates.ts": {
     "unscoped": 2,
     "tenantList": 0

@@ -8,7 +8,6 @@ import {
   buildWaNotifyFromOrigin,
   requireOriginChatId,
 } from "../_shared/carmen-session-identity.ts";
-import { formatClientFollowUpMessage } from "../_shared/client-follow-up-message.ts";
 import { isCampaignRole } from "../_shared/client-team/campaign-role.ts";
 import { sanitizeTemplateParameter } from "../_shared/meta-whatsapp.ts";
 import {
@@ -112,16 +111,13 @@ import {
 } from "./executors/manus.ts";
 import { executeSendSignature } from "./executors/send-signature.ts";
 import { executeWebhook } from "./executors/webhook.ts";
-import {
-  isPrimaryCarmenIntegration,
-  resolveCarmenStepSendIntegration,
-} from "./carmen-sender/step-integration.ts";
 import { replaceTemplateVariables } from "./template-variables.ts";
 import { resolveAutomationEmailFrom } from "./email/from-address.ts";
 import { resolveCarmenSenderForTenant } from "./carmen-sender/resolve-sender.ts";
 import { executeMetaWhatsappMessage } from "./executors/meta-whatsapp.ts";
 import { executeGreenApiToCampaigner } from "./executors/campaigner-message.ts";
 import { executeGreenApiMessage } from "./executors/green-api-message.ts";
+import { sendClientFollowUpFromTenantCarmen } from "./notifications/client-follow-up.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -603,154 +599,6 @@ async function sendTaskNotificationFromTenantCarmen(
     recipient_tenant_slug: recipientTenantSlug,
     campaigner_id: campaigner?.id || null,
     recipient_id: recipient.id,
-  };
-}
-
-async function sendClientFollowUpFromTenantCarmen(
-  supabase: any,
-  requestBody: any,
-) {
-  const clientId = String(requestBody?.data?.client_id || "").trim();
-  if (!clientId) {
-    return { handled: false };
-  }
-  const notificationType = String(requestBody?.trigger_type || "");
-  if (!CLIENT_FOLLOW_UP_NOTIFICATION_TYPES.has(notificationType)) {
-    return { handled: false };
-  }
-
-  const { data: client, error: clientError } = await supabase
-    .from("clients")
-    .select("id, name, tenant_id, agency_id, follow_up_date, status")
-    .eq("id", clientId)
-    .maybeSingle();
-  if (clientError) {
-    throw clientError;
-  }
-  if (!client) {
-    return { handled: true, sent: false, reason: "client not found" };
-  }
-  if (!client.tenant_id) {
-    return { handled: true, sent: false, reason: "client tenant is missing" };
-  }
-
-  const recipientPhone = String(
-    requestBody?.data?.recipient_phone || "",
-  ).trim();
-  const recipientName = String(requestBody?.data?.recipient_name || "").trim();
-  if (!recipientPhone) {
-    return {
-      handled: true,
-      sent: false,
-      reason: "recipient phone is missing",
-      tenant_id: client.tenant_id,
-    };
-  }
-
-  const assigneeNames = Array.isArray(requestBody?.data?.assignee_names)
-    ? requestBody.data.assignee_names
-        .map((name: unknown) => String(name || "").trim())
-        .filter(Boolean)
-    : [];
-
-  const { data: triggerSteps, error: triggerStepsError } = await supabase
-    .from("automation_flow_steps")
-    .select("automation_id, configuration, created_at")
-    .eq("tenant_id", client.tenant_id)
-    .eq("step_type", "trigger")
-    .eq("action_type", "carmen_whatsapp_session")
-    .order("created_at", { ascending: true });
-  if (triggerStepsError) {
-    throw triggerStepsError;
-  }
-
-  const automationIds = [
-    ...new Set((triggerSteps || []).map((step: any) => step.automation_id)),
-  ];
-  if (!automationIds.length) {
-    return { handled: false };
-  }
-
-  const { data: activeAutomations, error: automationsError } = await supabase
-    .from("automations")
-    .select("id, name")
-    .in("id", automationIds)
-    .eq("active", true);
-  if (automationsError) {
-    throw automationsError;
-  }
-  const activeIds = new Set(
-    (activeAutomations || []).map((automation: any) => automation.id),
-  );
-  const rankedSteps = (triggerSteps || [])
-    .filter((step: any) => activeIds.has(step.automation_id))
-    .sort((a: any, b: any) => {
-      const aAll =
-        (a.configuration?.carmen_scope_mode || "all") === "all" ? 0 : 1;
-      const bAll =
-        (b.configuration?.carmen_scope_mode || "all") === "all" ? 0 : 1;
-      return aAll - bAll;
-    });
-  const carmenStep = rankedSteps[0];
-  if (!carmenStep) {
-    return {
-      handled: true,
-      sent: false,
-      reason: "tenant Carmen flow is inactive",
-      tenant_id: client.tenant_id,
-    };
-  }
-
-  const integration = await resolveCarmenStepSendIntegration(
-    supabase,
-    client.tenant_id,
-    carmenStep,
-  );
-  if (!integration?.user_id) {
-    return { handled: false };
-  }
-  if (
-    !(await isPrimaryCarmenIntegration(supabase, client.tenant_id, integration))
-  ) {
-    return {
-      handled: true,
-      sent: false,
-      reason: "only secondary Carmen connections",
-      tenant_id: client.tenant_id,
-    };
-  }
-
-  const message = formatClientFollowUpMessage(
-    notificationType,
-    client,
-    recipientName,
-    assigneeNames,
-  );
-  const sent = await sendCarmenReplyViaActionStep({
-    supabase,
-    automationId: carmenStep.automation_id,
-    tenantId: client.tenant_id,
-    connectionUserId: integration.user_id,
-    chatId: `${String(recipientPhone).replace(/\D/g, "")}@c.us`,
-    phoneNumber: recipientPhone,
-    isGroup: false,
-    message,
-    sendKind: "staff_alert",
-  });
-
-  console.log("[client-follow-up-carmen]", {
-    notification_type: notificationType,
-    client_id: client.id,
-    tenant_id: client.tenant_id,
-    recipient_phone: recipientPhone,
-    sent,
-  });
-  return {
-    handled: true,
-    sent,
-    client_id: client.id,
-    notification_type: notificationType,
-    tenant_id: client.tenant_id,
   };
 }
 
