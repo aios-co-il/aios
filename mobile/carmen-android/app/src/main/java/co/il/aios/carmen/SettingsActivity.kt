@@ -138,15 +138,32 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** The server's voices after "Carmen's default", which is null here and clears the pick. */
+    /**
+     * Two steps (aios#1751): first the engine (OpenAI or ElevenLabs), then a voice of that
+     * engine. "Carmen's default" stays first in the engine step; it is null and clears the pick.
+     */
     private fun showVoiceDialog(choices: List<VoicePreference.Choice>) {
-        val options: List<VoicePreference.Choice?> = listOf<VoicePreference.Choice?>(null) + choices
-        val labels = options.map { it?.label ?: getString(R.string.voice_default_option) }
-        val current = options.indexOfFirst { it?.id == voicePreference.selected?.id }
+        val engines = VoiceEngines.of(choices)
+        val labels = listOf(getString(R.string.voice_default_option)) +
+            engines.map { getString(if (it == LiveConversation.ELEVENLABS) R.string.voice_engine_elevenlabs else R.string.voice_engine_openai) }
+        val selected = voicePreference.selected
+        val current = if (selected == null) 0 else engines.indexOf(selected.provider) + 1
+        AlertDialog.Builder(this)
+            .setTitle(R.string.voice_engine_title)
+            .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, which ->
+                dialog.dismiss()
+                if (which == 0) saveVoice(null) else showEngineVoices(VoiceEngines.voicesOf(choices, engines[which - 1]))
+            }
+            .show()
+    }
+
+    /** The voices of one engine; picking one stores it. */
+    private fun showEngineVoices(voices: List<VoicePreference.Choice>) {
+        val current = voices.indexOfFirst { it.id == voicePreference.selected?.id }
         AlertDialog.Builder(this)
             .setTitle(R.string.voice_title)
-            .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, which ->
-                saveVoice(options[which])
+            .setSingleChoiceItems(voices.map { it.label }.toTypedArray(), current) { dialog, which ->
+                saveVoice(voices[which])
                 dialog.dismiss()
             }
             .show()

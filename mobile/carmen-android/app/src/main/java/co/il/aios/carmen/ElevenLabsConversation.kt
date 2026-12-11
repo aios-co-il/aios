@@ -99,7 +99,9 @@ class ElevenLabsConversation(
 
     private fun events(session: ElevenLabsSession) = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
-            webSocket.send(ElevenLabsProtocol.initiation(session).toString())
+            // A project call opens with the project's own line, not Carmen's (aios#1749).
+            val opening = if (projectWord != null) session.copy(firstMessage = ProjectCall.GREETING) else session
+            webSocket.send(ElevenLabsProtocol.initiation(opening).toString())
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -170,7 +172,7 @@ class ElevenLabsConversation(
                         log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
                         transcript.carmen(reply.content)
                         listener.onTranscript(reply.content)
-                        deliver(ProjectReplies.spokenNote(reply))
+                        deliver(ProjectReplies.spokenNote(reply, toolbox.activeProject()))
                     }
             }
             pollProjectReplies()
@@ -251,7 +253,13 @@ class ElevenLabsConversation(
         val question = call.args.optString("question")
         val ahead = brainPending.getAndIncrement()
         val epoch = brainEpoch.get()
-        send(ElevenLabsProtocol.toolResult(call.callId, backgroundAck(ahead)))
+        val project = toolbox.activeProject()
+        send(
+            ElevenLabsProtocol.toolResult(
+                call.callId,
+                project?.let { ProjectCall.waitingNote(it) } ?: backgroundAck(ahead),
+            ),
+        )
         resetIdleTimer()
         brainQueue.execute {
             if (epoch != brainEpoch.get()) {
@@ -264,9 +272,10 @@ class ElevenLabsConversation(
             if (audio.isIdle()) listener.onState(quietState())
             if (epoch != brainEpoch.get()) return@execute
             val answer = result.getOrNull()?.output ?: "הבדיקה נכשלה: ${result.exceptionOrNull()?.message.orEmpty().take(120)}"
+            // A project call's answer already says whether to speak (ProjectCall.handedOffNote).
+            val tail = if (toolbox.activeProject() != null) "" else "\nמסרי למשתמש עכשיו את השורה התחתונה בקצרה, לפי כללי האורך."
             deliver(
-                "[תשובה מ-ask_carmen לשאלה \"${question.take(160)}\"]\n${answer.take(MAX_TOOL_OUTPUT)}\n" +
-                    "מסרי למשתמש עכשיו את השורה התחתונה בקצרה, לפי כללי האורך.",
+                "[תשובה מ-ask_carmen לשאלה \"${question.take(160)}\"]\n${answer.take(MAX_TOOL_OUTPUT)}$tail",
             )
         }
     }

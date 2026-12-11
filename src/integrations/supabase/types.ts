@@ -4919,6 +4919,7 @@ export type Database = {
           description: string | null
           emoji: string | null
           id: string
+          is_default: boolean
           label: string
           owner_user_id: string
           session_failed_at: string | null
@@ -4937,6 +4938,7 @@ export type Database = {
           description?: string | null
           emoji?: string | null
           id?: string
+          is_default?: boolean
           label: string
           owner_user_id?: string
           session_failed_at?: string | null
@@ -4955,6 +4957,7 @@ export type Database = {
           description?: string | null
           emoji?: string | null
           id?: string
+          is_default?: boolean
           label?: string
           owner_user_id?: string
           session_failed_at?: string | null

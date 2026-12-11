@@ -7,6 +7,7 @@ const GROUP = "120363000000000001@g.us";
 /** A group message from Felix. */
 const MESSAGE: GroupMessage = {
   tenantId: "tenant",
+  integrationId: "11111111-1111-4111-8111-111111111111",
   connectionUserId: "line-owner",
   groupChatId: GROUP,
   authorPhone: "972521234567",
@@ -26,6 +27,7 @@ const ROUTE = {
   cloud_session_id: "session_abc",
   allowed_phones: [],
   emoji: null,
+  is_default: false,
 };
 
 type Tables = {

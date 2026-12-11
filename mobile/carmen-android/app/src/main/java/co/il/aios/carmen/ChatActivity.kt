@@ -155,14 +155,43 @@ class ChatActivity : AppCompatActivity() {
             val answer = brain.ask(outgoing.text, history, outgoing.pictures.map { it.picture }) { partial ->
                 if (partial.isNotBlank()) runOnUiThread { row.bubble.text = partial }
             }
+            val project = ChatHandOff.projectOf(answer)
             runOnUiThread {
                 CarmenChat.busy = false
                 typing = null
                 row.video?.stopPlayback()
                 list.removeView(row.row)
-                addBubble(CarmenChat.add(CarmenChat.Role.CARMEN, answer))
+                if (project != null) awaitProjectReply(project, answer, brain) else addBubble(CarmenChat.add(CarmenChat.Role.CARMEN, answer))
                 refreshSendButton()
                 sendNextWaiting()
+            }
+        }
+    }
+
+    /**
+     * Shows "<project> עונה…" in place of Carmen's hand-off line and polls the conversation until
+     * the project's own answer arrives, which then shows as its message (aios#1749). Without one
+     * within [ChatHandOff.MAX_WAIT_MS], Carmen's line shows after all.
+     */
+    private fun awaitProjectReply(project: String, handOff: String, brain: CarmenBrain) {
+        val row = addTypingRow()
+        row.bubble.text = ChatHandOff.waitingLine(project)
+        val replies = ProjectReplies(AiosAccount(applicationContext), System.currentTimeMillis())
+        val deadline = System.currentTimeMillis() + ChatHandOff.MAX_WAIT_MS
+        thread(name = "carmen-chat-project") {
+            var reply: ProjectReply? = null
+            while (reply == null && System.currentTimeMillis() < deadline && !isDestroyed) {
+                Thread.sleep(ProjectReplies.POLL_MS)
+                val conversation = brain.conversation ?: continue
+                reply = runCatching { replies.poll(conversation) }
+                    .onFailure { Log.w(TAG, "Project replies", it) }
+                    .getOrNull()
+                    ?.firstOrNull()
+            }
+            runOnUiThread {
+                row.video?.stopPlayback()
+                list.removeView(row.row)
+                addBubble(CarmenChat.add(CarmenChat.Role.CARMEN, reply?.content ?: handOff))
             }
         }
     }

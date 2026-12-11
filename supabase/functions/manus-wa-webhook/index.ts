@@ -4,7 +4,7 @@ import { checkWebhookSecret, recordSecretCheck } from "./webhook-secret.ts";
 // operator on outbound messages (stops Carmen replying in the operator's private chats).
 // redeploy trigger: session identity is chat JID only — never newest session / speaker phone (2026-08-27)
 // redeploy trigger: refuse Carmen turns without a canonical chat_id (2026-08-27b)
-import { resolveCarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
+import { manusLineRole } from "../_shared/carmen-connection-role.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database, Json } from "../_shared/database.types.ts";
 import { serviceClient } from "../_shared/agent-channel/store.ts";
@@ -15,6 +15,7 @@ import {
 } from "../_shared/carmen.ts";
 import { routePrivateMessage } from "../_shared/project-routes/private.ts";
 import { keepMirroredMessage } from "./echo-keep.ts";
+import { isOwnGroupEcho } from "./group-echo.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
@@ -1670,26 +1671,23 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         });
         return ok({ received: true, ignored: "group_self_echo" });
       }
-      if (messageText && messageText.trim()) {
-        const { data: recentOwn } = await supabase
-          .from("chat_messages")
-          .select("id, created_at")
-          .eq("tenant_id", tenantId)
-          .eq("direction", "outbound")
-          // BUG: PostgREST sends `group_id=eq.null`, which never matches, so this
-          // echo guard never finds a recent outbound message. Needs its own issue.
-          .filter("group_id", "eq", null)
-          .in("provider", ["manus_wa", "green_api"])
-          .eq("message_text", messageText)
-          .gte("created_at", new Date(Date.now() - 2 * 60 * 1000).toISOString())
-          .limit(1);
-        if (recentOwn && recentOwn.length > 0) {
-          console.log(
-            "[manus-wa group] dropping echoed body of our own outbound",
-            { groupChatId, bodyPreview: messageText.slice(0, 60) },
-          );
-          return ok({ received: true, ignored: "group_body_echo" });
-        }
+      if (
+        messageText?.trim() &&
+        (await isOwnGroupEcho(supabase, {
+          tenantIds: [tenantId, groupTenantId],
+          groupChatId,
+          messageText,
+          now: new Date(),
+        }))
+      ) {
+        console.log(
+          "[manus-wa group] dropping echoed body of our own outbound",
+          {
+            groupChatId,
+            bodyPreview: messageText.slice(0, 60),
+          },
+        );
+        return ok({ received: true, ignored: "group_body_echo" });
       }
 
       // Manus may redeliver the same group turn under a different provider id.
@@ -1878,10 +1876,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             }
           }
         } catch (bindErr) {
-          console.warn(
-            "[manus-wa group] activation bind failed (non-fatal)",
-            bindErr,
-          );
+          console.warn("[manus-wa group] activation bind failed", bindErr);
         }
       }
 
@@ -1890,6 +1885,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         !isOutgoingFromPhone &&
         (await routeGroupToProject(supabase, {
           tenantId: groupTenantId,
+          integrationId: integ.id,
           connectionUserId,
           groupChatId,
           authorPhone: authorPhone || null,
@@ -1914,10 +1910,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           isManualOutgoing: isOutgoingFromPhone,
           isGroup: true,
           sourceChannel: "own_instance",
-          connectionRole: resolveCarmenConnectionRole(
-            { integration_type: "manus_wa", settings: integ.settings },
-            { tenantHasActiveManus: true },
-          ),
+          connectionRole: manusLineRole(integ.settings),
           isVoiceMessage: messageIsVoice(
             payload,
             msgContainer,
@@ -2022,8 +2015,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const senderName = (payload.senderName || payload.fromName || null) as
       string | null;
 
-    // A project word from a listed phone, or "קלוד"/"קרסר" from the owner, skip Carmen; the
-    // ack goes back to this chat (project-routes/private.ts).
+    const connectionRole = manusLineRole(integ.settings);
+    // Project words, the owner's default and "קלוד"/"קרסר" skip Carmen (project-routes/private.ts).
     const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     if (!pairedFromGreenApi) {
       const direct = await routePrivateMessage(supabase, {
@@ -2035,6 +2028,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         // The configured phone: an outgoing @lid sender's digits are not the line's.
         linePhone: myPhone || null,
         outgoing: isOutgoingFromPhone,
+        carmenLine: connectionRole !== "none",
         // Read only if the message goes to a project, with this line's key.
         picture: manusPicture(payload, msgContainer, integ.api_key),
         inbound,
@@ -2095,10 +2089,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         isManualOutgoing: isOutgoingFromPhone,
         isGroup: false,
         sourceChannel: "own_instance",
-        connectionRole: resolveCarmenConnectionRole(
-          { integration_type: "manus_wa", settings: integ.settings },
-          { tenantHasActiveManus: true },
-        ),
+        connectionRole,
         isVoiceMessage: messageIsVoice(payload, msgContainer, resolvedMsg),
         // Read only if the turn reaches Carmen's brain, with this line's key (AIO-683).
         picture: manusPicture(payload, msgContainer, integ.api_key),

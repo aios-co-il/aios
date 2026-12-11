@@ -1,22 +1,5 @@
-import {
-  lineGatewayUrl,
-  MANUS_GATEWAY_URL,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
-
-/**
- * Where a line's calls go: `base` is its own `settings.gateway_url` when that names an allowed
- * host, else `manusBase` (the Manus gateway, which the `MANUS_GATEWAY_URL` secret may override).
- * `own` is compared with the Manus constant, not with `manusBase`: that secret may name the AIOS
- * gateway too, and its lines must still skip the Manus admin API.
- */
-export function lineRoute(
-  settings: unknown,
-  manusBase: string,
-): { base: string; own: boolean } {
-  const url = lineGatewayUrl(settings);
-  const own = url !== MANUS_GATEWAY_URL;
-  return { base: own ? url : manusBase, own };
-}
+// lineRoute lives in _shared/wa-gateway, shared with the group sync.
+export { lineRoute } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 /** A line's REST call on `base`, the gateway the line lives on (lineRoute). */
 export function gatewayRest(

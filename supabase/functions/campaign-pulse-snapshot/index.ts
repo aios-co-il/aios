@@ -19,10 +19,8 @@ import {
 } from "../_shared/campaign-pulse.ts";
 import { clientGoalModeOf } from "../_shared/campaign-goal/client-goal-mode.ts";
 import { resolveNoRecentClientCall } from "../_shared/pulse/client-call.ts";
-import {
-  cachedLastMetaActivity,
-  fetchLastMetaCampaignActivity,
-} from "../_shared/fbInsights.ts";
+import { cachedLastMetaActivity } from "../_shared/fbInsights.ts";
+import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import {
   loadCarmenReportRecipients,
   warnListUnreachable,

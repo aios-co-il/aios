@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -55,6 +54,8 @@ import {
 import { useUserRole } from "@/hooks/useUserRole";
 import { ClientUpdateBadges } from "@/components/clients/ClientUpdateBadges";
 import { ClientUpdateSourceFilterSelect } from "@/components/clients/ClientUpdateSourceFilterSelect";
+import { ClientUpdatesEmptyState } from "@/components/clients/ClientUpdatesEmptyState";
+import { ClientUpdatesDateRange } from "@/components/clients/ClientUpdatesDateRange";
 import {
   DISPLAY_UPDATE_TYPES,
   INTERACTION_TYPES,
@@ -687,40 +688,29 @@ export function ClientUpdatesTab({
                       </SelectContent>
                     </Select>
                   </div>
-                  <RadioGroup
+                  <ClientUpdatesDateRange
                     value={dateFilter}
-                    onValueChange={(value) =>
-                      setDateFilter(value as DateFilter)
-                    }
-                    className="flex gap-3 flex-wrap pb-1"
-                  >
-                    <div className="flex items-center space-x-2 space-x-reverse">
-                      <RadioGroupItem value="week" id="week" />
-                      <Label htmlFor="week" className="cursor-pointer text-sm">
-                        שבוע
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2 space-x-reverse">
-                      <RadioGroupItem value="month" id="month" />
-                      <Label htmlFor="month" className="cursor-pointer text-sm">
-                        חודש
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2 space-x-reverse">
-                      <RadioGroupItem value="all" id="all" />
-                      <Label htmlFor="all" className="cursor-pointer text-sm">
-                        הכל
-                      </Label>
-                    </div>
-                  </RadioGroup>
+                    onChange={setDateFilter}
+                  />
                 </div>
               </div>
 
               <div className="space-y-2 max-h-[420px] overflow-y-auto">
                 {historyEvents.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border/70 bg-card p-4 text-center text-sm text-muted-foreground">
-                    אין עדכונים התואמים לסינון
-                  </div>
+                  <ClientUpdatesEmptyState
+                    dateFilter={dateFilter}
+                    filtersActive={
+                      updateTypeFilter !== "all" ||
+                      moodFilter !== "all" ||
+                      sourceFilter !== "all"
+                    }
+                    onShowAll={() => {
+                      setDateFilter("all");
+                      setUpdateTypeFilter("all");
+                      setMoodFilter("all");
+                      setSourceFilter("all");
+                    }}
+                  />
                 ) : (
                   historyEvents.map((event) => {
                     if (event.kind === "mood") {

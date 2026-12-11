@@ -4,17 +4,20 @@
  * The route's owner binds the group in carmen_project_routes.allowed_groups.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import { sendToProject } from "./send.ts";
 import { sendWhatsAppAnswer } from "./whatsapp.ts";
 import { resolveGroupSender, senderLabel } from "./group-sender.ts";
 import { fingerprintText, isRepeatGroupTurn } from "../group-repeat/claim.ts";
+import { groupReplyTarget } from "./group-reply.ts";
+import { ackGroupMessage } from "./group-ack.ts";
 
 /** One group message, as the WhatsApp webhook resolved it. */
 export type GroupMessage = {
   tenantId: string;
+  /** The WhatsApp line the message arrived on, whose Carmen automation sends the answers. */
+  integrationId: string | null;
   connectionUserId: string | null;
   groupChatId: string;
   authorPhone: string | null;
@@ -126,15 +129,11 @@ async function forward(
     route,
     content,
   });
-  const replyWhatsapp: CarmenWaNotify = {
-    surface: "whatsapp",
-    tenant_id: message.tenantId,
-    automation_id: null,
-    connection_user_id: message.connectionUserId,
-    chat_id: message.groupChatId,
-    phone_number: sender.phone ?? (message.authorPhone || null),
-    is_group: true,
-  };
+  const replyWhatsapp = await groupReplyTarget(
+    sb,
+    message,
+    sender.phone ?? (message.authorPhone || null),
+  );
   const result = await sendToProject(sb, {
     route,
     content,
@@ -147,6 +146,9 @@ async function forward(
   console.log(
     `[project-routes] group ${message.groupChatId} → ${route.label} request ${result.requestId ?? "-"}: ${result.status}${result.error ? ` (${result.error})` : ""}`,
   );
+  if (result.status === "sent") {
+    await ackGroupMessage(sb, route, replyWhatsapp);
+  }
   if (result.status === "failed" || result.status === "parked") {
     await sendWhatsAppAnswer(
       sb,

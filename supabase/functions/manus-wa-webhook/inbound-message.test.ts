@@ -39,6 +39,40 @@ Deno.test("manusInbound", async (t) => {
     });
   });
 
+  await t.step("tries once more after a timed-out reaction", async () => {
+    let calls = 0;
+    const fetcher = (() => {
+      calls++;
+      return calls === 1
+        ? Promise.reject(new DOMException("timed out", "TimeoutError"))
+        : Promise.resolve(new Response("{}", { status: 200 }));
+    }) as typeof fetch;
+    assertEquals(
+      await manusInbound(PAYLOAD, "key-1", fetcher).react("👀"),
+      true,
+    );
+    assertEquals(calls, 2);
+  });
+
+  await t.step("gives up after the second dropped call", async () => {
+    let calls = 0;
+    const fetcher = (() => {
+      calls++;
+      return Promise.reject(new TypeError("network"));
+    }) as typeof fetch;
+    assertEquals(
+      await manusInbound(PAYLOAD, "key-1", fetcher).react("👀"),
+      false,
+    );
+    assertEquals(calls, 2);
+  });
+
+  await t.step("does not retry a refused reaction", async () => {
+    const { calls, fetcher } = gateway(404);
+    await manusInbound(PAYLOAD, "key-1", fetcher).react("👀");
+    assertEquals(calls.length, 1);
+  });
+
   await t.step("reports a gateway without reactions as false", async () => {
     const { fetcher } = gateway(404);
     assertEquals(

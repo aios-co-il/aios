@@ -46,6 +46,23 @@ export async function handOffOutcome(
   }
 }
 
+/**
+ * True when a message only the default route took (focus.ts) did not reach it: Carmen then
+ * answers it herself, as before there was a default (aios#1736). Logs the fallback.
+ */
+export function carmenTakesOver(
+  target: { route: Pick<ProjectRoute, "label">; byDefault?: boolean },
+  outcome: HandOffOutcome,
+): boolean {
+  if (!target.byDefault || outcome.status !== "failed") {
+    return false;
+  }
+  console.warn(
+    `[project-routes] default ${target.route.label} did not take the message; Carmen answers`,
+  );
+  return true;
+}
+
 /** One hand-off to a project: who, what, and where the answer goes. */
 type HandOff = {
   route: ProjectRoute;
@@ -62,6 +79,8 @@ type HandOff = {
   voiceNote?: boolean;
   /** Files the user sent with the request. */
   files?: ReadonlyArray<ProjectFile>;
+  /** Keep a refused message to send later (send.ts); off when Carmen answers it instead. */
+  park?: boolean;
 };
 
 /** Picks the answer's conversation, sends, and says how it went. */
@@ -85,6 +104,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
     replyWhatsapp: args.replyWhatsapp,
     voiceNote: args.voiceNote,
     files: args.files,
+    park: args.park,
   });
 
   console.log(

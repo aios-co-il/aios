@@ -41,6 +41,14 @@ export function resolveCarmenConnectionRole(
   return opts.tenantHasActiveManus ? "secondary" : "primary";
 }
 
+/** The role of a Manus WhatsApp line (manus-wa-webhook), from its settings. */
+export function manusLineRole(settings: unknown): CarmenConnectionRole {
+  return resolveCarmenConnectionRole(
+    { integration_type: "manus_wa", settings },
+    { tenantHasActiveManus: true },
+  );
+}
+
 /** True when a connection may send Carmen's system notifications and staff alerts. */
 export function isPrimaryCarmenLine(
   integration: Parameters<typeof resolveCarmenConnectionRole>[0],

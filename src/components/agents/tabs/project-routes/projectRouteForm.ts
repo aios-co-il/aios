@@ -11,12 +11,13 @@ export type ProjectRouteForm = {
   claude_project_id: string;
   allowed_phones: string;
   allowed_groups: Array<string>;
+  is_default: boolean;
 };
 
 /** The form's free-text fields. */
 export type ProjectRouteTextField = Exclude<
   keyof ProjectRouteForm,
-  "allowed_groups"
+  "allowed_groups" | "is_default"
 >;
 
 export const EMPTY_PROJECT_ROUTE_FORM: ProjectRouteForm = {
@@ -29,6 +30,7 @@ export const EMPTY_PROJECT_ROUTE_FORM: ProjectRouteForm = {
   claude_project_id: "",
   allowed_phones: "",
   allowed_groups: [],
+  is_default: false,
 };
 
 /** A saved route as the form shows it. */
@@ -43,6 +45,7 @@ export function formOfRoute(route: ProjectRouteRow): ProjectRouteForm {
     claude_project_id: route.claude_project_id ?? "",
     allowed_phones: route.allowed_phones.join(", "),
     allowed_groups: route.allowed_groups,
+    is_default: route.is_default,
   };
 }
 
@@ -84,6 +87,7 @@ export function draftOfForm(
       claude_project_id: project,
       allowed_phones: listOf(form.allowed_phones),
       allowed_groups: form.allowed_groups,
+      is_default: form.is_default,
     },
   };
 }
