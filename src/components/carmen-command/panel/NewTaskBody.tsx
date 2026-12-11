@@ -1,5 +1,5 @@
 import { AgentTaskEditor } from "../tasks/AgentTaskEditor";
-import { NewTaskChooser } from "../tasks/CarmenTasksView";
+import { NewTaskChooser } from "../tasks/NewTaskChooser";
 import { DevTaskEditor } from "../tasks/DevTaskEditor";
 import { GoalEditor } from "../tasks/GoalEditor";
 
