@@ -11,6 +11,7 @@ export interface RecordedRequest {
 export interface RecordedReply {
   status?: number;
   body?: unknown;
+  headers?: Record<string, string>;
 }
 
 /** Answers a request; returning nothing answers 200 with an empty list. */
@@ -60,7 +61,7 @@ export function createRecordedSupabase(backend: RecordedBackend) {
     const reply = backend.respond(recorded) ?? {};
     return new Response(JSON.stringify(reply.body ?? []), {
       status: reply.status ?? 200,
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...reply.headers },
     });
   }
 
