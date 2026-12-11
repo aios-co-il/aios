@@ -48,8 +48,8 @@
     "tenantList": 0
   },
   "supabase/functions/_shared/carmen.ts": {
-    "unscoped": 4,
-    "tenantList": 1
+    "unscoped": 1,
+    "tenantList": 0
   },
   "supabase/functions/_shared/carmen/brain-connections/key-source-load.ts": {
     "unscoped": 0,
@@ -88,6 +88,22 @@
     "tenantList": 1
   },
   "supabase/functions/_shared/carmen/run-stop.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/whatsapp-session/access-context.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/whatsapp-session/dual-carmen.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/_shared/carmen/whatsapp-session/reply-send.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/whatsapp-session/session-automation.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -1123,8 +1139,28 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/carmen-sender/resolve-sender.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/carmen-sender/step-integration.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/executors/crm-updates.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 23,
+    "unscoped": 17,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/lead-payload.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/whatsapp/integration.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/update-user-agencies/index.ts": {

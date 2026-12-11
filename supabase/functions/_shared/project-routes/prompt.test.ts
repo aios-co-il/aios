@@ -97,4 +97,36 @@ Deno.test("buildProjectPrompt", async (t) => {
     assertStringIncludes(withFiles, "- screen.png: https://signed/screen");
     assert(!prompt.includes("Files the user sent"));
   });
+
+  await t.step(
+    "gives the owner's daily picture and says to answer from it at once",
+    () => {
+      const withPicture = buildProjectPrompt({
+        label: "לילו",
+        content: "לילו מה העדכון היומי?",
+        requestId: "r",
+        routeId: "route",
+        conversationId: "c",
+        tenantId: "t",
+        channel: "app",
+        callerName: "David",
+        supabaseProjectRef: "",
+        dailyPicture: [
+          {
+            source_label: "כרמן · סיכום בוקר",
+            content: "☀️ *בוקר טוב דוד*",
+            updated_at: "2026-12-10T06:00:00Z",
+          },
+        ],
+      });
+      assertStringIncludes(
+        withPicture,
+        "[כרמן · סיכום בוקר, updated 10.12 08:00]",
+      );
+      assertStringIncludes(withPicture, "☀️ *בוקר טוב דוד*");
+      assertStringIncludes(withPicture, "answer at once from this");
+      assertStringIncludes(withPicture, "claude_project_remember(");
+      assert(!prompt.includes("daily picture"));
+    },
+  );
 });
