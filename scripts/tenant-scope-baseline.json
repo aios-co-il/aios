@@ -455,8 +455,24 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/facebook-lead-webhook/index.ts": {
-    "unscoped": 8,
+  "supabase/functions/facebook-lead-webhook/flow/flow-step.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/flow/flow-token.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/leadgen/process-leadgen.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/mapped/process-mapped.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/mapped/update-existing.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/facebook-subscribe-page/index.ts": {
