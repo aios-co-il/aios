@@ -2,7 +2,7 @@ import type { AgentPayload } from "./types.ts";
 
 /** The run-ai-agent body for a non-flow automation whose action is "agent". */
 export function legacyAgentBody(
-  agentId: string,
+  agentId: unknown,
   automationId: string,
   payloadData: AgentPayload | null | undefined,
 ) {
