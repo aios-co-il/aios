@@ -89,7 +89,6 @@ export async function startSession(
   } else {
     await sendOpener(turn, caller, session, agentId, {
       triggerKeyword,
-      endKeyword,
       agentName,
     });
   }
