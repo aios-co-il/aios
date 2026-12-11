@@ -39,6 +39,8 @@ export async function loadProjectRoutes(
     .eq("tenant_id", tenantId)
     .eq("owner_user_id", userId)
     .eq("active", true)
+    // The meeting-summary route (aios#1769) never takes chat.
+    .eq("purpose", "chat")
     .order("created_at");
   if (error) {
     throw new Error(`project routes lookup: ${error.message}`);

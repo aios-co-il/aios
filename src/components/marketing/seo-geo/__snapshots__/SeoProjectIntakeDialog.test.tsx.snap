@@ -1,0 +1,579 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SEO project intake dialog > Carmen builds a brief from the client's site 1`] = `
+{
+  "created": [
+    [
+      "item-new",
+    ],
+  ],
+  "edge": [],
+  "intake": [
+    [
+      {
+        "manual_answers": undefined,
+        "mode": "carmen_full",
+        "run_research": true,
+        "selected_brief_id": undefined,
+        "user_prompt": "דגש על שירותים",
+        "website_override": "https://acme.example",
+        "work_item_id": "item-new",
+      },
+    ],
+  ],
+  "pipeline": [
+    [
+      {
+        "clientId": "client-1",
+        "tenantId": "tenant-1",
+        "track": "seo_geo",
+      },
+    ],
+  ],
+  "preview": [
+    [
+      "tenant-1",
+      "client-1",
+    ],
+  ],
+  "supabase": [
+    {
+      "ops": [
+        [
+          "select",
+          "id,stage_type",
+        ],
+        [
+          "eq",
+          "pipeline_id",
+          "pipeline-1",
+        ],
+      ],
+      "table": "marketing_pipeline_stages",
+    },
+    {
+      "ops": [
+        [
+          "insert",
+          {
+            "client_id": "client-1",
+            "current_stage_id": "stage-seo",
+            "payload": {
+              "department": "seo",
+              "intake_source": "pending",
+            },
+            "pipeline_id": "pipeline-1",
+            "status": "draft",
+            "target_channel": "seo",
+            "tenant_id": "tenant-1",
+            "title": "תוכנית Q4",
+          },
+        ],
+        [
+          "select",
+          "id",
+        ],
+      ],
+      "table": "marketing_work_items",
+    },
+  ],
+  "toasts": [
+    [
+      [
+        "כרמן בנתה בריף ומחקר מהנתונים המחוברים",
+      ],
+    ],
+    [],
+    [],
+  ],
+}
+`;
+
+exports[`SEO project intake dialog > a failing insert step rolls back and says why 1`] = `
+{
+  "created": [],
+  "edge": [],
+  "intake": [],
+  "pipeline": [
+    [
+      {
+        "clientId": "client-1",
+        "tenantId": "tenant-1",
+        "track": "seo_geo",
+      },
+    ],
+  ],
+  "preview": [
+    [
+      "tenant-1",
+      "client-1",
+    ],
+  ],
+  "supabase": [
+    {
+      "ops": [
+        [
+          "select",
+          "id,stage_type",
+        ],
+        [
+          "eq",
+          "pipeline_id",
+          "pipeline-1",
+        ],
+      ],
+      "table": "marketing_pipeline_stages",
+    },
+    {
+      "ops": [
+        [
+          "insert",
+          {
+            "client_id": "client-1",
+            "current_stage_id": "stage-seo",
+            "payload": {
+              "department": "seo",
+              "intake_source": "pending",
+            },
+            "pipeline_id": "pipeline-1",
+            "status": "draft",
+            "target_channel": "seo",
+            "tenant_id": "tenant-1",
+            "title": "נכשל",
+          },
+        ],
+        [
+          "select",
+          "id",
+        ],
+      ],
+      "table": "marketing_work_items",
+    },
+  ],
+  "toasts": [
+    [],
+    [
+      [
+        "insert denied",
+      ],
+    ],
+    [],
+  ],
+}
+`;
+
+exports[`SEO project intake dialog > a failing intake step rolls back and says why 1`] = `
+{
+  "created": [],
+  "edge": [],
+  "intake": [
+    [
+      {
+        "manual_answers": undefined,
+        "mode": "carmen_full",
+        "run_research": true,
+        "selected_brief_id": undefined,
+        "user_prompt": "",
+        "website_override": "https://acme.example",
+        "work_item_id": "item-new",
+      },
+    ],
+  ],
+  "pipeline": [
+    [
+      {
+        "clientId": "client-1",
+        "tenantId": "tenant-1",
+        "track": "seo_geo",
+      },
+    ],
+  ],
+  "preview": [
+    [
+      "tenant-1",
+      "client-1",
+    ],
+  ],
+  "supabase": [
+    {
+      "ops": [
+        [
+          "select",
+          "id,stage_type",
+        ],
+        [
+          "eq",
+          "pipeline_id",
+          "pipeline-1",
+        ],
+      ],
+      "table": "marketing_pipeline_stages",
+    },
+    {
+      "ops": [
+        [
+          "insert",
+          {
+            "client_id": "client-1",
+            "current_stage_id": "stage-seo",
+            "payload": {
+              "department": "seo",
+              "intake_source": "pending",
+            },
+            "pipeline_id": "pipeline-1",
+            "status": "draft",
+            "target_channel": "seo",
+            "tenant_id": "tenant-1",
+            "title": "נכשל",
+          },
+        ],
+        [
+          "select",
+          "id",
+        ],
+      ],
+      "table": "marketing_work_items",
+    },
+    {
+      "ops": [
+        [
+          "delete",
+        ],
+        [
+          "eq",
+          "id",
+          "item-new",
+        ],
+      ],
+      "table": "marketing_work_items",
+    },
+  ],
+  "toasts": [
+    [],
+    [
+      [
+        "Failed to send a request — ייתכן ש-marketing-seo-intake עדיין לא נפרס בסטייג'ינג",
+      ],
+    ],
+    [],
+  ],
+}
+`;
+
+exports[`SEO project intake dialog > a failing pipeline step rolls back and says why 1`] = `
+{
+  "created": [],
+  "edge": [],
+  "intake": [],
+  "pipeline": [
+    [
+      {
+        "clientId": "client-1",
+        "tenantId": "tenant-1",
+        "track": "seo_geo",
+      },
+    ],
+  ],
+  "preview": [
+    [
+      "tenant-1",
+      "client-1",
+    ],
+  ],
+  "supabase": [],
+  "toasts": [
+    [],
+    [
+      [
+        "לא ניתן לפתוח pipeline SEO/GEO ללקוח — נסה שוב או פנה לתמיכה",
+      ],
+    ],
+    [],
+  ],
+}
+`;
+
+exports[`SEO project intake dialog > a failing stage step rolls back and says why 1`] = `
+{
+  "created": [],
+  "edge": [],
+  "intake": [],
+  "pipeline": [
+    [
+      {
+        "clientId": "client-1",
+        "tenantId": "tenant-1",
+        "track": "seo_geo",
+      },
+    ],
+  ],
+  "preview": [
+    [
+      "tenant-1",
+      "client-1",
+    ],
+  ],
+  "supabase": [
+    {
+      "ops": [
+        [
+          "select",
+          "id,stage_type",
+        ],
+        [
+          "eq",
+          "pipeline_id",
+          "pipeline-1",
+        ],
+      ],
+      "table": "marketing_pipeline_stages",
+    },
+  ],
+  "toasts": [
+    [],
+    [
+      [
+        "שלב SEO/GEO לא נמצא",
+      ],
+    ],
+    [],
+  ],
+}
+`;
+
+exports[`SEO project intake dialog > asks for a website, a client and reports a failed preview 1`] = `
+{
+  "created": [],
+  "edge": [],
+  "intake": [],
+  "pipeline": [],
+  "preview": [
+    [
+      "tenant-1",
+      "client-2",
+    ],
+  ],
+  "supabase": [],
+  "toasts": [
+    [],
+    [
+      [
+        "הזן קישור לאתר — כרמן תבנה מהאתר ומהמערכת",
+      ],
+    ],
+    [],
+  ],
+}
+`;
+
+exports[`SEO project intake dialog > continues from a prior brief and asks for the plan 1`] = `
+{
+  "created": [
+    [
+      "item-new",
+    ],
+  ],
+  "edge": [
+    [
+      "marketing-seo-plan",
+      {
+        "horizon_months": 3,
+        "item_id": "item-new",
+        "mode": "brief",
+        "prompt": "המשך מהבריף הקיים",
+      },
+    ],
+  ],
+  "intake": [
+    [
+      {
+        "manual_answers": undefined,
+        "mode": "existing_brief",
+        "run_research": false,
+        "selected_brief_id": "b2",
+        "user_prompt": "",
+        "website_override": "https://acme.example",
+        "work_item_id": "item-new",
+      },
+    ],
+  ],
+  "pipeline": [
+    [
+      {
+        "clientId": "client-1",
+        "tenantId": "tenant-1",
+        "track": "seo_geo",
+      },
+    ],
+  ],
+  "preview": [
+    [
+      "tenant-1",
+      "client-1",
+    ],
+  ],
+  "supabase": [
+    {
+      "ops": [
+        [
+          "select",
+          "id,stage_type",
+        ],
+        [
+          "eq",
+          "pipeline_id",
+          "pipeline-1",
+        ],
+      ],
+      "table": "marketing_pipeline_stages",
+    },
+    {
+      "ops": [
+        [
+          "insert",
+          {
+            "client_id": "client-1",
+            "current_stage_id": "stage-seo",
+            "payload": {
+              "department": "seo",
+              "intake_source": "pending",
+            },
+            "pipeline_id": "pipeline-1",
+            "status": "draft",
+            "target_channel": "seo",
+            "tenant_id": "tenant-1",
+            "title": "המשך",
+          },
+        ],
+        [
+          "select",
+          "id",
+        ],
+      ],
+      "table": "marketing_work_items",
+    },
+  ],
+  "toasts": [
+    [
+      [
+        "הפרויקט נפתח",
+      ],
+    ],
+    [],
+    [],
+  ],
+}
+`;
+
+exports[`SEO project intake dialog > the manual brief needs all five answers and reports a failed plan 1`] = `
+{
+  "created": [
+    [
+      "item-new",
+    ],
+  ],
+  "edge": [
+    [
+      "marketing-seo-plan",
+      {
+        "horizon_months": 3,
+        "item_id": "item-new",
+        "mode": "brief",
+        "prompt": "מחקר ביטויים ומתחרים מהתשובות הידניות",
+      },
+    ],
+  ],
+  "intake": [
+    [
+      {
+        "manual_answers": {
+          "q1": "עסק",
+          "q2": "תשובה",
+          "q3": "תשובה",
+          "q4": "תשובה",
+          "q5": "תשובה",
+        },
+        "mode": "manual_five",
+        "run_research": false,
+        "selected_brief_id": undefined,
+        "user_prompt": "",
+        "website_override": "https://acme.example",
+        "work_item_id": "item-new",
+      },
+    ],
+  ],
+  "pipeline": [
+    [
+      {
+        "clientId": "client-1",
+        "tenantId": "tenant-1",
+        "track": "seo_geo",
+      },
+    ],
+  ],
+  "preview": [
+    [
+      "tenant-1",
+      "client-1",
+    ],
+  ],
+  "supabase": [
+    {
+      "ops": [
+        [
+          "select",
+          "id,stage_type",
+        ],
+        [
+          "eq",
+          "pipeline_id",
+          "pipeline-1",
+        ],
+      ],
+      "table": "marketing_pipeline_stages",
+    },
+    {
+      "ops": [
+        [
+          "insert",
+          {
+            "client_id": "client-1",
+            "current_stage_id": "stage-seo",
+            "payload": {
+              "department": "seo",
+              "intake_source": "pending",
+            },
+            "pipeline_id": "pipeline-1",
+            "status": "draft",
+            "target_channel": "seo",
+            "tenant_id": "tenant-1",
+            "title": "ידני",
+          },
+        ],
+        [
+          "select",
+          "id",
+        ],
+      ],
+      "table": "marketing_work_items",
+    },
+  ],
+  "toasts": [
+    [
+      [
+        "הפרויקט נפתח",
+      ],
+    ],
+    [
+      [
+        "ענה על כל חמש השאלות",
+      ],
+    ],
+    [
+      [
+        "הבריף נשמר, אבל בניית התוכנית נכשלה: אין מפתח",
+      ],
+    ],
+  ],
+}
+`;

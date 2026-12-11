@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { serviceClient } from "../../_shared/supabase-clients.ts";
+import { anthropicCanaryKey } from "../anthropic-canary.ts";
 
 /** The active llm integration's Google and Anthropic keys (null when unset). */
 export async function resolveProviderKeys(
@@ -20,10 +22,7 @@ export async function resolveProviderKeys(
       typeof s.google_api_key === "string" && s.google_api_key.trim()
         ? s.google_api_key.trim()
         : null;
-    aKey =
-      typeof s.anthropic_api_key === "string" && s.anthropic_api_key.trim()
-        ? s.anthropic_api_key.trim()
-        : null;
+    aKey = await anthropicCanaryKey(serviceClient(), s);
   } catch {
     /* no keys → canaries skipped */
   }
