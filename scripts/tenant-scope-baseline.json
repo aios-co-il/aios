@@ -1152,7 +1152,7 @@
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 4,
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/lead-payload.ts": {
