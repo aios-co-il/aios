@@ -95,6 +95,8 @@ docker run -d --name aios-claude-session-staging --restart unless-stopped \
 docker logs -f aios-claude-session-staging
 ```
 
+Sign the worker in with a long-lived token rather than `claude auth login`, whose sign-in ends within days: run `claude setup-token` on a computer with a browser, then put `CLAUDE_CODE_OAUTH_TOKEN=<token>` and `CLAUDE_TOKEN_EXPIRES_AT=<issue date + 1 year, YYYY-MM-DD>` in the env file and recreate the container. The worker checks its sign-in at start and daily (`src/claude-session/auth-check.ts`) and WhatsApps the owner through `claude_notify_david` when it is signed out or within `CLAUDE_AUTH_WARN_DAYS` (14) of the end date.
+
 Then set the edge function secret `CLAUDE_SESSION_WORKER=1` on that Supabase project. Without it Claude Direct never queues a follow-up. With it and no running worker, every follow-up waits 8 seconds before it starts a new session, so unset it when the container is stopped. `CLAUDE_SESSION_IDLE_HOURS` (24) is how long after its last message a session still takes follow-ups.
 
 ## Test

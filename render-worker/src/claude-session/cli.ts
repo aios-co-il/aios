@@ -56,7 +56,7 @@ export function cloudSessionSender(
 export const sendToCloudSession: SendToCloudSession = cloudSessionSender();
 
 /** execFile as a promise that keeps the output of a failed or timed-out run. */
-function runCommand(
+export function runCommand(
   file: string,
   args: Array<string>,
   timeoutMs: number,
