@@ -1,5 +1,6 @@
-// manychat-webhook: ManyChat posts a subscriber's message event; it is saved
-// as a chat row of the client it belongs to.
+// manychat-webhook: ManyChat posts a subscriber's message event, signed with
+// the webhook secret, to the URL of one tenant's ManyChat line; it is saved
+// as a chat row of that tenant's client. Answers carry no internal details.
 import { serviceClient } from "../../_shared/supabase-clients.ts";
 import { findClient, type Subscriber } from "../contact/find-client.ts";
 import {
@@ -8,6 +9,7 @@ import {
   saveManyChatMessage,
 } from "../message/save-message.ts";
 import { corsHeaders, reply } from "../respond.ts";
+import { lineTenant } from "./line-tenant.ts";
 import { signatureAccepted } from "./signature.ts";
 
 /** Serves one webhook request. */
@@ -19,12 +21,7 @@ export async function handleRequest(req: Request): Promise<Response> {
     return await receive(req);
   } catch (error) {
     console.error("ManyChat webhook error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown error";
-    return reply(
-      { error: "Internal server error", details: errorMessage },
-      500,
-    );
+    return reply({ error: "Internal server error" }, 500);
   }
 }
 
@@ -40,23 +37,20 @@ async function receive(req: Request): Promise<Response> {
     payload = JSON.parse(bodyText);
   } catch (parseError) {
     console.error("❌ JSON parse error:", parseError);
-    return reply(
-      {
-        error: "Invalid JSON",
-        received: bodyText.substring(0, 100),
-        parseError:
-          parseError instanceof Error ? parseError.message : "Unknown error",
-      },
-      400,
-    );
+    return reply({ error: "Invalid JSON" }, 400);
   }
   const subscriber = payload.subscriber;
   if (!subscriber || !subscriber.id) {
     console.error("Invalid payload: missing subscriber.id");
     return reply({ error: "Invalid payload: missing subscriber.id" }, 400);
   }
+  const tenantId = await lineTenant(admin, req);
+  if (!tenantId) {
+    return reply({ error: "Unknown ManyChat line" }, 404);
+  }
   const client = await findClient(
     admin,
+    tenantId,
     subscriber as Subscriber,
     payload.phone,
   );
@@ -71,7 +65,7 @@ async function receive(req: Request): Promise<Response> {
   const saveError = await saveManyChatMessage(admin, client, payload);
   if (saveError) {
     console.error("Error saving message:", saveError);
-    return reply({ error: "Failed to save message", details: saveError }, 500);
+    return reply({ error: "Failed to save message" }, 500);
   }
   return reply({
     received: true,

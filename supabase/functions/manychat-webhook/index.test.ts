@@ -74,7 +74,7 @@ Deno.test("manychat-webhook request checks", async (t) => {
   });
 
   await t.step(
-    "accepts an unsigned request when no secret is set",
+    "refuses an unsigned request when no secret is set",
     async () => {
       await assertSnapshot(
         t,
@@ -87,7 +87,7 @@ Deno.test("manychat-webhook request checks", async (t) => {
     await assertSnapshot(t, await send([], { signature: "a".repeat(64) }));
   });
 
-  await t.step("echoes at most 100 characters of a bad body", async () => {
+  await t.step("echoes nothing of a bad body", async () => {
     const run = await send([], { body: "x".repeat(150) });
     const body = run.body as Record<string, unknown>;
     await assertSnapshot(t, { status: run.status, received: body.received });
