@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import type { ExecFileException } from "node:child_process";
 
 /** Shorter than the 20 s the edge function waits for a claimed message. */
 const SEND_TIMEOUT_MS = 15_000;
@@ -42,9 +43,10 @@ export function cloudSessionSender(
     );
     // The CLI can print the line and then exit badly or hit the timeout: the session has the
     // message, and reporting a failure would start a second delivery through a new session.
+    // What the CLI printed comes first: the caller keeps only the start of the error.
     if (!stdout.includes(SENT)) {
       throw new Error(
-        [failure, stderr.trim(), stdout.trim()].filter(Boolean).join(" | ") ||
+        [stderr.trim(), stdout.trim(), failure].filter(Boolean).join(" | ") ||
           "the CLI printed nothing",
       );
     }
@@ -54,7 +56,7 @@ export function cloudSessionSender(
 export const sendToCloudSession: SendToCloudSession = cloudSessionSender();
 
 /** execFile as a promise that keeps the output of a failed or timed-out run. */
-function runCommand(
+export function runCommand(
   file: string,
   args: Array<string>,
   timeoutMs: number,
@@ -65,7 +67,24 @@ function runCommand(
       args,
       { timeout: timeoutMs, maxBuffer: 1024 * 1024 },
       (error, stdout, stderr) =>
-        resolve({ stdout, stderr, failure: error ? error.message : null }),
+        resolve({ stdout, stderr, failure: error ? runFailure(error) : null }),
     );
   });
+}
+
+/**
+ * How a run failed, without the command line: execFile's own message repeats every argument,
+ * so the prompt would fill the stored error and hide what the CLI printed.
+ */
+export function runFailure(error: ExecFileException): string {
+  if (error.killed) {
+    return "the CLI timed out";
+  }
+  if (typeof error.code === "string") {
+    return `the CLI did not start (${error.code})`;
+  }
+  if (error.signal) {
+    return `the CLI was stopped by ${error.signal}`;
+  }
+  return `the CLI exited with code ${error.code ?? "unknown"}`;
 }

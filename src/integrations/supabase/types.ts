@@ -3866,6 +3866,7 @@ export type Database = {
           agency_id: string | null
           allow_assigned_campaigners: boolean
           allow_client_contacts: boolean
+          answer_client_reports: boolean
           client_id: string
           created_at: string
           id: string
@@ -3878,6 +3879,7 @@ export type Database = {
           agency_id?: string | null
           allow_assigned_campaigners?: boolean
           allow_client_contacts?: boolean
+          answer_client_reports?: boolean
           client_id: string
           created_at?: string
           id?: string
@@ -3890,6 +3892,7 @@ export type Database = {
           agency_id?: string | null
           allow_assigned_campaigners?: boolean
           allow_client_contacts?: boolean
+          answer_client_reports?: boolean
           client_id?: string
           created_at?: string
           id?: string
@@ -4846,12 +4849,15 @@ export type Database = {
           conversation_id: string
           created_at: string
           error: string | null
+          fallback_at: string | null
           id: string
+          kind: string
           last_reply_at: string | null
           parked_prompt: string | null
           reply_whatsapp: Json | null
           route_id: string
           status: string
+          summary_job: Json | null
           tenant_id: string
           user_id: string
         }
@@ -4860,12 +4866,15 @@ export type Database = {
           conversation_id: string
           created_at?: string
           error?: string | null
+          fallback_at?: string | null
           id?: string
+          kind?: string
           last_reply_at?: string | null
           parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id: string
           status?: string
+          summary_job?: Json | null
           tenant_id: string
           user_id: string
         }
@@ -4874,12 +4883,15 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           error?: string | null
+          fallback_at?: string | null
           id?: string
+          kind?: string
           last_reply_at?: string | null
           parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id?: string
           status?: string
+          summary_job?: Json | null
           tenant_id?: string
           user_id?: string
         }
@@ -4922,6 +4934,7 @@ export type Database = {
           is_default: boolean
           label: string
           owner_user_id: string
+          purpose: string
           session_failed_at: string | null
           tenant_id: string
           trigger_word: string
@@ -4941,6 +4954,7 @@ export type Database = {
           is_default?: boolean
           label: string
           owner_user_id?: string
+          purpose?: string
           session_failed_at?: string | null
           tenant_id: string
           trigger_word: string
@@ -4960,6 +4974,7 @@ export type Database = {
           is_default?: boolean
           label?: string
           owner_user_id?: string
+          purpose?: string
           session_failed_at?: string | null
           tenant_id?: string
           trigger_word?: string
@@ -6558,6 +6573,7 @@ export type Database = {
           is_ecommerce: boolean | null
           is_seo_client: boolean | null
           manychat_subscriber_id: string | null
+          meeting_weekday: number | null
           meta_ads_account_id: string | null
           meta_ads_url: string | null
           monthly_budget: number | null
@@ -6568,6 +6584,7 @@ export type Database = {
           overall_status: string | null
           phone: string | null
           pulse_no_results_days: number
+          responsible_campaigner_id: string | null
           retainer: number | null
           seo_keyword_relevance: Json
           services: Json | null
@@ -6607,6 +6624,7 @@ export type Database = {
           is_ecommerce?: boolean | null
           is_seo_client?: boolean | null
           manychat_subscriber_id?: string | null
+          meeting_weekday?: number | null
           meta_ads_account_id?: string | null
           meta_ads_url?: string | null
           monthly_budget?: number | null
@@ -6617,6 +6635,7 @@ export type Database = {
           overall_status?: string | null
           phone?: string | null
           pulse_no_results_days?: number
+          responsible_campaigner_id?: string | null
           retainer?: number | null
           seo_keyword_relevance?: Json
           services?: Json | null
@@ -6656,6 +6675,7 @@ export type Database = {
           is_ecommerce?: boolean | null
           is_seo_client?: boolean | null
           manychat_subscriber_id?: string | null
+          meeting_weekday?: number | null
           meta_ads_account_id?: string | null
           meta_ads_url?: string | null
           monthly_budget?: number | null
@@ -6666,6 +6686,7 @@ export type Database = {
           overall_status?: string | null
           phone?: string | null
           pulse_no_results_days?: number
+          responsible_campaigner_id?: string | null
           retainer?: number | null
           seo_keyword_relevance?: Json
           services?: Json | null
@@ -6684,6 +6705,13 @@ export type Database = {
             columns: ["agency_id"]
             isOneToOne: false
             referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_responsible_campaigner_id_fkey"
+            columns: ["responsible_campaigner_id"]
+            isOneToOne: false
+            referencedRelation: "campaigners"
             referencedColumns: ["id"]
           },
           {
@@ -18535,6 +18563,57 @@ export type Database = {
           },
         ]
       }
+      zoom_recording_summary_versions: {
+        Row: {
+          archived_at: string
+          id: string
+          recording_id: string
+          summary_generated_at: string | null
+          summary_md: string
+          summary_model: string | null
+          summary_short: string | null
+          summary_tasks: Json | null
+          tenant_id: string
+        }
+        Insert: {
+          archived_at?: string
+          id?: string
+          recording_id: string
+          summary_generated_at?: string | null
+          summary_md: string
+          summary_model?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
+          tenant_id: string
+        }
+        Update: {
+          archived_at?: string
+          id?: string
+          recording_id?: string
+          summary_generated_at?: string | null
+          summary_md?: string
+          summary_model?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "zoom_recording_summary_versions_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zoom_recording_summary_versions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       zoom_recordings: {
         Row: {
           agency_id: string | null
@@ -18566,7 +18645,10 @@ export type Database = {
           summary_file_url: string | null
           summary_generated_at: string | null
           summary_md: string | null
+          summary_model: string | null
           summary_scope: string | null
+          summary_short: string | null
+          summary_tasks: Json | null
           tenant_id: string
           thumbnail_path: string | null
           topic_set_manually: boolean
@@ -18605,7 +18687,10 @@ export type Database = {
           summary_file_url?: string | null
           summary_generated_at?: string | null
           summary_md?: string | null
+          summary_model?: string | null
           summary_scope?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
           tenant_id: string
           thumbnail_path?: string | null
           topic_set_manually?: boolean
@@ -18644,7 +18729,10 @@ export type Database = {
           summary_file_url?: string | null
           summary_generated_at?: string | null
           summary_md?: string | null
+          summary_model?: string | null
           summary_scope?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
           tenant_id?: string
           thumbnail_path?: string | null
           topic_set_manually?: boolean
@@ -19379,6 +19467,14 @@ export type Database = {
       }
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
+      claude_meeting_summary_attach: {
+        Args: { p_session_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      claude_meeting_transcript: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json
