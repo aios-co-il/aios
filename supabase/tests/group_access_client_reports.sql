@@ -4,11 +4,12 @@ CREATE TEMP TABLE group_reports_results (test text, passed boolean) ON COMMIT DR
 
 DO $test$
 DECLARE
-  v_tenant uuid; v_client uuid; v_group uuid; v_row uuid;
+  v_tenant uuid; v_agency uuid; v_client uuid; v_group uuid; v_row uuid;
 BEGIN
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA ROLLBACK group reports', 'qa-group-reports-' || gen_random_uuid()) RETURNING id INTO v_tenant;
-  INSERT INTO public.clients (tenant_id, name) VALUES (v_tenant, 'QA group reports') RETURNING id INTO v_client;
+  INSERT INTO public.agencies (name, tenant_id) VALUES ('QA ROLLBACK agency', v_tenant) RETURNING id INTO v_agency;
+  INSERT INTO public.clients (tenant_id, agency_id, name) VALUES (v_tenant, v_agency, 'QA group reports') RETURNING id INTO v_client;
   INSERT INTO public.whatsapp_groups (tenant_id, group_chat_id, group_name)
     VALUES (v_tenant, 'qa-reports-' || gen_random_uuid() || '@g.us', 'QA reports group') RETURNING id INTO v_group;
 
