@@ -415,8 +415,12 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-facebook-insights/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/cron-sync-facebook-insights/connection.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-insights/handler.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/cron-sync-facebook-leads/index.ts": {
