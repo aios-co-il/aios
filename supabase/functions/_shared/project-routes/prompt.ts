@@ -80,14 +80,14 @@ export function projectRefOf(url: string | undefined): string {
   return url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? "";
 }
 
-/** For a voice-note request: the answer is text unless the user asked to hear it (aios#1741). */
+/** For a voice-note request: the answer goes back as a voice note too (David, 11.12). */
 function voiceNoteSection(voiceNote: boolean): Array<string> {
   if (!voiceNote) {
     return [];
   }
   return [
-    "The user sent this as a voice note: answer in text (voice = false) all the same, unless",
-    "they asked to hear the answer.",
+    "The user sent this as a voice note, so your answer goes back as a voice note with its",
+    "text, even without voice = true; pass voice = false only for an answer that must stay written.",
   ];
 }
 
