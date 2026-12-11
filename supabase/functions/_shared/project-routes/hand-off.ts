@@ -8,6 +8,7 @@ import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { type ProjectSendStatus, sendToProject } from "./send.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import type { ProjectFile } from "./files.ts";
+import type { GroupSenderRole } from "./group-sender.ts";
 import { sentLine } from "./hand-off-line.ts";
 
 /** How a hand-off ended, and the line Carmen tells the user. */
@@ -71,6 +72,8 @@ type HandOff = {
   userId: string;
   agentId: string | null;
   callerName: string | null;
+  /** Set for a group message: who its author is to the project (group-sender.ts). */
+  groupSenderRole?: GroupSenderRole;
   /** The app chat the turn runs in; null on WhatsApp. */
   appConversationId: string | null;
   /** The originating WhatsApp chat, private or group; null in the app. */
@@ -101,6 +104,7 @@ async function handOff(sb: DbClient, args: HandOff): Promise<HandOffOutcome> {
     userId: args.userId,
     conversationId,
     callerName: args.callerName,
+    groupSenderRole: args.groupSenderRole,
     replyWhatsapp: args.replyWhatsapp,
     voiceNote: args.voiceNote,
     files: args.files,
