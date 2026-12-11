@@ -1,4 +1,4 @@
--- crm_dashboards_type_check (20261211130000): an organization dashboard (no
+-- crm_dashboards_type_check (20261211131000): an organization dashboard (no
 -- agency, no client) can be saved; an unknown type is still refused.
 -- Synthetic tenant inside one transaction that is rolled back.
 BEGIN;
