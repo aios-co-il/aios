@@ -33,7 +33,9 @@ export type CallSiteLists = {
 export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
   "send-green-api-message/index.ts": "in_file",
   "send-manus-wa-message/index.ts": "in_file",
-  "send-meta-whatsapp-message/index.ts": "in_file",
+  "send-meta-whatsapp-message/send/post-message.ts": {
+    proof: "send-meta-whatsapp-message/index.test.ts",
+  },
   "send-manus-wa-file/gateway.ts": {
     proof: "send-manus-wa-file/handler.test.ts",
   },
