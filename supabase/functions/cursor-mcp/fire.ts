@@ -1,8 +1,5 @@
-import {
-  cursorFetch,
-  parseAgentResponse,
-  type FireResult,
-} from "./cursor-api.ts";
+import { cursorFetch, parseAgentResponse } from "../_shared/cursor/client.ts";
+import type { FireResult } from "./fire-result.ts";
 import { getRepoUrl } from "../_shared/github-repo.ts";
 import {
   cursorModelBody,

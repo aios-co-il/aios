@@ -5,7 +5,7 @@ import {
   resolveDispatchMeta,
   teachingBlock,
 } from "../dispatch-context.ts";
-import type { FireResult } from "../cursor-api.ts";
+import type { FireResult } from "../fire-result.ts";
 import { fireCursorAgent, formatDispatchReply } from "../fire.ts";
 import { logDispatch } from "../dispatch-log.ts";
 
