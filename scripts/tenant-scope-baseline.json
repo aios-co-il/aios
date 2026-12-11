@@ -315,8 +315,16 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/carmen-fb-tools/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/carmen-fb-tools/actions/create-creative-from-media.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-fb-tools/ad-account.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-fb-tools/token.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/carmen-health-probe/digest/tenant-digest.ts": {
