@@ -3,7 +3,8 @@
 -- agency in DMM (tracking only). Approved plan:
 -- https://claude.ai/artifact/BE4SxGB8QLfhLvCLX1Nibm
 --
--- Only the two pulse kinds change: each gets enabled = true and its own mode
+-- MarketingCaptain also gets the 09:00 / 16:00 approval bundle
+-- (manager.approval_bundle). Otherwise only the two pulse kinds change: each gets enabled = true and its own mode
 -- 'team'. The tenant mode (observe) and every other kind stay as they are.
 -- DMM's kinds are switched on only after Felix's agency is found, by name,
 -- exactly once, and put on manager.quiet_agency_ids; otherwise DMM is left
@@ -67,5 +68,14 @@ BEGIN
   WHERE s.tenant_id = m.tenant_id AND s.tenant_id = ANY (v_tenants);
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   RAISE NOTICE 'agency pilot: pulse exceptions on (team) for % tenant(s)', v_rows;
+
+  -- The 09:00 / 16:00 approval bundle to MarketingCaptain's brief recipients only.
+  UPDATE public.tenant_heartbeat_settings AS s
+  SET pulse_alert_rules = coalesce(s.pulse_alert_rules, '{}'::jsonb)
+    || jsonb_build_object('manager',
+      CASE WHEN jsonb_typeof(s.pulse_alert_rules -> 'manager') = 'object'
+        THEN s.pulse_alert_rules -> 'manager' ELSE '{}'::jsonb END
+      || jsonb_build_object('approval_bundle', true))
+  WHERE s.tenant_id = v_mc;
 END
 $pilot_rollout$;
