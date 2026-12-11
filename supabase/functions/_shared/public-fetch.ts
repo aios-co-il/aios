@@ -5,12 +5,9 @@
  * Redirects are followed by hand and re-checked at every hop.
  */
 
-import {
-  bodyProblem,
-  isBlockedAddress,
-  parseHttpResponse,
-  parsePublicHttpUrl,
-} from "./workshop/public-url.ts";
+import { bodyProblem, parseHttpResponse } from "./workshop/http-response.ts";
+import { isBlockedAddress } from "./workshop/ip-address.ts";
+import { parsePublicHttpUrl } from "./workshop/public-url.ts";
 import { readUntilClosed } from "./public-fetch-read.ts";
 
 export interface PublicFetchResult {
