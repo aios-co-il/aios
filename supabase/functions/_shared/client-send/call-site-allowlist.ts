@@ -101,7 +101,10 @@ export const KNOWN_UNSTAMPED_CALLERS: CallSiteLists["unstampedCallers"] = {
   "test-campaign-monitor/index.ts": "AIO-261(b) staff_alert",
   "carmen-activate-phone/index.ts": "AIO-248 carmen with its activation ref",
   "carmen-introduce-group/index.ts": "AIO-248 activation codes, as carmen",
-  "manus-wa-webhook/index.ts": "AIO-248 activation confirmations and acks",
+  "manus-wa-webhook/turn/activation-complete.ts":
+    "AIO-248 activation confirmations and acks",
+  "manus-wa-webhook/group/activation.ts":
+    "AIO-248 activation confirmations and acks",
   "run-ai-agent/executors/send-message.ts":
     "AIO-248 send_message, no sendKind yet",
   "_shared/crm-whatsapp-send.ts": "AIO-267 automation with its id",
