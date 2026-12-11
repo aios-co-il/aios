@@ -3,7 +3,7 @@ import { buildWorkshopManifest } from "../src/compose/workshop-manifest.ts";
 import { generateClip } from "../src/jobs/clip.ts";
 import { generateLipsync } from "../src/jobs/lipsync.ts";
 import { NO_LIPSYNC_PROVIDER } from "../src/jobs/lipsync-submit.ts";
-import { loadFilmSources } from "../src/jobs/render.ts";
+import { loadFilmSources } from "../src/jobs/film-sources.ts";
 import {
   isTalkingScene,
   narrationLine,
