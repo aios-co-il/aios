@@ -74,6 +74,36 @@ Deno.test("an OpenRouter error names the model and status", async () => {
   );
 });
 
+// The strong OpenAI stage runs only on the platform key.
+Deno.env.set("OPENAI_API_KEY", "platform-key");
+
+Deno.test(
+  "without the platform key the strong OpenAI model is skipped",
+  async () => {
+    const calls: Array<Call> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = fakeFetch(() => completion("סיכום"), calls);
+    Deno.env.delete("OPENAI_API_KEY");
+    try {
+      const summary = await generateMeetingSummary(
+        { openaiKey: "integration-key", openRouterKey: "", tenantId: "tenant" },
+        "short transcript",
+        "",
+        "",
+      );
+
+      assertEquals(summary.model, "gpt-4o-mini");
+      assertEquals(
+        calls.every((c) => c.body.model === "gpt-4o-mini"),
+        true,
+      );
+    } finally {
+      Deno.env.set("OPENAI_API_KEY", "platform-key");
+      globalThis.fetch = realFetch;
+    }
+  },
+);
+
 Deno.test(
   "a failed OpenRouter call falls back to the OpenAI path",
   async () => {
