@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { runArticleRequest, withReason } from "./articleRequest";
 
 /** Redraws the hero and inline images of up to ten written articles, with progress. */
 export function useImageRegeneration(tenantId: string) {
@@ -20,23 +20,17 @@ export function useImageRegeneration(tenantId: string) {
     setImageProgress({ current: 0, total: ids.length });
     let generated = 0;
     let failed = 0;
+    let reason: string | null = null;
     try {
       for (const [index, id] of ids.entries()) {
         try {
-          const { data, error } = await supabase.functions.invoke(
-            "generate-publishing-articles",
-            { body: { article_ids: [id], mode: "images" } },
-          );
-          if (error) {
-            throw error;
-          }
-          if (data?.error) {
-            throw new Error(data.error);
-          }
-          generated += Number(data?.generated ?? 0);
-          failed += Number(data?.failed ?? 0);
-        } catch {
-          failed += 1;
+          const outcome = await runArticleRequest({
+            article_ids: [id],
+            mode: "images",
+          });
+          generated += outcome.generated;
+          failed += outcome.failed;
+          reason = reason ?? outcome.reason;
         } finally {
           setImageProgress({ current: index + 1, total: ids.length });
           await queryClient.invalidateQueries({
@@ -45,8 +39,12 @@ export function useImageRegeneration(tenantId: string) {
         }
       }
       if (failed) {
-        toast.warning(
-          `${generated} מאמרים קיבלו תמונות חדשות, ${failed} נכשלו`,
+        const notify = generated ? toast.warning : toast.error;
+        notify(
+          withReason(
+            `${generated} מאמרים קיבלו תמונות חדשות, ${failed} נכשלו`,
+            reason,
+          ),
         );
       } else {
         toast.success(
