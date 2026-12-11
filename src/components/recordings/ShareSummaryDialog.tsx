@@ -16,34 +16,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { toast } from "sonner";
-import {
-  Send,
-  Mail,
-  MessageCircle,
-  Loader2,
-  Check,
-  ChevronsUpDown,
-  X,
-  Paperclip,
-} from "lucide-react";
+import { Send, Mail, MessageCircle, Loader2, Paperclip } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReportDeliveryChannel } from "@/lib/reportDelivery";
 import { useRecordReportDelivery } from "@/hooks/useRecordReportDelivery";
-import { markdownToEmailHtml, markdownToWhatsApp } from "./summaryFormat";
+import { markdownToWhatsApp } from "./summaryFormat";
+import { buildSummaryEmailHtml } from "./summaryEmail";
+import { GroupCombobox } from "./GroupCombobox";
+import { ensureSummaryShareLink, useSummaryShort } from "./summaryShareLink";
+import {
+  SummaryVersionPicker,
+  type SummaryVersion,
+} from "./SummaryVersionPicker";
 import { ReportSenderPicker } from "@/components/report-sender/ReportSenderPicker";
 import { useReportSenderChoice } from "@/components/report-sender/useReportSenderChoice";
 import { sendReportWhatsApp } from "@/components/report-sender/sendReportWhatsApp";
@@ -90,6 +75,10 @@ export function ShareSummaryDialog({
   const [messageText, setMessageText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const recordDelivery = useRecordReportDelivery();
+  const { data: summaryShort } = useSummaryShort(recording.id, open);
+  const [version, setVersion] = useState<SummaryVersion>("full");
+  const [includeLink, setIncludeLink] = useState(true);
+  useEffect(() => setVersion(summaryShort ? "short" : "full"), [summaryShort]);
 
   const meetingName = recording.meeting_topic || "פגישה";
   const meetingDate = recording.start_time
@@ -175,6 +164,16 @@ export function ShareSummaryDialog({
       }
 
       const header = `*סיכום פגישה: ${meetingName}*${meetingDate ? `\n📅 ${meetingDate}` : ""}`;
+      const chosen =
+        version === "short" && summaryShort
+          ? summaryShort
+          : recording.summary_md;
+      const link = includeLink
+        ? await ensureSummaryShareLink(tenantId, recording.id)
+        : null;
+      const summaryText = link
+        ? `${chosen}\n\n🔗 לסיכום המלא ולמשימות: ${link}`
+        : chosen;
 
       if (sendWhatsApp) {
         const hasGroup = !!selectedGroupId;
@@ -187,7 +186,7 @@ export function ShareSummaryDialog({
         const waText = [
           header,
           messageText.trim() ? `\n${messageText.trim()}` : "",
-          "\n" + markdownToWhatsApp(recording.summary_md),
+          "\n" + markdownToWhatsApp(summaryText),
         ]
           .join("\n")
           .trim();
@@ -241,32 +240,12 @@ export function ShareSummaryDialog({
         }
 
         const subject = `סיכום פגישה: ${meetingName}${meetingDate ? ` — ${meetingDate}` : ""}`;
-        const messageSection = messageText.trim()
-          ? `<p style="color:#1e293b;font-size:15px;line-height:1.6;margin:0 0 16px;">${messageText.trim().replace(/\n/g, "<br/>")}</p>`
-          : "";
-        const html = `<!DOCTYPE html>
-<html dir="rtl" lang="he">
-<head><meta charset="UTF-8"/></head>
-<body style="margin:0;padding:0;background:#f1f5f9;font-family:'Segoe UI',Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 0;">
-    <tr><td align="center">
-      <table width="640" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
-        <tr><td style="background:linear-gradient(135deg,#2563eb 0%,#1e40af 100%);padding:24px 32px;">
-          <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700;">סיכום פגישה</h1>
-          <p style="margin:4px 0 0;color:rgba(255,255,255,0.85);font-size:14px;">${meetingName}${meetingDate ? ` · ${meetingDate}` : ""}</p>
-        </td></tr>
-        <tr><td style="padding:28px 32px;" dir="rtl">
-          ${messageSection}
-          ${markdownToEmailHtml(recording.summary_md)}
-        </td></tr>
-        <tr><td style="padding:16px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;">
-          <p style="margin:0;color:#94a3b8;font-size:12px;">נשלח באמצעות AIOS</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
+        const html = buildSummaryEmailHtml({
+          meetingName,
+          meetingDate,
+          messageText,
+          summaryMd: summaryText,
+        });
 
         let attachments: Array<{ filename: string; base64: string }> = [];
         if (attachDocx && recording.summary_file_url) {
@@ -364,6 +343,8 @@ export function ShareSummaryDialog({
         extraDetails: {
           meeting_date: meetingDate || null,
           recording_id: recording.id,
+          summary_version: version,
+          share_link: includeLink,
         },
       });
       setIsSending(false);
@@ -383,6 +364,15 @@ export function ShareSummaryDialog({
         </DialogHeader>
 
         <div className="space-y-4">
+          <SummaryVersionPicker
+            version={version}
+            onVersionChange={setVersion}
+            hasShort={!!summaryShort}
+            includeLink={includeLink}
+            onIncludeLinkChange={setIncludeLink}
+            tenantId={tenantId}
+            recordingId={recording.id}
+          />
           <div className="space-y-3">
             <Label className="text-sm font-medium">אמצעי שליחה</Label>
             <div className="flex gap-4">
@@ -544,87 +534,5 @@ export function ShareSummaryDialog({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-interface GroupOption {
-  id: string;
-  group_name: string;
-}
-
-function GroupCombobox({
-  groups,
-  value,
-  onChange,
-}: {
-  groups: Array<GroupOption>;
-  value: string;
-  onChange: (val: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = groups.find((g) => g.id === value);
-
-  return (
-    <div className="flex items-center gap-2">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            className="flex-1 justify-between font-normal"
-          >
-            <span
-              className={cn("truncate", !selected && "text-muted-foreground")}
-            >
-              {selected ? selected.group_name : "חפש קבוצה לפי שם..."}
-            </span>
-            <ChevronsUpDown className="h-4 w-4 opacity-50 shrink-0" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          className="w-[--radix-popover-trigger-width] p-0"
-          align="start"
-        >
-          <Command>
-            <CommandInput placeholder="חפש שם קבוצה..." />
-            <CommandList>
-              <CommandEmpty>לא נמצאו קבוצות</CommandEmpty>
-              <CommandGroup>
-                {groups.map((group) => (
-                  <CommandItem
-                    key={group.id}
-                    value={group.group_name}
-                    onSelect={() => {
-                      onChange(group.id === value ? "" : group.id);
-                      setOpen(false);
-                    }}
-                  >
-                    <Check
-                      className={cn(
-                        "ml-2 h-4 w-4",
-                        value === group.id ? "opacity-100" : "opacity-0",
-                      )}
-                    />
-                    {group.group_name}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-      {selected && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => onChange("")}
-          title="נקה בחירה"
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      )}
-    </div>
   );
 }
