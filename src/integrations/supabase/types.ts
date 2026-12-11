@@ -20204,6 +20204,12 @@ export type Database = {
       }
       get_user_sales_person_id: { Args: { _user_id: string }; Returns: string }
       get_user_tenant_id: { Args: { _user_id: string }; Returns: string }
+      github_agent_token: { Args: { p_tenant_id: string }; Returns: string }
+      github_agent_token_marker: { Args: never; Returns: string }
+      github_agent_token_secret_name: {
+        Args: { p_tenant_id: string }
+        Returns: string
+      }
       google_integration_tokens: {
         Args: { p_integration_ids: string[] }
         Returns: {
@@ -20852,6 +20858,10 @@ export type Database = {
       }
       run_ddl_once: { Args: { sql: string }; Returns: string }
       run_system_cron_job_now: { Args: { p_jobid: number }; Returns: string }
+      save_github_agent_token: {
+        Args: { p_repo: string; p_tenant_id: string; p_token: string }
+        Returns: undefined
+      }
       save_video_storyboard: {
         Args: { p_item_id: string; p_scenes: Json }
         Returns: {
@@ -21044,6 +21054,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      store_github_agent_token: {
+        Args: { p_tenant_id: string; p_token: string }
+        Returns: undefined
       }
       store_google_token_in_vault: {
         Args: { p_integration_id: string; p_kind: string; p_token: string }

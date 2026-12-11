@@ -6,12 +6,14 @@ import { GithubAgentPanel } from "./GithubAgentPanel";
 import { calls, chain, resetRows, rows } from "./GithubAgentPanel.test-fixture";
 
 const invoke = vi.fn<(name: string, options: unknown) => Promise<unknown>>();
+const rpc = vi.fn<(name: string, args: unknown) => Promise<unknown>>();
 const toastError = vi.fn();
 const toastSuccess = vi.fn();
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (table: string) => chain(table),
+    rpc: (name: string, args: unknown) => rpc(name, args),
     auth: { getUser: async () => ({ data: { user: { id: "user-a" } } }) },
     functions: {
       invoke: (name: string, options: unknown) => invoke(name, options),
@@ -61,6 +63,8 @@ describe("GithubAgentPanel", () => {
     resetRows();
     invoke.mockReset();
     invoke.mockResolvedValue({ data: {}, error: null });
+    rpc.mockReset();
+    rpc.mockResolvedValue({ data: null, error: null });
     toastError.mockReset();
     toastSuccess.mockReset();
   });
@@ -78,7 +82,7 @@ describe("GithubAgentPanel", () => {
     );
     expect(reads).toEqual({
       agent_credentials: [
-        ["select", "*"],
+        ["select", "id, credential_name, metadata"],
         ["eq", "tenant_id", "t1"],
         ["eq", "credential_type", "github_token"],
         ["single"],
@@ -160,7 +164,7 @@ describe("GithubAgentPanel", () => {
     expect(stableHtml(container.innerHTML)).toMatchSnapshot();
   });
 
-  it("saves a new token for its tenant", async () => {
+  it("saves a new token through the Vault RPC, never into the table", async () => {
     const { user, container } = await openTab(/הגדרות/);
 
     expect(stableHtml(container.innerHTML)).toMatchSnapshot();
@@ -171,10 +175,16 @@ describe("GithubAgentPanel", () => {
     await waitFor(() =>
       expect(toastSuccess).toHaveBeenCalledWith("GitHub Token נשמר בהצלחה"),
     );
-    expect(writes()).toMatchSnapshot();
+    expect(rpc.mock.calls).toEqual([
+      [
+        "save_github_agent_token",
+        { p_tenant_id: "t1", p_token: "ghp_new", p_repo: "o/r" },
+      ],
+    ]);
+    expect(writes()).toEqual([]);
   });
 
-  it("updates the stored token by its id", async () => {
+  it("replaces a stored token the same way", async () => {
     rows.agent_credentials = { id: "cred-1", metadata: { repo: "o/old" } };
     const { user } = await openTab(/הגדרות/);
 
@@ -182,6 +192,25 @@ describe("GithubAgentPanel", () => {
     await user.click(await screen.findByRole("button", { name: "עדכן Token" }));
 
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(1));
-    expect(writes()).toMatchSnapshot();
+    expect(rpc.mock.calls[0]?.[0]).toBe("save_github_agent_token");
+    expect(writes()).toEqual([]);
+  });
+
+  it("reports a refused save instead of claiming success", async () => {
+    rpc.mockResolvedValue({
+      data: null,
+      error: { message: "not a member of this organization" },
+    });
+    const { user } = await openTab(/הגדרות/);
+
+    await user.type(screen.getByPlaceholderText(/ghp_/), "ghp_x");
+    await user.click(screen.getByRole("button", { name: "שמור Token" }));
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        "שגיאה: not a member of this organization",
+      ),
+    );
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 });

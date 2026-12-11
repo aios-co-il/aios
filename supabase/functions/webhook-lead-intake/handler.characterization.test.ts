@@ -1,14 +1,16 @@
 // Characterization of the webhook-lead-intake handler: 400 seeded requests
 // (see handler-scenarios.test-fixture.ts) go through the served handler, and
 // every response, database/API call and log line is hashed into one digest.
-// The digest was taken on the handler before it was split into topic files;
+// The digest was taken on the handler before it was split into topic files
+// (re-pinned when a missing secret started logging a warning and 500s stopped
+// returning error details);
 // a refactor that keeps it keeps the behaviour.
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "5b6686bd00bd0d2098bdd5c169725fdb68a9f6558caed9c760a9a22da2179e23";
+  "cafb810f154e9b59d641165046aaced230ec749edad38d834eaeee6dc1cba683";
 
 type Handler = (req: Request) => Promise<Response>;
 

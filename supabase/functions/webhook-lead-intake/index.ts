@@ -11,6 +11,7 @@ import { insertIntakeLead } from "./new-lead.ts";
 import { tagNewLead } from "./new-lead-tag.ts";
 import { parseIntakePayload } from "./parse-payload.ts";
 import { corsHeaders, json } from "./respond.ts";
+import { refuseWrongSecret } from "./shared-secret.ts";
 import { getExistingLead } from "./returning-lead.ts";
 import { updateReturningLead } from "./returning-lead-update.ts";
 
@@ -20,18 +21,9 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Optional shared secret (WEBHOOK_LEAD_INTAKE_SECRET). When set in Supabase
-  // secrets, callers must pass x-webhook-secret header or ?secret= query param.
-  // When unset, requests are accepted for backward compatibility with existing
-  // Wix / Make / Zapier integrations until URLs are updated.
-  const expectedSecret = Deno.env.get("WEBHOOK_LEAD_INTAKE_SECRET");
-  if (expectedSecret) {
-    const providedSecret =
-      req.headers.get("x-webhook-secret") ??
-      new URL(req.url).searchParams.get("secret");
-    if (providedSecret !== expectedSecret) {
-      return json({ error: "Unauthorized" }, 401);
-    }
+  const refused = refuseWrongSecret(req);
+  if (refused) {
+    return refused;
   }
 
   try {
@@ -125,17 +117,7 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("💥 Webhook error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Internal server error";
-    const errorStack = error instanceof Error ? error.stack : undefined;
-
-    return json(
-      {
-        success: false,
-        error: errorMessage,
-        stack: errorStack,
-      },
-      500,
-    );
+    // The error itself stays in the log: callers are external forms.
+    return json({ success: false, error: "Internal server error" }, 500);
   }
 });

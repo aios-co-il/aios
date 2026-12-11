@@ -12,7 +12,8 @@ export function useGithubAgentData(tenantId: string | null | undefined) {
       }
       const { data } = await supabase
         .from("agent_credentials" as any)
-        .select("*")
+        // Never the token column: the browser has no grant on it.
+        .select("id, credential_name, metadata")
         .eq("tenant_id", tenantId)
         .eq("credential_type", "github_token")
         .single();
