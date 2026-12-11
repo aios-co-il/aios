@@ -7,12 +7,9 @@ import {
 } from "./form-flow-lead-actions.ts";
 import type { LeadActionStep } from "./form-lead-steps.ts";
 import { applyFieldMappings, formLeadFields } from "./form-field-mappings.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "./cors.ts";
+import { requestCallerDenied } from "./caller-access.ts";
+import { sinceSeconds } from "./since.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -30,6 +27,15 @@ serve(async (req) => {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+    const refusal = await requestCallerDenied(
+      req,
+      supabase,
+      tenant_id,
+      integration_id,
+    );
+    if (refusal) {
+      return refusal;
     }
 
     // Preview returns the form's leads straight from Facebook and writes
@@ -110,17 +116,7 @@ serve(async (req) => {
     const formLeadSteps = new Map<string, Promise<Array<LeadActionStep>>>();
     const errors: Array<string> = [];
 
-    // Compute since timestamp (unix seconds)
-    let sinceSec: number;
-    if (since_date) {
-      sinceSec = Math.floor(new Date(since_date).getTime() / 1000);
-    } else if (days && Number.isFinite(days)) {
-      sinceSec = Math.floor(
-        (Date.now() - Number(days) * 24 * 60 * 60 * 1000) / 1000,
-      );
-    } else {
-      sinceSec = Math.floor((Date.now() - 30 * 24 * 60 * 60 * 1000) / 1000);
-    }
+    const sinceSec = sinceSeconds(since_date, days);
 
     for (const integration of integrations) {
       let accessToken = integration.api_key;
