@@ -1,0 +1,668 @@
+export const snapshot = {};
+
+snapshot[`broadcast-dispatch run 1`] = `
+{
+  body: "ok",
+  calls: [],
+  status: 200,
+}
+`;
+
+snapshot[`broadcast-dispatch run 2`] = `
+{
+  body: {
+    processed: 0,
+    success: true,
+    summary: [],
+  },
+  calls: [
+    {
+      body: {
+        started_at: "<time>",
+        status: "sending",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=id,origin,audience_filter&status=eq.sending&order=started_at.asc&limit=200",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.b-done&status=eq.pending",
+    },
+    {
+      body: {
+        completed_at: "<time>",
+        status: "sent",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?id=eq.b-done",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.b-busy&status=eq.pending",
+    },
+    {
+      body: {
+        p_limit: 5,
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/broadcast_dispatch_candidates",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`broadcast-dispatch run 3`] = `
+{
+  body: {
+    error: "rpc down",
+  },
+  calls: [
+    {
+      body: {
+        started_at: "<time>",
+        status: "sending",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=id,origin,audience_filter&status=eq.sending&order=started_at.asc&limit=200",
+    },
+    {
+      body: {
+        p_limit: 5,
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/broadcast_dispatch_candidates",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`broadcast-dispatch run 4`] = `
+{
+  body: {
+    processed: 1,
+    success: true,
+    summary: [
+      {
+        done: true,
+        id: "99999999-9999-4999-8999-999999999999",
+      },
+    ],
+  },
+  calls: [
+    {
+      body: {
+        started_at: "<time>",
+        status: "sending",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=id,origin,audience_filter&status=eq.sending&order=started_at.asc&limit=200",
+    },
+    {
+      body: {
+        p_limit: 5,
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/broadcast_dispatch_candidates",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&sent_at=gte.<time>",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending",
+    },
+    {
+      body: {
+        completed_at: "<time>",
+        status: "sent",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?id=eq.99999999-9999-4999-8999-999999999999",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.b-stream&sent_at=gte.<time>",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.b-stream&status=eq.pending",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`broadcast-dispatch run 5`] = `
+{
+  body: {
+    processed: 1,
+    success: true,
+    summary: [
+      {
+        capped: true,
+        id: "99999999-9999-4999-8999-999999999999",
+      },
+    ],
+  },
+  calls: [
+    {
+      body: {
+        started_at: "<time>",
+        status: "sending",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=id,origin,audience_filter&status=eq.sending&order=started_at.asc&limit=200",
+    },
+    {
+      body: {
+        p_limit: 5,
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/broadcast_dispatch_candidates",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&sent_at=gte.<time>",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`broadcast-dispatch run 6`] = `
+{
+  body: {
+    processed: 1,
+    success: true,
+    summary: [
+      {
+        error: "tenant_slug",
+        id: "99999999-9999-4999-8999-999999999999",
+      },
+    ],
+  },
+  calls: [
+    {
+      body: {
+        started_at: "<time>",
+        status: "sending",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=id,origin,audience_filter&status=eq.sending&order=started_at.asc&limit=200",
+    },
+    {
+      body: {
+        p_limit: 5,
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/broadcast_dispatch_candidates",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&sent_at=gte.<time>",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=slug&id=eq.11111111-1111-4111-8111-111111111111",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`broadcast-dispatch run 7`] = `
+{
+  body: {
+    processed: 1,
+    success: true,
+    summary: [
+      {
+        id: "99999999-9999-4999-8999-999999999999",
+        remainingPending: 1,
+        sentThisRun: 2,
+      },
+    ],
+  },
+  calls: [
+    {
+      body: {
+        started_at: "<time>",
+        status: "sending",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=id,origin,audience_filter&status=eq.sending&order=started_at.asc&limit=200",
+    },
+    {
+      body: {
+        p_limit: 5,
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/broadcast_dispatch_candidates",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&sent_at=gte.<time>",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=slug&id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_recipients?select=*&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_opt_outs?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&channel=in.(whatsapp,all)&limit=1&phone=eq.972521111111",
+    },
+    {
+      body: {
+        message: "שלום Dana
+
+להסרה מרשימת הדיוור: https://app.test/unsubscribe/acme?r=r1",
+        phoneNumber: "0521111111",
+        sendKind: "broadcast",
+        sendRef: "99999999-9999-4999-8999-999999999999",
+        senderUserId: "33333333-3333-4333-8333-333333333333",
+        tenantId: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/functions/v1/send-green-api-message",
+    },
+    {
+      body: {
+        attempts: 1,
+        provider_message_id: "m-1",
+        sent_at: "<time>",
+        status: "sent",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_recipients?select=*&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_opt_outs?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&channel=in.(whatsapp,all)&limit=1&phone=eq.972522222222",
+    },
+    {
+      body: {
+        status: "opted_out",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r2",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_recipients?select=*&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_opt_outs?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&channel=in.(whatsapp,all)&limit=1&phone=eq.972523333333",
+    },
+    {
+      body: {
+        message: "שלום Avi
+
+להסרה מרשימת הדיוור: https://app.test/unsubscribe/acme?r=r3",
+        phoneNumber: "0523333333",
+        sendKind: "broadcast",
+        sendRef: "99999999-9999-4999-8999-999999999999",
+        senderUserId: "33333333-3333-4333-8333-333333333333",
+        tenantId: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/functions/v1/send-green-api-message",
+    },
+    {
+      body: {
+        attempts: 3,
+        error: '{"error":"down"}',
+        status: "failed",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r3",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_recipients?select=*&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_opt_outs?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&channel=in.(whatsapp,all)&limit=1&phone=eq.972524444444",
+    },
+    {
+      body: {
+        message: "שלום 
+
+להסרה מרשימת הדיוור: https://app.test/unsubscribe/acme?r=r4",
+        phoneNumber: "0524444444",
+        sendKind: "broadcast",
+        sendRef: "99999999-9999-4999-8999-999999999999",
+        senderUserId: "33333333-3333-4333-8333-333333333333",
+        tenantId: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/functions/v1/send-green-api-message",
+    },
+    {
+      body: {
+        attempts: 1,
+        provider_message_id: "m-1",
+        sent_at: "<time>",
+        status: "sent",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r4",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=in.(sent,delivered,read)",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.failed",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=stats&id=eq.99999999-9999-4999-8999-999999999999",
+    },
+    {
+      body: {
+        stats: {
+          delivered: 1,
+          failed: 0,
+          sent: 0,
+          total: 0,
+        },
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?id=eq.99999999-9999-4999-8999-999999999999",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`broadcast-dispatch run 8`] = `
+{
+  body: {
+    processed: 1,
+    success: true,
+    summary: [
+      {
+        id: "99999999-9999-4999-8999-999999999999",
+        remainingPending: 0,
+        sentThisRun: 1,
+      },
+    ],
+  },
+  calls: [
+    {
+      body: {
+        started_at: "<time>",
+        status: "sending",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=id,origin,audience_filter&status=eq.sending&order=started_at.asc&limit=200",
+    },
+    {
+      body: {
+        p_limit: 5,
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/broadcast_dispatch_candidates",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&sent_at=gte.<time>",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenants?select=slug&id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_recipients?select=*&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_opt_outs?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&channel=in.(whatsapp,all)&limit=1&phone=eq.972521111111",
+    },
+    {
+      body: {
+        message: "שלום 
+
+להסרה מרשימת הדיוור: https://app.test/unsubscribe/acme?r=r1",
+        phoneNumber: "0521111111",
+        sendKind: "broadcast",
+        sendRef: "99999999-9999-4999-8999-999999999999",
+        senderUserId: "33333333-3333-4333-8333-333333333333",
+        tenantId: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/functions/v1/send-green-api-message",
+    },
+    {
+      body: {
+        attempts: 1,
+        provider_message_id: "m-1",
+        sent_at: "<time>",
+        status: "sent",
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcast_recipients?select=*&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=in.(sent,delivered,read)",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.failed",
+    },
+    {
+      body: null,
+      method: "HEAD",
+      prefer: "count=exact",
+      url: "http://db.test/rest/v1/broadcast_recipients?select=id&broadcast_id=eq.99999999-9999-4999-8999-999999999999&status=eq.pending",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/broadcasts?select=stats&id=eq.99999999-9999-4999-8999-999999999999",
+    },
+    {
+      body: {
+        stats: {
+          failed: 0,
+          sent: 0,
+          total: 0,
+        },
+      },
+      method: "PATCH",
+      prefer: "",
+      url: "http://db.test/rest/v1/broadcasts?id=eq.99999999-9999-4999-8999-999999999999",
+    },
+  ],
+  status: 200,
+}
+`;
