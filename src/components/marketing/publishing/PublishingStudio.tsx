@@ -1,6 +1,4 @@
-import { useMemo, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -23,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast } from "sonner";
 import {
   CheckCircle2,
   ExternalLink,
@@ -39,14 +36,8 @@ import {
   Square,
   Upload,
 } from "lucide-react";
-import { articleLiveUrl, createArticleSlug } from "./articleUrls";
-import {
-  formatSourceMonth,
-  normalize,
-  normalizeClientName,
-} from "./importCells";
-import { readImportRows } from "./importWorkbook";
-import { publishingDb as db, usePublishingQueries } from "./publishingQueries";
+import { formatSourceMonth, normalizeClientName } from "./importCells";
+import { usePublishingQueries } from "./publishingQueries";
 import {
   articleClientOptionsOf,
   clientPublishableArticlesOf,
@@ -56,65 +47,24 @@ import {
   unrelatedProjectsOf,
 } from "./publishingSelectors";
 import { PILOT_DESIGN_STUDIOS, SITE_TEMPLATES } from "./siteTemplates";
-import type {
-  ArticleStatusFilter,
-  ImportRow,
-  PublishingArticle,
-  PublishingSite,
-  VercelProject,
-} from "./types";
+import type { ArticleStatusFilter } from "./types";
+import { useArticleEditor } from "./useArticleEditor";
+import { useArticleGeneration } from "./useArticleGeneration";
+import { useArticleImport } from "./useArticleImport";
+import { useArticlePublishing } from "./useArticlePublishing";
+import { useDomainDialog } from "./useDomainDialog";
+import { useImageRegeneration } from "./useImageRegeneration";
+import { usePbnNetwork } from "./usePbnNetwork";
+import { useSiteActions } from "./useSiteActions";
 import { useSiteCorrelationSync } from "./useSiteCorrelationSync";
+import { useSiteDialog } from "./useSiteDialog";
 
 /** The PBN publishing studio: magazines, Excel import of article tasks, writing and publishing. */
 export function PublishingStudio({ tenantId }: { tenantId: string }) {
-  const queryClient = useQueryClient();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [previewRows, setPreviewRows] = useState<Array<ImportRow>>([]);
-  const [fileName, setFileName] = useState("");
-  const [sheetCount, setSheetCount] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [connectingDomain, setConnectingDomain] = useState(false);
-  const [siteDialogOpen, setSiteDialogOpen] = useState(false);
-  const [domainDialogOpen, setDomainDialogOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<VercelProject | null>(
-    null,
-  );
-  const [newSiteName, setNewSiteName] = useState("");
-  const [domainName, setDomainName] = useState("");
-  const [editingArticle, setEditingArticle] =
-    useState<PublishingArticle | null>(null);
-  const [editorTitle, setEditorTitle] = useState("");
-  const [editorExcerpt, setEditorExcerpt] = useState("");
-  const [editorContent, setEditorContent] = useState("");
-  const [savingArticle, setSavingArticle] = useState(false);
-  const [selectedArticleIds, setSelectedArticleIds] = useState<Array<string>>(
-    [],
-  );
-  const [generatingArticleIds, setGeneratingArticleIds] = useState<
-    Array<string>
-  >([]);
-  const [generationProgress, setGenerationProgress] = useState<{
-    current: number;
-    total: number;
-    stopping: boolean;
-  } | null>(null);
-  const [imageProgress, setImageProgress] = useState<{
-    current: number;
-    total: number;
-  } | null>(null);
-  const stopGenerationRef = useRef(false);
-  const [publishingSelected, setPublishingSelected] = useState(false);
   const [articleStatusFilter, setArticleStatusFilter] =
     useState<ArticleStatusFilter>("all");
   const [articleClientFilter, setArticleClientFilter] = useState("all");
-  const [networkProgress, setNetworkProgress] = useState<{
-    current: number;
-    total: number;
-    name: string;
-  } | null>(null);
-
-  const errorMessage = (error: unknown, fallback: string) =>
-    error instanceof Error ? error.message : fallback;
 
   const {
     sites,
@@ -179,716 +129,81 @@ export function PublishingStudio({ tenantId }: { tenantId: string }) {
   );
   const correlationSynced = useSiteCorrelationSync(correlatedSites, tenantId);
 
-  const createDefaultSites = async () => {
-    setBusy(true);
-    try {
-      const rows = SITE_TEMPLATES.map((site) => ({
-        ...site,
-        tenant_id: tenantId,
-        destination_type: "pbn",
-        status: "draft",
-      }));
-      const { error } = await db
-        .from("publishing_sites")
-        .upsert(rows, { onConflict: "tenant_id,site_key" });
-      if (error) {
-        throw error;
-      }
-      await queryClient.invalidateQueries({
-        queryKey: ["publishing-sites", tenantId],
-      });
-      toast.success("עשרת המגזינים נוצרו במערכת");
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "יצירת האתרים נכשלה"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const createVercelSite = async () => {
-    if (!newSiteName.trim()) {
-      return;
-    }
-    setBusy(true);
-    try {
-      const { data, error } = await supabase.functions.invoke(
-        "domain-connections",
-        {
-          body: {
-            tenant_id: tenantId,
-            action: "create_site",
-            name: newSiteName,
-          },
-        },
-      );
-      if (error) {
-        throw error;
-      }
-      if (!data?.success) {
-        throw new Error(data?.detail || data?.error || "יצירת האתר נכשלה");
-      }
-      await db.from("publishing_sites").upsert(
-        {
-          tenant_id: tenantId,
-          site_key: `vercel-${data.project.id}`,
-          name: data.project.name,
-          destination_type: "pbn",
-          connection_id: data.project.id,
-          base_url: data.deployment?.url
-            ? `https://${data.deployment.url}`
-            : null,
-          categories: SITE_TEMPLATES[0].categories,
-          status: "active",
-        },
-        { onConflict: "tenant_id,site_key" },
-      );
-      setSiteDialogOpen(false);
-      setNewSiteName("");
-      await Promise.all([
-        refetchVercel(),
-        queryClient.invalidateQueries({
-          queryKey: ["publishing-sites", tenantId],
-        }),
-      ]);
-      toast.success("האתר נוצר ונשלח לפריסה");
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "יצירת האתר נכשלה"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const createMissingPbnSites = async () => {
-    const missing = pbnRows.filter(
-      (row) => row.project?.deployment?.state !== "READY",
-    );
-    if (!missing.length) {
-      return toast.success("כל אתרי ה-PBN כבר קיימים ב-Vercel");
-    }
-    setBusy(true);
-    const failed: Array<string> = [];
-    try {
-      for (let index = 0; index < missing.length; index += 1) {
-        const { site } = missing[index];
-        const projectName = `aios-magazine-${site.site_key}`;
-        setNetworkProgress({
-          current: index + 1,
-          total: missing.length,
-          name: site.name,
-        });
-        try {
-          const { data, error } = await supabase.functions.invoke(
-            "domain-connections",
-            {
-              body: {
-                tenant_id: tenantId,
-                action: "create_site",
-                name: projectName,
-              },
-            },
-          );
-          if (error) {
-            throw error;
-          }
-          if (!data?.success) {
-            throw new Error(data?.detail || data?.error || "יצירת האתר נכשלה");
-          }
-          const { error: updateError } = await db
-            .from("publishing_sites")
-            .update({
-              connection_id: data.project.id,
-              base_url: null,
-              status: "draft",
-            })
-            .eq("id", site.id);
-          if (updateError) {
-            throw updateError;
-          }
-        } catch {
-          failed.push(site.name);
-        }
-      }
-      correlationSynced.current = false;
-      await Promise.all([
-        refetchVercel(),
-        queryClient.invalidateQueries({
-          queryKey: ["publishing-sites", tenantId],
-        }),
-      ]);
-      if (failed.length) {
-        toast.error(`${failed.length} אתרים לא נוצרו: ${failed.join(", ")}`);
-      } else {
-        toast.success(`${missing.length} אתרים נוצרו ב-Vercel ונקשרו ל-AIOS`);
-        setSiteDialogOpen(false);
-      }
-    } finally {
-      setBusy(false);
-      setNetworkProgress(null);
-    }
-  };
-
-  const refreshPbnDesign = async () => {
-    if (!pbnRows.length) {
-      return;
-    }
-    setBusy(true);
-    const failed: Array<string> = [];
-    try {
-      for (let index = 0; index < pbnRows.length; index += 1) {
-        const { site, project } = pbnRows[index];
-        const projectName = project?.name || `aios-magazine-${site.site_key}`;
-        setNetworkProgress({
-          current: index + 1,
-          total: pbnRows.length,
-          name: site.name,
-        });
-        try {
-          const { data, error } = await supabase.functions.invoke(
-            "domain-connections",
-            {
-              body: {
-                tenant_id: tenantId,
-                action: "create_site",
-                name: projectName,
-              },
-            },
-          );
-          if (error) {
-            throw error;
-          }
-          if (!data?.success) {
-            throw new Error(data?.detail || data?.error || "שדרוג האתר נכשל");
-          }
-        } catch (error: unknown) {
-          failed.push(
-            `${site.name}${error instanceof Error && error.message ? ` (${error.message})` : ""}`,
-          );
-        }
-      }
-      await refetchVercel();
-      if (failed.length) {
-        toast.error(`${failed.length} אתרים לא שודרגו: ${failed.join(", ")}`, {
-          duration: 12000,
-        });
-      } else {
-        toast.success(
-          "העיצוב החדש נפרס בכל אתרי ה-PBN — רענן את האתרים בלחיצה קשה (Ctrl+Shift+R)",
-        );
-        setSiteDialogOpen(false);
-      }
-    } finally {
-      setBusy(false);
-      setNetworkProgress(null);
-    }
-  };
-
-  const hideVercelProject = async (
-    project: VercelProject,
-    site?: PublishingSite,
-  ) => {
-    setBusy(true);
-    try {
-      if (site) {
-        const { error } = await db
-          .from("publishing_sites")
-          .update({ is_hidden: true })
-          .eq("id", site.id);
-        if (error) {
-          throw error;
-        }
-      } else {
-        const { error } = await db.from("publishing_sites").upsert(
-          {
-            tenant_id: tenantId,
-            site_key: `hidden-${project.id}`,
-            name: project.name,
-            destination_type: "custom_api",
-            connection_id: project.id,
-            categories: [],
-            status: "paused",
-            is_hidden: true,
-          },
-          { onConflict: "tenant_id,site_key" },
-        );
-        if (error) {
-          throw error;
-        }
-      }
-      await queryClient.invalidateQueries({
-        queryKey: ["publishing-sites", tenantId],
-      });
-      toast.success(`${project.name} הוסתר מרשימת ה-PBN`);
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "הסתרת האתר נכשלה"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const assignDomain = async () => {
-    if (!selectedProject || !domainName.trim()) {
-      return;
-    }
-    setConnectingDomain(true);
-    try {
-      const { data, error } = await supabase.functions.invoke(
-        "domain-connections",
-        {
-          body: {
-            tenant_id: tenantId,
-            action: "connect",
-            project_id: selectedProject.id,
-            domain: domainName,
-          },
-        },
-      );
-      if (error) {
-        throw error;
-      }
-      if (!data?.success) {
-        throw new Error(data?.detail || data?.error || "שיוך הדומיין נכשל");
-      }
-      await db
-        .from("publishing_sites")
-        .update({ base_url: `https://${data.domain}`, status: "active" })
-        .eq("tenant_id", tenantId)
-        .eq("connection_id", selectedProject.id);
-      setDomainDialogOpen(false);
-      setDomainName("");
-      await queryClient.invalidateQueries({
-        queryKey: ["publishing-sites", tenantId],
-      });
-      toast.success(`${data.domain} שויך לאתר`);
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "שיוך הדומיין נכשל"));
-    } finally {
-      setConnectingDomain(false);
-    }
-  };
-
-  const parseWorkbook = async (file: File) => {
-    setBusy(true);
-    try {
-      const { rows: unique, sheetCount: sheets } = await readImportRows(file);
-      setPreviewRows(unique);
-      setFileName(file.name);
-      setSheetCount(sheets);
-      const invalid = unique.filter((row) => row.errors.length).length;
-      toast.success(
-        `נקלטו ${unique.length} משימות מתוך ${sheets} גיליונות${invalid ? ` · ${invalid} דורשות תיקון` : ""}`,
-      );
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "קריאת קובץ האקסל נכשלה"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const updatePreview = (index: number, patch: Partial<ImportRow>) =>
-    setPreviewRows((rows) =>
-      rows.map((row, rowIndex) =>
-        rowIndex === index ? { ...row, ...patch } : row,
-      ),
-    );
-
-  const importRows = async () => {
-    if (!previewRows.length || !sites.length) {
-      return;
-    }
-    const invalidRows = previewRows.filter((row) => row.errors.length);
-    if (invalidRows.length) {
-      return toast.error(
-        `יש ${invalidRows.length} שורות עם שדות חסרים או URL לא תקין`,
-      );
-    }
-    setBusy(true);
-    try {
-      const { data: importRecord, error: importError } = await db
-        .from("publishing_imports")
-        .insert({
-          tenant_id: tenantId,
-          file_name: fileName,
-          sheet_count: sheetCount,
-          row_count: previewRows.length,
-          status: "processing",
-        })
-        .select("id")
-        .single();
-      if (importError) {
-        throw importError;
-      }
-      const payload = previewRows.map((row) => ({
-        tenant_id: tenantId,
-        import_id: importRecord.id,
-        site_id: siteByKey.get(row.siteKey)?.id ?? null,
-        client_id:
-          clientByName.get(normalizeClientName(row.customerName))?.id ?? null,
-        customer_name: row.customerName || null,
-        primary_keyword: row.primaryKeyword,
-        proposed_topic: row.topic || null,
-        target_url: row.targetUrl,
-        anchor_text: row.primaryKeyword,
-        category: row.category,
-        status: "imported",
-        source_month: row.sourceMonth,
-        source_sheet: row.sheetName,
-        source_row: row.rowNumber,
-        row_fingerprint: `${row.sourceMonth}|${normalizeClientName(row.customerName)}|${normalize(row.primaryKeyword).toLowerCase()}|${normalize(row.targetUrl).toLowerCase()}|${normalize(row.topic).toLowerCase()}`,
-      }));
-      const { data: inserted, error } = await db
-        .from("publishing_articles")
-        .upsert(payload, {
-          onConflict: "tenant_id,target_url,primary_keyword,proposed_topic",
-        })
-        .select("id");
-      if (error) {
-        throw error;
-      }
-      const importedCount = inserted?.length ?? 0;
-      await db
-        .from("publishing_imports")
-        .update({
-          status: "completed",
-          imported_count: importedCount,
-          duplicate_count: previewRows.length - importedCount,
-        })
-        .eq("id", importRecord.id);
-      setPreviewRows([]);
-      setFileName("");
-      await queryClient.invalidateQueries({
-        queryKey: ["publishing-articles", tenantId],
-      });
-      toast.success(
-        `${importedCount} משימות מאמר נשמרו; ${previewRows.length - importedCount} כפילויות דולגו`,
-      );
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "ייבוא המשימות נכשל"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const updateArticleClient = async (
-    article: PublishingArticle,
-    nextClientId: string,
-  ) => {
-    const { error } = await db
-      .from("publishing_articles")
-      .update({
-        client_id: nextClientId === "none" ? null : nextClientId,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", article.id);
-    if (error) {
-      return toast.error(error.message || "שיוך הלקוח נכשל");
-    }
-    await queryClient.invalidateQueries({
-      queryKey: ["publishing-articles", tenantId],
+  const { createDefaultSites, hideVercelProject } = useSiteActions(
+    tenantId,
+    setBusy,
+  );
+  const {
+    connectingDomain,
+    domainDialogOpen,
+    setDomainDialogOpen,
+    selectedProject,
+    setSelectedProject,
+    domainName,
+    setDomainName,
+    assignDomain,
+  } = useDomainDialog(tenantId);
+  const {
+    siteDialogOpen,
+    setSiteDialogOpen,
+    newSiteName,
+    setNewSiteName,
+    createVercelSite,
+  } = useSiteDialog({ tenantId, setBusy, refetchVercel });
+  const { networkProgress, createMissingPbnSites, refreshPbnDesign } =
+    usePbnNetwork({
+      tenantId,
+      setBusy,
+      refetchVercel,
+      pbnRows,
+      correlationSynced,
+      closeSiteDialog: () => setSiteDialogOpen(false),
     });
-    toast.success("שיוך הלקוח עודכן");
-  };
-
-  const openArticleEditor = (article: PublishingArticle) => {
-    setEditingArticle(article);
-    setEditorTitle(article.title || article.proposed_topic || "");
-    setEditorExcerpt(article.excerpt || "");
-    setEditorContent(
-      Array.isArray(article.content) ? article.content.join("\n\n") : "",
-    );
-  };
-
-  const saveArticle = async () => {
-    if (!editingArticle || !editorTitle.trim()) {
-      return;
-    }
-    setSavingArticle(true);
-    try {
-      const paragraphs = editorContent
-        .split(/\n\s*\n/)
-        .map((paragraph) => paragraph.trim())
-        .filter(Boolean);
-      const { error } = await db
-        .from("publishing_articles")
-        .update({
-          title: editorTitle.trim(),
-          excerpt: editorExcerpt.trim() || null,
-          content: paragraphs,
-          status: paragraphs.length ? "draft" : editingArticle.status,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", editingArticle.id);
-      if (error) {
-        throw error;
-      }
-      await queryClient.invalidateQueries({
-        queryKey: ["publishing-articles", tenantId],
-      });
-      setEditingArticle(null);
-      toast.success("המאמר נשמר");
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "שמירת המאמר נכשלה"));
-    } finally {
-      setSavingArticle(false);
-    }
-  };
-
-  const toggleArticle = (articleId: string, checked: boolean) => {
-    setSelectedArticleIds((current) =>
-      checked
-        ? [...new Set([...current, articleId])]
-        : current.filter((id) => id !== articleId),
-    );
-  };
-
-  const stopArticleGeneration = () => {
-    stopGenerationRef.current = true;
-    setGenerationProgress((current) =>
-      current ? { ...current, stopping: true } : current,
-    );
-    toast.info("ההרצה תיעצר מיד לאחר סיום המאמר הנוכחי");
-  };
-
-  const generateArticles = async (articleIds: Array<string>) => {
-    const ids = articleIds.slice(0, 10);
-    if (!ids.length || generatingArticleIds.length) {
-      return;
-    }
-    stopGenerationRef.current = false;
-    setGeneratingArticleIds(ids);
-    setGenerationProgress({ current: 0, total: ids.length, stopping: false });
-    let generated = 0;
-    let failed = 0;
-    let completed = 0;
-
-    try {
-      for (const id of ids) {
-        if (stopGenerationRef.current) {
-          break;
-        }
-        setGeneratingArticleIds(ids.slice(completed));
-        try {
-          const { data, error } = await supabase.functions.invoke(
-            "generate-publishing-articles",
-            { body: { article_ids: [id] } },
-          );
-          if (error) {
-            throw error;
-          }
-          if (data?.error) {
-            throw new Error(data.error);
-          }
-          generated += Number(data?.generated ?? 0);
-          failed += Number(data?.failed ?? 0);
-        } catch {
-          failed += 1;
-        } finally {
-          completed += 1;
-          setGenerationProgress({
-            current: completed,
-            total: ids.length,
-            stopping: stopGenerationRef.current,
-          });
-          await queryClient.invalidateQueries({
-            queryKey: ["publishing-articles", tenantId],
-          });
-        }
-      }
-
-      if (stopGenerationRef.current) {
-        toast.warning(
-          `ההרצה נעצרה: ${generated} נכתבו, ${failed} נכשלו, ${ids.length - completed} לא התחילו`,
-        );
-      } else if (failed) {
-        toast.warning(`${generated} מאמרים נכתבו, ${failed} נכשלו`);
-      } else {
-        toast.success(
-          generated === 1
-            ? "כרמן כתבה את המאמר והוא ממתין לבדיקה"
-            : `כרמן כתבה ${generated} מאמרים והם ממתינים לבדיקה`,
-        );
-      }
-    } finally {
-      stopGenerationRef.current = false;
-      setGeneratingArticleIds([]);
-      setGenerationProgress(null);
-    }
-  };
-
-  const generateArticleImages = async (articleIds: Array<string>) => {
-    const ids = articleIds.slice(0, 10);
-    if (!ids.length || imageProgress) {
-      return;
-    }
-    setImageProgress({ current: 0, total: ids.length });
-    let generated = 0;
-    let failed = 0;
-    try {
-      for (const [index, id] of ids.entries()) {
-        try {
-          const { data, error } = await supabase.functions.invoke(
-            "generate-publishing-articles",
-            { body: { article_ids: [id], mode: "images" } },
-          );
-          if (error) {
-            throw error;
-          }
-          if (data?.error) {
-            throw new Error(data.error);
-          }
-          generated += Number(data?.generated ?? 0);
-          failed += Number(data?.failed ?? 0);
-        } catch {
-          failed += 1;
-        } finally {
-          setImageProgress({ current: index + 1, total: ids.length });
-          await queryClient.invalidateQueries({
-            queryKey: ["publishing-articles", tenantId],
-          });
-        }
-      }
-      if (failed) {
-        toast.warning(
-          `${generated} מאמרים קיבלו תמונות חדשות, ${failed} נכשלו`,
-        );
-      } else {
-        toast.success(
-          generated === 1
-            ? "התמונות נוצרו מחדש למאמר"
-            : `התמונות נוצרו מחדש ל-${generated} מאמרים`,
-        );
-      }
-    } finally {
-      setImageProgress(null);
-    }
-  };
-
-  const publishArticles = async (
-    articleIds: Array<string>,
-    clearSelection = false,
-  ) => {
-    const selected = articles.filter(
-      (article) =>
-        articleIds.includes(article.id) && article.status !== "published",
-    );
-    const invalid = selected.filter(
-      (article) =>
-        !article.title ||
-        !article.content?.length ||
-        !article.site_id ||
-        !article.target_url,
-    );
-    if (!selected.length) {
-      return toast.error("לא נמצאו מאמרים מוכנים לפרסום");
-    }
-    if (invalid.length) {
-      return toast.error(
-        `${invalid.length} מאמרים חסרים תוכן, אתר או קישור יעד`,
-      );
-    }
-    setPublishingSelected(true);
-    try {
-      const publishedAt = new Date().toISOString();
-      const results = await Promise.all(
-        selected.map((article) => {
-          const slug =
-            article.slug || createArticleSlug(article.title!, article.id);
-          const liveUrl = articleLiveUrl(siteById.get(article.site_id!), slug);
-          if (!liveUrl) {
-            throw new Error(`לאתר של המאמר "${article.title}" אין כתובת פעילה`);
-          }
-          return db
-            .from("publishing_articles")
-            .update({
-              status: "published",
-              slug,
-              live_url: liveUrl,
-              published_at: publishedAt,
-              updated_at: publishedAt,
-            })
-            .eq("id", article.id)
-            .eq("tenant_id", tenantId);
-        }),
-      );
-      const failed = results.find((result) => result.error);
-      if (failed?.error) {
-        throw failed.error;
-      }
-      const checks = await Promise.all(
-        selected.map(async (article) => {
-          const slug =
-            article.slug || createArticleSlug(article.title!, article.id);
-          const liveUrl = articleLiveUrl(siteById.get(article.site_id!), slug)!;
-          const response = await fetch(liveUrl, { cache: "no-store" });
-          const html = await response.text();
-          const escapedTarget = article
-            .target_url!.replace(/&/g, "&amp;")
-            .replace(/"/g, "&quot;");
-          return (
-            response.ok &&
-            (html.includes(`href="${article.target_url}"`) ||
-              html.includes(`href="${escapedTarget}"`))
-          );
-        }),
-      );
-      if (checks.some((check) => !check)) {
-        await db
-          .from("publishing_articles")
-          .update({
-            status: "review",
-            live_url: null,
-            published_at: null,
-            updated_at: new Date().toISOString(),
-          })
-          .in(
-            "id",
-            selected.map((article) => article.id),
-          )
-          .eq("tenant_id", tenantId);
-        throw new Error(
-          "הפרסום לא אומת: לפחות עמוד אחד או קישור פנימי אחד אינו נגיש",
-        );
-      }
-      await queryClient.invalidateQueries({
-        queryKey: ["publishing-articles", tenantId],
-      });
-      await queryClient.invalidateQueries({ queryKey: ["seo-monthly-work"] });
-      if (clearSelection) {
-        setSelectedArticleIds([]);
-      }
-      toast.success(
-        `${selected.length} מאמרים פורסמו; הקישורים זמינים בלשונית "פורסמו"`,
-      );
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "אישור המאמרים נכשל"));
-    } finally {
-      setPublishingSelected(false);
-    }
-  };
-
-  const approveAndPublishSelected = () =>
-    publishArticles(selectedArticleIds, true);
-
-  const publishFilteredClient = () => {
-    if (articleClientFilter === "all") {
-      return;
-    }
-    const skipped = articles.filter(
-      (article) =>
-        article.customer_name?.trim() === articleClientFilter &&
-        article.status !== "published" &&
-        !clientPublishableArticles.some(
-          (candidate) => candidate.id === article.id,
-        ),
-    ).length;
-    if (skipped) {
-      toast.info(
-        `${skipped} משימות של ${articleClientFilter} עדיין חסרות תוכן או יעד ולא יפורסמו`,
-      );
-    }
-    return publishArticles(
-      clientPublishableArticles.map((article) => article.id),
-    );
-  };
+  const {
+    inputRef,
+    previewRows,
+    fileName,
+    sheetCount,
+    parseWorkbook,
+    updatePreview,
+    importRows,
+  } = useArticleImport({ tenantId, sites, siteByKey, clientByName, setBusy });
+  const {
+    editingArticle,
+    setEditingArticle,
+    editorTitle,
+    setEditorTitle,
+    editorExcerpt,
+    setEditorExcerpt,
+    editorContent,
+    setEditorContent,
+    savingArticle,
+    updateArticleClient,
+    openArticleEditor,
+    saveArticle,
+  } = useArticleEditor(tenantId);
+  const {
+    generatingArticleIds,
+    generationProgress,
+    stopArticleGeneration,
+    generateArticles,
+  } = useArticleGeneration(tenantId);
+  const { imageProgress, generateArticleImages } =
+    useImageRegeneration(tenantId);
+  const {
+    selectedArticleIds,
+    setSelectedArticleIds,
+    publishingSelected,
+    toggleArticle,
+    approveAndPublishSelected,
+    publishFilteredClient,
+  } = useArticlePublishing({
+    tenantId,
+    articles,
+    siteById,
+    articleClientFilter,
+    clientPublishableArticles,
+  });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-muted/10" dir="rtl">
