@@ -47,10 +47,6 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/_shared/carmen.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/_shared/carmen/brain-connections/key-source-load.ts": {
     "unscoped": 0,
     "tenantList": 2
@@ -104,6 +100,10 @@
     "tenantList": 0
   },
   "supabase/functions/_shared/carmen/whatsapp-session/session-automation.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/whatsapp-session/start/session-agent.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
