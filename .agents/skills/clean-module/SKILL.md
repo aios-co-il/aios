@@ -19,6 +19,15 @@ The model is the AIO-528 stack (#1279 to #1288), which took `supabase/functions/
 - **Untrusted JSON is read once, through a Zod reader** that returns a domain type; no `as` casts or `Record<string, unknown>` past the boundary. Database code reuses `DbClient` and the generated types.
 - **No dead code**: no file, export, branch, flag or prop that nothing reaches.
 
+## Tenant isolation and access (mandatory)
+
+AIOS is multi-tenant (`TENANT_ISOLATION.md`). A cleanup PR leaves who can see and do what exactly as it was:
+
+- **Every moved query keeps its tenant filter.** Each service-role read or write keeps its `.eq("tenant_id", …)` from a trusted source (caller membership, never a request body), and each `// tenant-scope: <reason>` comment moves with its line.
+- **Every moved path keeps its checks, in the same order**: authentication, tenant membership (`_shared/auth/`), role and super-admin checks, approval gates, and the outbound guards (`_shared/integration-guard.ts` and the Staging allowlists). A split never leaves a helper that a second caller can reach without those checks.
+- **Allowlists and baselines move with the code.** When a counted read moves to a new file, move its entry in `scripts/tenant-scope-baseline.json` to the new path with the same or lower count. For `scripts/typecheck-baseline.json` run `pnpm typecheck:update` and check that its diff only renames paths or removes entries. Never add an exemption or raise a count.
+- **No access changes inside a cleanup PR**: no migration, RLS policy, grant, role, permission persona, secret or env change. A security finding found on the way is reported to the thread and fixed in its own PR, with a test that fails on the old code.
+
 ## Steps
 
 ### 1. Claim and map
@@ -34,21 +43,21 @@ Done when the plan names every over-limit file and every dead-code candidate in 
 
 1. **Lock behaviour first.** Where the code has no test at its public seam (request payload, tool contract, rendered output), add a characterization test before moving anything, the way #1279 pinned all 235 tool contracts with a digest.
 2. **Move, then change.** A cleanup PR moves and extracts without editing logic. A bug found on the way gets its own PR with a test that fails on the old code (rule 13).
-3. **Keep every contract**: edge function names, request and response payloads, database writes, the order of side effects, authorization and approval checks, and log lines other tools grep.
+3. **Keep every contract**: edge function names, request and response payloads, database writes, the order of side effects, tenant filters, authorization and approval checks, and log lines other tools grep.
 4. **Delete only proven dead code**, and paste the proof (the searches and their empty results) in the PR body.
 5. Keep each PR reviewable in one sitting; a pure move can be larger than a logic change.
 
-Done when the PR's files match the target shape and no behaviour changed beyond what the body names.
+Done when the PR's files match the target shape, no behaviour changed beyond what the body names, and every moved query and path keeps its tenant filter and checks (Tenant isolation and access).
 
 ### 3. Verify
 
-Run, on the PR's head: the module's tests (`deno test -A --no-check --node-modules-dir=none <function dir>` for edge code, `pnpm exec vitest run <paths>` for `src/`), `pnpm typecheck` with no new diagnostics, `pnpm exec eslint <changed files>`, `node scripts/check-lint-regressions.ts origin/develop`, `pnpm test:guards`, `pnpm format:check`, and `pnpm build` when `src/` changed.
+Run, on the PR's head: `node scripts/check-tenant-scope.ts` with no new findings and the baseline total equal or lower, `git diff origin/develop... | grep -n 'tenant_id\|tenant-scope'` to confirm every removed tenant filter reappears in a moved line, the module's tests (`deno test -A --no-check --node-modules-dir=none <function dir>` for edge code, `pnpm exec vitest run <paths>` for `src/`), `pnpm typecheck` with no new diagnostics, `pnpm exec eslint <changed files>`, `node scripts/check-lint-regressions.ts origin/develop`, `pnpm test:guards`, `pnpm format:check`, and `pnpm build` when `src/` changed.
 
 Done when everything passes and the module's `max-lines` and unused-code counts are equal or lower than the baseline.
 
 ### 4. Open the PR
 
-Open it to `develop` with `/create-pr`, titled `refactor(<scope>): <what> [AIO-xx]` (`[AIO-TBD]` while no issue exists). The body states `Behaviour changes: none` or lists each one, before and after counts, its place in the stack and merge order, and the verification run. Merge per `docs/agents/releases.md` (`agent-merge` after step 3 passes on the current head), refresh the next PR in the stack after each squash merge, and check the module's main flow on Staging once it lands.
+Open it to `develop` with `/create-pr`, titled `refactor(<scope>): <what> [AIO-xx]` (`[AIO-TBD]` while no issue exists). The body states `Behaviour changes: none` or lists each one, `Tenant scope and access: unchanged` with the check-tenant-scope result, before and after counts, its place in the stack and merge order, and the verification run. Merge per `docs/agents/releases.md` (`agent-merge` after step 3 passes on the current head), refresh the next PR in the stack after each squash merge, and check the module's main flow on Staging once it lands.
 
 ### 5. Close the module
 
