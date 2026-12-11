@@ -1,0 +1,711 @@
+export const snapshot = {};
+
+snapshot[`manychat-webhook request checks 1`] = `
+{
+  body: "",
+  calls: [],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook request checks 2`] = `
+{
+  body: {
+    error: "Invalid signature",
+  },
+  calls: [],
+  status: 403,
+}
+`;
+
+snapshot[`manychat-webhook request checks 3`] = `
+{
+  body: {
+    error: "Invalid signature",
+  },
+  calls: [],
+  status: 403,
+}
+`;
+
+snapshot[`manychat-webhook request checks 4`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook request checks 5`] = `
+{
+  calls: [],
+  keys: [
+    "error",
+    "received",
+    "parseError",
+  ],
+  received: "not json",
+  status: 400,
+}
+`;
+
+snapshot[`manychat-webhook request checks 6`] = `
+{
+  body: {
+    error: "Invalid payload: missing subscriber.id",
+  },
+  calls: [],
+  status: 400,
+}
+`;
+
+snapshot[`manychat-webhook request checks 7`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook request checks 8`] = `
+{
+  body: {
+    error: "Invalid signature",
+  },
+  calls: [],
+  status: 403,
+}
+`;
+
+snapshot[`manychat-webhook request checks 9`] = `
+{
+  received: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  status: 400,
+}
+`;
+
+snapshot[`manychat-webhook contact lookup 1`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook contact lookup 2`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&or=(phone.eq.972501234567,phone.eq.0501234567,phone.eq.+972501234567)&manychat_subscriber_id=is.null&limit=1",
+    },
+    {
+      body: {
+        manychat_subscriber_id: "sub-1",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?id=eq.55555555-5555-4555-8555-555555555555",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook contact lookup 3`] = `
+{
+  body: {
+    error: "Contact not found",
+    note: "Make sure the contact exists with a matching phone number",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&or=(phone.eq.972501234567,phone.eq.0501234567,phone.eq.+972501234567)&manychat_subscriber_id=is.null&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id,tenant_id,company_name,phone&or=(phone.eq.972501234567,phone.eq.0501234567,phone.eq.+972501234567)&manychat_subscriber_id=is.null&limit=1",
+    },
+    {
+      body: {
+        manychat_subscriber_id: "sub-1",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?id=eq.66666666-6666-4666-8666-666666666666",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook contact lookup 4`] = `
+{
+  body: {
+    error: "Contact not found",
+    note: "Make sure the contact exists with a matching phone number",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook contact lookup 5`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&or=(phone.eq.0521112222,phone.eq.972521112222)&manychat_subscriber_id=is.null&limit=1",
+    },
+    {
+      body: {
+        manychat_subscriber_id: "sub-1",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?id=eq.55555555-5555-4555-8555-555555555555",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            full_contact: {
+              whatsapp_phone: "0521112222",
+            },
+            id: "sub-1",
+            phone: "0533333333",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook contact lookup 6`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&or=(phone.eq.972541234567,phone.eq.0541234567,phone.eq.+972541234567)&manychat_subscriber_id=is.null&limit=1",
+    },
+    {
+      body: {
+        manychat_subscriber_id: "sub-1",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?id=eq.55555555-5555-4555-8555-555555555555",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          phone: "972541234567",
+          subscriber: {
+            id: "sub-1",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook contact lookup 7`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&or=(phone.eq.972501234567,phone.eq.0501234567,phone.eq.+972501234567)&manychat_subscriber_id=is.null&limit=1",
+    },
+    {
+      body: {
+        manychat_subscriber_id: "sub-1",
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?id=eq.55555555-5555-4555-8555-555555555555",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook saved message 1`] = `
+{
+  body: {
+    direction: "outbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "outbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          event_type: "agent_reply",
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook saved message 2`] = `
+{
+  body: {
+    direction: "outbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "outbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+          type: "template_sent",
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook saved message 3`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "instagram",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "[image message received]",
+        provider: "manychat",
+        raw_provider_data: {
+          channel: "instagram",
+          message: {
+            type: "image",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook saved message 4`] = `
+{
+  body: {
+    direction: "inbound",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "",
+        provider: "manychat",
+        raw_provider_data: {
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manychat-webhook saved message 5`] = `
+{
+  body: {
+    details: {
+      message: "db",
+    },
+    error: "Failed to save message",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "55555555-5555-4555-8555-555555555555",
+        direction: "inbound",
+        message_text: "שלום",
+        provider: "manychat",
+        raw_provider_data: {
+          message: {
+            text: "שלום",
+          },
+          subscriber: {
+            id: "sub-1",
+            whatsapp_phone: "+972 50-123-4567",
+          },
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`manychat-webhook saved message 6`] = `
+{
+  body: {
+    error: "Contact not found",
+    note: "Make sure the contact exists with a matching phone number",
+    received: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&manychat_subscriber_id=eq.sub-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,tenant_id,name,phone&or=(phone.eq.972501234567,phone.eq.0501234567,phone.eq.+972501234567)&manychat_subscriber_id=is.null&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id,tenant_id,company_name,phone&or=(phone.eq.972501234567,phone.eq.0501234567,phone.eq.+972501234567)&manychat_subscriber_id=is.null&limit=1",
+    },
+  ],
+  status: 200,
+}
+`;
