@@ -1,0 +1,543 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`menu catalog > keeps every tab, section and module 1`] = `
+{
+  "integrationSettings": [
+    {
+      "icon": "MessageSquare",
+      "key": "manychat-settings",
+      "label": "ManyChat",
+      "parentKey": "chat-integrations",
+      "route": "/manychat-settings",
+    },
+    {
+      "icon": "MessageSquare",
+      "key": "green-api-settings",
+      "label": "Green API",
+      "parentKey": "chat-integrations",
+      "route": "/green-api-settings",
+    },
+    {
+      "icon": "MessageSquare",
+      "key": "manus-wa-settings",
+      "label": "Manus WA",
+      "parentKey": "chat-integrations",
+      "route": "/manus-wa-settings",
+    },
+    {
+      "icon": "Send",
+      "key": "telegram-settings",
+      "label": "Telegram",
+      "parentKey": "chat-integrations",
+      "route": "/telegram-settings",
+    },
+    {
+      "icon": "Globe",
+      "key": "facebook-settings",
+      "label": "Facebook",
+      "parentKey": "lead-integrations",
+      "route": "/facebook-settings",
+    },
+    {
+      "icon": "Globe",
+      "key": "google-ads-settings",
+      "label": "Google Ads",
+      "parentKey": "lead-integrations",
+      "route": "/google-ads-settings",
+    },
+    {
+      "icon": "ChartColumn",
+      "key": "google-analytics-settings",
+      "label": "Google Analytics",
+      "parentKey": "lead-integrations",
+      "route": "/google-analytics-settings",
+    },
+    {
+      "icon": "Globe",
+      "key": "google-search-console-settings",
+      "label": "Search Console",
+      "parentKey": "lead-integrations",
+      "route": "/google-search-console-settings",
+    },
+    {
+      "icon": "ChartColumn",
+      "key": "ahrefs-settings",
+      "label": "Ahrefs",
+      "parentKey": "lead-integrations",
+      "route": "/ahrefs-settings",
+    },
+    {
+      "icon": "Share2",
+      "key": "tiktok-settings",
+      "label": "TikTok",
+      "parentKey": "lead-integrations",
+      "route": "/tiktok-settings",
+    },
+    {
+      "icon": "Plug",
+      "key": "make-settings",
+      "label": "Make",
+      "parentKey": "lead-integrations",
+      "route": "/make-settings",
+    },
+    {
+      "icon": "Globe",
+      "key": "serpapi-settings",
+      "label": "SerpAPI",
+      "parentKey": "lead-integrations",
+      "route": "/integrations/serpapi",
+    },
+    {
+      "icon": "CalendarRange",
+      "key": "zoom-settings",
+      "label": "Zoom",
+      "parentKey": "lead-integrations",
+      "route": "/zoom-settings",
+    },
+    {
+      "icon": "MessageSquare",
+      "key": "telephony-settings",
+      "label": "טלפוניה",
+      "parentKey": "lead-integrations",
+      "route": "/telephony-settings",
+    },
+    {
+      "icon": "MessageSquare",
+      "key": "maskyoo-settings",
+      "label": "Maskyoo",
+      "parentKey": "lead-integrations",
+      "route": "/maskyoo-settings",
+    },
+    {
+      "icon": "MessageSquare",
+      "key": "pbx-settings",
+      "label": "מרכזיה",
+      "parentKey": "lead-integrations",
+      "route": "/pbx-settings",
+    },
+    {
+      "icon": "Globe",
+      "key": "wordpress-settings",
+      "label": "WordPress",
+      "parentKey": "lead-integrations",
+      "route": "/wordpress-settings",
+    },
+    {
+      "icon": "Bot",
+      "key": "manus-settings",
+      "label": "Manus",
+      "parentKey": "agents",
+      "route": "/manus-settings",
+    },
+    {
+      "icon": "Plug",
+      "key": "unified-settings",
+      "label": "Unified.to",
+      "parentKey": "lead-integrations",
+      "route": "/unified-settings",
+    },
+  ],
+  "orphans": [
+    {
+      "icon": "House",
+      "key": "home",
+      "label": "בית",
+      "route": "/home",
+    },
+    {
+      "icon": "FileText",
+      "key": "landing-page-submissions",
+      "label": "פניות מדפי נחיתה",
+      "route": "/landing-page-submissions",
+    },
+    {
+      "icon": "DollarSign",
+      "key": "finance",
+      "label": "כספים",
+      "route": "/finance",
+    },
+  ],
+  "subModules": [
+    {
+      "icon": "Settings",
+      "key": "gmail-settings",
+      "label": "הגדרות Gmail",
+      "parentKey": "gmail",
+      "route": "/gmail-settings",
+    },
+    {
+      "icon": "SquareCheckBig",
+      "key": "agent-tasks",
+      "label": "משימות סוכן",
+      "parentKey": "agents",
+      "route": "/agent-tasks",
+    },
+    {
+      "icon": "SquareCheckBig",
+      "key": "manus-tasks",
+      "label": "Manus Tasks",
+      "parentKey": "agents",
+      "route": "/manus-tasks",
+    },
+    {
+      "icon": "Bot",
+      "key": "github-agent",
+      "label": "GitHub Agent",
+      "parentKey": "agents",
+      "route": "/github-agent",
+    },
+    {
+      "icon": "Target",
+      "key": "rank-tracking",
+      "label": "מעקב מיקומים",
+      "parentKey": "marketing",
+      "route": "/rank-tracking",
+    },
+    {
+      "icon": "ChartColumn",
+      "key": "site-analytics",
+      "label": "אנליטיקס אתרים",
+      "parentKey": "dynamic-tables",
+      "route": "/site-analytics",
+    },
+    {
+      "icon": "Settings",
+      "key": "accounting-settings",
+      "label": "הגדרות הנה״ח",
+      "parentKey": "accounting-integrations",
+      "route": "/accounting-settings",
+    },
+  ],
+  "tabs": [
+    {
+      "icon": "ClipboardList",
+      "id": "daily",
+      "label": "ניהול שוטף",
+      "sections": [
+        {
+          "items": [
+            {
+              "icon": "Users",
+              "key": "clients",
+              "label": "לקוחות",
+              "route": "/clients",
+            },
+            {
+              "icon": "LayoutDashboard",
+              "key": "dmm-dashboard",
+              "label": "דשבורד בדיקת דופק",
+              "permission": "crm_dashboard",
+              "route": "/dmm-dashboard",
+            },
+            {
+              "icon": "SquareCheckBig",
+              "key": "tasks",
+              "label": "משימות",
+              "route": "/tasks",
+            },
+            {
+              "icon": "Clock",
+              "key": "time-tracking",
+              "label": "מעקב זמני עבודה",
+              "route": "/time-tracking",
+            },
+          ],
+          "label": "לקוחות",
+        },
+        {
+          "items": [
+            {
+              "icon": "Megaphone",
+              "key": "campaigners",
+              "label": "קמפיינרים",
+              "route": "/campaigners",
+            },
+          ],
+          "label": "צוות",
+        },
+        {
+          "items": [
+            {
+              "icon": "MessageSquare",
+              "key": "chat",
+              "label": "צ'אט",
+              "route": "/chat",
+            },
+            {
+              "icon": "MessagesSquare",
+              "key": "team-chat",
+              "label": "צ'אט צוות",
+              "route": "/team-chat",
+            },
+            {
+              "icon": "MessageSquare",
+              "key": "wa-gateway",
+              "label": "שער ווטסאפ",
+              "permission": "chat_integrations",
+              "route": "/wa-gateway",
+            },
+          ],
+          "label": "תקשורת",
+        },
+      ],
+    },
+    {
+      "icon": "TrendingUp",
+      "id": "sales",
+      "label": "מכירות",
+      "sections": [
+        {
+          "items": [
+            {
+              "icon": "TrendingUp",
+              "key": "sales-dashboard",
+              "label": "דשבורד מכירות",
+              "route": "/sales-dashboard",
+            },
+            {
+              "icon": "Target",
+              "key": "leads",
+              "label": "לידים",
+              "route": "/leads",
+            },
+          ],
+          "label": "מכירות",
+        },
+        {
+          "items": [
+            {
+              "icon": "UserCheck",
+              "key": "sales-people",
+              "label": "אנשי מכירות",
+              "route": "/sales-people",
+            },
+          ],
+          "label": "צוות מכירות",
+        },
+        {
+          "items": [
+            {
+              "icon": "Package",
+              "key": "products",
+              "label": "מוצרים ושירותים",
+              "route": "/products",
+            },
+            {
+              "icon": "PenLine",
+              "key": "signatures",
+              "label": "חתימות",
+              "route": "/signatures",
+            },
+            {
+              "icon": "Plug",
+              "key": "lead-integrations",
+              "label": "אינטגרציות לידים",
+              "route": "/lead-integrations",
+            },
+          ],
+          "label": "כלים",
+        },
+      ],
+    },
+    {
+      "icon": "Share2",
+      "id": "marketing",
+      "label": "שיווק",
+      "sections": [
+        {
+          "items": [
+            {
+              "icon": "Share2",
+              "key": "marketing",
+              "label": "הסדנה של כרמן",
+              "permission": "social_media",
+              "route": "/workshop",
+            },
+            {
+              "icon": "TriangleAlert",
+              "key": "campaign-alerts",
+              "label": "התראות קמפיינים",
+              "route": "/campaign-alerts",
+            },
+            {
+              "icon": "Cpu",
+              "key": "recordings",
+              "label": "הקלטות",
+              "route": "/recordings",
+            },
+          ],
+          "label": "הסדנה של כרמן",
+        },
+        {
+          "items": [
+            {
+              "icon": "Table2",
+              "key": "dynamic-tables",
+              "label": "דשבורדים ודוחות",
+              "route": "/dynamic-tables",
+            },
+          ],
+          "label": "אנליטיקס",
+        },
+        {
+          "items": [
+            {
+              "icon": "Send",
+              "key": "broadcast",
+              "label": "דיוור",
+              "route": "/broadcast",
+            },
+            {
+              "icon": "Mail",
+              "key": "gmail",
+              "label": "Gmail",
+              "route": "/gmail",
+            },
+          ],
+          "label": "תקשורת",
+        },
+        {
+          "items": [
+            {
+              "icon": "Plug",
+              "key": "integrations",
+              "label": "אינטגרציות",
+              "route": "/integrations",
+            },
+            {
+              "icon": "MessageSquare",
+              "key": "chat-integrations",
+              "label": "אינטגרציות צ'אט",
+              "route": "/chat-integrations",
+            },
+          ],
+          "label": "אינטגרציות",
+        },
+      ],
+    },
+    {
+      "icon": "Settings",
+      "id": "admin",
+      "label": "ניהול",
+      "sections": [
+        {
+          "items": [
+            {
+              "icon": "LayoutDashboard",
+              "key": "dashboard",
+              "label": "דשבורד",
+              "route": "/dashboard",
+            },
+            {
+              "icon": "Building",
+              "key": "tenants",
+              "label": "ניהול ארגונים",
+              "route": "/tenants",
+            },
+            {
+              "icon": "Building2",
+              "key": "agencies",
+              "label": "סוכנויות",
+              "route": "/agencies",
+            },
+            {
+              "icon": "Users",
+              "key": "users",
+              "label": "משתמשים",
+              "route": "/users",
+            },
+            {
+              "icon": "Truck",
+              "key": "suppliers",
+              "label": "ספקים",
+              "route": "/suppliers",
+            },
+          ],
+          "label": "ניהול",
+        },
+        {
+          "items": [
+            {
+              "icon": "ChartColumn",
+              "key": "accounting-integrations",
+              "label": "הנהלת חשבונות",
+              "route": "/accounting-integrations",
+            },
+          ],
+          "label": "כספים",
+        },
+        {
+          "items": [
+            {
+              "icon": "Zap",
+              "key": "automations",
+              "label": "אוטומציות",
+              "route": "/automations",
+            },
+            {
+              "icon": "Bot",
+              "key": "agents",
+              "label": "כרמן וסוכני AI",
+              "route": "/agents",
+            },
+            {
+              "icon": "Sparkles",
+              "key": "visual-workspace",
+              "label": "Visual Workspace",
+              "permission": "agents",
+              "route": "/visual-workspace",
+            },
+          ],
+          "label": "אוטומציה ו-AI",
+        },
+        {
+          "items": [
+            {
+              "icon": "User",
+              "key": "my-profile",
+              "label": "אזור אישי",
+              "route": "/my-profile",
+            },
+            {
+              "icon": "Palette",
+              "key": "branding",
+              "label": "התאמת מערכת",
+              "route": "/branding",
+            },
+            {
+              "icon": "Menu",
+              "key": "menu-management",
+              "label": "ניהול תפריטים",
+              "route": "/menu-management",
+            },
+            {
+              "icon": "ListTree",
+              "key": "fields-management",
+              "label": "ניהול שדות",
+              "route": "/fields-management",
+            },
+            {
+              "icon": "ShieldCheck",
+              "key": "ai-support",
+              "label": "תמיכה טכנית AI",
+              "route": "/ai-support",
+            },
+          ],
+          "label": "הגדרות",
+        },
+      ],
+    },
+  ],
+}
+`;
+
+exports[`menu catalog > resolves permissions, section keys and routes 1`] = `
+[
+  "agents",
+  "agents",
+  "crm_dashboard",
+  "chat_integrations",
+  "time_tracking",
+  "unknown_key",
+]
+`;
