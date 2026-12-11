@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       const { data: lead, error: leadError } = await supabase
         .from("leads")
         .select(
-          "id, company_name as name, manychat_subscriber_id, tenant_id, agency_id",
+          "id, name:company_name, manychat_subscriber_id, tenant_id, agency_id",
         )
         .eq("id", leadId)
         .single();

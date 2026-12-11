@@ -97,7 +97,7 @@ snapshot[`send-chat-message sends 2`] = `
       body: null,
       method: "GET",
       prefer: null,
-      url: "http://db.test/rest/v1/leads?select=id,company_nameasname,manychat_subscriber_id,tenant_id,agency_id&id=eq.55555555-5555-4555-8555-555555555555",
+      url: "http://db.test/rest/v1/leads?select=id,name:company_name,manychat_subscriber_id,tenant_id,agency_id&id=eq.55555555-5555-4555-8555-555555555555",
     },
     {
       body: null,
