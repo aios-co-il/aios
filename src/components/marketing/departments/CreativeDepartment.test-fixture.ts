@@ -3,6 +3,50 @@ function createFixture() {
   const tables: Record<string, Array<Record<string, unknown>>> = {
     marketing_work_items: [
       {
+        id: "creative-static",
+        title: "מודעת סטטי",
+        status: "draft",
+        client_id: "client-a",
+        current_stage_id: "stage-creative",
+        pipeline_id: "pipe-a",
+        target_channel: "creative",
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-10T05:00:00Z",
+        payload: {
+          department: "creative",
+          project_type: "static",
+          format: "1:1",
+          brief_text: "בריף סטטי",
+          variations: [
+            {
+              id: "var-a",
+              name: "וריאציה א",
+              imageUrl: "https://img.example/a.png",
+              format: "1:1",
+              layers: [],
+              comments: [],
+              createdAt: "2026-12-09T00:00:00.000Z",
+            },
+          ],
+        },
+      },
+      {
+        id: "creative-video",
+        title: "סרטון חורף",
+        status: "draft",
+        client_id: "client-a",
+        current_stage_id: "stage-creative",
+        pipeline_id: "pipe-a",
+        target_channel: "video",
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-10T04:00:00Z",
+        payload: {
+          department: "creative",
+          project_type: "video",
+          format: "9:16",
+        },
+      },
+      {
         id: "copy-a",
         title: "קופי חורף",
         status: "draft",
