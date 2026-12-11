@@ -1,80 +1,32 @@
-import { useMemo, useState, useEffect, useCallback } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Calendar } from "@/components/ui/calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  LineChart,
-  Line,
-  Legend,
-} from "recharts";
-import {
-  MousePointerClick,
-  Clock,
-  Globe,
-  CalendarIcon,
-  ShoppingCart,
-  UserCheck,
-} from "lucide-react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { format, isWithinInterval, parseISO } from "date-fns";
-import { he } from "date-fns/locale";
+import { useEffect, useMemo, useState } from "react";
+import { Globe } from "lucide-react";
+import type { AnalyticsReportMode } from "@/lib/analyticsReportMode";
+import { GaChannelBreakdown } from "./GaReport/GaChannelBreakdown";
+import { GaDailyTrendChart } from "./GaReport/GaDailyTrendChart";
+import { GaDateFilters, type GaCustomRange } from "./GaReport/GaDateFilters";
 import { GaKpiStrip } from "./GaReport/GaKpiStrip";
+import { GaPhoneCallsCard } from "./GaReport/GaPhoneCallsCard";
+import { GaReportModeToggle } from "./GaReport/GaReportModeToggle";
+import { GaSourcesBarChart } from "./GaReport/GaSourcesBarChart";
+import { GaSourcesPie } from "./GaReport/GaSourcesPie";
+import { GaSourcesTable } from "./GaReport/GaSourcesTable";
+import { GaTopPagesTable } from "./GaReport/GaTopPagesTable";
+import { buildGaDashboardData } from "./GaReport/gaDashboardData";
 import {
-  gaPresetRange,
   mapExternalGaPreset,
-  type GaDateRange,
   type GaDatePreset,
 } from "./GaReport/gaDatePreset";
-import { GaChannelBreakdown } from "./GaReport/GaChannelBreakdown";
+import { resolveGaRange } from "./GaReport/gaRange";
 import {
-  breakdownFromChannels,
-  breakdownFromSources,
-} from "./GaReport/channelBreakdown";
-import { ReportSection } from "@/components/report-ui/ReportSection";
-import {
-  REPORT_AXIS_TICK,
-  REPORT_CHART,
-} from "@/components/report-ui/reportChartTheme";
-import {
-  resolveAnalyticsReportMode,
-  type AnalyticsReportMode,
-} from "@/lib/analyticsReportMode";
-import { getRevenueFromData } from "@/lib/adsMetrics";
-
-interface CrmRecord {
-  id: string;
-  data: Record<string, any>;
-}
+  formatGaCurrency,
+  formatGaNumber,
+  previousGaRange,
+  type GaRecord,
+} from "./GaReport/gaRecord";
+import { useGaReportMode } from "./GaReport/useGaReportMode";
 
 interface GoogleAnalyticsDashboardProps {
-  records: Array<CrmRecord>;
+  records: Array<GaRecord>;
   externalDateFilter?: string;
   externalCustomDateRange?: { from: Date | undefined; to: Date | undefined };
   tableId?: string;
@@ -84,25 +36,10 @@ interface GoogleAnalyticsDashboardProps {
   defaultReportMode?: AnalyticsReportMode;
 }
 
-// Explicit colorful chart colors
-const COLORS = [
-  "#3B82F6", // blue
-  "#10B981", // emerald
-  "#F59E0B", // amber
-  "#EF4444", // red
-  "#8B5CF6", // violet
-  "#EC4899", // pink
-  "#06B6D4", // cyan
-  "#F97316", // orange
-  "#14B8A6", // teal
-  "#6366F1", // indigo
-];
-
-interface DateRange {
-  from: Date | undefined;
-  to: Date | undefined;
-}
-
+/**
+ * The Analytics report: period filters, ecommerce/leads mode, KPIs,
+ * organic/paid breakdown, phone calls, source charts and tables, top pages.
+ */
 export function GoogleAnalyticsDashboard({
   records,
   externalDateFilter,
@@ -113,15 +50,13 @@ export function GoogleAnalyticsDashboard({
   defaultReportMode,
 }: GoogleAnalyticsDashboardProps) {
   const usesExternalFilter = typeof externalDateFilter === "string";
-  const isMobile = useIsMobile();
   const [datePreset, setDatePreset] = useState<GaDatePreset>(
     mapExternalGaPreset(externalDateFilter),
   );
-  const [customDateRange, setCustomDateRange] = useState<DateRange>({
+  const [customDateRange, setCustomDateRange] = useState<GaCustomRange>({
     from: undefined,
     to: undefined,
   });
-
   // Sync with external date filter when it changes
   useEffect(() => {
     if (externalDateFilter) {
@@ -129,593 +64,40 @@ export function GoogleAnalyticsDashboard({
     }
   }, [externalDateFilter]);
   const [showComparison, setShowComparison] = useState(false);
-  // Default to leads (not ecommerce) so lead-gen clients stay in leads until an
-  // explicit choice / ads campaign type says otherwise.
-  const [reportMode, setReportMode] = useState<AnalyticsReportMode>(
-    resolveAnalyticsReportMode({ tableMode: defaultReportMode }),
-  );
-  // Keep local mode in sync when the persisted default arrives (async parent load)
-  // or when switching between dashboards/tables with different defaults.
-  useEffect(() => {
-    if (!defaultReportMode) {
-      return;
-    }
-    setReportMode(defaultReportMode);
-  }, [defaultReportMode, dashboardId, tableId]);
-
-  const persistReportMode = (newMode: AnalyticsReportMode) => {
-    const tableIds = Array.from(
-      new Set(
-        [tableId, ...(relatedTableIds || [])].filter(Boolean) as Array<string>,
-      ),
-    );
-    for (const id of tableIds) {
-      supabase.functions
-        .invoke("crm-tables", {
-          method: "PATCH",
-          body: {
-            table_id: id,
-            integration_settings: { default_report_mode: newMode },
-          },
-        })
-        .catch(console.error);
-    }
-    if (dashboardId) {
-      void supabase
-        .from("crm_dashboards")
-        .select("settings")
-        .eq("id", dashboardId)
-        .single()
-        .then(async ({ data, error }) => {
-          if (error) {
-            console.error(error);
-            return;
-          }
-          const currentSettings =
-            (data?.settings as Record<string, unknown>) || {};
-          const { error: updateError } = await supabase
-            .from("crm_dashboards")
-            .update({
-              settings: { ...currentSettings, default_report_mode: newMode },
-            })
-            .eq("id", dashboardId);
-          if (updateError) {
-            console.error(updateError);
-          }
-        });
-    }
-  };
+  const { reportMode, changeReportMode } = useGaReportMode({
+    defaultReportMode,
+    tableId,
+    relatedTableIds,
+    dashboardId,
+  });
   const [calendarOpen, setCalendarOpen] = useState(false);
 
-  const toNumber = (value: unknown): number => {
-    if (typeof value === "number") {
-      return Number.isFinite(value) ? value : 0;
-    }
-    if (value === null || value === undefined) {
-      return 0;
-    }
-    const cleaned = String(value).replace(/[^0-9.-]/g, "");
-    const parsed = Number(cleaned);
-    return Number.isFinite(parsed) ? parsed : 0;
-  };
-
-  /**
-   * A custom range comes from the dashboard when it drives the filter, else
-   * from this report's own picker; every other preset is gaPresetRange.
-   */
-  function getDateRange(preset: GaDatePreset): GaDateRange {
-    if (preset === "custom") {
-      if (
-        usesExternalFilter &&
-        externalCustomDateRange?.from &&
-        externalCustomDateRange?.to
-      ) {
-        return {
-          start: externalCustomDateRange.from,
-          end: externalCustomDateRange.to,
-        };
-      }
-      if (customDateRange.from && customDateRange.to) {
-        return { start: customDateRange.from, end: customDateRange.to };
-      }
-    }
-    return gaPresetRange(preset);
-  }
-
-  const currentRange = getDateRange(datePreset);
-
-  // Calculate previous period range (same duration, before current range)
-  const getPreviousRange = (
-    currentStart: Date,
-    currentEnd: Date,
-  ): { start: Date; end: Date } => {
-    const durationMs = currentEnd.getTime() - currentStart.getTime();
-    const prevEnd = new Date(currentStart.getTime() - 1);
-    const prevStart = new Date(prevEnd.getTime() - durationMs);
-    return { start: prevStart, end: prevEnd };
-  };
-
-  const previousRange = getPreviousRange(currentRange.start, currentRange.end);
-
-  // Filter records by date range - only filter records that have a date field
-  const filterRecordsByDate = (
-    records: Array<CrmRecord>,
-    startDate: Date,
-    endDate: Date,
-  ) => {
-    return records.filter((r) => {
-      // If record has no date field, include it (aggregated data)
-      if (!r.data.date) {
-        return true;
-      }
-
-      // Try to parse the date
-      try {
-        const recordDate = parseISO(r.data.date);
-        // Set time boundaries properly
-        const start = new Date(startDate);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(endDate);
-        end.setHours(23, 59, 59, 999);
-        return isWithinInterval(recordDate, { start, end });
-      } catch {
-        // If date parsing fails, include the record
-        return true;
-      }
-    });
-  };
-
-  // Normalize source names - provide meaningful Hebrew labels
-  const normalizeSourceName = (name: string): string => {
-    if (!name) {
-      return "מקור לא ידוע";
-    }
-
-    const lowerName = name.toLowerCase();
-
-    // Direct/none cases
-    if (
-      lowerName === "(not set)" ||
-      lowerName === "not set" ||
-      lowerName === "(direct) / (none)"
-    ) {
-      return "תנועה ישירה (Direct)";
-    }
-
-    // Null/null - likely untagged traffic
-    if (lowerName === "null / null" || lowerName === "(not set) / (not set)") {
-      return "מקור לא ידוע";
-    }
-
-    // Data not available
-    if (lowerName.includes("data not available")) {
-      return "מידע לא זמין";
-    }
-
-    return name;
-  };
-
-  const {
-    trafficSources,
-    dailyData,
-    topPages,
-    totals,
-    prevTotals,
-    trafficBreakdown,
-    phoneCallEvents,
-  } = useMemo(() => {
-    const aggregateTrafficSources = (sourceRecords: Array<CrmRecord>) => {
-      const sourceMap = new Map<
-        string,
-        {
-          sessions: number;
-          users: number;
-          newUsers: number;
-          pageviews: number;
-          bounceRate: number;
-          bounceCount: number;
-          avgDuration: number;
-          conversions: number;
-          addToCart: number;
-          purchases: number;
-          purchaseValue: number;
-        }
-      >();
-
-      for (const r of sourceRecords) {
-        const name = normalizeSourceName(
-          r.data.source_medium ||
-            (r.data.source && r.data.medium
-              ? `${r.data.source} / ${r.data.medium}`
-              : r.data.source) ||
-            "Unknown",
-        );
-
-        const existing = sourceMap.get(name) || {
-          sessions: 0,
-          users: 0,
-          newUsers: 0,
-          pageviews: 0,
-          bounceRate: 0,
-          bounceCount: 0,
-          avgDuration: 0,
-          conversions: 0,
-          addToCart: 0,
-          purchases: 0,
-          purchaseValue: 0,
-        };
-
-        existing.sessions += toNumber(r.data.sessions);
-        existing.users += toNumber(r.data.users);
-        existing.newUsers += toNumber(r.data.new_users);
-        existing.pageviews += toNumber(r.data.pageviews);
-        existing.bounceRate += toNumber(r.data.bounce_rate);
-        existing.bounceCount += 1;
-        existing.avgDuration += toNumber(r.data.avg_session_duration);
-        existing.conversions += toNumber(
-          r.data.conversions ?? r.data.transactions ?? r.data.purchases,
-        );
-        existing.addToCart += toNumber(
-          r.data.add_to_cart ?? r.data.add_to_carts,
-        );
-        existing.purchases += toNumber(
-          r.data.purchases ?? r.data.transactions ?? r.data.conversions,
-        );
-        existing.purchaseValue += getRevenueFromData(r.data);
-        sourceMap.set(name, existing);
-      }
-
-      return Array.from(sourceMap.entries())
-        .map(([name, data]) => ({
-          name,
-          sessions: data.sessions,
-          users: data.users,
-          newUsers: data.newUsers,
-          pageviews: data.pageviews,
-          bounceRate:
-            data.bounceCount > 0 ? data.bounceRate / data.bounceCount : 0,
-          avgDuration:
-            data.bounceCount > 0 ? data.avgDuration / data.bounceCount : 0,
-          conversions: data.conversions,
-          addToCart: data.addToCart,
-          purchases: data.purchases,
-          purchaseValue: data.purchaseValue,
-        }))
-        .sort((a, b) => b.sessions - a.sessions);
-    };
-
-    // Filter daily records by selected date range
-    const currentDailyRecords = records.filter((r) => {
-      if (r.data.report_type !== "daily") {
-        return false;
-      }
-      if (!r.data.date) {
-        return false;
-      }
-
-      try {
-        const recordDate = parseISO(r.data.date);
-        const start = new Date(currentRange.start);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(currentRange.end);
-        end.setHours(23, 59, 59, 999);
-        return isWithinInterval(recordDate, { start, end });
-      } catch {
-        return false;
-      }
-    });
-
-    const previousDailyRecords = showComparison
-      ? records.filter((r) => {
-          if (r.data.report_type !== "daily") {
-            return false;
-          }
-          if (!r.data.date) {
-            return false;
-          }
-
-          try {
-            const recordDate = parseISO(r.data.date);
-            const start = new Date(previousRange.start);
-            start.setHours(0, 0, 0, 0);
-            const end = new Date(previousRange.end);
-            end.setHours(23, 59, 59, 999);
-            return isWithinInterval(recordDate, { start, end });
-          } catch {
-            return false;
-          }
-        })
-      : [];
-
-    // Date-synced source rows (new schema)
-    const currentDailySourceRecords = records.filter((r) => {
-      if (r.data.report_type !== "daily_source") {
-        return false;
-      }
-      if (!r.data.date) {
-        return false;
-      }
-
-      try {
-        const recordDate = parseISO(r.data.date);
-        const start = new Date(currentRange.start);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(currentRange.end);
-        end.setHours(23, 59, 59, 999);
-        return isWithinInterval(recordDate, { start, end });
-      } catch {
-        return false;
-      }
-    });
-
-    // Traffic sources - aggregate from date-filtered daily records that have source info
-    const legacyDailySourceRecords = currentDailyRecords.filter(
-      (r) => r.data.source_medium || r.data.source || r.data.medium,
-    );
-
-    let trafficSources: Array<{
-      name: string;
-      sessions: number;
-      users: number;
-      newUsers: number;
-      pageviews: number;
-      bounceRate: number;
-      avgDuration: number;
-      conversions: number;
-      addToCart: number;
-      purchases: number;
-      purchaseValue: number;
-    }>;
-
-    if (currentDailySourceRecords.length > 0) {
-      trafficSources = aggregateTrafficSources(currentDailySourceRecords);
-    } else if (legacyDailySourceRecords.length > 0) {
-      trafficSources = aggregateTrafficSources(legacyDailySourceRecords);
-    } else {
-      const isAllRange = datePreset === "all";
-      trafficSources = isAllRange
-        ? aggregateTrafficSources(
-            records.filter(
-              (r) =>
-                r.data.report_type === "traffic_source" ||
-                (!r.data.report_type &&
-                  (r.data.source_medium || r.data.source || r.data.medium)),
-            ),
-          )
-        : [];
-    }
-
-    const dailyData = currentDailyRecords
-      .map((r) => ({
-        date: r.data.date,
-        displayDate: r.data.date
-          ? new Date(r.data.date).toLocaleDateString("he-IL", {
-              day: "2-digit",
-              month: "2-digit",
-            })
-          : "",
-        sessions: toNumber(r.data.sessions),
-        users: toNumber(r.data.users),
-        pageviews: toNumber(r.data.pageviews),
-        conversions: toNumber(
-          r.data.conversions ?? r.data.transactions ?? r.data.purchases,
-        ),
-        addToCart: toNumber(r.data.add_to_cart ?? r.data.add_to_carts),
-        purchases: toNumber(
-          r.data.purchases ?? r.data.transactions ?? r.data.conversions,
-        ),
-        purchaseValue: getRevenueFromData(r.data),
-      }))
-      .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-
-    const prevDailyData = previousDailyRecords.map((r) => ({
-      sessions: toNumber(r.data.sessions),
-      users: toNumber(r.data.users),
-      pageviews: toNumber(r.data.pageviews),
-      conversions: toNumber(
-        r.data.conversions ?? r.data.transactions ?? r.data.purchases,
-      ),
-      addToCart: toNumber(r.data.add_to_cart ?? r.data.add_to_carts),
-      purchases: toNumber(
-        r.data.purchases ?? r.data.transactions ?? r.data.conversions,
-      ),
-      purchaseValue: getRevenueFromData(r.data),
-    }));
-
-    const topPages = records
-      .filter((r) => r.data.report_type === "top_pages")
-      .map((r) => ({
-        path: r.data.page_path || "/",
-        pageviews: toNumber(r.data.pageviews),
-        sessions: toNumber(r.data.sessions),
-        avgDuration: toNumber(r.data.avg_session_duration),
-      }))
-      .sort((a, b) => b.pageviews - a.pageviews)
-      .slice(0, 10);
-
-    const calculateTotalsFromDaily = (data: typeof dailyData) => ({
-      sessions: data.reduce((sum, d) => sum + d.sessions, 0),
-      users: data.reduce((sum, d) => sum + d.users, 0),
-      newUsers: 0,
-      pageviews: data.reduce((sum, d) => sum + d.pageviews, 0),
-      conversions: data.reduce((sum, d) => sum + d.conversions, 0),
-      addToCart: data.reduce((sum, d) => sum + d.addToCart, 0),
-      purchases: data.reduce((sum, d) => sum + d.purchases, 0),
-      purchaseValue: data.reduce((sum, d) => sum + d.purchaseValue, 0),
-      avgBounceRate: "0",
-    });
-
-    const totals =
-      dailyData.length > 0
-        ? calculateTotalsFromDaily(dailyData)
-        : {
-            sessions: trafficSources.reduce((sum, s) => sum + s.sessions, 0),
-            users: trafficSources.reduce((sum, s) => sum + s.users, 0),
-            newUsers: trafficSources.reduce((sum, s) => sum + s.newUsers, 0),
-            pageviews: trafficSources.reduce((sum, s) => sum + s.pageviews, 0),
-            conversions: trafficSources.reduce(
-              (sum, s) => sum + s.conversions,
-              0,
-            ),
-            addToCart: trafficSources.reduce((sum, s) => sum + s.addToCart, 0),
-            purchases: trafficSources.reduce((sum, s) => sum + s.purchases, 0),
-            purchaseValue: trafficSources.reduce(
-              (sum, s) => sum + s.purchaseValue,
-              0,
-            ),
-            avgBounceRate:
-              trafficSources.length > 0
-                ? (
-                    trafficSources.reduce((sum, s) => sum + s.bounceRate, 0) /
-                    trafficSources.length
-                  ).toFixed(1)
-                : "0",
-          };
-
-    const prevTotals =
-      showComparison && prevDailyData.length > 0
-        ? calculateTotalsFromDaily(prevDailyData as any)
-        : null;
-
-    // Prefer channel_group records — they match GA Traffic Acquisition exactly
-    // Filter by date range so the organic/paid breakdown respects the selected period
-    const channelGroupRecords = records.filter((r) => {
-      if (r.data.report_type !== "channel_group") {
-        return false;
-      }
-      if (!r.data.date) {
-        return false;
-      } // skip legacy records without date
-      try {
-        const recordDate = parseISO(r.data.date);
-        const start = new Date(currentRange.start);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(currentRange.end);
-        end.setHours(23, 59, 59, 999);
-        return isWithinInterval(recordDate, { start, end });
-      } catch {
-        return false;
-      }
-    });
-    const trafficBreakdown =
-      channelGroupRecords.length > 0
-        ? breakdownFromChannels(channelGroupRecords)
-        : breakdownFromSources(trafficSources);
-
-    // Phone call events - always use date-filtered event_total records for accurate per-period counts
-    const dateFilteredEventRecords = records.filter((r) => {
-      const reportType = r.data.report_type;
-      if (reportType !== "event_total") {
-        return false;
-      }
-      if (!r.data.date) {
-        return true;
-      }
-      try {
-        const recordDate = parseISO(r.data.date);
-        const start = new Date(currentRange.start);
-        start.setHours(0, 0, 0, 0);
-        const end = new Date(currentRange.end);
-        end.setHours(23, 59, 59, 999);
-        return isWithinInterval(recordDate, { start, end });
-      } catch {
-        return true;
-      }
-    });
-
-    const eventSourceRecords = dateFilteredEventRecords;
-
-    const phoneCallEvents: Array<{ eventName: string; total: number }> = [];
-    const phoneEventMap = new Map<string, number>();
-    for (const r of eventSourceRecords) {
-      const eventName = (r.data.event_name || "").toLowerCase();
-      if (
-        eventName.includes("phone") ||
-        eventName.includes("call") ||
-        eventName.includes("tel") ||
-        eventName.includes("click_to_call") ||
-        eventName.includes("maskyoo")
-      ) {
-        const displayName = r.data.event_name || "Unknown";
-        const keyEvents = Number(r.data.key_events) || 0;
-        const eventCount = Number(r.data.event_count) || 0;
-        const count = Math.max(eventCount, keyEvents);
-        phoneEventMap.set(
-          displayName,
-          (phoneEventMap.get(displayName) ?? 0) + count,
-        );
-      }
-    }
-
-    for (const [eventName, total] of phoneEventMap.entries()) {
-      phoneCallEvents.push({ eventName, total });
-    }
-    phoneCallEvents.sort((a, b) => b.total - a.total);
-
-    return {
-      trafficSources,
-      dailyData,
-      topPages,
-      totals,
-      prevTotals,
-      trafficBreakdown,
-      phoneCallEvents,
-    };
-  }, [
-    records,
-    currentRange.start,
-    currentRange.end,
-    previousRange.start,
-    previousRange.end,
-    showComparison,
-    datePreset,
-  ]);
-
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat("he-IL").format(num);
-  };
-
-  const formatCurrency = (num: number) => {
-    return new Intl.NumberFormat("he-IL", {
-      style: "currency",
-      currency: "ILS",
-      maximumFractionDigits: 0,
-    }).format(num);
-  };
-
-  const pieData = trafficSources
-    .filter((source) => source.sessions > 0)
-    .slice(0, 6)
-    .map((source, index) => ({
-      name:
-        source.name.length > 20
-          ? source.name.substring(0, 20) + "..."
-          : source.name,
-      value: source.sessions,
-      purchaseValue: source.purchaseValue,
-      fill: COLORS[index % COLORS.length],
-    }));
-
-  const datePresetOptions = [
-    { value: "all", label: "כל התקופה" },
-    { value: "today", label: "היום" },
-    { value: "yesterday", label: "אתמול" },
-    { value: "this_week", label: "השבוע" },
-    { value: "last_week", label: "שבוע שעבר" },
-    { value: "last_7_days", label: "7 ימים אחרונים" },
-    { value: "last_9_days", label: "9 ימים אחרונים" },
-    { value: "last_14_days", label: "14 יום אחרונים" },
-    { value: "last_30_days", label: "30 יום אחרונים" },
-    { value: "last_60_days", label: "60 יום אחרונים" },
-    { value: "last_70_days", label: "70 יום אחרונים" },
-    { value: "last_90_days", label: "90 יום אחרונים" },
-    { value: "last_120_days", label: "120 יום אחרונים" },
-    { value: "last_180_days", label: "6 חודשים אחרונים" },
-    { value: "last_365_days", label: "שנה אחרונה" },
-    { value: "this_month", label: "החודש" },
-    { value: "last_month", label: "חודש שעבר" },
-    { value: "custom", label: "בחירה ידנית" },
-  ];
+  const currentRange = resolveGaRange(datePreset, {
+    usesExternalFilter,
+    external: externalCustomDateRange,
+    own: customDateRange,
+  });
+  const previousRange = previousGaRange(currentRange);
+  const data = useMemo(
+    () =>
+      buildGaDashboardData({
+        records,
+        currentRange,
+        previousRange,
+        showComparison,
+        datePreset,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the range dates, as before the split
+    [
+      records,
+      currentRange.start,
+      currentRange.end,
+      previousRange.start,
+      previousRange.end,
+      showComparison,
+      datePreset,
+    ],
+  );
 
   if (records.length === 0) {
     return (
@@ -730,555 +112,43 @@ export function GoogleAnalyticsDashboard({
 
   return (
     <div className="space-y-6" dir="rtl">
-      {/* Date Filters */}
-      <div className="flex flex-wrap items-center gap-4 p-4 bg-muted/30 rounded-lg">
-        <div className="flex items-center gap-2">
-          <Label className="text-sm font-medium">תקופה:</Label>
-          {usesExternalFilter ? (
-            <Badge variant="outline" className="text-xs">
-              {datePresetOptions.find((option) => option.value === datePreset)
-                ?.label || "30 יום אחרונים"}
-            </Badge>
-          ) : (
-            <Select
-              value={datePreset}
-              onValueChange={(v) => setDatePreset(v as GaDatePreset)}
-            >
-              <SelectTrigger className="w-full min-w-0 sm:w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {datePresetOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-
-        {!usesExternalFilter && datePreset === "custom" && (
-          <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="gap-2">
-                <CalendarIcon className="h-4 w-4" />
-                {customDateRange.from && customDateRange.to ? (
-                  <>
-                    {format(customDateRange.from, "dd/MM/yyyy", { locale: he })}{" "}
-                    - {format(customDateRange.to, "dd/MM/yyyy", { locale: he })}
-                  </>
-                ) : (
-                  "בחר תאריכים"
-                )}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-auto p-0 pointer-events-auto"
-              align="start"
-            >
-              <Calendar
-                initialFocus
-                mode="range"
-                defaultMonth={customDateRange.from}
-                selected={{
-                  from: customDateRange.from,
-                  to: customDateRange.to,
-                }}
-                onSelect={(range) => {
-                  setCustomDateRange({ from: range?.from, to: range?.to });
-                  if (range?.from && range?.to) {
-                    setCalendarOpen(false);
-                  }
-                }}
-                numberOfMonths={isMobile ? 1 : 2}
-                className="pointer-events-auto"
-              />
-            </PopoverContent>
-          </Popover>
-        )}
-
-        <div className="flex items-center gap-2">
-          <Switch
-            id="comparison-toggle"
-            checked={showComparison}
-            onCheckedChange={setShowComparison}
-          />
-          <Label htmlFor="comparison-toggle" className="text-sm cursor-pointer">
-            השוואה לתקופה קודמת
-          </Label>
-        </div>
-
-        {showComparison && (
-          <Badge variant="outline" className="text-xs">
-            תקופה קודמת: {format(previousRange.start, "dd/MM", { locale: he })}{" "}
-            - {format(previousRange.end, "dd/MM", { locale: he })}
-          </Badge>
-        )}
-      </div>
-
-      {/* Report Mode Toggle */}
-      <div className="flex items-center gap-3">
-        <Label className="text-sm font-medium">סוג דוח:</Label>
-        <ToggleGroup
-          type="single"
-          value={reportMode}
-          onValueChange={(v) => {
-            if (v) {
-              const newMode = v as AnalyticsReportMode;
-              setReportMode(newMode);
-              persistReportMode(newMode);
-            }
-          }}
-        >
-          <ToggleGroupItem
-            value="ecommerce"
-            className="gap-2 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            <ShoppingCart className="h-4 w-4" />
-            איקומרס
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="leads"
-            className="gap-2 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
-          >
-            <UserCheck className="h-4 w-4" />
-            לידים
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-
+      <GaDateFilters
+        usesExternalFilter={usesExternalFilter}
+        datePreset={datePreset}
+        onDatePresetChange={setDatePreset}
+        customDateRange={customDateRange}
+        onCustomDateRangeChange={setCustomDateRange}
+        showComparison={showComparison}
+        onShowComparisonChange={setShowComparison}
+        previousRange={previousRange}
+        calendarOpen={calendarOpen}
+        onCalendarOpenChange={setCalendarOpen}
+      />
+      <GaReportModeToggle reportMode={reportMode} onChange={changeReportMode} />
       <GaKpiStrip
-        totals={totals}
-        previous={prevTotals}
+        totals={data.totals}
+        previous={data.prevTotals}
         reportMode={reportMode}
-        formatNumber={formatNumber}
-        formatCurrency={formatCurrency}
+        formatNumber={formatGaNumber}
+        formatCurrency={formatGaCurrency}
       />
-
       <GaChannelBreakdown
-        breakdown={trafficBreakdown}
-        formatNumber={formatNumber}
+        breakdown={data.trafficBreakdown}
+        formatNumber={formatGaNumber}
       />
-
-      {/* Total Phone Calls */}
-      {phoneCallEvents.length > 0 && (
-        <Card className="rounded-2xl shadow-elevation-1">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-orange-100 dark:bg-orange-950/40">
-                <MousePointerClick className="h-6 w-6 text-orange-600 dark:text-orange-400" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">
-                  📞 סה״כ שיחות טלפון מהאתר
-                </p>
-                <p className="text-3xl font-bold">
-                  {formatNumber(
-                    phoneCallEvents.reduce((sum, e) => sum + e.total, 0),
-                  )}
-                </p>
-                {phoneCallEvents.length > 1 && (
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {phoneCallEvents
-                      .map((e) => `${e.eventName}: ${formatNumber(e.total)}`)
-                      .join(" | ")}
-                  </p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {data.phoneCallEvents.length > 0 && (
+        <GaPhoneCallsCard events={data.phoneCallEvents} />
       )}
-
       <div className="grid lg:grid-cols-2 gap-6">
-        {/* Traffic Sources Pie Chart with Legend Below */}
-        <ReportSection title="התפלגות תנועה לפי מקור">
-          <div className="h-[250px]">
-            {pieData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={pieData}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    outerRadius={90}
-                    dataKey="value"
-                  >
-                    {pieData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.fill} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value: number) => formatNumber(value)}
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) {
-                        return null;
-                      }
-                      const d = payload[0].payload;
-                      return (
-                        <div
-                          className="bg-background border rounded-lg p-2 shadow-lg text-sm"
-                          dir="rtl"
-                        >
-                          <p className="font-medium">{d.name}</p>
-                          <p>סשנים: {formatNumber(d.value)}</p>
-                          {d.purchaseValue > 0 && (
-                            <p>
-                              שווי רכישות: {formatCurrency(d.purchaseValue)}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
-                אין נתוני מקורות תנועה לתקופה הזו
-              </div>
-            )}
-          </div>
-          {/* Legend Below */}
-          {pieData.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mt-4">
-              {pieData.map((entry, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-1.5 text-xs whitespace-nowrap"
-                >
-                  <div
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: entry.fill }}
-                  />
-                  <span className="truncate max-w-[120px]">{entry.name}</span>
-                  <span className="text-muted-foreground">
-                    ({formatNumber(entry.value)})
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </ReportSection>
-
-        {/* Daily Trend Chart */}
-        <ReportSection title="מגמות יומיות">
-          <div className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={dailyData}>
-                <CartesianGrid stroke={REPORT_CHART.grid} vertical={false} />
-                <XAxis
-                  dataKey="displayDate"
-                  tick={REPORT_AXIS_TICK}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={REPORT_AXIS_TICK}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip
-                  formatter={(value: number) => formatNumber(value)}
-                  contentStyle={{ direction: "rtl", textAlign: "right" }}
-                />
-                <Legend />
-                <Line
-                  type="monotone"
-                  dataKey="sessions"
-                  name="סשנים"
-                  stroke={REPORT_CHART.primary}
-                  strokeWidth={2.5}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="users"
-                  name="משתמשים"
-                  stroke={REPORT_CHART.secondary}
-                  strokeWidth={2}
-                  dot={false}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="pageviews"
-                  name="צפיות"
-                  stroke="#F59E0B"
-                  strokeWidth={2}
-                  dot={false}
-                />
-                {reportMode === "ecommerce" ? (
-                  <Line
-                    type="monotone"
-                    dataKey="purchases"
-                    name="רכישות"
-                    stroke="#EF4444"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                ) : (
-                  <Line
-                    type="monotone"
-                    dataKey="conversions"
-                    name="המרות (לידים)"
-                    stroke="#8B5CF6"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                )}
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </ReportSection>
+        <GaSourcesPie sources={data.trafficSources} />
+        <GaDailyTrendChart dailyData={data.dailyData} reportMode={reportMode} />
       </div>
-
-      {/* Traffic Sources Bar Chart */}
-      <ReportSection
-        title={
-          reportMode === "ecommerce"
-            ? "מקורות תנועה - סשנים ושווי רכישות"
-            : "מקורות תנועה - סשנים והמרות"
-        }
-      >
-        <div
-          className={isMobile ? "h-[320px] overflow-x-auto" : "h-[400px]"}
-          dir="ltr"
-        >
-          <ResponsiveContainer
-            width="100%"
-            height="100%"
-            minWidth={isMobile ? 320 : undefined}
-          >
-            <BarChart
-              data={trafficSources.slice(0, 10)}
-              layout="vertical"
-              margin={{ left: 10, right: isMobile ? 48 : 160 }}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                className="opacity-30"
-                horizontal={false}
-              />
-              <XAxis type="number" fontSize={isMobile ? 10 : 12} />
-              <YAxis
-                dataKey="name"
-                type="category"
-                width={isMobile ? 88 : 150}
-                fontSize={isMobile ? 9 : 11}
-                tickLine={false}
-                axisLine={false}
-                orientation="right"
-                tick={{ fill: "currentColor", textAnchor: "start" }}
-              />
-              <Tooltip
-                formatter={(value: number, name: string) => {
-                  if (name === "שווי רכישות") {
-                    return formatCurrency(value);
-                  }
-                  return formatNumber(value);
-                }}
-                contentStyle={{ direction: "rtl", textAlign: "right" }}
-              />
-              <Bar dataKey="sessions" name="סשנים" radius={[0, 4, 4, 0]}>
-                {trafficSources.slice(0, 10).map((_, index) => (
-                  <Cell
-                    key={`cell-${index}`}
-                    fill={COLORS[index % COLORS.length]}
-                  />
-                ))}
-              </Bar>
-              {reportMode === "ecommerce" ? (
-                <Bar
-                  dataKey="purchaseValue"
-                  name="שווי רכישות"
-                  radius={[0, 4, 4, 0]}
-                  opacity={0.6}
-                >
-                  {trafficSources.slice(0, 10).map((_, index) => (
-                    <Cell
-                      key={`cell-pv-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
-                </Bar>
-              ) : (
-                <Bar
-                  dataKey="conversions"
-                  name="המרות"
-                  radius={[0, 4, 4, 0]}
-                  opacity={0.6}
-                >
-                  {trafficSources.slice(0, 10).map((_, index) => (
-                    <Cell
-                      key={`cell-cv-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
-                </Bar>
-              )}
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </ReportSection>
-
-      {/* Traffic Sources Table */}
-      <ReportSection title="מקורות תנועה - פירוט">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b">
-                <th className="text-right py-2 px-3 font-medium">
-                  מקור / ערוץ
-                </th>
-                <th className="text-center py-2 px-3 font-medium">סשנים</th>
-                <th className="text-center py-2 px-3 font-medium">משתמשים</th>
-                <th className="text-center py-2 px-3 font-medium">חדשים</th>
-                <th className="text-center py-2 px-3 font-medium">צפיות</th>
-                <th className="text-center py-2 px-3 font-medium">Bounce</th>
-                <th className="text-center py-2 px-3 font-medium">זמן ממוצע</th>
-                <th className="text-center py-2 px-3 font-medium">המרות</th>
-                {reportMode === "ecommerce" ? (
-                  <>
-                    <th className="text-center py-2 px-3 font-medium">
-                      הוספה לעגלה
-                    </th>
-                    <th className="text-center py-2 px-3 font-medium">
-                      רכישות
-                    </th>
-                    <th className="text-center py-2 px-3 font-medium">
-                      שווי רכישות
-                    </th>
-                  </>
-                ) : (
-                  <>
-                    <th className="text-center py-2 px-3 font-medium">
-                      שיעור המרה
-                    </th>
-                  </>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {trafficSources.map((source, index) => (
-                <tr key={index} className="border-b hover:bg-muted/50">
-                  <td className="py-2 px-3 font-medium">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-2 h-2 rounded-full"
-                        style={{
-                          backgroundColor: COLORS[index % COLORS.length],
-                        }}
-                      />
-                      {source.name}
-                    </div>
-                  </td>
-                  <td className="text-center py-2 px-3">
-                    {formatNumber(source.sessions)}
-                  </td>
-                  <td className="text-center py-2 px-3">
-                    {formatNumber(source.users)}
-                  </td>
-                  <td className="text-center py-2 px-3">
-                    {formatNumber(source.newUsers)}
-                  </td>
-                  <td className="text-center py-2 px-3">
-                    {formatNumber(source.pageviews)}
-                  </td>
-                  <td className="text-center py-2 px-3">
-                    {Number(source.bounceRate).toFixed(1)}%
-                  </td>
-                  <td className="text-center py-2 px-3">
-                    {Number(source.avgDuration).toFixed(1)}s
-                  </td>
-                  <td className="text-center py-2 px-3">
-                    {source.conversions > 0 ? (
-                      <Badge variant="secondary">{source.conversions}</Badge>
-                    ) : (
-                      "-"
-                    )}
-                  </td>
-                  {reportMode === "ecommerce" ? (
-                    <>
-                      <td className="text-center py-2 px-3">
-                        {formatNumber(source.addToCart)}
-                      </td>
-                      <td className="text-center py-2 px-3">
-                        {formatNumber(source.purchases)}
-                      </td>
-                      <td className="text-center py-2 px-3">
-                        {formatCurrency(source.purchaseValue)}
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="text-center py-2 px-3">
-                        {source.sessions > 0
-                          ? (
-                              (source.conversions / source.sessions) *
-                              100
-                            ).toFixed(2) + "%"
-                          : "-"}
-                      </td>
-                    </>
-                  )}
-                </tr>
-              ))}
-              {trafficSources.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={reportMode === "ecommerce" ? 11 : 9}
-                    className="text-center py-8 text-muted-foreground"
-                  >
-                    אין נתוני מקורות תנועה להצגה בטווח הנוכחי
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </ReportSection>
-
-      {/* Top Pages */}
-      {topPages.length > 0 && (
-        <ReportSection title="עמודים מובילים">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-right py-2 px-3 font-medium">
-                    נתיב עמוד
-                  </th>
-                  <th className="text-center py-2 px-3 font-medium">צפיות</th>
-                  <th className="text-center py-2 px-3 font-medium">סשנים</th>
-                  <th className="text-center py-2 px-3 font-medium">
-                    זמן ממוצע
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {topPages.map((page, index) => (
-                  <tr key={index} className="border-b hover:bg-muted/50">
-                    <td className="py-2 px-3 font-mono text-xs max-w-[300px] truncate">
-                      {page.path}
-                    </td>
-                    <td className="text-center py-2 px-3">
-                      {formatNumber(page.pageviews)}
-                    </td>
-                    <td className="text-center py-2 px-3">
-                      {formatNumber(page.sessions)}
-                    </td>
-                    <td className="text-center py-2 px-3">
-                      {Number(page.avgDuration).toFixed(1)}s
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </ReportSection>
-      )}
+      <GaSourcesBarChart
+        sources={data.trafficSources}
+        reportMode={reportMode}
+      />
+      <GaSourcesTable sources={data.trafficSources} reportMode={reportMode} />
+      {data.topPages.length > 0 && <GaTopPagesTable pages={data.topPages} />}
     </div>
   );
 }
