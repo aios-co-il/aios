@@ -19,7 +19,10 @@ const GROUPS: Array<Row> = [
   { id: GROUP_ROW, tenant_id: TENANT, group_chat_id: GROUP_CHAT },
 ];
 
-/** An outbound chat_messages row with these overrides. */
+/**
+ * An outbound chat_messages row with these overrides. The fake serves rows as stored, so
+ * `typed` (the guard's alias for raw_provider_data->>typeWebhook) is a column here.
+ */
 function outbound(extra: Row): Row {
   return {
     id: crypto.randomUUID(),
@@ -29,6 +32,7 @@ function outbound(extra: Row): Row {
     provider: "manus_wa",
     message_text: "שלום לכולם",
     created_at: RECENT,
+    typed: null,
     ...extra,
   };
 }
@@ -117,6 +121,29 @@ Deno.test("isOwnGroupEcho", async (t) => {
 
     const check = { ...CHECK, tenantIds: [TENANT, OTHER_TENANT] };
     assertEquals(await isOwnGroupEcho(db, check), true);
+  });
+
+  await t.step(
+    "keeps a message a person typed on the Green API phone",
+    async () => {
+      const typed = { provider: "green_api", typed: "outgoingMessageReceived" };
+      const { db } = fakeDb({
+        whatsapp_groups: GROUPS,
+        chat_messages: [outbound(typed)],
+      });
+
+      assertEquals(await isOwnGroupEcho(db, CHECK), false);
+    },
+  );
+
+  await t.step("drops the echo of our own Green API send", async () => {
+    const sent = { provider: "green_api", typed: "outgoingAPIMessageReceived" };
+    const { db } = fakeDb({
+      whatsapp_groups: GROUPS,
+      chat_messages: [outbound(sent)],
+    });
+
+    assertEquals(await isOwnGroupEcho(db, CHECK), true);
   });
 
   await t.step("keeps the message when the group is unknown", async () => {

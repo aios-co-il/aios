@@ -1,9 +1,10 @@
 /**
  * The group echo guard's body check: Manus mirrors our own sends to a group back as
  * inbound, so a group message whose text matches an outbound we sent to that same group
- * in the last two minutes is our echo (aios#1695).
+ * in the last two minutes is our echo (aios#1695), unless `keepMirroredMessage` keeps it.
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { keepMirroredMessage } from "./echo-keep.ts";
 
 /** How far back an outbound to the group still explains a matching inbound. */
 export const GROUP_ECHO_WINDOW_MS = 2 * 60 * 1000;
@@ -49,20 +50,23 @@ async function echoUnderTenant(
   const since = new Date(check.now.getTime() - GROUP_ECHO_WINDOW_MS);
   const { data, error } = await db
     .from("chat_messages")
-    .select("id")
+    .select("provider, typed:raw_provider_data->>typeWebhook")
     .eq("tenant_id", tenantId)
     .in("group_id", groupIds)
     .eq("direction", "outbound")
     .in("provider", ECHO_PROVIDERS)
     .eq("message_text", check.messageText)
     .gte("created_at", since.toISOString())
+    .order("created_at", { ascending: false })
     .limit(1);
 
   if (error) {
     console.error("[manus-wa group] echo lookup failed:", error.message);
     return false;
   }
-  return (data ?? []).length > 0;
+  // As in the private guard: a message a person typed on a Green API phone is kept.
+  const latest = data?.[0];
+  return !!latest && !keepMirroredMessage(latest, check.messageText);
 }
 
 /** The whatsapp_groups ids of this group chat under one tenant. */
