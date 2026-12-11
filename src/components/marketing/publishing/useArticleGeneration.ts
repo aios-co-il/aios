@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { runArticleRequest, withReason } from "./articleRequest";
 
 /** Carmen writes up to ten articles one at a time, with progress and a stop after the current one. */
 export function useArticleGeneration(tenantId: string) {
@@ -36,6 +36,7 @@ export function useArticleGeneration(tenantId: string) {
     setGenerationProgress({ current: 0, total: ids.length, stopping: false });
     let generated = 0;
     let failed = 0;
+    let reason: string | null = null;
     let completed = 0;
 
     try {
@@ -45,20 +46,10 @@ export function useArticleGeneration(tenantId: string) {
         }
         setGeneratingArticleIds(ids.slice(completed));
         try {
-          const { data, error } = await supabase.functions.invoke(
-            "generate-publishing-articles",
-            { body: { article_ids: [id] } },
-          );
-          if (error) {
-            throw error;
-          }
-          if (data?.error) {
-            throw new Error(data.error);
-          }
-          generated += Number(data?.generated ?? 0);
-          failed += Number(data?.failed ?? 0);
-        } catch {
-          failed += 1;
+          const outcome = await runArticleRequest({ article_ids: [id] });
+          generated += outcome.generated;
+          failed += outcome.failed;
+          reason = reason ?? outcome.reason;
         } finally {
           completed += 1;
           setGenerationProgress({
@@ -74,10 +65,16 @@ export function useArticleGeneration(tenantId: string) {
 
       if (stopGenerationRef.current) {
         toast.warning(
-          `ההרצה נעצרה: ${generated} נכתבו, ${failed} נכשלו, ${ids.length - completed} לא התחילו`,
+          withReason(
+            `ההרצה נעצרה: ${generated} נכתבו, ${failed} נכשלו, ${ids.length - completed} לא התחילו`,
+            reason,
+          ),
         );
       } else if (failed) {
-        toast.warning(`${generated} מאמרים נכתבו, ${failed} נכשלו`);
+        const notify = generated ? toast.warning : toast.error;
+        notify(
+          withReason(`${generated} מאמרים נכתבו, ${failed} נכשלו`, reason),
+        );
       } else {
         toast.success(
           generated === 1
