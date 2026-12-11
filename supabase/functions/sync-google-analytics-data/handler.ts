@@ -1,4 +1,4 @@
-import { isRecord } from "../_shared/ads-sync/is-record.ts";
+import { isRecord } from "../_shared/is-record.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { resolvePropertyAccess } from "./access/resolve-access.ts";
 import { openStoredConnection } from "./access/stored-connection.ts";

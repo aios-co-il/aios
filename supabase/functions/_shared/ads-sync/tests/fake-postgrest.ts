@@ -5,7 +5,7 @@
  * `ilike` and `data->>key` columns), order,
  * range and maybeSingle. Filters are evaluated like PostgREST does on text.
  */
-import { isRecord } from "../is-record.ts";
+import { isRecord } from "../../is-record.ts";
 
 export type Row = Record<string, unknown> & { id?: string };
 

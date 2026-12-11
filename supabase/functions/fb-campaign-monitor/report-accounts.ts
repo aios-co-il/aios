@@ -6,6 +6,7 @@
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { ReportAccount } from "../_shared/campaign-status-alerts/types.ts";
+import { isRecord } from "../_shared/is-record.ts";
 
 export const META_REPORT_TABLE_TYPES = [
   "facebook_insights",
@@ -105,10 +106,6 @@ export function graphAccountId(value: unknown): string | null {
 
 function settingsOf(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function stringOrNull(value: unknown): string | null {
