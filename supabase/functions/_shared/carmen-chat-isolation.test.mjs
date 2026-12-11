@@ -1,7 +1,10 @@
 import { assertMatch, assertNotMatch } from "jsr:@std/assert@1";
 import { readFileSync } from "node:fs";
 
-const carmen = readFileSync(new URL("./carmen.ts", import.meta.url), "utf8");
+const brainNotes = readFileSync(
+  new URL("./carmen/whatsapp-session/turn/brain-notes.ts", import.meta.url),
+  "utf8",
+);
 const chatContext = readFileSync(
   new URL("./carmen/whatsapp-session/chat-context.ts", import.meta.url),
   "utf8",
@@ -41,7 +44,7 @@ Deno.test.ignore(
 );
 
 Deno.test("isolation note is injected on Carmen turns", () => {
-  assertMatch(carmen, /\[בידוד שיחה\] chat_id=/);
+  assertMatch(brainNotes, /\[בידוד שיחה\] chat_id=/);
 });
 
 Deno.test(

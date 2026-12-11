@@ -4,9 +4,9 @@
  * project's answers return to the group.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import { whatsAppProjectConversation } from "./conversation.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
-import { sendToProject } from "./send.ts";
+import { handOffOutcome } from "./hand-off.ts";
+import { isVoiceNoteText } from "./match.ts";
 import { resolveGroupSender, senderLabel } from "./group-sender.ts";
 import { fingerprintText, isRepeatGroupTurn } from "../group-repeat/claim.ts";
 import { groupReplyTarget } from "./group-reply.ts";
@@ -111,7 +111,10 @@ async function groupRoute(
   return found[0];
 }
 
-/** Saves the message in the owner's conversation with the project and sends it there. */
+/**
+ * Hands the message to the project the way a private chat does (hand-off.ts), with the group as
+ * the answer's chat, then settles its reaction or receipt.
+ */
 async function forward(
   sb: DbClient,
   route: ProjectRoute,
@@ -124,36 +127,22 @@ async function forward(
     senderName: message.senderName,
   });
   const who = senderLabel(sender);
-  const content = `${who}: ${text}`;
-  const conversationId = await whatsAppProjectConversation(sb, {
-    tenantId: message.tenantId,
-    userId: route.owner_user_id,
-    agentId: null,
-    route,
-    content,
-  });
   const replyWhatsapp = await groupReplyTarget(
     sb,
     message,
     sender.phone ?? (message.authorPhone || null),
   );
-  const result = await sendToProject(sb, {
+  console.log(`[project-routes] group ${message.groupChatId} → ${route.label}`);
+  const outcome = await handOffOutcome(sb, {
     route,
-    content,
+    content: `${who}: ${text}`,
     tenantId: message.tenantId,
     userId: route.owner_user_id,
-    conversationId,
+    agentId: null,
     callerName: who,
+    appConversationId: null,
     replyWhatsapp,
+    voiceNote: isVoiceNoteText(text),
   });
-  console.log(
-    `[project-routes] group ${message.groupChatId} → ${route.label} request ${result.requestId ?? "-"}: ${result.status}${result.error ? ` (${result.error})` : ""}`,
-  );
-  await settleGroupMessage(
-    sb,
-    route,
-    replyWhatsapp,
-    message.inbound,
-    result.status,
-  );
+  await settleGroupMessage(sb, route, replyWhatsapp, message.inbound, outcome);
 }

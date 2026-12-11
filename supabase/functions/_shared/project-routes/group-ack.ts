@@ -15,6 +15,7 @@ import {
   markSeen,
   settleReaction,
 } from "./inbound.ts";
+import type { HandOffOutcome } from "./hand-off.ts";
 
 const ACK_PROVIDER = "carmen_project_group_ack";
 const ACK_WINDOW_MS = 10 * 60_000;
@@ -87,30 +88,24 @@ export function markGroupSeen(
 }
 
 /**
- * Replaces the message's 👀 with the hand-off's verdict. When the project has the message but
- * the line put no reaction on, sends the text receipt instead; when the message did not reach
- * the project, says so in the group.
+ * Replaces the message's 👀 with the hand-off's verdict, as a private chat does (private.ts).
+ * When the project has the message but the line put no reaction on, sends the text receipt
+ * instead; when the message did not reach the project, tells the group the hand-off's own line.
  */
 export async function settleGroupMessage(
   sb: DbClient,
   route: Pick<ProjectRoute, "label" | "emoji">,
   target: CarmenWaNotify,
   inbound: InboundMessage | null | undefined,
-  status: string,
+  outcome: HandOffOutcome,
   ack: typeof ackGroupMessage = ackGroupMessage,
   send: typeof sendWhatsAppAnswer = sendWhatsAppAnswer,
 ): Promise<void> {
-  const reacted = await settleReaction(inbound, handOffEmoji(status));
-  if (status === "sent" && !reacted) {
+  const reacted = await settleReaction(inbound, handOffEmoji(outcome.status));
+  if (outcome.status === "sent" && !reacted) {
     await ack(sb, route, target);
   }
-  if (status === "failed" || status === "parked") {
-    await send(
-      sb,
-      target,
-      status === "parked"
-        ? `⏳ ההודעה ל-${route.label} נשמרה ותישלח ברגע שהפרויקט יתחבר מחדש.`
-        : `לא הצלחתי להעביר ל-${route.label} כרגע. נסו שוב בעוד רגע.`,
-    );
+  if (outcome.status === "failed" || outcome.status === "parked") {
+    await send(sb, target, outcome.reply);
   }
 }

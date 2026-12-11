@@ -47,10 +47,6 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/_shared/carmen.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/_shared/carmen/brain-connections/key-source-load.ts": {
     "unscoped": 0,
     "tenantList": 2
@@ -104,6 +100,10 @@
     "tenantList": 0
   },
   "supabase/functions/_shared/carmen/whatsapp-session/session-automation.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/whatsapp-session/start/session-agent.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -411,10 +411,6 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/cursor-generate-creative/index.ts": {
-    "unscoped": 3,
-    "tenantList": 0
-  },
   "supabase/functions/debug-facebook-ecommerce/index.ts": {
     "unscoped": 2,
     "tenantList": 0
@@ -462,10 +458,6 @@
   "supabase/functions/fetch-gsc-data/index.ts": {
     "unscoped": 0,
     "tenantList": 1
-  },
-  "supabase/functions/generate-publishing-articles/index.ts": {
-    "unscoped": 3,
-    "tenantList": 0
   },
   "supabase/functions/generate-signed-pdf/index.ts": {
     "unscoped": 3,
