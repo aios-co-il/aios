@@ -47,9 +47,18 @@ function toSummaryTask(raw: Record<string, unknown>): SummaryTask | null {
   return {
     title: title.slice(0, 200),
     owner: optionalText(raw.owner),
-    due_date: dueDate && ISO_DATE.test(dueDate) ? dueDate : null,
+    due_date: dueDate && isCalendarDate(dueDate) ? dueDate : null,
     due_text: optionalText(raw.due_text),
   };
+}
+
+/** True for a YYYY-MM-DD string that names a real day (no 2026-02-30). */
+function isCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) {
+    return false;
+  }
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
 /** A trimmed non-empty string, or null. */

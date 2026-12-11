@@ -35,6 +35,23 @@ Deno.test("parseSummaryExtras", async (t) => {
     ]);
   });
 
+  await t.step("a due date that is not a real day becomes null", () => {
+    const tasks = ["2026-02-30", "2026-13-01", "2028-02-29"].map((due) => ({
+      title: "משימה",
+      owner: null,
+      due_date: due,
+      due_text: "מועד",
+    }));
+
+    const extras = parseSummaryExtras({ short: "• נקודה", tasks });
+
+    assertEquals(
+      extras.tasks.map((task) => task.due_date),
+      [null, null, "2028-02-29"],
+    );
+    assertEquals(extras.tasks[0].due_text, "מועד");
+  });
+
   await t.step("extras without a short summary are an error", () => {
     assertThrows(
       () => parseSummaryExtras({ tasks: [] }),

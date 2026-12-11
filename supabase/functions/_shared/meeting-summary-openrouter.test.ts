@@ -8,6 +8,7 @@ import {
   summarizeWithOpenRouter,
 } from "./meeting-summary-openrouter.ts";
 import { generateMeetingSummary } from "./meeting-summary/generate.ts";
+import { openAISummaryModel } from "./meeting-summary/openai.ts";
 import { LONG_TRANSCRIPT_THRESHOLD } from "./meeting-summary-prompts.ts";
 
 type Call = { url: string; body: Record<string, unknown> };
@@ -92,7 +93,10 @@ Deno.test(
         "",
         "",
       );
-      assertEquals(summary, { markdown: "סיכום מ-OpenAI", model: "gpt-5.5" });
+      assertEquals(summary, {
+        markdown: "סיכום מ-OpenAI",
+        model: openAISummaryModel(),
+      });
       assertEquals(
         calls.map((c) => new URL(c.url).hostname),
         ["openrouter.ai", "api.openai.com"],
@@ -116,9 +120,9 @@ Deno.test(
         "",
         "",
       );
-      assertEquals(summary.model, "gpt-5.5");
+      assertEquals(summary.model, openAISummaryModel());
       assertEquals(calls.length, 1);
-      assertEquals(calls[0].body.model, "gpt-5.5");
+      assertEquals(calls[0].body.model, openAISummaryModel());
     } finally {
       globalThis.fetch = realFetch;
     }
@@ -144,7 +148,7 @@ Deno.test(
         "",
       );
       assertEquals(summary.model, "gpt-4o-mini");
-      assertEquals(calls[0].body.model, "gpt-5.5");
+      assertEquals(calls[0].body.model, openAISummaryModel());
       assertEquals(
         calls.slice(1).every((c) => c.body.model === "gpt-4o-mini"),
         true,

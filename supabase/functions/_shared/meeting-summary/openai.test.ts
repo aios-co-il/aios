@@ -1,5 +1,5 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { DEFAULT_OPENAI_SUMMARY_MODEL, summarizeWithOpenAI } from "./openai.ts";
+import { openAISummaryModel, summarizeWithOpenAI } from "./openai.ts";
 
 type Call = { url: string; body: Record<string, unknown> };
 
@@ -34,7 +34,7 @@ Deno.test("summarizeWithOpenAI", async (t) => {
     );
 
     assertEquals(summary, "## תקציר מנהלים\nסיכום");
-    assertEquals(calls[0].body.model, DEFAULT_OPENAI_SUMMARY_MODEL);
+    assertEquals(calls[0].body.model, openAISummaryModel());
     const messages = calls[0].body.messages as Array<{ content: string }>;
     assertEquals(messages[1].content.includes(input.transcript), true);
   });
@@ -55,7 +55,7 @@ Deno.test("summarizeWithOpenAI", async (t) => {
           fakeFetch(new Response("no such model", { status: 404 }), []),
         ),
       Error,
-      `${DEFAULT_OPENAI_SUMMARY_MODEL} returned 404`,
+      `${openAISummaryModel()} returned 404`,
     );
   });
 });

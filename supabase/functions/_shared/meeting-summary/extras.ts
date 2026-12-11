@@ -10,6 +10,9 @@ export type { SummaryExtras, SummaryTask } from "./extras-parse.ts";
 
 const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
 const MAX_EXTRAS_TOKENS = 12_000;
+// The extras are optional and the full summary waits for them, so a stalled
+// request must not hold the save.
+const EXTRAS_TIMEOUT_MS = 90_000;
 
 export interface SummaryExtrasInput {
   apiKey: string;
@@ -130,6 +133,7 @@ export async function deriveSummaryExtras(
       Authorization: `Bearer ${input.apiKey}`,
       "Content-Type": "application/json",
     },
+    signal: AbortSignal.timeout(EXTRAS_TIMEOUT_MS),
     body: JSON.stringify({
       model,
       reasoning_effort: "low",
