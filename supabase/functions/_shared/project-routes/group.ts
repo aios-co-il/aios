@@ -11,6 +11,7 @@ import { sendWhatsAppAnswer } from "./whatsapp.ts";
 import { resolveGroupSender, senderLabel } from "./group-sender.ts";
 import { fingerprintText, isRepeatGroupTurn } from "../group-repeat/claim.ts";
 import { groupReplyTarget } from "./group-reply.ts";
+import { ackGroupMessage } from "./group-ack.ts";
 
 /** One group message, as the WhatsApp webhook resolved it. */
 export type GroupMessage = {
@@ -145,6 +146,9 @@ async function forward(
   console.log(
     `[project-routes] group ${message.groupChatId} → ${route.label} request ${result.requestId ?? "-"}: ${result.status}${result.error ? ` (${result.error})` : ""}`,
   );
+  if (result.status === "sent") {
+    await ackGroupMessage(sb, route, replyWhatsapp);
+  }
   if (result.status === "failed" || result.status === "parked") {
     await sendWhatsAppAnswer(
       sb,
