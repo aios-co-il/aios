@@ -1674,7 +1674,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       if (
         messageText?.trim() &&
         (await isOwnGroupEcho(supabase, {
-          tenantIds: [...new Set([tenantId, groupTenantId])],
+          tenantIds: [tenantId, groupTenantId],
           groupChatId,
           messageText,
           now: new Date(),

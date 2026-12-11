@@ -11,7 +11,7 @@ export const GROUP_ECHO_WINDOW_MS = 2 * 60 * 1000;
 /** The providers whose sends Manus mirrors back into the group. */
 const ECHO_PROVIDERS = ["manus_wa", "green_api"];
 
-/** The message to check: the group, the tenants that may own it, and its text. */
+/** The message to check: the group, the tenants that may own it (each read is scoped to one), and its text. */
 export type GroupEchoCheck = {
   tenantIds: Array<string>;
   groupChatId: string;
@@ -27,7 +27,21 @@ export async function isOwnGroupEcho(
   db: Pick<DbClient, "from">,
   check: GroupEchoCheck,
 ): Promise<boolean> {
-  const groupIds = await groupRowIds(db, check);
+  for (const tenantId of new Set(check.tenantIds)) {
+    if (await echoUnderTenant(db, tenantId, check)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether this tenant's rows hold a matching outbound to the group. */
+async function echoUnderTenant(
+  db: Pick<DbClient, "from">,
+  tenantId: string,
+  check: GroupEchoCheck,
+): Promise<boolean> {
+  const groupIds = await groupRowIds(db, tenantId, check.groupChatId);
   if (groupIds.length === 0) {
     return false;
   }
@@ -36,7 +50,7 @@ export async function isOwnGroupEcho(
   const { data, error } = await db
     .from("chat_messages")
     .select("id")
-    .in("tenant_id", check.tenantIds)
+    .eq("tenant_id", tenantId)
     .in("group_id", groupIds)
     .eq("direction", "outbound")
     .in("provider", ECHO_PROVIDERS)
@@ -51,16 +65,17 @@ export async function isOwnGroupEcho(
   return (data ?? []).length > 0;
 }
 
-/** The whatsapp_groups ids of this group chat under the given tenants. */
+/** The whatsapp_groups ids of this group chat under one tenant. */
 async function groupRowIds(
   db: Pick<DbClient, "from">,
-  check: GroupEchoCheck,
+  tenantId: string,
+  groupChatId: string,
 ): Promise<Array<string>> {
   const { data, error } = await db
     .from("whatsapp_groups")
     .select("id")
-    .in("tenant_id", check.tenantIds)
-    .eq("group_chat_id", check.groupChatId);
+    .eq("tenant_id", tenantId)
+    .eq("group_chat_id", groupChatId);
   if (error) {
     console.error("[manus-wa group] echo group lookup failed:", error.message);
     return [];
