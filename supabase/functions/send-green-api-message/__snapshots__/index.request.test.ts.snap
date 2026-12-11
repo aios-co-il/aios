@@ -1,0 +1,841 @@
+export const snapshot = {};
+
+snapshot[`send-green-api-message request checks 1`] = `
+{
+  body: "",
+  calls: [],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message request checks 2`] = `
+{
+  body: {
+    error: "Missing authorization header",
+  },
+  calls: [],
+  status: 401,
+}
+`;
+
+snapshot[`send-green-api-message request checks 3`] = `
+{
+  body: {
+    details: "bad",
+    error: "Unauthorized",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+  ],
+  status: 401,
+}
+`;
+
+snapshot[`send-green-api-message request checks 4`] = `
+{
+  body: {
+    error: "senderUserId is required for service role calls",
+  },
+  calls: [],
+  status: 400,
+}
+`;
+
+snapshot[`send-green-api-message request checks 5`] = `
+{
+  body: {
+    error: "Missing message",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-green-api-message request checks 6`] = `
+{
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 1`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=tenant_id&id=eq.55555555-5555-4555-8555-555555555555",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id&id=eq.55555555-5555-4555-8555-555555555555&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        chatId: "972501234567@c.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: null,
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 2`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id&id=eq.66666666-6666-4666-8666-666666666666&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        chatId: "972501234567@c.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: null,
+        integration_id: "line-1",
+        lead_id: "66666666-6666-4666-8666-666666666666",
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 3`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/whatsapp_groups?select=tenant_id,group_chat_id&id=eq.77777777-7777-4777-8777-777777777777",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        chatId: "120363@g.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: "77777777-7777-4777-8777-777777777777",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: null,
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 4`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/whatsapp_groups?select=group_chat_id&id=eq.77777777-7777-4777-8777-777777777777",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        chatId: "120363@g.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: "77777777-7777-4777-8777-777777777777",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: null,
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 5`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/user_active_tenant?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        chatId: "972501234567@c.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: null,
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 6`] = `
+{
+  body: {
+    error: "Forbidden",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+  ],
+  status: 403,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 7`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        chatId: "972501234567@c.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: null,
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 8`] = `
+{
+  body: {
+    error: "Tenant not found",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/user_active_tenant?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.undefined&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+  ],
+  status: 404,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 9`] = `
+{
+  body: {
+    error: "contact_not_found",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id&id=eq.55555555-5555-4555-8555-555555555555&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 10`] = `
+{
+  body: {
+    error: "contact_not_found",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.22222222-2222-4222-8222-222222222222&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/leads?select=id&id=eq.66666666-6666-4666-8666-666666666666&tenant_id=eq.22222222-2222-4222-8222-222222222222",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 11`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/whatsapp_groups?select=tenant_id,group_chat_id&id=eq.77777777-7777-4777-8777-777777777777",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        p_address: "120363@g.us",
+        p_group_id: "77777777-7777-4777-8777-777777777777",
+        p_shape: "group",
+        p_tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/resolve_send_recipient",
+    },
+    {
+      body: {
+        chatId: "120363@g.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: "77777777-7777-4777-8777-777777777777",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "staff_alert",
+        send_ref: null,
+        sender_phone: null,
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-green-api-message tenant lookup 12`] = `
+{
+  body: {
+    messageId: "BAE5-1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,api_key,settings&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true&limit=2",
+    },
+    {
+      body: {
+        chatId: "972501234567@c.us",
+        message: "שלום",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance1101/sendMessage/green-token",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        group_id: null,
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "green_api",
+        raw_provider_data: {
+          idMessage: "BAE5-1",
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
