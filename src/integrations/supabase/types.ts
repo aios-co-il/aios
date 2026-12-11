@@ -3866,6 +3866,7 @@ export type Database = {
           agency_id: string | null
           allow_assigned_campaigners: boolean
           allow_client_contacts: boolean
+          answer_client_reports: boolean
           client_id: string
           created_at: string
           id: string
@@ -3878,6 +3879,7 @@ export type Database = {
           agency_id?: string | null
           allow_assigned_campaigners?: boolean
           allow_client_contacts?: boolean
+          answer_client_reports?: boolean
           client_id: string
           created_at?: string
           id?: string
@@ -3890,6 +3892,7 @@ export type Database = {
           agency_id?: string | null
           allow_assigned_campaigners?: boolean
           allow_client_contacts?: boolean
+          answer_client_reports?: boolean
           client_id?: string
           created_at?: string
           id?: string
@@ -6558,6 +6561,7 @@ export type Database = {
           is_ecommerce: boolean | null
           is_seo_client: boolean | null
           manychat_subscriber_id: string | null
+          meeting_weekday: number | null
           meta_ads_account_id: string | null
           meta_ads_url: string | null
           monthly_budget: number | null
@@ -6568,6 +6572,7 @@ export type Database = {
           overall_status: string | null
           phone: string | null
           pulse_no_results_days: number
+          responsible_campaigner_id: string | null
           retainer: number | null
           seo_keyword_relevance: Json
           services: Json | null
@@ -6608,6 +6613,7 @@ export type Database = {
           is_ecommerce?: boolean | null
           is_seo_client?: boolean | null
           manychat_subscriber_id?: string | null
+          meeting_weekday?: number | null
           meta_ads_account_id?: string | null
           meta_ads_url?: string | null
           monthly_budget?: number | null
@@ -6618,6 +6624,7 @@ export type Database = {
           overall_status?: string | null
           phone?: string | null
           pulse_no_results_days?: number
+          responsible_campaigner_id?: string | null
           retainer?: number | null
           seo_keyword_relevance?: Json
           services?: Json | null
@@ -6658,6 +6665,7 @@ export type Database = {
           is_ecommerce?: boolean | null
           is_seo_client?: boolean | null
           manychat_subscriber_id?: string | null
+          meeting_weekday?: number | null
           meta_ads_account_id?: string | null
           meta_ads_url?: string | null
           monthly_budget?: number | null
@@ -6668,6 +6676,7 @@ export type Database = {
           overall_status?: string | null
           phone?: string | null
           pulse_no_results_days?: number
+          responsible_campaigner_id?: string | null
           retainer?: number | null
           seo_keyword_relevance?: Json
           services?: Json | null
@@ -6687,6 +6696,13 @@ export type Database = {
             columns: ["agency_id"]
             isOneToOne: false
             referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clients_responsible_campaigner_id_fkey"
+            columns: ["responsible_campaigner_id"]
+            isOneToOne: false
+            referencedRelation: "campaigners"
             referencedColumns: ["id"]
           },
           {
