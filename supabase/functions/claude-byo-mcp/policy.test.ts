@@ -4,6 +4,7 @@ import {
   isAllowedReadTool,
   isPaMemoryTool,
   isToolInScope,
+  paMemoryToolDefs,
   parseMemoryWrite,
   sha256Hex,
   tokenScope,
@@ -24,8 +25,8 @@ Deno.test("only the read-only allowlist is callable", () => {
 });
 
 Deno.test("memory tools are recognised", () => {
-  assertEquals(isPaMemoryTool("pa_memory_read"), true);
-  assertEquals(isPaMemoryTool("pa_memory_delete"), false);
+  assertEquals(isPaMemoryTool("pa_memory_read", "write"), true);
+  assertEquals(isPaMemoryTool("pa_memory_delete", "write"), false);
 });
 
 Deno.test("bearer parsing and hashing", async () => {
@@ -67,4 +68,18 @@ Deno.test("an unknown or missing scope is read", () => {
   assertEquals(tokenScope("read"), "read");
   assertEquals(tokenScope("admin"), "read");
   assertEquals(tokenScope(undefined), "read");
+});
+
+Deno.test("only a write token may write PA memory", () => {
+  assertEquals(isPaMemoryTool("pa_memory_read", "read"), true);
+  assertEquals(isPaMemoryTool("pa_memory_write", "read"), false);
+  assertEquals(isPaMemoryTool("pa_memory_write", "write"), true);
+  assertEquals(
+    paMemoryToolDefs("read").map((t) => t.name),
+    ["pa_memory_read"],
+  );
+  assertEquals(
+    paMemoryToolDefs("write").map((t) => t.name),
+    ["pa_memory_read", "pa_memory_write"],
+  );
 });

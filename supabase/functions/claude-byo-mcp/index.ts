@@ -11,7 +11,7 @@
 // token gets a read-only allowlist; a 'write' token gets the user's whole direct pool, where
 // run-ai-agent applies their role, drops blocked tools and queues sends, deletes, access and
 // money changes in the org's approval queue (_shared/carmen-direct-tools.mjs). Plus pa_memory_read / pa_memory_write on
-// tenant_pa_memory for the token's org: any token holder can replace org-wide memory notes,
+// tenant_pa_memory for the token's org (pa_memory_write needs a write token): a write token holder can replace org-wide memory notes,
 // which later sessions read, so treat memory as untrusted input. See ./policy.ts.
 import {
   handleStreamableMcpRequest,
@@ -55,7 +55,7 @@ async function callTool(
   const args = (params.arguments ?? {}) as Record<string, unknown>;
   try {
     let result: unknown;
-    if (isPaMemoryTool(name)) {
+    if (isPaMemoryTool(name, ctx.scope)) {
       result = await memoryTool(ctx, name, args);
     } else if (isToolInScope(name, ctx.scope)) {
       result =

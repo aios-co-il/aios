@@ -39,7 +39,11 @@ export function isToolInScope(name: string, scope: TokenScope): boolean {
   return scope === "write" || isAllowedReadTool(name);
 }
 
-export function isPaMemoryTool(name: string): boolean {
+/** A PA memory tool the scope may use: pa_memory_write needs a write token. */
+export function isPaMemoryTool(name: string, scope: TokenScope): boolean {
+  if (name === "pa_memory_write") {
+    return scope === "write";
+  }
   return (PA_MEMORY_TOOLS as ReadonlyArray<string>).includes(name);
 }
 
@@ -95,3 +99,10 @@ export const PA_MEMORY_TOOL_DEFS = [
     },
   },
 ];
+
+/** The PA memory tools listed for a scope. */
+export function paMemoryToolDefs(
+  scope: TokenScope,
+): typeof PA_MEMORY_TOOL_DEFS {
+  return PA_MEMORY_TOOL_DEFS.filter((t) => isPaMemoryTool(t.name, scope));
+}

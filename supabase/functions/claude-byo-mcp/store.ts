@@ -2,7 +2,7 @@
 // org's PA memory. The org and user always come from the resolved token (Ctx).
 import {
   isToolInScope,
-  PA_MEMORY_TOOL_DEFS,
+  paMemoryToolDefs,
   parseMemoryWrite,
   sha256Hex,
   type TokenScope,
@@ -109,7 +109,7 @@ export async function listTools(ctx: Ctx): Promise<Array<unknown>> {
     cached = { at: Date.now(), tools };
     toolsCache.set(cacheKey, cached);
   }
-  return [...cached.tools, ...PA_MEMORY_TOOL_DEFS];
+  return [...cached.tools, ...paMemoryToolDefs(ctx.scope)];
 }
 
 export async function memoryTool(
