@@ -1167,11 +1167,23 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/sync-google-ads-data/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/sync-google-ads-data/connection/resolve.ts": {
+    "unscoped": 1,
     "tenantList": 1
   },
   "supabase/functions/sync-google-ads-data/record-google-findings.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-ads-data/request/table.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-ads-data/settings-patch.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-ads-data/verified/site-leads.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
