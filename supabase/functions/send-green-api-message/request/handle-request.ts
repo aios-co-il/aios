@@ -57,7 +57,9 @@ async function send(request: Request): Promise<Response> {
     console.error("❌ Could not determine tenant for user:", userId);
     return reply({ error: "Tenant not found" }, 404);
   }
+  // A group the tenant does not own would otherwise fall through to a phone send.
   if (
+    (body.groupId && !groupChatId) ||
     !(await contactMatchesTenant(admin, tenantId, body.clientId, body.leadId))
   ) {
     console.warn("[send-green-api] refused mismatched contact tenant");
