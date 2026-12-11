@@ -1,8 +1,8 @@
 // Only a member of the channel's tenant (or a super admin) may notify the
 // channel, and the request's tenantId must be the channel's own tenant, so a
 // caller can never send through another tenant's WhatsApp line.
-import { tenantUserAccess } from "../_shared/auth/tenant-access.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import { tenantUserAccess } from "../../_shared/auth/tenant-access.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** True when the caller may notify `channelId` for `tenantId`. */
 export async function mayNotifyChannel(
