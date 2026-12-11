@@ -199,8 +199,24 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/_shared/signature-automation.ts": {
-    "unscoped": 6,
+  "supabase/functions/_shared/signature/clone-template.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/cloned-document.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/own-document.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/prepare-signing.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/signable-document.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/_shared/user-admin-helpers.ts": {
@@ -269,10 +285,6 @@
   },
   "supabase/functions/automation-lead-webhook/index.ts": {
     "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/broadcast-dispatch/index.ts": {
-    "unscoped": 12,
     "tenantList": 0
   },
   "supabase/functions/campaign-pulse-manual-trigger/index.ts": {
@@ -589,10 +601,6 @@
   },
   "supabase/functions/meta-whatsapp-webhook/line-lookup.ts": {
     "unscoped": 2,
-    "tenantList": 0
-  },
-  "supabase/functions/notify-team-message/index.ts": {
-    "unscoped": 3,
     "tenantList": 0
   },
   "supabase/functions/paycall-webhook/index.ts": {

@@ -17,7 +17,7 @@ import {
   claimFacebookLeadAutomationRun,
   releaseFacebookLeadAutomationRun,
 } from "../_shared/facebook-lead-dedup.ts";
-import { resolveTenantOwnerId } from "../_shared/signature-automation.ts";
+import { resolveTenantOwnerId } from "../_shared/signature/email-settings.ts";
 import { executeMailingAction } from "../_shared/broadcast/mailing-actions/execute.ts";
 import { isLeadAction } from "../_shared/lead-actions/action-types.ts";
 import { executeLeadAction } from "../_shared/lead-actions/execute.ts";
