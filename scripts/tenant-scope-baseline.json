@@ -491,7 +491,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/google-ads-auth/index.ts": {
+  "supabase/functions/google-ads-auth/accounts/accessible-integrations.ts": {
     "unscoped": 1,
     "tenantList": 1
   },
