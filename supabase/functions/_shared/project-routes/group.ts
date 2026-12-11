@@ -74,6 +74,8 @@ async function groupRoute(
       .select(PROJECT_ROUTE_COLUMNS)
       .eq("tenant_id", message.tenantId)
       .eq("active", true)
+      // The meeting-summary route (aios#1769) never takes chat.
+      .eq("purpose", "chat")
       .contains("allowed_groups", [message.groupChatId])
       .order("created_at"),
     sb

@@ -4,7 +4,7 @@ import {
   saveSummaryForTarget,
 } from "./meeting-summary.ts";
 import { generateMeetingSummary } from "./meeting-summary/generate.ts";
-import { dispatchMeetingSummaryToCursor } from "./meeting-summary-cursor.ts";
+import { dispatchMeetingSummary } from "./meeting-summary/dispatch.ts";
 import { tenantSummaryKey } from "./meeting-summary-openrouter.ts";
 import { matchRecordingToClient } from "./recording-match.ts";
 import { enrichRecordingFromCalendar } from "./calendar-recording-match.ts";
@@ -241,7 +241,7 @@ export async function runRecordingPipeline(
     targetName = agency?.name || "סוכנות";
   }
 
-  const dispatched = await dispatchMeetingSummaryToCursor(admin, {
+  const dispatched = await dispatchMeetingSummary(admin, {
     tenantId: recording.tenant_id,
     userId: createdByUserId,
     recordingId: recording_id,
@@ -257,14 +257,14 @@ export async function runRecordingPipeline(
   });
   if (dispatched.ok) {
     console.log(
-      "[recording-pipeline] summary sent to Cursor Direct",
+      "[recording-pipeline] summary handed off (Claude or Cursor)",
       dispatched.external_url,
     );
     return;
   }
   if (dispatched.reason !== "not_configured") {
     console.error(
-      "[recording-pipeline] Cursor Direct summary was not sent:",
+      "[recording-pipeline] summary hand-off failed:",
       dispatched.reason,
       dispatched.detail || "",
     );

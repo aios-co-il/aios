@@ -2,7 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { AiHttpError } from "../_shared/meeting-summary/generate.ts";
-import { dispatchMeetingSummaryToCursor } from "../_shared/meeting-summary-cursor.ts";
+import { dispatchMeetingSummary } from "../_shared/meeting-summary/dispatch.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { cursorSummaryResponse } from "./cursor-outcome.ts";
 import { callerMayUseTenant } from "./caller-access.ts";
@@ -170,7 +170,7 @@ serve(async (req) => {
     );
 
     const dispatched = recording_id
-      ? await dispatchMeetingSummaryToCursor(admin, {
+      ? await dispatchMeetingSummary(admin, {
           tenantId: tenant_id,
           userId: user.id,
           recordingId: recording_id,

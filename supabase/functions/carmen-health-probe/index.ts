@@ -25,6 +25,7 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { OPENAI_QUOTA_OUT_WHATSAPP } from "../_shared/openai/quota-alert.ts";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { deliverHealthDigest } from "./report-delivery.ts";
+import { anthropicCanaryKey } from "./anthropic-canary.ts";
 
 // Periodic infrastructure health probe for the Carmen Command Center.
 // Invoked by pg_cron (see migration 20260722160000_service_health_checks.sql).
@@ -571,10 +572,7 @@ Deno.serve(async (req) => {
         typeof s.google_api_key === "string" && s.google_api_key.trim()
           ? s.google_api_key.trim()
           : null;
-      aKey =
-        typeof s.anthropic_api_key === "string" && s.anthropic_api_key.trim()
-          ? s.anthropic_api_key.trim()
-          : null;
+      aKey = await anthropicCanaryKey(serviceClient(), s);
     } catch {
       /* no keys → canaries skipped */
     }

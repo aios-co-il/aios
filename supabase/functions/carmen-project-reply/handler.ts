@@ -33,6 +33,7 @@ import { type Fetcher, keepReplyFiles, withLinks } from "./files.ts";
 import { sendVoiceNote } from "./voice-note.ts";
 import { type Speaker, withSpokenAnswer } from "./spoken-answer.ts";
 import { answerOnWhatsApp } from "./whatsapp-answer.ts";
+import { saveSummaryAnswer } from "./summary-answer.ts";
 
 export type ProjectReplyDeps = {
   bearerSecret: string | null;
@@ -83,6 +84,9 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
       const request = await loadRequest(sb, body.requestId);
       if (!request) {
         return json({ error: "unknown request" }, 404);
+      }
+      if (request.kind === "meeting_summary") {
+        return json(await saveSummaryAnswer(sb, request, body.content, logger));
       }
       const text = `${projectHeader(request.label, request.emoji)}\n${body.content}`;
       const store = (deps.fileStore ?? projectFileStore)(sb);

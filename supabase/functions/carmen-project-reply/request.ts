@@ -6,7 +6,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { CarmenWaNotify } from "../_shared/carmen-session-identity.ts";
 
 /** The longest answer kept; a longer one is cut with a note. */
-const MAX_ANSWER_CHARS = 20_000;
+const MAX_ANSWER_CHARS = 40_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The most files one answer carries, as claude_project_reply allows. */
 const MAX_FILES = 4;
@@ -22,6 +22,10 @@ export type ProjectRequest = {
   label: string;
   /** The route's symbol; null shows the default. */
   emoji: string | null;
+  /** chat answers a person; meeting_summary saves a summary (aios#1769). */
+  kind: string;
+  /** The meeting summary job of a meeting_summary request. */
+  summary_job: unknown;
 };
 
 /** What a reply carries: the request it answers, the answer and links to its files. */
@@ -95,7 +99,7 @@ export async function loadRequest(
   const { data, error } = await sb
     .from("carmen_project_requests")
     .select(
-      "id, tenant_id, conversation_id, route_id, reply_whatsapp, carmen_project_routes(label, emoji)",
+      "id, tenant_id, conversation_id, route_id, reply_whatsapp, kind, summary_job, carmen_project_routes(label, emoji)",
     )
     .eq("id", requestId)
     .maybeSingle();
@@ -113,6 +117,8 @@ export async function loadRequest(
     reply_whatsapp: whatsAppTargetOf(data.reply_whatsapp),
     label: data.carmen_project_routes?.label ?? "Claude",
     emoji: data.carmen_project_routes?.emoji ?? null,
+    kind: data.kind,
+    summary_job: data.summary_job,
   };
 }
 
