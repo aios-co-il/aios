@@ -57,5 +57,5 @@ Deno.test("get returns the client name without embedding clients", async () => {
   );
   const itemQuery = new URL(fixture.calls[0].url).searchParams;
   assertEquals(itemQuery.get("select")?.includes("clients("), false);
-  assertEquals("item" in result ? result.item.client_name : null, "Bilbi");
+  assertEquals("item" in result ? result.item?.client_name : null, "Bilbi");
 });
