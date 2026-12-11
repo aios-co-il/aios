@@ -1,7 +1,6 @@
 import { summarizeExecution } from "./execution-summary.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { sendCarmenReplyViaActionStep } from "../_shared/carmen.ts";
-import { findMetaStepClientRecipient } from "./client-recipient.ts";
 import { buildFlowGraph } from "./flow/graph.ts";
 import { runControlNode } from "./flow/run-control-node.ts";
 import { addFacebookFieldsFromNotes } from "./flow/test-payload-notes.ts";
@@ -12,10 +11,7 @@ import {
 } from "../_shared/carmen-session-identity.ts";
 import { formatClientFollowUpMessage } from "../_shared/client-follow-up-message.ts";
 import { isCampaignRole } from "../_shared/client-team/campaign-role.ts";
-import {
-  dropUnresolvedTemplateLines,
-  sanitizeTemplateParameter,
-} from "../_shared/meta-whatsapp.ts";
+import { sanitizeTemplateParameter } from "../_shared/meta-whatsapp.ts";
 import {
   deliverPendingLeadAlertFailureNotifications,
   isLeadAlertSendWhatsappFailure,
@@ -129,7 +125,7 @@ import {
 import { replaceTemplateVariables } from "./template-variables.ts";
 import { resolveAutomationEmailFrom } from "./email/from-address.ts";
 import { resolveCarmenSenderForTenant } from "./carmen-sender/resolve-sender.ts";
-import { resolveMetaDestinationPhone } from "./whatsapp/meta-destination.ts";
+import { executeMetaWhatsappMessage } from "./executors/meta-whatsapp.ts";
 import { resolveRecipientsToChatIds } from "./whatsapp/recipients.ts";
 import { resolveWaIntegration } from "./whatsapp/integration.ts";
 import { sendWaMessage } from "./whatsapp/send-message.ts";
@@ -4232,197 +4228,6 @@ async function executeCreateManychatSubscriber(
     success: true,
     subscriber_id: subscriberId,
     message: "Subscriber created successfully",
-  };
-}
-
-async function executeMetaWhatsappMessage(
-  supabase: any,
-  config: any,
-  data: any,
-  tenantId: string,
-) {
-  const sendMode = config.send_mode === "template" ? "template" : "text";
-  const integrationId =
-    config.meta_whatsapp_integration_id || config.integration_id || null;
-
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("slug")
-    .eq("id", tenantId)
-    .maybeSingle();
-  const tenantSlug = tenant?.slug;
-
-  let integrationQuery = supabase
-    .from("tenant_integrations")
-    .select("id, tenant_id, user_id, display_name, settings, instance_id")
-    .eq("integration_type", "meta_whatsapp")
-    .eq("is_active", true);
-  if (integrationId) {
-    integrationQuery = integrationQuery.eq("id", integrationId);
-  } else {
-    integrationQuery = integrationQuery.eq("tenant_id", tenantId);
-  }
-  const { data: integrations, error: integrationError } = await integrationQuery
-    .order("created_at")
-    .limit(1);
-  if (integrationError) {
-    throw integrationError;
-  }
-  const integration = integrations?.[0];
-  if (!integration) {
-    throw new Error("לא נמצא חיבור Meta WhatsApp פעיל");
-  }
-  if (integration.tenant_id !== tenantId) {
-    const { data: canUse, error: accessError } = await supabase.rpc(
-      "tenant_can_use_integration",
-      {
-        p_tenant_id: tenantId,
-        p_integration_id: integration.id,
-      },
-    );
-    if (accessError) {
-      throw accessError;
-    }
-    if (canUse !== true) {
-      throw new Error("חיבור Meta WhatsApp לא שותף עם הארגון הזה");
-    }
-  }
-
-  let senderUserId =
-    integration.tenant_id === tenantId
-      ? (integration.user_id as string | null)
-      : null;
-  if (!senderUserId) {
-    const { data: owner } = await supabase
-      .from("tenant_users")
-      .select("user_id")
-      .eq("tenant_id", tenantId)
-      .limit(1)
-      .maybeSingle();
-    senderUserId = owner?.user_id ?? null;
-  }
-  if (!senderUserId) {
-    throw new Error("לא נמצא משתמש לשיוך שליחת Meta WhatsApp");
-  }
-
-  const phoneNumber = resolveMetaDestinationPhone(config, data);
-  if (phoneNumber.length < 10 || phoneNumber.length > 15) {
-    throw new Error(
-      `מספר הטלפון של הנמען אינו תקין (${phoneNumber}). בדקו את client_phone ב-Make/Webhook.`,
-    );
-  }
-  const clientName = String(data?.client_name ?? "").trim();
-  if (clientName === "שם הלקוח" || clientName.toLowerCase() === "test") {
-    console.warn(
-      "[meta-whatsapp] placeholder client_name in lead alert payload",
-      {
-        tenantId,
-        clientName,
-        phoneNumber,
-      },
-    );
-  }
-
-  // Prefer attaching the outbound chat row to the client when this is a
-  // lead→client alert (phone_field=client_phone). Keep lead_id for context
-  // when present — send-meta allows both once phoneNumber is set.
-  const phoneField = String(config.phone_field || "phone");
-  const sendingToClient =
-    phoneField === "client_phone" || phoneField === "recipient_phone";
-  const leadId = sendingToClient
-    ? data?.lead_id || null
-    : data?.lead_id || data?.id || null;
-  const clientRecipientId = await findMetaStepClientRecipient(supabase, {
-    tenantId,
-    phoneNumber,
-    data,
-    leadId,
-  });
-  const payload: Record<string, unknown> = {
-    tenantId,
-    integrationId: integration.id,
-    senderUserId,
-    phoneNumber,
-    clientId: clientRecipientId || data?.client_id || null,
-    leadId,
-    ...(clientRecipientId ? { sendKind: "automation" } : {}),
-  };
-
-  if (sendMode === "template") {
-    const templateName = String(config.template_name || "").trim();
-    if (!templateName) {
-      throw new Error("יש לבחור תבנית WhatsApp מאושרת");
-    }
-    const language = String(config.template_language || "he").trim() || "he";
-    const variables = Array.isArray(config.template_variables)
-      ? config.template_variables
-      : [];
-    const resolveLine = (line: string) =>
-      replaceTemplateVariables(line, { ...data }, tenantSlug);
-    const resolved = variables.map((value: unknown) =>
-      sanitizeTemplateParameter(
-        resolveLine(
-          dropUnresolvedTemplateLines(String(value ?? ""), resolveLine),
-        ),
-      ),
-    );
-    payload.template = {
-      name: templateName,
-      language,
-      ...(resolved.length
-        ? {
-            components: [
-              {
-                type: "body",
-                parameters: resolved.map((text: string) => ({
-                  type: "text",
-                  text,
-                })),
-              },
-            ],
-          }
-        : {}),
-    };
-  } else {
-    if (!config.message_template) {
-      throw new Error("תבנית הודעה לא הוגדרה");
-    }
-    payload.message = replaceTemplateVariables(
-      config.message_template,
-      { ...data },
-      tenantSlug,
-    );
-  }
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const response = await fetch(
-    `${supabaseUrl}/functions/v1/send-meta-whatsapp-message`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${serviceKey}`,
-      },
-      body: JSON.stringify(payload),
-    },
-  );
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok || result?.error) {
-    const parts = [
-      result?.error || `Meta WhatsApp send failed (${response.status})`,
-      result?.ops_hint ? `תפעול: ${result.ops_hint}` : null,
-    ].filter(Boolean);
-    throw new Error(parts.join(" — "));
-  }
-
-  return {
-    success: true,
-    provider: "meta_whatsapp",
-    integration_id: integration.id,
-    phone_number: phoneNumber,
-    send_mode: sendMode,
-    result,
   };
 }
 

@@ -94,7 +94,8 @@ export const KNOWN_UNSTAMPED_CALLERS: CallSiteLists["unstampedCallers"] = {
   "_shared/crm-whatsapp-send.ts": "AIO-267 automation with its id",
   "meta-whatsapp-warm/index.ts": "AIO-267 warm replies skip clients",
   "meta-whatsapp-webhook/index.ts": "AIO-267 the warm opt-in thanks reply",
-  "trigger-automation/index.ts": "AIO-267 Meta step, stamped only for a client",
+  "trigger-automation/executors/meta-whatsapp.ts":
+    "AIO-267 Meta step, stamped only for a client",
 };
 
 export const CALL_SITE_LISTS: CallSiteLists = {
