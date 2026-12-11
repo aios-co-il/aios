@@ -110,3 +110,14 @@ describe("EvalsTab characterization", () => {
     expect(screen.getByDisplayValue(/input/)).toBeInTheDocument();
   });
 });
+
+describe("EvalsTab run refresh", () => {
+  it("reloads the run list after a run", async () => {
+    await renderTab();
+    await settled();
+    evalsDb.calls.length = 0;
+    fireEvent.click(screen.getAllByRole("button", { name: "הרץ" })[0]);
+    const calls = await settled();
+    expect(calls.some((c) => c[0] === "agent_eval_runs")).toBe(true);
+  });
+});
