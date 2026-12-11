@@ -500,15 +500,14 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const supabase = serviceClient();
 
     const url = new URL(req.url);
-    const rawPayload = outer;
 
     // Diagnostic: log top-level shape so we can see exactly what Manus sends
     try {
       console.log(
         "[manus-wa] raw keys=",
-        Object.keys(rawPayload || {}).join(","),
+        Object.keys(outer || {}).join(","),
         "preview=",
-        JSON.stringify(rawPayload).slice(0, 800),
+        JSON.stringify(outer).slice(0, 800),
       );
     } catch {
       // Diagnostic logging must not prevent processing the webhook payload.
@@ -713,6 +712,8 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     // Credentials + diagnostics for resolving inbound voice-note media.
     const lineGateway = gatewayOf(settings);
+    // The message's own handle: its quote and its 👀/✅ reaction, in a private chat or a group.
+    const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     const mediaAuth: MediaAuth = {
       apiKey: integ.api_key as string | undefined,
       gateway: lineGateway,
@@ -1891,6 +1892,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           authorPhone: authorPhone || null,
           senderName,
           messageText,
+          inbound,
         }))
       ) {
         return ok({ received: true, group: true, project: true });
@@ -2017,7 +2019,6 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
 
     const connectionRole = manusLineRole(integ.settings);
     // Project words, the owner's default and "קלוד"/"קרסר" skip Carmen (project-routes/private.ts).
-    const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     if (!pairedFromGreenApi) {
       const direct = await routePrivateMessage(supabase, {
         tenantId,

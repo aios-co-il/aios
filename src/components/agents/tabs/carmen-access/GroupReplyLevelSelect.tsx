@@ -15,8 +15,9 @@ import {
 } from "../../../../../supabase/functions/_shared/carmen/group-reply-level.ts";
 
 /**
- * Whom Carmen answers in a client's group: automations only, staff, or staff
- * and the client. Reads and writes the row's two access flags.
+ * Whom Carmen answers in a client's group: automations only, staff, staff
+ * and the client, or also the client's campaign questions with its report
+ * links. Reads and writes the row's access flags.
  */
 export function GroupReplyLevelSelect({
   flags,

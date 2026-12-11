@@ -14,7 +14,8 @@ import {
   transitionFrames,
 } from "../src/compose/workshop-edit.ts";
 import { buildWorkshopManifest } from "../src/compose/workshop-manifest.ts";
-import { loadFilmSettings, loadFilmSources } from "../src/jobs/render.ts";
+import { loadFilmSources } from "../src/jobs/film-sources.ts";
+import { loadFilmSettings } from "../src/jobs/film-settings.ts";
 import {
   END_CARD_STYLES as CARMEN_END_CARDS,
   SCENE_TRANSITIONS as CARMEN_TRANSITIONS,

@@ -1,0 +1,327 @@
+export const snapshot = {};
+
+snapshot[`notify-team-message sends 1`] = `
+{
+  body: {
+    groups: 2,
+    notified: 4,
+    success: true,
+    total: 4,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channel_members?select=user_id,notify_enabled,notify_override_phone,notify_override_group&channel_id=eq.66666666-6666-4666-8666-666666666666&user_id=neq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=id,full_name,phone,notification_group_link,campaigner_id&id=in.(44444444-4444-4444-8444-444444444444,55555555-5555-4555-8555-555555555555,77777777-7777-4777-8777-777777777777,88888888-8888-4888-8888-888888888888)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/campaigners?select=id,phone&id=in.(camp-1)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true",
+    },
+    {
+      body: {
+        chatId: "https://chat.whatsapp.com/x 120363-99@g.us",
+        message: "🔔 *התראה מצ'אט צוות*
+
+📢 *ערוץ:* כללי
+👤 *מאת:* דנה
+
+💬 שלום צוות
+
+🔗 https://site.test/t/acme/team-chat",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance111/sendMessage/tok-own",
+    },
+    {
+      body: {
+        chatId: "12036342@g.us",
+        message: "🔔 *התראה מצ'אט צוות*
+
+📢 *ערוץ:* כללי
+👤 *מאת:* דנה
+
+💬 שלום צוות
+
+🔗 https://site.test/t/acme/team-chat",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance111/sendMessage/tok-own",
+    },
+    {
+      body: {
+        chatId: "91521112222@c.us",
+        message: "🔔 *התראה מצ'אט צוות*
+
+📢 *ערוץ:* כללי
+👤 *מאת:* דנה
+
+💬 שלום צוות
+
+🔗 https://site.test/t/acme/team-chat",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance111/sendMessage/tok-own",
+    },
+    {
+      body: {
+        chatId: "972521234567@c.us",
+        message: "🔔 *התראה מצ'אט צוות*
+
+📢 *ערוץ:* כללי
+👤 *מאת:* דנה
+
+💬 שלום צוות
+
+🔗 https://site.test/t/acme/team-chat",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance111/sendMessage/tok-own",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`notify-team-message sends 2`] = `
+{
+  body: {
+    groups: 1,
+    notified: 1,
+    success: true,
+    total: 1,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channel_members?select=user_id,notify_enabled,notify_override_phone,notify_override_group&channel_id=eq.66666666-6666-4666-8666-666666666666&user_id=neq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=id,full_name,phone,notification_group_link,campaigner_id&id=in.(44444444-4444-4444-8444-444444444444,55555555-5555-4555-8555-555555555555)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/campaigners?select=id,phone&id=in.(camp-1)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.green_api&is_active=eq.true&limit=1",
+    },
+    {
+      body: {
+        chatId: "120363-55@g.us",
+        message: "🔔 *התראה מצ'אט צוות*
+
+📢 *ערוץ:* ערוץ
+👤 *מאת:* חבר צוות
+
+💬 שלום צוות
+
+🔗 https://site.test/team-chat",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance222/sendMessage/tok-any",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`notify-team-message sends 3`] = `
+{
+  body: {
+    errors: [
+      'קבוצה: 1203-77@g.us: "boom"',
+      'גל: "bad number"',
+    ],
+    groups: 1,
+    notified: 0,
+    success: true,
+    total: 2,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/team_channel_members?select=user_id,notify_enabled,notify_override_phone,notify_override_group&channel_id=eq.66666666-6666-4666-8666-666666666666&user_id=neq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/profiles?select=id,full_name,phone,notification_group_link,campaigner_id&id=in.(44444444-4444-4444-8444-444444444444,55555555-5555-4555-8555-555555555555)",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true",
+    },
+    {
+      body: {
+        chatId: "1203-77@g.us",
+        message: "🔔 *התראה מצ'אט צוות*
+
+📢 *ערוץ:* כללי
+👤 *מאת:* דנה
+
+💬 שלום צוות
+
+🔗 https://site.test/t/acme/team-chat",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance111/sendMessage/tok-own",
+    },
+    {
+      body: {
+        chatId: "972501112222@c.us",
+        message: "🔔 *התראה מצ'אט צוות*
+
+📢 *ערוץ:* כללי
+👤 *מאת:* דנה
+
+💬 שלום צוות
+
+🔗 https://site.test/t/acme/team-chat",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.green-api.com/waInstance111/sendMessage/tok-own",
+    },
+  ],
+  status: 200,
+}
+`;

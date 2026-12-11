@@ -20,27 +20,16 @@ src/components/carmen-command/
   CarmenFace.tsx        # הפנים (Canvas): idle / listening / speaking / alert
   CarmenChatBar.tsx     # הקלדה + Realtime + בורר מוח (ערוץ ישיר / פרלמנט)
   BrainRouteSelector.tsx
-  ParliamentBoard.tsx
   useBrainChannel.ts    # gateway agent-channel-send
-  panels.tsx            # HudPanel + פאנלים: Core, פיד, דופק, משימות, ציר זמן, פקודות
-  UsagePanel.tsx        # גרף שימוש + OpenAI Admin billing (recharts)
-  useCommandData.ts     # כל שאילתות הנתונים (react-query) + Realtime
   command-center.css    # שפת העיצוב (משתני CSS, גריד, אנימציות)
 ```
-
-## איך מוסיפים פאנל חדש
-
-1. מוסיפים hook נתונים ב-`useCommandData.ts` (עם `queryKey` ייחודי בתחזית `["cc-...", tenantId]`, `enabled: !!tenantId`, וטיפול בשגיאות שמחזיר "לא זמין" במקום לקרוס).
-2. יוצרים קומפוננטה שעטופה ב-`<HudPanel title="..." icon={...}>` — מקבלים אוטומטית את מסגרת ה-HUD.
-3. משבצים אותה בגריד ב-`CarmenCommandCenter.tsx` (מובייל = עמודה אחת לפי `order`, דסקטופ = `lg:col-span-*`).
-4. אם הפאנל צריך רענון חי — מוסיפים `postgres_changes` ב-`useCommandRealtime`.
 
 ## שכבת הניטור (uptime)
 
 - **טבלה:** `service_health_checks` (מיגרציה `20260722160000`) — היסטוריית סטטוס/latency לכל שירות. קריאה למשתמשים מחוברים (שורות גלובליות + של הטננטים שלהם); כתיבה רק ל-service role.
 - **Probe:** edge function `carmen-health-probe` — בודקת DB, שרתי MCP (`system-graph-mcp`, `claude-mcp`), OpenAI, ו-WhatsApp gateway פר-טננט. שומרת 7 ימי היסטוריה.
 - **תזמון:** pg_cron כל 10 דקות (הפקודה המדויקת מתועדת בגוף המיגרציה — מופעלת על פרוד ידנית כמו שאר ה-cron jobs, עם ה-anon key).
-- הפאנל "בדיקות דופק" מציג את הבדיקה החיה מהדפדפן (DB latency) + היסטוריית ה-probe אם קיימת. בלי ה-cron הפאנל עדיין עובד — פשוט בלי פסי היסטוריה.
+- אף מסך לא מציג כרגע את `service_health_checks`; הפאנל "בדיקות דופק" הוסר יחד עם דשבורד ה-HUD.
 
 ## קול
 
@@ -51,7 +40,7 @@ src/components/carmen-command/
 3. **שיחה חיה — OpenAI Realtime:** בורר מצב מיקרופון → "שיחה חיה". לחיצה על המיקרופון פותחת session דרך `carmen-realtime-session` → WebRTC דפדפן↔OpenAI. אם Realtime נכשל מוצגת שגיאה ברורה; **אין** fallback ל-`transcribe-voice`.
 4. מתג עוצמת הקול מופיע רק בזמן שיחה חיה פעילה.
 
-`transcribe-voice` משמש גם את הצ'אט הפנימי (`AIOSDialog`) במצב תמלול בלבד, ואת הודעות הקול בוואטסאפ (🎤).
+`transcribe-voice` משמש גם את הודעות הקול בוואטסאפ (🎤).
 
 `carmen-speak` משמש כאן רק לתצוגת דוגמת קול בבורר, לא לתשובות מוקלדות או תמלול בלבד.
 
