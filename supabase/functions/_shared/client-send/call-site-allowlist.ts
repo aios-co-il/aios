@@ -71,7 +71,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "_shared/signature/resend.ts": "AIO-267 signature emails, automations",
   "_shared/wa-gateway/send-text.ts":
     "AIO-267 Manus text send for automation steps, same as trigger-automation",
-  "auto-sync-new-lead/index.ts": "AIO-267 ManyChat flow per new lead",
+  "auto-sync-new-lead/subscriber-update.ts":
+    "AIO-267 ManyChat flow per new lead, moved from auto-sync-new-lead/index.ts",
   "bulk-sync-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
   "resync-all-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
   "run-sync-job/index.ts": "AIO-267 ManyChat tags from a background job",
