@@ -459,10 +459,6 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/generate-publishing-articles/index.ts": {
-    "unscoped": 3,
-    "tenantList": 0
-  },
   "supabase/functions/generate-signed-pdf/index.ts": {
     "unscoped": 3,
     "tenantList": 0
