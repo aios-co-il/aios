@@ -40,7 +40,7 @@ mustInclude(
 );
 
 mustInclude(
-  "supabase/functions/crm-tables/index.ts",
+  "supabase/functions/crm-tables/scope.ts",
   "user_has_seo_scope",
   "crm-tables must resolve SEO scope via user_has_seo_scope",
 );

@@ -1,5 +1,13 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { ackGroupMessage, groupAckText, isAckHour } from "./group-ack.ts";
+import {
+  ackGroupMessage,
+  groupAckText,
+  isAckHour,
+  settleGroupMessage,
+} from "./group-ack.ts";
+import type { InboundMessage } from "./inbound.ts";
+import { type HandOffOutcome, handOffReply } from "./hand-off.ts";
+import { SESSION_REFUSED } from "./route.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import type { DbClient } from "../supabase-clients.ts";
 
@@ -14,6 +22,16 @@ const TARGET: CarmenWaNotify = {
 };
 
 const ROUTE = { label: "CTO", emoji: "🛠️" };
+
+/** Hand-off outcomes as hand-off.ts words them. */
+const SENT: HandOffOutcome = {
+  status: "sent",
+  reply: handOffReply(ROUTE, "sent"),
+};
+const PARKED: HandOffOutcome = {
+  status: "parked",
+  reply: handOffReply(ROUTE, "parked"),
+};
 
 /** 09:30 and 22:30 Israel time on 11.12 (UTC+2). */
 const MORNING = new Date("2026-12-11T07:30:00Z");
@@ -99,4 +117,85 @@ Deno.test("ackGroupMessage", async (t) => {
     await ackGroupMessage(sb, ROUTE, TARGET, MORNING, send);
     assertEquals(texts.length, 1);
   });
+});
+
+/** A message handle whose line answers `reacts`, recording each reaction. */
+function handle(reacts: boolean) {
+  const emojis: Array<string> = [];
+  const inbound: InboundMessage = {
+    quotedBody: null,
+    react: (emoji) => {
+      emojis.push(emoji);
+      return Promise.resolve(reacts);
+    },
+  };
+  inbound.seen = inbound.react("👀");
+  return { inbound, emojis };
+}
+
+Deno.test("settleGroupMessage", async (t) => {
+  const { sb } = claimDb(null);
+  /** An ack that only counts its calls. */
+  function acks() {
+    const calls: Array<string> = [];
+    const ack = ((_sb: DbClient, _route: unknown, target: CarmenWaNotify) => {
+      calls.push(target.chat_id);
+      return Promise.resolve();
+    }) as typeof ackGroupMessage;
+    return { calls, ack };
+  }
+
+  await t.step("swaps 👀 for ✅ and sends no text", async () => {
+    const { inbound, emojis } = handle(true);
+    const { calls, ack } = acks();
+    await settleGroupMessage(sb, ROUTE, TARGET, inbound, SENT, ack);
+    assertEquals(emojis, ["👀", "✅"]);
+    assertEquals(calls, []);
+  });
+
+  await t.step("marks a parked message ❌ and says it waits", async () => {
+    const { inbound, emojis } = handle(true);
+    const { calls, ack } = acks();
+    const { texts, send } = recorder();
+    await settleGroupMessage(sb, ROUTE, TARGET, inbound, PARKED, ack, send);
+    assertEquals(emojis, ["👀", "❌"]);
+    assertEquals(calls, []);
+    assertEquals(texts, [PARKED.reply]);
+  });
+
+  await t.step(
+    "tells the group the hand-off's own line when the session refused",
+    async () => {
+      const { inbound, emojis } = handle(true);
+      const { send, texts } = recorder();
+      const refused: HandOffOutcome = {
+        status: "failed",
+        reply: handOffReply(ROUTE, "failed", SESSION_REFUSED),
+      };
+      await settleGroupMessage(
+        sb,
+        ROUTE,
+        TARGET,
+        inbound,
+        refused,
+        acks().ack,
+        send,
+      );
+      assertEquals(emojis, ["👀", "❌"]);
+      assertEquals(texts, [refused.reply]);
+    },
+  );
+
+  await t.step(
+    "falls back to the text receipt without a reaction",
+    async () => {
+      const { inbound, emojis } = handle(false);
+      const { calls, ack } = acks();
+      await settleGroupMessage(sb, ROUTE, TARGET, inbound, SENT, ack);
+      assertEquals(emojis, ["👀"]);
+      assertEquals(calls, [TARGET.chat_id]);
+      await settleGroupMessage(sb, ROUTE, TARGET, null, SENT, ack);
+      assertEquals(calls.length, 2);
+    },
+  );
 });

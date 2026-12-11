@@ -1,133 +1,9 @@
 // Model calls for reference analysis: transcript, shot descriptions, storyboard proposal.
-import { responseJson } from "./providers/json.ts";
+import { chatJson } from "./reference-chat.ts";
 import type { Shot } from "./shots.ts";
 
-const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const VISION_MODEL = process.env.REFERENCE_VISION_MODEL || "gpt-4o-mini";
 const PLAN_MODEL = process.env.REFERENCE_PLAN_MODEL || "gpt-4o-mini";
-// gpt-4o-mini list price, USD per 1M tokens.
-const PRICE = { in: 0.15, out: 0.6 };
-
-export const costOfUsage = (usage: ChatUsage | null | undefined) =>
-  usage
-    ? +(
-        ((usage.prompt_tokens ?? 0) * PRICE.in +
-          (usage.completion_tokens ?? 0) * PRICE.out) /
-        1e6
-      ).toFixed(6)
-    : 0;
-
-/** Word-level transcript. ElevenLabs Scribe when a key exists, otherwise Whisper. */
-export async function transcribe(
-  audioBytes: Uint8Array,
-  {
-    elevenLabsKey,
-    openaiKey,
-  }: { elevenLabsKey?: string | null; openaiKey?: string | null },
-): Promise<Transcript> {
-  if (elevenLabsKey) {
-    const form = new FormData();
-    form.append(
-      "file",
-      new Blob([audioBytes], { type: "audio/mpeg" }),
-      "audio.mp3",
-    );
-    form.append("model_id", process.env.SCRIBE_MODEL || "scribe_v2");
-    form.append("timestamps_granularity", "word");
-    const response = await fetch(
-      "https://api.elevenlabs.io/v1/speech-to-text",
-      {
-        method: "POST",
-        headers: { "xi-api-key": elevenLabsKey },
-        body: form,
-      },
-    );
-    if (response.ok) {
-      const data = await responseJson<ScribeResponse>(response);
-      return {
-        provider: "elevenlabs_scribe",
-        language: data.language_code ?? null,
-        text: data.text ?? "",
-        words: (data.words ?? []).map((word) => ({
-          text: word.text,
-          start: word.start,
-          end: word.end,
-          type: word.type,
-        })),
-      };
-    }
-    console.warn(
-      "[reference] scribe failed, falling back to whisper",
-      response.status,
-    );
-  }
-  if (!openaiKey) {
-    return { provider: null, language: null, text: "", words: [] };
-  }
-  const form = new FormData();
-  form.append(
-    "file",
-    new Blob([audioBytes], { type: "audio/mpeg" }),
-    "audio.mp3",
-  );
-  form.append("model", "whisper-1");
-  form.append("response_format", "verbose_json");
-  form.append("timestamp_granularities[]", "word");
-  const response = await fetch(
-    "https://api.openai.com/v1/audio/transcriptions",
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${openaiKey}` },
-      body: form,
-    },
-  );
-  if (!response.ok) {
-    throw new Error(
-      `whisper ${response.status}: ${(await response.text()).slice(0, 300)}`,
-    );
-  }
-  const data = await responseJson<WhisperResponse>(response);
-  return {
-    provider: "openai_whisper",
-    language: data.language ?? null,
-    text: data.text ?? "",
-    words: (data.words ?? []).map((word) => ({
-      text: word.word,
-      start: word.start,
-      end: word.end,
-      type: "word",
-    })),
-  };
-}
-
-/** One JSON-mode chat call; `Answer` names the keys the prompt asks for (not checked). */
-async function chatJson<Answer>(
-  openaiKey: string,
-  model: string,
-  messages: Array<{ role: string; content: unknown }>,
-) {
-  const response = await fetch(OPENAI_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${openaiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      response_format: { type: "json_object" },
-      temperature: 0.4,
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(
-      `${model} ${response.status}: ${(await response.text()).slice(0, 300)}`,
-    );
-  }
-  const data = await responseJson<ChatResponse>(response);
-  const value: Answer = JSON.parse(data.choices?.[0]?.message?.content ?? "{}");
-  return { value, usage: data.usage ?? null };
-}
 
 /** One vision call over all keyframes: what each shot shows and how it moves. */
 export async function describeShots(
@@ -219,6 +95,13 @@ export async function proposeStoryboard(
 
 const STUDIOS = /\b(pixar|disney|dreamworks|illumination|ghibli)\b/gi;
 
+/** Model text for a frame, trimmed, with animation studio names replaced. */
+function clean(value: unknown) {
+  return String(value ?? "")
+    .replace(STUDIOS, "animated feature")
+    .trim();
+}
+
 /** Clamp the model's frames to the reference shots: same count, same durations, no studio names. */
 export function normalizeFrames(frames: unknown, shots: Array<ReferenceShot>) {
   const list: Array<ProposedFrame | null | undefined> = Array.isArray(frames)
@@ -226,10 +109,6 @@ export function normalizeFrames(frames: unknown, shots: Array<ReferenceShot>) {
     : [];
   return shots.map((shot, index) => {
     const frame = list[index] ?? {};
-    const clean = (value: unknown) =>
-      String(value ?? "")
-        .replace(STUDIOS, "animated feature")
-        .trim();
     return {
       title: clean(frame.title) || `סצנה ${index + 1}`,
       shot: clean(frame.shot) || shot.shot_type || "Medium shot",
@@ -241,14 +120,6 @@ export function normalizeFrames(frames: unknown, shots: Array<ReferenceShot>) {
       referenceShot: shot.index,
     };
   });
-}
-
-/** A word-level transcript and the engine that made it (null: no key to transcribe with). */
-export interface Transcript {
-  provider: string | null;
-  language: string | null;
-  text: string;
-  words: Array<{ text: string; start: number; end: number; type?: string }>;
 }
 
 /** What the vision model says about one shot (all model output, so nothing is checked). */
@@ -271,30 +142,4 @@ interface ProposedFrame {
   motionPrompt?: unknown;
   overlayText?: unknown;
   voiceover?: unknown;
-}
-
-/** OpenAI token counts for one call. */
-interface ChatUsage {
-  prompt_tokens?: number;
-  completion_tokens?: number;
-}
-
-/** POST /v1/chat/completions. */
-interface ChatResponse {
-  choices: Array<{ message?: { content?: string } }>;
-  usage: ChatUsage;
-}
-
-/** ElevenLabs Scribe, POST /v1/speech-to-text. */
-interface ScribeResponse {
-  language_code: string;
-  text: string;
-  words: Array<{ text: string; start: number; end: number; type: string }>;
-}
-
-/** Whisper verbose_json with word timings. */
-interface WhisperResponse {
-  language: string;
-  text: string;
-  words: Array<{ word: string; start: number; end: number }>;
 }

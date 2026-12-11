@@ -1,0 +1,1031 @@
+export const snapshot = {};
+
+snapshot[`send-meta-whatsapp-message transport 1`] = `
+{
+  body: {
+    error: "meta_whatsapp_token_missing",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message transport 2`] = `
+{
+  body: {
+    messageId: "wamid.1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972501234567",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://api.kapso.ai/meta/whatsapp/v24.0/pn-1/messages",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "meta_whatsapp",
+        raw_provider_data: {
+          idMessage: "wamid.1",
+          messages: [
+            {
+              id: "wamid.1",
+            },
+          ],
+          phone_number_id: "pn-1",
+          template: null,
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message transport 3`] = `
+{
+  body: {
+    error: "phone_number_id_missing",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message transport 4`] = `
+{
+  body: {
+    messageId: "wamid.1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972501234567",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "meta_whatsapp",
+        raw_provider_data: {
+          idMessage: "wamid.1",
+          messages: [
+            {
+              id: "wamid.1",
+            },
+          ],
+          phone_number_id: "pn-1",
+          template: null,
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message transport 5`] = `
+{
+  body: {
+    messageId: "wamid.1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972501234567",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "meta_whatsapp",
+        raw_provider_data: {
+          idMessage: "wamid.1",
+          messages: [
+            {
+              id: "wamid.1",
+            },
+          ],
+          phone_number_id: "pn-1",
+          template: null,
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message sends 1`] = `
+{
+  body: {
+    messageId: "wamid.1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        template: {
+          components: [
+            {
+              parameters: [
+                {
+                  text: "דנה",
+                  type: "text",
+                },
+                {
+                  type: "text",
+                },
+              ],
+              type: "body",
+            },
+          ],
+          language: {
+            code: "he",
+          },
+          name: "welcome",
+        },
+        to: "972501234567",
+        type: "template",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/message_templates?name=welcome&fields=name,language,components&limit=20",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום דנה,",
+        provider: "meta_whatsapp",
+        raw_provider_data: {
+          idMessage: "wamid.1",
+          messages: [
+            {
+              id: "wamid.1",
+            },
+          ],
+          phone_number_id: "pn-1",
+          template: {
+            components: [
+              {
+                parameters: [
+                  {
+                    text: "דנה",
+                    type: "text",
+                  },
+                  {
+                    type: "text",
+                  },
+                ],
+                type: "body",
+              },
+            ],
+            language: "he",
+            name: "welcome",
+          },
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message sends 2`] = `
+{
+  body: {
+    messageId: "wamid.1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        template: {
+          language: {
+            code: "he",
+          },
+          name: "promo",
+        },
+        to: "972501234567",
+        type: "template",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/message_templates?name=promo&fields=name,language,components&limit=20",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "[תבנית: promo]",
+        provider: "meta_whatsapp",
+        raw_provider_data: {
+          idMessage: "wamid.1",
+          messages: [
+            {
+              id: "wamid.1",
+            },
+          ],
+          phone_number_id: "pn-1",
+          template: {
+            name: "promo",
+          },
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message sends 3`] = `
+{
+  body: {
+    error: "חלון השירות של 24 שעות נסגר. יש לשלוח תבנית WhatsApp מאושרת.",
+    error_label: "חלון 24 שעות",
+    meta_error: {
+      code: 131047,
+      error_data: {
+        details: "24h",
+      },
+      message: "Re-engagement",
+    },
+    ops_hint: "העבירו את שלב האוטומציה ל-send_mode=template עם תבנית מאושרת.",
+    retryable: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972501234567",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message sends 4`] = `
+{
+  body: {
+    error: "Meta שגיאה: odd",
+    error_label: "שגיאת Meta",
+    meta_error: {
+      message: "odd",
+    },
+    ops_hint: "בדקו את היסטוריית הריצות ואת סטטוס המספר ב-Meta Business Manager.",
+    retryable: false,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972501234567",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message sends 5`] = `
+{
+  body: {
+    error: "Meta WhatsApp send failed",
+    error_label: "שגיאת Meta",
+    meta_error: {
+      raw: "bad gateway",
+    },
+    ops_hint: "בדקו את היסטוריית הריצות ואת סטטוס המספר ב-Meta Business Manager.",
+    retryable: false,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972501234567",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+  ],
+  status: 502,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message sends 6`] = `
+{
+  body: {
+    messageId: "wamid.1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972501234567",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: null,
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "meta_whatsapp",
+        raw_provider_data: {
+          idMessage: "wamid.1",
+          messages: [
+            {
+              id: "wamid.1",
+            },
+          ],
+          phone_number_id: "pn-1",
+          template: null,
+        },
+        send_kind: "chat",
+        send_ref: null,
+        sender_phone: "972501234567",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`send-meta-whatsapp-message sends 7`] = `
+{
+  body: {
+    messageId: "wamid.1",
+    success: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=tenant_id,phone&id=eq.55555555-5555-4555-8555-555555555555",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: {
+        p_address: "972507654321",
+        p_shape: "phone",
+        p_tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/resolve_send_recipient",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=*&integration_type=eq.meta_whatsapp&is_active=eq.true&tenant_id=eq.11111111-1111-4111-8111-111111111111&order=created_at.asc&limit=1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/kapso_whatsapp_lines?select=phone_number_id,waba_id&integration_id=eq.line-1&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.line-1",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        text: {
+          body: "שלום",
+          preview_url: true,
+        },
+        to: "972507654321",
+        type: "text",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/pn-1/messages",
+    },
+    {
+      body: {
+        channel: "whatsapp",
+        client_id: "55555555-5555-4555-8555-555555555555",
+        connection_user_id: "33333333-3333-4333-8333-333333333333",
+        direction: "outbound",
+        integration_id: "line-1",
+        lead_id: null,
+        message_text: "שלום",
+        provider: "meta_whatsapp",
+        raw_provider_data: {
+          idMessage: "wamid.1",
+          messages: [
+            {
+              id: "wamid.1",
+            },
+          ],
+          phone_number_id: "pn-1",
+          template: null,
+        },
+        send_kind: "staff_alert",
+        send_ref: "ref-1",
+        sender_phone: "972507654321",
+        sent_by_user_id: "33333333-3333-4333-8333-333333333333",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/chat_messages",
+    },
+  ],
+  status: 200,
+}
+`;

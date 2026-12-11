@@ -14,7 +14,7 @@ import { ModuleSidePanelSection } from "@/components/shared/ModuleSidePanel/Modu
 import { TasksPanelPeriodNav } from "./TasksPanelPeriodNav";
 import { TASK_VIEWS } from "./taskViews";
 import { tasksPeriodLabel } from "./tasksPeriodLabel";
-import type { ViewMode } from "./WeeklyTaskBoard";
+import type { ViewMode } from "./board/viewMode";
 
 interface TasksSidePanelProps {
   viewMode: ViewMode;
