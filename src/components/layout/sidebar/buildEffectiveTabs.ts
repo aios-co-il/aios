@@ -1,6 +1,6 @@
 import { MENU_TABS, type MenuSection, type MenuTab } from "@/lib/menuStructure";
 import type { MenuItem } from "@/hooks/useMenuItems";
-import { computeSidebarOverlay } from "@/visual-workspace/hooks/useSitemap";
+import { computeSidebarOverlay } from "@/visual-workspace/sitemap/sidebarOverlay";
 
 type SidebarOverlay = ReturnType<typeof computeSidebarOverlay>;
 type MenuModule = MenuSection["items"][number];

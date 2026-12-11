@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
-import { effectsGraph, fallbackEffectCues } from "../src/compose/assemble.ts";
+import {
+  effectsGraph,
+  fallbackEffectCues,
+} from "../src/compose/effects-mix.ts";
 import { bedVolume, effectsVolume } from "../src/compose/ffmpeg-bed.ts";
 import {
   EFFECT_LUFS,

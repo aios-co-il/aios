@@ -3,7 +3,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { Pencil, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ModuleCard } from "./ModuleCard";
-import type { SitemapColumn, SitemapNode } from "../hooks/useSitemap";
+import type { SitemapColumn, SitemapNode } from "../sitemap/buildSitemap";
 import type { MenuModule, MenuTabId } from "@/lib/menuStructure";
 
 type Props = {

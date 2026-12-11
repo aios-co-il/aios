@@ -199,8 +199,24 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/_shared/signature-automation.ts": {
-    "unscoped": 6,
+  "supabase/functions/_shared/signature/clone-template.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/cloned-document.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/own-document.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/prepare-signing.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/signable-document.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/_shared/user-admin-helpers.ts": {
@@ -269,10 +285,6 @@
   },
   "supabase/functions/automation-lead-webhook/index.ts": {
     "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/broadcast-dispatch/index.ts": {
-    "unscoped": 12,
     "tenantList": 0
   },
   "supabase/functions/campaign-pulse-manual-trigger/index.ts": {
@@ -435,8 +447,12 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/facebook-auth/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/facebook-auth/pages/integration.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-auth/pages/subscribe.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/facebook-lead-webhook/index.ts": {
@@ -587,20 +603,8 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/meta-whatsapp-warm/index.ts": {
-    "unscoped": 7,
-    "tenantList": 0
-  },
-  "supabase/functions/meta-whatsapp-webhook/index.ts": {
-    "unscoped": 0,
-    "tenantList": 1
-  },
   "supabase/functions/meta-whatsapp-webhook/line-lookup.ts": {
     "unscoped": 2,
-    "tenantList": 0
-  },
-  "supabase/functions/notify-team-message/index.ts": {
-    "unscoped": 3,
     "tenantList": 0
   },
   "supabase/functions/paycall-webhook/index.ts": {
@@ -1228,10 +1232,30 @@
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 10,
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/lead-payload.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/manychat/lead-subscriber/lead.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/manychat/send-whatsapp/crm-contact.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/carmen-session.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/find-automations.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/flow-automations.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

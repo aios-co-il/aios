@@ -896,7 +896,7 @@ Deno.test(
 
         assertEquals(await vouches("manus-wa-webhook"), [false, true]);
         // Green API lines: green-api-webhook/contact/carmen-turn.test.ts.
-        assertEquals(await vouches("meta-whatsapp-webhook"), [false]);
+        // Meta lines: meta-whatsapp-webhook/carmen/carmen-turn.test.ts.
       },
     );
 
