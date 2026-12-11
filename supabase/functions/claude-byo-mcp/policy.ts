@@ -138,3 +138,14 @@ export function jwtClaim(token: string, name: string): string | null {
     return null;
   }
 }
+
+/** Role the token hook gives OAuth tokens (20261211234500); no database role has this name. */
+export const OAUTH_TOKEN_ROLE = "claude_oauth_no_db";
+
+/** client_id of an OAuth token the hook contained, or null (plain sessions, uncontained tokens). */
+export function containedOAuthClient(token: string): string | null {
+  const clientId = jwtClaim(token, "client_id");
+  return clientId && jwtClaim(token, "role") === OAUTH_TOKEN_ROLE
+    ? clientId
+    : null;
+}
