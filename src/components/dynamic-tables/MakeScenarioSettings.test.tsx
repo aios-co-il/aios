@@ -95,7 +95,7 @@ describe("MakeScenarioSettings characterization", () => {
       },
     });
     const invalidate = qc.invalidateQueries.bind(qc);
-    qc.invalidateQueries = ((f?: { queryKey?: unknown }) => {
+    qc.invalidateQueries = ((f?: Parameters<typeof invalidate>[0]) => {
       rec("inval", f?.queryKey);
       return invalidate(f);
     }) as typeof qc.invalidateQueries;
