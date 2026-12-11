@@ -199,8 +199,24 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/_shared/signature-automation.ts": {
-    "unscoped": 6,
+  "supabase/functions/_shared/signature/clone-template.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/cloned-document.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/own-document.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/prepare-signing.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/signature/signable-document.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/_shared/user-admin-helpers.ts": {
@@ -269,10 +285,6 @@
   },
   "supabase/functions/automation-lead-webhook/index.ts": {
     "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/broadcast-dispatch/index.ts": {
-    "unscoped": 12,
     "tenantList": 0
   },
   "supabase/functions/campaign-pulse-manual-trigger/index.ts": {
@@ -403,15 +415,19 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-facebook-insights/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/cron-sync-facebook-insights/connection.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-insights/handler.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/cron-sync-facebook-leads/index.ts": {
     "unscoped": 6,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-google-ads/index.ts": {
+  "supabase/functions/cron-sync-google-ads/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -435,12 +451,32 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/facebook-auth/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/facebook-auth/pages/integration.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/facebook-lead-webhook/index.ts": {
-    "unscoped": 8,
+  "supabase/functions/facebook-auth/pages/subscribe.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/flow/flow-step.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/flow/flow-token.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/leadgen/process-leadgen.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/mapped/process-mapped.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/facebook-lead-webhook/mapped/update-existing.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/facebook-subscribe-page/index.ts": {
@@ -459,7 +495,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/fetch-ahrefs-snapshot/index.ts": {
+  "supabase/functions/fetch-ahrefs-snapshot/project/resolve-project.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -491,7 +527,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/google-ads-auth/index.ts": {
+  "supabase/functions/google-ads-auth/accounts/accessible-integrations.ts": {
     "unscoped": 1,
     "tenantList": 1
   },
@@ -589,10 +625,6 @@
   },
   "supabase/functions/meta-whatsapp-webhook/line-lookup.ts": {
     "unscoped": 2,
-    "tenantList": 0
-  },
-  "supabase/functions/notify-team-message/index.ts": {
-    "unscoped": 3,
     "tenantList": 0
   },
   "supabase/functions/paycall-webhook/index.ts": {
@@ -1135,11 +1167,23 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/sync-google-ads-data/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/sync-google-ads-data/connection/resolve.ts": {
+    "unscoped": 1,
     "tenantList": 1
   },
   "supabase/functions/sync-google-ads-data/record-google-findings.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-ads-data/request/table.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-ads-data/settings-patch.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-ads-data/verified/site-leads.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
