@@ -19,6 +19,26 @@ snapshot[`notify-team-message one target 1`] = `
         body: null,
         method: "GET",
         prefer: null,
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        prefer: null,
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
         url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
       },
       {
@@ -76,6 +96,26 @@ snapshot[`notify-team-message one target 1`] = `
         method: "GET",
         prefer: null,
         url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        prefer: null,
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
@@ -143,6 +183,26 @@ snapshot[`notify-team-message one target 1`] = `
         body: null,
         method: "GET",
         prefer: null,
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        prefer: null,
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
         url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
       },
       {
@@ -184,6 +244,26 @@ snapshot[`notify-team-message one target 1`] = `
         method: "GET",
         prefer: null,
         url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        prefer: null,
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
@@ -253,6 +333,26 @@ snapshot[`notify-team-message one target 2`] = `
         body: null,
         method: "GET",
         prefer: null,
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        prefer: null,
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
         url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
       },
       {
@@ -315,6 +415,26 @@ snapshot[`notify-team-message one target 2`] = `
         body: null,
         method: "GET",
         prefer: null,
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        prefer: null,
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
         url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
       },
       {
@@ -356,6 +476,26 @@ snapshot[`notify-team-message one target 2`] = `
         method: "GET",
         prefer: null,
         url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        prefer: null,
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
@@ -408,12 +548,7 @@ snapshot[`notify-team-message one target 2`] = `
   },
   thrown: {
     body: {
-      errors: [
-        "קבוצה: 1203-9@g.us: network down",
-      ],
-      notified: 0,
-      success: true,
-      total: 1,
+      error: "tenant_users lookup failed: TypeError: network down",
     },
     calls: [
       {
@@ -426,50 +561,24 @@ snapshot[`notify-team-message one target 2`] = `
         body: null,
         method: "GET",
         prefer: null,
-        url: "http://db.test/rest/v1/team_channels?select=notification_group_link&id=eq.66666666-6666-4666-8666-666666666666",
+        url: "http://db.test/rest/v1/team_channels?select=tenant_id&id=eq.66666666-6666-4666-8666-666666666666",
       },
       {
         body: null,
         method: "GET",
         prefer: null,
-        url: "http://db.test/rest/v1/team_channel_members?select=user_id,notify_enabled,notify_override_phone,notify_override_group&channel_id=eq.66666666-6666-4666-8666-666666666666&user_id=neq.33333333-3333-4333-8333-333333333333",
-      },
-      {
-        body: null,
-        method: "GET",
-        prefer: null,
-        url: "http://db.test/rest/v1/profiles?select=id,full_name,phone,notification_group_link,campaigner_id&id=in.(44444444-4444-4444-8444-444444444444)",
-      },
-      {
-        body: null,
-        method: "GET",
-        prefer: null,
-        url: "http://db.test/rest/v1/campaigners?select=id,phone&id=in.(camp-1)",
-      },
-      {
-        body: null,
-        method: "GET",
-        prefer: null,
-        url: "http://db.test/rest/v1/tenant_integrations?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&integration_type=eq.green_api&is_active=eq.true",
+        url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
       },
       {
         body: {
-          chatId: "1203-9@g.us",
-          message: "🔔 *התראה מצ'אט צוות*
-
-📢 *ערוץ:* כללי
-👤 *מאת:* דנה
-
-💬 שלום צוות
-
-🔗 https://site.test/t/acme/team-chat",
+          _user_id: "33333333-3333-4333-8333-333333333333",
         },
         method: "POST",
         prefer: null,
-        url: "https://api.green-api.com/waInstance111/sendMessage/tok-own",
+        url: "http://db.test/rest/v1/rpc/is_super_admin",
       },
     ],
-    status: 200,
+    status: 500,
   },
 }
 `;

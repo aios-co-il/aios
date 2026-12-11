@@ -587,10 +587,6 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/notify-team-message/index.ts": {
-    "unscoped": 3,
-    "tenantList": 0
-  },
   "supabase/functions/paycall-webhook/index.ts": {
     "unscoped": 1,
     "tenantList": 0

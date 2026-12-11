@@ -88,7 +88,12 @@ export async function notify(
   routes: Array<Route>,
   init: { body?: unknown; method?: string; auth?: string | null } = {},
 ): Promise<Run> {
-  const network = recordNetwork(routes);
+  const network = recordNetwork([
+    ...routes,
+    // The sender is a member of the channel's tenant (caller-access.ts).
+    rest("GET", "tenant_users", [{ user_id: SENDER }]),
+    rest("POST", "rpc/is_super_admin", false),
+  ]);
   const headers = new Headers({ "Content-Type": "application/json" });
   const auth = init.auth === undefined ? "Bearer user-jwt" : init.auth;
   if (auth !== null) {
@@ -146,5 +151,7 @@ export function members(...rows: Array<Record<string, unknown>>): Route {
 
 /** The channel's own notification group. */
 export function channelGroup(link: string | null): Route {
-  return rest("GET", "team_channels", [{ notification_group_link: link }]);
+  return rest("GET", "team_channels", [
+    { tenant_id: TENANT, notification_group_link: link },
+  ]);
 }
