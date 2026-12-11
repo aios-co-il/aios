@@ -303,8 +303,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/carmen-approval-execute/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/carmen-approval-execute/request.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-approval-execute/tools/incomes.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/carmen-fb-tools/index.ts": {
