@@ -26,17 +26,12 @@ import { OPENAI_QUOTA_OUT_WHATSAPP } from "../_shared/openai/quota-alert.ts";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { deliverHealthDigest } from "./report-delivery.ts";
 import { anthropicCanaryKey } from "./anthropic-canary.ts";
+import { corsHeaders, probeEarlyResponse } from "./caller.ts";
 
 // Periodic infrastructure health probe for the Carmen Command Center.
 // Invoked by pg_cron (see migration 20260722160000_service_health_checks.sql).
 // Writes one row per service into service_health_checks; keeps 7 days of history.
 // deploy: recall meeting-bot credit canary (2026-08-26)
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 const RETENTION_DAYS = 7;
 // Alert anchor tenant (claude_notify_david's default tenant is MarketingCaptain;
@@ -225,8 +220,9 @@ async function timedFetch(
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+  const early = probeEarlyResponse(req);
+  if (early) {
+    return early;
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
