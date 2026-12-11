@@ -4,7 +4,7 @@ import {
   saveSummaryForTarget,
 } from "./meeting-summary.ts";
 import { generateMeetingSummary } from "./meeting-summary/generate.ts";
-import { dispatchMeetingSummaryToCursor } from "./meeting-summary-cursor.ts";
+import { dispatchMeetingSummary } from "./meeting-summary/dispatch.ts";
 import { tenantSummaryKey } from "./meeting-summary-openrouter.ts";
 import { matchRecordingToClient } from "./recording-match.ts";
 import { enrichRecordingFromCalendar } from "./calendar-recording-match.ts";
@@ -89,15 +89,13 @@ export async function runRecordingPipeline(
     return;
   }
 
+  // Only the matcher and local generation need it: a Claude hand-off does not.
   const OPENAI_API_KEY = await resolveOpenAIKey();
-  if (!OPENAI_API_KEY) {
-    console.error("[recording-pipeline] OPENAI_API_KEY not configured");
-    return;
-  }
 
   // Explicit internal/agency assignments must never be reclassified as client
   // meetings by the semantic matcher.
   if (
+    OPENAI_API_KEY &&
     !clientId &&
     !leadId &&
     campaignerIds.length === 0 &&
@@ -241,7 +239,7 @@ export async function runRecordingPipeline(
     targetName = agency?.name || "סוכנות";
   }
 
-  const dispatched = await dispatchMeetingSummaryToCursor(admin, {
+  const dispatched = await dispatchMeetingSummary(admin, {
     tenantId: recording.tenant_id,
     userId: createdByUserId,
     recordingId: recording_id,
@@ -257,19 +255,22 @@ export async function runRecordingPipeline(
   });
   if (dispatched.ok) {
     console.log(
-      "[recording-pipeline] summary sent to Cursor Direct",
+      "[recording-pipeline] summary handed off (Claude or Cursor)",
       dispatched.external_url,
     );
     return;
   }
   if (dispatched.reason !== "not_configured") {
     console.error(
-      "[recording-pipeline] Cursor Direct summary was not sent:",
+      "[recording-pipeline] summary hand-off failed:",
       dispatched.reason,
       dispatched.detail || "",
     );
   }
 
+  if (!OPENAI_API_KEY) {
+    return console.error("[recording-pipeline] OPENAI_API_KEY not configured");
+  }
   const { markdown: summary, model } = await generateMeetingSummary(
     {
       openaiKey: OPENAI_API_KEY,

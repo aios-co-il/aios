@@ -4849,12 +4849,15 @@ export type Database = {
           conversation_id: string
           created_at: string
           error: string | null
+          fallback_at: string | null
           id: string
+          kind: string
           last_reply_at: string | null
           parked_prompt: string | null
           reply_whatsapp: Json | null
           route_id: string
           status: string
+          summary_job: Json | null
           tenant_id: string
           user_id: string
         }
@@ -4863,12 +4866,15 @@ export type Database = {
           conversation_id: string
           created_at?: string
           error?: string | null
+          fallback_at?: string | null
           id?: string
+          kind?: string
           last_reply_at?: string | null
           parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id: string
           status?: string
+          summary_job?: Json | null
           tenant_id: string
           user_id: string
         }
@@ -4877,12 +4883,15 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           error?: string | null
+          fallback_at?: string | null
           id?: string
+          kind?: string
           last_reply_at?: string | null
           parked_prompt?: string | null
           reply_whatsapp?: Json | null
           route_id?: string
           status?: string
+          summary_job?: Json | null
           tenant_id?: string
           user_id?: string
         }
@@ -4925,6 +4934,7 @@ export type Database = {
           is_default: boolean
           label: string
           owner_user_id: string
+          purpose: string
           session_failed_at: string | null
           tenant_id: string
           trigger_word: string
@@ -4944,6 +4954,7 @@ export type Database = {
           is_default?: boolean
           label: string
           owner_user_id?: string
+          purpose?: string
           session_failed_at?: string | null
           tenant_id: string
           trigger_word: string
@@ -4963,6 +4974,7 @@ export type Database = {
           is_default?: boolean
           label?: string
           owner_user_id?: string
+          purpose?: string
           session_failed_at?: string | null
           tenant_id?: string
           trigger_word?: string
@@ -19455,6 +19467,14 @@ export type Database = {
       }
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
+      claude_meeting_summary_attach: {
+        Args: { p_session_id: string; p_tenant_id: string }
+        Returns: Json
+      }
+      claude_meeting_transcript: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json

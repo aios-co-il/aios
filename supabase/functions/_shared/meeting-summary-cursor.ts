@@ -13,7 +13,9 @@ import { resolveOpenAIKey } from "./ai.ts";
 import {
   maybeCreateMarketingBrief,
   saveSummaryForTarget,
+  type SaveSummaryOptions,
 } from "./meeting-summary.ts";
+import { resolveSummaryUserId } from "./meeting-summary/summary-user.ts";
 import {
   buildMeetingSummaryCursorTask,
   meetingSummaryIdempotencyKey,
@@ -221,6 +223,7 @@ export async function persistMeetingSummaryReply(
   admin: any,
   metadata: unknown,
   summary: string,
+  extras?: SaveSummaryOptions["extras"],
 ): Promise<boolean> {
   const job = meetingSummaryJobFromMetadata(metadata);
   if (!job || !summary.trim()) {
@@ -236,6 +239,7 @@ export async function persistMeetingSummaryReply(
     recording_id: job.recording_id,
     created_by: job.created_by,
     assign_client_from_summary: job.assign_client_from_summary,
+    extras,
   });
 
   const { data: recording } = await admin
@@ -265,23 +269,4 @@ export async function persistMeetingSummaryReply(
     }
   }
   return true;
-}
-
-async function resolveSummaryUserId(
-  // deno-lint-ignore no-explicit-any
-  admin: any,
-  tenantId: string,
-  preferred?: string | null,
-): Promise<string | null> {
-  if (preferred) {
-    return preferred;
-  }
-  const { data } = await admin
-    .from("user_roles")
-    .select("user_id")
-    .eq("tenant_id", tenantId)
-    .in("role", ["owner", "admin"])
-    .limit(1)
-    .maybeSingle();
-  return data?.user_id ?? null;
 }
