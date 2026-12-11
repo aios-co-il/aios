@@ -367,8 +367,20 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/crm-tables/index.ts": {
-    "unscoped": 7,
+  "supabase/functions/crm-tables/create-table.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-tables/scope.ts": {
+    "unscoped": 4,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-tables/table-reads.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-tables/update-data.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/cron-sync-ahrefs/index.ts": {
