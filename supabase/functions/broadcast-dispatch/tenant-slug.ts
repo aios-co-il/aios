@@ -1,9 +1,10 @@
 // The tenant slug every unsubscribe link of a broadcast names
 // (/unsubscribe/:tenantSlug); looked up once per broadcast.
+import type { DbClient } from "../_shared/supabase-clients.ts";
 
 /** The broadcast tenant's slug, for the unsubscribe page link. */
 export async function tenantSlugOf(
-  db: TenantSlugDb,
+  db: DbClient,
   tenantId: string,
 ): Promise<string> {
   const { data, error } = await db
@@ -20,20 +21,3 @@ export async function tenantSlugOf(
   }
   return slug;
 }
-
-/** What tenantSlugOf needs from the (untyped) service client. */
-type TenantSlugDb = {
-  from(table: "tenants"): {
-    select(columns: "slug"): {
-      eq(
-        column: "id",
-        value: string,
-      ): {
-        maybeSingle(): PromiseLike<{
-          data: { slug?: unknown } | null;
-          error: unknown;
-        }>;
-      };
-    };
-  };
-};

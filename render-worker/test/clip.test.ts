@@ -1,11 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { expect, test } from "vitest";
-import {
-  generateClip,
-  failClip,
-  withinApprovedPrice,
-} from "../src/jobs/clip.ts";
+import { generateClip, failClip } from "../src/jobs/clip.ts";
+import { withinApprovedPrice } from "../src/jobs/clip-price.ts";
 import {
   klingDuration,
   klingProvider,

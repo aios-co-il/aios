@@ -161,6 +161,13 @@ Deno.test("carmenAnswersRequestInChat", async (t) => {
         "another client's contact is not this group's client",
       );
       assertEquals(
+        await proves(carmenReply(), asked, groupClient, [
+          accessRow("client_reports"),
+        ]),
+        true,
+        "the reports level hears the group's client too",
+      );
+      assertEquals(
         await proves(carmenReply(), asked, staff, [
           accessRow("automations_only"),
         ]),
