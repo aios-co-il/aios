@@ -1,3 +1,4 @@
+import { assertEquals } from "jsr:@std/assert@1";
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 import {
   servedHandler,
@@ -15,6 +16,7 @@ import {
 
 const ENV = {
   SUPABASE_URL,
+  SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
   OPENAI_API_KEY: "openai-key",
 };
@@ -121,3 +123,26 @@ Deno.test("refusals and failures", async (t) => {
     updateFails,
   });
 });
+
+Deno.test(
+  "only the invoice's tenant or a super admin may have it read",
+  async (t) => {
+    const stranger = await run(extractRequest(BODY), { caller: "stranger" });
+    const superAdmin = await run(extractRequest(BODY), {
+      caller: "superAdmin",
+    });
+    const signedOut = await run(extractRequest(BODY, false));
+
+    assertEquals(stranger.status, 500);
+    assertEquals(stranger.body, { error: "invoice not found" });
+    assertEquals(
+      stranger.requests.some(
+        ({ url }) => url.includes("/storage/") || url.includes("openai"),
+      ),
+      false,
+    );
+    assertEquals(superAdmin.status, 200);
+    assertEquals(signedOut.status, 401);
+    await assertSnapshot(t, { stranger, signedOut });
+  },
+);
