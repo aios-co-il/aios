@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,359 +39,31 @@ import {
   Square,
   Upload,
 } from "lucide-react";
-
-type PublishingSite = {
-  id: string;
-  site_key: string;
-  name: string;
-  destination_type: "pbn" | "wordpress" | "custom_api";
-  client_id: string | null;
-  connection_id: string | null;
-  base_url: string | null;
-  categories: Array<string>;
-  status: string;
-  is_hidden: boolean;
-};
-type WordPressSite = {
-  id: string;
-  site_url: string;
-  site_name: string | null;
-  client_id: string | null;
-  is_active: boolean;
-};
-type PublishingFaqItem = { question?: string; answer?: string };
-type PublishingInfographicItem = {
-  value?: string;
-  label?: string;
-  description?: string;
-};
-type PublishingArticle = {
-  id: string;
-  client_id: string | null;
-  customer_name: string | null;
-  primary_keyword: string;
-  proposed_topic: string | null;
-  target_url: string | null;
-  anchor_text: string | null;
-  category: string | null;
-  status: string;
-  site_id: string | null;
-  slug: string | null;
-  live_url: string | null;
-  published_at: string | null;
-  source_month: string | null;
-  source_sheet: string | null;
-  source_row: number | null;
-  title: string | null;
-  excerpt: string | null;
-  content: Array<string>;
-  hero_image_url: string | null;
-  inline_image_url: string | null;
-  image_alt: string | null;
-  faq: Array<PublishingFaqItem>;
-  infographic: {
-    title?: string;
-    items?: Array<PublishingInfographicItem>;
-  } | null;
-  updated_at: string;
-};
-type ImportRow = {
-  customerName: string;
-  primaryKeyword: string;
-  topic: string;
-  targetUrl: string;
-  siteKey: string;
-  category: string;
-  sheetName: string;
-  rowNumber: number;
-  sourceMonth: string;
-  errors: Array<string>;
-};
-type ClientOption = { id: string; name: string };
-type VercelProject = {
-  id: string;
-  name: string;
-  framework: string | null;
-  updated_at?: number;
-  domains: Array<{ name: string; verified: boolean }>;
-  deployment: {
-    id: string;
-    url: string;
-    state: string;
-    created_at: number;
-  } | null;
-};
-type ArticleStatusFilter = "all" | "published" | "unpublished";
-
-/** Pilot magazine design systems for the first three PBN sites (baked into Vercel HTML on refresh). */
-const PILOT_DESIGN_STUDIOS: Record<string, string> = {
-  "site-01": "Signal Atelier — מגזין טכנולוגיה כהה",
-  "site-02": "North Ledger — מגזין חדשות מודרני",
-  "site-03": "Copper Room — מגזין עסקים בוטיק",
-};
-
-const SITE_TEMPLATES = [
-  {
-    site_key: "site-01",
-    name: "נקודת מבט",
-    categories: [
-      "חדשנות",
-      "טכנולוגיה",
-      "תעשייה חכמה",
-      "בטיחות ומיגון",
-      "תחבורה ושטח",
-      "העתיד כבר כאן",
-    ],
-  },
-  {
-    site_key: "site-02",
-    name: "המצפן",
-    categories: ["חדשות", "כלכלה", "חברה", "משפט וזכויות", "בריאות", "צרכנות"],
-  },
-  {
-    site_key: "site-03",
-    name: "מרחב עסקי",
-    categories: [
-      "עסקים",
-      "כספים ופנסיה",
-      "יזמות וזכיינות",
-      "שיווק ודיגיטל",
-      "קריירה והשמה",
-      "ניהול ותפעול",
-    ],
-  },
-  {
-    site_key: "site-04",
-    name: "הבית הישראלי",
-    categories: [
-      "אדריכלות ועיצוב",
-      "בנייה ושיפוצים",
-      "מטבח ורחצה",
-      "חומרים ונגרות",
-      "מיגון ובטיחות",
-      "תחזוקת הבית",
-    ],
-  },
-  {
-    site_key: "site-05",
-    name: "עכשיו בריא",
-    categories: [
-      "בריאות",
-      "רפואת שיניים",
-      "בריאות הנפש",
-      "טיפול ושיקום",
-      "איכות חיים",
-      "מחקר ורפואה",
-    ],
-  },
-  {
-    site_key: "site-06",
-    name: "החיים עצמם",
-    categories: [
-      "משפחה ויחסים",
-      "בעלי חיים",
-      "אופנה וטיפוח",
-      "מתנות ואירוח",
-      "התפתחות אישית",
-      "פנאי",
-    ],
-  },
-  {
-    site_key: "site-07",
-    name: "צרכנות בגובה העיניים",
-    categories: [
-      "צרכנות",
-      "כסף וחיסכון",
-      "מדריכי קנייה",
-      "שירותים מקצועיים",
-      "רכב וציוד",
-      "דיגיטל",
-    ],
-  },
-  {
-    site_key: "site-08",
-    name: "יוצאים לדרך",
-    categories: [
-      "טיולים בעולם",
-      "טיולים בישראל",
-      "צלילה וים",
-      "טרקים ושטח",
-      "תרבות ופנאי",
-      "מדריכי מטיילים",
-    ],
-  },
-  {
-    site_key: "site-09",
-    name: "ישראל מקצועית",
-    categories: [
-      "תעשייה וציוד",
-      "ניקיון מקצועי",
-      "מזון ואירוח",
-      "אריזה ומיתוג",
-      "בנייה ותשתיות",
-      "בטיחות בעבודה",
-    ],
-  },
-  {
-    site_key: "site-10",
-    name: "ידע שימושי",
-    categories: [
-      "איך עושים",
-      "זכויות ומשפט",
-      "עבודה וכסף",
-      "בית ומשפחה",
-      "בריאות",
-      "מדע וטכנולוגיה",
-    ],
-  },
-];
-
-const normalize = (value: unknown) =>
-  String(value ?? "")
-    .trim()
-    .replace(/\s+/g, " ");
-const normalizeHeader = (value: unknown) =>
-  normalize(value)
-    .replace(/["'׳״]/g, "")
-    .toLowerCase();
-const normalizeClientName = (value: unknown) =>
-  normalize(value)
-    .replace(/["'׳״.,()-]/g, "")
-    .toLowerCase();
-
-function sourceMonthFromSheet(sheetName: string) {
-  const match = sheetName.match(/חודש\s*0?([1-9]|1[0-2])/);
-  if (!match) {
-    return "";
-  }
-  const month = Number(match[1]);
-  const year = new Date().getFullYear();
-  return `${year}-${String(month).padStart(2, "0")}-01`;
-}
-
-function formatSourceMonth(value: string | null) {
-  if (!value) {
-    return "ללא תאריך";
-  }
-  return new Intl.DateTimeFormat("he-IL", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${value}T00:00:00Z`));
-}
-
-function suggestDestination(
-  row: Pick<ImportRow, "customerName" | "primaryKeyword" | "topic">,
-) {
-  const text =
-    `${row.customerName} ${row.primaryKeyword} ${row.topic}`.toLowerCase();
-  const includes = (...terms: Array<string>) =>
-    terms.some((term) => text.includes(term));
-  if (includes("שיניים", "חניכיים", "רופא", "רפוא", "טיפולית", "שיקום")) {
-    return {
-      siteKey: "site-05",
-      category: includes("שיניים", "חניכיים") ? "רפואת שיניים" : "טיפול ושיקום",
-    };
-  }
-  if (includes("טיול", "טרק", "צלילה", "אילת", "יפן", "סין")) {
-    return {
-      siteKey: "site-08",
-      category: includes("צלילה") ? "צלילה וים" : "טיולים בעולם",
-    };
-  }
-  if (
-    includes(
-      "אדריכ",
-      "קרמיקה",
-      "מטבח",
-      "עץ",
-      "ממד",
-      "מיגונית",
-      "מיגון חדר",
-      "מעלית",
-    )
-  ) {
-    return {
-      siteKey: "site-04",
-      category: includes("מיגון", "ממד", "מיגונית")
-        ? "מיגון ובטיחות"
-        : "בנייה ושיפוצים",
-    };
-  }
-  if (
-    includes("מכונת", "תעשיית", "אריז", "חד פעמי", "תאורה", "ניקוי", "כביסה")
-  ) {
-    return {
-      siteKey: "site-09",
-      category: includes("אריז") ? "אריזה ומיתוג" : "תעשייה וציוד",
-    };
-  }
-  if (
-    includes("רואה חשבון", "פנסי", "זכיינ", "השמה", "שיווק", "עסק", "כספים")
-  ) {
-    return {
-      siteKey: "site-03",
-      category: includes("שיווק")
-        ? "שיווק ודיגיטל"
-        : includes("השמה")
-          ? "קריירה והשמה"
-          : "עסקים",
-    };
-  }
-  if (includes("כלב", "פאות", "כיסוי ראש", "מטפחת", "מתנות", "העצמה", "סטרס")) {
-    return {
-      siteKey: "site-06",
-      category: includes("כלב")
-        ? "בעלי חיים"
-        : includes("פאה", "כיסוי", "מטפחת")
-          ? "אופנה וטיפוח"
-          : "התפתחות אישית",
-    };
-  }
-  if (includes("עורך דין", 'עו"ד', "גישור", "חקיר", "ביטוח לאומי")) {
-    return { siteKey: "site-02", category: "משפט וזכויות" };
-  }
-  if (includes("טכנולוג", "שליטה ובקרה", "בטיחות", "רכב שטח")) {
-    return { siteKey: "site-01", category: "טכנולוגיה" };
-  }
-  if (includes("זהב", "קנייה", "קונה", "צרכנ")) {
-    return { siteKey: "site-07", category: "כסף וחיסכון" };
-  }
-  return { siteKey: "site-10", category: "איך עושים" };
-}
-
-function readCell(record: Record<string, unknown>, aliases: Array<string>) {
-  const entry = Object.entries(record).find(([key]) =>
-    aliases.some((alias) => normalizeHeader(key).includes(alias)),
-  );
-  return normalize(entry?.[1]);
-}
-
-function isValidHttpUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-function createArticleSlug(title: string, articleId: string) {
-  const normalized = title
-    .trim()
-    .toLowerCase()
-    .replace(/['"׳״]/g, "")
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80)
-    .replace(/-+$/g, "");
-  return `${normalized || "article"}-${articleId.slice(0, 8)}`;
-}
-
-function articleLiveUrl(site: PublishingSite | undefined, slug: string) {
-  const baseUrl = site?.base_url?.replace(/\/+$/, "");
-  return baseUrl ? `${baseUrl}/articles/${encodeURIComponent(slug)}` : null;
-}
+import { articleLiveUrl, createArticleSlug } from "./articleUrls";
+import {
+  formatSourceMonth,
+  normalize,
+  normalizeClientName,
+} from "./importCells";
+import { readImportRows } from "./importWorkbook";
+import { publishingDb as db, usePublishingQueries } from "./publishingQueries";
+import {
+  articleClientOptionsOf,
+  clientPublishableArticlesOf,
+  correlateSites,
+  filterArticles,
+  pbnRowsFor,
+  unrelatedProjectsOf,
+} from "./publishingSelectors";
+import { PILOT_DESIGN_STUDIOS, SITE_TEMPLATES } from "./siteTemplates";
+import type {
+  ArticleStatusFilter,
+  ImportRow,
+  PublishingArticle,
+  PublishingSite,
+  VercelProject,
+} from "./types";
+import { useSiteCorrelationSync } from "./useSiteCorrelationSync";
 
 export function PublishingStudio({
   tenantId,
@@ -402,7 +74,6 @@ export function PublishingStudio({
 }) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
-  const correlationSynced = useRef(false);
   const [previewRows, setPreviewRows] = useState<Array<ImportRow>>([]);
   const [fileName, setFileName] = useState("");
   const [sheetCount, setSheetCount] = useState(0);
@@ -447,100 +118,21 @@ export function PublishingStudio({
     total: number;
     name: string;
   } | null>(null);
-  // The generated Supabase types will include these tables after the migration is applied.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const db = supabase as any;
 
   const errorMessage = (error: unknown, fallback: string) =>
     error instanceof Error ? error.message : fallback;
 
-  const { data: sites = [], isLoading: loadingSites } = useQuery({
-    queryKey: ["publishing-sites", tenantId],
-    queryFn: async () => {
-      const { data, error } = await db
-        .from("publishing_sites")
-        .select(
-          "id,site_key,name,destination_type,client_id,connection_id,base_url,categories,status,is_hidden",
-        )
-        .eq("tenant_id", tenantId)
-        .order("site_key");
-      if (error) {
-        throw error;
-      }
-      return (data ?? []) as Array<PublishingSite>;
-    },
-  });
-
   const {
-    data: vercelProjects = [],
-    isLoading: loadingVercel,
-    refetch: refetchVercel,
-  } = useQuery({
-    queryKey: ["vercel-publishing-projects", tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke(
-        "domain-connections",
-        { body: { tenant_id: tenantId, action: "list_projects" } },
-      );
-      if (error) {
-        throw error;
-      }
-      if (!data?.success) {
-        throw new Error(data?.detail || data?.error || "טעינת האתרים נכשלה");
-      }
-      return (data.projects ?? []) as Array<VercelProject>;
-    },
-    refetchInterval: 15000,
-  });
-
-  const { data: wordpressSites = [] } = useQuery({
-    queryKey: ["publishing-wordpress-sites", tenantId],
-    queryFn: async () => {
-      const { data, error } = await db
-        .from("social_media_wordpress_sites")
-        .select("id,site_url,site_name,client_id,is_active")
-        .eq("tenant_id", tenantId)
-        .eq("is_active", true);
-      if (error) {
-        throw error;
-      }
-      return (data ?? []) as Array<WordPressSite>;
-    },
-  });
-
-  const { data: clients = [] } = useQuery({
-    queryKey: ["publishing-clients", tenantId],
-    queryFn: async () => {
-      const { data, error } = await db
-        .from("clients")
-        .select("id,name")
-        .eq("tenant_id", tenantId)
-        .order("name");
-      if (error) {
-        throw error;
-      }
-      return (data ?? []) as Array<ClientOption>;
-    },
-  });
-
-  const { data: articles = [], isLoading: loadingArticles } = useQuery({
-    queryKey: ["publishing-articles", tenantId],
-    queryFn: async () => {
-      const { data, error } = await db
-        .from("publishing_articles")
-        .select(
-          "id,client_id,customer_name,primary_keyword,proposed_topic,target_url,anchor_text,category,status,site_id,slug,live_url,published_at,source_month,source_sheet,source_row,title,excerpt,content,hero_image_url,inline_image_url,image_alt,faq,infographic,updated_at",
-        )
-        .eq("tenant_id", tenantId)
-        .order("source_month", { ascending: false, nullsFirst: false })
-        .order("customer_name")
-        .limit(500);
-      if (error) {
-        throw error;
-      }
-      return (data ?? []) as Array<PublishingArticle>;
-    },
-  });
+    sites,
+    loadingSites,
+    vercelProjects,
+    loadingVercel,
+    refetchVercel,
+    wordpressSites,
+    clients,
+    articles,
+    loadingArticles,
+  } = usePublishingQueries(tenantId);
 
   const siteByKey = useMemo(
     () => new Map(sites.map((site) => [site.site_key, site])),
@@ -558,32 +150,7 @@ export function PublishingStudio({
     [clients],
   );
   const correlatedSites = useMemo(
-    () =>
-      vercelProjects.map((project) => {
-        const numberedKey = project.name
-          .match(/site-(\d+)$/i)?.[0]
-          ?.toLowerCase();
-        const domainNames = project.domains.map((domain) =>
-          domain.name.toLowerCase(),
-        );
-        const site = sites.find(
-          (candidate) =>
-            candidate.connection_id === project.id ||
-            (!!numberedKey && candidate.site_key === numberedKey) ||
-            (!!candidate.base_url &&
-              domainNames.includes(
-                candidate.base_url
-                  .replace(/^https?:\/\//, "")
-                  .replace(/\/$/, "")
-                  .toLowerCase(),
-              )),
-        );
-        const primaryDomain =
-          project.domains.find((domain) => domain.verified)?.name ??
-          project.domains[0]?.name ??
-          null;
-        return { project, site, primaryDomain };
-      }),
+    () => correlateSites(vercelProjects, sites),
     [sites, vercelProjects],
   );
   const visiblePbnSites = useMemo(
@@ -598,135 +165,26 @@ export function PublishingStudio({
     [articles],
   );
   const articleClientOptions = useMemo(
-    () =>
-      [
-        ...new Set(
-          articles
-            .map((article) => article.customer_name?.trim())
-            .filter((name): name is string => Boolean(name)),
-        ),
-      ].sort((a, b) => a.localeCompare(b, "he")),
+    () => articleClientOptionsOf(articles),
     [articles],
   );
   const filteredArticles = useMemo(
-    () =>
-      articles.filter((article) => {
-        if (
-          articleStatusFilter === "published" &&
-          article.status !== "published"
-        ) {
-          return false;
-        }
-        if (
-          articleStatusFilter === "unpublished" &&
-          article.status === "published"
-        ) {
-          return false;
-        }
-        if (
-          articleClientFilter !== "all" &&
-          article.customer_name?.trim() !== articleClientFilter
-        ) {
-          return false;
-        }
-        return true;
-      }),
+    () => filterArticles(articles, articleStatusFilter, articleClientFilter),
     [articleClientFilter, articleStatusFilter, articles],
   );
   const clientPublishableArticles = useMemo(
-    () =>
-      articleClientFilter === "all"
-        ? []
-        : articles.filter(
-            (article) =>
-              article.customer_name?.trim() === articleClientFilter &&
-              article.status !== "published" &&
-              Boolean(
-                article.title &&
-                article.content?.length &&
-                article.site_id &&
-                article.target_url,
-              ),
-          ),
+    () => clientPublishableArticlesOf(articles, articleClientFilter),
     [articleClientFilter, articles],
   );
   const pbnRows = useMemo(
-    () =>
-      visiblePbnSites.map((site) => {
-        const project = vercelProjects.find(
-          (candidate) =>
-            candidate.id === site.connection_id ||
-            candidate.name.toLowerCase().endsWith(site.site_key.toLowerCase()),
-        );
-        const primaryDomain =
-          project?.domains.find((domain) => domain.verified)?.name ??
-          project?.domains[0]?.name ??
-          null;
-        return { site, project: project ?? null, primaryDomain };
-      }),
+    () => pbnRowsFor(visiblePbnSites, vercelProjects),
     [vercelProjects, visiblePbnSites],
   );
   const unrelatedProjects = useMemo(
-    () =>
-      correlatedSites.filter(
-        ({ project, site }) =>
-          !site &&
-          !sites.some(
-            (candidate) =>
-              candidate.connection_id === project.id && candidate.is_hidden,
-          ),
-      ),
+    () => unrelatedProjectsOf(correlatedSites, sites),
     [correlatedSites, sites],
   );
-
-  useEffect(() => {
-    if (correlationSynced.current || !correlatedSites.length) {
-      return;
-    }
-    const updates = correlatedSites.filter(
-      (row): row is typeof row & { site: PublishingSite } => {
-        const { site, project, primaryDomain } = row;
-        const liveUrl = primaryDomain
-          ? `https://${primaryDomain}`
-          : project.deployment?.state === "READY" && project.deployment.url
-            ? `https://${project.deployment.url}`
-            : null;
-        return (
-          !!site &&
-          (site.connection_id !== project.id ||
-            (!!liveUrl && site.base_url !== liveUrl) ||
-            (project.deployment?.state === "READY" && site.status !== "active"))
-        );
-      },
-    );
-    if (!updates.length) {
-      correlationSynced.current = true;
-      return;
-    }
-    correlationSynced.current = true;
-    Promise.all(
-      updates.map(({ site, project, primaryDomain }) => {
-        const liveUrl = primaryDomain
-          ? `https://${primaryDomain}`
-          : project.deployment?.state === "READY" && project.deployment.url
-            ? `https://${project.deployment.url}`
-            : null;
-        return db
-          .from("publishing_sites")
-          .update({
-            connection_id: project.id,
-            ...(liveUrl
-              ? { base_url: liveUrl, status: "active" }
-              : { status: "draft" }),
-          })
-          .eq("id", site.id);
-      }),
-    ).then(() =>
-      queryClient.invalidateQueries({
-        queryKey: ["publishing-sites", tenantId],
-      }),
-    );
-  }, [correlatedSites, db, queryClient, tenantId]);
+  const correlationSynced = useSiteCorrelationSync(correlatedSites, tenantId);
 
   const createDefaultSites = async () => {
     setBusy(true);
@@ -1113,93 +571,13 @@ export function PublishingStudio({
   const parseWorkbook = async (file: File) => {
     setBusy(true);
     try {
-      const XLSX = await import("xlsx");
-      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
-      const parsed: Array<ImportRow> = [];
-      for (const sheetName of workbook.SheetNames) {
-        const sourceMonth = sourceMonthFromSheet(sheetName);
-        const rows = XLSX.utils.sheet_to_json<Array<unknown>>(
-          workbook.Sheets[sheetName],
-          { header: 1, defval: "", raw: false },
-        );
-        const headerIndex = rows.findIndex((row) => {
-          const headers = row.map(normalizeHeader);
-          return (
-            headers.some((value) => value.includes("לקוח")) &&
-            headers.some((value) => value.includes("ביטוי")) &&
-            headers.some(
-              (value) => value.includes("url") || value.includes("קישור"),
-            )
-          );
-        });
-        if (headerIndex < 0) {
-          continue;
-        }
-        const headers = rows[headerIndex].map((value) => normalize(value));
-        for (
-          let rowIndex = headerIndex + 1;
-          rowIndex < rows.length;
-          rowIndex += 1
-        ) {
-          const record = Object.fromEntries(
-            headers.map((header, index) => [
-              header || `column_${index}`,
-              rows[rowIndex]?.[index] ?? "",
-            ]),
-          );
-          const customerName = readCell(record, ["לקוח", "customer", "client"]);
-          const primaryKeyword = readCell(record, [
-            "ביטוי שרוצים לחזק",
-            "ביטוי",
-            "keyword",
-            "anchor",
-          ]);
-          const topic = readCell(record, ["נושא", "topic", "title"]);
-          const targetUrl = readCell(record, ["url", "קישור", "כתובת"]);
-          if (!customerName && !primaryKeyword && !topic && !targetUrl) {
-            continue;
-          }
-          const errors = [
-            !primaryKeyword && "חסר ביטוי עוגן",
-            !targetUrl && "חסר קישור חיצוני",
-            !!targetUrl && !isValidHttpUrl(targetUrl) && "כתובת URL לא תקינה",
-            !sourceMonth && "לא זוהה חודש בשם הגיליון",
-          ].filter(Boolean) as Array<string>;
-          const suggestion = suggestDestination({
-            customerName,
-            primaryKeyword,
-            topic,
-          });
-          parsed.push({
-            customerName,
-            primaryKeyword,
-            topic,
-            targetUrl,
-            sheetName,
-            rowNumber: rowIndex + 1,
-            sourceMonth,
-            errors,
-            ...suggestion,
-          });
-        }
-      }
-      const seen = new Set<string>();
-      const unique = parsed.filter((row) => {
-        const key =
-          `${row.targetUrl}|${row.primaryKeyword}|${row.topic}`.toLowerCase();
-        if (seen.has(key)) {
-          return false;
-        }
-        seen.add(key);
-        return true;
-      });
-      unique.sort((a, b) => b.sourceMonth.localeCompare(a.sourceMonth));
+      const { rows: unique, sheetCount: sheets } = await readImportRows(file);
       setPreviewRows(unique);
       setFileName(file.name);
-      setSheetCount(workbook.SheetNames.length);
+      setSheetCount(sheets);
       const invalid = unique.filter((row) => row.errors.length).length;
       toast.success(
-        `נקלטו ${unique.length} משימות מתוך ${workbook.SheetNames.length} גיליונות${invalid ? ` · ${invalid} דורשות תיקון` : ""}`,
+        `נקלטו ${unique.length} משימות מתוך ${sheets} גיליונות${invalid ? ` · ${invalid} דורשות תיקון` : ""}`,
       );
     } catch (error: unknown) {
       toast.error(errorMessage(error, "קריאת קובץ האקסל נכשלה"));
