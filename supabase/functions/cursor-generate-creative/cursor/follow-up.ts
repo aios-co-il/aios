@@ -1,4 +1,7 @@
-import { cursorFetch, parseAgentResponse } from "./client.ts";
+import {
+  cursorFetch,
+  parseAgentResponse,
+} from "../../_shared/cursor/client.ts";
 
 /** Send a job to an existing agent; null when the agent is gone, retrying while it is busy (409). */
 export async function followUp(
