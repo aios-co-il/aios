@@ -122,4 +122,29 @@ Deno.test("buildProjectPrompt", async (t) => {
       assert(!prompt.includes("daily picture"));
     },
   );
+
+  await t.step("keeps group answers free of sensitive data", () => {
+    const group = (role: "owner" | "client") =>
+      buildProjectPrompt({
+        label: "CTO",
+        content: "מה מצב הקמפיין?",
+        requestId: "11111111-2222-3333-4444-555555555555",
+        routeId: "99999999-8888-7777-6666-555555555555",
+        conversationId: "conversation",
+        tenantId: "tenant",
+        channel: "whatsapp",
+        callerName: "אנה (972521234567)",
+        groupSenderRole: role,
+        supabaseProjectRef: "nzuaubfalileuihehlso",
+      });
+    const client = group("client");
+    assertStringIncludes(client, "its author is a client's contact");
+    assertStringIncludes(client, "Keep out of it anything sensitive");
+    assertStringIncludes(client, "Only the owner may start a change");
+
+    const owner = group("owner");
+    assertStringIncludes(owner, "Keep out of it anything sensitive");
+    assert(!owner.includes("Only the owner may start a change"));
+    assert(!prompt.includes("WhatsApp group"));
+  });
 });

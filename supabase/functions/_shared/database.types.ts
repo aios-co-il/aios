@@ -16731,6 +16731,53 @@ export type Database = {
           },
         ]
       }
+      tenant_claude_mcp_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          last_used_at: string | null
+          link_id: string
+          revoked_at: string | null
+          scope: string
+          tenant_id: string
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          last_used_at?: string | null
+          link_id: string
+          revoked_at?: string | null
+          scope?: string
+          tenant_id: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          link_id?: string
+          revoked_at?: string | null
+          scope?: string
+          tenant_id?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_mcp_tokens_link_fk"
+            columns: ["tenant_id", "link_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_claude_links"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       tenant_claude_routes: {
         Row: {
           active: boolean
@@ -19582,6 +19629,23 @@ export type Database = {
       }
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
+      claude_mcp_token_issue: {
+        Args: { p_label: string; p_link_id: string; p_scope?: string }
+        Returns: string
+      }
+      claude_mcp_token_resolve: {
+        Args: { p_token_hash: string }
+        Returns: {
+          link_id: string
+          scope: string
+          tenant_id: string
+          user_id: string
+        }[]
+      }
+      claude_mcp_token_revoke: {
+        Args: { p_token_id: string }
+        Returns: boolean
+      }
       claude_meeting_summary_attach: {
         Args: { p_session_id: string; p_tenant_id: string }
         Returns: Json
@@ -20143,6 +20207,12 @@ export type Database = {
       }
       get_user_sales_person_id: { Args: { _user_id: string }; Returns: string }
       get_user_tenant_id: { Args: { _user_id: string }; Returns: string }
+      github_agent_token: { Args: { p_tenant_id: string }; Returns: string }
+      github_agent_token_marker: { Args: never; Returns: string }
+      github_agent_token_secret_name: {
+        Args: { p_tenant_id: string }
+        Returns: string
+      }
       google_integration_tokens: {
         Args: { p_integration_ids: string[] }
         Returns: {
@@ -20791,6 +20861,10 @@ export type Database = {
       }
       run_ddl_once: { Args: { sql: string }; Returns: string }
       run_system_cron_job_now: { Args: { p_jobid: number }; Returns: string }
+      save_github_agent_token: {
+        Args: { p_repo: string; p_tenant_id: string; p_token: string }
+        Returns: undefined
+      }
       save_video_storyboard: {
         Args: { p_item_id: string; p_scenes: Json }
         Returns: {
@@ -20983,6 +21057,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      store_github_agent_token: {
+        Args: { p_tenant_id: string; p_token: string }
+        Returns: undefined
       }
       store_google_token_in_vault: {
         Args: { p_integration_id: string; p_kind: string; p_token: string }

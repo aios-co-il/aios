@@ -208,6 +208,10 @@ verify_jwt = false
 entrypoint = "./functions/carmen-tools-mcp/entry.ts"
 verify_jwt = false
 
+[functions.claude-byo-mcp]
+entrypoint = "./functions/claude-byo-mcp/entry.ts"
+verify_jwt = false
+
 [functions.supplier-invoice-intake]
 entrypoint = "./functions/supplier-invoice-intake/entry.ts"
 # Called by the daily Claude task with x-intake-secret, not a user or service JWT.

@@ -45,7 +45,6 @@ Deno.test("resolveChatScope", async (t) => {
       ...base,
       userId: DAVID,
       callerCampaignerId: null,
-      waNotify: { chat_id: "120363-a@g.us", is_group: true },
     });
     assertStrictEquals(scope.mode, "full");
     assertEquals(

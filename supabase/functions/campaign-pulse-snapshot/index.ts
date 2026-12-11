@@ -2,20 +2,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   buildPulseDashboardAbsoluteUrl,
-  classifyCampaignPulseStatus,
   countStoppedCampaignsByClient,
-  computeGoalMetricsFromRecords,
-  detectCampaignGoalMode,
-  goalRecentRecordCount,
-  goalTables,
-  reportTableGoal,
-  tableMatchesServices,
-  worstPulseStatus,
 } from "../_shared/campaign-pulse.ts";
-import { clientGoalModeOf } from "../_shared/campaign-goal/client-goal-mode.ts";
-import { resolveNoRecentClientCall } from "../_shared/pulse/client-call.ts";
-import { cachedLastMetaActivity } from "../_shared/fbInsights.ts";
-import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import {
   loadCarmenReportRecipients,
   warnListUnreachable,
@@ -49,17 +37,12 @@ import {
 import { PULSE_MANUAL_TRIGGER_SOURCE } from "../_shared/pulse/manual-trigger-source.ts";
 import { gatedInstantAlerts, noInstantAlerts } from "./instant-alerts-gate.ts";
 import { loadOpenIntegrationDisconnects } from "../_shared/pulse/connection-disconnects.ts";
-import { buildPulseCampaignRows } from "../_shared/pulse-campaign-goals.mjs";
-import { reportCampaignGoalOf } from "../_shared/campaign-goal/campaign-goals.ts";
 import { loadPulseSettings } from "../_shared/pulse-settings.mjs";
-import { fetchCampaignLevelRecords } from "../_shared/ads-sync/campaign-records.ts";
-import { pulseClientWindows, recordsThrough } from "./client-windows.ts";
-import {
-  clientNoResultsWindow,
-  noResultsDaysByClientOf,
-} from "./client-no-results.ts";
+import { pulseClientWindows } from "./client-windows.ts";
+import { buildClientSnapshot } from "./client/client-snapshot.ts";
+import { noDataSnapshot } from "./client/no-data-row.ts";
+import type { ClientPulseContext } from "./client/client-context.ts";
 import type { OffReportSpend } from "../_shared/pulse/report-off-spending.ts";
-import { loadOffReportSpend } from "./report-tables.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const json = (body: unknown, status = 200) =>
@@ -67,15 +50,6 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { "Content-Type": "application/json" },
   });
-const round = (value: number | null, digits = 2) =>
-  value === null ? null : Math.round(value * 10 ** digits) / 10 ** digits;
-const jerusalemYmd = (value = new Date()) =>
-  new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jerusalem",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(value);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -166,364 +140,37 @@ Deno.serve(async (req) => {
     // because Meta activity timed out or all tables were paused.
     const reportableClients = campaignClients;
     const metaToken = await getMetaToken(supabase, tenantId);
-    let metaActivityCalls = 0;
-    const MAX_META_ACTIVITY_CALLS = 25;
-
     const now = new Date();
     // Israel full days ending yesterday, like campaign_breakdown: the 7-day window
     // and its prior week never include today's partial day.
     const windows = pulseClientWindows(now);
     const snapshots: Array<any> = [];
-    // Switched-off tables that still spend, read by report_off_spending alone
-    // (AIO-501): never a snapshot flag, which the digest counts and the
-    // connection_lost rule matches by text.
     const offReportSpendByClient = new Map<string, Array<OffReportSpend>>();
+    const clientContext: ClientPulseContext = {
+      supabase,
+      tenantId,
+      setting,
+      now,
+      windows,
+      metaToken,
+      metaBudget: { calls: 0 },
+      reportTables,
+      activeTablesByClient,
+      latestCallByClient,
+      clientCallDataAvailable,
+      stoppedByClient,
+      offReportSpendByClient,
+    };
     for (const client of reportableClients) {
       try {
-        const activeTables = activeTablesByClient.get(client.id) || [];
-        const tableIds = activeTables.map((table: any) => table.id);
-        const metaTable = activeTables.find(
-          (table: any) =>
-            table.integration_type === "facebook_insights" ||
-            table.integration_type === "facebook_ecommerce",
-        );
-        const tableSettings = metaTable?.integration_settings || {};
-        const adAccountId =
-          tableSettings.ad_account_id ||
-          tableSettings.account_id ||
-          tableSettings.meta_account_id ||
-          null;
-        let lastMetaChange = {
-          at: null as string | null,
-          type: null as string | null,
-          actor: null as string | null,
-          object: null as string | null,
-          availability: "not_applicable",
-        };
-        if (metaTable) {
-          const cachedActivity = cachedLastMetaActivity(tableSettings);
-          if (cachedActivity) {
-            lastMetaChange = cachedActivity;
-          } else if (
-            adAccountId &&
-            metaToken &&
-            metaActivityCalls < MAX_META_ACTIVITY_CALLS
-          ) {
-            metaActivityCalls += 1;
-            lastMetaChange = await fetchLastMetaCampaignActivity(
-              metaToken,
-              adAccountId,
-            );
-          } else if (adAccountId && metaToken) {
-            lastMetaChange = {
-              at: null,
-              type: null,
-              actor: null,
-              object: null,
-              availability: "meta_api_skipped_budget",
-            };
-          } else {
-            lastMetaChange = await fetchLastMetaCampaignActivity(
-              metaToken,
-              adAccountId,
-            );
-          }
-        }
-        // Every campaign-level row (no entity_level = campaign) since the oldest
-        // window day, paged past PostgREST's 1000-row cap. A read error throws into
-        // the no_data row below instead of scoring a truncated set. Scoped by
-        // table_id like the sync that writes these rows (it sweeps other tenant_ids).
-        const records = await fetchCampaignLevelRecords(supabase, {
-          tableIds,
-          sinceYmd: windows.queryStart,
-        });
-        // Each record counts toward its campaign's goal, as the reports show it.
-        const verdictOf = reportCampaignGoalOf(records, activeTables);
-        const recordsForGoal = (goal: "leads" | "ecommerce") =>
-          records.filter((row: any) => verdictOf(row)?.goal === goal);
-        const leadRecords = recordsForGoal("leads");
-        const ecommerceRecords = recordsForGoal("ecommerce");
-        const campaignBreakdown = buildPulseCampaignRows({
-          records,
-          tables: activeTables,
-          nowYmd: jerusalemYmd(now),
-          // Same cost thresholds the dashboard reads (pulse_alert_rules.manager.cost).
-          alertRules: setting.pulse_alert_rules,
-          // The client's full days without results before an alert (AIO-502).
-          noResultsDaysByClient: noResultsDaysByClientOf(client),
-        });
-        const recent = records.filter(
-          (row: any) =>
-            row.data?.date && row.data.date >= windows.recent30Start,
-        );
-        // Which goals the client's running campaigns have in their reports
-        // (David, AIO-494): one sales campaign makes its ROAS count.
-        const goalMode = clientGoalModeOf({
-          records,
-          goalOf: (row) => verdictOf(row)?.goal,
-          tables: activeTables,
-          sinceYmd: windows.recent30Start,
-        });
-        const leadMetrics = computeGoalMetricsFromRecords(
-          recordsThrough(leadRecords, windows.end),
-          "leads",
-          windows.current7Start,
-          windows.previous7Start,
-        );
-        const ecommerceMetrics = computeGoalMetricsFromRecords(
-          recordsThrough(ecommerceRecords, windows.end),
-          "ecommerce",
-          windows.current7Start,
-          windows.previous7Start,
-        );
-        const spend7 = leadMetrics.spend + ecommerceMetrics.spend;
-        const leads7 = leadMetrics.outcomes;
-        const purchases = ecommerceMetrics.outcomes;
-        const revenue = ecommerceMetrics.revenue;
-        const cpl7 = leadMetrics.efficiency;
-        const cplChange = leadMetrics.changePct;
-        const roas = ecommerceMetrics.efficiency;
-        const roasChange = ecommerceMetrics.changePct;
-        const freshest =
-          recent
-            .map((row: any) => row.data?.date)
-            .filter(Boolean)
-            .sort()
-            .reverse()[0] || null;
-        const configuredForClient = reportTables.allTables.filter(
-          (table: any) =>
-            table.client_id === client.id &&
-            tableMatchesServices(table, clientCampaignServices(client)),
-        );
-        const latestCall = latestCallByClient.get(client.id) || null;
-        const lastClientCallAt = clientCallDataAvailable
-          ? latestCall?.last_client_call_at || null
-          : undefined;
-        // Contact indicator only (AIO-227): never part of the campaign status.
-        const noRecentClientCall = resolveNoRecentClientCall(
-          lastClientCallAt,
-          now.getTime(),
-        );
-        const stoppedCount = stoppedByClient.get(client.id) || 0;
-        const leadTables = goalTables(activeTables, "leads", leadRecords);
-        const ecommerceTables = goalTables(
-          activeTables,
-          "ecommerce",
-          ecommerceRecords,
-        );
-        const leadClassification = classifyCampaignPulseStatus({
-          activeTables: leadTables,
-          hasConfiguredCampaignTable:
-            leadTables.length > 0 ||
-            configuredForClient.some(
-              (table: any) => reportTableGoal(table) === "leads",
-            ),
-          recentRecordCount: goalRecentRecordCount({
-            records,
-            goal: "leads",
-            tables: leadTables,
-            goalOf: (row) => verdictOf(row)?.goal,
-            sinceYmd: windows.recent30Start,
-          }),
-          isEcommerce: false,
-          spend7: leadMetrics.spend,
-          leads7: leadMetrics.outcomes,
-          purchases7: 0,
-          roas: null,
-          cplChangePct: leadMetrics.changePct,
-          stoppedCampaignCount: goalMode !== "ecommerce" ? stoppedCount : 0,
-          nowMs: now.getTime(),
-          noResultsWindow: clientNoResultsWindow(
-            client,
-            leadRecords,
-            "leads",
-            windows.end,
-          ),
-        });
-        const ecommerceClassification = classifyCampaignPulseStatus({
-          activeTables: ecommerceTables,
-          hasConfiguredCampaignTable:
-            ecommerceTables.length > 0 ||
-            configuredForClient.some(
-              (table: any) => reportTableGoal(table) === "ecommerce",
-            ),
-          recentRecordCount: goalRecentRecordCount({
-            records,
-            goal: "ecommerce",
-            tables: ecommerceTables,
-            goalOf: (row) => verdictOf(row)?.goal,
-            sinceYmd: windows.recent30Start,
-          }),
-          isEcommerce: true,
-          spend7: ecommerceMetrics.spend,
-          leads7: 0,
-          purchases7: ecommerceMetrics.outcomes,
-          roas: ecommerceMetrics.efficiency,
-          cplChangePct: null,
-          stoppedCampaignCount: goalMode === "ecommerce" ? stoppedCount : 0,
-          nowMs: now.getTime(),
-          noResultsWindow: clientNoResultsWindow(
-            client,
-            ecommerceRecords,
-            "ecommerce",
-            windows.end,
-          ),
-        });
-        const leadStatus =
-          goalMode === "ecommerce" ? null : leadClassification.status;
-        const ecommerceStatus =
-          goalMode === "leads" ? null : ecommerceClassification.status;
-        const legacyStatus =
-          goalMode === "hybrid"
-            ? worstPulseStatus(
-                leadClassification.status,
-                ecommerceClassification.status,
-              )
-            : goalMode === "ecommerce"
-              ? ecommerceClassification.status
-              : leadClassification.status;
-        const campaignStatus = campaignBreakdown.reduce(
-          (current: any, campaign: any) =>
-            worstPulseStatus(current, campaign.status),
-          "healthy",
-        );
-        const status = campaignBreakdown.length
-          ? worstPulseStatus(
-              legacyStatus === "critical" && leadRecords.length === 0
-                ? "healthy"
-                : legacyStatus,
-              campaignStatus,
-            )
-          : legacyStatus;
-        // A failed read must not turn the client's row into no_data: it is
-        // logged and the run raises no report_off_spending for this client.
-        const offReportSpend = await loadOffReportSpend(
-          supabase,
-          reportTables.offByClient.get(client.id) || [],
-          { start: windows.current3Start, end: windows.end },
-          records,
-        ).catch((offSpendError) => {
-          console.error(
-            "[campaign-pulse] switched-off report spend unavailable",
-            client.id,
-            offSpendError,
-          );
-          return [];
-        });
-        offReportSpendByClient.set(client.id, offReportSpend);
-        const flags = Array.from(
-          new Set([
-            ...(goalMode !== "ecommerce" ? leadClassification.flags : []),
-            ...(goalMode !== "leads" ? ecommerceClassification.flags : []),
-            ...campaignBreakdown
-              .filter((campaign: any) => campaign.status !== "healthy")
-              .map(
-                (campaign: any) =>
-                  `${campaign.campaign_name}: ${campaign.status_reason}`,
-              ),
-          ]),
-        );
-        const stalePlatforms = Array.from(
-          new Set([
-            ...leadClassification.stalePlatforms,
-            ...ecommerceClassification.stalePlatforms,
-          ]),
-        );
-        const isEcommerce = goalMode === "ecommerce" || goalMode === "hybrid";
-        console.log("[campaign-pulse] client classified", {
-          client_id: client.id,
-          client_name: client.name,
-          status,
-          tables: activeTables.map((table: any) => ({
-            id: table.id,
-            type: table.integration_type,
-            campaign_active: table.campaign_active,
-          })),
-          recent_records: recent.length,
-          is_ecommerce: isEcommerce,
-          stale_platforms: stalePlatforms,
-          flags,
-          no_recent_client_call: noRecentClientCall,
-        });
-        snapshots.push({
-          tenant_id: tenantId,
-          agency_id: client.agency_id,
-          client_id: client.id,
-          calculated_at: now.toISOString(),
-          data_fresh_through: freshest,
-          status,
-          campaign_goal_mode: goalMode,
-          is_ecommerce: isEcommerce,
-          lead_spend_7d: round(leadMetrics.spend),
-          ecommerce_spend_7d: round(ecommerceMetrics.spend),
-          spend_7d: round(spend7),
-          leads_7d: round(leads7),
-          cpl_7d: round(cpl7),
-          cpl_change_pct: round(cplChange, 1),
-          purchases_7d: round(purchases),
-          revenue_7d: round(revenue),
-          roas_7d: round(roas),
-          roas_change_pct: round(roasChange, 1),
-          lead_goal_status: leadStatus,
-          ecommerce_goal_status: ecommerceStatus,
-          campaign_breakdown: campaignBreakdown,
-          flags,
-          source: "synced_crm",
-          last_meta_change_at: lastMetaChange.at,
-          last_meta_change_type: lastMetaChange.type,
-          last_meta_change_actor: lastMetaChange.actor,
-          last_meta_change_object: lastMetaChange.object,
-          meta_change_availability: lastMetaChange.availability,
-          last_client_call_at: latestCall?.last_client_call_at || null,
-          last_client_call_by: latestCall?.last_client_call_by || null,
-          // In-memory only: derived from last_client_call_at, not a stored column.
-          no_recent_client_call: noRecentClientCall,
-          client_name: client.name,
-          agency_name: (client.agencies as any)?.name || null,
-        });
+        snapshots.push(await buildClientSnapshot(clientContext, client));
       } catch (clientError) {
         console.error(
           "[campaign-pulse] client failed — writing no_data row",
           client.id,
           clientError,
         );
-        snapshots.push({
-          tenant_id: tenantId,
-          agency_id: client.agency_id,
-          client_id: client.id,
-          calculated_at: now.toISOString(),
-          data_fresh_through: null,
-          status: "no_data",
-          campaign_goal_mode: detectCampaignGoalMode(
-            activeTablesByClient.get(client.id) || [],
-          ),
-          is_ecommerce: !!client.is_ecommerce,
-          spend_7d: 0,
-          leads_7d: 0,
-          lead_spend_7d: 0,
-          ecommerce_spend_7d: 0,
-          cpl_7d: null,
-          cpl_change_pct: null,
-          purchases_7d: 0,
-          revenue_7d: 0,
-          roas_7d: null,
-          roas_change_pct: null,
-          lead_goal_status: "no_data",
-          ecommerce_goal_status: null,
-          campaign_breakdown: [],
-          flags: ["שגיאה בחישוב דופק — נסה שוב"],
-          source: "synced_crm",
-          last_meta_change_at: null,
-          last_meta_change_type: null,
-          last_meta_change_actor: null,
-          last_meta_change_object: null,
-          meta_change_availability: "meta_api_unavailable",
-          last_client_call_at: null,
-          last_client_call_by: null,
-          no_recent_client_call: null,
-          client_name: client.name,
-          agency_name: (client.agencies as any)?.name || null,
-        });
+        snapshots.push(noDataSnapshot(clientContext, client));
       }
     }
     const currentClientIds = snapshots.map((snapshot) => snapshot.client_id);
@@ -774,7 +421,7 @@ Deno.serve(async (req) => {
           type: "deterministic_campaign_pulse",
           sent,
           ai_used: false,
-          external_api_calls: metaActivityCalls,
+          external_api_calls: clientContext.metaBudget.calls,
           dashboard_url: dashboardUrl,
           clients_checked: snapshots.length,
           report_recipients_skipped: report.skipped,
@@ -808,7 +455,7 @@ Deno.serve(async (req) => {
         !manualDeliveryBypass &&
         !deliveryClaimed,
       ai_used: false,
-      external_api_calls: metaActivityCalls,
+      external_api_calls: clientContext.metaBudget.calls,
     });
   }
   const success = results.every((result) => !result.error);
