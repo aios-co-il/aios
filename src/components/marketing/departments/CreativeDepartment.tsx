@@ -47,7 +47,7 @@ import {
 } from "@/components/marketing/departments/creative/CreativeCostDialog";
 import { CreativeBriefEditor } from "@/components/marketing/departments/creative/CreativeBriefEditor";
 import { CreativeImage } from "@/components/marketing/departments/creative/CreativeImage";
-import { CreativeLayerEditor } from "@/components/marketing/departments/creative/CreativeLayerEditor";
+import { CreativeLayerEditor } from "@/components/marketing/departments/creative/CreativeLayerEditor/CreativeLayerEditor";
 import { CreativeStoryboardEditor } from "@/components/marketing/departments/creative/CreativeStoryboardEditor";
 import {
   REFERENCE_MAX_BYTES,
