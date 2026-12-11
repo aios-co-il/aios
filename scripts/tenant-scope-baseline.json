@@ -231,10 +231,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/_shared/workshop/assets.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/_shared/workshop/selected-artifact.ts": {
     "unscoped": 1,
     "tenantList": 0
