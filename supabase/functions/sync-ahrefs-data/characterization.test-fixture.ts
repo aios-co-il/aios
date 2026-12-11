@@ -67,6 +67,7 @@ function scenario(seed: number): Scenario {
       }
     : undefined;
   const id = pick(["tableId", "table_id", "tableId", "none"]);
+  const tableTenant = pick([TENANT, TENANT, OTHER]);
   return {
     name: `seed-${seed}`,
     options: chance(0.03),
@@ -92,13 +93,17 @@ function scenario(seed: number): Scenario {
       "GET crm_tables": chance(0.9)
         ? [
             {
-              tenant_id: pick([TENANT, TENANT, OTHER]),
+              tenant_id: tableTenant,
               client_id: chance(0.6) ? "client-t" : null,
               integration_settings: chance(0.9) ? settingsOf(r) : null,
             },
           ]
         : [],
       "GET ahrefs_reports": reportRows(r),
+      // Membership of the table's organization and the super admin flag.
+      "GET tenant_users":
+        tableTenant === TENANT && chance(0.9) ? [{ user_id: "member" }] : [],
+      "POST rpc/is_super_admin": chance(0.1),
       "GET crm_fields": ["keyword", "url", "backlinks", "domain_rating"]
         .filter(() => chance(0.4))
         .map((key) => ({ key })),
