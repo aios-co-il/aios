@@ -11618,6 +11618,118 @@ export type Database = {
           },
         ]
       }
+      meeting_summary_shares: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          recording_id: string
+          share_token: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          recording_id: string
+          share_token?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          recording_id?: string
+          share_token?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_summary_shares_recording_fkey"
+            columns: ["tenant_id", "recording_id"]
+            isOneToOne: true
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "meeting_summary_shares_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_summary_tasks: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          due_text: string | null
+          id: string
+          owner: string | null
+          recording_id: string
+          source: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          due_text?: string | null
+          id?: string
+          owner?: string | null
+          recording_id: string
+          source?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          due_text?: string | null
+          id?: string
+          owner?: string | null
+          recording_id?: string
+          source?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_summary_tasks_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_summary_tasks_recording_fkey"
+            columns: ["tenant_id", "recording_id"]
+            isOneToOne: false
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "meeting_summary_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_items: {
         Row: {
           badge: string | null
@@ -20266,6 +20378,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      make_settings_status: { Args: { p_tenant_id: string }; Returns: Json }
       mark_all_chats_read: { Args: { p_tenant_id: string }; Returns: number }
       mark_automation_log_delivery_failure: {
         Args: { p_error: Json; p_provider_message_id: string }
@@ -20938,6 +21051,10 @@ export type Database = {
       try_acquire_manychat_destination_lock: {
         Args: { p_destination_key: string; p_ttl_seconds?: number }
         Returns: boolean
+      }
+      update_make_settings: {
+        Args: { p_integration_id: string; p_settings: Json }
+        Returns: undefined
       }
       update_system_cron_job: {
         Args: { p_active?: boolean; p_jobid: number; p_schedule?: string }

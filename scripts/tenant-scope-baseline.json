@@ -288,8 +288,12 @@
     "tenantList": 1
   },
   "supabase/functions/campaign-pulse-snapshot/index.ts": {
-    "unscoped": 5,
+    "unscoped": 4,
     "tenantList": 1
+  },
+  "supabase/functions/campaign-pulse-snapshot/meta-token.ts": {
+    "unscoped": 1,
+    "tenantList": 0
   },
   "supabase/functions/campaign-scheduler-cron/index.ts": {
     "unscoped": 1,
@@ -635,7 +639,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/process-invoice-emails/index.ts": {
+  "supabase/functions/process-invoice-emails/auth.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

@@ -1,8 +1,8 @@
 // The Green API line a file goes out from when the call names none (the
 // chat screen), as before lines could be chosen (AIO-255).
-import { lineIsReady } from "../_shared/report-sender/line-access.ts";
-import type { SenderLine } from "../_shared/report-sender/line-store.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import { lineIsReady } from "../../_shared/report-sender/line-access.ts";
+import type { SenderLine } from "../../_shared/report-sender/line-store.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** The caller's own active line in the tenant, else its latest active line. */
 export async function legacyGreenLine(
