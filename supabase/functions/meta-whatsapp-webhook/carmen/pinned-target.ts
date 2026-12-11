@@ -53,6 +53,7 @@ async function pinnedTenant(
   integrationId: string,
   candidateTenantIds: Array<string>,
 ): Promise<string | null> {
+  // tenant-scope: candidates are the line's owner and its grantee tenants.
   const { data: steps, error: stepsError } = await admin
     .from("automation_flow_steps")
     .select("automation_id,tenant_id")
