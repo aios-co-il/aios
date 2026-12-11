@@ -15,6 +15,7 @@ import {
 } from "../_shared/carmen.ts";
 import { routePrivateMessage } from "../_shared/project-routes/private.ts";
 import { keepMirroredMessage } from "./echo-keep.ts";
+import { isOwnGroupEcho } from "./group-echo.ts";
 import { routeGroupToProject } from "../_shared/project-routes/group.ts";
 import {
   fingerprintText,
@@ -1670,26 +1671,23 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         });
         return ok({ received: true, ignored: "group_self_echo" });
       }
-      if (messageText && messageText.trim()) {
-        const { data: recentOwn } = await supabase
-          .from("chat_messages")
-          .select("id, created_at")
-          .eq("tenant_id", tenantId)
-          .eq("direction", "outbound")
-          // BUG: PostgREST sends `group_id=eq.null`, which never matches, so this
-          // echo guard never finds a recent outbound message. Needs its own issue.
-          .filter("group_id", "eq", null)
-          .in("provider", ["manus_wa", "green_api"])
-          .eq("message_text", messageText)
-          .gte("created_at", new Date(Date.now() - 2 * 60 * 1000).toISOString())
-          .limit(1);
-        if (recentOwn && recentOwn.length > 0) {
-          console.log(
-            "[manus-wa group] dropping echoed body of our own outbound",
-            { groupChatId, bodyPreview: messageText.slice(0, 60) },
-          );
-          return ok({ received: true, ignored: "group_body_echo" });
-        }
+      if (
+        messageText?.trim() &&
+        (await isOwnGroupEcho(supabase, {
+          tenantIds: [tenantId, groupTenantId],
+          groupChatId,
+          messageText,
+          now: new Date(),
+        }))
+      ) {
+        console.log(
+          "[manus-wa group] dropping echoed body of our own outbound",
+          {
+            groupChatId,
+            bodyPreview: messageText.slice(0, 60),
+          },
+        );
+        return ok({ received: true, ignored: "group_body_echo" });
       }
 
       // Manus may redeliver the same group turn under a different provider id.
