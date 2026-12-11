@@ -35,6 +35,10 @@ export function deps(
         phone,
       });
     },
+    rememberBrief: (_tenant, userId, text) => {
+      w.remembered.push({ userId, text });
+      return Promise.resolve(true);
+    },
     cardDraftsLink: () => Promise.resolve(null),
     collectors,
     clock: () => w.now,

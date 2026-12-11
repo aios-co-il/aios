@@ -208,7 +208,10 @@ Deno.test("trigger-automation: source guards", async (t) => {
         }
       }
 
-      assertEquals(senders, ["green-api-webhook/index.ts"]);
+      assertEquals(senders.sort(), [
+        "green-api-webhook/contact/contact-automation.ts",
+        "green-api-webhook/group/group-automation.ts",
+      ]);
     },
   );
 

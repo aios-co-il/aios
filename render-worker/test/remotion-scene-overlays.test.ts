@@ -19,7 +19,8 @@ import {
 import { SCENE_OVERLAYS as CARMEN_OVERLAYS } from "../../supabase/functions/_shared/workshop/scene-overlays.ts";
 import { buildTimeline } from "../src/compose/timeline.ts";
 import { buildWorkshopManifest } from "../src/compose/workshop-manifest.ts";
-import { loadFilmSettings, loadFilmSources } from "../src/jobs/render.ts";
+import { loadFilmSources } from "../src/jobs/film-sources.ts";
+import { loadFilmSettings } from "../src/jobs/film-settings.ts";
 
 const FRAMES = {
   "9:16": { width: 1080, height: 1920, fps: 25 },

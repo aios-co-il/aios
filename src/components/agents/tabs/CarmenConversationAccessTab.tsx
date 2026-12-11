@@ -33,6 +33,8 @@ import { GroupReplyLevelSelect } from "./carmen-access/GroupReplyLevelSelect";
 import {
   accessFlagsFor,
   DEFAULT_GROUP_REPLY_LEVEL,
+  type GroupAccessFlags,
+  pickAccessFlags,
 } from "../../../../supabase/functions/_shared/carmen/group-reply-level.ts";
 import {
   buildPolicyFromAutomation,
@@ -64,13 +66,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-type ClientGroupRow = {
+type ClientGroupRow = GroupAccessFlags & {
   id?: string;
   client_id: string;
   agency_id?: string | null;
   whatsapp_group_id: string;
-  allow_client_contacts: boolean;
-  allow_assigned_campaigners: boolean;
   info_boundary: Tables<"carmen_client_group_access">["info_boundary"];
 };
 
@@ -465,8 +465,7 @@ export function CarmenConversationAccessTab({
         client_id: row.client_id,
         agency_id: row.agency_id || null,
         whatsapp_group_id: row.whatsapp_group_id,
-        allow_client_contacts: row.allow_client_contacts,
-        allow_assigned_campaigners: row.allow_assigned_campaigners,
+        ...pickAccessFlags(row),
         info_boundary: row.info_boundary,
         updated_at: new Date().toISOString(),
       };

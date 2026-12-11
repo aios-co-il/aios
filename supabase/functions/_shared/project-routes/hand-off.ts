@@ -1,6 +1,6 @@
 /**
- * One hand-off to a Claude project, as both the trigger words and Carmen's contact_project tool
- * do it (aios#1624): pick the conversation the answer goes to, send, and say what happened.
+ * One hand-off to a Claude project, as the trigger words, a bound group and Carmen's
+ * contact_project tool all do it (aios#1624): pick the conversation the answer goes to, send, and say what happened.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
@@ -73,7 +73,7 @@ type HandOff = {
   callerName: string | null;
   /** The app chat the turn runs in; null on WhatsApp. */
   appConversationId: string | null;
-  /** The originating private chat on WhatsApp; null in the app. */
+  /** The originating WhatsApp chat, private or group; null in the app. */
   replyWhatsapp: CarmenWaNotify | null;
   /** The user sent a voice note; the answer is still text unless they ask to hear it. */
   voiceNote?: boolean;

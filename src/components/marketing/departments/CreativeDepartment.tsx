@@ -7,7 +7,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ensurePipelineForClient } from "@/components/marketing/lib/ensurePipeline";
 import { generateCreativeImage } from "@/components/marketing/lib/generateCreativeImage";
-import { CreativeDirectDock } from "@/components/marketing/departments/creative/CreativeDirectDock";
 import { CreativeJobReferences } from "@/components/marketing/departments/creative/CreativeJobReferences";
 import { CREATIVE_DIRECT_LABEL_HE } from "@/components/marketing/departments/creative/creativeDirect";
 import {
@@ -40,7 +39,6 @@ import {
   resolveCreativeListFilter,
   type MarketingClientFilter,
 } from "@/components/marketing/clientFilter";
-import { ClientSelector } from "@/components/marketing/ClientSelector";
 import {
   CreativeCostDialog,
   buildNextGenerateEstimate,
@@ -75,8 +73,6 @@ import type {
   CreativeComment,
   CreativeItem,
   CreativeProjectDraft,
-  ManualCreativePayload,
-  CreativeProjectType,
   CreativeVariation,
   StoryboardFrame,
 } from "@/components/marketing/departments/creative/types";
@@ -91,7 +87,6 @@ import {
   getStoryboardStyle,
   getVariations,
   isVariationLiveText,
-  makeStoryboardFrame,
   makeVariation,
   projectTypeLabel,
   pickStoryboardReferences,
@@ -99,17 +94,13 @@ import {
 } from "@/components/marketing/departments/creative/utils";
 import { mergeCreativeVariations } from "@/components/marketing/departments/creative/mergeVariations";
 import {
-  approveSceneClip,
-  approveSceneStill,
   fetchLatestReferenceRun,
   fetchLatestRenderRun,
-  queueVideoRender,
   fetchSceneStillVersions,
   fetchVideoStoryboards,
   persistedStillsOf,
   queueReferenceAnalysis,
   queueSceneClips,
-  queueSceneSound,
   produceVideo,
   fetchVideoProduction,
   saveVideoStoryboard,
@@ -131,15 +122,11 @@ import {
   getSceneEngine,
   getSoundEngine,
   getVoiceId,
-  musicEstimate,
   sceneEstimate,
   soundRunsSeparately,
-  framesToVoice,
-  voiceEstimate,
   type SceneEngine,
   type SoundEngine,
 } from "@/components/marketing/departments/creative/videoEngines";
-import { VisualStyleSelect } from "@/components/marketing/departments/creative/VisualStyleSelect";
 import { pickVariationComposition } from "@/components/marketing/departments/creative/compositions";
 import { isOptionalCostume } from "@/components/marketing/departments/creative/adaptiveTreatment";
 import { assembleStaticCreativePrompt } from "@/components/marketing/departments/creative/creativeGenerationPrompt";
@@ -160,7 +147,6 @@ import {
   getVisualStyleId,
   imageSizeForFormat,
   visualStyleById,
-  DEFAULT_VISUAL_STYLE_ID,
   type CreativeVisualStyleId,
 } from "@/components/marketing/departments/creative/visualStyles";
 import {
@@ -207,17 +193,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
@@ -240,12 +217,12 @@ import { cn } from "@/lib/utils";
 import { CreativeStudioChat } from "./creative/CreativeStudioChat";
 import { studioContextAddon, type StudioUiAction } from "./creative/studioChat";
 import { toast } from "sonner";
+import { NewCreativeProjectDialog } from "./creative-department/new-project/NewCreativeProjectDialog";
+import { StatusDot } from "./creative-department/StatusDot";
+import { errorMessage } from "./creative-department/creativeErrors";
 import {
-  Archive,
-  Check,
   ChevronDown,
   Coins,
-  Clock3,
   Clapperboard,
   FolderOpen,
   History,
@@ -282,9 +259,6 @@ const resolveCharacterRef = async (
   const url = getCharacterRefUrl(payload);
   return url ? ((await resolveCreativeImageUrl(url)) ?? url) : undefined;
 };
-
-const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
 
 const ensureCreativeStageReady = (
   context:
@@ -548,9 +522,6 @@ export function CreativeDepartment({
     }
   }, [selected]);
   const generateFromConcepts = copyJobs.some((job) => job.concept);
-  const generateAllLabel = generateFromConcepts
-    ? "צור לכל הקונספטים"
-    : "צור לכל הקופי";
   // Sorted so a save (which reorders items by updated_at) keeps the same query key.
   const videoItemIds = useMemo(
     () =>
@@ -1395,23 +1366,10 @@ export function CreativeDepartment({
     }
   };
 
-  const approveFrame = async (frame: StoryboardFrame, approved: boolean) => {
-    try {
-      await approveSceneStill(tenantId, frame.id, approved);
-      toast.success(approved ? "הפריים אושר" : "האישור בוטל");
-      await refresh();
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "עדכון האישור נכשל"));
-    }
-  };
-
   const [clipConfirm, setClipConfirm] = useState<Array<StoryboardFrame> | null>(
     null,
   );
-  const [soundConfirm, setSoundConfirm] = useState<"voice" | "music" | null>(
-    null,
-  );
-  const [renderConfirm, setRenderConfirm] = useState(false);
+
   const [queueingClips, setQueueingClips] = useState(false);
 
   /** Opens the budget confirmation; frames from the scene sheet may carry unsaved edits. */
@@ -1467,81 +1425,6 @@ export function CreativeDepartment({
       toast.error(errorMessage(error, "שליחת הסצנות להנפשה נכשלה"));
     } finally {
       setQueueingClips(false);
-    }
-  };
-
-  const confirmSound = async () => {
-    if (!selected || !soundConfirm) {
-      return;
-    }
-    const kind = soundConfirm;
-    setQueueingClips(true);
-    try {
-      await saveScenes(selected.id, storyboardDraft);
-      const estimate =
-        kind === "voice"
-          ? voiceEstimate(storyboardDraft)
-          : musicEstimate(storyboardDraft);
-      const queued = await queueSceneSound({
-        itemId: selected.id,
-        stageId: ensureCreativeStageReady(context).creativeStage.id,
-        kind,
-        sceneIds:
-          kind === "voice"
-            ? framesToVoice(storyboardDraft).map((frame) => frame.id)
-            : [],
-        estimate: { usd: estimate.usd, credits: estimate.credits },
-        prompt:
-          kind === "music"
-            ? "Instrumental commercial bed matching the storyboard, no vocals and no lyrics."
-            : undefined,
-        voiceId: getVoiceId(selected.payload),
-      });
-      setSoundConfirm(null);
-      toast.success(
-        queued > 0
-          ? kind === "voice"
-            ? "הקריינות נשלחה"
-            : "המוזיקה נשלחה"
-          : "הסאונד כבר בעבודה",
-      );
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "שליחת הסאונד נכשלה"));
-    } finally {
-      setQueueingClips(false);
-    }
-  };
-
-  const confirmRender = async () => {
-    if (!selected) {
-      return;
-    }
-    setQueueingClips(true);
-    try {
-      const queued = await queueVideoRender({
-        itemId: selected.id,
-        stageId: ensureCreativeStageReady(context).creativeStage.id,
-        aspect: defaultFormat(selected.payload),
-      });
-      setRenderConfirm(false);
-      toast.success(queued > 0 ? "הסרט נשלח להרכבה" : "הסרט כבר בהרכבה");
-      await queryClient.invalidateQueries({
-        queryKey: ["creative-render-run", tenantId, selected.id],
-      });
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "שליחת הסרט להרכבה נכשלה"));
-    } finally {
-      setQueueingClips(false);
-    }
-  };
-
-  const approveClip = async (frame: StoryboardFrame, approved: boolean) => {
-    try {
-      await approveSceneClip(tenantId, frame.id, approved);
-      toast.success(approved ? "הקליפ אושר" : "אישור הקליפ בוטל");
-      await refresh();
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "עדכון אישור הקליפ נכשל"));
     }
   };
 
@@ -1768,42 +1651,6 @@ export function CreativeDepartment({
     [tenantId],
   );
 
-  const generateAllStoryboardFrames = async () => {
-    if (!selected?.client_id) {
-      toast.error("יש לשייך לקוח לפרויקט לפני יצירת פריימים");
-      return;
-    }
-    const queued = [...storyboardDraft]
-      .sort((a, b) => a.order - b.order)
-      .filter((frame) => !frame.locked)
-      .filter((frame) => frame.visualPrompt?.trim() || frame.voiceover?.trim());
-    if (queued.length === 0) {
-      toast.error("מלא/י הנחיות לפריימים לפני יצירה לפי סדר");
-      return;
-    }
-    beginGeneration();
-    setGenerating(true);
-    try {
-      let current = [...storyboardDraft].sort((a, b) => a.order - b.order);
-      for (const frame of queued) {
-        throwIfGenerationAborted(generateAbortRef.current);
-        const latest = current.find((value) => value.id === frame.id) ?? frame;
-        current = await generateStoryboardFrame(latest, current, {
-          lock: false,
-        });
-      }
-      toast.success("הפריימים נוצרו לפי סדר, עם אותו סגנון");
-    } catch (error: unknown) {
-      if (isGenerationAborted(error)) {
-        toast.message("היצירה נעצרה — הפריימים שכבר נוצרו נשמרו");
-      }
-      // Per-frame toast already shown; stop the sequence so later frames do not drift.
-    } finally {
-      setGenerating(false);
-      setGenerateProgress(null);
-    }
-  };
-
   const persistVariations = async (
     nextVariations: Array<CreativeVariation>,
     message = "הגרסה נשמרה",
@@ -1891,31 +1738,6 @@ export function CreativeDepartment({
   };
 
   const selectedStyleId = pendingStyleId ?? getVisualStyleId(selected?.payload);
-
-  const persistVisualStyle = async (visualStyle: CreativeVisualStyleId) => {
-    if (!selected) {
-      return;
-    }
-    setPendingStyleId(visualStyle);
-    const { error } = await supabase
-      .from("marketing_work_items")
-      .update({
-        payload: {
-          ...(selected.payload ?? {}),
-          visual_style: visualStyle,
-          department: "creative",
-        },
-      })
-      .eq("id", selected.id)
-      .eq("tenant_id", tenantId);
-    if (error) {
-      setPendingStyleId(null);
-      toast.error(errorMessage(error, "שמירת הסגנון נכשלה"));
-      return;
-    }
-    await refresh();
-    setPendingStyleId(null);
-  };
 
   const persistVariationLiveText = async (
     variation: CreativeVariation,
@@ -4061,13 +3883,12 @@ export function CreativeDepartment({
         </SheetContent>
       </Sheet>
 
-      <ManualCreativeDialog
+      <NewCreativeProjectDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         tenantId={tenantId}
         clientFilter={listFilter}
         defaultClientId={listFilter !== ALL_CLIENTS_FILTER ? listFilter : null}
-        onClientChange={onClientChange}
         onCreated={async (id, createdClientId) => {
           if (onClientChange && createdClientId !== undefined) {
             const filterClient =
@@ -4580,459 +4401,5 @@ export function CreativeDepartment({
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-function ManualCreativeDialog({
-  open,
-  onClose,
-  tenantId,
-  clientFilter,
-  defaultClientId,
-  onClientChange,
-  onCreated,
-}: {
-  open: boolean;
-  onClose: () => void;
-  tenantId: string;
-  clientFilter: MarketingClientFilter;
-  defaultClientId?: string | null;
-  onClientChange?: (id: string | null) => void;
-  onCreated: (id: string, createdClientId: string | null) => void;
-}) {
-  const [mode, setMode] = useState<"manual" | "from_copy">("manual");
-  const [title, setTitle] = useState("");
-  const [brief, setBrief] = useState("");
-  const [format, setFormat] = useState("1:1");
-  const [projectType, setProjectType] = useState<CreativeProjectType>("static");
-  const [visualStyle, setVisualStyle] = useState<CreativeVisualStyleId>(
-    DEFAULT_VISUAL_STYLE_ID,
-  );
-  const [copyText, setCopyText] = useState("");
-  const [selectedCopyId, setSelectedCopyId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [assignedClientId, setAssignedClientId] = useState<string | null>(
-    defaultClientId ?? null,
-  );
-  const clientLocked = !!clientFilter && clientFilter !== ALL_CLIENTS_FILTER;
-
-  const { data: copyItems = [] } = useQuery({
-    queryKey: ["creative-create-copy-items", assignedClientId, tenantId],
-    enabled: open && mode === "from_copy" && !!assignedClientId,
-    queryFn: async () => {
-      let query = supabase
-        .from("marketing_work_items")
-        .select("id,title,payload,updated_at")
-        .eq("tenant_id", tenantId)
-        .order("updated_at", { ascending: false });
-      query = applyClientFilter(query, assignedClientId);
-      const { data, error } = await query;
-      if (error) {
-        throw error;
-      }
-      return ((data ?? []) as Array<CreativeItem>).filter((item) =>
-        isLinkableCopyItem(item),
-      );
-    },
-  });
-
-  const selectedCopyItem =
-    copyItems.find((item) => item.id === selectedCopyId) ?? null;
-  const pullableCopyItems = useMemo(
-    () => copyItems.filter((item) => copyPullSummary(item.payload).pullable),
-    [copyItems],
-  );
-
-  useEffect(() => {
-    if (open) {
-      setAssignedClientId(defaultClientId ?? null);
-      setProjectType("static");
-      setFormat("1:1");
-      setVisualStyle(DEFAULT_VISUAL_STYLE_ID);
-      setMode("manual");
-      setSelectedCopyId(null);
-      setTitle("");
-      setBrief("");
-      setCopyText("");
-    }
-  }, [defaultClientId, open]);
-
-  useEffect(() => {
-    if (mode !== "from_copy" || !selectedCopyItem) {
-      return;
-    }
-    setTitle(selectedCopyItem.title?.trim() || "קריאייטיב מקופי");
-    setBrief(String(selectedCopyItem.payload?.brief_text ?? ""));
-    setCopyText(String(selectedCopyItem.payload?.copy_text ?? ""));
-  }, [mode, selectedCopyItem]);
-
-  useEffect(() => {
-    if (projectType === "video" && format === "1:1") {
-      setFormat("9:16");
-    }
-  }, [projectType, format]);
-
-  const canCreate =
-    mode === "manual"
-      ? !!title.trim()
-      : !!assignedClientId && !!selectedCopyId && !!title.trim();
-
-  const createHint =
-    !canCreate && !saving
-      ? mode === "from_copy" && !assignedClientId
-        ? "בחר לקוח (לא תוכן כללי) כדי לשייך פרויקט קופי"
-        : mode === "from_copy" && !selectedCopyId
-          ? "בחר פרויקט קופי מהרשימה"
-          : !title.trim()
-            ? "הזן שם לפרויקט"
-            : null
-      : null;
-
-  const create = async () => {
-    if (!canCreate) {
-      return;
-    }
-    setSaving(true);
-    try {
-      let pipelineId: string | null = null;
-      let stageId: string | null = null;
-      if (assignedClientId) {
-        const pipeline = await ensurePipelineForClient({
-          clientId: assignedClientId,
-          tenantId,
-          track: "campaigns",
-        });
-        if (!pipeline) {
-          throw new Error("לא ניתן לפתוח פייפליין קמפיינים ללקוח");
-        }
-        const { data: stages, error: stageError } = await supabase
-          .from("marketing_pipeline_stages")
-          .select("id,stage_type")
-          .eq("pipeline_id", pipeline.id);
-        if (stageError) {
-          throw stageError;
-        }
-        pipelineId = pipeline.id;
-        stageId =
-          stages?.find((stage) => stage.stage_type === "creative")?.id ?? null;
-        if (!stageId) {
-          throw new Error("שלב הקריאייטיב לא נמצא");
-        }
-      }
-      const linkedCopy = mode === "from_copy" ? selectedCopyItem : null;
-      const at = new Date().toISOString();
-      let payload: ManualCreativePayload = {
-        brief_text: brief.trim() || undefined,
-        copy_text: copyText.trim() || undefined,
-        format,
-        project_type: projectType,
-        visual_style: visualStyle,
-        department: "creative",
-        intake_source: "manual",
-      };
-      if (linkedCopy) {
-        const summary = copyPullSummary(linkedCopy.payload);
-        payload = overlayCopyHandoffPayload({
-          existingPayload: {
-            department: "creative",
-            project_type: projectType,
-            format,
-            visual_style: visualStyle,
-            intake_source: "copy_link",
-          },
-          copyPayload: {
-            ...(linkedCopy.payload ?? {}),
-            copy_text: copyText.trim() || summary.copyText,
-            brief_text: brief.trim() || summary.briefText,
-          },
-          copyItem: { id: linkedCopy.id, title: linkedCopy.title },
-          concepts: summary.concepts,
-          approved: summary.approved,
-          at,
-        });
-      }
-
-      const { data, error } = await supabase
-        .from("marketing_work_items")
-        .insert({
-          tenant_id: tenantId,
-          client_id: assignedClientId,
-          pipeline_id: pipelineId,
-          current_stage_id: stageId,
-          title: title.trim(),
-          status: "draft",
-          target_channel: projectType === "video" ? "video" : "creative",
-          payload,
-        })
-        .select("id")
-        .single();
-      if (error) {
-        throw error;
-      }
-      if (projectType === "video") {
-        await saveVideoStoryboard({
-          tenantId,
-          itemId: data.id,
-          frames: [makeStoryboardFrame(1)],
-          persistedStills: new Map(),
-        });
-      }
-      if (linkedCopy) {
-        const { error: stampError } = await supabase
-          .from("marketing_work_items")
-          .update({
-            payload: stampCopyPayloadAfterHandoff(
-              linkedCopy.payload,
-              data.id,
-              at,
-            ),
-          })
-          .eq("id", linkedCopy.id)
-          .eq("tenant_id", tenantId);
-        if (stampError) {
-          throw stampError;
-        }
-      }
-      toast.success(
-        mode === "from_copy"
-          ? "פרויקט קריאייטיב נוצר ושויך לקופי הקיים"
-          : "הפרויקט נכנס למחלקת הקריאייטיב",
-      );
-      onCreated(data.id, assignedClientId);
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "יצירת הפרויקט נכשלה"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent
-        className="flex max-h-[min(90vh,760px)] max-w-2xl flex-col gap-0 overflow-hidden p-0"
-        dir="rtl"
-      >
-        <DialogHeader className="shrink-0 border-b px-6 py-4">
-          <DialogTitle>פרויקט קריאייטיב חדש</DialogTitle>
-        </DialogHeader>
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="grid gap-4 px-6 py-4">
-            <Tabs
-              value={mode}
-              onValueChange={(value) =>
-                setMode(value as "manual" | "from_copy")
-              }
-            >
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="manual">בריף ידני</TabsTrigger>
-                <TabsTrigger value="from_copy">מפרויקט קיים בקופי</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <div>
-              <Label>שיוך לקוח</Label>
-              <div className="mt-1">
-                {clientLocked ? (
-                  <ClientSelector
-                    tenantId={tenantId}
-                    value={assignedClientId}
-                    onChange={() => undefined}
-                    disabled
-                  />
-                ) : (
-                  <ClientSelector
-                    tenantId={tenantId}
-                    value={assignedClientId}
-                    onChange={(id) => {
-                      setAssignedClientId(id);
-                      setSelectedCopyId(null);
-                    }}
-                    allowGeneral={mode === "manual"}
-                    generalLabel="תוכן כללי — ללא לקוח"
-                  />
-                )}
-              </div>
-              {clientLocked && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  הפרויקט ייווצר עבור הלקוח שנבחר במסנן ההדר
-                </p>
-              )}
-              {mode === "from_copy" && !assignedClientId && (
-                <p className="mt-2 text-xs text-amber-600">
-                  מצב שיוך לקופי דורש בחירת לקוח ספציפי
-                </p>
-              )}
-            </div>
-            {mode === "from_copy" ? (
-              <div>
-                <Label>פרויקט קופי לשיוך</Label>
-                <ScrollArea className="mt-2 max-h-40 rounded-xl border">
-                  <div className="space-y-2 p-2">
-                    {!assignedClientId ? (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        בחר לקוח קודם
-                      </p>
-                    ) : pullableCopyItems.length === 0 ? (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        אין פרויקטי קופי עם טקסט או קונספטים ללקוח הזה
-                      </p>
-                    ) : (
-                      pullableCopyItems.map((item) => {
-                        const summary = copyPullSummary(item.payload);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setSelectedCopyId(item.id)}
-                            className={cn(
-                              "w-full rounded-xl border p-3 text-right transition-colors",
-                              selectedCopyId === item.id
-                                ? "border-pink-400 bg-pink-50 dark:bg-pink-950/20"
-                                : "hover:bg-muted/50",
-                            )}
-                          >
-                            <div className="text-sm font-semibold">
-                              {item.title || "ללא כותרת"}
-                            </div>
-                            {summary.copyText && (
-                              <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                                {summary.copyText}
-                              </p>
-                            )}
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              {summary.conceptCount > 0 && (
-                                <Badge
-                                  variant="secondary"
-                                  className="h-5 font-normal"
-                                >
-                                  {summary.conceptCount} קונספטים
-                                </Badge>
-                              )}
-                              {summary.approvedCount > 0 && (
-                                <Badge className="h-5 bg-emerald-600 hover:bg-emerald-600">
-                                  {summary.approvedCount} מאושרים
-                                </Badge>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </ScrollArea>
-              </div>
-            ) : null}
-            <div>
-              <Label>שם הפרויקט</Label>
-              <Input
-                className="mt-1"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="לדוגמה: מודעת השקה לפייסבוק"
-              />
-            </div>
-            <div>
-              <Label>סוג פרויקט</Label>
-              <Select
-                value={projectType}
-                onValueChange={(value: CreativeProjectType) =>
-                  setProjectType(value)
-                }
-              >
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="בחר סוג פרויקט" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="static">מודעה / גרפיקה סטטית</SelectItem>
-                  <SelectItem value="video">וידאו / storyboard</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>פורמט</Label>
-              <Select value={format} onValueChange={setFormat}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="9:16">סטורי / רילס 9:16</SelectItem>
-                  <SelectItem value="1:1">פוסט מרובע 1:1</SelectItem>
-                  <SelectItem value="4:5">פיד 4:5</SelectItem>
-                  <SelectItem value="16:9">וידאו רחב 16:9</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <VisualStyleSelect value={visualStyle} onChange={setVisualStyle} />
-            {mode === "manual" ? (
-              <>
-                <div>
-                  <Label>בריף / חומר גלם (אופציונלי)</Label>
-                  <Textarea
-                    className="mt-1 min-h-24"
-                    value={brief}
-                    onChange={(event) => setBrief(event.target.value)}
-                    placeholder="מטרה, קהל, סגנון, רפרנסים, מגבלות"
-                  />
-                </div>
-                <div>
-                  <Label>קופי משויך (אופציונלי)</Label>
-                  <Textarea
-                    className="mt-1 min-h-20"
-                    value={copyText}
-                    onChange={(event) => setCopyText(event.target.value)}
-                    placeholder="אפשר להדביק קופי ידנית או לשייך אחר כך ממחלקת הקופי"
-                  />
-                </div>
-              </>
-            ) : selectedCopyItem ? (
-              <div className="max-h-32 overflow-y-auto rounded-xl border bg-muted/20 p-3 text-sm">
-                <div className="font-semibold">קופי שיושב לפרויקט</div>
-                <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
-                  {copyText || "אין טקסט קופי"}
-                </p>
-                {brief ? (
-                  <p className="mt-3 whitespace-pre-wrap text-xs text-muted-foreground">
-                    {brief}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        </ScrollArea>
-        <div className="shrink-0 border-t bg-background px-6 py-4">
-          {createHint ? (
-            <p className="mb-2 text-xs text-amber-600">{createHint}</p>
-          ) : null}
-          <Button
-            onClick={create}
-            disabled={saving || !canCreate}
-            className="w-full gap-1.5 bg-pink-600 hover:bg-pink-700"
-          >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            {mode === "from_copy"
-              ? "צור קריאייטיב מקופי קיים"
-              : "הכנס למחלקת קריאייטיב"}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function StatusDot({ status }: { status: string }) {
-  const config =
-    status === "waiting_approval"
-      ? { icon: Clock3, className: "text-amber-500" }
-      : status === "approved" || status === "published"
-        ? { icon: Check, className: "text-emerald-500" }
-        : status === "archived"
-          ? { icon: Archive, className: "text-gray-400" }
-          : { icon: Sparkles, className: "text-pink-500" };
-  const Icon = config.icon;
-  return (
-    <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", config.className)} />
   );
 }
