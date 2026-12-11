@@ -260,6 +260,7 @@ export const TENANT_TABLES: Record<
   telegram_messages: { agencyId: false, clientId: true },
   telephony_settings: { agencyId: false, clientId: false },
   tenant_claude_links: { agencyId: false, clientId: false },
+  tenant_claude_mcp_tokens: { agencyId: false, clientId: false },
   tenant_claude_routes: { agencyId: false, clientId: false },
   tenant_claude_settings: { agencyId: false, clientId: false },
   tenant_heartbeat_settings: { agencyId: false, clientId: false },
