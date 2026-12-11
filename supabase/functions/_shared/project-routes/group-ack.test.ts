@@ -141,12 +141,15 @@ Deno.test("settleGroupMessage", async (t) => {
     assertEquals(calls, []);
   });
 
-  await t.step("marks a parked message ❌", async () => {
+  await t.step("marks a parked message ❌ and says it waits", async () => {
     const { inbound, emojis } = handle(true);
     const { calls, ack } = acks();
-    await settleGroupMessage(sb, ROUTE, TARGET, inbound, "parked", ack);
+    const { texts, send } = recorder();
+    await settleGroupMessage(sb, ROUTE, TARGET, inbound, "parked", ack, send);
     assertEquals(emojis, ["👀", "❌"]);
     assertEquals(calls, []);
+    assertEquals(texts.length, 1);
+    assertEquals(texts[0].startsWith("⏳"), true);
   });
 
   await t.step(

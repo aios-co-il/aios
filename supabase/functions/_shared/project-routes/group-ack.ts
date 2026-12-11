@@ -86,8 +86,9 @@ export function markGroupSeen(
 }
 
 /**
- * Replaces the message's 👀 with the hand-off's verdict; when the project has the message but
- * the line put no reaction on, sends the text receipt instead.
+ * Replaces the message's 👀 with the hand-off's verdict. When the project has the message but
+ * the line put no reaction on, sends the text receipt instead; when the message did not reach
+ * the project, says so in the group.
  */
 export async function settleGroupMessage(
   sb: DbClient,
@@ -96,9 +97,19 @@ export async function settleGroupMessage(
   inbound: InboundMessage | null | undefined,
   status: string,
   ack: typeof ackGroupMessage = ackGroupMessage,
+  send: typeof sendWhatsAppAnswer = sendWhatsAppAnswer,
 ): Promise<void> {
   const reacted = await settleReaction(inbound, handOffEmoji(status));
   if (status === "sent" && !reacted) {
     await ack(sb, route, target);
+  }
+  if (status === "failed" || status === "parked") {
+    await send(
+      sb,
+      target,
+      status === "parked"
+        ? `⏳ ההודעה ל-${route.label} נשמרה ותישלח ברגע שהפרויקט יתחבר מחדש.`
+        : `לא הצלחתי להעביר ל-${route.label} כרגע. נסו שוב בעוד רגע.`,
+    );
   }
 }

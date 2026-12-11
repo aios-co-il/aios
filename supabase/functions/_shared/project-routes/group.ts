@@ -7,7 +7,6 @@ import type { DbClient } from "../supabase-clients.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import { sendToProject } from "./send.ts";
-import { sendWhatsAppAnswer } from "./whatsapp.ts";
 import { resolveGroupSender, senderLabel } from "./group-sender.ts";
 import { fingerprintText, isRepeatGroupTurn } from "../group-repeat/claim.ts";
 import { groupReplyTarget } from "./group-reply.ts";
@@ -157,13 +156,4 @@ async function forward(
     message.inbound,
     result.status,
   );
-  if (result.status === "failed" || result.status === "parked") {
-    await sendWhatsAppAnswer(
-      sb,
-      replyWhatsapp,
-      result.status === "parked"
-        ? `⏳ ההודעה ל-${route.label} נשמרה ותישלח ברגע שהפרויקט יתחבר מחדש.`
-        : `לא הצלחתי להעביר ל-${route.label} כרגע. נסו שוב בעוד רגע.`,
-    );
-  }
 }
