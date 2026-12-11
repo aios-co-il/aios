@@ -2,12 +2,9 @@ import { summarizeExecution } from "./execution-summary.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { sendCarmenReplyViaActionStep } from "../_shared/carmen.ts";
 import { findMetaStepClientRecipient } from "./client-recipient.ts";
-import {
-  fieldValueContains,
-  fieldValueEquals,
-  fieldValueStartsWith,
-  sourceBranch,
-} from "./field-match.ts";
+import { buildFlowGraph } from "./flow/graph.ts";
+import { runControlNode } from "./flow/run-control-node.ts";
+import { addFacebookFieldsFromNotes } from "./flow/test-payload-notes.ts";
 import { recordAutomationStepSend } from "./step-client-send.ts";
 import {
   buildWaNotifyFromOrigin,
@@ -1663,51 +1660,7 @@ Deno.serve(async (req) => {
               return { skipped: true, reason: "trigger_config_mismatch" };
             }
 
-            // === FB ENRICHMENT: Parse fb_ fields from notes (saved during sync) ===
-            if (payloadData.test && payloadData.notes) {
-              const lines = String(payloadData.notes).split("\n");
-              let inFbSection = false;
-              // Meta lines from cron-sync-facebook-leads header (skip these)
-              const metaKeys = new Set([
-                "leadgen_id",
-                "facebook lead id",
-                "facebook form",
-                "form id",
-                "created",
-              ]);
-              for (const line of lines) {
-                // Legacy section header
-                if (line.includes("--- שדות טופס פייסבוק ---")) {
-                  inFbSection = true;
-                  continue;
-                }
-                // New explicit format: fb_key: value
-                const fbMatch = line.match(/^(fb_[^:]+):\s*(.+)$/);
-                if (fbMatch) {
-                  if (!(fbMatch[1] in payloadData)) {
-                    payloadData[fbMatch[1]] = fbMatch[2].trim();
-                  }
-                  continue;
-                }
-                // Generic key: value — register as fb_key unless it's a known meta line
-                const kvMatch = line.match(/^([^:]+):\s*(.+)$/);
-                if (kvMatch) {
-                  const rawKey = kvMatch[1].trim();
-                  if (metaKeys.has(rawKey.toLowerCase())) {
-                    continue;
-                  }
-                  const key = `fb_${rawKey}`;
-                  if (!(key in payloadData)) {
-                    payloadData[key] = kvMatch[2].trim();
-                  }
-                  continue;
-                }
-                if (inFbSection) {
-                  continue;
-                }
-              }
-            }
-            // === END FB ENRICHMENT ===
+            addFacebookFieldsFromNotes(payloadData);
 
             // ═══════════════════════════════════════════════════════════════
             // DAG-BASED FLOW ENGINE
@@ -1715,43 +1668,7 @@ Deno.serve(async (req) => {
             // Supports: condition(IF), switch, merge, loop, code, error_branch
             // ═══════════════════════════════════════════════════════════════
 
-            // Build adjacency map
-            type StepEdge = { targetId: string; sourceHandle: string | null };
-            const outEdges: Record<string, Array<StepEdge>> = {};
-            const inDegree: Record<string, number> = {};
-            const stepMap: Record<string, any> = {};
-
-            for (const s of flowSteps || []) {
-              stepMap[s.id] = s;
-              outEdges[s.id] = outEdges[s.id] || [];
-              inDegree[s.id] = inDegree[s.id] || 0;
-            }
-            for (const s of flowSteps || []) {
-              if (s.parent_step_id && stepMap[s.parent_step_id]) {
-                outEdges[s.parent_step_id].push({
-                  targetId: s.id,
-                  sourceHandle: s.condition_branch || null,
-                });
-                inDegree[s.id] = (inDegree[s.id] || 0) + 1;
-              }
-            }
-
-            // Topological sort
-            const topoQueue: Array<string> = Object.keys(stepMap).filter(
-              (id) => (inDegree[id] || 0) === 0,
-            );
-            const topoOrder: Array<string> = [];
-            const tempDeg = { ...inDegree };
-            while (topoQueue.length > 0) {
-              const cur = topoQueue.shift()!;
-              topoOrder.push(cur);
-              for (const edge of outEdges[cur] || []) {
-                tempDeg[edge.targetId] = (tempDeg[edge.targetId] || 1) - 1;
-                if (tempDeg[edge.targetId] === 0) {
-                  topoQueue.push(edge.targetId);
-                }
-              }
-            }
+            const { stepMap, outEdges, topoOrder } = buildFlowGraph(flowSteps);
 
             // Per-node output store
             const nodeOutputs: Record<string, any> = {};
@@ -1833,201 +1750,32 @@ Deno.serve(async (req) => {
               try {
                 const effectiveActionType = step.action_type || step.step_type;
 
-                // ── CONDITION (IF) ──────────────────────────────────────────
-                if (step.step_type === "condition") {
-                  const field = stepConfig.condition_field || "";
-                  const operator = stepConfig.condition_operator || "equals";
-                  const expected = String(stepConfig.condition_value || "");
-                  const actual = String(stepData[field] ?? "");
-                  let result = false;
-                  if (operator === "equals") {
-                    result = fieldValueEquals(field, actual, expected);
-                  } else if (operator === "not_equals") {
-                    result = !fieldValueEquals(field, actual, expected);
-                  } else if (operator === "contains") {
-                    result = fieldValueContains(field, actual, expected);
-                  } else if (operator === "not_contains") {
-                    result = !fieldValueContains(field, actual, expected);
-                  } else if (operator === "starts_with") {
-                    result = fieldValueStartsWith(field, actual, expected);
-                  } else if (operator === "greater_than") {
-                    result = parseFloat(actual) > parseFloat(expected);
-                  } else if (operator === "less_than") {
-                    result = parseFloat(actual) < parseFloat(expected);
-                  } else if (operator === "is_empty") {
-                    result = !actual || actual === "undefined";
-                  } else if (operator === "is_not_empty") {
-                    result = !!actual && actual !== "undefined";
+                // ── CONTROL NODES (IF, switch, merge, loop, code, error branch) ──
+                const control = runControlNode({
+                  step,
+                  stepConfig,
+                  stepData,
+                  outEdges,
+                  nodeOutputs,
+                  stepResults,
+                });
+                if (control) {
+                  nodeOutputs[step.id] = control.output;
+                  for (const targetId of control.skipped) {
+                    skippedNodes.add(targetId);
                   }
-                  stepResponse = { condition_result: result };
-                  nodeOutputs[step.id] = {
-                    ...stepData,
-                    condition_result: result,
-                  };
-                  const notTakenHandle = result ? "false" : "true";
-                  for (const edge of outEdges[step.id] || []) {
-                    if (edge.sourceHandle === notTakenHandle) {
-                      skippedNodes.add(edge.targetId);
-                    }
+                  if (control.payloadPatch) {
+                    Object.assign(payloadData, control.payloadPatch);
+                  }
+                  if (control.previousOutput !== undefined) {
+                    previousStepOutput = control.previousOutput;
                   }
                   actionCount++;
                   stepResults.push({
                     step_id: step.id,
-                    action_type: "condition",
-                    success: true,
-                    response: stepResponse,
-                  });
-                  continue;
-                }
-
-                // ── SWITCH ──────────────────────────────────────────────────
-                if (step.step_type === "switch") {
-                  const switchField = stepConfig.switch_field || "";
-                  const actualValue = String(stepData[switchField] ?? "");
-                  const branches: Array<string> =
-                    stepConfig.switch_branches || ["ברירת מחדל"];
-                  const matchedBranch = branches.includes(actualValue)
-                    ? actualValue
-                    : (sourceBranch(switchField, actualValue, branches) ??
-                      branches[branches.length - 1]);
-                  stepResponse = { matched_branch: matchedBranch };
-                  nodeOutputs[step.id] = {
-                    ...stepData,
-                    matched_branch: matchedBranch,
-                  };
-                  for (const edge of outEdges[step.id] || []) {
-                    const branchName =
-                      edge.sourceHandle?.replace("branch_", "") || "";
-                    if (branchName !== matchedBranch) {
-                      skippedNodes.add(edge.targetId);
-                    }
-                  }
-                  actionCount++;
-                  stepResults.push({
-                    step_id: step.id,
-                    action_type: "switch",
-                    success: true,
-                    response: stepResponse,
-                  });
-                  continue;
-                }
-
-                // ── MERGE ───────────────────────────────────────────────────
-                if (step.step_type === "merge") {
-                  const mergedData: Record<string, any> = { ...stepData };
-                  Object.values(nodeOutputs).forEach((o) => {
-                    if (o && typeof o === "object") {
-                      Object.assign(mergedData, o);
-                    }
-                  });
-                  stepResponse = { merged: true };
-                  nodeOutputs[step.id] = mergedData;
-                  Object.assign(payloadData, mergedData);
-                  actionCount++;
-                  stepResults.push({
-                    step_id: step.id,
-                    action_type: "merge",
-                    success: true,
-                    response: stepResponse,
-                  });
-                  continue;
-                }
-
-                // ── LOOP ────────────────────────────────────────────────────
-                if (step.step_type === "loop") {
-                  const loopField = stepConfig.loop_field || "";
-                  const rawItems = stepData[loopField];
-                  const items: Array<any> = Array.isArray(rawItems)
-                    ? rawItems
-                    : typeof rawItems === "string"
-                      ? rawItems
-                          .split(",")
-                          .map((s: string) => s.trim())
-                          .filter(Boolean)
-                      : [];
-                  stepResponse = { loop_items_count: items.length };
-                  nodeOutputs[step.id] = {
-                    ...stepData,
-                    loop_items: items,
-                    loop_current_item: items[0],
-                  };
-                  payloadData.loop_items = items;
-                  payloadData.loop_current_item = items[0];
-                  if (items.length === 0) {
-                    for (const edge of outEdges[step.id] || []) {
-                      if (edge.sourceHandle === "loop_body") {
-                        skippedNodes.add(edge.targetId);
-                      }
-                    }
-                  }
-                  actionCount++;
-                  stepResults.push({
-                    step_id: step.id,
-                    action_type: "loop",
-                    success: true,
-                    response: stepResponse,
-                  });
-                  continue;
-                }
-
-                // ── CODE ────────────────────────────────────────────────────
-                if (step.step_type === "code") {
-                  const codeStr = stepConfig.code || "return {};";
-                  try {
-                    const fn = new Function(
-                      "$input",
-                      `"use strict"; ${codeStr}`,
-                    );
-                    const result = fn({ ...stepData });
-                    stepResponse =
-                      result && typeof result === "object"
-                        ? result
-                        : { output: result };
-                    if (stepResponse && typeof stepResponse === "object") {
-                      Object.assign(payloadData, stepResponse);
-                    }
-                    nodeOutputs[step.id] = { ...stepData, ...stepResponse };
-                    previousStepOutput = stepResponse;
-                  } catch (codeErr: any) {
-                    stepResponse = { error: codeErr.message };
-                    nodeOutputs[step.id] = {
-                      ...stepData,
-                      code_error: codeErr.message,
-                    };
-                  }
-                  actionCount++;
-                  stepResults.push({
-                    step_id: step.id,
-                    action_type: "code",
-                    success: !stepResponse?.error,
-                    response: stepResponse,
-                  });
-                  continue;
-                }
-
-                // ── ERROR BRANCH ────────────────────────────────────────────
-                if (step.step_type === "error_branch") {
-                  const prevResult = stepResults[stepResults.length - 1];
-                  const hadError = prevResult && !prevResult.success;
-                  stepResponse = {
-                    had_error: hadError,
-                    prev_error: prevResult?.error || null,
-                  };
-                  nodeOutputs[step.id] = { ...stepData, had_error: hadError };
-                  for (const edge of outEdges[step.id] || []) {
-                    if (hadError && edge.sourceHandle === "success") {
-                      skippedNodes.add(edge.targetId);
-                    }
-                    if (!hadError && edge.sourceHandle === "error") {
-                      skippedNodes.add(edge.targetId);
-                    }
-                  }
-                  actionCount++;
-                  stepResults.push({
-                    step_id: step.id,
-                    action_type: "error_branch",
-                    success: true,
-                    response: stepResponse,
+                    action_type: step.step_type,
+                    success: control.success,
+                    response: control.response,
                   });
                   continue;
                 }
