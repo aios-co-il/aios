@@ -29,27 +29,34 @@ type ManusInboundFields = {
   id?: unknown;
   chatId?: unknown;
   quotedBody?: unknown;
+  /** Where a group message's id may arrive; the gateway's field varies. */
+  from?: unknown;
+  to?: unknown;
+  groupId?: unknown;
+  /** A group message's author, as its key names it. */
+  participant?: unknown;
+  author?: unknown;
+  senderLid?: unknown;
 };
 
 /**
  * The message's handle; it cannot react when the payload does not name it, or in a group
- * without the author's JID (`participant`, as the group message's key carries it).
+ * whose message names no author.
  */
 export function manusInbound(
   payload: ManusInboundFields,
   apiKey: string | null | undefined,
   fetcher: typeof fetch = fetch,
   gatewayUrl: string = MANUS_GATEWAY_URL,
-  participant: string | null = null,
 ): InboundHandle {
   const instanceId = textOf(payload.instanceId);
   const messageId = textOf(payload.messageId) || textOf(payload.id);
-  const chatId = textOf(payload.chatId);
-  const author = textOf(participant);
-  const group = chatId.endsWith("@g.us");
+  const group = groupChatOf(payload);
+  const chatId = group || textOf(payload.chatId);
+  const participant = group ? groupAuthorOf(payload) : null;
   const named = apiKey && instanceId && messageId && chatId;
   const react =
-    named && (!group || author)
+    named && (!group || participant)
       ? (emoji: string) =>
           sendReaction(fetcher, {
             gatewayUrl,
@@ -58,10 +65,28 @@ export function manusInbound(
             chatId,
             messageId,
             emoji,
-            participant: group ? author : null,
+            participant,
           })
       : null;
   return inboundHandle(textOf(payload.quotedBody) || null, react);
+}
+
+/** The group the message was written in, or "" for a private chat. */
+function groupChatOf(payload: ManusInboundFields): string {
+  return (
+    [payload.chatId, payload.from, payload.to, payload.groupId]
+      .map(textOf)
+      .find((value) => value.endsWith("@g.us")) ?? ""
+  );
+}
+
+/** A group message's author JID, as its key names it; null when none does. */
+export function groupAuthorOf(payload: ManusInboundFields): string | null {
+  return (
+    [payload.participant, payload.author, payload.senderLid]
+      .map(textOf)
+      .find((value) => value.includes("@") && !value.endsWith("@g.us")) ?? null
+  );
 }
 
 /** One reaction, retried once after a timeout or a dropped call; logged and false on failure, never thrown. */
@@ -114,20 +139,6 @@ async function sendReaction(
     }
   }
   return false;
-}
-
-/**
- * The group author's JID as the message's key carries it: the first named JID of the payload's
- * author fields, else the author the webhook resolved; null when none names one.
- */
-export function groupReactionAuthor(
-  candidates: ReadonlyArray<unknown>,
-  resolved: string,
-): string | null {
-  const jid = [...candidates, resolved]
-    .map(textOf)
-    .find((value) => value.includes("@") && !value.endsWith("@g.us"));
-  return jid || null;
 }
 
 /** Whether the gateway's answer names the group author it reacted for. */

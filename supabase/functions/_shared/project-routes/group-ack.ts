@@ -12,6 +12,7 @@ import { sendWhatsAppAnswer } from "./whatsapp.ts";
 import {
   handOffEmoji,
   type InboundMessage,
+  markSeen,
   settleReaction,
 } from "./inbound.ts";
 
