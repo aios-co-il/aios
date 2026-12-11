@@ -13,11 +13,13 @@ export type ProjectRoute = {
   allowed_phones: Array<string>;
   /** The symbol its replies open with; null shows the default. */
   emoji: string | null;
+  /** The owner's private messages that name no project and not Carmen go here (aios#1736). */
+  is_default: boolean;
 };
 
 /** The columns a ProjectRoute is read with. */
 export const PROJECT_ROUTE_COLUMNS =
-  "id, tenant_id, owner_user_id, trigger_word, aliases, label, description, cloud_session_id, allowed_phones, emoji";
+  "id, tenant_id, owner_user_id, trigger_word, aliases, label, description, cloud_session_id, allowed_phones, emoji, is_default";
 
 /** The worker refused the route's session: claude.ai replaced the project's coordinator. */
 export const SESSION_REFUSED = "the worker did not send it";

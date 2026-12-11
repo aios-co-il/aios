@@ -38,6 +38,11 @@ export type ProjectSend = {
   voiceNote?: boolean;
   /** Files the user sent with the request. */
   files?: ReadonlyArray<ProjectFile>;
+  /**
+   * Keep a message the route's replaced session refused, to send it later. Off when Carmen
+   * answers it instead (the default route, aios#1736), so it is never answered twice.
+   */
+  park?: boolean;
 };
 
 /** Sends the message into the project's session and records where its answer goes. */
@@ -70,7 +75,9 @@ export async function sendToProject(
   });
   const result = await deliverToLiveSession(sb, send, prompt);
 
-  if (result.status === "failed" && result.error === SESSION_REFUSED) {
+  const refused =
+    result.status === "failed" && result.error === SESSION_REFUSED;
+  if (refused && send.park !== false) {
     return await park(sb, send, requestId, prompt);
   }
   await closeRequest(sb, send.tenantId, requestId, result);

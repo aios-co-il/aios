@@ -94,6 +94,22 @@ export class UnconfirmedFollowupError extends Error {
 }
 
 /**
+ * The follow-up's status. A read that fails after the row was queued proves nothing about
+ * delivery, the worker may still send it, so it counts as unconfirmed, never as refused.
+ */
+async function readStatus(store: FollowupStore, id: string) {
+  try {
+    return await store.status(id);
+  } catch (error) {
+    console.error(
+      `[claude-session] follow-up ${id} status not read:`,
+      error instanceof Error ? error.message : String(error),
+    );
+    throw new UnconfirmedFollowupError(id);
+  }
+}
+
+/**
  * Queues a follow-up and waits for the worker's verdict. True when the worker sent it into the
  * open session. False only when it is certain it was not sent (no worker claimed it, or the
  * worker reported a failed send), so the caller may start a new session without a second
@@ -116,7 +132,7 @@ export async function deliverFollowup(args: {
   const id = await args.store.queue(args.prompt);
 
   while (true) {
-    const status = await args.store.status(id);
+    const status = await readStatus(args.store, id);
     if (status === "sent") {
       return true;
     }

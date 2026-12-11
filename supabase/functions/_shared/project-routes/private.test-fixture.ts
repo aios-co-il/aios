@@ -14,6 +14,7 @@ export const CTO = {
   cloud_session_id: "session_abc",
   allowed_phones: ["0521234567"],
   emoji: "🛠️",
+  is_default: false,
 };
 
 /** A message from David's phone. */
@@ -29,6 +30,7 @@ export function message(
     messageText: text,
     linePhone: "972501112222",
     outgoing: false,
+    carmenLine: true,
   };
 }
 
@@ -47,9 +49,10 @@ export function inbound(quotedBody: string | null = null) {
 
 /**
  * A database fake: the routes, an empty conversation list, writes that succeed, and the chats'
- * projects (carmen_project_focus) kept in [focus] by chat key.
+ * projects (carmen_project_focus) kept in [focus] by chat key. With [workerSends] the
+ * claude-session worker reports each queued prompt as sent; without it, the hand-off is refused.
  */
-export function fakeDb(routes: Array<unknown>) {
+export function fakeDb(routes: Array<unknown>, { workerSends = false } = {}) {
   const writes: Array<string> = [];
   const focus = new Map<string, { route_id: string; updated_at: string }>();
   const rows: Array<{ table: string; row: unknown }> = [];
@@ -70,6 +73,9 @@ export function fakeDb(routes: Array<unknown>) {
       }
       if (table === "carmen_project_routes") {
         return { data: routes, error: null };
+      }
+      if (table === "claude_session_messages" && workerSends) {
+        return { data: { status: "sent" }, error: null };
       }
       return { data: null, error: null };
     }

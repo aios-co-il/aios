@@ -22,6 +22,7 @@ export type ProjectRouteDraft = Pick<
   | "claude_project_id"
   | "allowed_phones"
   | "allowed_groups"
+  | "is_default"
 >;
 
 /** The query key of one org's routes. */

@@ -1,4 +1,5 @@
 import { normalizeManusGroupsPayload } from "./manus-wa-groups.mjs";
+import { lineRoute } from "./wa-gateway/line-gateway-url.ts";
 
 /**
  * Manus group sync — Carmen's WhatsApp ONLY.
@@ -59,12 +60,12 @@ async function fetchGroupsPage(url, headers) {
   };
 }
 
-async function fetchAllGroups(buildUrl, headers) {
+async function fetchAllGroups(url, headers) {
   const byId = new Map();
   let cursor;
   for (let page = 0; page < 100; page++) {
     const { groups, nextCursor } = await fetchGroupsPage(
-      buildUrl(cursor),
+      cursor ? `${url}?cursor=${encodeURIComponent(cursor)}` : url,
       headers,
     );
     for (const g of groups) {
@@ -94,41 +95,30 @@ function isMockedIntegration(integ) {
  * Prefer the documented instance API path + X-Api-Key only.
  * Admin worker-secret is optional fallback when configured.
  */
-export async function fetchGroupsFromGateway(instanceId, apiKey) {
+export async function fetchGroupsFromGateway(instanceId, apiKey, settings) {
   const attempts = [];
+  // A line on its own gateway (settings.gateway_url) lists its groups there: Manus does not
+  // know its key and answers 401. Only Manus lines fall back to the Manus admin secret.
+  const { base, own } = lineRoute(settings, BASE_URL);
 
   if (apiKey) {
     attempts.push({
       via: "instance_api_key",
+      // Exact path — do not omit /api/v1.
       run: () =>
-        fetchAllGroups(
-          (cursor) => {
-            // Exact path — do not omit /api/v1.
-            let url = `${BASE_URL}/api/v1/instances/${instanceId}/groups`;
-            if (cursor) {
-              url += `?cursor=${encodeURIComponent(cursor)}`;
-            }
-            return url;
-          },
-          { "X-Api-Key": apiKey },
-        ),
+        fetchAllGroups(`${base}/api/v1/instances/${instanceId}/groups`, {
+          "X-Api-Key": apiKey,
+        }),
     });
   }
 
-  if (WORKER_SECRET) {
+  if (WORKER_SECRET && !own) {
     attempts.push({
       via: "admin_worker_secret",
       run: () =>
-        fetchAllGroups(
-          (cursor) => {
-            let url = `${BASE_URL}/api/admin/instances/${instanceId}/groups`;
-            if (cursor) {
-              url += `?cursor=${encodeURIComponent(cursor)}`;
-            }
-            return url;
-          },
-          { "X-Worker-Secret": WORKER_SECRET },
-        ),
+        fetchAllGroups(`${base}/api/admin/instances/${instanceId}/groups`, {
+          "X-Worker-Secret": WORKER_SECRET,
+        }),
     });
   }
 
@@ -376,6 +366,7 @@ export async function syncManusGroupsForTenant(supabaseSvc, integrations) {
         const { groups, via } = await fetchGroupsFromGateway(
           instanceId,
           apiKey,
+          settings,
         );
         const saved = await persistSyncCatalog(
           supabaseSvc,
