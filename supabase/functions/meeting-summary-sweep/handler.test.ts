@@ -13,7 +13,16 @@ function post(token: string): Request {
 /** A database whose overdue lookup finds nothing. */
 function emptyDb(): DbClient {
   const chain: Record<string, unknown> = {};
-  for (const step of ["select", "eq", "is", "lt", "gt", "order", "limit"]) {
+  for (const step of [
+    "select",
+    "eq",
+    "neq",
+    "is",
+    "lt",
+    "gt",
+    "order",
+    "limit",
+  ]) {
     chain[step] = () => chain;
   }
   chain.maybeSingle = () => Promise.resolve({ data: null, error: null });
