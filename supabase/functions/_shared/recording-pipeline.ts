@@ -89,15 +89,13 @@ export async function runRecordingPipeline(
     return;
   }
 
+  // Only the matcher and local generation need it: a Claude hand-off does not.
   const OPENAI_API_KEY = await resolveOpenAIKey();
-  if (!OPENAI_API_KEY) {
-    console.error("[recording-pipeline] OPENAI_API_KEY not configured");
-    return;
-  }
 
   // Explicit internal/agency assignments must never be reclassified as client
   // meetings by the semantic matcher.
   if (
+    OPENAI_API_KEY &&
     !clientId &&
     !leadId &&
     campaignerIds.length === 0 &&
@@ -270,6 +268,9 @@ export async function runRecordingPipeline(
     );
   }
 
+  if (!OPENAI_API_KEY) {
+    return console.error("[recording-pipeline] OPENAI_API_KEY not configured");
+  }
   const { markdown: summary, model } = await generateMeetingSummary(
     {
       openaiKey: OPENAI_API_KEY,

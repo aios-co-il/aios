@@ -21,14 +21,17 @@ export async function dispatchMeetingSummary(
   sb: DbClient,
   args: SummaryDispatchArgs,
 ): Promise<SummaryDispatch> {
-  const claude = await dispatchMeetingSummaryToClaude(sb, {
-    tenantId: args.tenantId,
-    recordingId: args.recordingId,
-    recordingInfo: args.recordingInfo,
-    focusPrompt: args.focusPrompt,
-    job: summaryJob(args),
-    manual: args.manual,
-  });
+  // The thread reads the stored transcript, so a transcript the user edited goes to Cursor or local.
+  const claude = (await storedTranscriptMatches(sb, args))
+    ? await dispatchMeetingSummaryToClaude(sb, {
+        tenantId: args.tenantId,
+        recordingId: args.recordingId,
+        recordingInfo: args.recordingInfo,
+        focusPrompt: args.focusPrompt,
+        job: summaryJob(args),
+        manual: args.manual,
+      })
+    : { ok: false as const, reason: "not_configured" as const };
   if (claude.ok) {
     return claude;
   }
@@ -39,6 +42,21 @@ export async function dispatchMeetingSummary(
     );
   }
   return await dispatchMeetingSummaryToCursor(sb, args);
+}
+
+/** True when the recording's stored transcript is the one being summarized. */
+async function storedTranscriptMatches(
+  sb: DbClient,
+  args: SummaryDispatchArgs,
+): Promise<boolean> {
+  const { data } = await sb
+    .from("zoom_recordings")
+    .select("transcription")
+    .eq("tenant_id", args.tenantId)
+    .eq("id", args.recordingId)
+    .maybeSingle();
+  const stored = (data?.transcription ?? "").trim();
+  return stored !== "" && stored === (args.transcript ?? "").trim();
 }
 
 /** The job the summary is saved by, as the Cursor path builds it. */

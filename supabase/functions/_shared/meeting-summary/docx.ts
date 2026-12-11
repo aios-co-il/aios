@@ -1,7 +1,7 @@
 // Builds the RTL DOCX of a meeting summary from its Markdown (moved out of
 // ../meeting-summary.ts, which saves it). Pure apart from zipping.
 import { zipSync } from "https://esm.sh/fflate@0.8.2";
-import { markdownToDocxParagraphs } from "./docx-paragraphs.ts";
+import { makeParagraph, markdownToDocxParagraphs } from "./docx-paragraphs.ts";
 
 export function buildDocx(
   summary: string,
