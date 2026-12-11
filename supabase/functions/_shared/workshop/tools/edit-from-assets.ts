@@ -1,11 +1,7 @@
 import { buildEditScenes } from "../edit-tool.ts";
 import { PRODUCTION_LOCKED, productionRunning } from "../production.ts";
-import {
-  briefProject,
-  loadAssets,
-  loadProject,
-  savePayload,
-} from "../project-io.ts";
+import { briefProject } from "../brief-project.ts";
+import { loadAssets, loadProject, savePayload } from "../project-io.ts";
 import { asRecord, recordArtifact } from "../record.ts";
 import { loadScenes, paidReplaceRefusal } from "../scene-helpers.ts";
 import { storyboardText } from "../storyboard-text.ts";

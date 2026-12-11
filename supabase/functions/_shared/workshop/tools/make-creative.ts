@@ -7,12 +7,8 @@ import {
   openPlaceholders,
   settlePlaceholder,
 } from "../placeholders.ts";
-import {
-  briefProject,
-  loadProject,
-  mirrorReferences,
-  savePayload,
-} from "../project-io.ts";
+import { briefProject } from "../brief-project.ts";
+import { loadProject, mirrorReferences, savePayload } from "../project-io.ts";
 import { asRecord, recordArtifact } from "../record.ts";
 import { RUNNING_WINDOW_MS, loadScenes } from "../scene-helpers.ts";
 import { type ToolContext } from "../tool-context.ts";
