@@ -611,7 +611,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/process-invoice-emails/index.ts": {
+  "supabase/functions/process-invoice-emails/auth.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
