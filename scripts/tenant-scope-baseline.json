@@ -231,10 +231,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/_shared/workshop/assets.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/_shared/workshop/selected-artifact.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1131,10 +1127,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/send-green-api-message/index.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/send-meeting-notification/index.ts": {
     "unscoped": 2,
     "tenantList": 0
@@ -1187,8 +1179,16 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/sync-google-analytics-data/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/sync-google-analytics-data/access/candidates.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-analytics-data/access/stored-connection.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-google-analytics-data/table.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/sync-google-search-console-data/sync-access.ts": {

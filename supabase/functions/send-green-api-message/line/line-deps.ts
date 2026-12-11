@@ -1,8 +1,8 @@
 // The Green API line reads of a text send (AIO-255): the shared sendLine step
 // (_shared/report-sender/text-line.ts) falls back to the caller's own line.
-import { lineStore } from "../_shared/report-sender/line-store.ts";
-import type { LineDeps } from "../_shared/report-sender/text-line.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import { lineStore } from "../../_shared/report-sender/line-store.ts";
+import type { LineDeps } from "../../_shared/report-sender/text-line.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 
 /** LineDeps over the service-role client. */
 export function liveLineDeps(admin: DbClient): LineDeps {

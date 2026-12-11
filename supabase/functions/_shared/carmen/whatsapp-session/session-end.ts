@@ -1,29 +1,34 @@
-// Permissive end-keywords — any of these closes the session, even without "כרמן".
-// NOTE: bare "תודה"/"thanks" are deliberately NOT here — a plain thank-you is
+// A message ends the session only when it is a closer on its own: one of these
+// words, optionally with "כרמן" or "תודה" around it ("די תודה", "ביי כרמן").
+// A sentence that merely mentions one ("אל תגידי סיימנו כרמן, תגידי זהו",
+// "זה די טוב") is a request and gets an answer.
+// NOTE: bare "תודה"/"thanks" are deliberately NOT closers — a plain thank-you is
 // usually mid-conversation politeness, and closing on it dropped the user's very
-// next request (e.g. "תודה כרמן" then "בדיקת דופק" → request lost). Only explicit
-// closers ("סיימנו", "די", "ביי", "stop"…) end the session.
-const END_KEYWORD_VARIANTS = [
+// next request (e.g. "תודה כרמן" then "בדיקת דופק" → request lost).
+const END_WORDS = new Set([
   "סיימנו",
-  "תודה סיימנו",
+  "זהו",
   "תפסיקי",
-  "די כרמן",
-  "די תודה",
   "די",
   "עצרי",
-  "עצרי כרמן",
   "מספיק",
-  "מספיק כרמן",
-  "ביי כרמן",
   "ביי",
-  "להתראות כרמן",
   "להתראות",
   "stop",
-  "stop carmen",
   "end",
-  "bye carmen",
   "bye",
-];
+]);
+
+// Words that may sit around a closer without making it a request.
+const CLOSER_FILLERS = new Set([
+  "כרמן",
+  "תודה",
+  "רבה",
+  "carmen",
+  "thanks",
+  "thank",
+  "you",
+]);
 
 // Short "thanks/acknowledgement" messages that should NOT trigger an AI reply
 // inside an active session, but also must NOT close it (prevents
@@ -73,20 +78,23 @@ export function messageRequestsEnd(
   msg: string,
   configuredEndKeyword?: string | null,
 ): boolean {
-  const m = normalize(msg);
-  if (!m) {
+  const core = closerCore(msg);
+  if (!core) {
     return false;
   }
-  if (configuredEndKeyword && m.includes(configuredEndKeyword.toLowerCase())) {
-    return true;
-  }
-  return END_KEYWORD_VARIANTS.some(
-    (k) =>
-      m === k ||
-      m.startsWith(k + " ") ||
-      m.endsWith(" " + k) ||
-      m.includes(" " + k + " "),
+  const configuredCore = closerCore(configuredEndKeyword ?? "");
+  return (
+    END_WORDS.has(core) || (configuredCore !== "" && core === configuredCore)
   );
+}
+
+/** The message without punctuation and the filler words a closer may carry. */
+function closerCore(msg: string): string {
+  return normalize(msg)
+    .replace(/[.!?,;:]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word && !CLOSER_FILLERS.has(word))
+    .join(" ");
 }
 
 export function isShortAck(msg: string): boolean {
