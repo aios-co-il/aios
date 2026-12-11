@@ -22,7 +22,8 @@ data class TaskOwner(val userId: String, val campaignerIds: Set<String>, val sal
 
 /**
  * The tasks screen's reads and writes (`tasks`), as the signed-in user so row-level security
- * applies, and always narrowed to the app's organization by an explicit `tenant_id`.
+ * applies, and always narrowed to the app's organization by an explicit `tenant_id`. RLS follows
+ * the website's organization, so another one reads empty until aios#1955.
  */
 object TaskList {
     /** How far back the "done" chip looks. */
