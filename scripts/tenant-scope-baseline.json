@@ -611,9 +611,45 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/public-table/index.ts": {
-    "unscoped": 11,
-    "tenantList": 5
+  "supabase/functions/public-table/manual-roi.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/seo/ahrefs-fetch.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/ga-records.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/seo/gsc-bundle.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/seo/gsc-site.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/linked-tables.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/maskyoo.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/monthly.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/share.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/table-share.ts": {
+    "unscoped": 1,
+    "tenantList": 0
   },
   "supabase/functions/refresh-recording-playback/index.ts": {
     "unscoped": 1,
