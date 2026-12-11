@@ -133,6 +133,23 @@ snapshot[`manychat-webhook request checks 7`] = `
 }
 `;
 
+snapshot[`manychat-webhook request checks 8`] = `
+{
+  body: {
+    error: "Invalid signature",
+  },
+  calls: [],
+  status: 403,
+}
+`;
+
+snapshot[`manychat-webhook request checks 9`] = `
+{
+  received: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  status: 400,
+}
+`;
+
 snapshot[`manychat-webhook contact lookup 1`] = `
 {
   body: {

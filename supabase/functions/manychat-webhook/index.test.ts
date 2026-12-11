@@ -82,6 +82,16 @@ Deno.test("manychat-webhook request checks", async (t) => {
       );
     },
   );
+
+  await t.step("refuses a wrong signature of the right length", async () => {
+    await assertSnapshot(t, await send([], { signature: "a".repeat(64) }));
+  });
+
+  await t.step("echoes at most 100 characters of a bad body", async () => {
+    const run = await send([], { body: "x".repeat(150) });
+    const body = run.body as Record<string, unknown>;
+    await assertSnapshot(t, { status: run.status, received: body.received });
+  });
 });
 
 Deno.test("manychat-webhook contact lookup", async (t) => {
@@ -183,7 +193,7 @@ Deno.test("manychat-webhook saved message", async (t) => {
     );
   });
 
-  await t.step("answers 500 when the network throws", async () => {
+  await t.step("reads a failed lookup as not found", async () => {
     await assertSnapshot(
       t,
       await send([
