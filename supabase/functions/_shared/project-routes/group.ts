@@ -125,6 +125,7 @@ async function forward(
     tenantId: message.tenantId,
     authorPhone: message.authorPhone,
     senderName: message.senderName,
+    ownerPhones: route.allowed_phones ?? [],
   });
   const who = senderLabel(sender);
   const replyWhatsapp = await groupReplyTarget(
@@ -140,6 +141,7 @@ async function forward(
     userId: route.owner_user_id,
     agentId: null,
     callerName: who,
+    groupSenderRole: sender.role,
     appConversationId: null,
     replyWhatsapp,
     voiceNote: isVoiceNoteText(text),
