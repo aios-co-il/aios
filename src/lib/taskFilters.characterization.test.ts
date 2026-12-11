@@ -120,7 +120,6 @@ const PRESETS = [
 describe("taskFilters characterization", () => {
   it("keeps every filter, preset and query result", () => {
     const now = new Date("2026-12-11T10:00:00Z");
-    const ids = (tasks: Array<{ id: string }>) => tasks.map((t) => t.id);
     const out: Array<unknown> = [
       TASK_PERIOD_OPTIONS,
       defaultTaskFilters,
@@ -196,3 +195,8 @@ describe("taskFilters characterization", () => {
     ).toMatchSnapshot();
   });
 });
+
+/** The ids of the tasks a filter kept. */
+function ids(tasks: Array<{ id: string }>): Array<string> {
+  return tasks.map((t) => t.id);
+}
