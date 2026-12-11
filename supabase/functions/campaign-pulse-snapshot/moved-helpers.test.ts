@@ -4,51 +4,10 @@ import { queuePulseWhatsApp } from "./delivery/queue-whatsapp.ts";
 import { loadTeamManagerDeliveryPlans } from "./delivery/team-managers.ts";
 import { getMetaToken } from "./meta-token.ts";
 import { bearerAuthorized } from "./request/auth.ts";
+import { fakeDb } from "./pulse-db.test-fixture.ts";
 import { runDailyClientRetention } from "./retention.ts";
 
 type Row = Record<string, unknown>;
-
-/** A query builder over fixed rows that applies eq/in and records each query. */
-function fakeDb(tables: Record<string, Array<Row>>, rpc?: (a: Row) => Row) {
-  const log: Array<string> = [];
-  function from(table: string) {
-    const filters: Array<(r: Row) => boolean> = [];
-    const parts: Array<string> = [table];
-    const q = {
-      select: (cols: string) => (parts.push(`select(${cols})`), q),
-      eq: (c: string, v: unknown) => (
-        parts.push(`eq(${c},${v})`),
-        filters.push((r) => r[c] === v),
-        q
-      ),
-      in: (c: string, v: Array<unknown>) => (
-        parts.push(`in(${c},${v})`),
-        filters.push((r) => v.includes(r[c])),
-        q
-      ),
-      limit: (n: number) => (parts.push(`limit(${n})`), q),
-      rows: () =>
-        (tables[table] || []).filter((r) => filters.every((f) => f(r))),
-      maybeSingle: () => (
-        log.push(parts.join(".")),
-        Promise.resolve({ data: q.rows()[0] ?? null })
-      ),
-      then: (res: (v: { data: Array<Row> }) => unknown) => (
-        log.push(parts.join(".")),
-        Promise.resolve({ data: q.rows() }).then(res)
-      ),
-    };
-    return q;
-  }
-  return {
-    log,
-    from,
-    rpc: (fn: string, args: Row) => (
-      log.push(`rpc:${fn}:${JSON.stringify(args)}`),
-      Promise.resolve(rpc ? rpc(args) : { data: null })
-    ),
-  };
-}
 
 /** A JWT-shaped token with this payload (the signature is not checked here). */
 function jwt(payload: Row): string {
@@ -126,7 +85,10 @@ Deno.test(
 );
 
 Deno.test("queuePulseWhatsApp queues through claude_notify_david", async () => {
-  const db = fakeDb({}, (a) => ({ data: { queued: a.p_chat_id !== "no" } }));
+  const db = fakeDb(
+    {},
+    { rpc: (_fn, a) => ({ data: { queued: a.p_chat_id !== "no" } }) },
+  );
   assertEquals(
     [
       await queuePulseWhatsApp(db, "t1", "acme", "hi", "972500000000"),
