@@ -87,8 +87,10 @@ Deno.test("file and link types are told apart", () => {
 
 function fakeDb(client: unknown) {
   const calls: Array<{ table: string; op: string; value?: unknown }> = [];
+  const filters: Array<{ table: string; column: string; value: unknown }> = [];
   return {
     calls,
+    filters,
     from(table: string) {
       let op = "select";
       const builder: Record<string, unknown> = {
@@ -103,7 +105,10 @@ function fakeDb(client: unknown) {
           return builder;
         },
         select: () => builder,
-        eq: () => builder,
+        eq(column: string, value: unknown) {
+          filters.push({ table, column, value });
+          return builder;
+        },
         maybeSingle: () => Promise.resolve({ data: client, error: null }),
         then: (resolve: (v: unknown) => unknown) =>
           resolve({ data: null, error: null }),
@@ -140,6 +145,18 @@ Deno.test(
     );
   },
 );
+
+Deno.test("the client is read only from the project's own tenant", async () => {
+  const db = fakeDb({ id: "c1", name: "א", website: "https://a.co" });
+  await syncClientAssets(db, { ...scope, clientId: "c1" }, publicUrl);
+  assertEquals(
+    db.filters.filter((f) => f.table === "clients"),
+    [
+      { table: "clients", column: "id", value: "c1" },
+      { table: "clients", column: "tenant_id", value: "t1" },
+    ],
+  );
+});
 
 Deno.test(
   "Carmen reads assets without storage paths and with trimmed text",

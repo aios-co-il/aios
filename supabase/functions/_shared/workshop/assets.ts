@@ -236,18 +236,18 @@ export async function syncClientAssets(
       "id, name, industry, website, notes, services, folder_links, attachments",
     )
     .eq("id", scope.clientId)
+    .eq("tenant_id", scope.tenantId)
     .maybeSingle();
   if (loaded.error) {
     return { added: 0, error: loaded.error.message };
   }
-  if (!loaded.data) {
-    return { added: 0 };
-  }
-  const rows = clientAssetRows(
-    loaded.data as ClientForAssets,
-    { tenantId: scope.tenantId, itemId: scope.itemId },
-    publicUrl,
-  );
+  const rows = loaded.data
+    ? clientAssetRows(
+        loaded.data as ClientForAssets,
+        { tenantId: scope.tenantId, itemId: scope.itemId },
+        publicUrl,
+      )
+    : [];
   if (rows.length === 0) {
     return { added: 0 };
   }

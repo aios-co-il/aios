@@ -33,7 +33,9 @@ export type CallSiteLists = {
 export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
   "send-green-api-message/index.ts": "in_file",
   "send-manus-wa-message/index.ts": "in_file",
-  "send-meta-whatsapp-message/index.ts": "in_file",
+  "send-meta-whatsapp-message/send/post-message.ts": {
+    proof: "send-meta-whatsapp-message/index.test.ts",
+  },
   "send-manus-wa-file/gateway.ts": {
     proof: "send-manus-wa-file/handler.test.ts",
   },
@@ -48,14 +50,15 @@ export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
   "add-manychat-tag/index.ts": "a person tags one subscriber",
   "gmail-api/index.ts": "the person's own Gmail",
   "invite-user/index.ts": "an owner invites a team member",
-  "send-chat-message/index.ts": "the chat screen",
+  "send-chat-message/manychat/send-text.ts": "the chat screen",
   "send-meeting-notification/index.ts": "a person triggers one ManyChat flow",
 };
 
 export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
-  "broadcast-dispatch/index.ts": "AIO-261(b) Green API images, Resend emails",
+  "broadcast-dispatch/send/green-image.ts": "AIO-261(b) Green API images",
   "manage-manus-wa/index.ts": "AIO-261(b) send_message, after AIO-229",
-  "notify-team-message/index.ts": "AIO-261(b) staff notices, override phones",
+  "notify-team-message/send/green-sender.ts":
+    "AIO-261(b) staff notices, override phones",
   "scheduled-report-worker/index.ts": "AIO-261(b) report emails",
   "send-manus-wa-voice/index.ts": "AIO-246 no caller or tenant check yet",
   "send-resend-email/index.ts": "AIO-246 no caller or tenant check yet",
@@ -63,7 +66,7 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "_shared/calendar-conference.mjs": "AIO-248 Carmen's calendar invites",
   "_shared/calendar-conference.ts":
     "AIO-248 Carmen's calendar notification parameters",
-  "_shared/signature-automation.ts": "AIO-267 signature emails, automations",
+  "_shared/signature/resend.ts": "AIO-267 signature emails, automations",
   "_shared/wa-gateway/send-text.ts":
     "AIO-267 Manus text send for automation steps, same as trigger-automation",
   "auto-sync-new-lead/index.ts": "AIO-267 ManyChat flow per new lead",
