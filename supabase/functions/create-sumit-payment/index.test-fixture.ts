@@ -1,6 +1,8 @@
 /** A fake network for create-sumit-payment: Supabase auth and REST, and the Sumit API, with every request recorded. */
 
 export const SUPABASE_URL = "https://project.supabase.test";
+export const TENANT = "11111111-1111-4111-8111-111111111111";
+const USER = "33333333-3333-4333-8333-333333333333";
 
 /** One request the handler made, with its JSON body. */
 export type RecordedRequest = { method: string; url: string; body: unknown };
@@ -8,9 +10,14 @@ export type RecordedRequest = { method: string; url: string; body: unknown };
 /** Which answers the fake services give; each test changes one. */
 export type Scenario = {
   user: boolean;
-  tenant: boolean;
+  /** A member of the client's tenant, a super admin from elsewhere, or another tenant's user. */
+  caller: "member" | "superAdmin" | "stranger";
   client: boolean;
-  integration: { settings: Record<string, unknown> } | null;
+  integration: {
+    api_key: string | null;
+    company_id: string | null;
+    settings: Record<string, unknown> | null;
+  } | null;
   sumit: { status: number; body: Record<string, unknown> };
   saveFails: boolean;
 };
@@ -19,9 +26,9 @@ export type Scenario = {
 export function happyScenario(): Scenario {
   return {
     user: true,
-    tenant: true,
+    caller: "member",
     client: true,
-    integration: { settings: { api_key: "sumit-key", company_id: "123" } },
+    integration: { api_key: "sumit-key", company_id: "123", settings: null },
     sumit: {
       status: 200,
       body: {
@@ -44,32 +51,32 @@ function json(body: unknown, status = 200) {
   });
 }
 
-/** PostgREST's answer to `.single()` when no row matched. */
-function noRow() {
-  return json({ code: "PGRST116", message: "no rows" }, 406);
-}
-
 /** Answers one request the way Supabase or Sumit would in this scenario. */
 function answer(url: URL, scenario: Scenario): Response {
   switch (url.pathname) {
     case "/auth/v1/user":
       return scenario.user
-        ? json({ id: "user-1", aud: "authenticated", role: "authenticated" })
+        ? json({ id: USER, aud: "authenticated", role: "authenticated" })
         : json({ message: "invalid JWT" }, 401);
     case "/rest/v1/tenant_users":
-      return scenario.tenant ? json({ tenant_id: "tenant-1" }) : noRow();
+      return json(scenario.caller === "member" ? [{ user_id: USER }] : []);
+    case "/rest/v1/rpc/is_super_admin":
+      return json(scenario.caller === "superAdmin");
     case "/rest/v1/clients":
       return scenario.client
-        ? json({
-            id: "client-1",
-            name: 'לקוח בע"מ',
-            email: "c@client.co",
-            phone: "0501234567",
-            contact_name: null,
-          })
-        : noRow();
+        ? json([
+            {
+              id: "client-1",
+              name: 'לקוח בע"מ',
+              email: "c@client.co",
+              phone: "0501234567",
+              contact_name: null,
+              tenant_id: TENANT,
+            },
+          ])
+        : json([]);
     case "/rest/v1/tenant_integrations":
-      return scenario.integration ? json(scenario.integration) : noRow();
+      return json(scenario.integration ? [scenario.integration] : []);
     case "/rest/v1/payment_links":
       return scenario.saveFails
         ? json({ code: "42501", message: "denied" }, 403)
