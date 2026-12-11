@@ -86,13 +86,19 @@ BEGIN
         <> public.github_agent_token_marker() THEN
     RAISE EXCEPTION 'the row holds more than the marker';
   END IF;
-  IF public.github_agent_token(t_own) IS DISTINCT FROM 'ghp_second' THEN
-    RAISE EXCEPTION 'Vault token wrong: %', public.github_agent_token(t_own);
+  IF EXISTS (SELECT 1 FROM public.agent_credentials WHERE tenant_id = t_other) THEN
+    RAISE EXCEPTION 'another tenant got a credential row';
   END IF;
-  IF public.github_agent_token(t_other) IS NOT NULL
-     OR EXISTS (SELECT 1 FROM public.agent_credentials WHERE tenant_id = t_other) THEN
+
+  -- The edge function reads the token as service_role: check that role.
+  SET LOCAL ROLE service_role;
+  IF public.github_agent_token(t_own) IS DISTINCT FROM 'ghp_second' THEN
+    RAISE EXCEPTION 'Vault token wrong for service_role';
+  END IF;
+  IF public.github_agent_token(t_other) IS NOT NULL THEN
     RAISE EXCEPTION 'another tenant got a token';
   END IF;
+  RESET ROLE;
 END;
 $test$;
 ROLLBACK;
