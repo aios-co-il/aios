@@ -2,10 +2,10 @@
 // Runs after the HTTP response for a recording, because a long meeting takes
 // longer to summarize than the gateway waits for a reply.
 import {
-  generateMeetingSummary,
   maybeCreateMarketingBrief,
   saveSummaryForTarget,
 } from "../_shared/meeting-summary.ts";
+import { generateMeetingSummary } from "../_shared/meeting-summary/generate.ts";
 import { tenantSummaryKey } from "../_shared/meeting-summary-openrouter.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
@@ -46,7 +46,7 @@ export async function writeSummary(
   input: WriteSummaryInput,
 ): Promise<WrittenSummary> {
   const admin = serviceClient();
-  const summary = await generateMeetingSummary(
+  const { markdown: summary, model } = await generateMeetingSummary(
     {
       openaiKey: input.openaiKey,
       openRouterKey: await tenantSummaryKey(admin, input.tenantId),
@@ -64,6 +64,7 @@ export async function writeSummary(
     summary,
     recording_id: input.recordingId,
     created_by: input.userId,
+    model,
   });
   if (input.recordingId) {
     await assignRecording(admin, input);

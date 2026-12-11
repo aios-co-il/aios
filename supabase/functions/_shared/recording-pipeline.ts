@@ -1,9 +1,9 @@
 // Shared post-recording pipeline: transcribe → match client → summary → brief.
 import {
-  generateMeetingSummary,
   maybeCreateMarketingBrief,
   saveSummaryForTarget,
 } from "./meeting-summary.ts";
+import { generateMeetingSummary } from "./meeting-summary/generate.ts";
 import { dispatchMeetingSummaryToCursor } from "./meeting-summary-cursor.ts";
 import { tenantSummaryKey } from "./meeting-summary-openrouter.ts";
 import { matchRecordingToClient } from "./recording-match.ts";
@@ -193,8 +193,7 @@ export async function runRecordingPipeline(
 מארח: ${recording.host_email || "לא צוין"}`;
 
   let targetType: "client" | "lead" | "campaigner" | "agency";
-  let targetId: string;
-  let targetName: string;
+  let targetId: string, targetName: string;
 
   if (clientId) {
     const { data: client } = await admin
@@ -271,7 +270,7 @@ export async function runRecordingPipeline(
     );
   }
 
-  const summary = await generateMeetingSummary(
+  const { markdown: summary, model } = await generateMeetingSummary(
     {
       openaiKey: OPENAI_API_KEY,
       openRouterKey: await tenantSummaryKey(admin, recording.tenant_id),
@@ -291,6 +290,7 @@ export async function runRecordingPipeline(
     recording_id,
     created_by: createdByUserId ?? null,
     assign_client_from_summary: unrecognized,
+    model,
   });
 
   if (clientId) {

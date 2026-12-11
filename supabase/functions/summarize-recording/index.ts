@@ -1,7 +1,7 @@
 // redeploy trigger: rebundle _shared/meeting-summary.ts (rich summary structure + summary_md persistence)
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { AiHttpError } from "../_shared/meeting-summary.ts";
+import { AiHttpError } from "../_shared/meeting-summary/generate.ts";
 import { dispatchMeetingSummaryToCursor } from "../_shared/meeting-summary-cursor.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { cursorSummaryResponse } from "./cursor-outcome.ts";
