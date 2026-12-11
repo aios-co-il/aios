@@ -2,6 +2,7 @@
 // (aios#1769). Both come from the saved full summary, whichever model wrote it,
 // so every summary path gets them the same way.
 import { logAiUsage } from "../ai.ts";
+import { jerusalemYmd } from "../calendarTimeZone.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { openAISummaryModel } from "./openai.ts";
 import { parseSummaryExtras, type SummaryExtras } from "./extras-parse.ts";
@@ -107,7 +108,7 @@ export async function summaryExtrasForRecording(
       summary,
       meetingDate:
         typeof recording?.start_time === "string"
-          ? recording.start_time.slice(0, 10)
+          ? jerusalemYmd(new Date(recording.start_time))
           : null,
     });
   } catch (err) {

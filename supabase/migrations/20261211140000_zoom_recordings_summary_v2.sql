@@ -44,7 +44,7 @@ create policy "Users can view summary versions in their tenant"
     or public.is_super_admin(auth.uid())
   );
 
-revoke insert, update, delete on public.zoom_recording_summary_versions from anon, authenticated;
+revoke insert, update, delete, truncate, references, trigger on public.zoom_recording_summary_versions from anon, authenticated;
 
 -- Keeps the summary that an update replaces, before the new one is written.
 create or replace function public.archive_replaced_recording_summary()
