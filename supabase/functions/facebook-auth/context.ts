@@ -15,6 +15,7 @@ export type FbPage = { id: string; name?: string; access_token?: string };
 export type FbIntegration = {
   id: string;
   tenant_id: string;
+  user_id?: string | null;
   api_key?: string | null;
   shared_from_integration_id?: string | null;
   settings?: { pages?: Array<FbPage>; [key: string]: unknown } | null;

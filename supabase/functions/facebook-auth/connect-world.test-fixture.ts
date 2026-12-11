@@ -3,6 +3,7 @@ export const TENANT = "11111111-1111-4111-8111-111111111111";
 export const USER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 export const OUTSIDER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const OTHER_TENANT = "22222222-2222-4222-8222-222222222222";
+const CLIENT_TENANT = "33333333-3333-4333-8333-333333333333";
 export const APP = "https://app.example.com/t/acme/integrations";
 
 const PAGES = [
@@ -34,7 +35,26 @@ export const tables = {
     { tenant_id: TENANT, user_id: USER },
     { tenant_id: OTHER_TENANT, user_id: USER },
   ],
+  integration_tenant_access: [
+    { integration_id: "int-client", accessing_tenant_id: TENANT },
+  ],
   tenant_integrations: [
+    {
+      id: "int-client",
+      tenant_id: CLIENT_TENANT,
+      user_id: null,
+      integration_type: "facebook_lead_ads",
+      api_key: "client-token",
+      settings: { pages: PAGES },
+    },
+    {
+      id: "int-own",
+      tenant_id: CLIENT_TENANT,
+      user_id: OUTSIDER,
+      integration_type: "facebook_lead_ads",
+      api_key: "owner-token",
+      settings: { pages: PAGES },
+    },
     {
       id: "int-1",
       tenant_id: TENANT,

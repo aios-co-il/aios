@@ -1,7 +1,7 @@
-import { refuseOutsider } from "../access/caller.ts";
+import { refuseIntegrationOutsider } from "../access/integration-access.ts";
 import { type FbDb, type FbIntegration, jsonResponse } from "../context.ts";
 
-/** The connection row by id if the user may act for its tenant, else the 404 or 403 to send. */
+/** The connection row by id if the user may act on it, else the 404 or 403 to send. */
 export async function loadIntegration(
   supabase: FbDb,
   integrationId: unknown,
@@ -16,7 +16,7 @@ export async function loadIntegration(
     return jsonResponse({ error: "Integration not found" }, 404);
   }
   return (
-    (await refuseOutsider(supabase, integration.tenant_id, userId)) ??
+    (await refuseIntegrationOutsider(supabase, integration, userId)) ??
     integration
   );
 }

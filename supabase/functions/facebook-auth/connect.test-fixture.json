@@ -852,6 +852,11 @@
         "method": "GET",
         "url": "fb-test.supabase.co/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&limit=1",
         "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/integration_tenant_access?select=accessing_tenant_id&integration_id=eq.int-1",
+        "body": null
       }
     ]
   },
@@ -899,6 +904,86 @@
       {
         "method": "DELETE",
         "url": "fb-test.supabase.co/rest/v1/tenant_settings?tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.facebook_oauth_state_legacy",
+        "body": null
+      }
+    ]
+  },
+  "sharedWithMember": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"pages\":[{\"id\":\"p1\",\"name\":\"Page one\",\"access_token\":\"page-token-1\"}]}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-client",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "fb-test.supabase.co/rest/v1/rpc/is_super_admin",
+        "body": {
+          "_user_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_users?select=user_id&tenant_id=eq.33333333-3333-4333-8333-333333333333&user_id=eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/integration_tenant_access?select=accessing_tenant_id&integration_id=eq.int-client",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_users?select=tenant_id&user_id=eq.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&tenant_id=in.%2811111111-1111-4111-8111-111111111111%29&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?access_token=client-token",
+        "body": null
+      }
+    ]
+  },
+  "madeByUser": {
+    "status": 200,
+    "location": null,
+    "type": "application/json",
+    "body": "{\"pages\":[{\"id\":\"p1\",\"name\":\"Page one\",\"access_token\":\"page-token-1\"}]}",
+    "calls": [
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-own",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "fb-test.supabase.co/rest/v1/rpc/is_super_admin",
+        "body": {
+          "_user_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "fb-test.supabase.co/rest/v1/tenant_users?select=user_id&tenant_id=eq.33333333-3333-4333-8333-333333333333&user_id=eq.bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb&limit=1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "graph.facebook.com/v21.0/me/accounts?access_token=owner-token",
         "body": null
       }
     ]
