@@ -77,7 +77,7 @@ async function runAction(request: Request): Promise<Response> {
   if (access instanceof Response) {
     return access;
   }
-  const handler = ACTIONS[action];
+  const handler = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
   if (!handler) {
     return reply({ error: "unsupported_action" }, 400);
   }

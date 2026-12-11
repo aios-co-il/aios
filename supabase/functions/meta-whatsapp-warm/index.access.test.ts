@@ -89,7 +89,7 @@ Deno.test("meta-whatsapp-warm gate", async (t) => {
   });
 
   await t.step("refuses an unsupported action", async () => {
-    await assertSnapshot(t, await act("explode"));
+    await assertSnapshot(t, [await act("explode"), await act("toString")]);
   });
 });
 
