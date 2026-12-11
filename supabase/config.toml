@@ -75,6 +75,11 @@ additional_redirect_urls = [
   "https://mcbbbameikghbbjfjgofafahfilhnhpb.chromiumapp.org/auth",
 ]
 
+# Off in Production until David decides how far a Claude sign-in token may reach (it is a full
+# user JWT: REST and edge functions accept it too). Branches and Staging use the base value.
+[remotes.production.auth.oauth_server]
+enabled = false
+
 [remotes.production.auth.mfa.totp]
 enroll_enabled = true
 verify_enabled = true

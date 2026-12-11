@@ -1,4 +1,4 @@
--- AIOS × Claude OAuth grants (20261211230000_claude_byo_oauth_grants): a user records a grant
+-- AIOS × Claude OAuth grants (20261211233000_claude_byo_oauth_grants): a user records a grant
 -- only in an org they belong to with the switch on; a new grant for the same OAuth client
 -- replaces the old one; resolve returns the chosen org and scope only while the grant, switch
 -- and membership hold; users never read or revoke another user's grant; resolve is service
