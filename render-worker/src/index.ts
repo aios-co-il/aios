@@ -1,120 +1,16 @@
 // Video Studio worker. Claims queued marketing_runs by kind and runs up to CONCURRENCY of
 // them at once, so one slow or failed clip never holds up the others.
-import { createSupabaseRest } from "./supabaseRest.ts";
-import { analyzeReference } from "./jobs/referenceAnalysis.ts";
-import { failClip, generateClip } from "./jobs/clip.ts";
-import { withinApprovedPrice } from "./jobs/clip-price.ts";
-import { generateLipsync } from "./jobs/lipsync.ts";
-import { generateMusic, generateVoice } from "./jobs/sound.ts";
-import { renderFilm } from "./jobs/render.ts";
-import {
-  getVideoProvider,
-  PREVIEW_PROVIDER,
-  usesVaultKey,
-} from "./providers/index.ts";
-import { runClipWithFallback } from "./clip-fallback.ts";
-import { createInFlight } from "./inflight.ts";
-import { claimableKinds, runSlots } from "./loop.ts";
 import { flagged } from "./guard.ts";
+import { HANDLERS } from "./handlers.ts";
+import { createInFlight } from "./inflight.ts";
 import { rowsOf } from "./jobs/rows.ts";
 import type { VideoRun } from "./jobs/types.ts";
+import { claimableKinds, runSlots } from "./loop.ts";
+import { advanceProduction, finish } from "./run-outcome.ts";
+import { createSupabaseRest } from "./supabaseRest.ts";
 import type { SupabaseRest } from "./supabaseRest.ts";
 import { loadTargets } from "./targets.ts";
-import { openRouterKey, resolveKeys, resolveMediaKeys } from "./tenant-keys.ts";
 
-const HANDLERS: Record<string, Handler> = {
-  reference_analysis: {
-    run: async (ctx) =>
-      analyzeReference({
-        ...ctx,
-        keys: await resolveKeys(ctx.db, ctx.run.tenant_id),
-      }),
-  },
-  clip: {
-    run: async (ctx) => {
-      const keys = await resolveMediaKeys(ctx.db, ctx.run.tenant_id);
-      const name =
-        ctx.run.input?.provider ||
-        process.env.VIDEO_PROVIDER ||
-        PREVIEW_PROVIDER;
-      // Read from Vault only for the engine that needs it: the chosen engine, a saved
-      // OpenRouter fallback job being resumed, or the fallback itself (resolved on demand).
-      if (usesVaultKey(name) || usesVaultKey(ctx.run.provider)) {
-        keys.openRouterKey = await openRouterKey(ctx.db, ctx.run.tenant_id);
-      }
-      return runClipWithFallback({
-        name,
-        keys,
-        resolveOpenRouterKey: async () =>
-          (keys.openRouterKey ??= await openRouterKey(
-            ctx.db,
-            ctx.run.tenant_id,
-          )),
-        savedProvider: ctx.run.provider ?? null,
-        savedJobId: ctx.run.provider_job_id ?? null,
-        affordable: async (next) => {
-          try {
-            return await withinApprovedPrice({
-              db: ctx.db,
-              run: ctx.run,
-              approved: getVideoProvider(name, keys),
-              replacement: getVideoProvider(next, keys),
-            });
-          } catch {
-            return false;
-          }
-        },
-        run: (providerName, fallbackFrom) =>
-          generateClip({
-            ...ctx,
-            provider: getVideoProvider(providerName, keys),
-            fallbackFrom,
-          }),
-        log: (line) => console.log(`[clip] ${ctx.run.id} ${line}`),
-      });
-    },
-    onFailed: failClip,
-  },
-  voice: {
-    run: async (ctx) => {
-      const keys = await resolveMediaKeys(ctx.db, ctx.run.tenant_id);
-      return generateVoice({
-        ...ctx,
-        apiKey: keys.elevenLabsKey,
-        googleKey: keys.googleKey,
-        // ElevenLabs through OpenRouter, read from Vault only when the direct key cannot narrate.
-        resolveOpenRouterKey: () => openRouterKey(ctx.db, ctx.run.tenant_id),
-      });
-    },
-  },
-  music: {
-    run: async (ctx) =>
-      generateMusic({
-        ...ctx,
-        apiKey: (await resolveMediaKeys(ctx.db, ctx.run.tenant_id))
-          .elevenLabsKey,
-      }),
-  },
-  lipsync: {
-    run: async (ctx) => {
-      const keys = await resolveMediaKeys(ctx.db, ctx.run.tenant_id);
-      // HeyGen Avatar IV and the Veo fallback run on the tenant's OpenRouter key, read from Vault.
-      keys.openRouterKey = await openRouterKey(ctx.db, ctx.run.tenant_id).catch(
-        () => null,
-      );
-      return generateLipsync({ ...ctx, keys });
-    },
-  },
-  render: {
-    run: (ctx) =>
-      renderFilm({
-        ...ctx,
-        // Trailer sound effects are made with the tenant's ElevenLabs key, read only when needed.
-        resolveElevenLabsKey: async () =>
-          (await resolveMediaKeys(ctx.db, ctx.run.tenant_id)).elevenLabsKey,
-      }),
-  },
-};
 const POLL_MS = Number(process.env.POLL_MS) || 5000;
 const CONCURRENCY = Math.max(1, Number(process.env.CONCURRENCY) || 8);
 const DRAIN = process.env.DRAIN === "1";
@@ -136,45 +32,6 @@ const targets = loadTargets().map((target) => ({
     serviceRoleKey: target.serviceRoleKey,
   }),
 }));
-
-const PRODUCTION_KINDS = new Set([
-  "clip",
-  "voice",
-  "music",
-  "lipsync",
-  "render",
-]);
-
-/**
- * One-click production: after each clip, voice, music or render job the project's
- * production moves on (queues the assembly once nothing is in flight, then finishes).
- */
-async function advanceProduction(db: SupabaseRest, run: VideoRun) {
-  if (!PRODUCTION_KINDS.has(run.kind) || !run.item_id) {
-    return;
-  }
-  try {
-    const state = await db.rpc("advance_video_production", {
-      p_item_id: run.item_id,
-    });
-    if (state && state !== "idle") {
-      console.log(`[worker] production ${run.item_id}: ${state}`);
-    }
-  } catch (error) {
-    console.error(
-      `[worker] production ${run.item_id} advance failed`,
-      error instanceof Error ? error.message : error,
-    );
-  }
-}
-
-/** Records how the run ended, with the time it finished. */
-async function finish(db: SupabaseRest, run: VideoRun, patch: object) {
-  await db.update("marketing_runs", `id=eq.${run.id}`, {
-    finished_at: new Date().toISOString(),
-    ...patch,
-  });
-}
 
 /** Claims one run and runs it; false when the queue had nothing to claim. */
 async function processOne(db: SupabaseRest, workerId: string) {
@@ -285,27 +142,3 @@ await Promise.all(
     }),
   ),
 );
-
-/** What a handler gets for one claimed run. */
-interface JobContext {
-  db: SupabaseRest;
-  run: VideoRun;
-  /** Wraps a paid submit and the save of its job id (inflight.ts). */
-  submitting: <T>(submit: () => Promise<T>) => Promise<T>;
-}
-
-/** What a finished job records on its run. */
-interface JobResult {
-  output?: Record<string, unknown>;
-  costUsd?: number | null;
-  tokensIn?: number;
-  tokensOut?: number;
-  credits?: number | null;
-  provider?: string | null;
-}
-
-/** Runs one kind of job; onFailed records a final failure on the job's own rows. */
-interface Handler {
-  run: (ctx: JobContext) => Promise<JobResult>;
-  onFailed?: (ctx: { db: SupabaseRest; run: VideoRun }) => Promise<unknown>;
-}

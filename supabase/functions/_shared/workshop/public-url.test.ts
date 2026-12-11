@@ -2,10 +2,10 @@ import { assertStrictEquals } from "jsr:@std/assert@1";
 import {
   bodyProblem,
   decodeChunked,
-  isBlockedAddress,
   parseHttpResponse,
-  parsePublicHttpUrl,
-} from "./public-url.ts";
+} from "./http-response.ts";
+import { isBlockedAddress } from "./ip-address.ts";
+import { parsePublicHttpUrl } from "./public-url.ts";
 
 Deno.test("only public http(s) hosts on default ports are allowed", () => {
   assertStrictEquals(
