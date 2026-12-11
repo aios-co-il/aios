@@ -19639,7 +19639,10 @@ export type Database = {
           user_id: string
         }[]
       }
-      claude_mcp_token_revoke: { Args: { p_token_id: string }; Returns: boolean }
+      claude_mcp_token_revoke: {
+        Args: { p_token_id: string }
+        Returns: boolean
+      }
       claude_meeting_summary_attach: {
         Args: { p_session_id: string; p_tenant_id: string }
         Returns: Json
