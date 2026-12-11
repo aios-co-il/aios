@@ -1,3 +1,5 @@
+import type { AgentNodeConfig, AgentPayload } from "./types.ts";
+
 const FORMAT_SUFFIX: Record<string, string> = {
   json: "\n\nחשוב: החזר את התשובה בפורמט JSON בלבד, ללא טקסט נוסף.",
   single_value: "\n\nחשוב: החזר ערך בודד בלבד, ללא הסברים או טקסט נוסף.",
@@ -15,9 +17,9 @@ function present(value: unknown) {
  * `[^}]+` (not `\w+`) keeps Hebrew and symbols in variable names.
  */
 export function buildAgentCommand(
-  stepConfig: any,
-  stepData: Record<string, any>,
-  payloadData: any,
+  stepConfig: AgentNodeConfig,
+  stepData: Record<string, unknown>,
+  payloadData: AgentPayload | null | undefined,
 ): { commandText: string; temperature: number | undefined } {
   let commandText: string =
     stepConfig.step_instruction ||
@@ -32,7 +34,7 @@ export function buildAgentCommand(
         return String(stepData[trimmedKey]);
       }
       if (present(payloadData?.[trimmedKey])) {
-        return String(payloadData[trimmedKey]);
+        return String(payloadData?.[trimmedKey]);
       }
       return match;
     },

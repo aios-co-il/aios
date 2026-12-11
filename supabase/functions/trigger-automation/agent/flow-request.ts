@@ -1,17 +1,19 @@
 import { buildWaNotifyFromOrigin } from "../../_shared/carmen-session-identity.ts";
 import { buildAgentCommand } from "./command-text.ts";
 import { restoreCarmenHistory } from "./session-history.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
+import type { AgentNodeConfig, AgentPayload } from "./types.ts";
 
 export interface FlowAgentNode {
   tenantId: string;
   automationId: string;
   agentId: string;
-  stepConfig: any;
-  stepData: Record<string, any>;
-  payloadData: any;
+  stepConfig: AgentNodeConfig;
+  stepData: Record<string, unknown>;
+  payloadData: AgentPayload;
 }
 
-function leadDataOf(stepData: Record<string, any>) {
+function leadDataOf(stepData: Record<string, unknown>) {
   return {
     lead_id: stepData.lead_id,
     contact_name: stepData.contact_name,
@@ -34,7 +36,7 @@ function leadDataOf(stepData: Record<string, any>) {
  * configuration.skin_slugs (array) or .skin (string); run-ai-agent resolves
  * them by slug as task_skills.
  */
-function nodeSkinsOf(stepConfig: any): Array<string> {
+function nodeSkinsOf(stepConfig: AgentNodeConfig): Array<string> {
   if (Array.isArray(stepConfig.skin_slugs)) {
     return stepConfig.skin_slugs;
   }
@@ -43,7 +45,7 @@ function nodeSkinsOf(stepConfig: any): Array<string> {
 
 /** The run-ai-agent body for a flow agent node, before prepareAgentRun binds the caller. */
 export async function buildFlowAgentRequest(
-  supabase: any,
+  supabase: Pick<DbClient, "from">,
   node: FlowAgentNode,
 ) {
   const { tenantId, automationId, agentId, stepConfig, stepData, payloadData } =
@@ -58,7 +60,7 @@ export async function buildFlowAgentRequest(
     tenantId,
     payloadData,
   );
-  const body: any = {
+  const body: Record<string, unknown> = {
     agent_id: agentId,
     command_text: commandText,
     temperature,

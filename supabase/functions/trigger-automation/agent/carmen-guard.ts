@@ -1,3 +1,9 @@
+interface FlowStep {
+  step_type?: string;
+  action_type?: string;
+  configuration?: { carmen_session_mode?: unknown } | null;
+}
+
 /**
  * Carmen WhatsApp flows are owned end-to-end by `handleCarmenMessage` in the
  * webhooks (green-api-webhook / manus-wa-webhook). Running the flow's agent
@@ -6,15 +12,16 @@
  */
 
 /** Trigger step config wins (Flow Builder); legacy automation.configuration is the fallback. */
-export function isCarmenSessionFlow(flowSteps: Array<any>, automation: any) {
-  const triggerStep = (flowSteps || []).find(
-    (s: any) => s.step_type === "trigger",
-  );
+export function isCarmenSessionFlow(
+  flowSteps: Array<FlowStep> | null,
+  automation: { configuration?: { carmen_session_mode?: unknown } | null },
+) {
+  const triggerStep = (flowSteps || []).find((s) => s.step_type === "trigger");
   const triggerCfg = triggerStep?.configuration || {};
-  return (
+  return Boolean(
     triggerStep?.action_type === "carmen_whatsapp_session" ||
     triggerCfg.carmen_session_mode ||
-    automation.configuration?.carmen_session_mode
+    automation.configuration?.carmen_session_mode,
   );
 }
 
@@ -34,8 +41,8 @@ export function skipCarmenAgentNode(
     { automationId },
   );
   const queue: Array<string> = [stepId];
-  while (queue.length) {
-    const cur = queue.shift()!;
+  for (let i = 0; i < queue.length; i++) {
+    const cur = queue[i];
     for (const edge of outEdges[cur] || []) {
       if (!skippedNodes.has(edge.targetId)) {
         skippedNodes.add(edge.targetId);

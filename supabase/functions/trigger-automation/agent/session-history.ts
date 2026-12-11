@@ -1,4 +1,6 @@
 import { requireOriginChatId } from "../../_shared/carmen-session-identity.ts";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
+import type { AgentPayload, AgentResponse, HistoryTurn } from "./types.ts";
 
 /**
  * The conversation so far, only from THIS chat's session in the last 30
@@ -6,11 +8,11 @@ import { requireOriginChatId } from "../../_shared/carmen-session-identity.ts";
  * groups. A restored history is also kept on the payload.
  */
 export async function restoreCarmenHistory(
-  supabase: any,
+  supabase: Pick<DbClient, "from">,
   tenantId: string,
-  payloadData: any,
-): Promise<Array<any>> {
-  const known: Array<any> = payloadData?._carmen_history || [];
+  payloadData: AgentPayload,
+): Promise<Array<HistoryTurn>> {
+  const known: Array<HistoryTurn> = payloadData?._carmen_history || [];
   if (known.length !== 0) {
     return known;
   }
@@ -63,11 +65,11 @@ export async function restoreCarmenHistory(
  * later whatsapp_session step, and on the Carmen session when there is one.
  */
 export async function saveAgentTurn(
-  supabase: any,
-  payloadData: any,
-  carmenHistory: Array<any>,
+  supabase: Pick<DbClient, "from">,
+  payloadData: AgentPayload,
+  carmenHistory: Array<HistoryTurn>,
   commandText: string,
-  agentResponse: any,
+  agentResponse: AgentResponse | null,
 ) {
   if (!agentResponse?.output) {
     return;
