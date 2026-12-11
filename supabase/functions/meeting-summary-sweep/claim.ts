@@ -21,6 +21,8 @@ export async function claimOverdueRequest(
     .from("carmen_project_requests")
     .select("id, tenant_id")
     .eq("kind", "meeting_summary")
+    // A failed hand-off already went to the next writer (Cursor or local), so it is not overdue.
+    .neq("status", "failed")
     .is("last_reply_at", null)
     .is("fallback_at", null)
     .lt("created_at", new Date(now - SUMMARY_ANSWER_WINDOW_MS).toISOString())

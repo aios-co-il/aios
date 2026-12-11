@@ -79,7 +79,7 @@ function makeRuns(text: string): string {
   return runs;
 }
 
-function makeParagraph(text: string, style: string): string {
+export function makeParagraph(text: string, style: string): string {
   return `<w:p><w:pPr><w:pStyle w:val="${style}"/><w:bidi/></w:pPr>${makeRuns(text)}</w:p>`;
 }
 

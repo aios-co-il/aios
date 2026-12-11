@@ -39,12 +39,17 @@ export async function writeOverdueSummary(
     recordingInfo(recording),
     "",
   );
-  await persistMeetingSummaryReply(sb, request.summary_job, markdown);
-  await sb
+  if (!(await persistMeetingSummaryReply(sb, request.summary_job, markdown))) {
+    throw new Error("the summary was not saved");
+  }
+  const { error } = await sb
     .from("zoom_recordings")
     .update({ summary_model: model })
     .eq("tenant_id", request.tenant_id)
     .eq("id", job.recording_id);
+  if (error) {
+    throw new Error(`summary_model not saved: ${error.message}`);
+  }
 }
 
 type SweepRecording = {
