@@ -7,6 +7,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  inStableOrder,
   recordingFetch,
   type Scenario,
 } from "./characterization-network.test-fixture.ts";
@@ -117,7 +118,7 @@ Deno.test(
             status,
             headers: [...headers],
             body,
-            log,
+            log: inStableOrder(log),
             out,
           }),
         );

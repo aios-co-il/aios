@@ -78,3 +78,25 @@ export function recordingFetch(
     return j(d);
   }) as typeof fetch;
 }
+
+/**
+ * The log with the two access lookups (tenant_users and rpc/is_super_admin,
+ * which tenantUserAccess runs at once) in a fixed order: which of them
+ * reaches fetch first depends on the supabase-js version.
+ */
+export function inStableOrder(log: Array<unknown>): Array<unknown> {
+  const isAccess = (e: any) =>
+    e?.path === "/rest/v1/tenant_users" ||
+    e?.path === "/rest/v1/rpc/is_super_admin";
+  const out = [...log];
+  for (let i = 0; i + 1 < out.length; i++) {
+    if (isAccess(out[i]) && isAccess(out[i + 1])) {
+      const pair = [out[i], out[i + 1]].sort((a: any, b: any) =>
+        a.path < b.path ? -1 : 1,
+      );
+      out.splice(i, 2, ...pair);
+      i++;
+    }
+  }
+  return out;
+}
