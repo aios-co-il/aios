@@ -5,7 +5,6 @@
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 
 import {
-  CLIENT,
   clientSend,
   contactRow,
   LEAD,
@@ -14,21 +13,12 @@ import {
   MEMBER,
   send,
   SIGNED_IN,
-  TEMPLATE,
 } from "./index.test-fixture.ts";
 import {
   external,
   rest,
   Status,
 } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
-
-const TEMPLATE_ROW = rest("GET", "manychat_templates", [
-  {
-    id: TEMPLATE,
-    display_name: "תזכורת",
-    automation_trigger_name: "reminder",
-  },
-]);
 
 Deno.test("send-chat-message sends", async (t) => {
   await t.step("sends a client's WhatsApp text and logs it", async () => {
@@ -43,26 +33,6 @@ Deno.test("send-chat-message sends", async (t) => {
         { body: { leadId: LEAD, message: "שלום", channel: "instagram" } },
       ),
     );
-  });
-
-  await t.step("triggers a template with and without variables", async () => {
-    await assertSnapshot(t, {
-      variables: await send(clientSend(TEMPLATE_ROW), {
-        body: {
-          clientId: CLIENT,
-          templateId: TEMPLATE,
-          templateVariables: { name: "דנה" },
-        },
-      }),
-      none: await send(clientSend(TEMPLATE_ROW), {
-        body: {
-          leadId: LEAD,
-          clientId: CLIENT,
-          templateId: TEMPLATE,
-          message: "x",
-        },
-      }),
-    });
   });
 
   await t.step("answers ManyChat's error with a hint", async () => {

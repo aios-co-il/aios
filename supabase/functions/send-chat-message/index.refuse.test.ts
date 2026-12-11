@@ -74,19 +74,13 @@ Deno.test("send-chat-message refusals", async (t) => {
     );
   });
 
-  await t.step("refuses a missing or untriggered template", async () => {
-    const body = { clientId: CLIENT, templateId: TEMPLATE };
-    await assertSnapshot(t, {
-      missing: await send(clientSend(), { body }),
-      noTrigger: await send(
-        clientSend(
-          rest("GET", "manychat_templates", [
-            { id: TEMPLATE, automation_trigger_name: null },
-          ]),
-        ),
-        { body },
-      ),
-    });
+  await t.step("refuses a template without a text", async () => {
+    await assertSnapshot(
+      t,
+      await send(clientSend(), {
+        body: { clientId: CLIENT, templateId: TEMPLATE },
+      }),
+    );
   });
 
   await t.step("refuses a tenant without a ManyChat key", async () => {

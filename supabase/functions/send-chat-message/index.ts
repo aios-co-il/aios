@@ -61,15 +61,12 @@ Deno.serve(async (req) => {
       leadId,
       message,
       channel = "whatsapp",
-      templateId,
-      templateVariables,
     } = await req.json();
 
-    if ((!clientId && !leadId) || (!message && !templateId)) {
+    if ((!clientId && !leadId) || !message) {
       return new Response(
         JSON.stringify({
-          error:
-            "clientId or leadId, and either message or templateId are required",
+          error: "clientId or leadId, and message are required",
         }),
         {
           status: 400,
@@ -150,43 +147,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get template if templateId provided
-    let template = null;
-    if (templateId) {
-      const { data: templateData, error: templateError } = await supabase
-        .from("manychat_templates")
-        .select("*")
-        .eq("id", templateId)
-        .eq("tenant_id", tenantId)
-        .eq("is_active", true)
-        .single();
-
-      if (templateError || !templateData) {
-        console.error("Template fetch error:", templateError);
-        return new Response(
-          JSON.stringify({ error: "Template not found or inactive" }),
-          {
-            status: 404,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
-        );
-      }
-
-      if (!templateData.automation_trigger_name) {
-        return new Response(
-          JSON.stringify({
-            error: "Template does not have automation trigger name configured",
-          }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
-        );
-      }
-
-      template = templateData;
-    }
-
     // Get ManyChat API Key from tenant_integrations
     const { data: integration, error: integrationError } = await supabase
       .from("tenant_integrations")
@@ -210,38 +170,23 @@ Deno.serve(async (req) => {
     }
 
     // Send message via ManyChat API
-    let manychatPayload: any;
-    let manychatUrl: string;
-
-    if (template) {
-      // Trigger automation with template
-      manychatUrl = "https://api.manychat.com/fb/sending/sendContent";
-      manychatPayload = {
-        version: 1,
-        subscriber_id: contact.manychat_subscriber_id,
-        trigger_name: template.automation_trigger_name,
-        context: templateVariables || {},
-      };
-    } else {
-      // Send regular message
-      manychatUrl = "https://api.manychat.com/fb/sending/sendContent";
-      manychatPayload = {
-        subscriber_id: contact.manychat_subscriber_id,
-        data: {
-          version: "v2",
-          content: {
-            type: channel,
-            messages: [
-              {
-                type: "text",
-                text: message,
-              },
-            ],
-          },
+    const manychatUrl = "https://api.manychat.com/fb/sending/sendContent";
+    const manychatPayload = {
+      subscriber_id: contact.manychat_subscriber_id,
+      data: {
+        version: "v2",
+        content: {
+          type: channel,
+          messages: [
+            {
+              type: "text",
+              text: message,
+            },
+          ],
         },
-        message_tag: "ACCOUNT_UPDATE",
-      };
-    }
+      },
+      message_tag: "ACCOUNT_UPDATE",
+    };
 
     const manychatResponse = await fetch(manychatUrl, {
       method: "POST",
@@ -276,9 +221,7 @@ Deno.serve(async (req) => {
     const insertData: any = {
       tenant_id: tenantId,
       direction: "outbound",
-      message_text: template
-        ? `[Template: ${template.display_name}] ${JSON.stringify(templateVariables || {})}`
-        : message,
+      message_text: message,
       channel,
       provider: "manychat",
       sent_by_user_id: user.id,
