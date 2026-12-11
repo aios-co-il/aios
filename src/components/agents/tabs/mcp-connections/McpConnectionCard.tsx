@@ -1,0 +1,88 @@
+import { CheckCircle2, RefreshCw, Trash2, Wrench, XCircle } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { Tables } from "@/integrations/supabase/types";
+import { isSupabaseFunctionUrl } from "@functions/_shared/public-api/hosts.ts";
+
+/** One tool a server lists in `available_tools`. */
+type McpTool = { name: string };
+
+/**
+ * One connection: state, URL, last error, tool count and (when ready) the
+ * first 12 tool names. Servers on our own functions host can resync their
+ * bearer from Edge secrets.
+ */
+export function McpConnectionCard({
+  connection,
+  resyncing,
+  onResync,
+  onDisconnect,
+}: {
+  connection: Tables<"agent_mcp_connections">;
+  resyncing: boolean;
+  onResync: () => void;
+  onDisconnect: () => void;
+}) {
+  const tools = (connection.available_tools ?? []) as Array<McpTool>;
+  const ready = connection.state === "ready";
+  const canResync = isSupabaseFunctionUrl(
+    connection.url ?? "",
+    import.meta.env.VITE_SUPABASE_URL,
+  );
+
+  return (
+    <Card className="p-3">
+      <div className="flex items-center gap-3">
+        {ready ? (
+          <CheckCircle2 className="h-5 w-5 text-green-500" />
+        ) : (
+          <XCircle className="h-5 w-5 text-destructive" />
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="font-medium">{connection.name}</div>
+          <div className="text-xs text-muted-foreground truncate" dir="ltr">
+            {connection.url}
+          </div>
+          {connection.last_error && (
+            <div className="text-xs text-destructive truncate">
+              {connection.last_error}
+            </div>
+          )}
+        </div>
+        <Badge variant={ready ? "default" : "destructive"}>
+          {connection.state}
+        </Badge>
+        <Badge variant="outline">
+          <Wrench className="h-3 w-3 me-1" />
+          {tools.length}
+        </Badge>
+        {canResync && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title="סנכרן bearer מסודות Edge"
+            disabled={resyncing}
+            onClick={onResync}
+          >
+            <RefreshCw
+              className={`h-4 w-4${resyncing ? " animate-spin" : ""}`}
+            />
+          </Button>
+        )}
+        <Button variant="ghost" size="icon" onClick={onDisconnect}>
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      </div>
+      {ready && tools.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1 ps-8">
+          {tools.slice(0, 12).map((t) => (
+            <Badge key={t.name} variant="secondary" className="text-xs">
+              {t.name}
+            </Badge>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}

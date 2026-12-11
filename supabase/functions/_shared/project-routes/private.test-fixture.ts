@@ -88,6 +88,7 @@ export function fakeDb(routes: Array<unknown>, { workerSends = false } = {}) {
         return chain;
       },
       in: () => chain,
+      or: () => chain,
       upsert: (row: {
         chat_key: string;
         route_id: string;

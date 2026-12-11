@@ -21,7 +21,10 @@ export type ProjectRoute = {
 export const PROJECT_ROUTE_COLUMNS =
   "id, tenant_id, owner_user_id, trigger_word, aliases, label, description, cloud_session_id, allowed_phones, emoji, is_default";
 
-/** The worker refused the route's session: claude.ai replaced the project's coordinator. */
+/**
+ * The worker did not send into the route's session: claude.ai replaced the project's
+ * coordinator, or the worker's own sign-in expired.
+ */
 export const SESSION_REFUSED = "the worker did not send it";
 
 /** The active routes of this user in this org. */
@@ -36,6 +39,8 @@ export async function loadProjectRoutes(
     .eq("tenant_id", tenantId)
     .eq("owner_user_id", userId)
     .eq("active", true)
+    // The meeting-summary route (aios#1769) never takes chat.
+    .eq("purpose", "chat")
     .order("created_at");
   if (error) {
     throw new Error(`project routes lookup: ${error.message}`);

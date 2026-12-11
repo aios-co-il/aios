@@ -1,0 +1,32 @@
+import type { EntityAssignmentSelection } from "@/components/shared/EntityAssignmentDialog";
+import type { FeedRecording } from "./types";
+
+/** "1:05 ש׳" from one hour up, "45 דק׳" below; nothing for no duration. */
+export function formatDuration(minutes: number | null): string | null {
+  if (!minutes) {
+    return null;
+  }
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")} ש׳` : `${m} דק׳`;
+}
+
+/** The recording's assignment: its client, else its team, else its agency. */
+export function currentAssignment(
+  rec: FeedRecording,
+): EntityAssignmentSelection {
+  if (rec.client_id) {
+    return { type: "client", ids: [rec.client_id] };
+  }
+  if ((rec.campaigner_ids || []).length > 0) {
+    return { type: "team", ids: rec.campaigner_ids || [] };
+  }
+  if (rec.agency_id) {
+    return { type: "agency", ids: [rec.agency_id] };
+  }
+  return null;
+}
+
+export function hasSummary(rec: FeedRecording): boolean {
+  return !!(rec.summary_md || rec.summary_file_url);
+}

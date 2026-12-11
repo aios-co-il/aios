@@ -36,6 +36,7 @@ const rows: Record<string, unknown> = {
       whatsapp_group_id: "g1",
       allow_client_contacts: false,
       allow_assigned_campaigners: true,
+      answer_client_reports: true,
       info_boundary: "external_only",
     },
   ],
@@ -144,6 +145,7 @@ describe("CarmenConversationAccessTab", () => {
         whatsapp_group_id: "g1",
         allow_client_contacts: false,
         allow_assigned_campaigners: true,
+        answer_client_reports: true,
         info_boundary: "external_only",
       },
     });

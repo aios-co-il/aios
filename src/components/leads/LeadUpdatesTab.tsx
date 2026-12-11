@@ -27,7 +27,7 @@ import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import { toast } from "sonner";
 import AddTaskForm from "@/components/forms/AddTaskForm";
-import { TaskDetailDialog } from "@/components/tasks/TaskDetailDialog";
+import { TaskDetailDialog } from "@/components/tasks/detail/TaskDetailDialog";
 import { EntityTaskCard } from "@/components/tasks/EntityTaskCard";
 import { withTaskCreatorNames } from "@/lib/taskCreators";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
