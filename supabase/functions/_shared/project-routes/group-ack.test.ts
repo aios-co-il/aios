@@ -1,5 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { ackGroupMessage, groupAckText, isAckHour } from "./group-ack.ts";
+import {
+  ackGroupMessage,
+  groupAckText,
+  isAckHour,
+  settleGroupMessage,
+} from "./group-ack.ts";
+import type { InboundMessage } from "./inbound.ts";
 import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import type { DbClient } from "../supabase-clients.ts";
 
@@ -99,4 +105,63 @@ Deno.test("ackGroupMessage", async (t) => {
     await ackGroupMessage(sb, ROUTE, TARGET, MORNING, send);
     assertEquals(texts.length, 1);
   });
+});
+
+/** A message handle whose line answers `reacts`, recording each reaction. */
+function handle(reacts: boolean) {
+  const emojis: Array<string> = [];
+  const inbound: InboundMessage = {
+    quotedBody: null,
+    react: (emoji) => {
+      emojis.push(emoji);
+      return Promise.resolve(reacts);
+    },
+  };
+  inbound.seen = inbound.react("👀");
+  return { inbound, emojis };
+}
+
+Deno.test("settleGroupMessage", async (t) => {
+  const { sb } = claimDb(null);
+  /** An ack that only counts its calls. */
+  function acks() {
+    const calls: Array<string> = [];
+    const ack = ((_sb: DbClient, _route: unknown, target: CarmenWaNotify) => {
+      calls.push(target.chat_id);
+      return Promise.resolve();
+    }) as typeof ackGroupMessage;
+    return { calls, ack };
+  }
+
+  await t.step("swaps 👀 for ✅ and sends no text", async () => {
+    const { inbound, emojis } = handle(true);
+    const { calls, ack } = acks();
+    await settleGroupMessage(sb, ROUTE, TARGET, inbound, "sent", ack);
+    assertEquals(emojis, ["👀", "✅"]);
+    assertEquals(calls, []);
+  });
+
+  await t.step("marks a parked message ❌ and says it waits", async () => {
+    const { inbound, emojis } = handle(true);
+    const { calls, ack } = acks();
+    const { texts, send } = recorder();
+    await settleGroupMessage(sb, ROUTE, TARGET, inbound, "parked", ack, send);
+    assertEquals(emojis, ["👀", "❌"]);
+    assertEquals(calls, []);
+    assertEquals(texts.length, 1);
+    assertEquals(texts[0].startsWith("⏳"), true);
+  });
+
+  await t.step(
+    "falls back to the text receipt without a reaction",
+    async () => {
+      const { inbound, emojis } = handle(false);
+      const { calls, ack } = acks();
+      await settleGroupMessage(sb, ROUTE, TARGET, inbound, "sent", ack);
+      assertEquals(emojis, ["👀"]);
+      assertEquals(calls, [TARGET.chat_id]);
+      await settleGroupMessage(sb, ROUTE, TARGET, null, "sent", ack);
+      assertEquals(calls.length, 2);
+    },
+  );
 });

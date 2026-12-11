@@ -1,17 +1,17 @@
 /**
- * A WhatsApp group bound to a Claude project (aios#1624): every message a person writes there
- * goes to that project's session, without Carmen, and the project's answers return to the group.
- * The route's owner binds the group in carmen_project_routes.allowed_groups.
+ * A WhatsApp group bound to a Claude project (aios#1624) in carmen_project_routes.allowed_groups:
+ * every message a person writes there goes to that project's session, without Carmen, and the
+ * project's answers return to the group.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { whatsAppProjectConversation } from "./conversation.ts";
 import { PROJECT_ROUTE_COLUMNS, type ProjectRoute } from "./route.ts";
 import { sendToProject } from "./send.ts";
-import { sendWhatsAppAnswer } from "./whatsapp.ts";
 import { resolveGroupSender, senderLabel } from "./group-sender.ts";
 import { fingerprintText, isRepeatGroupTurn } from "../group-repeat/claim.ts";
 import { groupReplyTarget } from "./group-reply.ts";
-import { ackGroupMessage } from "./group-ack.ts";
+import { markGroupSeen, settleGroupMessage } from "./group-ack.ts";
+import type { InboundMessage } from "./inbound.ts";
 
 /** One group message, as the WhatsApp webhook resolved it. */
 export type GroupMessage = {
@@ -23,6 +23,8 @@ export type GroupMessage = {
   authorPhone: string | null;
   senderName: string | null;
   messageText: string;
+  /** The message's own handle: 👀 when it arrives, then ✅/❌ once the project has it. */
+  inbound?: InboundMessage | null;
 };
 
 /**
@@ -52,6 +54,7 @@ export async function routeGroupToProject(
   if (repeat) {
     return true;
   }
+  markGroupSeen(message.inbound);
   try {
     await forward(sb, route, message, text);
   } catch (error) {
@@ -146,16 +149,11 @@ async function forward(
   console.log(
     `[project-routes] group ${message.groupChatId} → ${route.label} request ${result.requestId ?? "-"}: ${result.status}${result.error ? ` (${result.error})` : ""}`,
   );
-  if (result.status === "sent") {
-    await ackGroupMessage(sb, route, replyWhatsapp);
-  }
-  if (result.status === "failed" || result.status === "parked") {
-    await sendWhatsAppAnswer(
-      sb,
-      replyWhatsapp,
-      result.status === "parked"
-        ? `⏳ ההודעה ל-${route.label} נשמרה ותישלח ברגע שהפרויקט יתחבר מחדש.`
-        : `לא הצלחתי להעביר ל-${route.label} כרגע. נסו שוב בעוד רגע.`,
-    );
-  }
+  await settleGroupMessage(
+    sb,
+    route,
+    replyWhatsapp,
+    message.inbound,
+    result.status,
+  );
 }
