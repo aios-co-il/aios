@@ -45,11 +45,21 @@ const LEAD_AD = (p: string) => ({
 });
 
 function okGet(p: string): GraphAnswer {
-  if (p.startsWith("ad1")) {return { b: AD };}
-  if (p.startsWith("ad2")) {return { b: AD_FEED };}
-  if (p.startsWith("ad3")) {return { b: { ...AD, creative: {} } };}
-  if (p.startsWith("ad4")) {return { b: { ...AD, creative: { id: "x" } } };}
-  if (p.startsWith("ad5")) {return { b: { id: "ad5" } };}
+  if (p.startsWith("ad1")) {
+    return { b: AD };
+  }
+  if (p.startsWith("ad2")) {
+    return { b: AD_FEED };
+  }
+  if (p.startsWith("ad3")) {
+    return { b: { ...AD, creative: {} } };
+  }
+  if (p.startsWith("ad4")) {
+    return { b: { ...AD, creative: { id: "x" } } };
+  }
+  if (p.startsWith("ad5")) {
+    return { b: { id: "ad5" } };
+  }
   return { b: LEAD_AD(p) };
 }
 const odd = { s: 400, b: { error: { message: "odd" } } };
