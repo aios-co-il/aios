@@ -6,6 +6,9 @@ import { assertMatch, assertNotMatch } from "jsr:@std/assert@1";
  * (scoped-delivery.test.ts, report-digest.test.ts).
  */
 const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+const clientsSource = await Deno.readTextFile(
+  new URL("./tenant/clients.ts", import.meta.url),
+);
 
 Deno.test("campaign-pulse-snapshot wiring", async (t) => {
   await t.step(
@@ -64,7 +67,7 @@ Deno.test("campaign-pulse-snapshot wiring", async (t) => {
     "the client's no-results days reach the rows and both client statuses (AIO-502)",
     () => {
       assertMatch(
-        source,
+        clientsSource,
         /\.from\("clients"\)\s*\.select\(\s*"[^"]*pulse_no_results_days[^"]*"/,
       );
       assertMatch(

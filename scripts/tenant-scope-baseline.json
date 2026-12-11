@@ -287,11 +287,15 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/campaign-pulse-snapshot/index.ts": {
-    "unscoped": 4,
-    "tenantList": 1
-  },
   "supabase/functions/campaign-pulse-snapshot/meta-token.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/campaign-pulse-snapshot/tenant/onboarding.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/campaign-pulse-snapshot/tenant/report-tables.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -767,8 +771,12 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/run-agent-task/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/run-agent-task/handler.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/run-agent-task/steps/find-agent.ts": {
+    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/run-ai-agent-v2/index.ts": {
