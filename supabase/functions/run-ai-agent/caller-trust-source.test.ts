@@ -61,7 +61,10 @@ Deno.test("service-only fields: source guards", async (t) => {
     "WhatsApp and automation callers that set these fields use the service key",
     () => {
       const carmen = readFileSync(
-        new URL("../_shared/carmen.ts", import.meta.url),
+        new URL(
+          "../_shared/carmen/whatsapp-session/run-ai.ts",
+          import.meta.url,
+        ),
         "utf8",
       );
       const run = carmen.slice(
@@ -78,7 +81,7 @@ Deno.test("service-only fields: source guards", async (t) => {
         /Authorization: `Bearer \$\{serviceKey\}`/,
       );
       const automation = readFileSync(
-        new URL("../trigger-automation/index.ts", import.meta.url),
+        new URL("../trigger-automation/agent/call.ts", import.meta.url),
         "utf8",
       );
       const calls = automation.split("fetch(agentUrl, {").slice(1);
@@ -111,7 +114,7 @@ Deno.test("service-only fields: source guards", async (t) => {
 Deno.test("automation and task runs: source guards", async (t) => {
   await t.step("runCarmenAI sends no top-level automation_id", () => {
     const carmen = readFileSync(
-      new URL("../_shared/carmen.ts", import.meta.url),
+      new URL("../_shared/carmen/whatsapp-session/run-ai.ts", import.meta.url),
       "utf8",
     );
     const run = carmen.slice(

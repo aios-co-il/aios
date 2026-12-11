@@ -1,0 +1,4113 @@
+{
+  "preflight": {
+    "status": 200,
+    "body": null,
+    "calls": []
+  },
+  "stranger": {
+    "status": 401,
+    "body": {
+      "error": "Unauthorized"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/auth/v1/user",
+        "body": null
+      }
+    ]
+  },
+  "noTable": {
+    "status": 400,
+    "body": {
+      "error": "table_id required"
+    },
+    "calls": []
+  },
+  "missing": {
+    "status": 404,
+    "body": {
+      "error": "Table not found"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.nope",
+        "body": null
+      }
+    ]
+  },
+  "notGoogle": {
+    "status": 400,
+    "body": {
+      "error": "Table is not a Google Ads table"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-fb",
+        "body": null
+      }
+    ]
+  },
+  "make": {
+    "status": 400,
+    "body": {
+      "error": "This table uses Make.com for data sync",
+      "message": "טבלה זו משתמשת ב-Make.com לסנכרון נתונים. הגדר Scenario ב-Make.com כדי לסנכרן את הנתונים.",
+      "data_source": "make_api"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-make",
+        "body": null
+      }
+    ]
+  },
+  "noCustomer": {
+    "status": 400,
+    "body": {
+      "error": "No Google Ads account configured"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-nocust",
+        "body": null
+      }
+    ]
+  },
+  "notConnected": {
+    "status": 400,
+    "body": {
+      "error": "Google Ads not connected"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-other",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-2",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-2%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-other&tenant_id=eq.tenant-2",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-other&tenant_id=eq.tenant-2",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "1112223333",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "failed",
+              "rows": 0,
+              "at": "2026-11-25T10:00:00.000Z",
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 1
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-other&tenant_id=eq.tenant-2",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "failed",
+            "rows": 0,
+            "at": "2026-11-25T10:00:00.000Z",
+            "error": "Google Ads not connected",
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "badRefresh": {
+    "status": 401,
+    "body": {
+      "error": "needs_reauth",
+      "message": "החיבור ל-Google Ads בוטל או פג תוקף. יש לחבר מחדש.",
+      "details": "revoked"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-badrefresh",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-bad&integration_type=eq.google_ads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-bad"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=bad&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-bad",
+        "body": {
+          "is_active": false,
+          "settings": {
+            "refresh_token": "bad",
+            "expires_at": "2026-01-01T00:00:00Z",
+            "needs_reauth": true,
+            "last_auth_error": "invalid_grant: revoked",
+            "last_auth_error_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-badrefresh&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-badrefresh&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "1112223333",
+            "integrationId": "int-bad",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "failed",
+              "rows": 0,
+              "at": "2026-11-25T10:00:00.000Z",
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 1
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-badrefresh&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "failed",
+            "rows": 0,
+            "at": "2026-11-25T10:00:00.000Z",
+            "error": "needs_reauth",
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "full": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "records_synced": 8,
+      "by_level": {
+        "campaign": 6,
+        "adset": 1,
+        "ad": 1
+      },
+      "verified_against": "https://client.example",
+      "outcome": {
+        "status": "ok",
+        "rows": 8,
+        "at": "2026-11-25T10:00:00.000Z",
+        "levels_ok": ["campaign", "adset", "ad"],
+        "source": "sync-google-ads-data"
+      },
+      "last_sync_at": "2026-11-25T10:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-main",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-pinned&integration_type=eq.google_ads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-pinned"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-main",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-main",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "111-222-3333",
+            "integrationId": "int-pinned",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 200,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "1112223333",
+              "customer_id": "1112223333",
+              "body": "[{\"results\":[{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\",\"advertisingChannelType\":\"SEARCH\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-23\"},\"campaign\":{\"id\":\"c2\",\"name\":\"Promo\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c3\",\"name\":\"Exact\"},\"metrics\":{}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c4\",\"name\":\"Spring sale now\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c5\",\"name\":\"!\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-01\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicro"
+            }
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        ad_group_ad.ad.id,\n        ad_group_ad.ad.name,\n        ad_group_ad.ad.type,\n        ad_group_ad.ad.final_urls,\n        ad_group_ad.ad.responsive_search_ad.headlines,\n        ad_group_ad.ad.responsive_search_ad.descriptions,\n        ad_group_ad.ad.responsive_search_ad.path1,\n        ad_group_ad.ad.responsive_search_ad.path2,\n        ad_group_ad.ad.expanded_text_ad.headline_part1,\n        ad_group_ad.ad.expanded_text_ad.headline_part2,\n        ad_group_ad.ad.expanded_text_ad.headline_part3,\n        ad_group_ad.ad.expanded_text_ad.description,\n        ad_group_ad.ad.expanded_text_ad.description2,\n        ad_group_ad.ad.expanded_text_ad.path1,\n        ad_group_ad.ad.expanded_text_ad.path2,\n        ad_group_ad.ad.responsive_display_ad.headlines,\n        ad_group_ad.ad.responsive_display_ad.descriptions,\n        ad_group_ad.ad.video_responsive_ad.headlines,\n        ad_group_ad.ad.video_responsive_ad.descriptions,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group_ad\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      segments.date,\n      campaign.id,\n      segments.conversion_action_category,\n      metrics.conversions,\n      metrics.all_conversions\n    FROM campaign\n    WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n  "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        campaign.id,\n        campaign_conversion_goal.category,\n        campaign_conversion_goal.biddable\n      FROM campaign_conversion_goal\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      conversion_action.resource_name,\n      conversion_action.type,\n      conversion_action.category\n    FROM conversion_action\n  "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/social_media_wordpress_sites?select=id%2Csite_url%2Ccampaign_url_mapping%2Ccampaign_form_mapping&client_id=eq.client-1&is_active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/functions/v1/fetch-elementor-submissions",
+        "body": {
+          "site_id": "site-1",
+          "days": 90
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.date",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.campaign_name",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "campaign_name",
+          "name": "שם הקמפיין",
+          "type": "text",
+          "position": 1
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.campaign_id",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "campaign_id",
+          "name": "מזהה קמפיין",
+          "type": "text",
+          "position": 2
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.impressions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "impressions",
+          "name": "חשיפות",
+          "type": "number",
+          "position": 3
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.clicks",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "clicks",
+          "name": "קליקים",
+          "type": "number",
+          "position": 4
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.ctr",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "ctr",
+          "name": "אחוז קליקים",
+          "type": "number",
+          "position": 5
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.cpc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "cpc",
+          "name": "עלות לקליק",
+          "type": "number",
+          "position": 6
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.cost",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "cost",
+          "name": "הוצאה",
+          "type": "number",
+          "position": 7
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "conversions",
+          "name": "המרות",
+          "type": "number",
+          "position": 8
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "conversions_value",
+          "name": "ערך המרות",
+          "type": "number",
+          "position": 9
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.all_conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "all_conversions",
+          "name": "כל ההמרות",
+          "type": "number",
+          "position": 10
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.all_conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "all_conversions_value",
+          "name": "ערך כל ההמרות",
+          "type": "number",
+          "position": 11
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.cost_per_conversion",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "cost_per_conversion",
+          "name": "עלות להמרה",
+          "type": "number",
+          "position": 12
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.roas",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "roas",
+          "name": "ROAS",
+          "type": "number",
+          "position": 13
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.add_to_cart",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "add_to_cart",
+          "name": "הוספות לעגלה",
+          "type": "number",
+          "position": 14
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.verified_leads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "verified_leads",
+          "name": "לידים באתר",
+          "type": "number",
+          "position": 15
+        }
+      },
+      {
+        "method": "DELETE",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?table_id=eq.t-main&or=%28and%28data-%3E%3Edate.gte.2026-07-28%2Cdata-%3E%3Edate.lte.2026-11-25%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "campaign_channel_type": "SEARCH",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 1,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-23",
+              "campaign_id": "c2",
+              "campaign_name": "Promo",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example (slug: promo)"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c3",
+              "campaign_name": "Exact",
+              "impressions": 0,
+              "clicks": 0,
+              "ctr": 0,
+              "cpc": 0,
+              "cost": 0,
+              "conversions": 0,
+              "conversions_value": 0,
+              "all_conversions": 0,
+              "all_conversions_value": 0,
+              "cost_per_conversion": 0,
+              "roas": 0,
+              "verified_leads": 1,
+              "verified_source": "https://client.example"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c4",
+              "campaign_name": "Spring sale now",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example/spring-sale (fuzzy)"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c5",
+              "campaign_name": "!",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 0
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-01",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 0,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "adset",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "ad",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "ad_id": "a1",
+              "ad_name": "Ad",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "ad_headlines": ["Buy"],
+              "ad_descriptions": ["Now"],
+              "ad_final_url": "https://client.example/promo",
+              "conversion_goal": "leads"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-main&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-main&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "111-222-3333",
+            "integrationId": "int-pinned",
+            "scheduled_synced_through": "2026-11-24",
+            "last_sync_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "ok",
+              "rows": 8,
+              "at": "2026-11-25T10:00:00.000Z",
+              "levels_ok": ["campaign", "adset", "ad"],
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 0
+          },
+          "last_sync_at": "2026-11-25T10:00:00.000Z"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-main&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "ok",
+            "rows": 8,
+            "at": "2026-11-25T10:00:00.000Z",
+            "levels_ok": ["campaign", "adset", "ad"],
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "userWindow": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "records_synced": 8,
+      "by_level": {
+        "campaign": 6,
+        "adset": 1,
+        "ad": 1
+      },
+      "verified_against": "https://client.example",
+      "outcome": {
+        "status": "ok",
+        "rows": 8,
+        "at": "2026-11-25T10:00:00.000Z",
+        "levels_ok": ["campaign", "adset", "ad"],
+        "source": "sync-google-ads-data"
+      },
+      "last_sync_at": "2026-11-25T10:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-main",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-pinned&integration_type=eq.google_ads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-pinned"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-11-20' AND '2026-11-24'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-main",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-main",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "111-222-3333",
+            "integrationId": "int-pinned",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 200,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "1112223333",
+              "customer_id": "1112223333",
+              "body": "[{\"results\":[{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\",\"advertisingChannelType\":\"SEARCH\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-23\"},\"campaign\":{\"id\":\"c2\",\"name\":\"Promo\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c3\",\"name\":\"Exact\"},\"metrics\":{}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c4\",\"name\":\"Spring sale now\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c5\",\"name\":\"!\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-01\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicro"
+            }
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group\n      WHERE segments.date BETWEEN '2026-11-20' AND '2026-11-24'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        ad_group_ad.ad.id,\n        ad_group_ad.ad.name,\n        ad_group_ad.ad.type,\n        ad_group_ad.ad.final_urls,\n        ad_group_ad.ad.responsive_search_ad.headlines,\n        ad_group_ad.ad.responsive_search_ad.descriptions,\n        ad_group_ad.ad.responsive_search_ad.path1,\n        ad_group_ad.ad.responsive_search_ad.path2,\n        ad_group_ad.ad.expanded_text_ad.headline_part1,\n        ad_group_ad.ad.expanded_text_ad.headline_part2,\n        ad_group_ad.ad.expanded_text_ad.headline_part3,\n        ad_group_ad.ad.expanded_text_ad.description,\n        ad_group_ad.ad.expanded_text_ad.description2,\n        ad_group_ad.ad.expanded_text_ad.path1,\n        ad_group_ad.ad.expanded_text_ad.path2,\n        ad_group_ad.ad.responsive_display_ad.headlines,\n        ad_group_ad.ad.responsive_display_ad.descriptions,\n        ad_group_ad.ad.video_responsive_ad.headlines,\n        ad_group_ad.ad.video_responsive_ad.descriptions,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group_ad\n      WHERE segments.date BETWEEN '2026-11-20' AND '2026-11-24'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      segments.date,\n      campaign.id,\n      segments.conversion_action_category,\n      metrics.conversions,\n      metrics.all_conversions\n    FROM campaign\n    WHERE segments.date BETWEEN '2026-11-20' AND '2026-11-24'\n  "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        campaign.id,\n        campaign_conversion_goal.category,\n        campaign_conversion_goal.biddable\n      FROM campaign_conversion_goal\n    "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      conversion_action.resource_name,\n      conversion_action.type,\n      conversion_action.category\n    FROM conversion_action\n  "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/social_media_wordpress_sites?select=id%2Csite_url%2Ccampaign_url_mapping%2Ccampaign_form_mapping&client_id=eq.client-1&is_active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/functions/v1/fetch-elementor-submissions",
+        "body": {
+          "site_id": "site-1",
+          "days": 7
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.date",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.campaign_name",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "campaign_name",
+          "name": "שם הקמפיין",
+          "type": "text",
+          "position": 1
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.campaign_id",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "campaign_id",
+          "name": "מזהה קמפיין",
+          "type": "text",
+          "position": 2
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.impressions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "impressions",
+          "name": "חשיפות",
+          "type": "number",
+          "position": 3
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.clicks",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "clicks",
+          "name": "קליקים",
+          "type": "number",
+          "position": 4
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.ctr",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "ctr",
+          "name": "אחוז קליקים",
+          "type": "number",
+          "position": 5
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.cpc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "cpc",
+          "name": "עלות לקליק",
+          "type": "number",
+          "position": 6
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.cost",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "cost",
+          "name": "הוצאה",
+          "type": "number",
+          "position": 7
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "conversions",
+          "name": "המרות",
+          "type": "number",
+          "position": 8
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "conversions_value",
+          "name": "ערך המרות",
+          "type": "number",
+          "position": 9
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.all_conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "all_conversions",
+          "name": "כל ההמרות",
+          "type": "number",
+          "position": 10
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.all_conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "all_conversions_value",
+          "name": "ערך כל ההמרות",
+          "type": "number",
+          "position": 11
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.cost_per_conversion",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "cost_per_conversion",
+          "name": "עלות להמרה",
+          "type": "number",
+          "position": 12
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.roas",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "roas",
+          "name": "ROAS",
+          "type": "number",
+          "position": 13
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.add_to_cart",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "add_to_cart",
+          "name": "הוספות לעגלה",
+          "type": "number",
+          "position": 14
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-main&key=eq.verified_leads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-main",
+          "key": "verified_leads",
+          "name": "לידים באתר",
+          "type": "number",
+          "position": 15
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?select=id%2Ctable_id%2Cdata&table_id=in.%28t-main%29&or=%28data-%3E%3Eentity_level.is.null%2Cdata-%3E%3Eentity_level.eq.campaign%29&data-%3E%3Edate=gte.2026-11-01&data-%3E%3Edate=lte.2026-11-19&tenant_id=in.%28tenant-1%29&order=id.asc&offset=0&limit=1000",
+        "body": null
+      },
+      {
+        "method": "DELETE",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?table_id=eq.t-main&or=%28and%28data-%3E%3Edate.gte.2026-11-01%2Cdata-%3E%3Edate.lte.2026-11-24%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "campaign_channel_type": "SEARCH",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 1,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-23",
+              "campaign_id": "c2",
+              "campaign_name": "Promo",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example (slug: promo)"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c3",
+              "campaign_name": "Exact",
+              "impressions": 0,
+              "clicks": 0,
+              "ctr": 0,
+              "cpc": 0,
+              "cost": 0,
+              "conversions": 0,
+              "conversions_value": 0,
+              "all_conversions": 0,
+              "all_conversions_value": 0,
+              "cost_per_conversion": 0,
+              "roas": 0,
+              "verified_leads": 1,
+              "verified_source": "https://client.example"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c4",
+              "campaign_name": "Spring sale now",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example/spring-sale (fuzzy)"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c5",
+              "campaign_name": "!",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 0
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-01",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "adset",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads"
+            }
+          },
+          {
+            "table_id": "t-main",
+            "tenant_id": "tenant-1",
+            "created_by": "user-1",
+            "data": {
+              "entity_level": "ad",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "ad_id": "a1",
+              "ad_name": "Ad",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "ad_headlines": ["Buy"],
+              "ad_descriptions": ["Now"],
+              "ad_final_url": "https://client.example/promo",
+              "conversion_goal": "leads"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-main&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-main&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "111-222-3333",
+            "integrationId": "int-pinned",
+            "last_sync_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "ok",
+              "rows": 8,
+              "at": "2026-11-25T10:00:00.000Z",
+              "levels_ok": ["campaign", "adset", "ad"],
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 0
+          },
+          "last_sync_at": "2026-11-25T10:00:00.000Z"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-main&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "ok",
+            "rows": 8,
+            "at": "2026-11-25T10:00:00.000Z",
+            "levels_ok": ["campaign", "adset", "ad"],
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "badWindow": {
+    "status": 400,
+    "body": {
+      "error": "start_date must not be after end_date"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-main",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-pinned&integration_type=eq.google_ads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-pinned"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      }
+    ]
+  },
+  "mccDiscovery": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "records_synced": 8,
+      "by_level": {
+        "campaign": 6,
+        "adset": 1,
+        "ad": 1
+      },
+      "verified_against": "https://client.example",
+      "outcome": {
+        "status": "ok",
+        "rows": 8,
+        "at": "2026-11-25T10:00:00.000Z",
+        "levels_ok": ["campaign", "adset", "ad"],
+        "source": "sync-google-ads-data"
+      },
+      "last_sync_at": null
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-mcc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": [
+            "int-other",
+            "int-pinned",
+            "int-bad",
+            "int-reauth"
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "3334445555",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-mcc",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-mcc",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "3334445555",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 403,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "3334445555",
+              "customer_id": "3334445555",
+              "body": "[{\"error\":{\"message\":\"Request contains an invalid argument.\",\"details\":[{\"errors\":[{\"message\":\"Nope\",\"errorCode\":{\"authorizationError\":\"USER_PERMISSION_DENIED\"}}]}]}}]"
+            }
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&tenant_id=eq.tenant-1&integration_type=eq.google_ads",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "googleads.googleapis.com/v23/customers:listAccessibleCustomers",
+        "body": null,
+        "login": null,
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1625878765",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "4568787244",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "8225555809",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "6200958104",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "9999999999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-mcc",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-mcc",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "3334445555",
+            "manager_id": "9999999999"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "9999999999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        ad_group_ad.ad.id,\n        ad_group_ad.ad.name,\n        ad_group_ad.ad.type,\n        ad_group_ad.ad.final_urls,\n        ad_group_ad.ad.responsive_search_ad.headlines,\n        ad_group_ad.ad.responsive_search_ad.descriptions,\n        ad_group_ad.ad.responsive_search_ad.path1,\n        ad_group_ad.ad.responsive_search_ad.path2,\n        ad_group_ad.ad.expanded_text_ad.headline_part1,\n        ad_group_ad.ad.expanded_text_ad.headline_part2,\n        ad_group_ad.ad.expanded_text_ad.headline_part3,\n        ad_group_ad.ad.expanded_text_ad.description,\n        ad_group_ad.ad.expanded_text_ad.description2,\n        ad_group_ad.ad.expanded_text_ad.path1,\n        ad_group_ad.ad.expanded_text_ad.path2,\n        ad_group_ad.ad.responsive_display_ad.headlines,\n        ad_group_ad.ad.responsive_display_ad.descriptions,\n        ad_group_ad.ad.video_responsive_ad.headlines,\n        ad_group_ad.ad.video_responsive_ad.descriptions,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group_ad\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "9999999999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      segments.date,\n      campaign.id,\n      segments.conversion_action_category,\n      metrics.conversions,\n      metrics.all_conversions\n    FROM campaign\n    WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n  "
+        },
+        "login": "9999999999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        campaign.id,\n        campaign_conversion_goal.category,\n        campaign_conversion_goal.biddable\n      FROM campaign_conversion_goal\n    "
+        },
+        "login": "9999999999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      conversion_action.resource_name,\n      conversion_action.type,\n      conversion_action.category\n    FROM conversion_action\n  "
+        },
+        "login": "9999999999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/social_media_wordpress_sites?select=id%2Csite_url%2Ccampaign_url_mapping%2Ccampaign_form_mapping&client_id=eq.client-1&is_active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/functions/v1/fetch-elementor-submissions",
+        "body": {
+          "site_id": "site-1",
+          "days": 90
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.date",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "date",
+          "name": "תאריך",
+          "type": "date",
+          "position": 0
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.campaign_name",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "campaign_name",
+          "name": "שם הקמפיין",
+          "type": "text",
+          "position": 1
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.campaign_id",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "campaign_id",
+          "name": "מזהה קמפיין",
+          "type": "text",
+          "position": 2
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.impressions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "impressions",
+          "name": "חשיפות",
+          "type": "number",
+          "position": 3
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.clicks",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "clicks",
+          "name": "קליקים",
+          "type": "number",
+          "position": 4
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.ctr",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "ctr",
+          "name": "אחוז קליקים",
+          "type": "number",
+          "position": 5
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.cpc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "cpc",
+          "name": "עלות לקליק",
+          "type": "number",
+          "position": 6
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.cost",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "cost",
+          "name": "הוצאה",
+          "type": "number",
+          "position": 7
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "conversions",
+          "name": "המרות",
+          "type": "number",
+          "position": 8
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "conversions_value",
+          "name": "ערך המרות",
+          "type": "number",
+          "position": 9
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.all_conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "all_conversions",
+          "name": "כל ההמרות",
+          "type": "number",
+          "position": 10
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.all_conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "all_conversions_value",
+          "name": "ערך כל ההמרות",
+          "type": "number",
+          "position": 11
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.cost_per_conversion",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "cost_per_conversion",
+          "name": "עלות להמרה",
+          "type": "number",
+          "position": 12
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.roas",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "roas",
+          "name": "ROAS",
+          "type": "number",
+          "position": 13
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.add_to_cart",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "add_to_cart",
+          "name": "הוספות לעגלה",
+          "type": "number",
+          "position": 14
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-mcc&key=eq.verified_leads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-mcc",
+          "key": "verified_leads",
+          "name": "לידים באתר",
+          "type": "number",
+          "position": 15
+        }
+      },
+      {
+        "method": "DELETE",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?table_id=eq.t-mcc&or=%28and%28data-%3E%3Edate.gte.2026-07-28%2Cdata-%3E%3Edate.lte.2026-11-25%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "campaign_channel_type": "SEARCH",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 1,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-23",
+              "campaign_id": "c2",
+              "campaign_name": "Promo",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example (slug: promo)"
+            }
+          },
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c3",
+              "campaign_name": "Exact",
+              "impressions": 0,
+              "clicks": 0,
+              "ctr": 0,
+              "cpc": 0,
+              "cost": 0,
+              "conversions": 0,
+              "conversions_value": 0,
+              "all_conversions": 0,
+              "all_conversions_value": 0,
+              "cost_per_conversion": 0,
+              "roas": 0,
+              "verified_leads": 1,
+              "verified_source": "https://client.example"
+            }
+          },
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c4",
+              "campaign_name": "Spring sale now",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example/spring-sale (fuzzy)"
+            }
+          },
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c5",
+              "campaign_name": "!",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 0
+            }
+          },
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-01",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 0,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "adset",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads"
+            }
+          },
+          {
+            "table_id": "t-mcc",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "ad",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "ad_id": "a1",
+              "ad_name": "Ad",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "ad_headlines": ["Buy"],
+              "ad_descriptions": ["Now"],
+              "ad_final_url": "https://client.example/promo",
+              "conversion_goal": "leads"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "managerAccount": {
+    "status": 400,
+    "body": {
+      "error": "manager_account_selected",
+      "message": "החשבון שנבחר לדוח (444-555-6666) הוא חשבון ניהול (MCC) ולא חשבון פרסום. Google לא מחזירה נתוני קמפיינים עבור חשבון ניהול. יש לפתוח את הגדרות הטבלה ולבחור את חשבון הפרסום עצמו.",
+      "details": "החשבון שנבחר לדוח (444-555-6666) הוא חשבון ניהול (MCC) ולא חשבון פרסום. Google לא מחזירה נתוני קמפיינים עבור חשבון ניהול. יש לפתוח את הגדרות הטבלה ולבחור את חשבון הפרסום עצמו.",
+      "customer_id": "4445556666"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-mgr",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": [
+            "int-other",
+            "int-pinned",
+            "int-bad",
+            "int-reauth"
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/4445556666/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "4445556666",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-mgr",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-mgr",
+        "body": {
+          "integration_settings": {
+            "date_range": "this_week",
+            "customer_id": "4445556666",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 400,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "4445556666",
+              "customer_id": "4445556666",
+              "body": "[{\"error\":{\"message\":\"Request contains an invalid argument.\",\"details\":[{\"errors\":[{\"message\":\"Nope\",\"errorCode\":{\"queryError\":\"REQUESTED_METRICS_FOR_MANAGER\"}}]}]}}]"
+            }
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-mgr&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-mgr&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "this_week",
+            "customer_id": "4445556666",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "failed",
+              "rows": 0,
+              "at": "2026-11-25T10:00:00.000Z",
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 1
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-mgr&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "failed",
+            "rows": 0,
+            "at": "2026-11-25T10:00:00.000Z",
+            "error": "Google Ads API error: החשבון שנבחר לדוח (444-555-6666) הוא חשבון ניהול (MCC) ולא חשבון פרסום. Google לא מחזירה נתוני קמפיינים עבור חשבון ניהול. יש לפתוח את הגדרות הטבלה ולבחור את חשבון הפרסום עצמו.",
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "unauthorized401": {
+    "status": 401,
+    "body": {
+      "error": "needs_reauth",
+      "message": "החיבור ל-Google Ads בוטל או פג תוקף. יש לחבר מחדש."
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-401",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": [
+            "int-other",
+            "int-pinned",
+            "int-bad",
+            "int-reauth"
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "5556667777",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "5556667777",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-401",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-401",
+        "body": {
+          "integration_settings": {
+            "date_range": "yesterday",
+            "customer_id": "5556667777",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 401,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "5556667777",
+              "customer_id": "5556667777",
+              "body": "{\"error\":{\"message\":\"unauthenticated\"}}"
+            }
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-401&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-401&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "yesterday",
+            "customer_id": "5556667777",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "failed",
+              "rows": 0,
+              "at": "2026-11-25T10:00:00.000Z",
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 1
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-401&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "failed",
+            "rows": 0,
+            "at": "2026-11-25T10:00:00.000Z",
+            "error": "needs_reauth",
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "allFail": {
+    "status": 400,
+    "body": {
+      "error": "Google Ads API error",
+      "message": "Nope (USER_PERMISSION_DENIED)",
+      "details": "Nope (USER_PERMISSION_DENIED)"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-fail",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": [
+            "int-other",
+            "int-pinned",
+            "int-bad",
+            "int-reauth"
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "6667778888",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-fail",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-fail",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_week",
+            "customer_id": "6667778888",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 403,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "6667778888",
+              "customer_id": "6667778888",
+              "body": "[{\"error\":{\"message\":\"Request contains an invalid argument.\",\"details\":[{\"errors\":[{\"message\":\"Nope\",\"errorCode\":{\"authorizationError\":\"USER_PERMISSION_DENIED\"}}]}]}}]"
+            }
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&tenant_id=eq.tenant-1&integration_type=eq.google_ads",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "googleads.googleapis.com/v23/customers:listAccessibleCustomers",
+        "body": null,
+        "login": null,
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "1625878765",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "4568787244",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "8225555809",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "6200958104",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "9999999999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-fail&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-fail&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_week",
+            "customer_id": "6667778888",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "failed",
+              "rows": 0,
+              "at": "2026-11-25T10:00:00.000Z",
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 1
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-fail&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "failed",
+            "rows": 0,
+            "at": "2026-11-25T10:00:00.000Z",
+            "error": "Google Ads API error: Nope (USER_PERMISSION_DENIED)",
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "lowerLevelFails": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "records_synced": 7,
+      "by_level": {
+        "campaign": 6,
+        "adset": 0,
+        "ad": 1
+      },
+      "verified_against": "https://client.example",
+      "outcome": {
+        "status": "partial",
+        "rows": 7,
+        "at": "2026-11-25T10:00:00.000Z",
+        "levels_ok": ["campaign", "ad"],
+        "error": "adset: [object Object]",
+        "source": "sync-google-ads-data"
+      },
+      "last_sync_at": "2026-11-25T10:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-lower",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": [
+            "int-other",
+            "int-pinned",
+            "int-bad",
+            "int-reauth"
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/2223334444/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-lower",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-lower",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "2223334444",
+            "manager_id": "7778889999",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 200,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "7778889999",
+              "customer_id": "2223334444",
+              "body": "[{\"results\":[{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\",\"advertisingChannelType\":\"SEARCH\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-23\"},\"campaign\":{\"id\":\"c2\",\"name\":\"Promo\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c3\",\"name\":\"Exact\"},\"metrics\":{}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c4\",\"name\":\"Spring sale now\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c5\",\"name\":\"!\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-01\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicro"
+            }
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/2223334444/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/2223334444/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        ad_group_ad.ad.id,\n        ad_group_ad.ad.name,\n        ad_group_ad.ad.type,\n        ad_group_ad.ad.final_urls,\n        ad_group_ad.ad.responsive_search_ad.headlines,\n        ad_group_ad.ad.responsive_search_ad.descriptions,\n        ad_group_ad.ad.responsive_search_ad.path1,\n        ad_group_ad.ad.responsive_search_ad.path2,\n        ad_group_ad.ad.expanded_text_ad.headline_part1,\n        ad_group_ad.ad.expanded_text_ad.headline_part2,\n        ad_group_ad.ad.expanded_text_ad.headline_part3,\n        ad_group_ad.ad.expanded_text_ad.description,\n        ad_group_ad.ad.expanded_text_ad.description2,\n        ad_group_ad.ad.expanded_text_ad.path1,\n        ad_group_ad.ad.expanded_text_ad.path2,\n        ad_group_ad.ad.responsive_display_ad.headlines,\n        ad_group_ad.ad.responsive_display_ad.descriptions,\n        ad_group_ad.ad.video_responsive_ad.headlines,\n        ad_group_ad.ad.video_responsive_ad.descriptions,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group_ad\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/2223334444/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      segments.date,\n      campaign.id,\n      segments.conversion_action_category,\n      metrics.conversions,\n      metrics.all_conversions\n    FROM campaign\n    WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n  "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/2223334444/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        campaign.id,\n        campaign_conversion_goal.category,\n        campaign_conversion_goal.biddable\n      FROM campaign_conversion_goal\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/2223334444/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      conversion_action.resource_name,\n      conversion_action.type,\n      conversion_action.category\n    FROM conversion_action\n  "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/social_media_wordpress_sites?select=id%2Csite_url%2Ccampaign_url_mapping%2Ccampaign_form_mapping&client_id=eq.client-1&is_active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/functions/v1/fetch-elementor-submissions",
+        "body": {
+          "site_id": "site-1",
+          "days": 90
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.date",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "date",
+          "name": "תאריך",
+          "type": "date",
+          "position": 0
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.campaign_name",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "campaign_name",
+          "name": "שם הקמפיין",
+          "type": "text",
+          "position": 1
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.campaign_id",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "campaign_id",
+          "name": "מזהה קמפיין",
+          "type": "text",
+          "position": 2
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.impressions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "impressions",
+          "name": "חשיפות",
+          "type": "number",
+          "position": 3
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.clicks",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "clicks",
+          "name": "קליקים",
+          "type": "number",
+          "position": 4
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.ctr",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "ctr",
+          "name": "אחוז קליקים",
+          "type": "number",
+          "position": 5
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.cpc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "cpc",
+          "name": "עלות לקליק",
+          "type": "number",
+          "position": 6
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.cost",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "cost",
+          "name": "הוצאה",
+          "type": "number",
+          "position": 7
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "conversions",
+          "name": "המרות",
+          "type": "number",
+          "position": 8
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "conversions_value",
+          "name": "ערך המרות",
+          "type": "number",
+          "position": 9
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.all_conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "all_conversions",
+          "name": "כל ההמרות",
+          "type": "number",
+          "position": 10
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.all_conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "all_conversions_value",
+          "name": "ערך כל ההמרות",
+          "type": "number",
+          "position": 11
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.cost_per_conversion",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "cost_per_conversion",
+          "name": "עלות להמרה",
+          "type": "number",
+          "position": 12
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.roas",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "roas",
+          "name": "ROAS",
+          "type": "number",
+          "position": 13
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.add_to_cart",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "add_to_cart",
+          "name": "הוספות לעגלה",
+          "type": "number",
+          "position": 14
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-lower&key=eq.verified_leads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-lower",
+          "key": "verified_leads",
+          "name": "לידים באתר",
+          "type": "number",
+          "position": 15
+        }
+      },
+      {
+        "method": "DELETE",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?table_id=eq.t-lower&or=%28and%28or%28data-%3E%3Eentity_level.is.null%2Cdata-%3E%3Eentity_level.in.%28campaign%2Cad%29%29%2Cor%28and%28data-%3E%3Edate.gte.2026-07-28%2Cdata-%3E%3Edate.lte.2026-11-25%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29%29%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "t-lower",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "campaign_channel_type": "SEARCH",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 1,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-lower",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-23",
+              "campaign_id": "c2",
+              "campaign_name": "Promo",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example (slug: promo)"
+            }
+          },
+          {
+            "table_id": "t-lower",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c3",
+              "campaign_name": "Exact",
+              "impressions": 0,
+              "clicks": 0,
+              "ctr": 0,
+              "cpc": 0,
+              "cost": 0,
+              "conversions": 0,
+              "conversions_value": 0,
+              "all_conversions": 0,
+              "all_conversions_value": 0,
+              "cost_per_conversion": 0,
+              "roas": 0,
+              "verified_leads": 1,
+              "verified_source": "https://client.example"
+            }
+          },
+          {
+            "table_id": "t-lower",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c4",
+              "campaign_name": "Spring sale now",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example/spring-sale (fuzzy)"
+            }
+          },
+          {
+            "table_id": "t-lower",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c5",
+              "campaign_name": "!",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 0
+            }
+          },
+          {
+            "table_id": "t-lower",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-01",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 0,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-lower",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "ad",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "ad_id": "a1",
+              "ad_name": "Ad",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "ad_headlines": ["Buy"],
+              "ad_descriptions": ["Now"],
+              "ad_final_url": "https://client.example/promo",
+              "conversion_goal": "leads"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-lower&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-lower&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "2223334444",
+            "manager_id": "7778889999",
+            "last_sync_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "partial",
+              "rows": 7,
+              "at": "2026-11-25T10:00:00.000Z",
+              "levels_ok": ["campaign", "ad"],
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 0
+          },
+          "last_sync_at": "2026-11-25T10:00:00.000Z"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-lower&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "partial",
+            "rows": 7,
+            "at": "2026-11-25T10:00:00.000Z",
+            "levels_ok": ["campaign", "ad"],
+            "error": "adset: [object Object]",
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "knownManager": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "records_synced": 8,
+      "by_level": {
+        "campaign": 6,
+        "adset": 1,
+        "ad": 1
+      },
+      "verified_against": "https://client.example",
+      "outcome": {
+        "status": "ok",
+        "rows": 8,
+        "at": "2026-11-25T10:00:00.000Z",
+        "levels_ok": ["campaign", "adset", "ad"],
+        "source": "sync-google-ads-data"
+      },
+      "last_sync_at": "2026-11-25T10:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-known",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": [
+            "int-other",
+            "int-pinned",
+            "int-bad",
+            "int-reauth"
+          ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/8889990000/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-known",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-known",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "8889990000",
+            "manager_id": "7778889999",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 200,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "7778889999",
+              "customer_id": "8889990000",
+              "body": "[{\"results\":[{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\",\"advertisingChannelType\":\"SEARCH\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-23\"},\"campaign\":{\"id\":\"c2\",\"name\":\"Promo\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c3\",\"name\":\"Exact\"},\"metrics\":{}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c4\",\"name\":\"Spring sale now\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c5\",\"name\":\"!\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-01\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicro"
+            }
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/8889990000/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/8889990000/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        ad_group_ad.ad.id,\n        ad_group_ad.ad.name,\n        ad_group_ad.ad.type,\n        ad_group_ad.ad.final_urls,\n        ad_group_ad.ad.responsive_search_ad.headlines,\n        ad_group_ad.ad.responsive_search_ad.descriptions,\n        ad_group_ad.ad.responsive_search_ad.path1,\n        ad_group_ad.ad.responsive_search_ad.path2,\n        ad_group_ad.ad.expanded_text_ad.headline_part1,\n        ad_group_ad.ad.expanded_text_ad.headline_part2,\n        ad_group_ad.ad.expanded_text_ad.headline_part3,\n        ad_group_ad.ad.expanded_text_ad.description,\n        ad_group_ad.ad.expanded_text_ad.description2,\n        ad_group_ad.ad.expanded_text_ad.path1,\n        ad_group_ad.ad.expanded_text_ad.path2,\n        ad_group_ad.ad.responsive_display_ad.headlines,\n        ad_group_ad.ad.responsive_display_ad.descriptions,\n        ad_group_ad.ad.video_responsive_ad.headlines,\n        ad_group_ad.ad.video_responsive_ad.descriptions,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group_ad\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/8889990000/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      segments.date,\n      campaign.id,\n      segments.conversion_action_category,\n      metrics.conversions,\n      metrics.all_conversions\n    FROM campaign\n    WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n  "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/8889990000/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        campaign.id,\n        campaign_conversion_goal.category,\n        campaign_conversion_goal.biddable\n      FROM campaign_conversion_goal\n    "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/8889990000/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      conversion_action.resource_name,\n      conversion_action.type,\n      conversion_action.category\n    FROM conversion_action\n  "
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/social_media_wordpress_sites?select=id%2Csite_url%2Ccampaign_url_mapping%2Ccampaign_form_mapping&client_id=eq.client-1&is_active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/functions/v1/fetch-elementor-submissions",
+        "body": {
+          "site_id": "site-1",
+          "days": 90
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.date",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "date",
+          "name": "תאריך",
+          "type": "date",
+          "position": 0
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.campaign_name",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "campaign_name",
+          "name": "שם הקמפיין",
+          "type": "text",
+          "position": 1
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.campaign_id",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "campaign_id",
+          "name": "מזהה קמפיין",
+          "type": "text",
+          "position": 2
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.impressions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "impressions",
+          "name": "חשיפות",
+          "type": "number",
+          "position": 3
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.clicks",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "clicks",
+          "name": "קליקים",
+          "type": "number",
+          "position": 4
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.ctr",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "ctr",
+          "name": "אחוז קליקים",
+          "type": "number",
+          "position": 5
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.cpc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "cpc",
+          "name": "עלות לקליק",
+          "type": "number",
+          "position": 6
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.cost",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "cost",
+          "name": "הוצאה",
+          "type": "number",
+          "position": 7
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "conversions",
+          "name": "המרות",
+          "type": "number",
+          "position": 8
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "conversions_value",
+          "name": "ערך המרות",
+          "type": "number",
+          "position": 9
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.all_conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "all_conversions",
+          "name": "כל ההמרות",
+          "type": "number",
+          "position": 10
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.all_conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "all_conversions_value",
+          "name": "ערך כל ההמרות",
+          "type": "number",
+          "position": 11
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.cost_per_conversion",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "cost_per_conversion",
+          "name": "עלות להמרה",
+          "type": "number",
+          "position": 12
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.roas",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "roas",
+          "name": "ROAS",
+          "type": "number",
+          "position": 13
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.add_to_cart",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "add_to_cart",
+          "name": "הוספות לעגלה",
+          "type": "number",
+          "position": 14
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-known&key=eq.verified_leads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-known",
+          "key": "verified_leads",
+          "name": "לידים באתר",
+          "type": "number",
+          "position": 15
+        }
+      },
+      {
+        "method": "DELETE",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?table_id=eq.t-known&or=%28and%28data-%3E%3Edate.gte.2026-07-28%2Cdata-%3E%3Edate.lte.2026-11-25%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "campaign_channel_type": "SEARCH",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 1,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-23",
+              "campaign_id": "c2",
+              "campaign_name": "Promo",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example (slug: promo)"
+            }
+          },
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c3",
+              "campaign_name": "Exact",
+              "impressions": 0,
+              "clicks": 0,
+              "ctr": 0,
+              "cpc": 0,
+              "cost": 0,
+              "conversions": 0,
+              "conversions_value": 0,
+              "all_conversions": 0,
+              "all_conversions_value": 0,
+              "cost_per_conversion": 0,
+              "roas": 0,
+              "verified_leads": 1,
+              "verified_source": "https://client.example"
+            }
+          },
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c4",
+              "campaign_name": "Spring sale now",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example/spring-sale (fuzzy)"
+            }
+          },
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c5",
+              "campaign_name": "!",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 0
+            }
+          },
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-01",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 0,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "adset",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads"
+            }
+          },
+          {
+            "table_id": "t-known",
+            "tenant_id": "tenant-1",
+            "created_by": null,
+            "data": {
+              "entity_level": "ad",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "ad_id": "a1",
+              "ad_name": "Ad",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "ad_headlines": ["Buy"],
+              "ad_descriptions": ["Now"],
+              "ad_final_url": "https://client.example/promo",
+              "conversion_goal": "leads"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-known&tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-known&tenant_id=eq.tenant-1",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "8889990000",
+            "manager_id": "7778889999",
+            "last_sync_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "ok",
+              "rows": 8,
+              "at": "2026-11-25T10:00:00.000Z",
+              "levels_ok": ["campaign", "adset", "ad"],
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 0
+          },
+          "last_sync_at": "2026-11-25T10:00:00.000Z"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-known&tenant_id=eq.tenant-1",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "ok",
+            "rows": 8,
+            "at": "2026-11-25T10:00:00.000Z",
+            "levels_ok": ["campaign", "adset", "ad"],
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
+  "operational": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "operational_only": true,
+      "campaigns_scanned": 2,
+      "alerts_created": 0,
+      "alerts_resolved": 0,
+      "checked_at": "2026-11-25T10:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-main",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&id=eq.int-pinned&integration_type=eq.google_ads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-pinned"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n        SELECT\n          campaign.id,\n          campaign.name,\n          campaign.status,\n          campaign.primary_status,\n          campaign.primary_status_reasons\n        FROM campaign\n        WHERE campaign.status != 'REMOVED'\n      "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.time_zone FROM customer LIMIT 1"
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      change_event.change_date_time,\n      change_event.change_resource_type,\n      change_event.campaign\n    FROM change_event\n    WHERE change_event.change_date_time >= '2026-10-27'\n      AND change_event.change_date_time <= '2026-11-26'\n    ORDER BY change_event.change_date_time DESC\n    LIMIT 2000\n  "
+        },
+        "login": "1112223333",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-main",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-main",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "111-222-3333",
+            "integrationId": "int-pinned",
+            "operational_status_checked_at": "2026-11-25T10:00:00.000Z",
+            "operational_campaign_states": {
+              "c1": {
+                "id": "c1",
+                "name": "Live",
+                "status": "ENABLED",
+                "primary_status": "ELIGIBLE",
+                "primary_status_reasons": []
+              },
+              "c2": {
+                "id": "c2",
+                "name": "c2",
+                "status": "PAUSED",
+                "primary_status": null,
+                "primary_status_reasons": ["CAMPAIGN_PAUSED"]
+              }
+            },
+            "last_campaign_changes": {}
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/carmen_automation_settings?select=tenant_id&automation_key=eq.google_status_check&enabled=eq.false&tenant_id=in.%28tenant-1%29",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/clients?select=name&id=eq.client-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/campaign_alerts?select=id%2Ccampaign_id%2Calert_type&tenant_id=eq.tenant-1&ad_account_id=eq.1112223333&alert_type=in.%28account_disabled%2Cad_account_billing_issue%2Ccampaign_stopped%2Ccampaign_with_issues%2Cad_disapproved%2Cno_live_ads%29&resolved_at=is.null",
+        "body": null
+      }
+    ]
+  },
+  "operationalOff": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "operational_only": true,
+      "skipped": "report_inactive"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-off",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": [
+            "int-other",
+            "int-pinned",
+            "int-bad",
+            "int-reauth"
+          ]
+        }
+      }
+    ]
+  },
+  "brokenBody": {
+    "status": 500,
+    "body": {
+      "error": "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+    },
+    "calls": []
+  }
+}
