@@ -1196,7 +1196,11 @@
     "tenantList": 0
   },
   "supabase/functions/sync-facebook-ecommerce/index.ts": {
-    "unscoped": 3,
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-ecommerce/integration-token.ts": {
+    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/sync-facebook-insights/index.ts": {
