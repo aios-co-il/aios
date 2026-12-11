@@ -7,7 +7,8 @@ export type Target = { tenantId?: string; groupChatId?: string };
 
 /**
  * The tenant and group chat of the send, read through `db` (the caller's own
- * view unless service role). Missing rows leave them undefined.
+ * view unless service role). Missing rows leave them undefined; a group of
+ * another tenant reads as missing.
  */
 export async function resolveTarget(
   db: DbClient,
@@ -60,11 +61,11 @@ async function targetOfBody(db: DbClient, body: SendRequest): Promise<Target> {
     };
   }
   if (groupId && tenantId) {
-    // tenant-scope: caller's own view (RLS) unless service role; kept as before, no tenant filter
     const { data } = await db
       .from("whatsapp_groups")
       .select("group_chat_id")
       .eq("id", groupId)
+      .eq("tenant_id", tenantId)
       .single();
     return { tenantId, groupChatId: data?.group_chat_id ?? undefined };
   }
