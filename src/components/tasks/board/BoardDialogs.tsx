@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 
 import { CalendarEventEditDialog } from "../CalendarEventEditDialog";
-import { TaskDetailDialog } from "../TaskDetailDialog";
+import { TaskDetailDialog } from "../detail/TaskDetailDialog";
 import { TaskFiltersDialog } from "../TaskFiltersDialog";
 import { BoardToolbarFilters } from "./BoardToolbarFilters";
 import type { BoardViewProps } from "./boardViewProps";

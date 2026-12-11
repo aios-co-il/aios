@@ -1,6 +1,7 @@
 /** The WhatsApp of a monitor finding: who gets it and the send itself. */
 import type { DbClient } from "../supabase-clients.ts";
 import { findingMessage } from "./finding-message.ts";
+import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { Finding, ReportAccount } from "./types.ts";
 
 /** Managers of the tenant plus the active campaigners of the client's agency. */
@@ -79,26 +80,21 @@ export async function notifyWhatsapp(
   }
 
   const message = findingMessage(report, finding);
-  const fnUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`;
   for (const phone of recipients) {
-    try {
-      await fetch(fnUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-        },
-        body: JSON.stringify({
-          phoneNumber: phone,
-          message,
-          tenantId,
-          senderUserId: owner.user_id,
-          // Managers and campaigners only: the client send guard refuses a client.
-          sendKind: "staff_alert",
-        }),
-      });
-    } catch (e) {
-      console.warn("[campaign-status-alerts] WA send failed", phone, e);
+    // Managers and campaigners only: the client send guard refuses a client.
+    const outcome = await postManusWaSend("staff_alert", {
+      phoneNumber: phone,
+      message,
+      tenantId,
+      senderUserId: owner.user_id,
+    });
+    if (!senderAccepted(outcome)) {
+      console.warn(
+        "[campaign-status-alerts] WA send failed",
+        phone,
+        outcome.httpStatus,
+        outcome.error,
+      );
     }
   }
   await db

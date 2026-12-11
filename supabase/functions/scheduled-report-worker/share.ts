@@ -2,6 +2,7 @@
 // dashboard.
 import type { Tables } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { reportShareUrl } from "../_shared/report-share-url.ts";
 
 type ScheduleForShare = Pick<
   Tables<"report_schedules">,
@@ -46,7 +47,7 @@ export async function ensureReportShare(
   }
   const token =
     share?.share_token ?? (await createShare(admin, schedule, targetId));
-  return `https://aios.co.il/shared/${isTable ? "table" : "dashboard"}/${token}`;
+  return reportShareUrl(isTable ? "table" : "dashboard", token);
 }
 
 /** A new share of the target in the schedule creator's name; its token. */
