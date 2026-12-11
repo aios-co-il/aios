@@ -9,7 +9,7 @@
  * (clips with lip sync, narration, music) fit the approved budget.
  */
 
-import type { Budget, BudgetRequest, Quote } from "./budget-types.ts";
+import type { Budget, BudgetRequest, PaidTool, Quote } from "./budget-types.ts";
 
 const KEY = "workshop_budget";
 
