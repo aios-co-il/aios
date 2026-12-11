@@ -64,10 +64,11 @@ export async function run(
   const network = recordNetwork([...routes, ...baseRoutes()]);
   const { setTimeout: wait, Math: math } = globalThis;
   const random = math.random;
-  globalThis.setTimeout = ((callback: () => void) => {
+  // Each send's spacing wait fires at once.
+  Reflect.set(globalThis, "setTimeout", (callback: () => void) => {
     callback();
     return 0;
-  }) as typeof setTimeout;
+  });
   math.random = () => 0.5;
   try {
     const res = await handler(request);
@@ -80,7 +81,7 @@ export async function run(
     }
     return { status: res.status, body, calls: network.calls };
   } finally {
-    globalThis.setTimeout = wait;
+    Reflect.set(globalThis, "setTimeout", wait);
     math.random = random;
     network.restore();
   }

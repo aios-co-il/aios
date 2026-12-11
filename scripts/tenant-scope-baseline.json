@@ -575,10 +575,6 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/meta-whatsapp-warm/index.ts": {
-    "unscoped": 7,
-    "tenantList": 0
-  },
   "supabase/functions/meta-whatsapp-webhook/line-lookup.ts": {
     "unscoped": 2,
     "tenantList": 0

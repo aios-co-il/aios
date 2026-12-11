@@ -78,6 +78,16 @@ Deno.test("meta-whatsapp-warm gate", async (t) => {
     );
   });
 
+  await t.step("refuses another org's line without a grant", async () => {
+    await assertSnapshot(
+      t,
+      await act("list_campaigns", {}, [
+        line({ tenant_id: OTHER_TENANT }),
+        rest("POST", "rpc/tenant_can_use_integration", false),
+      ]),
+    );
+  });
+
   await t.step("refuses an unsupported action", async () => {
     await assertSnapshot(t, await act("explode"));
   });

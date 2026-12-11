@@ -7,7 +7,6 @@ import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 import { act, CAMPAIGN, line, OWNER } from "./index.test-fixture.ts";
 import {
   counted,
-  external,
   rest,
   Status,
   type Route,

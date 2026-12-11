@@ -92,7 +92,8 @@ export const KNOWN_UNSTAMPED_CALLERS: CallSiteLists["unstampedCallers"] = {
   "run-ai-agent/executors/send-message.ts":
     "AIO-248 send_message, no sendKind yet",
   "_shared/crm-whatsapp-send.ts": "AIO-267 automation with its id",
-  "meta-whatsapp-warm/index.ts": "AIO-267 warm replies skip clients",
+  "meta-whatsapp-warm/campaign/send-recipient.ts":
+    "AIO-267 warm replies skip clients",
   "meta-whatsapp-webhook/messages/warm-thanks.ts":
     "AIO-267 the warm opt-in thanks reply",
   "trigger-automation/index.ts": "AIO-267 Meta step, stamped only for a client",
