@@ -6,12 +6,14 @@
  */
 
 export const FINDING_KINDS = [
-  // No collector emits these nine yet: the KPI, platform alert and
+  // No collector emits these seven yet: the cost, platform alert and
   // reconciliation detectors are AIO-251 phase 2.
   "cost_spike",
   "roas_drop",
+  // Pulse collector (campaign exceptions of the latest snapshot).
   "kpi_exception",
   "no_results_spend",
+  // Still without a collector (AIO-251 phase 2).
   "platform_alert",
   "data_gap",
   "reconcile_mismatch",

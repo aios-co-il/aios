@@ -13,7 +13,11 @@ import {
   message,
   run,
 } from "./index.test-fixture.ts";
-import { external, rest, Status } from "./index.network.test-fixture.ts";
+import {
+  external,
+  rest,
+  Status,
+} from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 
 Deno.test("green-api-webhook private message", async (t) => {
   await t.step("drops a redelivered message", async () => {

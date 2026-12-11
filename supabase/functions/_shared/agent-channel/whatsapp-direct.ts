@@ -11,6 +11,7 @@ import {
   setConversationStatus,
 } from "./store.ts";
 import type { SendContext } from "./types.ts";
+import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import {
   isOwnerSender,
   LABEL,
@@ -191,22 +192,13 @@ export async function deliverWhatsAppReply(
   ) {
     return null;
   }
-  const res = await fetch(
-    `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
-      },
-      body: JSON.stringify({
-        integrationId: target.integration_id,
-        tenantId,
-        phoneNumber: target.phone_number,
-        senderUserId: target.connection_user_id,
-        message: whatsAppReplyText(provider, content),
-      }),
-    },
-  );
-  return res.ok;
+  // Back to the person who asked on the line, never a client: kept off client cards.
+  const outcome = await postManusWaSend("staff_alert", {
+    integrationId: target.integration_id,
+    tenantId,
+    phoneNumber: target.phone_number,
+    senderUserId: target.connection_user_id,
+    message: whatsAppReplyText(provider, content),
+  });
+  return senderAccepted(outcome);
 }
