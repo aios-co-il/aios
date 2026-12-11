@@ -1,15 +1,13 @@
-// Data access of claude-byo-mcp: token lookup, Carmen's tools through run-ai-agent, and the
-// org's PA memory. The org and user always come from the resolved token (Ctx).
+// Data access of claude-byo-mcp: Carmen's tools through run-ai-agent, and the
+// org's PA memory. The org and user always come from the resolved caller (Ctx, ./auth.ts).
 import {
   isToolInScope,
   paMemoryToolDefs,
   parseMemoryWrite,
-  sha256Hex,
   type TokenScope,
-  tokenScope,
 } from "./policy.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+export const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const TOOLS_TTL_MS = 5 * 60_000;
 
@@ -26,44 +24,12 @@ type DirectReply = {
   result?: unknown;
   error?: unknown;
 };
-type TokenRow = { tenant_id?: string; user_id?: string; scope?: string };
 
-const restHeaders = {
+export const restHeaders = {
   apikey: SERVICE_KEY,
   Authorization: `Bearer ${SERVICE_KEY}`,
   "Content-Type": "application/json",
 };
-
-export async function resolveToken(token: string): Promise<Ctx | null> {
-  if (!token) {
-    return null;
-  }
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/rpc/claude_mcp_token_resolve`,
-    {
-      method: "POST",
-      headers: restHeaders,
-      body: JSON.stringify({ p_token_hash: await sha256Hex(token) }),
-    },
-  );
-  if (!res.ok) {
-    console.error(`[claude-byo-mcp] token lookup failed: ${res.status}`);
-    return null;
-  }
-  const rows: unknown = await res.json().catch((e) => {
-    console.error("[claude-byo-mcp] token lookup body", e);
-    return [];
-  });
-  const row = (Array.isArray(rows) ? rows[0] : null) as TokenRow | null;
-  if (!row?.tenant_id || !row?.user_id) {
-    return null;
-  }
-  return {
-    tenantId: row.tenant_id,
-    userId: row.user_id,
-    scope: tokenScope(row.scope),
-  };
-}
 
 export async function runDirect(
   ctx: Ctx,
