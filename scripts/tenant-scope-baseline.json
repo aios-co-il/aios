@@ -587,14 +587,6 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/meta-whatsapp-warm/index.ts": {
-    "unscoped": 7,
-    "tenantList": 0
-  },
-  "supabase/functions/meta-whatsapp-webhook/index.ts": {
-    "unscoped": 0,
-    "tenantList": 1
-  },
   "supabase/functions/meta-whatsapp-webhook/line-lookup.ts": {
     "unscoped": 2,
     "tenantList": 0
@@ -1240,10 +1232,30 @@
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 10,
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/lead-payload.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/manychat/lead-subscriber/lead.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/manychat/send-whatsapp/crm-contact.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/carmen-session.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/find-automations.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/matching/flow-automations.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
