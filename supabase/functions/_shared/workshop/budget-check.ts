@@ -1,6 +1,5 @@
 // Asking for a budget and checking a paid step against it (see budget.ts for the rules).
 import {
-  approvalCode,
   approvesRequest,
   budgetOf,
   remainingUsd,
@@ -13,36 +12,12 @@ import type {
   BudgetContext,
   BudgetRefusal,
   BudgetRequest,
-  PaidTool,
   Quote,
 } from "./budget-types.ts";
 
 /** Whether a budget request can still be approved. */
 export function requestFresh(request: BudgetRequest, now = new Date()) {
   return now.getTime() - Date.parse(request.asked_at) <= REQUEST_TTL_MS;
-}
-
-/** Stores a budget request; any earlier request stops being valid. */
-export function requestBudget(
-  payload: Record<string, unknown>,
-  capUsd: number,
-  turnId: string | null,
-  token: string,
-  now = new Date(),
-  tool?: PaidTool,
-): { payload: Record<string, unknown>; request: BudgetRequest } {
-  const request: BudgetRequest = {
-    cap_usd: capUsd,
-    token,
-    code: approvalCode(token),
-    turn_id: turnId,
-    asked_at: now.toISOString(),
-    ...(tool ? { tool } : {}),
-  };
-  return {
-    payload: withBudget(payload, { ...budgetOf(payload), request }),
-    request,
-  };
 }
 
 /** Whether this step may run, and the payload to carry on with when it may. */

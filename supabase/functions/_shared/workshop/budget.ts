@@ -111,3 +111,26 @@ export function suggestCap(budget: Budget, quote: Quote, wantedUsd?: unknown) {
   }
   return Math.max(1, Math.ceil(needed * 1.25));
 }
+
+/** Stores a budget request; any earlier request stops being valid. */
+export function requestBudget(
+  payload: Record<string, unknown>,
+  capUsd: number,
+  turnId: string | null,
+  token: string,
+  now = new Date(),
+  tool?: PaidTool,
+): { payload: Record<string, unknown>; request: BudgetRequest } {
+  const request: BudgetRequest = {
+    cap_usd: capUsd,
+    token,
+    code: approvalCode(token),
+    turn_id: turnId,
+    asked_at: now.toISOString(),
+    ...(tool ? { tool } : {}),
+  };
+  return {
+    payload: withBudget(payload, { ...budgetOf(payload), request }),
+    request,
+  };
+}
