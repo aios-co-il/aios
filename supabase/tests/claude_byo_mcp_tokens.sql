@@ -1,4 +1,4 @@
--- AIOS × Claude stage 1 (20261208160000_claude_byo_mcp_tokens): a connector token resolves to
+-- AIOS × Claude stage 1 (20261211213000_claude_byo_mcp_tokens): a connector token resolves to
 -- its own org and user only while the org switch is on, the link is enabled, the token is not
 -- revoked and the user is a member; the table and functions are service-role only.
 -- Synthetic data in one rolled-back transaction.
@@ -31,7 +31,7 @@ BEGIN
   VALUES (v_t2, v_user, 'b', 'claude_fire_url_qa_b', 'claude_fire_token_qa_b') RETURNING id INTO v_link2;
 
   v_token1 := public.claude_mcp_token_issue(v_link1, 'qa');
-  v_token2 := public.claude_mcp_token_issue(v_link2, 'qa');
+  v_token2 := public.claude_mcp_token_issue(v_link2, 'qa', 'write');
   v_hash := encode(sha256(convert_to(v_token1, 'UTF8')), 'hex');
 
   -- Each token resolves to its own org only.
@@ -39,10 +39,22 @@ BEGIN
   IF v_row.tenant_id IS DISTINCT FROM v_t1 OR v_row.link_id IS DISTINCT FROM v_link1 THEN
     RAISE EXCEPTION 'token 1 did not resolve to org A';
   END IF;
-  SELECT * INTO v_row FROM public.claude_mcp_token_resolve(encode(sha256(convert_to(v_token2, 'UTF8')), 'hex'));
-  IF v_row.tenant_id IS DISTINCT FROM v_t2 THEN
-    RAISE EXCEPTION 'token 2 did not resolve to org B';
+  IF v_row.scope IS DISTINCT FROM 'read' THEN
+    RAISE EXCEPTION 'token 1 did not default to read scope';
   END IF;
+  SELECT * INTO v_row FROM public.claude_mcp_token_resolve(encode(sha256(convert_to(v_token2, 'UTF8')), 'hex'));
+  IF v_row.tenant_id IS DISTINCT FROM v_t2 OR v_row.scope IS DISTINCT FROM 'write' THEN
+    RAISE EXCEPTION 'token 2 did not resolve to org B with write scope';
+  END IF;
+
+  -- An unknown scope is refused.
+  v_failed := false;
+  BEGIN
+    PERFORM public.claude_mcp_token_issue(v_link1, 'qa', 'admin');
+  EXCEPTION WHEN check_violation THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'issued a token with an unknown scope'; END IF;
 
   -- The plaintext is never stored.
   SELECT count(*) INTO v_n FROM public.tenant_claude_mcp_tokens WHERE token_hash = v_token1;
@@ -79,7 +91,7 @@ BEGIN
 
   -- Service role only.
   IF has_function_privilege('authenticated', 'public.claude_mcp_token_resolve(text)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.claude_mcp_token_issue(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.claude_mcp_token_issue(uuid,text,text)', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.claude_mcp_token_revoke(uuid)', 'EXECUTE')
      OR has_table_privilege('authenticated', 'public.tenant_claude_mcp_tokens', 'SELECT') THEN
     RAISE EXCEPTION 'token objects are reachable by authenticated or anon';

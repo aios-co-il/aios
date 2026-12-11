@@ -3,8 +3,10 @@ import {
   bearerFromHeader,
   isAllowedReadTool,
   isPaMemoryTool,
+  isToolInScope,
   parseMemoryWrite,
   sha256Hex,
+  tokenScope,
 } from "./policy.ts";
 
 Deno.test("only the read-only allowlist is callable", () => {
@@ -48,4 +50,21 @@ Deno.test("memory writes validate key and size", () => {
     "error" in parseMemoryWrite({ key: "k", content: "x".repeat(16385) }),
     true,
   );
+});
+
+Deno.test(
+  "a read token keeps the allowlist; a write token takes run-ai-agent's pool",
+  () => {
+    assertEquals(isToolInScope("list_leads", "read"), true);
+    assertEquals(isToolInScope("create_task", "read"), false);
+    assertEquals(isToolInScope("send_message", "read"), false);
+    assertEquals(isToolInScope("create_task", "write"), true);
+  },
+);
+
+Deno.test("an unknown or missing scope is read", () => {
+  assertEquals(tokenScope("write"), "write");
+  assertEquals(tokenScope("read"), "read");
+  assertEquals(tokenScope("admin"), "read");
+  assertEquals(tokenScope(undefined), "read");
 });

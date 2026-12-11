@@ -16624,6 +16624,7 @@ export type Database = {
           last_used_at: string | null
           link_id: string
           revoked_at: string | null
+          scope: string
           tenant_id: string
           token_hash: string
           user_id: string
@@ -16635,6 +16636,7 @@ export type Database = {
           last_used_at?: string | null
           link_id: string
           revoked_at?: string | null
+          scope?: string
           tenant_id: string
           token_hash: string
           user_id: string
@@ -16646,6 +16648,7 @@ export type Database = {
           last_used_at?: string | null
           link_id?: string
           revoked_at?: string | null
+          scope?: string
           tenant_id?: string
           token_hash?: string
           user_id?: string
@@ -19512,13 +19515,14 @@ export type Database = {
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
       claude_mcp_token_issue: {
-        Args: { p_label: string; p_link_id: string }
+        Args: { p_label: string; p_link_id: string; p_scope?: string }
         Returns: string
       }
       claude_mcp_token_resolve: {
         Args: { p_token_hash: string }
         Returns: {
           link_id: string
+          scope: string
           tenant_id: string
           user_id: string
         }[]

@@ -7,22 +7,19 @@
 // claude_byo_enabled switch is off, its link is disabled, it is revoked, or the user left the
 // org (claude_mcp_token_resolve).
 //
-// Tools: a read-only allowlist of Carmen's tools, run through run-ai-agent (direct_tool) as
-// the token's user, plus pa_memory_read / pa_memory_write on tenant_pa_memory for the token's
-// org. pa_memory_write is the one write: any token holder can replace org-wide memory notes,
-// which later sessions read, so treat memory as untrusted input. Sends and deletes are not
-// exposed. See ./policy.ts.
+// Tools: Carmen's tools run through run-ai-agent (direct_tool) as the token's user. A 'read'
+// token gets a read-only allowlist; a 'write' token gets the user's whole direct pool, where
+// run-ai-agent applies their role, drops blocked tools and queues sends, deletes, access and
+// money changes in the org's approval queue (_shared/carmen-direct-tools.mjs). Plus pa_memory_read / pa_memory_write on
+// tenant_pa_memory for the token's org: any token holder can replace org-wide memory notes,
+// which later sessions read, so treat memory as untrusted input. See ./policy.ts.
 import {
   handleStreamableMcpRequest,
   isStreamableMcpPath,
   wantsStreamableHttp,
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
-import {
-  bearerFromHeader,
-  isAllowedReadTool,
-  isPaMemoryTool,
-} from "./policy.ts";
+import { bearerFromHeader, isPaMemoryTool, isToolInScope } from "./policy.ts";
 import {
   corsHeaders,
   errorMessage,
@@ -60,7 +57,7 @@ async function callTool(
     let result: unknown;
     if (isPaMemoryTool(name)) {
       result = await memoryTool(ctx, name, args);
-    } else if (isAllowedReadTool(name)) {
+    } else if (isToolInScope(name, ctx.scope)) {
       result =
         (await runDirect(ctx, { action: "call", name, args })).result ?? null;
     } else {

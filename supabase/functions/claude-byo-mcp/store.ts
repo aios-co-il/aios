@@ -1,17 +1,19 @@
 // Data access of claude-byo-mcp: token lookup, Carmen's tools through run-ai-agent, and the
 // org's PA memory. The org and user always come from the resolved token (Ctx).
 import {
-  isAllowedReadTool,
+  isToolInScope,
   PA_MEMORY_TOOL_DEFS,
   parseMemoryWrite,
   sha256Hex,
+  type TokenScope,
+  tokenScope,
 } from "./policy.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const TOOLS_TTL_MS = 5 * 60_000;
 
-export type Ctx = { tenantId: string; userId: string };
+export type Ctx = { tenantId: string; userId: string; scope: TokenScope };
 
 type AgentTool = {
   name?: unknown;
@@ -24,7 +26,7 @@ type DirectReply = {
   result?: unknown;
   error?: unknown;
 };
-type TokenRow = { tenant_id?: string; user_id?: string };
+type TokenRow = { tenant_id?: string; user_id?: string; scope?: string };
 
 const restHeaders = {
   apikey: SERVICE_KEY,
@@ -56,7 +58,11 @@ export async function resolveToken(token: string): Promise<Ctx | null> {
   if (!row?.tenant_id || !row?.user_id) {
     return null;
   }
-  return { tenantId: row.tenant_id, userId: row.user_id };
+  return {
+    tenantId: row.tenant_id,
+    userId: row.user_id,
+    scope: tokenScope(row.scope),
+  };
 }
 
 export async function runDirect(
@@ -82,19 +88,22 @@ export async function runDirect(
   return data;
 }
 
-// run-ai-agent builds the tool list per org and user role, so the cache is per org and user.
+// run-ai-agent builds the tool list per org and user role, so the cache is per org, user and scope.
 const toolsCache = new Map<string, { at: number; tools: Array<McpTool> }>();
 
 export async function listTools(ctx: Ctx): Promise<Array<unknown>> {
-  const cacheKey = `${ctx.tenantId}:${ctx.userId}`;
+  const cacheKey = `${ctx.tenantId}:${ctx.userId}:${ctx.scope}`;
   let cached = toolsCache.get(cacheKey);
   if (!cached || Date.now() - cached.at >= TOOLS_TTL_MS) {
     const data = await runDirect(ctx, { action: "list" });
     const tools = (data.tools || [])
-      .filter((t) => isAllowedReadTool(String(t.name)))
+      .filter((t) => isToolInScope(String(t.name), ctx.scope))
       .map((t) => ({
         name: String(t.name),
-        description: String(t.description || ""),
+        description:
+          (t.requires_approval
+            ? "[queued for your organization's approval] "
+            : "") + String(t.description || ""),
         inputSchema: t.parameters || { type: "object", properties: {} },
       }));
     cached = { at: Date.now(), tools };

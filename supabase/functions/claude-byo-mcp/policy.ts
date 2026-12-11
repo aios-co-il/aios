@@ -24,6 +24,21 @@ export function isAllowedReadTool(name: string): boolean {
   return BYO_READ_TOOLS.has(name);
 }
 
+/**
+ * What a token may call: 'read' keeps the allowlist above; 'write' takes every tool run-ai-agent
+ * offers the token's user (role-scoped, blocked tools removed, sensitive ones queued there).
+ */
+export type TokenScope = "read" | "write";
+
+export function tokenScope(value: unknown): TokenScope {
+  return value === "write" ? "write" : "read";
+}
+
+/** Whether a tool that run-ai-agent offers this user may be listed or called for the scope. */
+export function isToolInScope(name: string, scope: TokenScope): boolean {
+  return scope === "write" || isAllowedReadTool(name);
+}
+
 export function isPaMemoryTool(name: string): boolean {
   return (PA_MEMORY_TOOLS as ReadonlyArray<string>).includes(name);
 }
