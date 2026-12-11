@@ -1,6 +1,8 @@
 import { summarizeExecution } from "./execution-summary.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { buildFlowGraph } from "./flow/graph.ts";
+import { sendTelegramStep } from "./telegram/send.ts";
+import { saveTelegramStepSession } from "./telegram/session.ts";
 import { findAutomations } from "./matching/find-automations.ts";
 import { validateFlowTriggerConfig } from "./flow/trigger-match/validate-flow-trigger.ts";
 import { runControlNode } from "./flow/run-control-node.ts";
@@ -1274,188 +1276,22 @@ Deno.serve(async (req) => {
                   );
                   previousStepOutput = stepResponse;
                 } else if (effectiveActionType === "send_telegram") {
-                  // Replace dynamic variables in message template
-                  if (stepConfig.message_template && previousStepOutput) {
-                    const agentText =
-                      previousStepOutput?.output ||
-                      (typeof previousStepOutput === "string"
-                        ? previousStepOutput
-                        : JSON.stringify(previousStepOutput));
-                    stepConfig.message_template =
-                      stepConfig.message_template.replace(
-                        /\{\{agent_output\}\}/g,
-                        agentText,
-                      );
-                    stepConfig.message_template =
-                      stepConfig.message_template.replace(
-                        /\{\{previous_step_output\}\}/g,
-                        agentText,
-                      );
-                  }
-                  // Replace contact_name variable (special alias)
-                  if (stepConfig.message_template) {
-                    const contactName =
-                      stepData?.contact_name ||
-                      stepData?.sender_name ||
-                      stepData?.name ||
-                      "";
-                    stepConfig.message_template =
-                      stepConfig.message_template.replace(
-                        /\{\{contact_name\}\}/g,
-                        contactName,
-                      );
-                  }
-                  // Generic field replacement: replace {{field_name}} with any value from stepData (lead fields, etc.)
-                  if (stepConfig.message_template) {
-                    stepConfig.message_template =
-                      stepConfig.message_template.replace(
-                        /\{\{([a-zA-Z_][a-zA-Z0-9_]*)\}\}/g,
-                        (match: string, key: string) => {
-                          const value = stepData?.[key];
-                          if (value === undefined || value === null) {
-                            return match;
-                          }
-                          if (typeof value === "object") {
-                            return JSON.stringify(value);
-                          }
-                          return String(value);
-                        },
-                      );
-                  }
-                  // Resolve chat_id - could be dynamic variable
-                  let telegramChatId = stepConfig.telegram_chat_id || "";
-                  if (telegramChatId === "{{chat_id}}") {
-                    telegramChatId =
-                      stepData?.chat_id || stepData?.telegram_chat_id || "";
-                  }
-
-                  if (!Deno.env.get("TELEGRAM_BOT_TOKEN")) {
-                    throw new Error(
-                      "Telegram integration not configured (missing TELEGRAM_BOT_TOKEN)",
-                    );
-                  }
-                  if (!telegramChatId) {
-                    throw new Error("Telegram chat_id is required");
-                  }
-
-                  // Verify tenant has an active bot (primary OR shared shadow record)
-                  const { data: tgBotState } = await supabase
-                    .from("telegram_bot_state")
-                    .select("id, shared_from_state_id")
-                    .eq("tenant_id", tenantId)
-                    .eq("is_active", true)
-                    .maybeSingle();
-
-                  if (!tgBotState) {
-                    throw new Error(
-                      "לארגון זה אין בוט טלגרם פעיל. יש לחבר בוט בהגדרות הטלגרם או לבקש שיתוף מארגון אחר.",
-                    );
-                  }
-
-                  const TG_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN");
-                  if (!TG_BOT_TOKEN) {
-                    throw new Error("TELEGRAM_BOT_TOKEN not configured");
-                  }
-                  const telegramResponse = await fetch(
-                    `https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`,
-                    {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        chat_id: telegramChatId,
-                        text:
-                          stepConfig.message_template ||
-                          "No message configured",
-                        parse_mode: stepConfig.telegram_parse_mode || "HTML",
-                      }),
-                    },
+                  stepResponse = await sendTelegramStep(
+                    supabase,
+                    tenantId,
+                    stepConfig,
+                    stepData,
+                    previousStepOutput,
                   );
-
-                  const telegramData = await telegramResponse.json();
-                  if (!telegramResponse.ok) {
-                    throw new Error(
-                      `Telegram API failed [${telegramResponse.status}]: ${JSON.stringify(telegramData)}`,
-                    );
-                  }
-
-                  // Store outbound message
-                  await supabase.from("telegram_messages").insert({
-                    tenant_id: tenantId,
-                    chat_id: parseInt(telegramChatId),
-                    text: stepConfig.message_template,
-                    direction: "outbound",
-                    raw_update: telegramData.result,
-                  });
-
-                  stepResponse = {
-                    success: true,
-                    message_id: telegramData.result?.message_id,
-                  };
                   previousStepOutput = stepResponse;
-                  // WHATSAPP SESSION STEP: save/update conversation history by chat_id
-                  // Never key this on sender_phone — that would merge every group the same speaker is in.
-                  const originSession = requireOriginChatId(
-                    payloadData?.chat_id || payloadData?.group_chat_id,
-                  );
-                  const chatId = originSession.ok ? originSession.chatId : "";
-                  const agentOutput = previousStepOutput?.output || "";
-                  const userMsg =
-                    payloadData?.message_text || payloadData?.text || "";
-                  // Use pre-built history from agent step if available
-                  const pendingHistory = payloadData?._pending_session_history;
-                  if (chatId && (agentOutput || pendingHistory)) {
-                    // Load existing session
-                    const { data: existingSession } = await supabase
-                      .from("whatsapp_sessions")
-                      .select("id, conversation_history")
-                      .eq("tenant_id", tenantId)
-                      .eq("chat_id", chatId)
-                      .eq("status", "active")
-                      .order("created_at", { ascending: false })
-                      .limit(1)
-                      .maybeSingle();
-                    // Use pre-built history from agent step if available, otherwise build from scratch
-                    const prevHistory: Array<any> =
-                      existingSession?.conversation_history || [];
-                    const updatedHistory = pendingHistory || [
-                      ...prevHistory,
-                      {
-                        role: "user",
-                        content: userMsg,
-                        ts: new Date().toISOString(),
-                      },
-                      {
-                        role: "assistant",
-                        content: agentOutput,
-                        ts: new Date().toISOString(),
-                      },
-                    ];
-                    if (existingSession) {
-                      await supabase
-                        .from("whatsapp_sessions")
-                        .update({
-                          conversation_history: updatedHistory,
-                          last_message_at: new Date().toISOString(),
-                        })
-                        .eq("id", existingSession.id);
-                    } else {
-                      await supabase.from("whatsapp_sessions").insert({
-                        tenant_id: tenantId,
-                        chat_id: chatId,
-                        conversation_history: updatedHistory,
-                        status: "active",
-                        last_message_at: new Date().toISOString(),
-                      });
-                    }
-                    // Inject history into payloadData for subsequent steps in same run
-                    payloadData._session_history = updatedHistory;
-                    stepResponse = {
-                      saved: true,
-                      turns: updatedHistory.length / 2,
-                    };
-                    // IMPORTANT: do NOT overwrite previousStepOutput — keep agent output for send step
-                    // previousStepOutput stays as the agent's output so send_greenapi_message uses it
-                  }
+                  // Keeps previousStepOutput: a later send step still uses it.
+                  stepResponse =
+                    (await saveTelegramStepSession(
+                      supabase,
+                      tenantId,
+                      payloadData,
+                      previousStepOutput,
+                    )) ?? stepResponse;
                 } else if (effectiveActionType === "email") {
                   if (previousStepOutput) {
                     const agentText =
