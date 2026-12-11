@@ -271,10 +271,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/broadcast-dispatch/index.ts": {
-    "unscoped": 12,
-    "tenantList": 0
-  },
   "supabase/functions/campaign-pulse-manual-trigger/index.ts": {
     "unscoped": 0,
     "tenantList": 1

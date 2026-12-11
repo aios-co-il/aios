@@ -22,7 +22,7 @@ snapshot[`broadcast-dispatch run 2`] = `
         status: "sending",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
     },
     {
@@ -43,7 +43,7 @@ snapshot[`broadcast-dispatch run 2`] = `
         status: "sent",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?id=eq.b-done",
     },
     {
@@ -77,7 +77,7 @@ snapshot[`broadcast-dispatch run 3`] = `
         status: "sending",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
     },
     {
@@ -118,7 +118,7 @@ snapshot[`broadcast-dispatch run 4`] = `
         status: "sending",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
     },
     {
@@ -153,7 +153,7 @@ snapshot[`broadcast-dispatch run 4`] = `
         status: "sent",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?id=eq.99999999-9999-4999-8999-999999999999",
     },
     {
@@ -192,7 +192,7 @@ snapshot[`broadcast-dispatch run 5`] = `
         status: "sending",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
     },
     {
@@ -245,7 +245,7 @@ snapshot[`broadcast-dispatch run 6`] = `
         status: "sending",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
     },
     {
@@ -305,7 +305,7 @@ snapshot[`broadcast-dispatch run 7`] = `
         status: "sending",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
     },
     {
@@ -375,7 +375,7 @@ snapshot[`broadcast-dispatch run 7`] = `
         status: "sent",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r1",
     },
     {
@@ -395,7 +395,7 @@ snapshot[`broadcast-dispatch run 7`] = `
         status: "opted_out",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r2",
     },
     {
@@ -432,7 +432,7 @@ snapshot[`broadcast-dispatch run 7`] = `
         status: "failed",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r3",
     },
     {
@@ -470,7 +470,7 @@ snapshot[`broadcast-dispatch run 7`] = `
         status: "sent",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r4",
     },
     {
@@ -513,7 +513,7 @@ snapshot[`broadcast-dispatch run 7`] = `
         },
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?id=eq.99999999-9999-4999-8999-999999999999",
     },
   ],
@@ -541,7 +541,7 @@ snapshot[`broadcast-dispatch run 8`] = `
         status: "sending",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?status=eq.scheduled&scheduled_at=lte.<time>",
     },
     {
@@ -611,7 +611,7 @@ snapshot[`broadcast-dispatch run 8`] = `
         status: "sent",
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcast_recipients?id=eq.r1",
     },
     {
@@ -659,7 +659,7 @@ snapshot[`broadcast-dispatch run 8`] = `
         },
       },
       method: "PATCH",
-      prefer: "",
+      prefer: null,
       url: "http://db.test/rest/v1/broadcasts?id=eq.99999999-9999-4999-8999-999999999999",
     },
   ],

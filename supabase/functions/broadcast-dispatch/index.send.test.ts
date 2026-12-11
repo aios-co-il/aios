@@ -201,12 +201,12 @@ Deno.test("broadcast-dispatch contacts", async (t) => {
       ]),
       await sendTo(
         { media_url: "https://cdn.test/a.jpg" },
-        { ...CONTACT, phone: "00972521111111" },
+        { ...CONTACT, phone: "00447700900123" },
         [
           rest("GET", "tenant_integrations", [
             {
               api_key: "t",
-              settings: { instance_id: "1", default_country_code: "1" },
+              settings: { instance_id: "1", default_country_code: "44" },
             },
           ]),
           external("api.green-api.com", new Status(400, { message: "bad" })),

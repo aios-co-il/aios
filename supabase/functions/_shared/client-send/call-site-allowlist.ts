@@ -53,7 +53,7 @@ export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
 };
 
 export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
-  "broadcast-dispatch/index.ts": "AIO-261(b) Green API images, Resend emails",
+  "broadcast-dispatch/send/green-image.ts": "AIO-261(b) Green API images",
   "manage-manus-wa/index.ts": "AIO-261(b) send_message, after AIO-229",
   "notify-team-message/index.ts": "AIO-261(b) staff notices, override phones",
   "scheduled-report-worker/index.ts": "AIO-261(b) report emails",
