@@ -20,7 +20,7 @@ type Reply = { status: number; body: unknown };
 
 const state = vi.hoisted(() => ({
   calls: [] as Array<string>,
-  reply: (_fn: string, _body: unknown): Reply => ({ status: 200, body: {} }),
+  reply: (() => ({ status: 200, body: {} })) as (fn: string) => Reply,
   onUnified: null as null | (() => void),
 }));
 
@@ -32,7 +32,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         const fn = String(input).split("/functions/v1/")[1];
         const body: unknown = JSON.parse(String(init?.body ?? "null"));
         state.calls.push(`${fn} ${JSON.stringify(body)}`);
-        const { status, body: out } = state.reply(fn, body);
+        const { status, body: out } = state.reply(fn);
         return Response.json(out, { status });
       },
     },
