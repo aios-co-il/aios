@@ -4,6 +4,7 @@ import { type AhrefsConfig, isReportsBacked, resolveConfig } from "./config.ts";
 import { syncFromSiteExplorer } from "./live/sync-live.ts";
 import { syncFromReports } from "./reports/sync-reports.ts";
 import { corsHeaders, json } from "./responses.ts";
+import { maySyncTable } from "./table-access.ts";
 
 /**
  * The service client and the caller's active organization, or the answer
@@ -13,7 +14,9 @@ async function callerTenant(
   req: Request,
   supabaseUrl: string,
   supabaseServiceKey: string,
-): Promise<{ supabase: DbClient; tenantId: string } | Response> {
+): Promise<
+  { supabase: DbClient; tenantId: string; userId: string } | Response
+> {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
     return json({ error: "No authorization header" }, 401);
@@ -40,7 +43,7 @@ async function callerTenant(
   if (!tenantId) {
     return json({ error: "No active tenant" }, 400);
   }
-  return { supabase, tenantId };
+  return { supabase, tenantId, userId: user.id };
 }
 
 /**
@@ -62,7 +65,7 @@ export async function handleRequest(req: Request): Promise<Response> {
     if (caller instanceof Response) {
       return caller;
     }
-    const { supabase, tenantId } = caller;
+    const { supabase, userId } = caller;
 
     const body = await req.json();
     let { tableId } = body as { tableId: string };
@@ -80,7 +83,12 @@ export async function handleRequest(req: Request): Promise<Response> {
       .select("tenant_id, client_id, integration_settings")
       .eq("id", tableId)
       .single();
-    if (tableError || !tableRow) {
+    // A table of an organization the caller is not in looks like an unknown one.
+    if (
+      tableError ||
+      !tableRow ||
+      !(await maySyncTable(supabase, tableRow.tenant_id, userId))
+    ) {
       return json({ error: "CRM table not found" }, 404);
     }
 
@@ -101,7 +109,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       : await syncFromSiteExplorer(
           supabase,
           tableId,
-          tenantId,
+          tableRow.tenant_id,
           resolved,
           ahrefsApiKey,
         );

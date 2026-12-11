@@ -13,9 +13,11 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 import { stdServedHandler } from "./std-serve.test-fixture.ts";
 
-// Measured under Deno 2 on develop's pre-split index.ts (the CI runtime).
+// Measured under Deno 2 (the CI runtime). First taken on develop's pre-split
+// index.ts; re-pinned when syncing began to require membership of the table's
+// organization (tables of other organizations now answer 404).
 const EXPECTED_DIGEST =
-  "3e14149480476d1f2d4353459b56cb8370550fd42e8700daac8aa6ae365eb2cb";
+  "9173e80194021f793631bf13a56da9f3b3c618d22193de64c296af11bd111129";
 const COUNT = 500;
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const ENV_KEYS = [

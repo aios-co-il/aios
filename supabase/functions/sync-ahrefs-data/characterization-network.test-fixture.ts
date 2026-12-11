@@ -19,6 +19,9 @@ export type Scenario = {
   ahrefs: { s: number; b: unknown; text?: boolean };
 };
 
+/** The signed-in caller of "Bearer user-ok". */
+export const USER_ID = "22222222-2222-4222-8222-222222222222";
+
 const j = (v: unknown, s = 200) =>
   new Response(JSON.stringify(v), {
     status: s,
@@ -52,12 +55,15 @@ export function recordingFetch(
     }
     if (u.pathname === "/auth/v1/user") {
       return hdr.get("authorization") === "Bearer user-ok"
-        ? j({ id: "user-1", aud: "authenticated", role: "authenticated" })
+        ? j({ id: USER_ID, aud: "authenticated", role: "authenticated" })
         : j({ message: "invalid JWT" }, 401);
     }
     const key = `${method} ${u.pathname.replace("/rest/v1/", "")}`;
     if (s.fail.includes(key)) {
       return j({ message: `boom ${key}`, code: "XX000" }, 400);
+    }
+    if (method !== "GET" && key in s.data) {
+      return j(s.data[key]);
     }
     if (method !== "GET") {
       return new Response(null, { status: method === "POST" ? 201 : 204 });
