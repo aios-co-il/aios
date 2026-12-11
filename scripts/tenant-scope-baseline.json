@@ -47,10 +47,6 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/_shared/carmen.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/_shared/carmen/brain-connections/key-source-load.ts": {
     "unscoped": 0,
     "tenantList": 2
@@ -104,6 +100,10 @@
     "tenantList": 0
   },
   "supabase/functions/_shared/carmen/whatsapp-session/session-automation.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/carmen/whatsapp-session/start/session-agent.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -383,8 +383,20 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/crm-tables/index.ts": {
-    "unscoped": 7,
+  "supabase/functions/crm-tables/create-table.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-tables/scope.ts": {
+    "unscoped": 4,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-tables/table-reads.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/crm-tables/update-data.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/cron-sync-ahrefs/index.ts": {
@@ -410,10 +422,6 @@
   "supabase/functions/cron-sync-gsc-keywords/index.ts": {
     "unscoped": 0,
     "tenantList": 1
-  },
-  "supabase/functions/cursor-generate-creative/index.ts": {
-    "unscoped": 3,
-    "tenantList": 0
   },
   "supabase/functions/debug-facebook-ecommerce/index.ts": {
     "unscoped": 2,
@@ -463,10 +471,6 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/generate-publishing-articles/index.ts": {
-    "unscoped": 3,
-    "tenantList": 0
-  },
   "supabase/functions/generate-signed-pdf/index.ts": {
     "unscoped": 3,
     "tenantList": 0
@@ -501,10 +505,6 @@
   },
   "supabase/functions/google-search-console-auth/index.ts": {
     "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/green-api-webhook/index.ts": {
-    "unscoped": 7,
     "tenantList": 0
   },
   "supabase/functions/green-api-webhook/message-claim-lease.ts": {
@@ -619,17 +619,81 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/public-dashboard/index.ts": {
-    "unscoped": 13,
-    "tenantList": 3
+  "supabase/functions/public-dashboard/records.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/seo/ahrefs.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/seo/gsc-token.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-dashboard/seo/linked-records.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/seo/maskyoo.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-dashboard/seo/monthly.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/share.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/woo.ts": {
+    "unscoped": 2,
+    "tenantList": 0
   },
   "supabase/functions/public-seo-monthly/index.ts": {
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/public-table/index.ts": {
-    "unscoped": 11,
-    "tenantList": 5
+  "supabase/functions/public-table/manual-roi.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/seo/ahrefs-fetch.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/ga-records.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/seo/gsc-bundle.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/seo/gsc-site.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/linked-tables.ts": {
+    "unscoped": 1,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/maskyoo.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-table/seo/monthly.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/share.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-table/table-share.ts": {
+    "unscoped": 1,
+    "tenantList": 0
   },
   "supabase/functions/refresh-recording-playback/index.ts": {
     "unscoped": 1,
@@ -1139,6 +1203,14 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/campaigner/chat-id.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/campaigner/sender.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/carmen-sender/resolve-sender.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1147,19 +1219,35 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/carmen-sender/tenant-carmen-step.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/executors/crm-updates.ts": {
     "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/index.ts": {
-    "unscoped": 17,
+    "unscoped": 10,
     "tenantList": 0
   },
   "supabase/functions/trigger-automation/lead-payload.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/trigger-automation/notifications/task/peer-update.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
   "supabase/functions/trigger-automation/whatsapp/integration.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/whatsapp/single-chat-id.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/trigger-automation/whatsapp/single-sender.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

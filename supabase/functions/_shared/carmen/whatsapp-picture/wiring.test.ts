@@ -10,7 +10,15 @@ function count(text: string, needle: string): number {
   return text.split(needle).length - 1;
 }
 
-const carmen = source("_shared/carmen.ts");
+/** handleCarmenMessage's steps, as one text. */
+const carmen = [
+  "continue/continue-session.ts",
+  "start/answer-request.ts",
+  "start/start-session.ts",
+  "start/request-text.ts",
+]
+  .map((file) => source(`_shared/carmen/whatsapp-session/${file}`))
+  .join("\n");
 const runAi = source("_shared/carmen/whatsapp-session/run-ai.ts");
 
 // These steps read the handlers as text, as run-ai-agent/attachments/wiring.test.ts does:
@@ -21,7 +29,7 @@ Deno.test("WhatsApp pictures are wired only into Carmen's turn", async (t) => {
     "each webhook hands its picture only to handleCarmenMessage or a project route",
     () => {
       for (const [webhook, maker, calls, projectCalls] of [
-        ["green-api-webhook/index.ts", "greenApiPicture(", 1, 0],
+        ["green-api-webhook/contact/carmen-turn.ts", "greenApiPicture(", 1, 0],
         ["manus-wa-webhook/index.ts", "manusPicture(", 2, 1],
         ["meta-whatsapp-webhook/index.ts", "metaPicture(", 1, 0],
       ] as const) {
@@ -46,7 +54,7 @@ Deno.test("WhatsApp pictures are wired only into Carmen's turn", async (t) => {
       assertEquals(count(carmen, "ctx.picture"), 3);
       assertEquals(count(carmen, "withInboundPicture(\n"), 2);
       for (const call of carmen.split("withInboundPicture(\n").slice(1)) {
-        const wrapped = call.slice(0, call.indexOf("\n    );"));
+        const wrapped = call.slice(0, call.search(/\n\s*\);/));
 
         assert(wrapped.includes("ctx.picture,"));
         assert(wrapped.includes("runCarmenAI("));
