@@ -2,6 +2,7 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { normalizeDomain } from "./domain.ts";
 import { corsHeaders, jsonResponse } from "./json.ts";
 import { readSnapshotRequest } from "./request/body.ts";
+import { refuseOutsider } from "./request/access.ts";
 import { authorizeCaller } from "./request/caller.ts";
 import { loadClient } from "./request/client.ts";
 import { runFullSnapshot } from "./snapshot/full-snapshot.ts";
@@ -43,6 +44,10 @@ export async function handleRequest(req: Request): Promise<Response> {
     const client = await loadClient(supabase, request.clientId);
     if (!client) {
       return jsonResponse({ error: "Client not found" }, 404);
+    }
+    const refusal = await refuseOutsider(supabase, caller, client);
+    if (refusal) {
+      return refusal;
     }
 
     const domain = normalizeDomain(
