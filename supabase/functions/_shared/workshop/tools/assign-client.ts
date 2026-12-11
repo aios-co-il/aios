@@ -1,4 +1,4 @@
-import { syncClientAssets } from "../assets.ts";
+import { syncClientAssets } from "../client-assets.ts";
 import { assignClientErrorMessage } from "../departments.ts";
 import { loadProject, publicUrlOf } from "../project-io.ts";
 import { type ToolContext } from "../tool-context.ts";

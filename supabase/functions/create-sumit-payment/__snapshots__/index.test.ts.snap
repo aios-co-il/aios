@@ -1,0 +1,546 @@
+export const snapshot = {};
+
+snapshot[`creates a Sumit payment page and records the link 1`] = `
+{
+  body: {
+    emailSent: true,
+    expiresAt: "2026-12-18T10:00:00.000Z",
+    paymentId: "link-1",
+    paymentUrl: "https://pay.sumit.co.il/p/1",
+    success: true,
+  },
+  cors: "authorization, x-client-info, apikey, content-type",
+  requests: [
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
+    },
+    {
+      body: {
+        APIKey: "sumit-key",
+        CompanyID: "123",
+        Credentials: {
+          APIKey: "sumit-key",
+          CompanyID: 123,
+        },
+        Currency: "ILS",
+        Customer: {
+          EmailAddress: "c@client.co",
+          Name: 'לקוח בע"מ',
+          Phone: "0501234567",
+        },
+        ExpirationDays: 7,
+        Items: [
+          {
+            Description: "ריטיינר דצמבר",
+            Quantity: 1,
+            UnitPrice: 1170,
+          },
+        ],
+        Language: "he",
+        MaxNumberOfPayments: 12,
+        SendEmail: true,
+      },
+      method: "POST",
+      url: "https://api.sumit.co.il/billing/payments/paymentpage/",
+    },
+    {
+      body: {
+        amount: 1170,
+        client_id: "client-1",
+        created_by: "33333333-3333-4333-8333-333333333333",
+        description: "ריטיינר דצמבר",
+        expires_at: "2026-12-18T10:00:00.000Z",
+        payment_url: "https://pay.sumit.co.il/p/1",
+        send_email: true,
+        status: "pending",
+        sumit_payment_id: "987",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/payment_links?select=*",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`a link that cannot be saved is still returned 1`] = `
+{
+  body: {
+    emailSent: true,
+    expiresAt: "2027-01-10T10:00:00.000Z",
+    paymentId: "987",
+    paymentUrl: "https://pay.sumit.co.il/p/1",
+    success: true,
+  },
+  cors: "authorization, x-client-info, apikey, content-type",
+  requests: [
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
+    },
+    {
+      body: {
+        APIKey: "sumit-key",
+        CompanyID: "123",
+        Credentials: {
+          APIKey: "sumit-key",
+          CompanyID: 123,
+        },
+        Currency: "ILS",
+        Customer: {
+          EmailAddress: "c@client.co",
+          Name: 'לקוח בע"מ',
+          Phone: "0501234567",
+        },
+        ExpirationDays: 30,
+        Items: [
+          {
+            Description: "ריטיינר דצמבר",
+            Quantity: 1,
+            UnitPrice: 1170,
+          },
+        ],
+        Language: "he",
+        MaxNumberOfPayments: 12,
+        SendEmail: true,
+      },
+      method: "POST",
+      url: "https://api.sumit.co.il/billing/payments/paymentpage/",
+    },
+    {
+      body: {
+        amount: 1170,
+        client_id: "client-1",
+        created_by: "33333333-3333-4333-8333-333333333333",
+        description: "ריטיינר דצמבר",
+        expires_at: "2027-01-10T10:00:00.000Z",
+        payment_url: "https://pay.sumit.co.il/p/1",
+        send_email: true,
+        status: "pending",
+        sumit_payment_id: "987",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/payment_links?select=*",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`Sumit errors are passed on 1`] = `
+{
+  noUrl: {
+    body: {
+      error: "Sumit API error: Unknown Sumit API error",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
+      },
+      {
+        body: {
+          APIKey: "sumit-key",
+          CompanyID: "123",
+          Credentials: {
+            APIKey: "sumit-key",
+            CompanyID: 123,
+          },
+          Currency: "ILS",
+          Customer: {
+            EmailAddress: "c@client.co",
+            Name: 'לקוח בע"מ',
+            Phone: "0501234567",
+          },
+          ExpirationDays: 30,
+          Items: [
+            {
+              Description: "ריטיינר דצמבר",
+              Quantity: 1,
+              UnitPrice: 1170,
+            },
+          ],
+          Language: "he",
+          MaxNumberOfPayments: 12,
+          SendEmail: true,
+        },
+        method: "POST",
+        url: "https://api.sumit.co.il/billing/payments/paymentpage/",
+      },
+    ],
+    status: 400,
+  },
+  refused: {
+    body: {
+      error: "Sumit API error: כרטיס לא תקין",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
+      },
+      {
+        body: {
+          APIKey: "sumit-key",
+          CompanyID: "123",
+          Credentials: {
+            APIKey: "sumit-key",
+            CompanyID: 123,
+          },
+          Currency: "ILS",
+          Customer: {
+            EmailAddress: "c@client.co",
+            Name: 'לקוח בע"מ',
+            Phone: "0501234567",
+          },
+          ExpirationDays: 30,
+          Items: [
+            {
+              Description: "ריטיינר דצמבר",
+              Quantity: 1,
+              UnitPrice: 1170,
+            },
+          ],
+          Language: "he",
+          MaxNumberOfPayments: 12,
+          SendEmail: true,
+        },
+        method: "POST",
+        url: "https://api.sumit.co.il/billing/payments/paymentpage/",
+      },
+    ],
+    status: 400,
+  },
+  technical: {
+    body: {
+      error: "Sumit API error: timeout",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
+      },
+      {
+        body: {
+          APIKey: "sumit-key",
+          CompanyID: "123",
+          Credentials: {
+            APIKey: "sumit-key",
+            CompanyID: 123,
+          },
+          Currency: "ILS",
+          Customer: {
+            EmailAddress: "c@client.co",
+            Name: 'לקוח בע"מ',
+            Phone: "0501234567",
+          },
+          ExpirationDays: 30,
+          Items: [
+            {
+              Description: "ריטיינר דצמבר",
+              Quantity: 1,
+              UnitPrice: 1170,
+            },
+          ],
+          Language: "he",
+          MaxNumberOfPayments: 12,
+          SendEmail: true,
+        },
+        method: "POST",
+        url: "https://api.sumit.co.il/billing/payments/paymentpage/",
+      },
+    ],
+    status: 400,
+  },
+}
+`;
+
+snapshot[`refusals before Sumit is called 1`] = `
+{
+  badJson: {
+    body: {
+      error: "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+    ],
+    status: 500,
+  },
+  badUser: {
+    body: {
+      error: "Unauthorized",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+    ],
+    status: 401,
+  },
+  noAuth: {
+    body: {
+      error: "Unauthorized",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [],
+    status: 401,
+  },
+  noClient: {
+    body: {
+      error: "Client not found",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+    ],
+    status: 404,
+  },
+  noCredentials: {
+    body: {
+      error: "Missing Sumit API Key or Company ID. Please configure in Accounting Settings.",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
+      },
+    ],
+    status: 400,
+  },
+  noIntegration: {
+    body: {
+      error: "Sumit integration not configured. Please set up Sumit in Accounting Settings.",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
+      },
+    ],
+    status: 400,
+  },
+  preflight: {
+    body: null,
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [],
+    status: 200,
+  },
+  stranger: {
+    body: {
+      error: "Client not found",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+    ],
+    status: 404,
+  },
+}
+`;

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { leadStagePresetFields } from "@/lib/leadStageFilter";
-import type { FilterState } from "./LeadFiltersDialog";
+import type { FilterState } from "./filters/filterTypes";
 
 export interface NewLeadFilterPreset {
   tenantId: string;

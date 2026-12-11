@@ -12,7 +12,7 @@ import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCommandCenterSidecar } from "@/contexts/CommandCenterSidecarContext";
 import { useCommandCenterAccess } from "@/components/carmen-command/access";
 import { Button } from "@/components/ui/button";
-import { WorkshopFeed } from "@/components/workshop/WorkshopFeed";
+import { WorkshopFeed } from "@/components/workshop/WorkshopFeed/WorkshopFeed";
 import { useWorkshopArtifacts } from "@/components/workshop/useWorkshopArtifacts";
 import { useStoryboardBoard } from "@/components/workshop/useStoryboardBoard";
 import { filmAspect } from "@/components/workshop/storyboardScenes";
@@ -39,10 +39,8 @@ import {
   type MarketingClientFilter,
 } from "@/components/marketing/clientFilter";
 import { toast } from "sonner";
-import {
-  ASSET_BUCKET,
-  syncClientAssets,
-} from "../../supabase/functions/_shared/workshop/assets.ts";
+import { ASSET_BUCKET } from "../../supabase/functions/_shared/workshop/assets.ts";
+import { syncClientAssets } from "../../supabase/functions/_shared/workshop/client-assets.ts";
 import { assignClientErrorMessage } from "../../supabase/functions/_shared/workshop/departments.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
