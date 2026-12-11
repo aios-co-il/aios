@@ -495,7 +495,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/fetch-ahrefs-snapshot/index.ts": {
+  "supabase/functions/fetch-ahrefs-snapshot/project/resolve-project.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
