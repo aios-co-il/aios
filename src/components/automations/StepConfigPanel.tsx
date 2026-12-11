@@ -1,9 +1,9 @@
 import { copyToClipboard } from "@/lib/copyToClipboard";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { FacebookDeliveryModeSection } from "@/components/automations/FacebookDeliveryModeSection";
 import { TriggerTestPanel } from "./TriggerTestPanel";
 import { TestTube } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Sheet,
@@ -28,15 +28,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Loader2,
   Facebook,
   CheckCircle2,
   Search,
-  Bot,
-  Plus,
-  Sparkles,
   Copy,
   ChevronDown,
   ClipboardCopy,
@@ -80,22 +76,17 @@ import {
   TRIGGER_OPTIONS,
 } from "./stepConfigOptions";
 import {
-  AI_ENGINES,
-  OUTPUT_FORMATS,
-  QUICK_TEMPLATES,
-} from "./agentStepOptions";
-import {
   type FacebookForm,
   type FacebookFormField,
   type FacebookPage,
 } from "./facebookFormTypes";
 import { getAvailableFields } from "./availableFields";
 import { useNodeConfigChange } from "./step-config/useNodeConfigChange";
-import { CreateAgentDialog } from "./step-config/create-agent/CreateAgentDialog";
 import { CreateTaskActionConfig } from "./step-config/create-task/CreateTaskActionConfig";
 import { ManyChatWhatsAppActionConfig } from "./step-config/manychat/ManyChatWhatsAppActionConfig";
 import { MetaWhatsAppActionConfig } from "./step-config/meta-whatsapp/MetaWhatsAppActionConfig";
 import { GreenAPIActionConfig } from "./step-config/green-api/GreenAPIActionConfig";
+import { AgentStepConfig } from "./step-config/agent-step/AgentStepConfig";
 
 interface StepConfigPanelProps {
   node: FlowNodeData | null;
@@ -1502,375 +1493,6 @@ export function StepConfigPanel({
         />
       )}
     </>
-  );
-}
-
-function AgentStepConfig({
-  tenantId,
-  configuration,
-  onConfigChange,
-  availableFields,
-}: {
-  tenantId: string | undefined;
-  configuration: Record<string, any>;
-  onConfigChange: (key: string, value: any) => void;
-  availableFields: Array<{ key: string; label: string }>;
-}) {
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [showTemplates, setShowTemplates] = useState(false);
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const instructionRef = useRef<HTMLTextAreaElement>(null);
-
-  const { data: agents, isLoading } = useQuery({
-    queryKey: ["ai-agents", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [];
-      }
-      const { data, error } = await supabase
-        .from("ai_agents" as any)
-        .select("*")
-        .eq("tenant_id", tenantId)
-        .eq("active", true)
-        .order("created_at", { ascending: false });
-      if (error) {
-        throw error;
-      }
-      return data as Array<any>;
-    },
-    enabled: !!tenantId,
-  });
-
-  const selectedAgent = agents?.find(
-    (a: any) => a.id === configuration?.agent_id,
-  );
-
-  // Skin catalog (ai_skills): global skins + this tenant's overrides. Pinning a
-  // skin on the node forces that persona for this step (campaigner/seo/...).
-  const { data: skins } = useQuery({
-    queryKey: ["ai-skins", tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ai_skills" as any)
-        .select("slug,name,scope")
-        .eq("is_active", true)
-        .or(
-          tenantId
-            ? `scope.eq.global,and(scope.eq.tenant,tenant_id.eq.${tenantId})`
-            : "scope.eq.global",
-        );
-      if (error) {
-        return [];
-      }
-      // De-dupe by slug, tenant override wins.
-      const bySlug = new Map<string, any>();
-      for (const row of (data as Array<any>) || []) {
-        if (!row.slug) {
-          continue;
-        }
-        const existing = bySlug.get(row.slug);
-        if (!existing || row.scope === "tenant") {
-          bySlug.set(row.slug, row);
-        }
-      }
-      return Array.from(bySlug.values()).sort((a, b) =>
-        a.name.localeCompare(b.name, "he"),
-      );
-    },
-    enabled: true,
-  });
-
-  const pinnedSkins: Array<string> = Array.isArray(configuration?.skin_slugs)
-    ? configuration.skin_slugs
-    : [];
-  const toggleSkin = (slug: string) => {
-    const next = pinnedSkins.includes(slug)
-      ? pinnedSkins.filter((s) => s !== slug)
-      : [...pinnedSkins, slug];
-    onConfigChange("skin_slugs", next);
-  };
-
-  const insertVariableToInstruction = (fieldKey: string) => {
-    const variable = `{{${fieldKey}}}`;
-    const currentValue = configuration?.step_instruction || "";
-    const textarea = instructionRef.current;
-    const pos = textarea?.selectionStart ?? currentValue.length;
-    const newValue =
-      currentValue.slice(0, pos) + variable + currentValue.slice(pos);
-    onConfigChange("step_instruction", newValue);
-    // Restore cursor position after variable
-    setTimeout(() => {
-      if (textarea) {
-        const newPos = pos + variable.length;
-        textarea.selectionStart = newPos;
-        textarea.selectionEnd = newPos;
-        textarea.focus();
-      }
-    }, 0);
-  };
-
-  const applyTemplate = (templateText: string) => {
-    onConfigChange("step_instruction", templateText);
-    setShowTemplates(false);
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label className="text-right block">בחר סוכן AI</Label>
-        {isLoading ? (
-          <div className="flex items-center justify-center py-2">
-            <Loader2 className="h-4 w-4 animate-spin" />
-          </div>
-        ) : agents && agents.length > 0 ? (
-          <Select
-            value={configuration?.agent_id || ""}
-            onValueChange={(v) => onConfigChange("agent_id", v)}
-          >
-            <SelectTrigger className="text-right">
-              <SelectValue placeholder="בחר סוכן..." />
-            </SelectTrigger>
-            <SelectContent>
-              {agents.map((agent: any) => (
-                <SelectItem key={agent.id} value={agent.id}>
-                  <div className="flex items-center gap-2">
-                    <Bot className="h-3.5 w-3.5 text-orange-500" />
-                    {agent.name}
-                  </div>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <div className="rounded-lg border border-dashed p-3 text-center">
-            <Bot className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-            <p className="text-sm text-muted-foreground">אין סוכנים עדיין.</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              צור סוכן AI חדש כדי להתחיל.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <Button
-        variant="outline"
-        className="w-full gap-2"
-        onClick={() => setShowCreateDialog(true)}
-      >
-        <Plus className="h-4 w-4" />
-        צור סוכן חדש
-      </Button>
-
-      {/* Show selected agent details */}
-      {selectedAgent && (
-        <div className="rounded-lg border bg-muted/50 p-3 space-y-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-orange-500" />
-            <span className="text-sm font-medium">{selectedAgent.name}</span>
-          </div>
-          <div className="text-xs text-muted-foreground space-y-1 text-right">
-            <p>
-              מנוע:{" "}
-              {AI_ENGINES.find((e) => e.value === selectedAgent.engine)
-                ?.label || selectedAgent.engine}
-            </p>
-            {selectedAgent.personality && (
-              <p>אופי: {selectedAgent.personality.slice(0, 60)}...</p>
-            )}
-            {selectedAgent.talent && (
-              <p>טלנט: {selectedAgent.talent.slice(0, 60)}...</p>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Skin picker — pin a persona/skill for this step */}
-      {selectedAgent && skins && skins.length > 0 && (
-        <div className="space-y-2 border-t pt-4">
-          <Label className="text-right block font-medium">
-            סקין לשלב זה (אופציונלי)
-          </Label>
-          <p className="text-[11px] text-muted-foreground text-right">
-            כפה תפקיד ספציפי על הסוכן בשלב זה. צמתים מקבילים יכולים כל אחד לטעון
-            סקין אחר.
-          </p>
-          <div className="flex flex-wrap gap-1.5 justify-end">
-            {skins.map((skin: any) => {
-              const active = pinnedSkins.includes(skin.slug);
-              return (
-                <Button
-                  key={skin.slug}
-                  type="button"
-                  variant={active ? "default" : "outline"}
-                  size="sm"
-                  className="text-xs h-7 px-2.5"
-                  onClick={() => toggleSkin(skin.slug)}
-                >
-                  {active && <Sparkles className="h-3 w-3 ml-1" />}
-                  {skin.name}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Step Instruction */}
-      {selectedAgent && (
-        <div className="space-y-2 border-t pt-4">
-          <Label className="text-right block font-medium">
-            הוראה / משימה לשלב זה
-          </Label>
-          <Textarea
-            ref={instructionRef}
-            value={configuration?.step_instruction || ""}
-            onChange={(e) => onConfigChange("step_instruction", e.target.value)}
-            placeholder="מה הסוכן צריך לעשות? למשל: פרמט את הטלפון {{phone}} לפורמט +972..."
-            className="text-right min-h-[100px]"
-            rows={5}
-          />
-
-          {/* Insert variable buttons */}
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground text-right">
-              הכנס משתנה:
-            </p>
-            {(() => {
-              const systemFields = availableFields.filter(
-                (f) => !f.key.startsWith("fb_"),
-              );
-              const fbFields = availableFields.filter((f) =>
-                f.key.startsWith("fb_"),
-              );
-              return (
-                <>
-                  {systemFields.length > 0 && (
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-medium text-muted-foreground text-right">
-                        שדות מערכת
-                      </p>
-                      <div className="flex flex-wrap gap-1 justify-end">
-                        {systemFields.map((field) => (
-                          <Button
-                            key={field.key}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="text-xs h-6 px-2"
-                            onClick={() =>
-                              insertVariableToInstruction(field.key)
-                            }
-                          >
-                            {field.label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {fbFields.length > 0 && (
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-medium text-blue-500 text-right">
-                        שדות פייסבוק
-                      </p>
-                      <div className="flex flex-wrap gap-1 justify-end">
-                        {fbFields.map((field) => (
-                          <Button
-                            key={field.key}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="text-xs h-6 px-2 border-blue-400 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800 dark:hover:bg-blue-950/50"
-                            onClick={() =>
-                              insertVariableToInstruction(field.key)
-                            }
-                          >
-                            {field.label}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-          </div>
-
-          {/* Quick Templates */}
-          <div className="space-y-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-xs gap-1 h-7"
-              onClick={() => setShowTemplates(!showTemplates)}
-            >
-              <Sparkles className="h-3 w-3" />
-              {showTemplates ? "הסתר תבניות" : "תבניות מוכנות"}
-            </Button>
-            {showTemplates && (
-              <div className="grid gap-1.5">
-                {QUICK_TEMPLATES.map((tpl, i) => (
-                  <Button
-                    key={i}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="text-xs h-auto py-1.5 px-2 text-right justify-end"
-                    onClick={() => applyTemplate(tpl.text)}
-                  >
-                    {tpl.label}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Output Format */}
-          <div className="space-y-2 border-t pt-3">
-            <Label className="text-right block">פורמט תשובה צפוי</Label>
-            <Select
-              value={configuration?.output_format || "text"}
-              onValueChange={(v) => onConfigChange("output_format", v)}
-            >
-              <SelectTrigger className="text-right">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {OUTPUT_FORMATS.map((f) => (
-                  <SelectItem key={f.value} value={f.value}>
-                    {f.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground text-right">
-              {configuration?.output_format === "json" &&
-                "הסוכן יתבקש להחזיר תשובה בפורמט JSON בלבד"}
-              {configuration?.output_format === "single_value" &&
-                "הסוכן יתבקש להחזיר ערך בודד ללא הסברים"}
-              {configuration?.output_format === "single_reply" &&
-                "הסוכן יחזיר תשובה אחת קצרה וישירה, ללא חלופות/בדיחות"}
-              {(!configuration?.output_format ||
-                configuration?.output_format === "text") &&
-                "הסוכן יחזיר טקסט חופשי"}
-            </p>
-          </div>
-        </div>
-      )}
-
-      <CreateAgentDialog
-        open={showCreateDialog}
-        onClose={() => setShowCreateDialog(false)}
-        tenantId={tenantId}
-        onCreated={(agentId: string) => {
-          onConfigChange("agent_id", agentId);
-          queryClient.invalidateQueries({ queryKey: ["ai-agents", tenantId] });
-          setShowCreateDialog(false);
-          toast({ title: "הסוכן נוצר בהצלחה!" });
-        }}
-      />
-    </div>
   );
 }
 
