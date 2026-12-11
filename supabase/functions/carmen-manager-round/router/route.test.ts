@@ -56,6 +56,15 @@ Deno.test("routeFinding holds and previews without sending", async (t) => {
       assertEquals(floored.deliveries, []);
     },
   );
+
+  await t.step("a quiet agency's finding is held and never delivered", () => {
+    const quiet = routeFinding(
+      finding({ agency_id: "a1" }),
+      ctx({ ...team, quiet_agency_ids: ["a1"] }),
+    );
+    assertEquals(quiet.planned_actions?.[0]?.reason, "agency_quiet");
+    assertEquals(quiet.deliveries, []);
+  });
 });
 
 Deno.test("routeFinding at owner level (david_only, ops kinds)", async (t) => {
