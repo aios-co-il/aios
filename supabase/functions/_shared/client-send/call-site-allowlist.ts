@@ -70,9 +70,14 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "bulk-sync-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
   "resync-all-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
   "run-sync-job/index.ts": "AIO-267 ManyChat tags from a background job",
-  "trigger-automation/index.ts": "AIO-267 direct Green, Manus, Telegram steps",
   "trigger-automation/campaigner/send.ts":
     "AIO-267 Green API staff messages to campaigners, moved from trigger-automation/index.ts",
+  "trigger-automation/telegram/send.ts":
+    "AIO-267 Telegram flow step, moved from trigger-automation/index.ts",
+  "trigger-automation/manychat/lead-subscriber/tag.ts":
+    "AIO-267 ManyChat tag for the create-subscriber step, moved from trigger-automation/index.ts",
+  "trigger-automation/manychat/send-whatsapp/deliver.ts":
+    "AIO-267 ManyChat sendFlow delivery, moved from trigger-automation/index.ts",
   "trigger-automation/manychat/tags.ts":
     "AIO-267 ManyChat tag re-trigger, moved from trigger-automation/index.ts",
   "trigger-automation/whatsapp/single-send.ts":
@@ -87,8 +92,6 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
  * also hold stamped calls.
  */
 export const KNOWN_UNSTAMPED_CALLERS: CallSiteLists["unstampedCallers"] = {
-  "_shared/agent-channel/whatsapp-direct.ts": "AIO-261(b) staff_alert",
-  "marketing-run-stage/index.ts": "AIO-261(b) staff_alert",
   "test-campaign-monitor/index.ts": "AIO-261(b) staff_alert",
   "carmen-activate-phone/index.ts": "AIO-248 carmen with its activation ref",
   "carmen-introduce-group/index.ts": "AIO-248 activation codes, as carmen",
@@ -96,8 +99,10 @@ export const KNOWN_UNSTAMPED_CALLERS: CallSiteLists["unstampedCallers"] = {
   "run-ai-agent/executors/send-message.ts":
     "AIO-248 send_message, no sendKind yet",
   "_shared/crm-whatsapp-send.ts": "AIO-267 automation with its id",
-  "meta-whatsapp-warm/index.ts": "AIO-267 warm replies skip clients",
-  "meta-whatsapp-webhook/index.ts": "AIO-267 the warm opt-in thanks reply",
+  "meta-whatsapp-warm/campaign/send-recipient.ts":
+    "AIO-267 warm replies skip clients",
+  "meta-whatsapp-webhook/messages/warm-thanks.ts":
+    "AIO-267 the warm opt-in thanks reply",
   "trigger-automation/executors/meta-whatsapp.ts":
     "AIO-267 Meta step, stamped only for a client",
 };

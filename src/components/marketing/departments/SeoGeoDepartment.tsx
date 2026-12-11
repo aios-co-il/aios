@@ -224,10 +224,6 @@ export function SeoGeoDepartment({ clientFilter, tenantId }: Props) {
       </div>
     );
   }
-  const publishingClientId =
-    clientFilter !== ALL_CLIENTS_FILTER
-      ? (clientFilter ?? undefined)
-      : undefined;
   const sectionHeader = (
     <Tabs
       value={workspace}
@@ -249,7 +245,7 @@ export function SeoGeoDepartment({ clientFilter, tenantId }: Props) {
         <div className="border-b bg-background px-3 py-2 sm:px-4">
           {sectionHeader}
         </div>
-        <PublishingStudio tenantId={tenantId} clientId={publishingClientId} />
+        <PublishingStudio tenantId={tenantId} />
       </div>
     );
   }

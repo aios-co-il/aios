@@ -16,7 +16,11 @@ import {
   run,
   statusCall,
 } from "./index.test-fixture.ts";
-import { external, rest, Status } from "./index.network.test-fixture.ts";
+import {
+  external,
+  rest,
+  Status,
+} from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 
 Deno.test("green-api-webhook gate", async (t) => {
   await t.step("answers CORS preflight", async () => {
