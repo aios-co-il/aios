@@ -603,9 +603,37 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/public-dashboard/index.ts": {
-    "unscoped": 13,
-    "tenantList": 3
+  "supabase/functions/public-dashboard/records.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/seo/ahrefs.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/seo/gsc-token.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-dashboard/seo/linked-records.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/seo/maskyoo.ts": {
+    "unscoped": 0,
+    "tenantList": 1
+  },
+  "supabase/functions/public-dashboard/seo/monthly.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/share.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/public-dashboard/woo.ts": {
+    "unscoped": 2,
+    "tenantList": 0
   },
   "supabase/functions/public-seo-monthly/index.ts": {
     "unscoped": 3,
