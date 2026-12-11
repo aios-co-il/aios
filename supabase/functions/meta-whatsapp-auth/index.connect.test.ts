@@ -8,6 +8,7 @@ import { act, graph, OTHER_TENANT, TENANT } from "./index.test-fixture.ts";
 import {
   rest,
   Status,
+  type Call,
   type Route,
 } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 
@@ -139,7 +140,7 @@ Deno.test("meta-whatsapp-auth complete", async (t) => {
               "ph-1/register",
               new Status(400, { error: { message: "already registered" } }),
             ),
-            graph("POST", "ph-1/smb_app_data", (c) =>
+            graph("POST", "ph-1/smb_app_data", (c: Call) =>
               (c.body as { sync_type: string }).sync_type === "history"
                 ? new Status(400, { error: { message: "too soon" } })
                 : { request_id: "sync-1" },

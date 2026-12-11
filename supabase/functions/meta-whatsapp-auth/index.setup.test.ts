@@ -56,6 +56,10 @@ Deno.test("meta-whatsapp-auth gate", async (t) => {
     await assertSnapshot(t, await act("explode"));
   });
 
+  await t.step("refuses an empty or inherited action name", async () => {
+    await assertSnapshot(t, [await act(""), await act("toString")]);
+  });
+
   await t.step("needs the app secret to connect", async () => {
     await assertSnapshot(
       t,
