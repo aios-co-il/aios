@@ -1,5 +1,5 @@
 import { VIDEO_DIRECTOR_TOOLS } from "../../_shared/video-director-tools.ts";
-import { CREATIVE_STUDIO_TOOLS } from "../../_shared/creative-studio-tools.ts";
+import { CREATIVE_STUDIO_TOOLS } from "../../_shared/creative-studio/schemas.ts";
 import { PULSE_TARGET_TOOLS } from "../../_shared/carmen/pulse-targets/tool-defs.ts";
 import { CARD_DRAFT_TOOLS } from "../card-draft-approval/tool.ts";
 

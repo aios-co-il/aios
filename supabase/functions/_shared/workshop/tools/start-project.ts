@@ -1,4 +1,4 @@
-import { syncClientAssets } from "../assets.ts";
+import { syncClientAssets } from "../client-assets.ts";
 import { withBriefAnswers } from "../brief-answers.ts";
 import { type StartProjectPlan, planProject } from "../defaults.ts";
 import { projectBrief } from "../project-brief.ts";
