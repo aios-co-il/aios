@@ -18535,6 +18535,57 @@ export type Database = {
           },
         ]
       }
+      zoom_recording_summary_versions: {
+        Row: {
+          archived_at: string
+          id: string
+          recording_id: string
+          summary_generated_at: string | null
+          summary_md: string
+          summary_model: string | null
+          summary_short: string | null
+          summary_tasks: Json | null
+          tenant_id: string
+        }
+        Insert: {
+          archived_at?: string
+          id?: string
+          recording_id: string
+          summary_generated_at?: string | null
+          summary_md: string
+          summary_model?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
+          tenant_id: string
+        }
+        Update: {
+          archived_at?: string
+          id?: string
+          recording_id?: string
+          summary_generated_at?: string | null
+          summary_md?: string
+          summary_model?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "zoom_recording_summary_versions_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "zoom_recording_summary_versions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       zoom_recordings: {
         Row: {
           agency_id: string | null
@@ -18566,7 +18617,10 @@ export type Database = {
           summary_file_url: string | null
           summary_generated_at: string | null
           summary_md: string | null
+          summary_model: string | null
           summary_scope: string | null
+          summary_short: string | null
+          summary_tasks: Json | null
           tenant_id: string
           thumbnail_path: string | null
           topic_set_manually: boolean
@@ -18605,7 +18659,10 @@ export type Database = {
           summary_file_url?: string | null
           summary_generated_at?: string | null
           summary_md?: string | null
+          summary_model?: string | null
           summary_scope?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
           tenant_id: string
           thumbnail_path?: string | null
           topic_set_manually?: boolean
@@ -18644,7 +18701,10 @@ export type Database = {
           summary_file_url?: string | null
           summary_generated_at?: string | null
           summary_md?: string | null
+          summary_model?: string | null
           summary_scope?: string | null
+          summary_short?: string | null
+          summary_tasks?: Json | null
           tenant_id?: string
           thumbnail_path?: string | null
           topic_set_manually?: boolean

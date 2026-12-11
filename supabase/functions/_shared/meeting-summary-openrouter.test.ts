@@ -7,7 +7,7 @@ import {
   DEFAULT_MEETING_SUMMARY_MODEL,
   summarizeWithOpenRouter,
 } from "./meeting-summary-openrouter.ts";
-import { generateMeetingSummary } from "./meeting-summary.ts";
+import { generateMeetingSummary } from "./meeting-summary/generate.ts";
 import { LONG_TRANSCRIPT_THRESHOLD } from "./meeting-summary-prompts.ts";
 
 type Call = { url: string; body: Record<string, unknown> };
@@ -92,7 +92,7 @@ Deno.test(
         "",
         "",
       );
-      assertEquals(summary, "סיכום מ-OpenAI");
+      assertEquals(summary, { markdown: "סיכום מ-OpenAI", model: "gpt-5.5" });
       assertEquals(
         calls.map((c) => new URL(c.url).hostname),
         ["openrouter.ai", "api.openai.com"],
@@ -104,23 +104,52 @@ Deno.test(
 );
 
 Deno.test(
-  "without an OpenRouter key a long transcript keeps the chunked path",
+  "without an OpenRouter key the whole long transcript goes to OpenAI in one request",
   async () => {
     const calls: Array<Call> = [];
     const realFetch = globalThis.fetch;
-    globalThis.fetch = fakeFetch(() => completion("ממצאים"), calls);
+    globalThis.fetch = fakeFetch(() => completion("סיכום"), calls);
     try {
-      await generateMeetingSummary(
+      const summary = await generateMeetingSummary(
         { openaiKey: "oa-key", openRouterKey: "", tenantId: "tenant" },
         longTranscript.padEnd(LONG_TRANSCRIPT_THRESHOLD + 1, "\n"),
         "",
         "",
       );
+      assertEquals(summary.model, "gpt-5.5");
+      assertEquals(calls.length, 1);
+      assertEquals(calls[0].body.model, "gpt-5.5");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  },
+);
+
+Deno.test(
+  "when the OpenAI model fails too, the chunked gpt-4o-mini path writes the summary",
+  async () => {
+    const calls: Array<Call> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = fakeFetch(() => {
+      const isFirst = calls.length === 1;
+      return isFirst
+        ? new Response("no such model", { status: 404 })
+        : completion("ממצאים");
+    }, calls);
+    try {
+      const summary = await generateMeetingSummary(
+        { openaiKey: "oa-key", openRouterKey: "", tenantId: "tenant" },
+        longTranscript.padEnd(LONG_TRANSCRIPT_THRESHOLD + 1, "\n"),
+        "",
+        "",
+      );
+      assertEquals(summary.model, "gpt-4o-mini");
+      assertEquals(calls[0].body.model, "gpt-5.5");
       assertEquals(
-        calls.every((c) => c.url.includes("api.openai.com")),
+        calls.slice(1).every((c) => c.body.model === "gpt-4o-mini"),
         true,
       );
-      assertEquals(calls.length > 2, true);
+      assertEquals(calls.length > 3, true);
     } finally {
       globalThis.fetch = realFetch;
     }
