@@ -3,6 +3,7 @@
 import { loadServedHandler } from "../_shared/client-send/served-handler.ts";
 import {
   recordNetwork,
+  rest,
   type Call,
   type Route,
 } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
@@ -21,6 +22,11 @@ Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
 const handler = await loadServedHandler(new URL("./index.ts", import.meta.url));
+
+/** The active ManyChat line of TENANT the default URL names. */
+export const LINE_ROW: Route = rest("GET", "tenant_integrations", [
+  { tenant_id: TENANT },
+]);
 
 /** The HMAC-SHA256 hex of `body` under `secret`, as ManyChat signs it. */
 export async function signature(body: string, secret = SECRET) {
@@ -46,7 +52,7 @@ export type WebhookInit = {
   signature?: string | null;
   /** MANYCHAT_WEBHOOK_SECRET for this request; null leaves it unset. */
   secret?: string | null;
-  /** The query string of the webhook URL. */
+  /** The query string of the webhook URL; by default it names LINE. */
   query?: string;
 };
 
@@ -64,7 +70,7 @@ export async function send(
   routes: Array<Route>,
   init: WebhookInit = {},
 ): Promise<Run> {
-  const network = recordNetwork(routes);
+  const network = recordNetwork([...routes, LINE_ROW]);
   const method = init.method ?? "POST";
   const text =
     init.body === undefined
@@ -88,11 +94,14 @@ export async function send(
   }
   try {
     const res = await handler(
-      new Request(`http://fn.test/manychat-webhook${init.query ?? ""}`, {
-        method,
-        headers,
-        body: method === "OPTIONS" ? undefined : text,
-      }),
+      new Request(
+        `http://fn.test/manychat-webhook${init.query ?? `?integration=${LINE}`}`,
+        {
+          method,
+          headers,
+          body: method === "OPTIONS" ? undefined : text,
+        },
+      ),
     );
     const body = await res.text();
     let parsed: unknown = body;

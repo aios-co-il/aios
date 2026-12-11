@@ -1,14 +1,16 @@
-// The optional HMAC check: with MANYCHAT_WEBHOOK_SECRET set, the
-// x-manychat-signature header must be the body's HMAC-SHA256 hex.
+// The HMAC check: the x-manychat-signature header must be the body's
+// HMAC-SHA256 hex under MANYCHAT_WEBHOOK_SECRET. Without the secret every
+// request is refused.
 
-/** Whether the request may be processed: true when no secret is set. */
+/** Whether the request is signed with the webhook secret. */
 export async function signatureAccepted(
   req: Request,
   bodyText: string,
 ): Promise<boolean> {
   const secret = Deno.env.get("MANYCHAT_WEBHOOK_SECRET");
   if (!secret) {
-    return true;
+    console.error("[manychat-webhook] MANYCHAT_WEBHOOK_SECRET is not set");
+    return false;
   }
   const expected = await hmacHex(secret, bodyText);
   // Either raw hex or a sha256= prefix.
