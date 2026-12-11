@@ -40,8 +40,8 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 
 console.log(`[claude-session] ${WORKER_ID} serving ${target.name}`);
 
-/** The sign-in is checked at start and then daily, so an ending token is caught weeks ahead. */
-const AUTH_CHECK_MS = 24 * 60 * 60 * 1000;
+/** The sign-in is checked at start and hourly; the owner is alerted at most once a day. */
+const AUTH_CHECK_MS = 60 * 60 * 1000;
 function runAuthCheck() {
   checkAuth({
     db,
