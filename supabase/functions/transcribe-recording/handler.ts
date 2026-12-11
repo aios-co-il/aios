@@ -1,5 +1,6 @@
 // The transcribe-recording request: load the recording, then transcribe its
 // pre-segmented channel parts or its single file, keeping the row's status.
+import { callerMayUseRecording } from "./caller-access.ts";
 import { setTranscriptionStatus } from "./recording-status.ts";
 import { respondWithChannelParts } from "./respond-channel-parts.ts";
 import { respondWithSingleFile } from "./respond-single-file.ts";
@@ -15,6 +16,12 @@ export async function handleTranscribe(req: Request): Promise<Response> {
     const { recording_id } = await req.json();
     if (!recording_id) {
       return json({ error: "recording_id is required" }, 400);
+    }
+
+    // The service-role client below reads any tenant's recording: only the
+    // pipeline or a user who can see the recording may start a transcription.
+    if (!(await callerMayUseRecording(req, recording_id))) {
+      return json({ error: "Recording not found" }, 404);
     }
 
     const supabase = serviceClient();
