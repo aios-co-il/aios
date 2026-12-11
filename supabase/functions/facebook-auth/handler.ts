@@ -5,24 +5,27 @@ import {
   functionContext,
   jsonResponse,
 } from "./context.ts";
+import { signedInUser } from "./access/caller.ts";
 import { legacyCallback } from "./legacy-callback.ts";
 import { oauthCallback } from "./oauth/callback.ts";
 import { getLeadForms } from "./pages/lead-forms.ts";
 import { getPages } from "./pages/get-pages.ts";
 import { subscribePage } from "./pages/subscribe.ts";
 
-/** What every action gets: the request, its pre-read body and the service-role client. */
+/** What every action gets: the request, its pre-read body, the service-role client and the signed-in user. */
 export type ActionContext = {
   req: Request;
+  /** The caller; empty only for oauth_callback, Facebook's browser redirect, which the state authenticates. */
+  userId: string;
   url: URL;
   bodyData: Record<string, unknown> | null;
   supabase: FbDb;
   supabaseUrl: string;
 };
 
+/** Actions a signed-in user calls from the app. */
 const ACTIONS: Record<string, (ctx: ActionContext) => Promise<Response>> = {
   get_auth_url: getAuthUrl,
-  oauth_callback: oauthCallback,
   callback: legacyCallback,
   get_pages: getPages,
   get_lead_forms: getLeadForms,
@@ -39,16 +42,19 @@ export async function handleRequest(req: Request): Promise<Response> {
   try {
     const url = new URL(req.url);
     const { action, bodyData } = await readAction(req, url);
-    if (action && Object.hasOwn(ACTIONS, action)) {
-      return await ACTIONS[action]({
-        req,
-        url,
-        bodyData,
-        supabase,
-        supabaseUrl,
-      });
+    const context = { req, url, bodyData, supabase, supabaseUrl, userId: "" };
+    if (action === "oauth_callback") {
+      return await oauthCallback(context);
     }
-    return jsonResponse({ error: "Invalid action" }, 400);
+    if (!action || !Object.hasOwn(ACTIONS, action)) {
+      return jsonResponse({ error: "Invalid action" }, 400);
+    }
+    // verify_jwt is off for the browser redirect, so every app action checks its caller here.
+    const userId = await signedInUser(req, supabase);
+    if (userId instanceof Response) {
+      return userId;
+    }
+    return await ACTIONS[action]({ ...context, userId });
   } catch (error: unknown) {
     console.error("Error in facebook-auth:", error);
     const message = error instanceof Error ? error.message : "Unknown error";

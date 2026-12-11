@@ -1,5 +1,8 @@
 /** The tenant data and Facebook Graph answers connect.test.ts runs against. */
-export const TENANT = "tenant-1";
+export const TENANT = "11111111-1111-4111-8111-111111111111";
+export const USER = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+export const OUTSIDER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const OTHER_TENANT = "22222222-2222-4222-8222-222222222222";
 export const APP = "https://app.example.com/t/acme/integrations";
 
 const PAGES = [
@@ -24,14 +27,18 @@ function oauthState(token: string, userId: string | null) {
 export const tables = {
   tenant_settings: [
     oauthState("fresh", "user-new"),
-    oauthState("again", "user-1"),
-    oauthState("legacy", "user-1"),
+    oauthState("again", USER),
+    oauthState("legacy", USER),
+  ],
+  tenant_users: [
+    { tenant_id: TENANT, user_id: USER },
+    { tenant_id: OTHER_TENANT, user_id: USER },
   ],
   tenant_integrations: [
     {
       id: "int-1",
       tenant_id: TENANT,
-      user_id: "user-1",
+      user_id: USER,
       integration_type: "facebook_lead_ads",
       shared_from_integration_id: null,
       api_key: "user-token",
@@ -40,7 +47,7 @@ export const tables = {
     },
     {
       id: "int-shared",
-      tenant_id: "tenant-2",
+      tenant_id: OTHER_TENANT,
       user_id: null,
       integration_type: "facebook_lead_ads",
       shared_from_integration_id: "int-1",

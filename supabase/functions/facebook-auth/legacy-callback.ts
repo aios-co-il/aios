@@ -17,6 +17,7 @@ import {
 export async function legacyCallback({
   req,
   supabase,
+  userId,
 }: ActionContext): Promise<Response> {
   const { code, state, redirect_uri } = await req.json();
   if (!code || !state) {
@@ -24,7 +25,8 @@ export async function legacyCallback({
   }
 
   const stored = await takeOAuthState(supabase, state);
-  if (!stored) {
+  // A state works only for the user it was issued to.
+  if (!stored || stored.value.user_id !== userId) {
     return jsonResponse({ error: "Invalid or expired state" }, 400);
   }
 

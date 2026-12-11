@@ -6,9 +6,10 @@ import { loadIntegration } from "./integration.ts";
 export async function getPages({
   req,
   supabase,
+  userId,
 }: ActionContext): Promise<Response> {
   const { integration_id } = await req.json();
-  const integration = await loadIntegration(supabase, integration_id);
+  const integration = await loadIntegration(supabase, integration_id, userId);
   if (integration instanceof Response) {
     return integration;
   }

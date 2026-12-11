@@ -12,10 +12,11 @@ export async function subscribePage({
   req,
   bodyData,
   supabase,
+  userId,
 }: ActionContext): Promise<Response> {
   const data = bodyData || (await req.json());
   const { integration_id, page_id } = data;
-  const integration = await loadIntegration(supabase, integration_id);
+  const integration = await loadIntegration(supabase, integration_id, userId);
   if (integration instanceof Response) {
     return integration;
   }

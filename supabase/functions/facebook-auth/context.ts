@@ -14,6 +14,7 @@ export type FbPage = { id: string; name?: string; access_token?: string };
 /** A tenant_integrations row of a Facebook connection. */
 export type FbIntegration = {
   id: string;
+  tenant_id: string;
   api_key?: string | null;
   shared_from_integration_id?: string | null;
   settings?: { pages?: Array<FbPage>; [key: string]: unknown } | null;

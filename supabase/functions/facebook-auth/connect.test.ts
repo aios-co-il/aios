@@ -6,7 +6,14 @@ import {
   servedHandler,
   withRuntime,
 } from "../_shared/testing/served-handler.ts";
-import { APP, facebook, TENANT, tables } from "./connect-world.test-fixture.ts";
+import {
+  APP,
+  facebook,
+  OUTSIDER,
+  TENANT,
+  tables,
+  USER,
+} from "./connect-world.test-fixture.ts";
 import expected from "./connect.test-fixture.json" with { type: "json" };
 
 const SUPABASE_URL = "https://fb-test.supabase.co";
@@ -24,6 +31,8 @@ type Call = {
   body?: unknown;
   rawBody?: string;
   env?: Record<string, string | null>;
+  /** The bearer token: the member by default, null for none. */
+  auth?: string | null;
 };
 
 let uuids = 0;
@@ -33,6 +42,8 @@ async function call(opts: Call) {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     tables: structuredClone(tables),
+    users: { "member-jwt": USER, "outsider-jwt": OUTSIDER },
+    rpc: { is_super_admin: () => false },
     other: facebook,
   });
   const res = await withRuntime(
@@ -47,6 +58,10 @@ async function call(opts: Call) {
           `${SUPABASE_URL}/functions/v1/facebook-auth${opts.query ?? ""}`,
           {
             method,
+            headers:
+              opts.auth === null
+                ? {}
+                : { Authorization: `Bearer ${opts.auth ?? "member-jwt"}` },
             body:
               method === "POST"
                 ? (opts.rawBody ?? JSON.stringify(opts.body ?? {}))
@@ -89,7 +104,11 @@ Deno.test({
         preflight: await call({ method: "OPTIONS" }),
         authUrl: await call({
           query: "?action=get_auth_url",
-          body: { tenant_id: TENANT, redirect_uri: APP, user_id: "user-1" },
+          body: {
+            tenant_id: TENANT,
+            redirect_uri: APP,
+            user_id: "someone-else",
+          },
         }),
         authUrlInBody: await call({
           body: { action: "get_auth_url", tenant_id: TENANT },
@@ -180,6 +199,34 @@ Deno.test({
         }),
         invalid: await call({ query: "?action=nope", body: {} }),
         noAction: await call({ body: {} }),
+        noAuth: await call({
+          auth: null,
+          query: "?action=get_pages",
+          body: { integration_id: "int-1" },
+        }),
+        badToken: await call({
+          auth: "forged",
+          body: {
+            action: "subscribe_page",
+            integration_id: "int-1",
+            page_id: "p1",
+          },
+        }),
+        outsiderPages: await call({
+          auth: "outsider-jwt",
+          query: "?action=get_lead_forms",
+          body: { integration_id: "int-1", page_id: "p1" },
+        }),
+        outsiderAuthUrl: await call({
+          auth: "outsider-jwt",
+          query: "?action=get_auth_url",
+          body: { tenant_id: TENANT },
+        }),
+        outsiderLegacyState: await call({
+          auth: "outsider-jwt",
+          query: "?action=callback",
+          body: { code: "good", state: `${TENANT}:legacy` },
+        }),
         brokenBody: await call({ query: "?action=get_pages", rawBody: "{" }),
       };
 

@@ -4,6 +4,7 @@ import {
   facebookCredentials,
   jsonResponse,
 } from "./context.ts";
+import { refuseOutsider } from "./access/caller.ts";
 import type { ActionContext } from "./handler.ts";
 
 /** The Facebook Login URL, after storing a one-time state for the tenant. */
@@ -11,9 +12,9 @@ export async function getAuthUrl({
   req,
   supabase,
   supabaseUrl,
+  userId,
 }: ActionContext): Promise<Response> {
-  const { tenant_id, integration_type, redirect_uri, user_id } =
-    await req.json();
+  const { tenant_id, integration_type, redirect_uri } = await req.json();
 
   const credentials = facebookCredentials();
   if (!credentials) {
@@ -28,6 +29,10 @@ export async function getAuthUrl({
   if (!tenant_id) {
     return jsonResponse({ error: "tenant_id is required" }, 400);
   }
+  const refusal = await refuseOutsider(supabase, tenant_id, userId);
+  if (refusal) {
+    return refusal;
+  }
 
   // The state row keeps where to send the user after Facebook redirects to the central callback.
   const state = crypto.randomUUID();
@@ -35,7 +40,8 @@ export async function getAuthUrl({
     tenant_id,
     setting_key: `facebook_oauth_state_${state}`,
     setting_value: {
-      user_id,
+      // The signed-in user, not a body field: the connection is saved as theirs.
+      user_id: userId,
       integration_type: integration_type || "facebook_lead_ads",
       frontend_redirect_uri: redirect_uri,
       created_at: new Date().toISOString(),
