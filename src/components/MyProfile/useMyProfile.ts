@@ -14,8 +14,9 @@ export function useMyProfile(userId: string | null | undefined) {
     if (!userId) {
       return;
     }
+    // A fresh name per mount: a channel the client still holds cannot take new callbacks.
     const channel = supabase
-      .channel("my-profile-changes")
+      .channel(`my-profile-changes:${userId}:${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {
