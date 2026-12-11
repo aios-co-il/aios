@@ -2,7 +2,9 @@
 // characterization.test-fixture.ts through the served handler (fixed clock and
 // UUID, recording fake network) and pins a SHA-256 of every response and every
 // outbound call. The digest was measured under Deno 2 on develop's handler
-// before the split into topic files, and the split gives the same one.
+// before the split into topic files, and the split gives the same one. The
+// bearer gate then became mandatory: with CLAUDE_MCP_BEARER unset every POST
+// is 401; the 901 scenarios with the secret set are unchanged.
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -13,7 +15,7 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "938d4cc59823795c0bcafd64ac4627b45ffb18198438c2c170703870bc9ee6ca";
+  "afcddfc3d2084c737051a55fd15c19358ee02fc430d4672e13935a90166ce913";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const BASE_ENV = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", ...ENV_KEYS];
 
