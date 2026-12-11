@@ -47,10 +47,14 @@ function fakeDb(tables: Record<string, Array<Row>>) {
     global: { fetch },
     auth: { persistSession: false },
   });
-  const sentEqNull = () =>
-    calls.some((call) =>
+
+  /** Whether any query sent the `eq.null` filter real PostgREST refuses. */
+  function sentEqNull(): boolean {
+    return calls.some((call) =>
       [...call.url.searchParams.values()].includes("eq.null"),
     );
+  }
+
   return { db, calls, sentEqNull };
 }
 
