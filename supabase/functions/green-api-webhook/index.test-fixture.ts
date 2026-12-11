@@ -1,14 +1,12 @@
 // Harness for the green-api-webhook characterization tests: runs one webhook
-// call through the deployed handler on a recorded network. The network is not
-// _shared/client-send/served-handler.ts's fake: a snapshot needs each call's
-// query string, Prefer header and order across the database and Green API.
+// call through the deployed handler on a recorded network.
 import { loadServedHandler } from "../_shared/client-send/served-handler.ts";
 import {
   recordNetwork,
   rest,
   type Call,
   type Route,
-} from "./index.network.test-fixture.ts";
+} from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 
 export const TENANT = "11111111-1111-4111-8111-111111111111";
 export const OWNER = "44444444-4444-4444-8444-444444444444";

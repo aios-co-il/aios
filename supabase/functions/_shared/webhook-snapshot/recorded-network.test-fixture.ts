@@ -1,6 +1,8 @@
-// A recorded network for the green-api-webhook characterization test: every
-// fetch (PostgREST, Green API, trigger-automation) is answered by a route and
-// written to a log, so a refactor that keeps the log keeps the behaviour.
+// A recorded network for webhook characterization tests: every fetch
+// (PostgREST, the provider's API, other edge functions) is answered by a route
+// and written to a log, so a refactor that keeps the log keeps the behaviour.
+// Unlike _shared/client-send/served-handler.ts it keeps each call's query
+// string, Prefer header and order, which a snapshot needs.
 
 export type Call = {
   method: string;
@@ -76,12 +78,40 @@ export function external(part: string, answer: unknown): Route {
   return (call) => (call.url.includes(part) ? answer : undefined);
 }
 
+/**
+ * Matches a Graph API call by method and the path after `base` (the host and
+ * version the line's transport uses).
+ */
+export function graph(
+  method: string,
+  path: string,
+  answer: unknown | ((call: Call) => unknown),
+  base = "graph.facebook.com/v99.0/",
+): Route {
+  return (call) => {
+    const at = call.url.indexOf(base);
+    if (at < 0 || call.method !== method) {
+      return undefined;
+    }
+    if (!call.url.slice(at + base.length).startsWith(path)) {
+      return undefined;
+    }
+    return typeof answer === "function" ? answer(call) : answer;
+  };
+}
+
 /** A response that is not 200 JSON. */
 export class Status {
   constructor(
     readonly status: number,
     readonly body: unknown = {},
   ) {}
+}
+
+/** A PostgREST count (`head: true`): no rows, the total in Content-Range. */
+export function counted(total: number): () => Response {
+  return () =>
+    new Response(null, { headers: { "Content-Range": `*/${total}` } });
 }
 
 /** Masks timestamps in a log entry's body. */
@@ -110,6 +140,9 @@ function answerFor(routes: Array<Route>, call: Call): unknown {
 
 /** Builds the HTTP response PostgREST or the API would send. */
 function respond(answer: unknown, accept: string): Response {
+  if (answer instanceof Response) {
+    return answer;
+  }
   if (answer instanceof Status) {
     return Response.json(answer.body, { status: answer.status });
   }
