@@ -11,14 +11,6 @@ export type PublishingSite = {
   is_hidden: boolean;
 };
 
-export type WordPressSite = {
-  id: string;
-  site_url: string;
-  site_name: string | null;
-  client_id: string | null;
-  is_active: boolean;
-};
-
 export type PublishingFaqItem = { question?: string; answer?: string };
 
 export type PublishingInfographicItem = {

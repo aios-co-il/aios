@@ -5,7 +5,6 @@ import type {
   PublishingArticle,
   PublishingSite,
   VercelProject,
-  WordPressSite,
 } from "./types";
 
 // The generated Supabase types will include these tables after the migration is applied.
@@ -27,10 +26,6 @@ export function usePublishingQueries(tenantId: string) {
     queryFn: () => fetchVercelProjects(tenantId),
     refetchInterval: 15000,
   });
-  const { data: wordpressSites = [] } = useQuery({
-    queryKey: ["publishing-wordpress-sites", tenantId],
-    queryFn: () => fetchWordPressSites(tenantId),
-  });
   const { data: clients = [] } = useQuery({
     queryKey: ["publishing-clients", tenantId],
     queryFn: () => fetchClients(tenantId),
@@ -45,7 +40,6 @@ export function usePublishingQueries(tenantId: string) {
     vercelProjects,
     loadingVercel,
     refetchVercel,
-    wordpressSites,
     clients,
     articles,
     loadingArticles,
@@ -80,19 +74,6 @@ async function fetchVercelProjects(tenantId: string) {
     throw new Error(data?.detail || data?.error || "טעינת האתרים נכשלה");
   }
   return (data.projects ?? []) as Array<VercelProject>;
-}
-
-/** The tenant's active connected WordPress sites. */
-async function fetchWordPressSites(tenantId: string) {
-  const { data, error } = await publishingDb
-    .from("social_media_wordpress_sites")
-    .select("id,site_url,site_name,client_id,is_active")
-    .eq("tenant_id", tenantId)
-    .eq("is_active", true);
-  if (error) {
-    throw error;
-  }
-  return (data ?? []) as Array<WordPressSite>;
 }
 
 /** The tenant's clients by name. */

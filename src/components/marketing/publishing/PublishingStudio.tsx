@@ -65,20 +65,14 @@ import type {
 } from "./types";
 import { useSiteCorrelationSync } from "./useSiteCorrelationSync";
 
-export function PublishingStudio({
-  tenantId,
-  clientId,
-}: {
-  tenantId: string;
-  clientId?: string;
-}) {
+/** The PBN publishing studio: magazines, Excel import of article tasks, writing and publishing. */
+export function PublishingStudio({ tenantId }: { tenantId: string }) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewRows, setPreviewRows] = useState<Array<ImportRow>>([]);
   const [fileName, setFileName] = useState("");
   const [sheetCount, setSheetCount] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [testingConnections, setTestingConnections] = useState(false);
   const [connectingDomain, setConnectingDomain] = useState(false);
   const [siteDialogOpen, setSiteDialogOpen] = useState(false);
   const [domainDialogOpen, setDomainDialogOpen] = useState(false);
@@ -128,7 +122,6 @@ export function PublishingStudio({
     vercelProjects,
     loadingVercel,
     refetchVercel,
-    wordpressSites,
     clients,
     articles,
     loadingArticles,
@@ -209,101 +202,6 @@ export function PublishingStudio({
       toast.error(errorMessage(error, "יצירת האתרים נכשלה"));
     } finally {
       setBusy(false);
-    }
-  };
-
-  const syncWordPressSites = async () => {
-    if (!wordpressSites.length) {
-      return toast.error("לא נמצאו אתרי WordPress מחוברים");
-    }
-    setBusy(true);
-    try {
-      const rows = wordpressSites.map((site) => ({
-        tenant_id: tenantId,
-        client_id: site.client_id ?? clientId ?? null,
-        site_key: `wordpress-${site.id}`,
-        name: site.site_name || new URL(site.site_url).hostname,
-        destination_type: "wordpress",
-        connection_id: site.id,
-        base_url: site.site_url,
-        categories: [],
-        status: "active",
-      }));
-      const { error } = await db
-        .from("publishing_sites")
-        .upsert(rows, { onConflict: "tenant_id,site_key" });
-      if (error) {
-        throw error;
-      }
-      await queryClient.invalidateQueries({
-        queryKey: ["publishing-sites", tenantId],
-      });
-      toast.success(`${rows.length} אתרי WordPress נוספו כיעדי פרסום`);
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "סנכרון אתרי WordPress נכשל"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const testDomainConnections = async () => {
-    setTestingConnections(true);
-    try {
-      const { data, error } = await supabase.functions.invoke(
-        "domain-connections",
-        { body: { tenant_id: tenantId, action: "test" } },
-      );
-      if (error) {
-        throw error;
-      }
-      if (!data?.ionos?.connected) {
-        throw new Error(
-          `IONOS לא התחבר (HTTP ${data?.ionos?.status ?? "?"})${data?.ionos?.error ? `: ${data.ionos.error}` : ""}`,
-        );
-      }
-      if (!data?.vercel?.connected || !data?.vercel?.project_access) {
-        throw new Error("Vercel מחובר אך אין גישה לפרויקט האתר");
-      }
-      toast.success(
-        data?.ionos?.paperlief_found
-          ? "IONOS ו-Vercel מחוברים; paperlief.com זוהה"
-          : "IONOS ו-Vercel מחוברים; paperlief.com לא נמצא באזורי ה-DNS",
-      );
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "בדיקת החיבורים נכשלה"));
-    } finally {
-      setTestingConnections(false);
-    }
-  };
-
-  const connectPaperlief = async () => {
-    setConnectingDomain(true);
-    try {
-      const { data, error } = await supabase.functions.invoke(
-        "domain-connections",
-        { body: { tenant_id: tenantId, action: "connect" } },
-      );
-      if (error) {
-        throw error;
-      }
-      if (!data?.success || !data?.connected) {
-        throw new Error(data?.detail || data?.error || "חיבור הדומיין נכשל");
-      }
-      toast.success("paperlief.com חובר ל-Vercel ורשומת ה-DNS עודכנה ב-IONOS");
-    } catch (error: unknown) {
-      let detail = errorMessage(error, "חיבור paperlief.com נכשל");
-      const context = (error as { context?: Response })?.context;
-      if (context) {
-        try {
-          const payload = await context.clone().json();
-          detail = payload?.detail || payload?.error || detail;
-        } catch {
-          /* Keep the original client error. */
-        }
-      }
-      toast.error(detail);
-    } finally {
-      setConnectingDomain(false);
     }
   };
 
@@ -668,28 +566,6 @@ export function PublishingStudio({
     } finally {
       setBusy(false);
     }
-  };
-
-  const updateStatus = async (article: PublishingArticle, status: string) => {
-    const { error } = await db
-      .from("publishing_articles")
-      .update({
-        status,
-        updated_at: new Date().toISOString(),
-        ...(status === "published"
-          ? { published_at: new Date().toISOString() }
-          : {}),
-      })
-      .eq("id", article.id);
-    if (error) {
-      return toast.error(error.message || "עדכון הסטטוס נכשל");
-    }
-    await queryClient.invalidateQueries({
-      queryKey: ["publishing-articles", tenantId],
-    });
-    toast.success(
-      status === "published" ? "המאמר אושר ל-Feed הפרסום" : "הסטטוס עודכן",
-    );
   };
 
   const updateArticleClient = async (
