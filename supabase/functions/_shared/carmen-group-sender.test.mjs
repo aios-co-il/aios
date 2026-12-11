@@ -137,7 +137,16 @@ Deno.test("manus group path persists chat_messages with authorPhone", () => {
 });
 
 Deno.test("carmen group identity runs on all channels", () => {
-  const source = readFileSync(new URL("./carmen.ts", import.meta.url), "utf8");
-  assertMatch(source, /if \(isGroup\) \{[\s\S]*resolveCarmenGroupIdentity/);
-  assertNotMatch(source, /if \(isGroup && sourceChannel === 'own_instance'\)/);
+  const source = readFileSync(
+    new URL(
+      "./carmen/whatsapp-session/turn/caller-identity.ts",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assertMatch(
+    source,
+    /if \(!ctx\.isGroup\) \{\s*return [^}]*\};\s*\}[\s\S]*resolveCarmenGroupIdentity/,
+  );
+  assertNotMatch(source, /sourceChannel === ["']own_instance["']/);
 });
