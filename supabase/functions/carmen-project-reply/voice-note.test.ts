@@ -65,9 +65,39 @@ Deno.test("carmen-project-reply voice notes (aios#1671)", async (t) => {
     },
   );
 
-  await t.step("a failed voice note leaves the link in the text", async () => {
-    const { handle, sends } = voiceHandler(false);
-    await handle(post(body));
-    assertEquals(sends[0].includes("📎 answer.ogg: https://signed/"), true);
+  await t.step(
+    "a failed voice note leaves the text alone, no link",
+    async () => {
+      const { handle, sends } = voiceHandler(false);
+      await handle(post(body));
+      assertEquals(sends, ["🧭 *PA*\nהקלטתי לך"]);
+    },
+  );
+});
+
+Deno.test("carmen-project-reply sends one answer once", async () => {
+  const { db } = fakeDb(requestRow(CHAT));
+  const sends: Array<string> = [];
+  const seen = new Set<string>();
+  const handle = createProjectReplyHandler({
+    bearerSecret: SECRET,
+    serviceRoleKey: "service-key",
+    createSupabase: () => db,
+    sendWhatsApp: (_sb, _target, text) => {
+      sends.push(text);
+      return Promise.resolve(true);
+    },
+    logger: { error: () => {} },
+    claim: (_sb, request, content) => {
+      const key = `${request.id}:${content}`;
+      const fresh = !seen.has(key);
+      seen.add(key);
+      return Promise.resolve(fresh);
+    },
   });
+  const body = { request_id: REQUEST_ID, content: "תשובה" };
+  await handle(post(body));
+  const again = await (await handle(post(body))).json();
+  assertEquals(sends.length, 1);
+  assertEquals(again.duplicate, true);
 });

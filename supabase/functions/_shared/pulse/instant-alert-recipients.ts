@@ -3,7 +3,7 @@
  * reports to, then its owners and agency owners, then the team managers of
  * the client's agency.
  */
-import { isPulseDeliveryExcludedPhone } from "../campaign-pulse.ts";
+import { isPulseDeliveryExcludedPhone } from "./delivery-exclusions.ts";
 import { normalizeNotifyPhone } from "../carmen-notify-target.ts";
 import type { CarmenReportRecipient } from "../carmen-report-recipients/resolve.ts";
 import type { DbClient } from "../supabase-clients.ts";

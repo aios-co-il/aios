@@ -1,5 +1,5 @@
-import type { SettingsSection } from "./settingsSections";
-import { SETTINGS_SECTIONS } from "./settingsSections";
+import type { SettingsSection } from "./settingsSectionList";
+import { SETTINGS_SECTIONS } from "./settingsSectionList";
 
 /** Splits a `?panel=` path into its first segment and all segments. */
 export function parsePath(path: string) {

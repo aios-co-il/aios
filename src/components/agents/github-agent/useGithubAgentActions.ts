@@ -7,10 +7,7 @@ import { toast } from "sonner";
  * The panel's actions: save the token, send a support message (keeping the
  * reply), and approve or reject a queued action.
  */
-export function useGithubAgentActions(
-  tenantId: string | null | undefined,
-  credential: any,
-) {
+export function useGithubAgentActions(tenantId: string | null | undefined) {
   const queryClient = useQueryClient();
   const [showToken, setShowToken] = useState(false);
   const [tokenInput, setTokenInput] = useState("");
@@ -21,34 +18,19 @@ export function useGithubAgentActions(
   const [chatResponse, setChatResponse] = useState<any>(null);
   const [isSending, setIsSending] = useState(false);
 
-  // Save GitHub token
+  // Save GitHub token: the database keeps it in Vault; the browser never reads it back.
   const saveToken = useMutation({
     mutationFn: async () => {
       if (!tenantId || !tokenInput) {
         throw new Error("Missing data");
       }
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (credential) {
-        await supabase
-          .from("agent_credentials" as any)
-          .update({
-            encrypted_value: tokenInput,
-            metadata: { repo: repoInput },
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", (credential as any).id);
-      } else {
-        await supabase.from("agent_credentials" as any).insert({
-          tenant_id: tenantId,
-          credential_type: "github_token",
-          credential_name: "default",
-          encrypted_value: tokenInput,
-          metadata: { repo: repoInput },
-          created_by: user?.id,
-        });
+      const { error } = await supabase.rpc("save_github_agent_token", {
+        p_tenant_id: tenantId,
+        p_token: tokenInput,
+        p_repo: repoInput,
+      });
+      if (error) {
+        throw error;
       }
     },
     onSuccess: () => {

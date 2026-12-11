@@ -116,7 +116,7 @@ vi.mock("@/components/workshop/useWorkshopScenes", () => ({
   useEditSceneText: () => ({ mutateAsync: vi.fn() }),
 }));
 // The board itself: the storyboard grid it was given, and one page to pick.
-vi.mock("@/components/workshop/WorkshopFeed", () => ({
+vi.mock("@/components/workshop/WorkshopFeed/WorkshopFeed", () => ({
   WorkshopFeed: (props: {
     storyboard?: Parameters<typeof StoryboardGrid>[0];
     onSelect: (id: string | null) => void;

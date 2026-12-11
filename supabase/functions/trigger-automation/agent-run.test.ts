@@ -214,26 +214,33 @@ Deno.test("prepareAgentRun", async (t) => {
   });
 
   await t.step(
-    "every run-ai-agent call in index.ts sends the body it returned",
+    "every run-ai-agent call sends the body prepareAgentRun returned",
     () => {
-      const automation = readFileSync(
-        new URL("./index.ts", import.meta.url),
-        "utf8",
-      );
-      const calls = automation.split("fetch(agentUrl, {").slice(1);
-      assertStrictEquals(calls.length, 2, "the flow node and the agent action");
-      for (const call of calls) {
-        assertMatch(
-          call.slice(0, 500),
-          /body: JSON\.stringify\(agentRun\.body\),/,
-        );
+      const automation = ["./index.ts", "./run/legacy-action.ts"]
+        .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
+        .join("\n");
+      const sends = automation.split("await callRunAiAgent(").slice(1);
+      assertStrictEquals(sends.length, 2, "the flow node and the agent action");
+      for (const send of sends) {
+        assert(send.startsWith("agentRun)"));
       }
-
+      assertStrictEquals(automation.split("fetch(agentUrl").length - 1, 0);
       assertStrictEquals(
         automation.split("const agentRun = await prepareAgentRun(").length - 1,
         2,
       );
       assertStrictEquals(automation.split("agentRun = ").length - 1, 2);
+
+      const call = readFileSync(
+        new URL("./agent/call.ts", import.meta.url),
+        "utf8",
+      );
+      const fetches = call.split("fetch(agentUrl, {").slice(1);
+      assertStrictEquals(fetches.length, 1);
+      assertMatch(
+        fetches[0].slice(0, 500),
+        /body: JSON\.stringify\(agentRun\.body\),/,
+      );
     },
   );
 });

@@ -23,6 +23,7 @@ import {
   settleReaction,
 } from "./inbound.ts";
 import { sharePicture } from "./files.ts";
+import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
@@ -76,30 +77,18 @@ export async function routePrivateMessage(
 
 /** Sends the ack to the chat; a failed send is logged, the hand-off already happened. */
 async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
-  const response = await fetch(
-    `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
-      },
-      body: JSON.stringify({
-        integrationId: message.integrationId,
-        tenantId: message.tenantId,
-        phoneNumber: message.senderPhone,
-        senderUserId: message.connectionUserId,
-        message: ack,
-        // To the route's own listed phone, never a client: kept off client cards.
-        sendKind: "staff_alert",
-      }),
-    },
-  ).catch((err: unknown) => {
-    console.error("[project-routes] private ack error:", err);
-    return null;
+  // To the route's own listed phone, never a client: kept off client cards.
+  const outcome = await postManusWaSend("staff_alert", {
+    integrationId: message.integrationId,
+    tenantId: message.tenantId,
+    phoneNumber: message.senderPhone,
+    senderUserId: message.connectionUserId,
+    message: ack,
   });
-  if (response && !response.ok) {
-    console.error(`[project-routes] private ack failed: ${response.status}`);
+  if (!senderAccepted(outcome)) {
+    console.error(
+      `[project-routes] private ack failed: ${outcome.httpStatus ?? "-"} ${outcome.error ?? ""}`,
+    );
   }
 }
 
@@ -117,6 +106,8 @@ export async function routePrivateToProject(
     .select(PROJECT_ROUTE_COLUMNS)
     .eq("tenant_id", message.tenantId)
     .eq("active", true)
+    // The meeting-summary route (aios#1769) never takes chat.
+    .eq("purpose", "chat")
     .order("created_at");
   if (error) {
     console.error(

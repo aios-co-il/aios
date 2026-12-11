@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
@@ -44,9 +44,12 @@ const rpc = vi
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { rpc: (name: string, args?: unknown) => rpc(name, args) },
 }));
-vi.mock("@/hooks/useCurrentTenant", () => ({
-  useCurrentTenant: () => ({ tenantId: "t1" }),
-}));
+
+/** How many times the job list was read. */
+function listCalls() {
+  return rpc.mock.calls.filter(([name]) => name === "list_system_cron_jobs")
+    .length;
+}
 
 /** Render the panel with its own query cache. */
 function renderPanel() {
@@ -83,6 +86,18 @@ describe("SystemCronJobsPanel", () => {
       p_schedule: "0 5 * * *",
       p_active: true,
     });
+  });
+
+  it("reloads the job list after a saved schedule", async () => {
+    renderPanel();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByTitle("ערוך"));
+    const before = listCalls();
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "שמור" }));
+
+    await waitFor(() => expect(listCalls()).toBeGreaterThan(before));
   });
 
   it("opens the run history", async () => {

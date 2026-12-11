@@ -158,18 +158,16 @@ Deno.serve(async (req: Request) => {
 // ==========================================
 // Get GitHub token from secure storage
 // ==========================================
-async function getGithubToken(
-  supabase: any,
-  tenantId: string,
-): Promise<string | null> {
-  const { data } = await supabase
-    .from("agent_credentials")
-    .select("encrypted_value")
-    .eq("tenant_id", tenantId)
-    .eq("credential_type", "github_token")
-    .single();
-
-  return data?.encrypted_value || null;
+// The tenant's GitHub token from Vault (migration 20261211230000);
+// agent_credentials keeps only a marker. A failed read throws.
+async function getGithubToken(db: any, tenant: string): Promise<string | null> {
+  const { data, error } = await db.rpc("github_agent_token", {
+    p_tenant_id: tenant,
+  });
+  if (error) {
+    throw new Error(`GitHub token read failed: ${error.code}`);
+  }
+  return typeof data === "string" && data ? data : null;
 }
 
 // ==========================================

@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { normalizePrivatePhone } from "@/lib/carmenPrivatePhoneAllowlist";
 import type { AccessPolicyDraft, ClientGroupRow } from "./types";
+import { pickAccessFlags } from "../../../../../supabase/functions/_shared/carmen/group-reply-level.ts";
 
 /**
  * Upserts the agent's access policy (only Manus-connected groups are kept) and
@@ -81,8 +82,7 @@ export async function persistClientGroups(
       client_id: row.client_id,
       agency_id: row.agency_id || null,
       whatsapp_group_id: row.whatsapp_group_id,
-      allow_client_contacts: row.allow_client_contacts,
-      allow_assigned_campaigners: row.allow_assigned_campaigners,
+      ...pickAccessFlags(row),
       info_boundary: row.info_boundary,
       updated_at: new Date().toISOString(),
     };
