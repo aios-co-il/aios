@@ -20266,6 +20266,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      make_settings_status: { Args: { p_tenant_id: string }; Returns: Json }
       mark_all_chats_read: { Args: { p_tenant_id: string }; Returns: number }
       mark_automation_log_delivery_failure: {
         Args: { p_error: Json; p_provider_message_id: string }
@@ -20938,6 +20939,10 @@ export type Database = {
       try_acquire_manychat_destination_lock: {
         Args: { p_destination_key: string; p_ttl_seconds?: number }
         Returns: boolean
+      }
+      update_make_settings: {
+        Args: { p_integration_id: string; p_settings: Json }
+        Returns: undefined
       }
       update_system_cron_job: {
         Args: { p_active?: boolean; p_jobid: number; p_schedule?: string }
