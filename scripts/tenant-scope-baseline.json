@@ -1131,10 +1131,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/send-green-api-message/index.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/send-meeting-notification/index.ts": {
     "unscoped": 2,
     "tenantList": 0
