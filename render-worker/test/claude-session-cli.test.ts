@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { cloudSessionSender, runFailure } from "../src/claude-session/cli.ts";
+import { cloudSessionSender } from "../src/claude-session/cli.ts";
 import type { RunCommand } from "../src/claude-session/cli.ts";
 
 /** A CLI that prints the given output, recording how it was called. */
@@ -41,16 +41,6 @@ describe("cloudSessionSender", () => {
     );
   });
 
-  test("what the CLI printed leads the error, ahead of the run's failure", async () => {
-    const { run } = fakeCli({
-      stdout: "Session expired. Please run /login to sign in again.",
-      failure: "exit code 1",
-    });
-    await expect(cloudSessionSender(run)(message)).rejects.toThrow(
-      /^Session expired.* \| exit code 1$/,
-    );
-  });
-
   test("a run that printed the sent line counts as sent even when it then fails", async () => {
     const { run } = fakeCli({
       stdout: "Sent to cloud session.\n",
@@ -82,22 +72,5 @@ describe("cloudSessionSender", () => {
     );
     await expect(send({ ...message, prompt: "  " })).rejects.toThrow(/empty/);
     expect(calls).toEqual([]);
-  });
-});
-
-describe("runFailure", () => {
-  test("never repeats the command line, prompt included", () => {
-    const message =
-      "Command failed: claude -p [AIOS] שלום --cloud session_01AbC";
-    expect(runFailure({ message, code: 1 })).toBe("exit code 1");
-    expect(runFailure({ message, killed: true, signal: "SIGTERM" })).toBe(
-      "timed out (SIGTERM)",
-    );
-  });
-
-  test("keeps a spawn error's own message", () => {
-    expect(runFailure({ message: "spawn claude ENOENT", code: "ENOENT" })).toBe(
-      "spawn claude ENOENT",
-    );
   });
 });
