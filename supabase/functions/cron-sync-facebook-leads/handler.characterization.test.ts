@@ -51,7 +51,10 @@ async function run(handler: Handler, seed: number): Promise<string> {
     const response = await handler(
       new Request("http://edge.test/cron-sync-facebook-leads", {
         method: s.method,
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer service-key",
+        },
         body: s.method === "POST" ? "{}" : null,
       }),
     );

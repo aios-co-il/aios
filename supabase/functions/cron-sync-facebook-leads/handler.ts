@@ -1,6 +1,7 @@
 // The cron run: pass 1 polls every active facebook_lead_ads integration's
 // mapped forms; pass 2 polls forms that only flow trigger steps name.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { syncCallerAllowed } from "./caller.ts";
 import { syncFlowForm } from "./flow-form-sync.ts";
 import { uncoveredFlowForms } from "./flow-forms.ts";
 import { syncIntegration } from "./integration-sync.ts";
@@ -16,6 +17,12 @@ function json(body: unknown, status = 200): Response {
 export async function handleCronSync(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+  if (!syncCallerAllowed(req)) {
+    console.warn(
+      "[cron-sync-facebook-leads] refused: caller is not the service role",
+    );
+    return json({ error: "unauthorized" }, 401);
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
