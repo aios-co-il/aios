@@ -107,13 +107,23 @@ Deno.test("phonesMatch uses last-9 policy", () => {
 Deno.test(
   "green-api group insert stores participant phone not group id",
   () => {
-    const source = readFileSync(
-      new URL("../green-api-webhook/index.ts", import.meta.url),
+    const inbound = readFileSync(
+      new URL(
+        "../green-api-webhook/group/store-group-message.ts",
+        import.meta.url,
+      ),
       "utf8",
     );
-    assertMatch(source, /resolveGroupParticipantPhone/);
-    assertMatch(source, /sender_phone: participantPhone/);
-    assertMatch(source, /sender_phone: statusParticipantPhone/);
+    const phoneTyped = readFileSync(
+      new URL(
+        "../green-api-webhook/outgoing-status/store-group.ts",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    assertMatch(inbound, /resolveGroupParticipantPhone/);
+    assertMatch(inbound, /sender_phone: participantPhone/);
+    assertMatch(phoneTyped, /sender_phone: statusParticipantPhone/);
   },
 );
 

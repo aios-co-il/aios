@@ -487,10 +487,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/green-api-webhook/index.ts": {
-    "unscoped": 7,
-    "tenantList": 0
-  },
   "supabase/functions/green-api-webhook/message-claim-lease.ts": {
     "unscoped": 1,
     "tenantList": 0
