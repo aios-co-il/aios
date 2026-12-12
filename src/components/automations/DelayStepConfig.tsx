@@ -17,6 +17,7 @@ type DelayConfiguration = {
   delay_unit?: string;
   delay_require_same_status?: boolean;
   delay_stop_response_statuses?: Array<string>;
+  delay_stop_if_lead_replied?: boolean;
 };
 
 type DelayStepConfigProps = {
@@ -99,6 +100,28 @@ export function DelayStepConfig({
           <p className="text-xs text-muted-foreground">
             אם הסטטוס של הליד השתנה בזמן ההמתנה, השלבים הבאים לא ירוצו. מתאים
             לאוטומציה שמתחילה בהחלפת סטטוס של ליד.
+          </p>
+        </div>
+      </div>
+      <div className="flex items-start gap-2">
+        <Checkbox
+          id="delay-stop-if-lead-replied"
+          checked={configuration?.delay_stop_if_lead_replied === true}
+          onCheckedChange={(checked) =>
+            onChange("delay_stop_if_lead_replied", checked === true)
+          }
+        />
+        <div className="space-y-1">
+          <Label
+            htmlFor="delay-stop-if-lead-replied"
+            className="text-right block"
+          >
+            לעצור אם הליד ענה
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            אם הליד שלח הודעה בזמן ההמתנה, השלבים הבאים לא ירוצו. מתאים לפולואפ
+            אחרי הודעה ראשונה לליד חדש. עובד על תשובות בוואטסאפ (Green API
+            ו-Meta), עדיין לא על ManyChat.
           </p>
         </div>
       </div>

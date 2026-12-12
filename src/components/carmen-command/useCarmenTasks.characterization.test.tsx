@@ -9,7 +9,12 @@ import {
   useTenantAgents,
 } from "./useCarmenTasks";
 
+// Next runs are computed from the clock; pin it where the snapshots were taken.
+const NOW = new Date("2026-12-12T00:00:00Z");
+
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
   tasksDb.calls.length = 0;
   tasksDb.rows = structuredClone(taskRows);
   tasksDb.errors = {};
@@ -20,7 +25,10 @@ beforeEach(() => {
     tasksDb.calls.push(["console", "error", m]);
   });
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 function wrapper({ children }: { children: ReactNode }) {
   return withTestQuery(<>{children}</>);

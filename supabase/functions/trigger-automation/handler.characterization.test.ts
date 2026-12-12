@@ -5,6 +5,8 @@
 // before it was split into topic files; a refactor that keeps it keeps the
 // behaviour. Calls of runs that match several automations are hashed as a
 // sorted list, since those automations run concurrently.
+// Updated once on purpose: a paused delay now also stores reply_guard (null
+// unless the step stops on a lead reply), which changes the recorded insert.
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { servedHandler } from "../_shared/testing/served-handler.ts";
@@ -17,7 +19,7 @@ import { worldRoutes } from "./handler-world.test-fixture.ts";
 
 const SEEDS = 3000;
 const DIGEST =
-  "4855f2058fe28b56033ca36864d497e924905138c8353216336b5144169aef2f";
+  "694d6af22a10dfcf0ddba819a32198a7d8420a5191a6f6f9d4c676793c544de7";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

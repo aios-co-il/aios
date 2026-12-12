@@ -81,6 +81,7 @@ const WAIT_VALUES = {
     column: "response_status",
     value: "follow_up_week",
   },
+  reply_guard: null,
   resume_at: "2026-11-26T04:00:00.000Z",
 };
 
@@ -141,6 +142,27 @@ Deno.test("pauseRunAtDelay", async (t) => {
       ["update", "insert"],
     );
   });
+
+  await t.step(
+    "stores the lead and the pause time when the step stops on a reply",
+    async () => {
+      const { calls, db } = fakeDb(["open-wait"], null);
+      const before = Date.now();
+
+      await pauseRunAtDelay(db, {
+        ...run,
+        config: { delay_stop_if_lead_replied: true },
+      });
+
+      const values = calls[0].values as {
+        status_guard: unknown;
+        reply_guard: { lead_id: string; since: string };
+      };
+      assertEquals(values.status_guard, null);
+      assertEquals(values.reply_guard.lead_id, "lead-1");
+      assertEquals(Date.parse(values.reply_guard.since) >= before - 1000, true);
+    },
+  );
 
   await t.step("only inserts for a run without an entity", async () => {
     const { calls, db } = fakeDb([], null);
