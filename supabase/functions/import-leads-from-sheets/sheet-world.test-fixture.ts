@@ -11,9 +11,8 @@ import {
   LEGACY_HEADERS,
   MAPPED_FIELDS,
   PHONES,
-  pick,
-  rng,
 } from "./sheet-rows.test-fixture.ts";
+import { pick, rng } from "../_shared/testing/seeded.ts";
 
 export const SUPABASE_URL = "https://this-project.supabase.co";
 const TENANT = "11111111-1111-4111-8111-111111111111";
