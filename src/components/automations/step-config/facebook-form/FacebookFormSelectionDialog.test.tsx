@@ -114,13 +114,18 @@ function sleep(ms: number) {
 }
 
 // Waits out the fake queries: a fixed pause, then until no step shows its
-// spinner (a slow CI runner can still be loading after the pause).
+// spinner and the DOM stays the same across two checks. A step's query only
+// starts after the previous one renders, so a slow CI runner can show no
+// spinner for a moment between two loads.
 async function settle(ms = 30) {
   await sleep(ms);
-  for (let waited = 0; waited < 3000; waited += 10) {
-    if (!document.querySelector(".animate-spin")) {
-      return;
-    }
+  let last = "";
+  let stable = 0;
+  for (let waited = 0; waited < 3000 && stable < 2; waited += 10) {
+    const now = document.body.innerHTML;
+    const idle = !document.querySelector(".animate-spin");
+    stable = idle && now === last ? stable + 1 : 0;
+    last = now;
     await sleep(10);
   }
 }

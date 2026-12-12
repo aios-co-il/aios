@@ -8,9 +8,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Form } from "@/components/ui/form";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { ProductFields } from "./products/ProductFields";
 import {
   type ProductFormValues,
@@ -41,26 +42,8 @@ export default function EditProductDialog({
 }: EditProductDialogProps) {
   const queryClient = useQueryClient();
 
-  // Fetch tenant ID
-  const { data: tenantId } = useQuery({
-    queryKey: ["user-tenant-id"],
-    queryFn: async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        return null;
-      }
-
-      const { data } = await supabase
-        .from("tenant_users")
-        .select("tenant_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      return data?.tenant_id || null;
-    },
-  });
+  // The tenant the user is working in, like AddProductForm.
+  const { tenantId } = useCurrentTenant();
 
   const { data: agencies } = useOwnedAgencies(tenantId);
 
