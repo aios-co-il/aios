@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MetaWhatsAppSettings characterization > keeps the same calls, toasts and DOM for each flow 1`] = `
+[
+  "kapso default, no lines: 92116aaae3bcee67",
+  "no tenant: 4eccfdf4bc4d3dd0",
+  "no user: b9cf00e9c9e439d1",
+  "embedded with lines: bb24a74317da9a9a",
+  "config error and lines: 916df1632571e126",
+  "lines error: 92116aaae3bcee67",
+  "back and copy: d182b9e66bd647b8",
+  "new number, session first, two lines: 6d50e730d3893cfc",
+  "coexistence token, timer, exchange failure: ccee70218de7358d",
+  "ignored messages, cancel, error, bad code: 0f7d81ab7d64dc7a",
+  "cancel while completing is ignored: 758c2c36eaa8a917",
+  "sdk load error and missing sdk: 75659d6cae3fdab7",
+  "complete 401, waba not granted, thrown, no data: 2c51e42f4c1e5356",
+  "jump to manual: 07edde5b3e724d4b",
+  "load, select all, connect: 76d465366d64b3cf",
+  "saved token, pending phone needs pin: c0f57e8ba8a07f8d",
+  "load errors, limited discovery, nothing found: ee333087f622a7f8",
+  "two wabas without token, token edit clears: 302dc4ce9b4a4649",
+  "diagnose: 6cb49d1c3b91437d",
+  "disconnect: f8a43bbd097a73d3",
+  "register cloud api: 719f0539e5433d7f",
+  "share dialog: 268136fcebf41816",
+]
+`;
