@@ -31,8 +31,20 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/_shared/agent-channel/store.ts": {
-    "unscoped": 5,
+  "supabase/functions/_shared/agent-channel/store/access.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/store/messages.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/store/session-lookup.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/store/sessions.ts": {
+    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/_shared/agent-channel/whatsapp-direct.ts": {
