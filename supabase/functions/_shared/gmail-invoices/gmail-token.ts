@@ -1,5 +1,6 @@
 import { gmailGoogleClient } from "../google-oauth/google-client.ts";
 import type { DbClient } from "../supabase-clients.ts";
+import { refreshGoogleAccessToken } from "../google-oauth/refresh-access-token.ts";
 
 /** The gmail_tokens columns a refresh reads. */
 export type GmailTokenRow = {
@@ -31,17 +32,11 @@ export async function gmailAccessToken(
   }
 
   const { clientId, clientSecret } = gmailGoogleClient();
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: token.refresh_token,
-      grant_type: "refresh_token",
-    }),
-  });
-  const tokens = await response.json();
+  const response = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    token.refresh_token,
+  );
+  const tokens = response.data;
   if (!tokens.access_token) {
     throw new Error("Token refresh failed");
   }

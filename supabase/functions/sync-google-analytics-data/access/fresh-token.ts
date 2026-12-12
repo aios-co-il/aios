@@ -1,6 +1,7 @@
 import { isPermanentGoogleOAuthError } from "../../_shared/google-oauth/refresh-error.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { googleClient, type StoredConnection } from "./stored-connection.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 type RefreshAnswer = {
   access_token?: string;
@@ -33,21 +34,13 @@ export async function ensureFreshToken(
   }
 
   const { clientId, clientSecret } = googleClient();
-  const refreshResponse = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: String(refreshToken),
-      grant_type: "refresh_token",
-    }),
-  });
+  const refreshResponse = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    String(refreshToken),
+  );
 
   // A 5xx or proxy page is not JSON; it fails the run like any refusal.
-  const refreshData: RefreshAnswer = await refreshResponse
-    .json()
-    .catch(() => ({}));
+  const refreshData: RefreshAnswer = refreshResponse.data;
 
   if (!refreshResponse.ok || !refreshData.access_token) {
     return await failRefresh(

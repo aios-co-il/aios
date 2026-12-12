@@ -16,6 +16,7 @@ import type { ReconcileTable } from "../_shared/reconcile/types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { type GoogleAuth, googleCustomerId } from "./google-api.ts";
 import { findGoogleConnection } from "./google-connection.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 export type GoogleEnv = {
   developerToken: string;
@@ -85,18 +86,12 @@ async function refreshAccessToken(
   let ok = false;
   let body: { access_token?: string; error?: string } | null = null;
   try {
-    const res = await fetchFn("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: env.clientId,
-        client_secret: env.clientSecret,
-        refresh_token: refreshToken,
-        grant_type: "refresh_token",
-      }),
-      signal: requestTimeout(),
-    });
-    body = await res.json().catch(() => null);
+    const res = await refreshGoogleAccessToken(
+      { clientId: env.clientId, clientSecret: env.clientSecret },
+      refreshToken,
+      { fetchFn: fetchFn, signal: requestTimeout() },
+    );
+    body = res.data;
     ok = res.ok;
   } catch (err) {
     throw new ReconcileSourceError(
