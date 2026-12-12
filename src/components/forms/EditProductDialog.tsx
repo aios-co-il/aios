@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import * as z from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -8,35 +7,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Form } from "@/components/ui/form";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
-const formSchema = z.object({
-  name: z.string().min(1, "שם המוצר הוא שדה חובה"),
-  description: z.string().optional(),
-  price: z.string().min(1, "מחיר המוצר הוא שדה חובה"),
-  active: z.boolean(),
-  agency_id: z.string().optional(),
-});
+import { ProductFields } from "./products/ProductFields";
+import {
+  type ProductFormValues,
+  productFormSchema,
+} from "./products/productSchema";
+import { useOwnedAgencies } from "./products/useOwnedAgencies";
 
 interface Product {
   id: string;
@@ -53,6 +33,7 @@ interface EditProductDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/** Edits one product in a dialog. */
 export default function EditProductDialog({
   product,
   open,
@@ -81,28 +62,10 @@ export default function EditProductDialog({
     },
   });
 
-  // Fetch owned agencies
-  const { data: agencies } = useQuery({
-    queryKey: ["owned-agencies", tenantId],
-    queryFn: async () => {
-      if (!tenantId) {
-        return [];
-      }
-      const { data, error } = await supabase
-        .from("agencies")
-        .select("id, name")
-        .eq("tenant_id", tenantId)
-        .order("name");
-      if (error) {
-        throw error;
-      }
-      return data || [];
-    },
-    enabled: !!tenantId,
-  });
+  const { data: agencies } = useOwnedAgencies(tenantId);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<ProductFormValues>({
+    resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: product.name,
       description: product.description || "",
@@ -113,7 +76,7 @@ export default function EditProductDialog({
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (values: z.infer<typeof formSchema>) => {
+    mutationFn: async (values: ProductFormValues) => {
       const { error } = await supabase
         .from("products")
         .update({
@@ -140,7 +103,8 @@ export default function EditProductDialog({
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  /** Saves the form values. */
+  function onSubmit(values: ProductFormValues) {
     updateMutation.mutate(values);
   }
 
@@ -153,103 +117,7 @@ export default function EditProductDialog({
 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>שם המוצר *</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="price"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>מחיר *</FormLabel>
-                    <FormControl>
-                      <Input type="number" step="0.01" min="0" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="agency_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>סוכנות (אופציונלי)</FormLabel>
-                  <Select
-                    onValueChange={(value) =>
-                      field.onChange(value === "__none__" ? "" : value)
-                    }
-                    value={field.value || "__none__"}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="בחר סוכנות או השאר כללי" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="__none__">
-                        כללי (ללא סוכנות)
-                      </SelectItem>
-                      {agencies?.map((agency: any) => (
-                        <SelectItem key={agency.id} value={agency.id}>
-                          {agency.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>תיאור המוצר</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} rows={3} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="active"
-              render={({ field }) => (
-                <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-base">סטטוס</FormLabel>
-                    <div className="text-sm text-muted-foreground">
-                      האם המוצר פעיל ונגיש לבחירה?
-                    </div>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
+            <ProductFields form={form} agencies={agencies} />
 
             <div className="flex gap-3 justify-end">
               <Button
