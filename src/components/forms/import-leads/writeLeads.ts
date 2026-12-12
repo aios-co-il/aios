@@ -1,21 +1,16 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fillExistingLeads } from "./fillExistingLeads";
 import type { LeadUpdate } from "./planLeadWrites";
 import type { ImportRow } from "./types";
 
-/** Upserts the updated leads, inserts the new ones and returns their new ids in order. */
+/** Fills the matched leads' empty fields, inserts the new ones and returns their new ids in order. */
 export async function writeLeads(
   uniqueLeadUpdates: Array<LeadUpdate>,
   uniqueLeadInserts: Array<ImportRow>,
+  tenantId: string,
 ): Promise<Array<string>> {
-  // Execute updates (deduplicated)
-  if (uniqueLeadUpdates.length > 0) {
-    const { error } = await supabase
-      .from("leads")
-      .upsert(uniqueLeadUpdates.map((u) => u.lead));
-    if (error) {
-      throw error;
-    }
-  }
+  // Matched leads only get the fields they are missing (deduplicated)
+  await fillExistingLeads(uniqueLeadUpdates, tenantId);
 
   // Execute inserts and get new IDs (deduplicated)
   const insertedIds: Array<string> = [];

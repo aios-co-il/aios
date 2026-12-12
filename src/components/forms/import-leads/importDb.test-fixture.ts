@@ -38,6 +38,9 @@ function answer(table: string, ops: Array<any>): any {
           error: null,
         };
   }
+  if (has("update") && table === "leads") {
+    return { data: null, error: err(c.upsertError, "update failed") };
+  }
   if (has("upsert") && table === "leads") {
     return { data: null, error: err(c.upsertError, "upsert failed") };
   }
@@ -68,10 +71,12 @@ export function fakeFrom(table: string) {
   for (const m of [
     "select",
     "eq",
+    "in",
     "order",
     "limit",
     "insert",
     "upsert",
+    "update",
     "single",
   ]) {
     b[m] = (...args: Array<any>) => {

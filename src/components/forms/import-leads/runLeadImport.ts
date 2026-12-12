@@ -81,7 +81,11 @@ export async function runLeadImport(input: ImportInput) {
     validLeads,
     existingLeads,
   );
-  const insertedIds = await writeLeads(uniqueLeadUpdates, uniqueLeadInserts);
+  const insertedIds = await writeLeads(
+    uniqueLeadUpdates,
+    uniqueLeadInserts,
+    tenantId,
+  );
   const written = { uniqueLeadUpdates, uniqueLeadInserts, insertedIds };
   await writeLeadTags(written, tagIdMap, tenantId, user.id);
   const leadUpdates = await writeLeadUpdates(written, user.id);

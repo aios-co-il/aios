@@ -55,7 +55,7 @@ export function planLeadWrites(
   // Track phones we're adding in this import to prevent in-file duplicates
   const importingPhones = new Set<string>();
 
-  for (const { lead, tags, updates: rowUpdates } of validLeads) {
+  for (const { lead, tags, updates: rowUpdates, fromFile } of validLeads) {
     const name = normalizeStr(lead.company_name);
     const email = normalizeStr(lead.email);
     const rawPhone = (lead.phone || "").toString();
@@ -75,6 +75,7 @@ export function planLeadWrites(
             tags,
             updates: rowUpdates,
             existingId: existingByPhone.id,
+            fromFile,
           });
           continue;
         }
@@ -102,6 +103,7 @@ export function planLeadWrites(
         tags,
         updates: rowUpdates,
         existingId: existing.id,
+        fromFile,
       });
     } else {
       leadInserts.push({ lead, tags, updates: rowUpdates });
