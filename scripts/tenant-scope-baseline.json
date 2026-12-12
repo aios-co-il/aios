@@ -127,6 +127,10 @@
     "unscoped": 1,
     "tenantList": 0
   },
+  "supabase/functions/_shared/fb-insights/table-token.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
   "supabase/functions/_shared/goal-brain-apply.ts": {
     "unscoped": 3,
     "tenantList": 0
@@ -243,8 +247,16 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/ahrefs-webhook/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/ahrefs-webhook/crm/table.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/ahrefs-webhook/report/owner.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/ahrefs-webhook/report/save.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/ai-detection-scan/index.ts": {
@@ -315,8 +327,16 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/carmen-fb-tools/index.ts": {
-    "unscoped": 4,
+  "supabase/functions/carmen-fb-tools/actions/create-creative-from-media.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-fb-tools/ad-account.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/carmen-fb-tools/token.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/carmen-health-probe/digest/tenant-digest.ts": {
@@ -411,8 +431,12 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/create-org-for-client/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/create-org-for-client/owner-contact.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/create-org-for-client/share-assets.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/create-task-calendar-event/index.ts": {
@@ -455,8 +479,20 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-facebook-leads/index.ts": {
-    "unscoped": 6,
+  "supabase/functions/cron-sync-facebook-leads/flow-form-sync.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-leads/flow-forms.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-leads/flow-lead-skip.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-leads/integration-sync.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/cron-sync-google-ads/handler.ts": {
@@ -1184,15 +1220,23 @@
     "tenantList": 0
   },
   "supabase/functions/sync-facebook-ecommerce/index.ts": {
-    "unscoped": 3,
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/sync-facebook-insights/index.ts": {
-    "unscoped": 3,
+    "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/sync-facebook-leads/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/sync-facebook-leads/integrations/load.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-leads/integrations/token.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-leads/request/preview-access.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/sync-google-ads-data/connection/resolve.ts": {
@@ -1231,7 +1275,7 @@
     "unscoped": 1,
     "tenantList": 1
   },
-  "supabase/functions/sync-manychat-subscribers/index.ts": {
+  "supabase/functions/sync-manychat-subscribers/sync/match-clients.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -1271,7 +1315,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/transcribe-recording/index.ts": {
+  "supabase/functions/transcribe-recording/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

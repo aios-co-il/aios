@@ -25,6 +25,7 @@ import {
   saveSyncRun,
 } from "../_shared/ads-sync/save-run.ts";
 import { syncAdsWindow } from "../_shared/ads-sync/write-window.ts";
+import { resolveFacebookToken } from "../_shared/fb-insights/table-token.ts";
 
 const SOURCE = "sync-facebook-ecommerce";
 
@@ -146,67 +147,13 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Prefer the connection stored on the table (Anna/Yuval/David), then any active FB token on the tenant.
-    const storedIntegrationId =
-      settings.integration_id || settings.integrationId || null;
-    let integration: {
-      api_key?: string | null;
-      shared_from_integration_id?: string | null;
-    } | null = null;
-
-    if (storedIntegrationId) {
-      const { data: stored } = await supabaseAdmin
-        .from("tenant_integrations")
-        .select("api_key, shared_from_integration_id")
-        .eq("id", storedIntegrationId)
-        .in("integration_type", ["facebook", "facebook_lead_ads"])
-        .eq("is_active", true)
-        .maybeSingle();
-      integration = stored;
-    }
-
-    if (!integration?.api_key) {
-      const { data: orgIntegration } = await supabaseAdmin
-        .from("tenant_integrations")
-        .select("api_key, shared_from_integration_id")
-        .eq("tenant_id", tableTenantId)
-        .in("integration_type", ["facebook", "facebook_lead_ads"])
-        .eq("is_active", true)
-        .in("connection_visibility", ["org", "private"])
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      integration = orgIntegration;
-    }
-
-    if (!integration?.api_key) {
-      const { data: fallback } = await supabaseAdmin
-        .from("tenant_integrations")
-        .select("api_key, shared_from_integration_id")
-        .eq("tenant_id", tableTenantId)
-        .in("integration_type", ["facebook", "facebook_lead_ads"])
-        .eq("is_active", true)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      integration = fallback;
-    }
-
-    // If this is a shared integration, fetch the source integration's token
-    if (integration?.shared_from_integration_id && !integration?.api_key) {
-      const { data: sourceIntegration } = await supabaseAdmin
-        .from("tenant_integrations")
-        .select("api_key")
-        .eq("id", integration.shared_from_integration_id)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (sourceIntegration?.api_key) {
-        integration = { ...integration, api_key: sourceIntegration.api_key };
-      }
-    }
-
-    if (!integration?.api_key) {
+    const accessToken = await resolveFacebookToken(
+      supabaseAdmin,
+      tableTenantId,
+      settings,
+      SOURCE,
+    );
+    if (!accessToken) {
       return new Response(
         JSON.stringify({ error: "Facebook not configured" }),
         {
@@ -216,7 +163,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    const accessToken = integration.api_key;
     const run = { tableId: table_id, tenantId: tableTenantId };
     recordFailure = failedRunRecorder(supabaseAdmin, {
       ...run,
@@ -371,7 +317,6 @@ Deno.serve(async (req) => {
 
     const fieldKeys = FB_INSIGHTS_FIELD_KEYS;
     const fieldNames = FB_INSIGHTS_FIELD_NAMES;
-    const fieldTypes = FB_INSIGHTS_FIELD_TYPES;
 
     // Create/update fields (use admin to bypass RLS for cross-tenant tables)
     for (let i = 0; i < fieldKeys.length; i++) {
@@ -389,7 +334,7 @@ Deno.serve(async (req) => {
             table_id,
             key: fieldKeys[i],
             name: fieldNames[i],
-            type: fieldTypes[i],
+            type: FB_INSIGHTS_FIELD_TYPES[i],
             position: i,
           });
         if (fieldErr) {
