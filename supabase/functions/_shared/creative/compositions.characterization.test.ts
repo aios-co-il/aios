@@ -3,8 +3,11 @@
 // cannot change it.
 import { assertStrictEquals } from "jsr:@std/assert@1";
 import {
-  AUTO_COMPOSITION_EXCLUDE,
   CREATIVE_COMPOSITIONS,
+  type CompositionId,
+} from "./compositions-catalog.ts";
+import {
+  AUTO_COMPOSITION_EXCLUDE,
   DEFAULT_COMPOSITION_ID,
   buildCompositionLock,
   compositionById,
@@ -12,7 +15,6 @@ import {
   layoutRectsOverlap,
   pickCompositionId,
   pickVariationComposition,
-  type CompositionId,
 } from "./compositions.ts";
 import { digestOf } from "../workshop/tools/recording-db.test-fixture.ts";
 

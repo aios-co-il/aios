@@ -1,5 +1,6 @@
 import type { CreativeFormat, CreativeLayer } from "./types.ts";
-import { compositionById, type CompositionId } from "./compositions.ts";
+import { compositionById } from "./compositions.ts";
+import type { CompositionId } from "./compositions-catalog.ts";
 import type { CreativeVisualStyleId } from "./visualStyles.ts";
 import { parseCreativeCopy } from "./designed/copy-parse.ts";
 import { ctaLayers } from "./designed/cta-layers.ts";
