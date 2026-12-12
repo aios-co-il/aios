@@ -1,3 +1,4 @@
+import { cronCallerAllowed } from "./caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { kickNextBatch } from "../_shared/kick-next-batch.ts";
 import { startBatchBudget } from "../_shared/ads-sync/batch-budget.ts";
@@ -24,6 +25,15 @@ const corsHeaders = {
 export async function handleEcommerceCron(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+  if (!cronCallerAllowed(req)) {
+    console.warn(
+      "[cron-sync-facebook-ecommerce] refused: caller is not the service role",
+    );
+    return new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   try {
