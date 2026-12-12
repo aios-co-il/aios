@@ -2,10 +2,14 @@
 import { act, screen } from "@testing-library/react";
 import { ec } from "./editClientDb.test-fixture";
 
-/** The page HTML without Radix's generated ids. */
+/**
+ * The page HTML without generated ids: Radix's, React's and react-day-picker's
+ * global counter, which depends on how often earlier flows mounted a calendar.
+ */
 export function html(): string {
   return document.body.innerHTML
     .replace(/radix-[^"\s]+/g, "radix-id")
+    .replace(/react-day-picker-\d+/g, "react-day-picker-id")
     .replace(/:r[0-9a-z]+:/g, ":r:");
 }
 
