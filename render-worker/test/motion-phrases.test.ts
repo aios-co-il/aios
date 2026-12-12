@@ -5,9 +5,8 @@ import { expect, test } from "vitest";
 import {
   lineCharsFor,
   motionCaptions,
-  phraseLines,
-  phraseSizes,
 } from "../src/compose/motion-captions.ts";
+import { phraseLines, phraseSizes } from "../src/compose/motion-phrases.ts";
 
 const DIGEST =
   "8677fc090989573096c7919713c022dda9cdb5aa11e2ecd031f1301d3a13e9cb";
