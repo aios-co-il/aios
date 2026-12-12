@@ -615,7 +615,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/google-calendar-sync/index.ts": {
+  "supabase/functions/google-calendar-sync/task-updates.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
