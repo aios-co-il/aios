@@ -49,7 +49,21 @@ function query(rnd: () => number): string {
     params.set("tenant_id", pick(rnd, [TENANT, TENANT, TENANT, "nobody"]));
   }
   if (rnd() < 0.3) {
-    params.set("agency_id", "agency-url");
+    params.set(
+      "agency_id",
+      pick(rnd, ["agency-default", "agency-shared", "x"]),
+    );
+  }
+  const secret = pick(rnd, [
+    "s3cret",
+    "s3cret",
+    "s3cret",
+    "s3cret",
+    "wrong",
+    "",
+  ]);
+  if (secret) {
+    params.set("secret", secret);
   }
   if (rnd() < 0.3) {
     params.set("source", pick(rnd, ["facebook", ""]));
@@ -101,6 +115,7 @@ export function world(seed: number) {
     SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: "service-key",
     META_WEBHOOK_VERIFY_TOKEN: rnd() < 0.5 ? "verify-me" : null,
+    META_LEADS_WEBHOOK_SECRET: rnd() < 0.92 ? "s3cret" : null,
   };
   const method = pick(rnd, ["POST", "POST", "POST", "POST", "GET", "OPTIONS"]);
   const base = `${SUPABASE_URL}/functions/v1/webhook-meta-leads`;
