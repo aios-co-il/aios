@@ -27,7 +27,7 @@ import {
 
 const RUNS = Number(Deno.env.get("CALMATCH_RUNS") ?? 4000);
 const DIGEST =
-  "1982386941dd6dd0484d6014a81d624792adbe65bf987b2ee8433409f0c92fed";
+  "af496d33120727edcc4bcd53988cd7e3ca6adfb2214905eb3eb7a7e16ba73c54";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV_KEYS = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"];
 
