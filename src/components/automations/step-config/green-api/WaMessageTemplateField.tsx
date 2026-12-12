@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { FieldOption, GreenApiConfigChange } from "./types";
-import { WaVariableButtons } from "./WaVariableButtons";
+import { FieldVariableButtons } from "../FieldVariableButtons";
 
 /** The message text, with buttons that insert variables at the cursor. */
 export function WaMessageTemplateField({
@@ -38,10 +39,20 @@ export function WaMessageTemplateField({
         className="text-right"
         rows={4}
       />
-      <WaVariableButtons
+      <FieldVariableButtons
         availableFields={availableFields}
         onInsert={insertVariable}
-      />
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="text-xs h-6 px-2 border-primary text-primary"
+          onClick={() => insertVariable("agent_output")}
+        >
+          🤖 תוצאת סוכן AI
+        </Button>
+      </FieldVariableButtons>
     </div>
   );
 }

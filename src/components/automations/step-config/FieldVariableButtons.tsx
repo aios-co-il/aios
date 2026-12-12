@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
-import type { FieldOption } from "./types";
+import type { ReactNode } from "react";
+
+type FieldOption = { key: string; label: string };
 
 function FieldGroup({
   title,
@@ -43,13 +45,18 @@ function FieldGroup({
 const FB_BUTTON =
   "text-xs h-6 px-2 border-blue-400 text-blue-600 bg-blue-50 hover:bg-blue-100 hover:text-blue-700 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800 dark:hover:bg-blue-950/50";
 
-/** Buttons that insert {{field}} variables: system fields, Facebook fields and the agent's output. */
-export function WaVariableButtons({
+/**
+ * Buttons that insert {{field}} variables into a step's text: system fields,
+ * then Facebook lead fields; children add step-specific buttons after them.
+ */
+export function FieldVariableButtons({
   availableFields,
   onInsert,
+  children,
 }: {
   availableFields: Array<FieldOption>;
   onInsert: (fieldKey: string) => void;
+  children?: ReactNode;
 }) {
   return (
     <div className="space-y-2">
@@ -68,15 +75,7 @@ export function WaVariableButtons({
         fields={availableFields.filter((f) => f.key.startsWith("fb_"))}
         onInsert={onInsert}
       />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="text-xs h-6 px-2 border-primary text-primary"
-        onClick={() => onInsert("agent_output")}
-      >
-        🤖 תוצאת סוכן AI
-      </Button>
+      {children}
     </div>
   );
 }
