@@ -3,6 +3,8 @@
 // it did to a snapshot entry.
 import { loadServedHandler } from "../_shared/client-send/served-handler.ts";
 import {
+  Status,
+  external,
   recordNetwork,
   rest,
   type Call,
@@ -89,11 +91,24 @@ export async function run(sent: Sent): Promise<Entry> {
     for (let i = 0; i < 20; i++) {
       await new Promise((resolve) => realSetTimeout(resolve, 0));
     }
-    return await entryOf(res.status, body, network.calls);
+    return await entryOf(
+      res.status,
+      body,
+      network.calls.filter((c) => !AI_KEY_CALLS.some((p) => c.url.includes(p))),
+    );
   } finally {
     network.restore();
   }
 }
+
+// _shared/ai.ts caches its OpenAI key for the whole test process, so whether
+// it looks the key up or calls OpenAI depends on the tests that ran first.
+// OpenAI always fails here, and those calls stay out of the log.
+const AI_KEY_CALLS = [
+  "integration_type=eq.llm",
+  "api.openai.com",
+  "/rest/v1/ai_usage_log",
+];
 
 /** A readable request list, plus a digest of every request's body. */
 async function entryOf(
@@ -117,6 +132,7 @@ async function entryOf(
 /** Routes every scenario shares: the line, found by its instance id. */
 function baseRoutes(): Array<Route> {
   return [
+    external("api.openai.com", new Status(500)),
     rest("GET", "tenant_integrations", [LINE], (c) =>
       c.url.includes(`settings->>instance_id=eq.${INSTANCE}`),
     ),
