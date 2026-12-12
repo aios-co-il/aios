@@ -3,12 +3,12 @@
 // pins 600 seeded runs, so moving this code cannot change it.
 import { createHash } from "node:crypto";
 import { afterEach, expect, test, vi } from "vitest";
+import { openRouterProvider } from "../src/providers/openrouter.ts";
 import {
   openRouterAspect,
   openRouterClipBody,
   openRouterClipSeconds,
-  openRouterProvider,
-} from "../src/providers/openrouter.ts";
+} from "../src/providers/openrouter-clip.ts";
 
 const DIGEST =
   "c86cc85a66ed9315fbf04c99f7ca00a1f4c5bf12c69eab667beb1f3f4d3162a4";

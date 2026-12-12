@@ -3,7 +3,7 @@ import { getVideoProvider } from "../src/providers/index.ts";
 import {
   openRouterClipBody,
   openRouterClipSeconds,
-} from "../src/providers/openrouter.ts";
+} from "../src/providers/openrouter-clip.ts";
 import { fakeFetch, headerOf, jsonBodyOf } from "./fakes.ts";
 
 test("OpenRouter clips send the still as the first frame, 3 to 15 s on Kling", () => {
@@ -54,7 +54,8 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status });
 
 test("lengths and aspects follow the model family", async () => {
-  const { openRouterAspect } = await import("../src/providers/openrouter.ts");
+  const { openRouterAspect } =
+    await import("../src/providers/openrouter-clip.ts");
   expect(openRouterClipSeconds(5, "google/veo-3.1")).toBe(6);
   expect(openRouterClipSeconds(3, "google/veo-3.1-fast")).toBe(4);
   expect(openRouterClipSeconds(12, "google/veo-3.1")).toBe(8);
