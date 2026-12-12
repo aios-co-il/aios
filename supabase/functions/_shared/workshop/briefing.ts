@@ -4,7 +4,6 @@
  * question list instead of generating, so the briefing cannot be skipped.
  */
 
-import { PROVIDER_LABEL } from "./capabilities.ts";
 import type { ImageProvider } from "./image-providers.ts";
 import type { ProjectLook } from "./look.ts";
 import {
@@ -21,24 +20,6 @@ import {
 } from "./brief-answers.ts";
 import { readFirst } from "./brief-reading.ts";
 import { autoBriefingGate } from "./briefing-auto.ts";
-
-export const ENGINE_NOTES: Record<ImageProvider, string> = {
-  google:
-    "Nano Banana Pro של Google: הכי טוב בעקיבות אחרי רפרנסים ובשמירה על אותה דמות, כולל טקסט קריא בתמונה",
-  elevenlabs:
-    "אותו מודל של Google דרך ElevenLabs: אותה איכות ועקיבות לרפרנסים, ומחויב בחשבון ElevenLabs",
-  higgsfield:
-    "Higgsfield Soul 2: מראה צילומי ואופנתי חזק, מקבל רפרנס תמונה אחד בלבד",
-  openai:
-    "OpenAI (gpt-image-2.5): איכות גבוהה ופרשנות טובה לתיאורים, פחות עקבי בדמות בין סצנות",
-};
-
-export const engineOptions = (connected: Array<ImageProvider>) =>
-  connected.map((id) => ({
-    id,
-    label: PROVIDER_LABEL[id],
-    note: ENGINE_NOTES[id],
-  }));
 
 export interface BriefingInput {
   look: Pick<ProjectLook, "bible" | "references" | "film">;
@@ -68,12 +49,11 @@ export interface BriefingInput {
 
 export interface BriefingGate {
   needs_input: true;
-  missing: Array<"style" | "film" | "engine">;
+  missing: Array<"style" | "film">;
   /** The message for the user, with the questions as buttons. Shown as is. */
   say_to_user: string;
   /** For Carmen only: what to do with the answers. Never shown to the user. */
   carmen_next: string;
-  engines?: ReturnType<typeof engineOptions>;
   /** Asks Carmen to read the request first; the questions come on her next call. */
   reading?: true;
   /** Automatic mode: the gate is Carmen's to answer, with no question for the user. */
@@ -104,17 +84,12 @@ export function briefingGate(input: BriefingInput): BriefingGate | null {
   const filmOk =
     input.kind !== "video" ||
     (input.look.film.trim().length > 0 && (answered(FILM_CHOICES) || asked));
-  // The engine is never a question for the user: the best connected one is used.
-  const askEngine = false;
   const missing: BriefingGate["missing"] = [];
   if (!styleOk) {
     missing.push("style");
   }
   if (!filmOk) {
     missing.push("film");
-  }
-  if (askEngine) {
-    missing.push("engine");
   }
   if (missing.length === 0) {
     return null;
@@ -126,14 +101,6 @@ export function briefingGate(input: BriefingInput): BriefingGate | null {
         ? STYLE_CHOICES[input.kind]
         : []),
       ...(missing.includes("film") ? FILM_CHOICES : []),
-      ...(missing.includes("engine") && input.connected
-        ? [
-            {
-              label: "מנוע תמונות",
-              options: input.connected.map((id) => PROVIDER_LABEL[id]),
-            },
-          ]
-        : []),
     ],
     answers,
   );
@@ -182,8 +149,5 @@ export function briefingGate(input: BriefingInput): BriefingGate | null {
     carmen_next:
       "שלחי למשתמש את say_to_user כמו שהוא, בלי להוסיף ובלי להסביר, ועצרי. התשובות שלו נשמרות לבריף של הפרויקט לבד. אם הוא ענה במילים חופשיות, העבירי אותן ב-brief_answers (נושא → תשובה). " +
       fromAnswers,
-    ...(missing.includes("engine") && input.connected
-      ? { engines: engineOptions(input.connected) }
-      : {}),
   };
 }
