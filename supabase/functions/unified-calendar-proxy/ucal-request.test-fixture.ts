@@ -44,7 +44,7 @@ function body(rnd: () => number): Body {
     ]);
   }
   if (rnd() < 0.35) {
-    b.connection_id = pick(rnd, ["conn-explicit", ""]);
+    b.connection_id = pick(rnd, ["conn-explicit", "conn-0", "conn-1", ""]);
   }
   maybe(rnd, b, "timeMin", TIMES);
   maybe(rnd, b, "timeMax", TIMES);
