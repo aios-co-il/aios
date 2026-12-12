@@ -1,4 +1,4 @@
-import { resolveStatusRecordId } from "../../../_shared/automation-status.ts";
+import { resolveStatusRecordId } from "../../../_shared/automation-status/records.ts";
 import { serviceClient } from "../../../_shared/supabase-clients.ts";
 import { executeStatusUpdate } from "../../executors/status-update.ts";
 import { moveLeadStatus } from "../../lead-statuses.ts";

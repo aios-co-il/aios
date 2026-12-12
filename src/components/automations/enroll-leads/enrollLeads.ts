@@ -1,7 +1,7 @@
 // Pure helpers for enrolling existing leads into a flow by hand (AIO-707).
 import type { Tables } from "@/integrations/supabase/types";
 
-import { buildLeadStatusChangedData } from "../../../../supabase/functions/_shared/automation-status.ts";
+import { buildLeadStatusChangedData } from "../../../../supabase/functions/_shared/automation-status/records.ts";
 
 /** The lead columns an enrollment reads. */
 export type EnrollLead = Pick<

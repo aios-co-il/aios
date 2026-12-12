@@ -1,7 +1,7 @@
 import {
   readStatusFilters,
   statusFiltersMatch,
-} from "../_shared/automation-status.ts";
+} from "../_shared/automation-status/filters.ts";
 
 // Helper function to check conditions
 export function checkConditions(

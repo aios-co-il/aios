@@ -25,7 +25,7 @@ import {
   resolveStoredStatusSelection,
   type AutomationStatusKind,
   type StatusStageScope,
-} from "../../../supabase/functions/_shared/automation-status.ts";
+} from "../../../supabase/functions/_shared/automation-status/selection.ts";
 
 type CatalogOption = {
   kind: AutomationStatusKind;
