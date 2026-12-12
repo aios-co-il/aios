@@ -28,6 +28,7 @@ export const GUARDED_HELPERS = new Set([
   "supabase/functions/_shared/google-oauth/connect-request.ts",
   "supabase/functions/_shared/google-oauth/connect-handoff.ts",
   "supabase/functions/_shared/seo/client-gsc-access.ts",
+  "supabase/functions/sync-facebook-leads/caller-access.ts",
 ]);
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
