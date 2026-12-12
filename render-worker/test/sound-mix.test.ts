@@ -12,7 +12,7 @@ import {
 } from "../src/compose/music-bed.ts";
 import { buildTimeline } from "../src/compose/timeline.ts";
 import { cutSoundPlan } from "../src/compose/transition-sounds.ts";
-import { effectCues } from "../src/compose/workshop-edit.ts";
+import { effectCues } from "../src/compose/effect-cues.ts";
 import { buildWorkshopManifest } from "../src/compose/workshop-manifest.ts";
 import { defined, sceneOf, timelineOf } from "./fakes.ts";
 import type { Span, TimelineScene } from "../src/compose/types.ts";
