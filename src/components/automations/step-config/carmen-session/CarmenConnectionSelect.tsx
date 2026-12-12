@@ -6,7 +6,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { carmenConnectionLabel } from "./connectionLabel";
+import { connectionLabel } from "@/lib/whatsappConnectionLabel";
 import type { CarmenFieldProps, CarmenWaConnection } from "./types";
 
 interface CarmenConnectionSelectProps extends CarmenFieldProps {
@@ -41,7 +41,7 @@ export function CarmenConnectionSelect({
             <SelectItem value="all">כל החיבורים (Green API + מאנוס)</SelectItem>
             {connections.map((c) => (
               <SelectItem key={c.id} value={c.id}>
-                {carmenConnectionLabel(c)}
+                {connectionLabel(c)}
               </SelectItem>
             ))}
           </SelectContent>

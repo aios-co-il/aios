@@ -7,7 +7,7 @@ import {
   toCarmenAutomationRow,
   type CarmenAutomationRow,
 } from "./carmenAutomationRows";
-import { connectionLabel } from "./connectionLabel";
+import { connectionLabel } from "@/lib/whatsappConnectionLabel";
 
 /** Read the tenant's Carmen automations with their keywords and connection labels. */
 export async function loadCarmenAutomations(

@@ -2,9 +2,10 @@ import { useState } from "react";
 import type { Tables } from "@/integrations/supabase/types";
 import { useSearchParams } from "react-router-dom";
 import { Tabs } from "@/components/ui/tabs";
-import { agentTabGroups, isCarmen } from "./agentTabGroups";
+import { agentTabGroups } from "./agentTabGroups";
 import { AgentTabsMenu } from "./AgentTabsMenu";
 import { AgentTabPanels } from "./AgentTabPanels";
+import { isCarmenAgentRow } from "../../../../supabase/functions/_shared/carmen/carmen-agent.ts";
 
 /**
  * The agent's settings tabs. The selected tab lives in the URL (?tab=), or,
@@ -24,7 +25,7 @@ export function AgentTabsWithUrl({
   onManageKeys?: () => void;
 }) {
   const [params, setParams] = useSearchParams();
-  const carmen = isCarmen(agent.name);
+  const carmen = isCarmenAgentRow(agent);
   // Embedded (or explicitly controlled) tabs never read/write the URL, so the
   // host route's query string is left alone.
   const controlled = embedded || tab !== undefined;
