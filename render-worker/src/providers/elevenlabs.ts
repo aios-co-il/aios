@@ -1,5 +1,6 @@
 // ElevenLabs Image & Video API. Veo 3.1 Fast is callable without the extra
 // ByteDance approval. The first frame is the approved still.
+import { elevenLabsBase } from "./elevenlabsApi.ts";
 import { providerJson } from "./json.ts";
 import type { ElevenLabsFlowResponse } from "./responses.ts";
 import type {
@@ -10,11 +11,6 @@ import type {
   SubmitResult,
   VideoProvider,
 } from "./types.ts";
-const BASE = () =>
-  (process.env.ELEVENLABS_API_BASE || "https://api.elevenlabs.io").replace(
-    /\/$/,
-    "",
-  );
 const MODEL = () =>
   process.env.ELEVENLABS_VIDEO_MODEL || "veo-3.1-fast-generate-001";
 const USD_PER_SECOND = () =>
@@ -33,8 +29,6 @@ export const elevenLabsClipSeconds = (seconds: unknown) => {
 
 export const elevenLabsAspect = (aspect: string | undefined) =>
   aspect === "16:9" ? "16:9" : "9:16";
-
-export const elevenLabsBaseUrl = BASE;
 
 export const imageMime = (bytes: Uint8Array | null | undefined) => {
   if (bytes?.[0] === 0xff && bytes?.[1] === 0xd8) {
@@ -96,7 +90,7 @@ export function elevenLabsProvider({
       return { credits: 0, usd: +(seconds * USD_PER_SECOND()).toFixed(2) };
     },
     async submit(input: MediaInput): Promise<SubmitResult> {
-      const response = await fetchImpl(`${BASE()}/v1/flows/video`, {
+      const response = await fetchImpl(`${elevenLabsBase()}/v1/flows/video`, {
         method: "POST",
         headers: auth(),
         body: JSON.stringify(elevenLabsVideoBody({ ...input, model: MODEL() })),
@@ -114,7 +108,7 @@ export function elevenLabsProvider({
     },
     async poll(jobId: string): Promise<PollResult> {
       const response = await fetchImpl(
-        `${BASE()}/v1/flows/video/${encodeURIComponent(jobId)}`,
+        `${elevenLabsBase()}/v1/flows/video/${encodeURIComponent(jobId)}`,
         { headers: auth() },
       );
       const data = await providerJson<ElevenLabsFlowResponse>(response);
