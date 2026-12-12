@@ -1,46 +1,13 @@
-import type { ReactNode } from "react";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SelectItem } from "@/components/ui/select";
 import type { MailingOptions } from "@/components/automations/useMailingActionOptions";
 import { listKind, type ListKind } from "@/lib/broadcastListKind";
+import { MailingField as Field } from "./mailing-action/MailingField";
 
 const LIST_KIND_SUFFIX: Record<ListKind, string> = {
   static: "",
   synced: " · מסונכרנת",
   dynamic: " · דינמית",
 };
-
-function Field({
-  label,
-  value,
-  onChange,
-  placeholder,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label className="block text-right">{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="text-right">
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>{children}</SelectContent>
-      </Select>
-    </div>
-  );
-}
 
 export function MailingTemplateSelect({
   templates,

@@ -584,7 +584,7 @@ verify_jwt = true
 
 [functions.process-job-queue]
 entrypoint = "./functions/process-job-queue/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.make-paycall-call]
 entrypoint = "./functions/make-paycall-call/entry.ts"
