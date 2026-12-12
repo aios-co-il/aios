@@ -8,6 +8,7 @@
     <color name="carmen_card">#0D2134</color>
     <color name="carmen_text">#E8F1F8</color>
     <color name="carmen_muted">#8FA3B8</color>
+    <color name="carmen_line">#1B3550</color>
     <style name="Theme.Carmen" parent="Theme.AppCompat.NoActionBar">
         <item name="colorPrimary">@color/carmen_primary</item>
         <item name="colorAccent">@color/carmen_primary</item>
@@ -53,5 +54,106 @@
         <item name="android:textColor">@color/carmen_text</item>
         <item name="android:textSize">15sp</item>
         <item name="textAllCaps">false</item>
+    </style>
+
+    <!-- One look for the three tabbed screens (chat, tasks, settings): the same top bar,
+         section titles, grouped rows, chips and bottom tabs. -->
+    <style name="Carmen.TopBar" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingHorizontal">16dp</item>
+    </style>
+
+    <style name="Carmen.ScreenTitle" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">@color/carmen_text</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Carmen.Pill" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">32dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:maxWidth">180dp</item>
+        <item name="android:background">@drawable/pill</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/carmen_muted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
+    <style name="Carmen.SectionTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">20dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:textColor">@color/carmen_muted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Carmen.Group" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/group_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">12dp</item>
+    </style>
+
+    <style name="Carmen.GroupText" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/carmen_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Carmen.GroupNote" parent="Carmen.GroupText">
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textColor">@color/carmen_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Carmen.Chip" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:background">@drawable/chip</item>
+        <item name="android:paddingHorizontal">14dp</item>
+        <item name="android:textColor">@color/chip_text</item>
+        <item name="android:textSize">13sp</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
+    <style name="Carmen.RoundIcon" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:background">@drawable/round_outline</item>
+        <item name="android:padding">9dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="tint">@color/carmen_text</item>
+    </style>
+
+    <style name="Carmen.Tab" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:textColor">@color/tab_tint</item>
+        <item name="android:textSize">12sp</item>
+        <item name="drawableTint">@color/tab_tint</item>
     </style>
 </resources>

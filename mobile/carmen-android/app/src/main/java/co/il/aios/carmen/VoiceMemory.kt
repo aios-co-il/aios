@@ -49,9 +49,14 @@ class VoiceTranscript {
  */
 class VoiceMemory(private val account: AiosAccount, private val log: EventLog) {
 
-    /** Blocking: call off the main thread. Failures are logged, never thrown. */
+    /**
+     * Blocking: call off the main thread. Failures are logged, never thrown. Also adds the
+     * transcript to the in-app chat.
+     */
     fun save(transcript: VoiceTranscript, conversation: OrgConversation?) {
         if (!transcript.worthSaving()) return
+        // The app's one conversation shows the call too (ChatActivity).
+        CarmenChat.addCall(transcript.turns())
         runCatching {
             val tenantId = account.session().tenantId
             val id = account.saveVoiceConversation(saveRequest(tenantId, transcript, conversation?.idIn(tenantId)))
