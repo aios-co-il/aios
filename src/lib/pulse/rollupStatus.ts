@@ -42,7 +42,9 @@ export function rollupStatusFromCampaigns(
   const active = campaigns.filter((row) => row.delivery_status === "active");
   const pausedOrRemoved = campaigns.filter(
     (row) =>
-      row.delivery_status === "paused" || row.delivery_status === "removed",
+      row.delivery_status === "paused" ||
+      row.delivery_status === "removed" ||
+      row.delivery_status === "ended",
   );
   const unknown = campaigns.filter((row) =>
     isUnknownDelivery(row.delivery_status),
@@ -74,16 +76,20 @@ export function rollupStatusFromCampaigns(
         status_reason: "מאמתים סטטוס — הקמפיינים הפעילים מושהים",
       };
     }
-    return options.liveElsewhere
-      ? {
-          status: "healthy",
-          status_reason: "הקמפיינים כאן מושהים — קמפיין אחר של הלקוח באוויר",
-        }
-      : {
-          // No campaign runs: its own bucket, never red or yellow.
-          status: "inactive",
-          status_reason: "אין קמפיין פעיל — כל הקמפיינים מושהים",
-        };
+    if (options.liveElsewhere) {
+      return {
+        status: "healthy",
+        status_reason: "הקמפיינים כאן מושהים — קמפיין אחר של הלקוח באוויר",
+      };
+    }
+    if (!unknown.length) {
+      // No campaign runs: its own bucket, never red or yellow.
+      return {
+        status: "inactive",
+        status_reason: "אין קמפיין פעיל — כל הקמפיינים מושהים",
+      };
+    }
+    // An unknown status counts as running: classify by those campaigns.
   }
 
   if (unknown.length) {

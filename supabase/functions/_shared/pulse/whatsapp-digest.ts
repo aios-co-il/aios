@@ -99,7 +99,7 @@ export function buildPulseWhatsAppDigest(
     const t = tallyPerformance(members);
     agencyLines.push(
       "",
-      `*${agency}* (${members.length}) — 🔴 ${t.critical} · 🟡 ${t.warning} · 🟢 ${t.healthy}`,
+      `*${agency}* (${members.length}) — 🔴 ${t.critical} · 🟡 ${t.warning} · 🟢 ${t.healthy}${t.inactive ? ` · ⚪ ${t.inactive}` : ""}`,
     );
     agencyLines.push(...performanceDetailLines(members));
   }
