@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the lead payload is untyped */
 import { leadOriginTagNames } from "@/lib/leadFields";
 import { fieldMapOf, updateColumnsOf } from "./columnMap";
+import { fieldsFromFile } from "./fillExistingLeads";
 import { applyLeadField } from "./leadFieldValue";
 import type { FieldMapping, ImportRow, LeadStatusRow, SheetRow } from "./types";
 
@@ -80,6 +81,10 @@ export function buildImportRows(
       ];
     });
 
+    // What the file (and the chosen defaults) set, before the fallbacks:
+    // all an existing lead may receive.
+    const fromFile = fieldsFromFile(lead);
+
     // Fallbacks
     if (!lead.company_name && lead.contact_name) {
       lead.company_name = lead.contact_name;
@@ -109,7 +114,7 @@ export function buildImportRows(
       mergedTags.push(tag);
     }
 
-    return { lead, tags: mergedTags, updates: rowUpdates };
+    return { lead, tags: mergedTags, updates: rowUpdates, fromFile };
   });
 
   // Filter valid leads - must have company_name (or can generate one)

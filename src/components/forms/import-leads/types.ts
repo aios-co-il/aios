@@ -9,6 +9,8 @@ export type ImportRow = {
   lead: any;
   tags: Array<string>;
   updates: Array<string>;
+  /** The lead's values that came from the file or the chosen defaults. */
+  fromFile?: Record<string, any>;
 };
 
 /** A lead status as the tenant has it. */
