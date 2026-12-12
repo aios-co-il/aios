@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { privateStorageObject } from "../src/guard.ts";
+import { privateStorageObject } from "../src/media-source.ts";
 import { renderFilm } from "../src/jobs/render.ts";
 import { hasFfmpeg, media } from "./media.ts";
 import { runOf } from "./fakes.ts";

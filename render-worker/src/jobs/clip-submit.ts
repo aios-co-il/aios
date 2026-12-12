@@ -1,9 +1,5 @@
-import {
-  assertTenantPath,
-  finalError,
-  readMedia,
-  safeSegment,
-} from "../guard.ts";
+import { assertTenantPath, finalError, safeSegment } from "../guard.ts";
+import { readMedia } from "../media-source.ts";
 import { clipPrompt, talkingPrompt } from "../providers/index.ts";
 import { clipNegativePrompt } from "../providers/composed-motion.ts";
 import { BUCKET } from "./media-file.ts";
