@@ -63,7 +63,7 @@ export function MessageTemplateBuilder({
   const [showPreview, setShowPreview] = useState(true);
   const [copied, setCopied] = useState<"json" | "text" | null>(null);
 
-  const insertVariable = (variableKey: string) => {
+  function insertVariable(variableKey: string) {
     const textarea = textareaRef.current;
     if (!textarea) {
       return;
@@ -82,31 +82,31 @@ export function MessageTemplateBuilder({
       const newPosition = start + variableText.length;
       textarea.setSelectionRange(newPosition, newPosition);
     }, 0);
-  };
+  }
 
-  const getPreviewText = () => {
+  function getPreviewText() {
     let preview = value;
     AVAILABLE_VARIABLES.forEach((variable) => {
       const regex = new RegExp(`{{${variable.key}}}`, "g");
       preview = preview.replace(regex, variable.example);
     });
     return preview;
-  };
+  }
 
-  const copyAsJson = async () => {
+  async function copyAsJson() {
     const jsonOutput = JSON.stringify({ message_template: value }, null, 2);
     if (await copyToClipboard(jsonOutput, "JSON הועתק ללוח")) {
       setCopied("json");
       setTimeout(() => setCopied(null), 2000);
     }
-  };
+  }
 
-  const copyAsText = async () => {
+  async function copyAsText() {
     if (await copyToClipboard(value, "הטקסט הועתק ללוח")) {
       setCopied("text");
       setTimeout(() => setCopied(null), 2000);
     }
-  };
+  }
 
   return (
     <Card className="border border-border/50">
