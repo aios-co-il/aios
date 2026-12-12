@@ -16,6 +16,7 @@ import {
 } from "../_shared/auth/tenant-access.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { corsHeaders } from "./cors.ts";
+import { isOAuthClientToken } from "../_shared/oauth-client-token.ts";
 
 type Db = Pick<DbClient, "from" | "rpc">;
 
@@ -97,7 +98,9 @@ export function requestCallerDenied(
     authorization: req.headers.get("authorization"),
     serviceRoleKeys: projectServiceRoleKeys((name) => Deno.env.get(name)),
     userIdOf: async (token) =>
-      (await service.auth.getUser(token)).data?.user?.id ?? null,
+      isOAuthClientToken(token)
+        ? null
+        : ((await service.auth.getUser(token)).data?.user?.id ?? null),
     db: service,
     tenantId,
     integrationId,

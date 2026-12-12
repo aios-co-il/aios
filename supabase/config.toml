@@ -32,6 +32,12 @@ enabled = true
 authorization_url_path = "/oauth/consent"
 allow_dynamic_registration = true
 
+# Tokens issued to an OAuth client (client_id) get a role that does not exist, so they reach
+# only claude-byo-mcp, never REST, Storage or Realtime (20261211234500_claude_oauth_token_hook).
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/claude_oauth_access_token_hook"
+
 [auth.external.google]
 enabled = true
 client_id = "env(GOOGLE_CLIENT_ID)"
@@ -78,6 +84,9 @@ additional_redirect_urls = [
 # Off in Production until David decides how far a Claude sign-in token may reach (it is a full
 # user JWT: REST and edge functions accept it too). Branches and Staging use the base value.
 [remotes.production.auth.oauth_server]
+enabled = false
+
+[remotes.production.auth.hook.custom_access_token]
 enabled = false
 
 [remotes.production.auth.mfa.totp]

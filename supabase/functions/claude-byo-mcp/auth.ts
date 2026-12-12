@@ -7,8 +7,8 @@
 //   and client_id map to the org and scope the user chose there (claude_oauth_grant_resolve).
 import {
   bearerFromHeader,
+  containedOAuthClient,
   isStaticToken,
-  jwtClaim,
   scopeForKeySource,
   sha256Hex,
   tokenScope,
@@ -67,11 +67,12 @@ async function oauthUserId(token: string): Promise<string | null> {
 }
 
 async function resolveOAuth(token: string): Promise<Ctx | null> {
-  // Only tokens Auth issued to an OAuth client carry client_id; a plain AIOS session has none.
-  const clientId = jwtClaim(token, "client_id");
+  // Only tokens Auth issued to an OAuth client carry client_id, and the token hook gives them a
+  // role no database accepts; a plain AIOS session, or an OAuth token without the hook, is refused.
+  const clientId = containedOAuthClient(token);
   if (!clientId) {
     console.warn(
-      "[claude-byo-mcp] bearer is neither an AIOS token nor an OAuth token",
+      "[claude-byo-mcp] bearer is neither an AIOS token nor a contained OAuth token",
     );
     return null;
   }
