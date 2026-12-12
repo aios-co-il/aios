@@ -555,7 +555,7 @@ verify_jwt = true
 
 [functions.run-sync-job]
 entrypoint = "./functions/run-sync-job/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.run-ai-agent]
 entrypoint = "./functions/run-ai-agent/entry.ts"

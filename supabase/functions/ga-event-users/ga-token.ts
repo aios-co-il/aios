@@ -6,6 +6,7 @@
  */
 import type { Json } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 type Integration = {
   id: string;
@@ -35,17 +36,14 @@ export async function freshGaToken(
   if (!refreshToken || (expiresAt && expiresAt > Date.now() + 5 * 60 * 1000)) {
     return current;
   }
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: Deno.env.get("GOOGLE_CLIENT_ID") ?? "",
-      client_secret: Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "",
-      refresh_token: refreshToken,
-      grant_type: "refresh_token",
-    }),
-  });
-  const data = await response.json().catch(() => ({}));
+  const response = await refreshGoogleAccessToken(
+    {
+      clientId: Deno.env.get("GOOGLE_CLIENT_ID") ?? "",
+      clientSecret: Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "",
+    },
+    refreshToken,
+  );
+  const data = response.data;
   if (!response.ok || typeof data.access_token !== "string") {
     throw new Error(`GA token refresh failed (HTTP ${response.status})`);
   }

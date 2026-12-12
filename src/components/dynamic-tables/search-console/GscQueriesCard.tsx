@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-import { formatNumber } from "./formatNumber";
 import { GscQueryTable } from "./GscQueryTable";
 import type {
   GscQueryRow,
@@ -13,6 +12,7 @@ import type {
   RankOptions,
   languageCounts,
 } from "./gscQueries";
+import { formatGscCount } from "@/lib/gscFormat";
 
 interface GscQueriesCardProps {
   rows: Array<GscQueryRow>;
@@ -44,7 +44,7 @@ export function GscQueriesCard(props: GscQueriesCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="text-lg flex items-center justify-between flex-wrap gap-2">
-          <span>ביטויי חיפוש ({formatNumber(rows.length)})</span>
+          <span>ביטויי חיפוש ({formatGscCount(rows.length)})</span>
           <div className="flex items-center gap-2 flex-wrap">
             {props.trackedFound !== null && (
               <button
@@ -74,7 +74,7 @@ export function GscQueriesCard(props: GscQueriesCardProps) {
                       : "text-muted-foreground hover:bg-muted",
                   )}
                 >
-                  {label} ({formatNumber(counts[key])})
+                  {label} ({formatGscCount(counts[key])})
                 </button>
               ))}
             </div>

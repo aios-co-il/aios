@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import { Award, Eye, MousePointerClick, Target } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
-
-import { formatNumber } from "./formatNumber";
+import { formatGscCount } from "@/lib/gscFormat";
 
 interface GscSummaryCardsProps {
   totals: {
@@ -23,10 +22,10 @@ export function GscSummaryCards({ totals }: GscSummaryCardsProps) {
         icon={<MousePointerClick className="h-3 w-3" />}
         label="קליקים"
       >
-        {formatNumber(totals.clicks)}
+        {formatGscCount(totals.clicks)}
       </SummaryCard>
       <SummaryCard icon={<Eye className="h-3 w-3" />} label="חשיפות">
-        {formatNumber(totals.impressions)}
+        {formatGscCount(totals.impressions)}
       </SummaryCard>
       <SummaryCard icon={<Target className="h-3 w-3" />} label="CTR ממוצע">
         {(totals.avgCtr * 100).toFixed(2)}%

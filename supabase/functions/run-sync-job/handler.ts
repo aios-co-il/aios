@@ -5,6 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { savedProgress } from "./batch/progress.ts";
 import { runBatch } from "./batch/run-batch.ts";
+import { runCallerAllowed } from "./caller.ts";
 import { finishRun } from "./finish.ts";
 import { isFreshRunning, loadJob, markRunning } from "./job.ts";
 import { getPhoneNumberFieldId } from "./manychat/phone-field.ts";
@@ -16,6 +17,10 @@ const DEFAULT_BATCH_SIZE = 20;
 export async function handleRunSyncJob(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+  if (!runCallerAllowed(req)) {
+    console.warn("[run-sync-job] refused: caller is not the service role");
+    return json({ error: "unauthorized" }, 401);
   }
 
   try {

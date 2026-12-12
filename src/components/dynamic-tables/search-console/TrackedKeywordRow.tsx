@@ -3,9 +3,8 @@ import { X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatGscCtrPercent } from "@/lib/gscFormat";
+import { formatGscCount, formatGscCtrPercent } from "@/lib/gscFormat";
 
-import { formatNumber } from "./formatNumber";
 import { GscRankBadge } from "./GscRankBadge";
 import type { RankOptions, trackedKeywordMatches } from "./gscQueries";
 
@@ -44,10 +43,10 @@ export function TrackedKeywordRow({
       {item.found && item.data ? (
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-sm w-full sm:w-auto sm:shrink-0">
           <Figure label="חשיפות" width="min-w-[56px]">
-            {formatNumber(item.data.impressions)}
+            {formatGscCount(item.data.impressions)}
           </Figure>
           <Figure label="קליקים" width="min-w-[48px]">
-            {formatNumber(item.data.clicks)}
+            {formatGscCount(item.data.clicks)}
           </Figure>
           <Figure label="CTR" width="min-w-[48px]">
             {formatGscCtrPercent(item.data.ctr) ?? "—"}

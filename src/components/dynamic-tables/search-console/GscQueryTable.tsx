@@ -1,8 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
-import { formatGscCtrPercent } from "@/lib/gscFormat";
+import { formatGscCount, formatGscCtrPercent } from "@/lib/gscFormat";
 
-import { formatNumber } from "./formatNumber";
 import { GscRankBadge } from "./GscRankBadge";
 import type { GscQueryRow, GscSortColumn, RankOptions } from "./gscQueries";
 
@@ -64,10 +63,10 @@ export function GscQueryTable({
                 />
               </td>
               <td className="text-center py-2 px-3">
-                {formatNumber(query.clicks)}
+                {formatGscCount(query.clicks)}
               </td>
               <td className="text-center py-2 px-3">
-                {formatNumber(query.impressions)}
+                {formatGscCount(query.impressions)}
               </td>
               <td className="text-center py-2 px-3">
                 {formatGscCtrPercent(query.ctr) ?? "—"}

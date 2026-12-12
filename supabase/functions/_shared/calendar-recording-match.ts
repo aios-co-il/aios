@@ -1,3 +1,4 @@
+import { refreshGoogleAccessToken } from "./google-oauth/refresh-access-token.ts";
 // Match a recording to a Google Calendar Zoom event by time, then use the
 // event's title as the recording name and (when unambiguous) assign its client.
 //
@@ -244,17 +245,11 @@ async function refreshCalendarToken(
     return null;
   }
 
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: token.refresh_token,
-      grant_type: "refresh_token",
-    }),
-  });
-  const data = await response.json();
+  const response = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    token.refresh_token,
+  );
+  const data = response.data;
   if (!data.access_token) {
     if (data.error === "invalid_grant") {
       await admin

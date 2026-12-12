@@ -5,6 +5,7 @@
 // Body:  { task_id: string }
 // Auth:  Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,17 +24,11 @@ async function refreshCalendarToken(
     throw new Error("Missing Google OAuth credentials");
   }
 
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: tokenData.refresh_token,
-      grant_type: "refresh_token",
-    }),
-  });
-  const j = await r.json();
+  const r = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    tokenData.refresh_token,
+  );
+  const j = r.data;
   if (!j.access_token) {
     throw new Error("Failed to refresh Google Calendar token");
   }

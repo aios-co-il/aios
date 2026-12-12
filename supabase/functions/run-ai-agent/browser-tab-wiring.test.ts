@@ -2,7 +2,7 @@ import { readRunStages } from "./run-source.test-fixture.ts";
 import { assert, assertStrictEquals } from "jsr:@std/assert@1";
 
 const runAiAgent = readRunStages();
-const channelSend = read("../agent-channel-send/index.ts");
+const channelSend = read("../agent-channel-send/send/dispatch.ts");
 
 /** A handler's source, as text. */
 function read(path: string): string {

@@ -4,6 +4,7 @@ import {
   type AdsSettings,
   googleConfig,
 } from "../context.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 /** Google's answer to a refresh_token grant. */
 export type RefreshAnswer = {
@@ -18,17 +19,11 @@ export async function requestNewAccessToken(
   refreshToken: string,
 ): Promise<RefreshAnswer> {
   const { clientId, clientSecret } = googleConfig();
-  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token",
-    }),
-  });
-  return await tokenResponse.json();
+  const tokenResponse = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    refreshToken,
+  );
+  return tokenResponse.data;
 }
 
 /** Whether Google refused the refresh token for good, so the user must connect again. */

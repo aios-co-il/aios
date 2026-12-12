@@ -37,7 +37,7 @@ import { isMailingAction } from "./mailingActions";
 import LeadActionConfig from "./LeadActionConfig";
 import { isLeadAction } from "./leadActions";
 import StatusFilterTriggerConfig from "./StatusFilterTriggerConfig";
-import { StatusStageSelect } from "./StatusStageSelect";
+import { StatusStageSelect } from "./status-stage/StatusStageSelect";
 import { StatusTriggersOption } from "./StatusTriggersOption";
 import { decodeStatusSelection } from "../../../supabase/functions/_shared/automation-status/selection.ts";
 import { encodeStoredActionStatus } from "../../../supabase/functions/_shared/automation-status/stored.ts";

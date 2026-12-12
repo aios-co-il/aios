@@ -55,7 +55,7 @@
     "unscoped": 0,
     "tenantList": 1
   },
-  "supabase/functions/_shared/automation-only-lead-webhook.ts": {
+  "supabase/functions/_shared/automation-only-lead-webhook/resolve-automation.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
