@@ -1,108 +1,18 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
+import {
+  findSubscriberIdByEmail,
+  findSubscriberIdByPhone,
+  formatPhoneForManyChat,
+  getPhoneLookupCandidates,
+  safeJson,
+} from "./manychat-lookup.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-function normalizePhone(phone: string): string {
-  if (!phone) {
-    return "";
-  }
-  // Remove all non-digit characters
-  let cleaned = phone.replace(/\D/g, "");
-
-  // Handle Israeli numbers
-  if (cleaned.startsWith("972")) {
-    cleaned = cleaned.slice(3);
-  }
-  if (cleaned.startsWith("0")) {
-    cleaned = cleaned.slice(1);
-  }
-
-  return cleaned;
-}
-
-function formatPhoneForManyChat(phone: string): string {
-  const cleaned = normalizePhone(phone);
-  // Default canonical form for lookups
-  return `972${cleaned}`;
-}
-
-function getPhoneLookupCandidates(phone: string): Array<string> {
-  const cleaned = normalizePhone(phone);
-  if (!cleaned) {
-    return [];
-  }
-
-  const withCountry = `972${cleaned}`;
-  return [`+${withCountry}`, withCountry, `0${cleaned}`, cleaned].filter(
-    Boolean,
-  );
-}
-
-async function safeJson(res: Response): Promise<any> {
-  const contentType = res.headers.get("content-type") || "";
-  const text = await res.text();
-  if (!contentType.includes("application/json")) {
-    return { __nonJson: true, status: res.status, text: text.slice(0, 500) };
-  }
-  try {
-    return JSON.parse(text);
-  } catch (_e) {
-    return { __parseError: true, status: res.status, text: text.slice(0, 500) };
-  }
-}
-
-async function findSubscriberIdByPhone(
-  apiKey: string,
-  phoneCandidates: Array<string>,
-): Promise<string | null> {
-  for (const candidate of phoneCandidates) {
-    const url = `https://api.manychat.com/fb/subscriber/findBySystemField?phone=${encodeURIComponent(candidate)}`;
-    const res = await fetch(url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-    });
-
-    const data = await safeJson(res);
-
-    // Expected: { status: 'success', data: { id: ... } }
-    if (data?.status === "success" && data?.data?.id) {
-      return String(data.data.id);
-    }
-  }
-  return null;
-}
-
-async function findSubscriberIdByEmail(
-  apiKey: string,
-  email?: string | null,
-): Promise<string | null> {
-  if (!email) {
-    return null;
-  }
-  const url = `https://api.manychat.com/fb/subscriber/findBySystemField?email=${encodeURIComponent(email)}`;
-  const res = await fetch(url, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-  });
-
-  const data = await safeJson(res);
-
-  if (data?.status === "success" && data?.data?.id) {
-    return String(data.data.id);
-  }
-  return null;
-}
 
 Deno.serve(async (req) => {
   // Handle CORS preflight
@@ -162,6 +72,16 @@ Deno.serve(async (req) => {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    const refused = await refuseUnlessTenantMember(
+      supabase,
+      tenantId,
+      user.id,
+      corsHeaders,
+    );
+    if (refused) {
+      return refused;
     }
 
     // Get ManyChat API key from tenant_integrations
