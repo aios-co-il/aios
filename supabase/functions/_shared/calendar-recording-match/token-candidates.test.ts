@@ -10,7 +10,10 @@ function fakeAdmin(tables: Record<string, Array<Row>>) {
       let rows = [...(tables[table] ?? [])];
       const chain = {
         select: () => chain,
-        limit: () => chain,
+        limit(n: number) {
+          rows = rows.slice(0, n);
+          return chain;
+        },
         eq(col: string, v: unknown) {
           rows = rows.filter((r) => r[col] === v);
           return chain;
