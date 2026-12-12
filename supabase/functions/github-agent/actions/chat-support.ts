@@ -7,7 +7,7 @@ import { getUserContext } from "../user-context.ts";
 export async function handleChatSupport(
   supabase: any,
   request: AgentRequest,
-  userId: string,
+  userId: string | null,
   tenantId: string,
   apiKey: string,
   githubToken: string | null,

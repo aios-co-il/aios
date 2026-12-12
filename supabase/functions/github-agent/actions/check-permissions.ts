@@ -7,7 +7,7 @@ import { getUserContext } from "../user-context.ts";
 export async function handleCheckPermissions(
   supabase: any,
   request: AgentRequest,
-  userId: string,
+  userId: string | null,
   tenantId: string,
 ) {
   const targetUserId = request.user_id || userId;
