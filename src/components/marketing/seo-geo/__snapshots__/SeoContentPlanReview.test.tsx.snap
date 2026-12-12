@@ -1,0 +1,165 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SeoContentPlanReview > approve saves the approved status and calls onApproved 1`] = `
+[
+  [
+    "update",
+    "marketing_work_items",
+    {
+      "payload": {
+        "seo_horizon_months": 6,
+        "seo_plan": {
+          "contentPlan": [
+            {
+              "angle": "geo",
+              "contentType": "pillar",
+              "primaryKeyword": "dentist",
+              "priority": "high",
+              "title": "First",
+            },
+            {
+              "primaryKeyword": "implants",
+              "title": "Second",
+            },
+          ],
+          "pillars": [
+            "kept",
+          ],
+        },
+        "seo_plan_status": "approved",
+        "seo_research": {
+          "competitors": [
+            "a.co.il",
+            "b.co.il",
+          ],
+          "keyword_seeds": [
+            "dentist",
+            "implants",
+          ],
+        },
+      },
+    },
+    "id",
+    "item-1",
+  ],
+  [
+    "toast.success",
+    "תוכנית התוכן נשמרה",
+  ],
+]
+`;
+
+exports[`SeoContentPlanReview > edits, adds and removes items, then saves the whole payload 1`] = `
+[
+  [
+    "update",
+    "marketing_work_items",
+    {
+      "payload": {
+        "seo_horizon_months": 6,
+        "seo_plan": {
+          "contentPlan": [
+            {
+              "angle": "why",
+              "contentType": "faq",
+              "primaryKeyword": "implants+x",
+              "title": "Renamed",
+            },
+            {
+              "contentType": "article",
+              "primaryKeyword": "",
+              "priority": "medium",
+              "title": "New",
+            },
+          ],
+          "pillars": [
+            "kept",
+          ],
+        },
+        "seo_research": {
+          "competitors": [
+            "a.co.il",
+            "b.co.il",
+          ],
+          "keyword_seeds": [
+            "dentist",
+            "implants",
+          ],
+        },
+      },
+    },
+    "id",
+    "item-1",
+  ],
+  [
+    "toast.success",
+    "תוכנית התוכן נשמרה",
+  ],
+]
+`;
+
+exports[`SeoContentPlanReview > renders research, items and the pending badge 1`] = `"<div class="space-y-4 p-4"><div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="text-sm font-bold">תוכנית תוכן — אישור לפני גאנט</h3><p class="text-[11px] text-muted-foreground">עריכה ידנית, הערות לכרמן, או אישור והמשך לגאנט וכתיבה</p></div><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-amber-400 text-amber-800">ממתינה לאישור</div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 text-xs"><div class="font-semibold text-emerald-800">מחקר intake</div><p class="mt-1">ביטויים: dentist · implants</p><p class="mt-1 text-muted-foreground">מתחרים: a.co.il, b.co.il</p></div><div class="space-y-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 flex flex-col gap-2 p-3 sm:grid sm:grid-cols-[1fr_120px]"><div class="space-y-2"><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="כותרת מאמר" value="First"><div class="grid grid-cols-1 gap-2 sm:grid-cols-2"><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="ביטוי ראשי" value="dentist"><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="סוג (pillar/article…)" value="pillar"></div><textarea dir="rtl" class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-right ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 min-h-14 text-xs" placeholder="זווית / GEO">geo</textarea></div><div class="flex flex-col gap-2"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10 self-end" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">high</div></div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 flex flex-col gap-2 p-3 sm:grid sm:grid-cols-[1fr_120px]"><div class="space-y-2"><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="כותרת מאמר" value="Second"><div class="grid grid-cols-1 gap-2 sm:grid-cols-2"><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="ביטוי ראשי" value="implants"><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="סוג (pillar/article…)" value=""></div><textarea dir="rtl" class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-right ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 min-h-14 text-xs" placeholder="זווית / GEO"></textarea></div><div class="flex flex-col gap-2"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10 self-end" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">medium</div></div></div><button class="inline-flex items-center justify-center whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3 gap-1" type="button"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-3.5 w-3.5"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>הוסף פריט</button></div><div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap"><button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-secondary text-secondary-foreground hover:bg-secondary/80 h-10 px-4 py-2 w-full gap-1 sm:w-auto"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil h-4 w-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>שמור עריכה ידנית</button><button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 text-primary-foreground shadow-elevation-1 h-10 px-4 py-2 w-full gap-1 bg-emerald-600 hover:bg-emerald-700 sm:w-auto"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-4 w-4"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>אשר תוכנית תוכן</button></div><div class="rounded-xl border bg-muted/20 p-3"><label class="block font-medium rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-xs">הערות לכרמן — תיקון תוכנית</label><textarea dir="rtl" class="flex w-full rounded-md border border-input bg-card px-3 py-2 text-right ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 mt-1 min-h-20 text-sm" placeholder="לדוגמה: פחות מאמרים informational, יותר commercial, הוסף cluster ל…"></textarea><button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 mt-2 gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles h-4 w-4"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>כרמן — עדכן לפי ההערות</button></div></div>"`;
+
+exports[`SeoContentPlanReview > revise calls the plan function, then marks the plan pending 1`] = `
+[
+  [
+    "invoke",
+    "marketing-seo-plan",
+    {
+      "body": {
+        "horizon_months": 3,
+        "item_id": "item-1",
+        "mode": "fill",
+        "prompt": "more commercial",
+      },
+    },
+  ],
+  [
+    "update",
+    "marketing_work_items",
+    {
+      "payload": {
+        "seo_horizon_months": undefined,
+        "seo_plan": {
+          "contentPlan": [
+            {
+              "angle": "geo",
+              "contentType": "pillar",
+              "primaryKeyword": "dentist",
+              "priority": "high",
+              "title": "First",
+            },
+            {
+              "primaryKeyword": "implants",
+              "title": "Second",
+            },
+          ],
+          "pillars": [
+            "kept",
+          ],
+        },
+        "seo_plan_feedback": "more commercial",
+        "seo_plan_status": "pending",
+        "seo_research": {
+          "competitors": [
+            "a.co.il",
+            "b.co.il",
+          ],
+          "keyword_seeds": [
+            "dentist",
+            "implants",
+          ],
+        },
+      },
+    },
+    "id",
+    "item-1",
+  ],
+  [
+    "toast.success",
+    "כרמן עדכנה את התוכנית — בדוק ואשר",
+  ],
+]
+`;
+
+exports[`SeoContentPlanReview > shows the empty state without a content plan 1`] = `"<div class="rounded-lg border bg-card shadow-elevation-1 m-4 p-6 text-center text-sm text-muted-foreground">אין תוכנית תוכן עדיין — השלימי intake ומחקר, ואז כרמן תציע תוכנית כאן.</div>"`;

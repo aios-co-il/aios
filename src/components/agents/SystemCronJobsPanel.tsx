@@ -1,75 +1,11 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Play,
-  Pencil,
-  History as HistoryIcon,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Loader2,
-  AlertTriangle,
-} from "lucide-react";
-import { toast } from "sonner";
-import { format, formatDistanceToNow } from "date-fns";
-import { he } from "date-fns/locale";
-import { getCronMeta, describeCronExpression } from "@/lib/cronJobsCatalog";
-import { CronSendsBadge } from "@/components/carmen-command/tasks/CronSendsBadge";
-
-const CRON_PRESETS = [
-  { label: "כל דקה", value: "* * * * *" },
-  { label: "כל 5 דקות", value: "*/5 * * * *" },
-  { label: "כל שעה", value: "0 * * * *" },
-  { label: "כל 6 שעות", value: "0 */6 * * *" },
-  { label: "כל יום ב-04:00", value: "0 4 * * *" },
-  { label: "כל יום ב-05:00", value: "0 5 * * *" },
-  { label: "כל יום ב-08:00", value: "0 8 * * *" },
-  { label: "כל יום ב-09:00", value: "0 9 * * *" },
-  { label: "פעמיים ביום (05:00, 14:00)", value: "0 5,14 * * *" },
-  { label: "מותאם אישית...", value: "__custom" },
-];
-
-interface CronJob {
-  jobid: number;
-  jobname: string;
-  schedule: string;
-  active: boolean;
-  command: string;
-  last_run_at: string | null;
-  last_status: string | null;
-  last_duration_ms: number | null;
-  last_return_message: string | null;
-  success_count_7d: number;
-  fail_count_7d: number;
-}
+import { AlertTriangle } from "lucide-react";
+import type { CronJob } from "./system-cron/cronJob";
+import { useSystemCronJobs } from "./system-cron/useSystemCronJobs";
+import { useCronJobEdit } from "./system-cron/useCronJobEdit";
+import { CronJobCard } from "./system-cron/CronJobCard";
+import { CronJobEditDialog } from "./system-cron/CronJobEditDialog";
+import { CronHistorySheet } from "./system-cron/CronHistorySheet";
 
 export interface SystemCronJobsPanelProps {
   /**
@@ -79,107 +15,16 @@ export interface SystemCronJobsPanelProps {
   embedded?: boolean;
 }
 
+/** The database's scheduled jobs: switch, edit, run now and see history. */
 export function SystemCronJobsPanel({
   embedded = false,
 }: SystemCronJobsPanelProps = {}) {
-  const qc = useQueryClient();
-  const { tenantId } = useCurrentTenant();
-  const [editing, setEditing] = useState<CronJob | null>(null);
+  const edit = useCronJobEdit();
   const [historyJob, setHistoryJob] = useState<CronJob | null>(null);
-  const [editPreset, setEditPreset] = useState("__custom");
-  const [editCustom, setEditCustom] = useState("");
-  const [editActive, setEditActive] = useState(true);
-
-  const {
-    data: jobs = [],
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["system-cron-jobs"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("list_system_cron_jobs");
-      if (error) {
-        throw error;
-      }
-      return (data as Array<CronJob>) || [];
-    },
-    refetchInterval: 30000,
-  });
-
-  const toggleActive = useMutation({
-    mutationFn: async ({
-      jobid,
-      active,
-    }: {
-      jobid: number;
-      active: boolean;
-    }) => {
-      const { error } = await supabase.rpc("update_system_cron_job", {
-        p_jobid: jobid,
-        p_schedule: undefined,
-        p_active: active,
-      });
-      if (error) {
-        throw error;
-      }
-    },
-    onSuccess: () => {
-      toast.success("הסטטוס עודכן");
-      qc.invalidateQueries({ queryKey: ["system-cron-jobs", tenantId] });
-    },
-    onError: (e: any) => toast.error(e.message || "שגיאה"),
-  });
-
-  const updateJob = useMutation({
-    mutationFn: async (payload: {
-      jobid: number;
-      schedule: string;
-      active: boolean;
-    }) => {
-      const { error } = await supabase.rpc("update_system_cron_job", {
-        p_jobid: payload.jobid,
-        p_schedule: payload.schedule,
-        p_active: payload.active,
-      });
-      if (error) {
-        throw error;
-      }
-    },
-    onSuccess: () => {
-      toast.success("הג'וב עודכן");
-      qc.invalidateQueries({ queryKey: ["system-cron-jobs", tenantId] });
-      setEditing(null);
-    },
-    onError: (e: any) => toast.error(e.message || "שגיאה"),
-  });
-
-  const runNow = useMutation({
-    mutationFn: async (jobid: number) => {
-      const { error } = await supabase.rpc("run_system_cron_job_now", {
-        p_jobid: jobid,
-      });
-      if (error) {
-        throw error;
-      }
-    },
-    onSuccess: () => {
-      toast.success("הג'וב הופעל");
-      setTimeout(
-        () =>
-          qc.invalidateQueries({ queryKey: ["system-cron-jobs", tenantId] }),
-        2000,
-      );
-    },
-    onError: (e: any) => toast.error(e.message || "שגיאה בהפעלה"),
-  });
-
-  const openEdit = (job: CronJob) => {
-    const preset = CRON_PRESETS.find((p) => p.value === job.schedule);
-    setEditPreset(preset ? preset.value : "__custom");
-    setEditCustom(job.schedule);
-    setEditActive(job.active);
-    setEditing(job);
-  };
+  const { jobsQuery, toggleActive, saveJob, runNow } = useSystemCronJobs(
+    edit.close,
+  );
+  const { data: jobs = [], isLoading, error } = jobsQuery;
 
   if (error) {
     return (
@@ -206,313 +51,39 @@ export function SystemCronJobsPanel({
         בהיסטוריה.
       </div>
 
-      {jobs.map((job) => {
-        const meta = getCronMeta(job.jobname);
-        const isOk = job.last_status === "succeeded";
-        const isFail = job.last_status === "failed";
-        return (
-          <div
-            key={job.jobid}
-            className={`bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow ${!job.active ? "opacity-60" : ""}`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3 flex-1 min-w-0">
-                <div className="text-2xl shrink-0">{meta.icon}</div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-semibold text-sm truncate">
-                      {meta.label}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="text-[10px] bg-purple-50 text-purple-700 border-purple-200"
-                    >
-                      {describeCronExpression(job.schedule)}
-                    </Badge>
-                    {!job.active && (
-                      <Badge
-                        variant="outline"
-                        className="text-[10px] bg-gray-100 text-gray-600"
-                      >
-                        כבוי
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {meta.description}
-                  </p>
-                  <div className="mt-1">
-                    <CronSendsBadge meta={meta} />
-                  </div>
-                  <p className="text-[10px] text-muted-foreground/70 mt-1 font-mono truncate">
-                    {job.jobname}
-                  </p>
-
-                  <div className="flex items-center gap-3 mt-2 text-[11px] flex-wrap">
-                    {job.last_run_at ? (
-                      <span
-                        className={`flex items-center gap-1 ${isOk ? "text-green-700" : isFail ? "text-red-700" : "text-muted-foreground"}`}
-                      >
-                        {isOk ? (
-                          <CheckCircle2 className="h-3 w-3" />
-                        ) : isFail ? (
-                          <XCircle className="h-3 w-3" />
-                        ) : (
-                          <Clock className="h-3 w-3" />
-                        )}
-                        הרצה אחרונה:{" "}
-                        {formatDistanceToNow(new Date(job.last_run_at), {
-                          addSuffix: true,
-                          locale: he,
-                        })}
-                        {job.last_duration_ms != null &&
-                          ` · ${job.last_duration_ms}ms`}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">לא רץ עדיין</span>
-                    )}
-                    <span className="text-green-700">
-                      ✓ {job.success_count_7d} (7 ימים)
-                    </span>
-                    {job.fail_count_7d > 0 && (
-                      <span className="text-red-700">
-                        ✗ {job.fail_count_7d}
-                      </span>
-                    )}
-                  </div>
-
-                  {isFail && job.last_return_message && (
-                    <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-[10px] text-red-800 font-mono line-clamp-2">
-                      {job.last_return_message}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col items-end gap-2 shrink-0">
-                <Switch
-                  checked={job.active}
-                  onCheckedChange={(v) =>
-                    toggleActive.mutate({ jobid: job.jobid, active: v })
-                  }
-                />
-                <div className="flex gap-1">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7"
-                    title="הפעל עכשיו"
-                    disabled={runNow.isPending}
-                    onClick={() => runNow.mutate(job.jobid)}
-                  >
-                    {runNow.isPending && runNow.variables === job.jobid ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5 text-green-600" />
-                    )}
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7"
-                    title="ערוך"
-                    onClick={() => openEdit(job)}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7"
-                    title="היסטוריה"
-                    onClick={() => setHistoryJob(job)}
-                  >
-                    <HistoryIcon className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-
-      {/* Edit dialog */}
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-w-md" dir="rtl">
-          <DialogHeader>
-            <DialogTitle>עריכת לוח זמנים</DialogTitle>
-          </DialogHeader>
-          {editing && (
-            <div className="space-y-4">
-              <div>
-                <Label className="text-xs">ג'וב</Label>
-                <p className="text-sm font-medium">
-                  {getCronMeta(editing.jobname).label}
-                </p>
-              </div>
-              <div>
-                <Label className="text-xs">לוח זמנים</Label>
-                <Select
-                  value={editPreset}
-                  onValueChange={(v) => {
-                    setEditPreset(v);
-                    if (v !== "__custom") {
-                      setEditCustom(v);
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CRON_PRESETS.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>
-                        {p.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label className="text-xs">Cron expression</Label>
-                <Input
-                  value={editCustom}
-                  onChange={(e) => setEditCustom(e.target.value)}
-                  placeholder="0 9 * * *"
-                  className="font-mono"
-                />
-                <p className="text-[11px] text-muted-foreground mt-1">
-                  {describeCronExpression(editCustom)}
-                </p>
-              </div>
-              <div className="flex items-center justify-between border rounded-lg p-3">
-                <Label className="text-sm">פעיל</Label>
-                <Switch checked={editActive} onCheckedChange={setEditActive} />
-              </div>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>
-              ביטול
-            </Button>
-            <Button
-              onClick={() =>
-                editing &&
-                updateJob.mutate({
-                  jobid: editing.jobid,
-                  schedule: editCustom,
-                  active: editActive,
-                })
-              }
-              disabled={updateJob.isPending || !editCustom.trim()}
-            >
-              {updateJob.isPending ? "שומר..." : "שמור"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* History sheet */}
-      <Sheet
-        open={!!historyJob}
-        onOpenChange={(o) => !o && setHistoryJob(null)}
-      >
-        {/* Always opens on the right (RTL app; stacks over a right-side host panel). */}
-        <SheetContent
-          side="right"
-          className={
-            embedded ? "w-full sm:max-w-lg flex flex-col" : "w-full sm:max-w-lg"
+      {jobs.map((job) => (
+        <CronJobCard
+          key={job.jobid}
+          job={job}
+          onToggle={(active) =>
+            toggleActive.mutate({ jobid: job.jobid, active })
           }
-          dir="rtl"
-        >
-          <SheetHeader>
-            <SheetTitle>
-              היסטוריה — {historyJob && getCronMeta(historyJob.jobname).label}
-            </SheetTitle>
-          </SheetHeader>
-          {historyJob && (
-            <HistoryList jobid={historyJob.jobid} embedded={embedded} />
-          )}
-        </SheetContent>
-      </Sheet>
+          onRunNow={() => runNow.mutate(job.jobid)}
+          runPending={runNow.isPending}
+          running={runNow.isPending && runNow.variables === job.jobid}
+          onEdit={() => edit.openEdit(job)}
+          onHistory={() => setHistoryJob(job)}
+        />
+      ))}
+
+      <CronJobEditDialog
+        edit={edit}
+        saving={saveJob.isPending}
+        onSave={() =>
+          edit.editing &&
+          saveJob.mutate({
+            jobid: edit.editing.jobid,
+            schedule: edit.custom,
+            active: edit.active,
+          })
+        }
+      />
+
+      <CronHistorySheet
+        job={historyJob}
+        onClose={() => setHistoryJob(null)}
+        embedded={embedded}
+      />
     </div>
-  );
-}
-
-function HistoryList({
-  jobid,
-  embedded = false,
-}: {
-  jobid: number;
-  embedded?: boolean;
-}) {
-  const { data: rows = [], isLoading } = useQuery({
-    queryKey: ["cron-history", jobid],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_cron_job_history", {
-        p_jobid: jobid,
-        p_limit: 50,
-      });
-      if (error) {
-        throw error;
-      }
-      return data as Array<any>;
-    },
-  });
-
-  if (isLoading) {
-    return (
-      <div className="text-center py-8 text-muted-foreground">טוען...</div>
-    );
-  }
-  if (rows.length === 0) {
-    return (
-      <div className="text-center py-8 text-muted-foreground text-sm">
-        אין הרצות
-      </div>
-    );
-  }
-
-  return (
-    <ScrollArea
-      className={
-        embedded ? "flex-1 min-h-0 mt-4" : "h-[calc(100vh-120px)] mt-4"
-      }
-    >
-      <div className="space-y-2 pl-2">
-        {rows.map((r: any) => {
-          const ok = r.status === "succeeded";
-          return (
-            <div
-              key={r.runid}
-              className={`rounded-lg border p-3 text-xs ${ok ? "bg-green-50/50 border-green-200" : "bg-red-50/50 border-red-200"}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  {ok ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 text-red-600" />
-                  )}
-                  <span className="font-medium">
-                    {format(new Date(r.start_time), "dd/MM HH:mm:ss")}
-                  </span>
-                </div>
-                {r.duration_ms != null && (
-                  <span className="text-muted-foreground">
-                    {r.duration_ms}ms
-                  </span>
-                )}
-              </div>
-              {r.return_message && (
-                <p className="mt-1 font-mono text-[10px] text-muted-foreground line-clamp-3 break-all">
-                  {r.return_message}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </ScrollArea>
   );
 }

@@ -532,7 +532,7 @@ export default function SummarizeRecordingDialog({
           queryKey: ["recordings", currentTenantId],
         });
         toast({
-          title: "הסיכום נשלח לקרסר ישיר",
+          title: "הסיכום נשלח לכתיבה",
           description: "הוא יישמר על ההקלטה כשיחזור",
         });
         return;

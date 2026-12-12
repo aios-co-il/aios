@@ -20,6 +20,11 @@ export const RUNNABLE_COLLECTORS = [
     label: "קשר עם לקוחות",
     hint: "שיחות שלא תועדו ולקוחות בלי קשר",
   },
+  {
+    id: "pulse",
+    label: "חריגות דופק",
+    hint: "קמפיינים מעל היעד או הוצאה בלי תוצאות",
+  },
 ] as const;
 
 export type RunnableCollectorId = (typeof RUNNABLE_COLLECTORS)[number]["id"];

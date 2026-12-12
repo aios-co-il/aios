@@ -72,7 +72,7 @@ const PARTIAL_NOTE = `נקראו עד ${MAX_TABLES} טבלאות ו־${MAX_CLIEN
  * client for a manager (null), a team manager's agencies' clients, or a
  * campaigner's own clients.
  */
-async function requestedClientIds(
+export async function requestedClientIds(
   db: PulseTargetDb,
   ctx: PulseTargetToolContext,
   args: Record<string, unknown>,
@@ -113,7 +113,7 @@ async function requestedClientIds(
  * The ad report tables of these clients (all clients when null) in the caller's
  * tenants; `partial` when a cap may have left some out.
  */
-async function adTables(
+export async function adTables(
   db: PulseTargetDb,
   ctx: PulseTargetToolContext,
   clientIds: Array<string> | null,

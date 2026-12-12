@@ -1,0 +1,566 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 0, agents 0, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 0, agents 0, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 0, agents 0, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 0, agents 1, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="a-2"",
+    "agent_id="agent-new"",
+  ],
+  "hash": "ca4fa7ed8c92683e5d85cc002283177792ebbbd91df90365605a0d7c6a9b60da",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 0, agents 1, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="a-2"",
+    "agent_id="agent-new"",
+  ],
+  "hash": "ca4fa7ed8c92683e5d85cc002283177792ebbbd91df90365605a0d7c6a9b60da",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 0, agents 1, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="a-2"",
+    "agent_id="agent-new"",
+  ],
+  "hash": "ca4fa7ed8c92683e5d85cc002283177792ebbbd91df90365605a0d7c6a9b60da",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 1, agents 0, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 1, agents 0, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 1, agents 0, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 1, agents 1, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="a-2"",
+    "output_format="single_value"",
+    "step_instruction="ש{{contact_name}}לום"",
+    "step_instruction="שלום{{fb_city}}"",
+    "agent_id="agent-new"",
+    "step_instruction="שלום{{contact_name}}"",
+    "step_instruction="שלום{{fb_city}}"",
+  ],
+  "hash": "9e255b1016d25a7bca9e83c477ad8e9b51efda40c3719c293db3755e82d3257b",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 1, agents 1, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="a-2"",
+    "output_format="single_value"",
+    "skin_slugs=[]",
+    "skin_slugs=["seo","campaigner"]",
+    "step_instruction="ש{{contact_name}}לום"",
+    "step_instruction="שלום{{fb_city}}"",
+    "agent_id="agent-new"",
+    "skin_slugs=[]",
+    "skin_slugs=["seo","campaigner"]",
+    "step_instruction="שלום{{contact_name}}"",
+    "step_instruction="שלום{{fb_city}}"",
+  ],
+  "hash": "94300d0bfee536b59249c61e8d76b102bdb39f3c452978541ad5155d85518f54",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 1, agents 1, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="a-2"",
+    "output_format="single_value"",
+    "step_instruction="ש{{contact_name}}לום"",
+    "step_instruction="שלום{{fb_city}}"",
+    "agent_id="agent-new"",
+    "step_instruction="שלום{{contact_name}}"",
+    "step_instruction="שלום{{fb_city}}"",
+  ],
+  "hash": "9e255b1016d25a7bca9e83c477ad8e9b51efda40c3719c293db3755e82d3257b",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 2, agents 0, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 2, agents 0, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 2, agents 0, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 2, agents 1, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="agent-new"",
+  ],
+  "hash": "1d4f2d93853ad97dd490dbc8f90e42729b03bd8e4d77ca7ea18e8aad91438072",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 2, agents 1, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "skin_slugs=["seo"]",
+    "skin_slugs=["campaigner"]",
+    "agent_id="agent-new"",
+    "skin_slugs=["seo"]",
+    "skin_slugs=["campaigner"]",
+  ],
+  "hash": "6203ed115524cd93157d2d5cede4ae8cd5d2beab486b0a20137166a51196c42c",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 2, agents 1, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="agent-new"",
+  ],
+  "hash": "1d4f2d93853ad97dd490dbc8f90e42729b03bd8e4d77ca7ea18e8aad91438072",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 3, agents 0, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 3, agents 0, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 3, agents 0, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 3, agents 1, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="a-2"",
+    "output_format="single_value"",
+    "step_instruction="{{contact_name}}"",
+    "step_instruction="{{fb_city}}"",
+    "agent_id="agent-new"",
+    "step_instruction="{{contact_name}}"",
+    "step_instruction="{{fb_city}}"",
+  ],
+  "hash": "a671de9e0b6608eb3213b5243d331d5b8ffaf35592c872e55eb85c9724d8a6a1",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 3, agents 1, skins 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="a-2"",
+    "output_format="single_value"",
+    "skin_slugs=["seo"]",
+    "skin_slugs=["campaigner"]",
+    "step_instruction="{{contact_name}}"",
+    "step_instruction="{{fb_city}}"",
+    "agent_id="agent-new"",
+    "skin_slugs=["seo"]",
+    "skin_slugs=["campaigner"]",
+    "step_instruction="{{contact_name}}"",
+    "step_instruction="{{fb_city}}"",
+  ],
+  "hash": "59e7f76828fdc16febb9ac58e492d81f4518df68c0e4b34fe8e1ba843081720a",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 3, agents 1, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "agent_id="a-2"",
+    "output_format="single_value"",
+    "step_instruction="{{contact_name}}"",
+    "step_instruction="{{fb_city}}"",
+    "agent_id="agent-new"",
+    "step_instruction="{{contact_name}}"",
+    "step_instruction="{{fb_city}}"",
+  ],
+  "hash": "a671de9e0b6608eb3213b5243d331d5b8ffaf35592c872e55eb85c9724d8a6a1",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 4, agents 0, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 4, agents 0, skins 1 1`] = `
+{
+  "calls": [
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "e9ab60c168729a42d6661c78b55ccdeb47eadf2a251fd2564d92037e291a41cb",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 4, agents 0, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "828cf9a98da4467c7ad701acb3603163507e4d46e40ec89100ed82008f540621",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 4, agents 1, skins 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "output_format="single_value"",
+    "agent_id="agent-new"",
+  ],
+  "hash": "37f7d797ead9dc321c7beee0de3831f14fbdf533a567e7d5ca6032e4d1c232f3",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 4, agents 1, skins 1 1`] = `
+{
+  "calls": [
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+  ],
+  "changes": [
+    "agent_id="agent-new"",
+  ],
+  "hash": "e9ab60c168729a42d6661c78b55ccdeb47eadf2a251fd2564d92037e291a41cb",
+}
+`;
+
+exports[`AgentStepConfig (moved from StepConfigPanel) > config 4, agents 1, skins 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+    "ai_skills select(["slug,name,scope"]).eq(["is_active",true]).or(["scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-1)"])",
+    "toast {"title":"הסוכן נוצר בהצלחה!"}",
+    "ai_agents select(["*"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["created_at",{"ascending":false}])",
+  ],
+  "changes": [
+    "step_instruction="ערך"",
+    "step_instruction="פרמט את מספר הטלפון {{phone}} לפורמט בינלאומי +972XXXXXXXXX. החזר רק את המספר המפורמט."",
+    "step_instruction="הפרד את {{contact_name}} לשם פרטי ושם משפחה. החזר JSON בפורמט: {\\"first_name\\": \\"...\\", \\"last_name\\": \\"...\\"}"",
+    "step_instruction="תרגם את {{contact_name}} לעברית. החזר רק את השם המתורגם."",
+    "step_instruction="סכם את הטקסט הבא בצורה תמציתית:\\n{{notes}}"",
+    "step_instruction="המר את הנתונים הבאים לפורמט JSON מובנה:\\n{{notes}}"",
+    "output_format="single_value"",
+    "agent_id="agent-new"",
+  ],
+  "hash": "37f7d797ead9dc321c7beee0de3831f14fbdf533a567e7d5ca6032e4d1c232f3",
+}
+`;

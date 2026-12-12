@@ -31,23 +31,37 @@ Deno.test(
       value: 60,
       source: "approved",
     });
-    assertStrictEquals(approved.breach, "חריגה מתמשכת מהיעד המאושר (CPL 60)");
+    assertStrictEquals(
+      approved.breach,
+      "חריגה מתמשכת מהיעד המאושר: יעד CPL 60",
+    );
     assertStrictEquals(approved.within, "התוצאה בתוך היעד המאושר");
-    const market = targetStatusReasons({
-      kind: "cost_per_result",
-      value: 4,
-      source: "carmen_market",
-    });
+    const market = targetStatusReasons(
+      { kind: "cost_per_result", value: 4, source: "carmen_market" },
+      5.5,
+    );
     assertStrictEquals(
       market.breach,
-      "חריגה מתמשכת מול יעד שוק (כרמן) (עלות לתוצאה 4)",
+      "חריגה מתמשכת מול יעד שוק (כרמן): בפועל עלות לתוצאה 5.5 מול יעד 4",
     );
     assertStrictEquals(
       market.drift,
-      "חריגה מול יעד שוק (כרמן) ב־7 ימים; נדרשת התמדה לפני התראה",
+      "חריגה מול יעד שוק (כרמן) ב־7 ימים (בפועל עלות לתוצאה 5.5 מול יעד 4); נדרשת התמדה לפני התראה",
     );
   },
 );
+
+Deno.test("a breach names the result before the target it missed", () => {
+  // Binat Hofman 11.12: the line showed "(CPL 2.5)", read as the result (7.98).
+  const reasons = targetStatusReasons(
+    { kind: "cpl", value: 2.5, source: "carmen_market" },
+    7.97834,
+  );
+  assertStrictEquals(
+    reasons.breach,
+    "חריגה מתמשכת מול יעד שוק (כרמן): בפועל CPL 7.98 מול יעד 2.5",
+  );
+});
 
 Deno.test(
   "spend with no results in 3 days counts only for a cost metric",

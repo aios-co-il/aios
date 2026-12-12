@@ -1,6 +1,8 @@
 import { buildGroupSenderContextNote } from "../../../carmen-group-sender.ts";
 import { findGroupClientAuthor } from "../../client-intake.ts";
+import { levelHearsClient } from "../../group-reply-level.ts";
 import { resolveCarmenGroupIdentity } from "../../group-identity.ts";
+import { answerClientReport } from "./client-report-reply.ts";
 import { answerClientIntake } from "./client-intake-reply.ts";
 import { groupCallerNotes } from "./caller-notes.ts";
 import type { CallerFacts, RoutedTurn, TurnStop } from "./contracts.ts";
@@ -33,7 +35,7 @@ export async function identifyCaller(
     policyPhoneEntries: mergedScope.policyPhones,
   });
   const clientAuthor =
-    groupLevel === "client" && groupRowId
+    levelHearsClient(groupLevel) && groupRowId
       ? await findGroupClientAuthor(supabase, {
           tenantId,
           groupId: groupRowId,
@@ -41,6 +43,12 @@ export async function identifyCaller(
         })
       : null;
   if (clientAuthor && groupRowId) {
+    const answered =
+      groupLevel === "client_reports" &&
+      (await answerClientReport(turn, clientAuthor));
+    if (answered) {
+      return HANDLED;
+    }
     await answerClientIntake(turn, {
       groupId: groupRowId,
       clientIds: clientAuthor.clientIds,
@@ -48,8 +56,8 @@ export async function identifyCaller(
     return HANDLED;
   }
   if (access.allowed && access.role === "client_contact") {
-    // Only a group at the "client" level answers its client, and then only
-    // through the intake above.
+    // Only a group that hears its client answers it, and then only through
+    // the report links or the intake above.
     console.log("[carmen] group does not answer clients; staying silent", {
       tenantId,
       chatId,
