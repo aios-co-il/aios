@@ -1,4 +1,4 @@
-import { EmailRecipient } from "@/components/automations/EmailRecipientsListEditor";
+import type { EmailRecipient } from "@/components/automations/email-recipients/emailRecipientTypes";
 
 const TEMPLATE_VAR_RE = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
 
