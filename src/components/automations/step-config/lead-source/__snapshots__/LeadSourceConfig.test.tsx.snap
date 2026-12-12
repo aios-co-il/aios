@@ -1,0 +1,288 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 0, leads 0, clients 0, sync fails true 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "lead_source="facebook_form"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "013db82f5ca210ae09e41d054b962d6ef264e09a58a8718f79cbbde299a9af18",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 0, leads 1, clients 2, sync fails false 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "lead_source="facebook_form"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "013db82f5ca210ae09e41d054b962d6ef264e09a58a8718f79cbbde299a9af18",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 0, leads 2, clients 1, sync fails false 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "lead_source="facebook_form"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "013db82f5ca210ae09e41d054b962d6ef264e09a58a8718f79cbbde299a9af18",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 1, leads 0, clients 0, sync fails true 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+  ],
+  "changes": [
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "d0fc32f15a55e7e35df72b6a3f72e28fe68b1d222452eb1da82f31e77ebf6809",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 1, leads 1, clients 2, sync fails false 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+  ],
+  "changes": [
+    "client_id="c-2"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "d0fc32f15a55e7e35df72b6a3f72e28fe68b1d222452eb1da82f31e77ebf6809",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 1, leads 2, clients 1, sync fails false 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+  ],
+  "changes": [
+    "client_id="c-1"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "d0fc32f15a55e7e35df72b6a3f72e28fe68b1d222452eb1da82f31e77ebf6809",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 2, leads 0, clients 0, sync fails true 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-11-01","days":90}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-10T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-09T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+    "copy ["{{fb_city}}","הועתק!","{{fb_city}}"]",
+    "copy ["{{fb_budget}}","הועתק!","{{fb_budget}}"]",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "sync_since_date=null",
+    "client_id=null",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "e67ce2bea5932117fc9bcdd5ae6698958ebf56e40145b81a2a600062a0af059a",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 2, leads 1, clients 2, sync fails false 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-11-01","days":90}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-10T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-09T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "copy ["{{fb_עיר}}","הועתק!","{{fb_עיר}}"]",
+    "copy ["{{fb_תקציב}}","הועתק!","{{fb_תקציב}}"]",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "sync_since_date=null",
+    "client_id="c-2"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "ce4f2e503862da4ee49362c08501b79dba58bc865ef3e768ec3dc62be1577b76",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 2, leads 2, clients 1, sync fails false 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"שגיאה","description":"לא ניתן למשוך לידים","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-11-01","days":90}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).limit([50])",
+    "toast {"title":"שגיאה","description":"לא ניתן למשוך לידים","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-10T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"שגיאה","description":"לא ניתן למשוך לידים","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-09T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"שגיאה","description":"לא ניתן למשוך לידים","variant":"destructive"}",
+    "copy ["{{fb_city}}","הועתק!","{{fb_city}}"]",
+    "copy ["{{fb_budget}}","הועתק!","{{fb_budget}}"]",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "sync_since_date=null",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "0197968ecb838c47dc59d62c357398c3075327b6c824494dfc115d368fd34908",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 3, leads 0, clients 0, sync fails true 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "fc0a27743770450adfbef075905848e211da81fe7a968ca8d5074ddca8add8e9",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 3, leads 1, clients 2, sync fails false 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "client_id="c-2"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "fc0a27743770450adfbef075905848e211da81fe7a968ca8d5074ddca8add8e9",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 3, leads 2, clients 1, sync fails false 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "client_id="c-1"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "fc0a27743770450adfbef075905848e211da81fe7a968ca8d5074ddca8add8e9",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 4, leads 0, clients 0, sync fails true 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","days":90}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-10T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-09T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"לא נמצאו לידים","description":"אין לידים מטופס זה בטווח הנבחר","variant":"destructive"}",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "1fa1cca2b772267da213196144799a64f3898d12f1de85e8961f24c431f42cd5",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 4, leads 1, clients 2, sync fails false 1`] = `
+{
+  "calls": [
+    "clients select(["id,name,contact_name,phone"]).eq(["tenant_id","tenant-1"]).order(["name"])",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","days":90}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-10T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "invoke sync-facebook-leads {"body":{"tenant_id":"tenant-1","integration_id":"fb-1","form_id":"f-1","since_date":"2026-12-09T22:00:00.000Z"}}",
+    "leads select(["*"]).eq(["tenant_id","tenant-1"]).ilike(["notes","%f-1%"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).limit([50])",
+    "toast {"title":"3 לידים נמשכו","description":"מציג ליד 1 מתוך 3"}",
+    "copy ["{{contact_name}}","הועתק!","{{contact_name}}"]",
+    "copy ["{{fb_עיר}}","הועתק!","{{fb_עיר}}"]",
+    "copy ["{{fb_תקציב}}","הועתק!","{{fb_תקציב}}"]",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "client_id="c-2"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "dc266ebfce561e65557d5334602a7bfc6415618ad3ee150adc34ad5f7ca9d0b9",
+}
+`;
+
+exports[`LeadSourceConfig (moved from StepConfigPanel) > case 4, leads 2, clients 1, sync fails false 1`] = `
+{
+  "calls": [
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"יש לבחור טופס ואינטגרציה קודם","variant":"destructive"}",
+  ],
+  "changes": [
+    "sync_since_date="2026-12-01"",
+    "bulk {"facebook_integration_id":"fb-1","facebook_page_id":"p-1","facebook_page_name":"דף","facebook_form_id":"f-9","facebook_form_name":"טופס","facebook_form_fields":[]}",
+  ],
+  "hash": "58469840ceccac9ba0655a67ecde02853bd3fcb6a6cee1c931c82d311895937e",
+}
+`;
