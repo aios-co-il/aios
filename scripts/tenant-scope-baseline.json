@@ -11,8 +11,24 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/_shared/agent-channel/parliament.ts": {
-    "unscoped": 7,
+  "supabase/functions/_shared/agent-channel/parliament/callback.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/parliament/cancel.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/parliament/rebuild-ctx.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/parliament/running.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/_shared/agent-channel/parliament/synthesize.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/_shared/agent-channel/store.ts": {
