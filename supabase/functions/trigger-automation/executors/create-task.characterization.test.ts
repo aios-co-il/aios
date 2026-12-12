@@ -68,6 +68,9 @@ Deno.test(
         }
       }
     }
+    // The tasks link reads APP_URL; CI sets it, so the digest pins it unset.
+    const savedAppUrl = Deno.env.get("APP_URL");
+    Deno.env.delete("APP_URL");
     globalThis.Date = FixedDate as DateConstructor;
     try {
       const outputs: Array<string> = [];
@@ -78,6 +81,9 @@ Deno.test(
       assertEquals(await sha256(outputs.join("\n")), DIGEST);
     } finally {
       globalThis.Date = RealDate;
+      if (savedAppUrl !== undefined) {
+        Deno.env.set("APP_URL", savedAppUrl);
+      }
     }
   },
 );
