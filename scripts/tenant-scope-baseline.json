@@ -699,7 +699,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/merge-duplicate-leads/index.ts": {
+  "supabase/functions/merge-duplicate-leads/duplicate-groups.ts": {
     "unscoped": 3,
     "tenantList": 0
   },
