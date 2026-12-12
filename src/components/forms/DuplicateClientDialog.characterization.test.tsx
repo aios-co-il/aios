@@ -35,12 +35,13 @@ vi.mock("@/hooks/useCurrentTenant", () => ({
   useCurrentTenant: () => ({ tenantId: dc.c.tenantId }),
 }));
 
-let reopen: () => void = () => {};
+/** Lets the flow reopen the dialog from outside. */
+const host: { reopen?: () => void } = {};
 
 /** Holds the open state the way a parent page does. */
 function Host() {
   const [open, setOpen] = useState(true);
-  reopen = () => setOpen(true);
+  host.reopen = () => setOpen(true);
   return (
     <DuplicateClientDialog
       open={open}
@@ -95,7 +96,7 @@ async function digestOf(seed: number): Promise<string> {
   await settle();
   shots.push(html());
   if (dc.c.reopen) {
-    act(() => reopen());
+    act(() => host.reopen?.());
     await settle();
     shots.push(html());
   }
