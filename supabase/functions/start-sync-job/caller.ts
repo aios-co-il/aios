@@ -1,7 +1,8 @@
-// Who starts the sync and for which tenant: the signed-in user and the
-// request's tenant, ManyChat tag and reset flag.
+// Who starts the sync and for which tenant: the signed-in user, who must
+// belong to the request's tenant, and the request's ManyChat tag and reset flag.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { respond } from "./respond.ts";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
+import { corsHeaders, respond } from "./respond.ts";
 
 /** The service-role client the sync job is created with. */
 function serviceClient(url: string, key: string) {
@@ -47,6 +48,15 @@ export async function resolveStartRequest(
   const { tenantId, tagId = 79380109, resetFirst = false } = await req.json();
   if (!tenantId) {
     return respond({ error: "Missing tenantId" }, 400);
+  }
+  const refused = await refuseUnlessTenantMember(
+    supabase,
+    tenantId,
+    user.id,
+    corsHeaders,
+  );
+  if (refused) {
+    return refused;
   }
   return { supabase, supabaseUrl, serviceKey, tenantId, tagId, resetFirst };
 }
