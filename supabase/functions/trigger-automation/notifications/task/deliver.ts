@@ -3,15 +3,12 @@ import {
   claimTaskNotificationDelivery,
   releaseTaskNotificationDelivery,
 } from "../../../_shared/task-notification-dedupe.ts";
-import {
-  formatTaskNotificationMessage,
-  resolveTaskNotificationLinkTenantId,
-  resolveTaskNotificationSenderTenantIds,
-} from "../../../_shared/task-notification-message.ts";
+import { resolveTaskNotificationSenderTenantIds } from "../../../_shared/task-notification-message.ts";
 import type { TaskAssignee } from "./assignee.ts";
 import type { TaskCreator } from "./creator.ts";
 import { deliveryRecipientKey, type TaskRecipient } from "./recipient.ts";
-import { readLinkTenantSlug, resolveTaskSender } from "./sender.ts";
+import { composeTaskMessage } from "./message.ts";
+import { resolveTaskSender } from "./sender.ts";
 
 /** A task notification with its recipient chosen, ready to deliver. */
 export type TaskDelivery = {
@@ -102,23 +99,8 @@ export async function deliverTaskNotification(
   }
   const { sender } = resolved;
 
-  // Link tenant = recipient's home board (campaigner tenant), never Carmen/DMM
-  // just because she is the sender. Fallback only if the recipient has no home tenant.
-  const linkTenantId = resolveTaskNotificationLinkTenantId(homeTenants);
-  const recipientTenantSlug = await readLinkTenantSlug(supabase, linkTenantId);
-  const message = formatTaskNotificationMessage(
-    notificationType,
-    task,
-    client?.name || "משימה כללית",
-    campaigner?.full_name || salesPerson?.full_name || "",
-    recipient.full_name,
-    creator.name,
-    recipientTenantSlug,
-    {
-      updateContent: requestBody?.data?.update_content,
-      updaterName: requestBody?.data?.updater_name,
-    },
-  );
+  const { message, linkTenantId, recipientTenantSlug } =
+    await composeTaskMessage(supabase, input, homeTenants);
   const sent = await sendCarmenReplyViaActionStep({
     supabase,
     automationId: sender.carmenStep.automation_id,
