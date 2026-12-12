@@ -1,0 +1,438 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TriggerTestPanel (characterization) > carmen_whatsapp_session 1`] = `
+{
+  "hash": "d39a99ae023a1a5b1d39a5c919182c2613f32da9506a38d6caf0b8687b095fc5",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"carmen_whatsapp_session","tenant_id":"tenant-1","payload":{"phone":"ערך 0","message":"ערך 1","from_name":"ערך 2","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"carmen_whatsapp_session","tenant_id":"tenant-1","payload":{"phone":"ערך 0","message":"ערך 1","from_name":"ערך 2","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > client_created 1`] = `
+{
+  "hash": "c881aa5dafcff1bd95a3044d5139ba1e57faa8628da0b6fb75ec8f84d5e1a9ae",
+  "log": [
+    "db clients select(["id, contact_name, phone, email, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db clients select(["id, contact_name, phone, email, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"client_created","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","status":"paused","_client_id":"c-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"client_created","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","status":"paused","_client_id":"c-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > client_note_added 1`] = `
+{
+  "hash": "1feb0fd79d5846f041f17bd477544779c9a22c903c93ff9b124ffaf90c5ec96e",
+  "log": [
+    "db clients select(["id, contact_name, phone, email, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db clients select(["id, contact_name, phone, email, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"client_note_added","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","status":"paused","_client_id":"c-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"client_note_added","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","status":"paused","_client_id":"c-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > client_status_changed 1`] = `
+{
+  "hash": "fcc1365456c305266957370f6deceb4c0b5b9c5a1571328b53d87ee35abf84f2",
+  "log": [
+    "db clients select(["id, contact_name, phone, email, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db clients select(["id, contact_name, phone, email, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"client_status_changed","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","status":"active","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"client_status_changed","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","status":"active","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > email_received 1`] = `
+{
+  "hash": "a607f6b0765f4a84544aea61310dce4845a425b904a9d0031c03f3aedc0fe034",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"email_received","tenant_id":"tenant-1","payload":{"from":"ערך 0","subject":"ערך 1","body":"ערך 2","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"email_received","tenant_id":"tenant-1","payload":{"from":"ערך 0","subject":"ערך 1","body":"ערך 2","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > facebook_lead_form 1`] = `
+{
+  "hash": "415d5e437032c7c8d513bcc7ab9e2fdb647526df0d0f16c4610c0f11edeae6e8",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"facebook_lead_form","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"facebook","notes":"ערך 3","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"facebook_lead_form","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"facebook","notes":"ערך 3","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > google_calendar_event_created 1`] = `
+{
+  "hash": "dc2739b2571c14387cddd8957be30031c245d0a0d9c82700a27f3ba5e0a1c394",
+  "log": [],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > google_form_submitted 1`] = `
+{
+  "hash": "a1746c249f7bcc4ac6b91cb3f86a458d2a7dc9206fcc654ec4dc3ddf30238109",
+  "log": [],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > google_sheet_new_row 1`] = `
+{
+  "hash": "834056699b4724cba4d97d6969ea4497bc733d91be2c90fcceae79582ffd2f08",
+  "log": [],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > google_sheet_row_updated 1`] = `
+{
+  "hash": "5f33c11eb34170cd588791ce734cd3f69e15ab503c85156b1f427cee0b5ae1f7",
+  "log": [],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > inbound_webhook_lead 1`] = `
+{
+  "hash": "a92c3b8d828c92997cd988ccb5bc78950c82fc59a5f64e36abf72a8fc216fe79",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"inbound_webhook_lead","tenant_id":"tenant-1","payload":{"a":1,"b":[2],"test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"inbound_webhook_lead","tenant_id":"tenant-1","payload":{"a":1,"b":[2],"test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > inbound_webhook_task 1`] = `
+{
+  "hash": "89930e612f250d349bdb6dc9d66890de61dae5afcc4c5f5e0144ae40083e857b",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"inbound_webhook_task","tenant_id":"tenant-1","payload":{"a":1,"b":[2],"test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"inbound_webhook_task","tenant_id":"tenant-1","payload":{"a":1,"b":[2],"test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > instagram_message 1`] = `
+{
+  "hash": "02910b0a7d9b5550f09fff5f29c085e042c61be7bdf6d2143e3951b6f6c9168c",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"instagram_message","tenant_id":"tenant-1","payload":{"from_username":"ערך 0","message":"ערך 1","from_name":"ישראל ישראלי","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"instagram_message","tenant_id":"tenant-1","payload":{"from_username":"ערך 0","message":"ערך 1","from_name":"ישראל ישראלי","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > lead_created 1`] = `
+{
+  "hash": "0aa694330f39421e8267f69587bd8c27597853a9e1782fa870f51f9a9fd8816b",
+  "log": [
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_created","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_created","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > lead_inactive_days 1`] = `
+{
+  "hash": "852e54116ee3990042e15ff291362f91e368fc3551bad6be72f034b4047bc691",
+  "log": [
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_inactive_days","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_inactive_days","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > lead_note_added 1`] = `
+{
+  "hash": "ea9b97e5788c55cdaa835e078d3510aa82f68ecd2330fd58b408a240ef5015c3",
+  "log": [
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_note_added","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_note_added","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > lead_status_changed 1`] = `
+{
+  "hash": "848801b92472a96746f2fc6a3640eafff92aec6ae0020387fb7e45cc09ccec12",
+  "log": [
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_status_changed","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_status_changed","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"contacted","notes":"ערך 3","_lead_id":"l-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > lead_updated 1`] = `
+{
+  "hash": "c3026d551d8654fe68dfca4276c6a705e7358d6b7d575bf08cd814bc041c5d2f",
+  "log": [
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db leads select(["id, contact_name, phone, email, source, status, notes"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["contact_name","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_updated","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"new","notes":"ערך 3","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"lead_updated","tenant_id":"tenant-1","payload":{"contact_name":"ערך 0","phone":"ערך 1","email":"ערך 2","source":"other","status":"new","notes":"ערך 3","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > manual_command 1`] = `
+{
+  "hash": "24c753d637bfb425f62f7694635e8eec81d224bf1ef6b042813ffb0e2e5a05db",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"manual_command","tenant_id":"tenant-1","payload":{"command_text":"ערך 0","user_name":"ערך 1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"manual_command","tenant_id":"tenant-1","payload":{"command_text":"ערך 0","user_name":"ערך 1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > meeting_cancelled 1`] = `
+{
+  "hash": "59d183adfcb61891de03f35a5749797cad3a5c139b7590294d58d0bb94049820",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"meeting_cancelled","tenant_id":"tenant-1","payload":{"title":"ערך 0","meeting_date":"ערך 1","meeting_time":"ערך 2","location":"ערך 3","contact_name":"ערך 4","phone":"ערך 5","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"meeting_cancelled","tenant_id":"tenant-1","payload":{"title":"ערך 0","meeting_date":"ערך 1","meeting_time":"ערך 2","location":"ערך 3","contact_name":"ערך 4","phone":"ערך 5","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > meeting_created 1`] = `
+{
+  "hash": "7474ed17f3780487e09f55c0c59a4cd834af9229ebb157c6ca731e64a25147ae",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"meeting_created","tenant_id":"tenant-1","payload":{"title":"ערך 0","meeting_date":"ערך 1","meeting_time":"ערך 2","location":"ערך 3","contact_name":"ערך 4","phone":"ערך 5","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"meeting_created","tenant_id":"tenant-1","payload":{"title":"ערך 0","meeting_date":"ערך 1","meeting_time":"ערך 2","location":"ערך 3","contact_name":"ערך 4","phone":"ערך 5","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > meeting_updated 1`] = `
+{
+  "hash": "742802d567a16f2736304a78c210f851bb776c456a89aa5fac9ecac5f40b0275",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"meeting_updated","tenant_id":"tenant-1","payload":{"title":"ערך 0","meeting_date":"ערך 1","meeting_time":"ערך 2","location":"ערך 3","contact_name":"ערך 4","phone":"ערך 5","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"meeting_updated","tenant_id":"tenant-1","payload":{"title":"ערך 0","meeting_date":"ערך 1","meeting_time":"ערך 2","location":"ערך 3","contact_name":"ערך 4","phone":"ערך 5","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > scheduled_daily 1`] = `
+{
+  "hash": "d7f47ca85694f48c6ff55bbdccc35c11be37e8c07200616a759ae06e7e35da07",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"scheduled_daily","tenant_id":"tenant-1","payload":{"test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"scheduled_daily","tenant_id":"tenant-1","payload":{"test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > scheduled_monthly 1`] = `
+{
+  "hash": "9b442fdb2e8c45dd9cdc2eb58c098d1c944454110aeae71f62ccc6dd7601b77a",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"scheduled_monthly","tenant_id":"tenant-1","payload":{"test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"scheduled_monthly","tenant_id":"tenant-1","payload":{"test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > scheduled_weekly 1`] = `
+{
+  "hash": "db5e0114d8b87655dd13d3d7de147ca2eea0ba008bc52b4a98d11b30fb2b4533",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"scheduled_weekly","tenant_id":"tenant-1","payload":{"test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"scheduled_weekly","tenant_id":"tenant-1","payload":{"test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > something_new 1`] = `
+{
+  "hash": "2e4d0405a0902a502fce82050bf2d036f4c8671ba4799aaa449cf1d9653cb9b3",
+  "log": [],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > stripe_payment 1`] = `
+{
+  "hash": "a41ee18cfe76ffb5d8b107c2eb955c68269bac32295944b33d85ebada2f73aac",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"stripe_payment","tenant_id":"tenant-1","payload":{"amount":"ערך 0","currency":"ils","customer_email":"ערך 1","customer_name":"ערך 2","status":"succeeded","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"stripe_payment","tenant_id":"tenant-1","payload":{"amount":"ערך 0","currency":"ils","customer_email":"ערך 1","customer_name":"ערך 2","status":"succeeded","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > task_assigned 1`] = `
+{
+  "hash": "89c4883526a66ae18c3bd334d64c373ff280e26f68c935a393ce52aaa4153ed8",
+  "log": [
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["title","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_assigned","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_assigned","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > task_collaborator_added 1`] = `
+{
+  "hash": "6b13d1406812e6077047fc58758c6be3a814cc007352550e76577e1d02921f3e",
+  "log": [
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["title","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_collaborator_added","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_collaborator_added","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > task_completed 1`] = `
+{
+  "hash": "3ad3e45c4040c9a875af459801f5c9e90125825aa4564a0272f13ae02df3f064",
+  "log": [
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["title","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_completed","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_completed","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > task_created 1`] = `
+{
+  "hash": "447c4f3a0fe94f9b662a7746736f1c13eb5c77db1f45ab5ce1a755509c4a7825",
+  "log": [
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["title","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_created","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_created","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > task_overdue 1`] = `
+{
+  "hash": "6bf24244297b2c1202534a675e0204f247c140c416256a54ba84bb9a4d61d35f",
+  "log": [
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["title","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_overdue","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_overdue","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר הופעל בהצלחה","description":"האוטומציה \\"בדיקה\\" הורצה","variant":"default"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > task_status_changed 1`] = `
+{
+  "hash": "3557ecf2433ce8705cc38c789fe77c1f5ddde6bf6c2485eeefaa2acf41ce7250",
+  "log": [
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["title","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_status_changed","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_status_changed","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"שגיאה לא ידועה","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > task_update_added 1`] = `
+{
+  "hash": "45855056a538a2b5d459719e977194d0182343ffff74c9061ccb88142f1e3f63",
+  "log": [
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30])",
+    "db tasks select(["id, title, description, status"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([30]).ilike(["title","%ד%"])",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_update_added","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"task_update_added","tenant_id":"tenant-1","payload":{"title":"ערך 0","description":"ערך 1","status":"completed","assigned_to":"","_task_id":"t-1","test":true},"test":true}",
+    "toast {"title":"הטריגר נכשל","description":"flow stopped","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > telegram_message_received 1`] = `
+{
+  "hash": "fb7b3ab163de437dae01c72e4f6f9445c4fcbee9be8663db2e31560ca2ef15f1",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"telegram_message_received","tenant_id":"tenant-1","payload":{"chat_id":"ערך 0","message":"ערך 1","from_name":"ערך 2","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"telegram_message_received","tenant_id":"tenant-1","payload":{"chat_id":"ערך 0","message":"ערך 1","from_name":"ערך 2","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"function down","variant":"destructive"}",
+  ],
+}
+`;
+
+exports[`TriggerTestPanel (characterization) > whatsapp_message_received 1`] = `
+{
+  "hash": "193eb752337c40a3e1785585bff6e7e934569dc7da9ae3d12698097350b7b5c6",
+  "log": [
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"whatsapp_message_received","tenant_id":"tenant-1","payload":{"phone":"ערך 0","message":"ערך 1","from_name":"ערך 2","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","trigger_type":"whatsapp_message_received","tenant_id":"tenant-1","payload":{"phone":"ערך 0","message":"ערך 1","from_name":"ערך 2","test":true},"test":true}",
+    "toast {"title":"שגיאה בהפעלת הטריגר","description":"network","variant":"destructive"}",
+  ],
+}
+`;
