@@ -1,7 +1,7 @@
 /** The music job: one bed for the whole film, sized to the film that will be rendered. */
 
 import { finalError, loadRunItem } from "../guard.ts";
-import { MUSIC_MODEL, composeMusic } from "../providers/elevenlabsSound.ts";
+import { MUSIC_MODEL, composeMusic } from "../providers/elevenlabsMusic.ts";
 import { isPaidPlanError, isRejectedKeyError } from "../providers/plan.ts";
 import { BUCKET, assetPath, generateOnce } from "./audio-store.ts";
 import {
