@@ -2,14 +2,9 @@
 // voice with its delivery kept, and the character timings of a known text in an audio file.
 // Request shapes as in ElevenLabs' JS SDK 2.77 (speechToSpeech.convert, forcedAlignment.create).
 import type { SpeechAlignment } from "./responses.ts";
+import { elevenLabsBase } from "./elevenlabsApi.ts";
 import { providerJson } from "./json.ts";
 import type { FetchImpl } from "./types.ts";
-
-const BASE = () =>
-  (process.env.ELEVENLABS_API_BASE || "https://api.elevenlabs.io").replace(
-    /\/$/,
-    "",
-  );
 
 /** The speech-to-speech model: the multilingual one, which keeps the language of the recording. */
 export const VOICE_CHANGE_MODEL = () =>
@@ -43,7 +38,7 @@ export async function changeVoice({
   // A phone recording carries room noise; the isolation step runs before the voice changes.
   form.append("remove_background_noise", "true");
   const response = await fetchImpl(
-    `${BASE()}/v1/speech-to-speech/${encodeURIComponent(voiceId)}?output_format=${VOICE_CHANGE_FORMAT}`,
+    `${elevenLabsBase()}/v1/speech-to-speech/${encodeURIComponent(voiceId)}?output_format=${VOICE_CHANGE_FORMAT}`,
     {
       method: "POST",
       headers: { "xi-api-key": apiKey, Accept: "audio/mpeg" },
@@ -82,7 +77,7 @@ export async function forceAlign({
   const form = new FormData();
   form.append("file", new Blob([audio], { type: "audio/mpeg" }), "take.mp3");
   form.append("text", text);
-  const response = await fetchImpl(`${BASE()}/v1/forced-alignment`, {
+  const response = await fetchImpl(`${elevenLabsBase()}/v1/forced-alignment`, {
     method: "POST",
     headers: { "xi-api-key": apiKey, Accept: "application/json" },
     body: form,

@@ -1,4 +1,4 @@
-// ElevenLabs API basics shared by its sound calls: the base URL and the key header.
+// ElevenLabs API basics shared by its calls: the base URL and the key header.
 import type { FetchImpl } from "./types.ts";
 
 export function elevenLabsBase() {
