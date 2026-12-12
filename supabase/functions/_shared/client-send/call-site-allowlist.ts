@@ -77,7 +77,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
     "AIO-267 ManyChat tags for leads, moved from bulk-sync-leads-to-manychat/index.ts",
   "resync-all-leads-to-manychat/tag-lead.ts":
     "AIO-267 ManyChat tags for leads, moved from resync-all-leads-to-manychat/index.ts",
-  "run-sync-job/index.ts": "AIO-267 ManyChat tags from a background job",
+  "run-sync-job/manychat/write.ts":
+    "AIO-267 ManyChat tags from a background job, moved from run-sync-job/index.ts",
   "trigger-automation/campaigner/send.ts":
     "AIO-267 Green API staff messages to campaigners, moved from trigger-automation/index.ts",
   "trigger-automation/telegram/send.ts":
