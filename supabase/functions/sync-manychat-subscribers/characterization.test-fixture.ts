@@ -79,7 +79,9 @@ function world(r: Rand) {
         tenant_id: TENANT,
       }),
     ),
-    "GET leads:or": r.chance(0.4) ? [{ id: "l-x", phone: "x" }] : [],
+    "GET leads:or": r.chance(0.4)
+      ? [{ id: "l-x", phone: "x", tenant_id: TENANT }]
+      : [],
     "GET leads": Array.from({ length: r.pick([0, 1, 2, 3]) }, (_, i) => ({
       id: `l${i}`,
       company_name: `Lead ${i}`,

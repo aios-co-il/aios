@@ -37,6 +37,16 @@ function keyOf(u: URL, method: string): string {
   return u.searchParams.has("or") ? `GET ${path}:or` : `GET ${path}`;
 }
 
+/** Rows narrowed by a `tenant_id=in.(...)` filter, when the request has one. */
+function inTenants(u: URL, d: unknown): unknown {
+  const f = u.searchParams.get("tenant_id") ?? "";
+  if (!f.startsWith("in.(") || !Array.isArray(d)) {
+    return d;
+  }
+  const ids = f.slice(4, -1).split(",");
+  return d.filter((row: any) => ids.includes(row.tenant_id));
+}
+
 /** The answer to a REST call. */
 function rest(s: Scenario, u: URL, method: string, single: boolean): Response {
   const key = keyOf(u, method);
@@ -49,7 +59,10 @@ function rest(s: Scenario, u: URL, method: string, single: boolean): Response {
       ? j({ message: `update ${id} failed`, code: "XX000" }, 400)
       : new Response(null, { status: 204 });
   }
-  const d = s.data[key] ?? (key.startsWith("POST rpc/") ? null : []);
+  const d = inTenants(
+    u,
+    s.data[key] ?? (key.startsWith("POST rpc/") ? null : []),
+  );
   if (!single) {
     return j(d);
   }
