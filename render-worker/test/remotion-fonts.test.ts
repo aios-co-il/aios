@@ -23,7 +23,7 @@ describe("film fonts", () => {
   });
 
   test("every font ships with its file and render-job stages it", () => {
-    const job = readFileSync(new URL("render-job.mjs", REMOTION), "utf8");
+    const job = readFileSync(new URL("job/vocabulary.mjs", REMOTION), "utf8");
     for (const font of FILM_FONTS) {
       expect(existsSync(new URL(`public/fonts/${font.file}`, REMOTION))).toBe(
         true,
