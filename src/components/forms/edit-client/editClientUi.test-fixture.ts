@@ -89,7 +89,8 @@ async function campaignerSteps(user: any) {
     const x = document.querySelector('[class*="lucide-x"]');
     await clickEl(user, x?.closest("button"));
   } else if (kind === "pay" || kind === "pay-same") {
-    const input = screen.queryAllByPlaceholderText("עלות")[0];
+    const inputs = screen.queryAllByPlaceholderText("עלות");
+    const input = kind === "pay" ? inputs[0] : inputs[inputs.length - 1];
     if (input) {
       if (kind === "pay") {
         await retype(user, input, "450");
