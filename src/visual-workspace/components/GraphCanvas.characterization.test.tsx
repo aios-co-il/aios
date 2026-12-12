@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { prng } from "@/components/dynamic-tables/category-sync/categorySyncCases.test-fixture";
-import { GraphCanvas, GraphLegend, nodeKind } from "./GraphCanvas";
+import { nodeKind } from "../graph/nodeKind";
+import { GraphCanvas, GraphLegend } from "./GraphCanvas";
 import { KIND_GRID, makeGraphCase } from "../graph/graphCases.test-fixture";
 
 /** Renders one seeded graph, drives it and returns its digest. */
@@ -12,8 +13,10 @@ function digestOf(seed: number): string {
   const rand = prng(c.rand);
   const spy = vi.spyOn(Math, "random").mockImplementation(rand);
   const log: Array<string> = [];
-  const onSelect = (n: { id: string } | null) =>
+  /** Records a selection. */
+  function onSelect(n: { id: string } | null) {
     log.push("select " + (n ? n.id : "null"));
+  }
   const { container } = render(
     <GraphCanvas
       nodes={c.nodes}
