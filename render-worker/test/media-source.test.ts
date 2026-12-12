@@ -8,7 +8,7 @@ import {
   privateStorageObject,
   readMedia,
   storedObject,
-} from "../src/guard.ts";
+} from "../src/media-source.ts";
 
 const DIGEST =
   "9446c06d5f7f2dcfe1a9f2d6fcb18e1859540d1bcd5b63d0f7812ac98fe4eefc";
