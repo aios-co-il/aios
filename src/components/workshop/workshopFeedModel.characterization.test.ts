@@ -1,11 +1,8 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
-import {
-  fallbackNote,
-  storagePathsIn,
-  withSignedUrls,
-  type WorkshopArtifact,
-} from "./workshopFeedModel";
+import { storagePathsIn, withSignedUrls } from "./artifactSignedUrls";
+import { fallbackNote } from "./clipFallbackNote";
+import type { WorkshopArtifact } from "./workshopFeedModel";
 
 /** Pins the signed-link and clip-engine helpers over a seeded grid, so moving them changes nothing. */
 
