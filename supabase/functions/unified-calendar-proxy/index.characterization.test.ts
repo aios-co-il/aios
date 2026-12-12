@@ -3,7 +3,8 @@
  * seeded requests (ucal-world.test-fixture.ts, ucal-request.test-fixture.ts):
  * every action and its fields, callers with and without a session, the
  * tenant's integration rows, a missing API key, and every way Unified.to
- * answers. The digest was taken on index.ts before it was split.
+ * answers. The digest was taken on index.ts before it was split, and
+ * re-pinned when callers had to be members of the tenant holding the connection.
  */
 import { assertEquals } from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
@@ -14,7 +15,7 @@ import {
 import { world } from "./ucal-world.test-fixture.ts";
 
 const DIGEST =
-  "90f6c4e1ac69a1738f029344134c8ed2b905612b75e3617baf277cc49bf6d98d";
+  "c57e0c8407600a3fd72fa7a07e04c365608889de85c4cd392415aaae1a35b73d";
 const RUNS = 2000;
 
 /** Hex SHA-256 of a text. */
