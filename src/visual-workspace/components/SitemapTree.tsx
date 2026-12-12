@@ -1,6 +1,5 @@
 import {
   DndContext,
-  DragEndEvent,
   PointerSensor,
   useSensor,
   useSensors,
@@ -9,9 +8,11 @@ import { useSitemap } from "../hooks/useSitemap";
 import { CategoryColumn } from "./CategoryColumn";
 import { MENU_TABS, type MenuTabId } from "@/lib/menuStructure";
 import { useState } from "react";
-import { Pencil, Check, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { groupColumnsByTab, handleSitemapDrop } from "../tree/sitemapDrop";
+import { TabHeader } from "../tree/TabHeader";
 
+/** The menu as columns per tab: rename tabs, sections and modules, drag modules between sections. */
 export function SitemapTree() {
   const sitemap = useSitemap();
   const sensors = useSensors(
@@ -30,107 +31,38 @@ export function SitemapTree() {
     );
   }
 
-  // Group columns by tab for visual structure
-  const columnsByTab = new Map<string, typeof sitemap.columns>();
-  for (const col of sitemap.columns) {
-    const k = col.tabId ?? "_special";
-    const arr = columnsByTab.get(k) || [];
-    arr.push(col);
-    columnsByTab.set(k, arr);
+  const columnsByTab = groupColumnsByTab(sitemap.columns);
+
+  /** Saves the typed tab name and closes the editor. */
+  function saveTab(tabId: MenuTabId) {
+    sitemap.renameTab(tabId, draftTab);
+    setEditingTab(null);
   }
 
-  const handleDragEnd = (e: DragEndEvent) => {
-    const { active, over } = e;
-    if (!over) {
-      return;
-    }
-    const moduleKey = active.data.current?.moduleKey as string | undefined;
-    if (!moduleKey) {
-      return;
-    }
-    const overData = over.data.current as any;
-
-    // Find the module def to send full info
-    const node = sitemap.columns
-      .flatMap((c) => c.modules)
-      .find((n) => n.module.key === moduleKey);
-    if (!node) {
-      return;
-    }
-
-    if (overData?.type === "section") {
-      sitemap.moveModule(node.module, {
-        tabId: overData.tabId,
-        sectionLabel: overData.sectionLabel,
-      });
-    } else if (overData?.type === "special" && overData.kind === "hidden") {
-      // hide it
-      if (!node.hidden) {
-        sitemap.toggleVisibility(node.module, true);
-      }
-    }
-  };
-
   return (
-    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+    <DndContext
+      sensors={sensors}
+      onDragEnd={(e) => handleSitemapDrop(sitemap, e)}
+    >
       <div className="p-4 space-y-6" dir="rtl">
         {MENU_TABS.map((tab) => {
           const cols = columnsByTab.get(tab.id) || [];
-          const TabIcon = tab.icon;
           const tabLabel = cols[0]?.customTabLabel || tab.label;
           return (
             <div key={tab.id} className="space-y-2">
-              <div className="flex items-center gap-2 group">
-                <TabIcon className="h-5 w-5 text-primary" />
-                {editingTab === tab.id ? (
-                  <>
-                    <input
-                      autoFocus
-                      value={draftTab}
-                      onChange={(e) => setDraftTab(e.target.value)}
-                      className="text-lg font-bold bg-background border rounded px-2 py-0.5 outline-none focus:ring-1 focus:ring-primary"
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          sitemap.renameTab(tab.id, draftTab);
-                          setEditingTab(null);
-                        }
-                        if (e.key === "Escape") {
-                          setEditingTab(null);
-                        }
-                      }}
-                    />
-                    <button
-                      onClick={() => {
-                        sitemap.renameTab(tab.id, draftTab);
-                        setEditingTab(null);
-                      }}
-                      className="text-emerald-600"
-                    >
-                      <Check className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => setEditingTab(null)}
-                      className="text-rose-600"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <h2 className="text-lg font-bold">{tabLabel}</h2>
-                    <button
-                      onClick={() => {
-                        setDraftTab(tabLabel);
-                        setEditingTab(tab.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
-                      title="ערוך שם תפריט"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  </>
-                )}
-              </div>
+              <TabHeader
+                tab={tab}
+                tabLabel={tabLabel}
+                editing={editingTab === tab.id}
+                draft={draftTab}
+                onDraft={setDraftTab}
+                onStart={() => {
+                  setDraftTab(tabLabel);
+                  setEditingTab(tab.id);
+                }}
+                onSave={() => saveTab(tab.id)}
+                onCancel={() => setEditingTab(null)}
+              />
               <div
                 className="grid gap-3"
                 style={{
