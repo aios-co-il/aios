@@ -16775,6 +16775,47 @@ export type Database = {
           },
         ]
       }
+      tenant_claude_oauth_grants: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          last_used_at: string | null
+          revoked_at: string | null
+          scope: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          scope?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          scope?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_oauth_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_claude_routes: {
         Row: {
           active: boolean
@@ -19654,6 +19695,30 @@ export type Database = {
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json
+      }
+      claude_oauth_access_token_hook: { Args: { event: Json }; Returns: Json }
+      claude_oauth_consent_tenants: {
+        Args: never
+        Returns: {
+          tenant_id: string
+          tenant_name: string
+        }[]
+      }
+      claude_oauth_grant_record: {
+        Args: { p_client_id: string; p_scope: string; p_tenant_id: string }
+        Returns: string
+      }
+      claude_oauth_grant_resolve: {
+        Args: { p_client_id: string; p_user_id: string }
+        Returns: {
+          scope: string
+          tenant_id: string
+          user_id: string
+        }[]
+      }
+      claude_oauth_grant_revoke: {
+        Args: { p_grant_id: string }
+        Returns: boolean
       }
       claude_project_attach: {
         Args: { p_route_id: string; p_session_id: string }

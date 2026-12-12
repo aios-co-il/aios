@@ -1,0 +1,445 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CarmenAutomationsList characterization > creates a Carmen flow and opens it in the editor 1`] = `"<h2 id="radix-id" class="text-lg font-semibold leading-none tracking-tight sr-only">עריכת אוטומציית כרמן</h2><p id="radix-id" class="text-sm text-muted-foreground sr-only">עורך הפלוו של אוטומציית כרמן</p>flow editor {"automationId":"new-auto","className":"flex-1 min-h-0"}<button type="button" class="absolute left-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x h-4 w-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span class="sr-only">Close</span></button>"`;
+
+exports[`CarmenAutomationsList characterization > creates a Carmen flow and opens it in the editor 2`] = `
+[
+  [
+    "automations",
+    "insert",
+    {
+      "action_type": "send_greenapi_message",
+      "configuration": {
+        "carmen_session_mode": true,
+        "end_keyword": "סיימנו כרמן",
+        "trigger_keyword": "כרמן",
+      },
+      "description": "שיחה אינטראקטיבית עם כרמן ב-WhatsApp - מתחילה במילת "כרמן", מסתיימת ב"סיימנו כרמן"",
+      "is_flow": true,
+      "name": "שיחת כרמן ב-WhatsApp",
+      "tenant_id": "t1",
+      "trigger_type": "whatsapp_message_received",
+    },
+  ],
+  [
+    "automations",
+    "select",
+    undefined,
+  ],
+  [
+    "automations",
+    "single",
+    null,
+  ],
+  [
+    "automations",
+    "select",
+    "id, name, description, active, trigger_type, configuration, created_at",
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automations",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "select",
+    "automation_id, step_type, configuration",
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "action_type",
+      "carmen_whatsapp_session",
+    ],
+  ],
+  [
+    "toast",
+    "נוצרה אוטומציית כרמן",
+    {
+      "description": "בחרו בטריגר "שיחת כרמן ב-WhatsApp", הגדירו מילות הפעלה וחיבור, ושמרו.",
+    },
+  ],
+  [
+    "tenant_integrations",
+    "select",
+    "id, integration_type, display_name, instance_id, settings",
+  ],
+  [
+    "tenant_integrations",
+    "in",
+    [
+      "id",
+      [
+        "int-1",
+        "int-2",
+        "missing-integration",
+      ],
+    ],
+  ],
+]
+`;
+
+exports[`CarmenAutomationsList characterization > lists Carmen automations with keywords and connections 1`] = `"<div class="space-y-4" dir="rtl"><div class="space-y-1"><p class="text-sm text-muted-foreground">אוטומציות כרמן קובעות מתי כרמן פותחת שיחה ב-WhatsApp: באילו מילות הפעלה, דרך איזה חיבור WhatsApp, והאם האוטומציה פעילה. לחיצה על "ערוך" פותחת את עורך הפלוו כאן, בלי לצאת מהמסך.</p></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 ml-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>אוטומציית כרמן חדשה</button></div><ul class="space-y-2"><li class="rounded-lg border p-3 space-y-2 transition-opacity"><div class="flex items-start gap-3"><div class="flex-1 min-w-0 space-y-0.5"><p class="text-sm font-semibold truncate">אוטומציה a1</p><p class="text-xs text-muted-foreground line-clamp-2">תיאור</p></div><div class="flex items-center gap-2 shrink-0"><span class="text-xs text-muted-foreground">פעיל</span><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" aria-label="הפעלה של אוטומציה a1" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button></div></div><div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="text-muted-foreground">מילות הפעלה:</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground text-[11px] font-normal">כרמן</div><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground text-[11px] font-normal">היי</div></div><div class="flex items-start gap-1.5 text-xs text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-smartphone h-3.5 w-3.5 mt-0.5 shrink-0"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg><span class="break-words">מאנוס — הקו של דוד</span></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground rounded-md h-7 px-2 text-xs"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil h-3 w-3 ml-1"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>ערוך</button></div></li><li class="rounded-lg border p-3 space-y-2 transition-opacity opacity-70"><div class="flex items-start gap-3"><div class="flex-1 min-w-0 space-y-0.5"><p class="text-sm font-semibold truncate">אוטומציה a2</p></div><div class="flex items-center gap-2 shrink-0"><span class="text-xs text-muted-foreground">מושהה</span><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" aria-label="הפעלה של אוטומציה a2" dir="ltr"><span data-state="unchecked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button></div></div><div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="text-muted-foreground">מילות הפעלה:</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground text-[11px] font-normal">ישן</div></div><div class="flex items-start gap-1.5 text-xs text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-smartphone h-3.5 w-3.5 mt-0.5 shrink-0"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg><span class="break-words">לא מוצמדת לחיבור WhatsApp מסוים</span></div><div class="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert h-3.5 w-3.5 mt-0.5 shrink-0"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><span>הטריגר עדיין לא הוגדר בפלוו — כרמן לא תגיב דרך האוטומציה הזו עד שתבחרו טריגר "שיחת כרמן ב-WhatsApp" ותשמרו.</span></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground rounded-md h-7 px-2 text-xs"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil h-3 w-3 ml-1"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>ערוך</button></div></li><li class="rounded-lg border p-3 space-y-2 transition-opacity"><div class="flex items-start gap-3"><div class="flex-1 min-w-0 space-y-0.5"><p class="text-sm font-semibold truncate">אוטומציה a3</p></div><div class="flex items-center gap-2 shrink-0"><span class="text-xs text-muted-foreground">פעיל</span><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" aria-label="הפעלה של אוטומציה a3" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button></div></div><div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="text-muted-foreground">מילות הפעלה:</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground text-[11px] font-normal">שלום</div></div><div class="flex items-start gap-1.5 text-xs text-muted-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-smartphone h-3.5 w-3.5 mt-0.5 shrink-0"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg><span class="break-words">חיבור לא זמין (missing-)</span></div><div class="flex items-start gap-1.5 text-xs text-amber-600 dark:text-amber-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert h-3.5 w-3.5 mt-0.5 shrink-0"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><span>הטריגר עדיין לא הוגדר בפלוו — כרמן לא תגיב דרך האוטומציה הזו עד שתבחרו טריגר "שיחת כרמן ב-WhatsApp" ותשמרו.</span></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground rounded-md h-7 px-2 text-xs"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil h-3 w-3 ml-1"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>ערוך</button></div></li></ul></div>"`;
+
+exports[`CarmenAutomationsList characterization > lists Carmen automations with keywords and connections 2`] = `
+[
+  [
+    "automations",
+    "select",
+    "id, name, description, active, trigger_type, configuration, created_at",
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automations",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "select",
+    "automation_id, step_type, configuration",
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "action_type",
+      "carmen_whatsapp_session",
+    ],
+  ],
+  [
+    "tenant_integrations",
+    "select",
+    "id, integration_type, display_name, instance_id, settings",
+  ],
+  [
+    "tenant_integrations",
+    "in",
+    [
+      "id",
+      [
+        "int-1",
+        "int-2",
+        "missing-integration",
+      ],
+    ],
+  ],
+]
+`;
+
+exports[`CarmenAutomationsList characterization > opens an existing automation in the editor 1`] = `"עריכת אוטומציית כרמןעורך הפלוו של אוטומציית כרמןflow editor {"automationId":"a2","className":"flex-1 min-h-0"}Close"`;
+
+exports[`CarmenAutomationsList characterization > pauses and resumes automations, and reports a failed toggle 1`] = `
+[
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automations",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "action_type",
+      "carmen_whatsapp_session",
+    ],
+  ],
+  [
+    "tenant_integrations",
+    "in",
+    [
+      "id",
+      [
+        "int-1",
+        "int-2",
+        "missing-integration",
+      ],
+    ],
+  ],
+  [
+    "automations",
+    "update",
+    {
+      "active": false,
+    },
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "id",
+      "a1",
+    ],
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automations",
+    "update",
+    {
+      "active": true,
+    },
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "id",
+      "a2",
+    ],
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automations",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "action_type",
+      "carmen_whatsapp_session",
+    ],
+  ],
+  [
+    "toast",
+    "האוטומציה הושהתה",
+    undefined,
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automations",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "automation_flow_steps",
+    "eq",
+    [
+      "action_type",
+      "carmen_whatsapp_session",
+    ],
+  ],
+  [
+    "toast",
+    "האוטומציה הופעלה",
+    undefined,
+  ],
+  [
+    "tenant_integrations",
+    "in",
+    [
+      "id",
+      [
+        "int-1",
+        "int-2",
+        "missing-integration",
+      ],
+    ],
+  ],
+  [
+    "tenant_integrations",
+    "in",
+    [
+      "id",
+      [
+        "int-1",
+        "int-2",
+        "missing-integration",
+      ],
+    ],
+  ],
+  [
+    "automations",
+    "update",
+    {
+      "active": false,
+    },
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "id",
+      "a3",
+    ],
+  ],
+  [
+    "automations",
+    "eq",
+    [
+      "tenant_id",
+      "t1",
+    ],
+  ],
+  [
+    "toast!",
+    "שגיאה בעדכון האוטומציה",
+    {
+      "description": "automations update failed",
+    },
+  ],
+]
+`;
+
+exports[`CarmenAutomationsList characterization > reports a failed create 1`] = `
+[
+  [
+    "automations",
+    "insert",
+    {
+      "action_type": "send_greenapi_message",
+      "configuration": {
+        "carmen_session_mode": true,
+        "end_keyword": "סיימנו כרמן",
+        "trigger_keyword": "כרמן",
+      },
+      "description": "שיחה אינטראקטיבית עם כרמן ב-WhatsApp - מתחילה במילת "כרמן", מסתיימת ב"סיימנו כרמן"",
+      "is_flow": true,
+      "name": "שיחת כרמן ב-WhatsApp",
+      "tenant_id": "t1",
+      "trigger_type": "whatsapp_message_received",
+    },
+  ],
+  [
+    "automations",
+    "select",
+    undefined,
+  ],
+  [
+    "automations",
+    "single",
+    null,
+  ],
+  [
+    "toast!",
+    "שגיאה ביצירת האוטומציה",
+    {
+      "description": "automations insert failed",
+    },
+  ],
+]
+`;
+
+exports[`CarmenAutomationsList characterization > shows no tenant and load errors 1`] = `"<div class="space-y-4" dir="rtl"><div class="space-y-1"><p class="text-sm text-muted-foreground">אוטומציות כרמן קובעות מתי כרמן פותחת שיחה ב-WhatsApp: באילו מילות הפעלה, דרך איזה חיבור WhatsApp, והאם האוטומציה פעילה. לחיצה על "ערוך" פותחת את עורך הפלוו כאן, בלי לצאת מהמסך.</p></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 ml-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>אוטומציית כרמן חדשה</button></div><p class="text-sm text-muted-foreground text-center py-8">לא נבחר ארגון פעיל.</p></div>"`;
+
+exports[`CarmenAutomationsList characterization > shows no tenant and load errors 2`] = `"<div class="space-y-4" dir="rtl"><div class="space-y-1"><p class="text-sm text-muted-foreground">אוטומציות כרמן קובעות מתי כרמן פותחת שיחה ב-WhatsApp: באילו מילות הפעלה, דרך איזה חיבור WhatsApp, והאם האוטומציה פעילה. לחיצה על "ערוך" פותחת את עורך הפלוו כאן, בלי לצאת מהמסך.</p></div><div class="flex justify-end"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 ml-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>אוטומציית כרמן חדשה</button></div><div class="flex flex-col items-center gap-3 py-8 text-center"><p class="text-sm text-muted-foreground">לא הצלחנו לטעון את אוטומציות כרמן.</p><p class="text-xs text-muted-foreground font-mono break-all">automation_flow_steps select failed</p><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3">נסה שוב</button></div></div>"`;

@@ -106,3 +106,46 @@ export function paMemoryToolDefs(
 ): typeof PA_MEMORY_TOOL_DEFS {
   return PA_MEMORY_TOOL_DEFS.filter((t) => isPaMemoryTool(t.name, scope));
 }
+
+/** Tokens AIOS issues itself (claude_mcp_token_issue); anything else is treated as an OAuth JWT. */
+export function isStaticToken(token: string): boolean {
+  return token.startsWith("aiosc_");
+}
+
+/**
+ * A key passed in the URL can leak through logs and links, so it is never more than read. Write
+ * needs the key in a header, or an OAuth sign-in.
+ */
+export function scopeForKeySource(
+  scope: TokenScope,
+  fromUrl: boolean,
+): TokenScope {
+  return fromUrl ? "read" : scope;
+}
+
+/** One string claim of a JWT payload, without checking the signature (the caller verifies it). */
+export function jwtClaim(token: string, name: string): string | null {
+  const part = token.split(".")[1];
+  if (!part) {
+    return null;
+  }
+  try {
+    const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
+    const value = (JSON.parse(json) as Record<string, unknown>)[name];
+    return typeof value === "string" && value ? value : null;
+  } catch (e) {
+    console.warn("[claude-byo-mcp] unreadable token payload", e);
+    return null;
+  }
+}
+
+/** Role the token hook gives OAuth tokens (20261211234500); no database role has this name. */
+export const OAUTH_TOKEN_ROLE = "claude_oauth_no_db";
+
+/** client_id of an OAuth token the hook contained, or null (plain sessions, uncontained tokens). */
+export function containedOAuthClient(token: string): string | null {
+  const clientId = jwtClaim(token, "client_id");
+  return clientId && jwtClaim(token, "role") === OAUTH_TOKEN_ROLE
+    ? clientId
+    : null;
+}
