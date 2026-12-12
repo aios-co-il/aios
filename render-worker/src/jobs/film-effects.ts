@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { EffectFiles } from "../compose/types.ts";
 import type { RenderStep } from "./film-files.ts";
 import { materialize } from "./media-file.ts";
-import { effectsByKind } from "./sound-effects.ts";
+import { effectsByKind } from "./sound-effects-stored.ts";
 
 /** The film's stored transition and impact effects as local files; one that fails to load is skipped. */
 export async function loadEffectFiles(
