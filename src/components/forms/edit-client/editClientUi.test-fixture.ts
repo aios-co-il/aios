@@ -13,12 +13,21 @@ export function html(): string {
     .replace(/:r[0-9a-z]+:/g, ":r:");
 }
 
-/** Lets queued promises, React Query work and renders finish. */
+/**
+ * Lets queued promises, React Query work and renders finish: at least four
+ * ticks, then more until the page stops changing, so a slow CI runner sees the
+ * same page as a fast one.
+ */
 export async function settle() {
-  for (let i = 0; i < 4; i++) {
+  let last = "";
+  let still = 0;
+  for (let i = 0; i < 200 && (i < 4 || still < 2); i++) {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 10));
     });
+    const now = document.body.innerHTML;
+    still = now === last ? still + 1 : 0;
+    last = now;
   }
 }
 
