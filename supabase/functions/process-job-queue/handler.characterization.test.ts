@@ -3,6 +3,8 @@
 // recorded network, and every response, network call and log line, in order,
 // is hashed into one digest. The digest was taken on the single-file
 // index.ts before it was split; a refactor that keeps it keeps the behaviour.
+// Re-pinned once when the queue became service-role only: signed-in users now
+// get 401 before any call, and every service-role answer is unchanged.
 import { assertEquals } from "jsr:@std/assert@1";
 
 import { servedHandler } from "../_shared/testing/served-handler.ts";
@@ -10,7 +12,7 @@ import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test
 import { scenario } from "./queue-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "784089fd122289f59b0ec92502e04ba5a800505c3bc012f80a037dfe61d02dba";
+  "409c6f01a9462841abd2c204d59c0f020325b651fcc5ad45f20d1413ee9ec3be";
 const SEEDS = 3000;
 const ENV = {
   SUPABASE_URL: "http://supabase.test",

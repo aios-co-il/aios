@@ -1,7 +1,7 @@
 // process-job-queue: claims jobs from the shared queue one at a time
 // (claim_next_job) and processes each, up to max_jobs (10 by default, 50 at
-// most) or until the queue is empty or a claim fails.
-import { requireAuth } from "../_shared/security.ts";
+// most) or until the queue is empty or a claim fails. Service role only.
+import { queueCallerAllowed } from "./caller.ts";
 import { processJob } from "./process-job.ts";
 import { corsHeaders, respond } from "./respond.ts";
 import { queueClient, type QueueContext, type QueueJob } from "./types.ts";
@@ -11,8 +11,8 @@ export async function handleProcessJobQueue(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
-  const auth = await requireAuth(req);
-  if (!auth) {
+  if (!queueCallerAllowed(req)) {
+    console.warn("[process-job-queue] refused: caller is not the service role");
     return respond({ error: "Unauthorized" }, 401);
   }
   try {
