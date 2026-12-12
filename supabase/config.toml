@@ -936,6 +936,10 @@ verify_jwt = true
 entrypoint = "./functions/carmen-memory-worker/entry.ts"
 verify_jwt = true
 
+[functions.client-weekly-update-drafts]
+entrypoint = "./functions/client-weekly-update-drafts/entry.ts"
+verify_jwt = true
+
 [functions.carmen-reconcile-worker]
 entrypoint = "./functions/carmen-reconcile-worker/entry.ts"
 verify_jwt = true
