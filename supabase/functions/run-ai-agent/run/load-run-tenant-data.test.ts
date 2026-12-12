@@ -8,7 +8,7 @@ Deno.test(
   async () => {
     const fixture = executorClient([], 200, {}, undefined, (url) => {
       if (url.pathname.endsWith("/tenants")) {
-        return { name: "DMM", type: "agency" };
+        return { name: "DMM" };
       }
       if (url.pathname.endsWith("/agency_tenant_access")) {
         return [
@@ -37,3 +37,33 @@ Deno.test(
     assertEquals(run.memoryTenantIds, ["dmm"]);
   },
 );
+
+/** PostgREST answers 42703 when a select names a column tenants lacks. */
+function tenantsRow(url: URL): unknown {
+  const columns = (url.searchParams.get("select") ?? "").split(",");
+  if (columns.some((column) => column.trim() !== "name")) {
+    return new Response(
+      JSON.stringify({
+        code: "42703",
+        message: "column tenants.type does not exist",
+      }),
+      { status: 400, headers: { "Content-Type": "application/json" } },
+    );
+  }
+  return { name: "DMM Agency" };
+}
+
+Deno.test("Carmen's context carries the organisation's real name", async () => {
+  const fixture = executorClient([], 200, {}, undefined, (url) =>
+    url.pathname.endsWith("/tenants") ? tenantsRow(url) : [],
+  );
+  const run = {
+    supabase: fixture.context.supabase,
+    resolvedTenantId: "dmm",
+    tokenOptimize: true,
+  } as unknown as RunState;
+
+  await loadRunTenantData(run);
+
+  assertEquals(run.tenantName, "DMM Agency");
+});

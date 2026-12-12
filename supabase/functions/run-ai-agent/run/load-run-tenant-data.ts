@@ -16,10 +16,9 @@ export async function loadRunTenantData(
     await Promise.all([
       run.supabase
         .from("tenants")
-        .select("name, type")
+        .select("name")
         .eq("id", run.resolvedTenantId)
-        .single()
-        .returns<{ name: string; type?: string }>(),
+        .single(),
       run.supabase
         .from("agencies")
         .select("id, name, tenant_id")
@@ -66,6 +65,13 @@ export async function loadRunTenantData(
             .order("full_name")
             .limit(50),
     ]);
+  if (tenantRes.error) {
+    console.error(
+      "[run-ai-agent] tenant name load failed",
+      run.resolvedTenantId,
+      tenantRes.error,
+    );
+  }
   run.tenantName = tenantRes.data?.name || "הארגון";
   // Resolve shared agencies from other tenants accessible to us
   const { data: sharedAccess } = await run.supabase
