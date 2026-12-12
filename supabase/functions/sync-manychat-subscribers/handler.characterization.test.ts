@@ -3,7 +3,9 @@
 // (fixed clock, recording fake network) and pins a SHA-256 of every
 // response, outbound call and console line. The digest was taken from
 // develop's index.ts before its split into topic files; a change in
-// behaviour changes the digest.
+// behaviour changes the digest. Re-pinned when the chat message and lead
+// lookups were limited to the tenants in scope (responses unchanged; the
+// REST calls gained a tenant_id filter).
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -13,7 +15,7 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "8cd0c7458b06efeb1963c33c9f47ebff57ffa5919b83c82e15acefdb80690f08";
+  "cd35385931d3015a81e79864b0d3e7ae2f1ffc5d14fdb4b9f97e023a0c43e91e";
 const COUNT = Number(Deno.env.get("CHAR_COUNT") ?? 400);
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const ENV: Record<string, string> = {

@@ -56,13 +56,16 @@ function subscribersFrom(
   return subscribersMap;
 }
 
-/** The subscribers in chat messages that carry provider data, or the 500 response to send. */
+/** The subscribers in the given tenants' chat messages that carry provider data, or the 500 response to send. */
 export async function loadSubscribers(
   db: Db,
+  tenantIds: Array<string>,
 ): Promise<SubscribersMap | Response> {
+  // tenant-scope: the tenant and the tenants owning its shared-agency clients.
   const { data: messages, error: messagesError } = await db
     .from("chat_messages")
     .select("id, client_id, raw_provider_data, tenant_id")
+    .in("tenant_id", tenantIds)
     .not("raw_provider_data", "is", null);
   if (messagesError) {
     console.error("❌ Error fetching messages:", messagesError);

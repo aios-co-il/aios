@@ -23,11 +23,17 @@ async function linkClient(
   return false;
 }
 
-/** Whether some lead has one of the phone's variations. */
-async function existsAsLead(db: Db, phone: string): Promise<boolean> {
+/** Whether a lead of the given tenants has one of the phone's variations. */
+async function existsAsLead(
+  db: Db,
+  phone: string,
+  tenantIds: Array<string>,
+): Promise<boolean> {
+  // tenant-scope: the tenant and the tenants owning its shared-agency clients.
   const { data: leads } = await db
     .from("leads")
     .select("id, phone")
+    .in("tenant_id", tenantIds)
     .or(
       getPhoneVariations(phone)
         .map((v) => `phone.eq.${v}`)
@@ -42,6 +48,7 @@ export async function matchClients(
   db: Db,
   clientsNeedingSync: Array<SyncClient>,
   subscribersMap: SubscribersMap,
+  tenantIds: Array<string>,
 ): Promise<{ clientsMatched: number; notMatched: number }> {
   let clientsMatched = 0;
   let notMatched = 0;
@@ -52,7 +59,7 @@ export async function matchClients(
     const phoned = client as SyncClient & { phone: string };
     if (await linkClient(db, phoned, subscribersMap)) {
       clientsMatched++;
-    } else if (!(await existsAsLead(db, client.phone))) {
+    } else if (!(await existsAsLead(db, client.phone, tenantIds))) {
       notMatched++;
     }
   }

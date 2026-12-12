@@ -43,7 +43,12 @@ export async function handleRequest(req: Request): Promise<Response> {
     }
     const clientsNeedingSync =
       clients?.filter((c) => !c.manychat_subscriber_id) || [];
-    const subscribersMap = await loadSubscribers(supabase);
+    // Only the tenant's own messages and those of the tenants owning its
+    // clients (shared agencies) may supply subscriber ids.
+    const tenantIds = [
+      ...new Set([tenantId, ...(clients ?? []).map((c) => c.tenant_id)]),
+    ];
+    const subscribersMap = await loadSubscribers(supabase, tenantIds);
     if (subscribersMap instanceof Response) {
       return subscribersMap;
     }
@@ -52,6 +57,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       supabase,
       clientsNeedingSync,
       subscribersMap,
+      tenantIds,
     );
     const alreadySynced =
       clients?.filter((c) => c.manychat_subscriber_id).length || 0;
