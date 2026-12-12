@@ -1,14 +1,6 @@
 import { useState } from "react";
-import {
-  useAgentGoals,
-  useAgentGoalMutations,
-  type AgentGoal,
-} from "@/hooks/useAgentGoals";
+import { useAgentGoals, useAgentGoalMutations } from "@/hooks/useAgentGoals";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -16,32 +8,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Card } from "@/components/ui/card";
-import { Plus, Target, Trash2, Pause, Play, Check } from "lucide-react";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { Plus, Target } from "lucide-react";
+import { GoalCard } from "./goals/GoalCard";
+import { GoalDialog } from "./goals/GoalDialog";
 
-const PRIORITY_LABELS: Record<string, string> = {
-  high: "גבוהה",
-  medium: "בינונית",
-  low: "נמוכה",
-};
-const PRIORITY_COLORS: Record<string, string> = {
-  high: "destructive",
-  medium: "default",
-  low: "secondary",
-};
-const STATUS_LABELS: Record<string, string> = {
-  active: "פעילה",
-  paused: "מושהית",
-  done: "הושלמה",
-};
-
+/** The agent's goals: filter by status, create, and change or delete each. */
 export function GoalsTab({ agentId }: { agentId: string }) {
   const { data: goals = [], isLoading } = useAgentGoals(agentId);
   const { create, update, remove } = useAgentGoalMutations(agentId);
@@ -88,77 +60,12 @@ export function GoalsTab({ agentId }: { agentId: string }) {
 
       <div className="grid gap-2">
         {filtered.map((g) => (
-          <Card key={g.id} className="p-3">
-            <div className="flex items-start gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <h4 className="font-medium truncate">{g.title}</h4>
-                  <Badge
-                    variant={PRIORITY_COLORS[g.priority] as any}
-                    className="text-[10px] h-4"
-                  >
-                    {PRIORITY_LABELS[g.priority]}
-                  </Badge>
-                  <Badge variant="outline" className="text-[10px] h-4">
-                    {STATUS_LABELS[g.status]}
-                  </Badge>
-                  {g.target_date && (
-                    <span className="text-xs text-muted-foreground">
-                      יעד: {g.target_date}
-                    </span>
-                  )}
-                </div>
-                {g.description && (
-                  <p className="text-sm text-muted-foreground">
-                    {g.description}
-                  </p>
-                )}
-              </div>
-              <div className="flex gap-1">
-                {g.status !== "done" && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => update.mutate({ id: g.id, status: "done" })}
-                    title="סמן כהושלם"
-                  >
-                    <Check className="h-4 w-4" />
-                  </Button>
-                )}
-                {g.status === "active" ? (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() =>
-                      update.mutate({ id: g.id, status: "paused" })
-                    }
-                    title="השהה"
-                  >
-                    <Pause className="h-4 w-4" />
-                  </Button>
-                ) : (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() =>
-                      update.mutate({ id: g.id, status: "active" })
-                    }
-                    title="הפעל"
-                  >
-                    <Play className="h-4 w-4" />
-                  </Button>
-                )}
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => remove.mutate(g.id)}
-                  title="מחק"
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            </div>
-          </Card>
+          <GoalCard
+            key={g.id}
+            g={g}
+            onStatus={(status) => update.mutate({ id: g.id, status })}
+            onRemove={() => remove.mutate(g.id)}
+          />
         ))}
         {!isLoading && filtered.length === 0 && (
           <p className="text-sm text-muted-foreground text-center py-8">
@@ -167,81 +74,5 @@ export function GoalsTab({ agentId }: { agentId: string }) {
         )}
       </div>
     </div>
-  );
-}
-
-function GoalDialog({
-  onSubmit,
-  submitting,
-}: {
-  onSubmit: (input: Partial<AgentGoal>) => Promise<void>;
-  submitting: boolean;
-}) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<"high" | "medium" | "low">("medium");
-  const [targetDate, setTargetDate] = useState("");
-
-  return (
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>מטרה חדשה</DialogTitle>
-      </DialogHeader>
-      <div className="space-y-3">
-        <div>
-          <Label>כותרת</Label>
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="מה הסוכן צריך להשיג?"
-          />
-        </div>
-        <div>
-          <Label>תיאור</Label>
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label>עדיפות</Label>
-            <Select value={priority} onValueChange={(v: any) => setPriority(v)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="high">גבוהה</SelectItem>
-                <SelectItem value="medium">בינונית</SelectItem>
-                <SelectItem value="low">נמוכה</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>תאריך יעד</Label>
-            <Input
-              type="date"
-              value={targetDate}
-              onChange={(e) => setTargetDate(e.target.value)}
-            />
-          </div>
-        </div>
-        <Button
-          onClick={() =>
-            onSubmit({
-              title,
-              description,
-              priority,
-              target_date: targetDate || null,
-            })
-          }
-          disabled={!title || submitting}
-          className="w-full"
-        >
-          {submitting ? "יוצר..." : "צור מטרה"}
-        </Button>
-      </div>
-    </DialogContent>
   );
 }
