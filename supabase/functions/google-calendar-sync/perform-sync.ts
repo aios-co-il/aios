@@ -3,7 +3,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0
 import {
   type CalendarToken,
   refreshAccessTokenIfNeeded,
-} from "./calendar-token.ts";
+} from "../_shared/calendar-token.ts";
 import { listChangedEvents } from "./event-pages.ts";
 import { applyEventsToTasks } from "./task-updates.ts";
 
