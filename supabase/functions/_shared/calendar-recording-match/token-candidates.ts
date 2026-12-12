@@ -77,14 +77,15 @@ export async function calendarTokenCandidates(
         ),
       ]),
     ].filter(Boolean);
-    const { data: tenantTokens } = hostScope.length > 0
-      ? await admin
-        .from("calendar_tokens")
-        .select(
-          "user_id, access_token, refresh_token, expires_at, google_email, needs_reconnect",
-        )
-        .in("user_id", hostScope)
-      : { data: [] };
+    const { data: tenantTokens } =
+      hostScope.length > 0
+        ? await admin
+            .from("calendar_tokens")
+            .select(
+              "user_id, access_token, refresh_token, expires_at, google_email, needs_reconnect",
+            )
+            .in("user_id", hostScope)
+        : { data: [] };
     const hostToken = (tenantTokens || []).find(
       (token: { google_email?: string | null }) =>
         (token.google_email || "").trim().toLowerCase() === hostEmail,
