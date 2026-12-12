@@ -1207,7 +1207,7 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/sync-facebook-ecommerce/index.ts": {
+  "supabase/functions/sync-facebook-ecommerce/table/load.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
