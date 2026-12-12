@@ -1,15 +1,14 @@
 import { expect, test } from "vitest";
+import { storagePathsIn, withSignedUrls } from "./artifactSignedUrls.ts";
+import { fallbackNote } from "./clipFallbackNote.ts";
 import {
   artifactText,
-  fallbackNote,
   foldersOf,
   pagesIn,
   pageTypeFor,
   projectFormat,
   shouldFollow,
   splitFailures,
-  storagePathsIn,
-  withSignedUrls,
   type WorkshopArtifact,
 } from "./workshopFeedModel.ts";
 

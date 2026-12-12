@@ -1,4 +1,4 @@
-import { spendBudget } from "../budget.ts";
+import { spendBudget } from "../budget-ledger.ts";
 import { estimateImages, imageFormatsFrom } from "../defaults.ts";
 import { gatePaid } from "../gate.ts";
 import { lookOf } from "../look.ts";
