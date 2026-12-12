@@ -22,10 +22,8 @@ import {
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { stubRadixPointer } from "@/test/stubRadixPointer";
-import {
-  StatusStageMultiSelect,
-  StatusStageSelect,
-} from "../StatusStageSelect";
+import { StatusStageMultiSelect } from "./StatusStageMultiSelect";
+import { StatusStageSelect } from "./StatusStageSelect";
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: fakeCatalogClient,
