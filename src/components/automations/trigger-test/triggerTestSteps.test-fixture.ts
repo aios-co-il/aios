@@ -44,6 +44,8 @@ async function pickRecords(user: User, steps: Array<string>) {
   for (const row of Array.from(rows).reverse()) {
     await user.click(row as HTMLElement);
     steps.push(html());
+    // Runs with the picked record alone, so its fallbacks reach the call.
+    await clickText(user, "הרץ בדיקה");
   }
   await clickText(user, "הזן ידנית");
   steps.push(html());
@@ -81,5 +83,7 @@ export async function walkPanel(steps: Array<string>) {
   await clickText(user, "תוצאה גולמית");
   steps.push(html());
   await clickText(user, "הרץ בדיקה");
+  steps.push(html());
+  await clickText(user, "תוצאה גולמית");
   steps.push(html());
 }
