@@ -4,7 +4,8 @@ import {
   assertNotMatch,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
-import { lookOf, sceneReferenceUrl, stillPrompt, withLook } from "./look.ts";
+import { lookOf, sceneReferenceUrl, withLook } from "./look.ts";
+import { stillPrompt } from "./still-prompt.ts";
 
 Deno.test(
   "a scene's own picture is a public https address, and its prompt copies that character",

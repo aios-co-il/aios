@@ -1,5 +1,6 @@
 import { refundMissing, type WorkshopDeps } from "../gate.ts";
-import { type ProjectLook, stillPrompt } from "../look.ts";
+import { type ProjectLook } from "../look.ts";
+import { stillPrompt } from "../still-prompt.ts";
 import { failedPatch, settlePlaceholder } from "../placeholders.ts";
 import { recordArtifact } from "../record.ts";
 import { type Db } from "../db.ts";
