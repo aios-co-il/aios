@@ -3,10 +3,10 @@ import {
   NOT_IN_PRODUCTION,
   OVER_QUOTE,
   SOUND_EFFECTS,
-  effectsByKind,
   filmSoundEffects,
   soundEffectsCostUsd,
 } from "../src/jobs/sound-effects.ts";
+import { effectsByKind } from "../src/jobs/sound-effects-stored.ts";
 import {
   SOUND_EFFECTS_VERSION,
   SOUND_EFFECT_NAMES,

@@ -14,27 +14,19 @@
  * film is rendered with the effects it has (none, or version 1's whoosh and impact) and the
  * run's output says why.
  */
-import { assertTenantPath, safeSegment } from "../guard.ts";
+import { generateSoundEffect } from "../providers/elevenlabsSound.ts";
 import {
-  SOUND_EFFECT_MODEL,
-  generateSoundEffect,
-} from "../providers/elevenlabsSound.ts";
-import {
-  LEGACY_EFFECTS,
   SOUND_EFFECTS,
-  SOUND_EFFECTS_VERSION,
   SOUND_EFFECT_NAMES as NAMES,
-  TRANSITION_NAMES,
   soundEffectsCostUsd,
   soundEffectsError,
 } from "./sound-effects-catalog.ts";
-import { metaOf, rowsOf } from "./rows.ts";
-import type { AssetRow, RunItem, VideoRun } from "./types.ts";
+import { makeSoundEffect } from "./sound-effects-make.ts";
+import { storedSoundEffects, withLegacy } from "./sound-effects-stored.ts";
+import type { RunItem, VideoRun } from "./types.ts";
 import type { SupabaseRest } from "../supabaseRest.ts";
 
 export { SOUND_EFFECTS, soundEffectsCostUsd, soundEffectsError };
-
-const BUCKET = "creative-video";
 
 /** Why a free render has no effects to reuse. */
 export const NOT_IN_PRODUCTION =
@@ -55,43 +47,6 @@ const paidByRun = (run: Pick<VideoRun, "output">) =>
   Object.values<unknown>(
     run.output?.sound_effects_cost_usd ?? {},
   ).reduce<number>((sum, usd) => sum + tenThousandths(usd), 0) / 10000;
-
-/** Version 1's transition sound(s): a film made before the set plays its one whoosh. */
-const LEGACY_TRANSITIONS = Object.keys(LEGACY_EFFECTS).filter(
-  (name) => LEGACY_EFFECTS[name] === "transition",
-);
-
-/**
- * The film's effects by kind, from filmSoundEffects' paths: its transition sounds in the set's
- * order ({ name, path }) and its impact's path.
- */
-export function effectsByKind(paths: Record<string, unknown> = {}) {
-  return {
-    transitions: [...TRANSITION_NAMES, ...LEGACY_TRANSITIONS].flatMap(
-      (name) => {
-        const path = paths[name];
-        return typeof path === "string" ? [{ name, path }] : [];
-      },
-    ),
-    impact: typeof paths.impact === "string" ? paths.impact : null,
-  };
-}
-
-/** The set's effects, with version 1's whoosh or impact standing in for a kind it lacks. */
-function withLegacy(
-  paths: Record<string, string>,
-  legacy: Record<string, string>,
-) {
-  const out = { ...paths };
-  const has = (kind: string) =>
-    NAMES.some((name) => out[name] && SOUND_EFFECTS[name].kind === kind);
-  for (const [name, kind] of Object.entries(LEGACY_EFFECTS)) {
-    if (legacy[name] && !has(kind)) {
-      out[name] = legacy[name];
-    }
-  }
-  return out;
-}
 
 /**
  * The film's effects as storage paths by effect name (any may be missing), what this run paid
@@ -118,27 +73,7 @@ export async function filmSoundEffects({
   quotedUsd?: number;
   log?: (line: string) => void;
 }): Promise<FilmEffects> {
-  // Rows are read with url=not.is.null, so every path below is a stored file's.
-  const paths: Record<string, string> = {};
-  const legacy: Record<string, string> = {};
-  const rows = rowsOf<Pick<AssetRow, "url" | "meta">>(
-    await db.select(
-      "marketing_assets",
-      `item_id=eq.${encodeURIComponent(String(run.item_id))}&tenant_id=eq.${encodeURIComponent(run.tenant_id)}&type=eq.sound_effect&url=not.is.null&select=url,meta&order=created_at.desc`,
-    ),
-  );
-  for (const row of rows) {
-    const meta = metaOf(row);
-    const effect = String(meta.effect);
-    const url = String(row.url);
-    if (meta.version === SOUND_EFFECTS_VERSION && NAMES.includes(effect)) {
-      if (!paths[effect]) {
-        paths[effect] = url;
-      }
-    } else if (meta.version === 1 && LEGACY_EFFECTS[effect]) {
-      legacy[effect] ??= url;
-    }
-  }
+  const { paths, legacy } = await storedSoundEffects(db, run);
   const done = (error: string | null) => ({
     paths: withLegacy(paths, legacy),
     costUsd: paidByRun(run),
@@ -171,7 +106,6 @@ export async function filmSoundEffects({
   let error: string | null = null;
   let overQuote = false;
   for (const name of missing) {
-    const effect = SOUND_EFFECTS[name];
     // Never past the approved quote: what the run paid (every attempt) and this one.
     if (
       tenThousandths(paidByRun(run)) +
@@ -181,75 +115,24 @@ export async function filmSoundEffects({
       overQuote = true;
       continue;
     }
-    let bytes: Uint8Array;
-    try {
-      bytes = await generate({
-        apiKey,
-        text: effect.text,
-        durationS: effect.durationS,
-        promptInfluence: effect.promptInfluence,
-      });
-    } catch (failure) {
-      // The same key and plan refuse the next effect too: stop at the first failure.
-      error = soundEffectsError(failure);
-      log(
-        `[render] ${run.id} sound effect ${name} failed: ${failure instanceof Error ? failure.message : failure}`,
-      );
-      break;
+    const result = await makeSoundEffect({
+      db,
+      run,
+      item,
+      name,
+      apiKey,
+      generate,
+      log,
+    });
+    if (result.made) {
+      made.push(name);
     }
-    made.push(name);
-    // The provider charged: the price stays on the run even if storing fails below.
-    run.output = {
-      ...(run.output ?? {}),
-      sound_effects_cost_usd: {
-        ...(run.output?.sound_effects_cost_usd ?? {}),
-        [name]: soundEffectsCostUsd([name]),
-      },
-    };
-    const path = assertTenantPath(
-      run.tenant_id,
-      `${item.folder}/sound-effects/${name}-${safeSegment(run.id)}.mp3`,
-    );
-    try {
-      await db.upload(BUCKET, path, bytes, "audio/mpeg");
-      paths[name] = path;
-      run.output = {
-        ...(run.output ?? {}),
-        sound_effects: { ...(run.output?.sound_effects ?? {}), [name]: path },
-      };
-      await db.update("marketing_runs", `id=eq.${run.id}`, {
-        output: run.output,
-      });
-    } catch (failure) {
-      error = `אפקט הסאונד נוצר אך לא נשמר (${failure instanceof Error ? failure.message : failure}); לא נוצר שוב כדי לא לשלם פעמיים`;
-      break;
+    if (result.path) {
+      paths[name] = result.path;
     }
-    try {
-      await db.insert("marketing_assets", {
-        tenant_id: run.tenant_id,
-        item_id: run.item_id,
-        run_id: run.id,
-        stage_id: run.stage_id,
-        type: "sound_effect",
-        url: path,
-        meta: {
-          bucket: BUCKET,
-          path,
-          effect: name,
-          kind: effect.kind,
-          version: SOUND_EFFECTS_VERSION,
-          provider: "elevenlabs",
-          model: SOUND_EFFECT_MODEL(),
-          prompt: effect.text,
-          duration_s: effect.durationS,
-          cost_usd: soundEffectsCostUsd([name]),
-        },
-      });
-    } catch (failure) {
-      // The run output still holds the path; only a later render cannot reuse it.
-      log(
-        `[render] ${run.id} sound effect ${name} not recorded: ${failure instanceof Error ? failure.message : failure}`,
-      );
+    if (result.error) {
+      error = result.error;
+      break;
     }
   }
   if (error) {
