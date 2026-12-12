@@ -84,7 +84,7 @@ export interface DirectedScene {
 /**
  * Whether the scene shows Carmen, the one whose motion must never look like a model's (David,
  * Nov 2026). A client's film (a fashion brand's model posing in a dress) is not judged: posing
- * is that film's job. A skin switch is a cut between Carmen's skins (edit-tool.ts).
+ * is that film's job. A skin switch is a cut between Carmen's skins (tool-definition-edit.ts).
  */
 export function isCarmenScene(scene: DirectedScene): boolean {
   return (
