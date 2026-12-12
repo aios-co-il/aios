@@ -30,7 +30,7 @@
         "body": null
       },
       {
-        "url": "https://example.supabase.co/rest/v1/tenants?select=name%2Ctype&id=eq.t1",
+        "url": "https://example.supabase.co/rest/v1/tenants?select=name&id=eq.t1",
         "method": "GET",
         "body": null
       },
@@ -177,7 +177,7 @@
         "body": null
       },
       {
-        "url": "https://example.supabase.co/rest/v1/tenants?select=name%2Ctype&id=eq.t1",
+        "url": "https://example.supabase.co/rest/v1/tenants?select=name&id=eq.t1",
         "method": "GET",
         "body": null
       },
