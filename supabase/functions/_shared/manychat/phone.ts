@@ -1,5 +1,6 @@
 // Phone formats ManyChat accepts: Israeli numbers as 972…, international
-// ones as dialled, and the variants a subscriber lookup tries.
+// ones as dialled, and the variants a subscriber lookup tries. Shared by the
+// ManyChat lead sync functions.
 
 const INTERNATIONAL_PREFIXES = [
   "1",
@@ -46,7 +47,7 @@ export function isInternationalPhone(phone: string): boolean {
 }
 
 /** An international phone as +digits. */
-function formatInternationalPhone(phone: string): string {
+export function formatInternationalPhone(phone: string): string {
   const trimmed = phone.trim();
   if (trimmed.startsWith("+")) {
     return trimmed.replace(/[^\d+]/g, "");
@@ -58,7 +59,7 @@ function formatInternationalPhone(phone: string): string {
 }
 
 /** An Israeli phone's digits without 972 or the leading 0. */
-function normalizePhone(phone: string): string {
+export function normalizePhone(phone: string): string {
   if (!phone) {
     return "";
   }

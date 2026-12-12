@@ -1,6 +1,6 @@
 // The id of the tenant's ManyChat "phone_number" custom field: saved in the
 // integration's settings, else looked up once and saved there.
-import { manychatHeaders, safeJson } from "./http.ts";
+import { manychatHeaders, safeJson } from "../../_shared/manychat/http.ts";
 
 /** The field id, or null when the account has no such field. */
 export async function getPhoneNumberFieldId(
