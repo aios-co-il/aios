@@ -126,7 +126,8 @@ export async function gatePaid(
     request = asked.request;
   }
   const reason: BudgetRefusal = check.reason;
-  const { message: _offerText, ...offerDetails } = offer;
+  const offerDetails = { ...offer };
+  delete offerDetails.message;
   return {
     stop: {
       ...offerDetails,
