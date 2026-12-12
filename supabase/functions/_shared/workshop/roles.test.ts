@@ -3,12 +3,8 @@ import {
   assertNotStrictEquals,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
-import {
-  aboutCarmen,
-  roleOfPersona,
-  workshopRole,
-  asksForVideo,
-} from "./roles.ts";
+import { aboutCarmen, asksForVideo } from "./role-words.ts";
+import { roleOfPersona, workshopRole } from "./roles.ts";
 
 Deno.test("static creative goes to the designer", () => {
   assertStrictEquals(
