@@ -22,7 +22,8 @@ Deno.test(
     // campaigner_name for one campaigner's pulse, and when list_leads hid not-relevant leads,
     // get_whatsapp_media_link joined after save_media_from_chat and list_supplier_invoices
     // after list_invoice_uploads, and when send_message learned the group and phone
-    // contact types, and when get_client_card_gaps followed the pulse-target tools.
+    // contact types, and when get_client_card_gaps followed the pulse-target tools, and when the pulse status filter took
+    // "inactive" (every campaign paused).
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -33,7 +34,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "b314ebf35048117580e68c3af2bcacb4e19a993d1b6c988f18e1bde3fb28f30b",
+      "7a73bc9b02753123ef1caf56be520f7ff7fb6778e087a982d0514d1a994c28b2",
     );
   },
 );

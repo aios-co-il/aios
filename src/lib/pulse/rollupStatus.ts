@@ -6,6 +6,7 @@ export const PULSE_STATUS_RANK: Record<PulseStatus, number> = {
   warning: 1,
   no_data: 2,
   healthy: 3,
+  inactive: 4,
 };
 
 function worstPulseStatusFromList(statuses: Array<PulseStatus>): PulseStatus {
@@ -41,7 +42,9 @@ export function rollupStatusFromCampaigns(
   const active = campaigns.filter((row) => row.delivery_status === "active");
   const pausedOrRemoved = campaigns.filter(
     (row) =>
-      row.delivery_status === "paused" || row.delivery_status === "removed",
+      row.delivery_status === "paused" ||
+      row.delivery_status === "removed" ||
+      row.delivery_status === "ended",
   );
   const unknown = campaigns.filter((row) =>
     isUnknownDelivery(row.delivery_status),
@@ -73,16 +76,20 @@ export function rollupStatusFromCampaigns(
         status_reason: "מאמתים סטטוס — הקמפיינים הפעילים מושהים",
       };
     }
-    return options.liveElsewhere
-      ? {
-          status: "healthy",
-          status_reason: "הקמפיינים כאן מושהים — קמפיין אחר של הלקוח באוויר",
-        }
-      : {
-          status: "warning",
-          status_reason:
-            "כל הקמפיינים מושהים והדוח פעיל — אם הלקוח הושהה, לסמן את הדוח כלא פעיל",
-        };
+    if (options.liveElsewhere) {
+      return {
+        status: "healthy",
+        status_reason: "הקמפיינים כאן מושהים — קמפיין אחר של הלקוח באוויר",
+      };
+    }
+    if (!unknown.length) {
+      // No campaign runs: its own bucket, never red or yellow.
+      return {
+        status: "inactive",
+        status_reason: "אין קמפיין פעיל — כל הקמפיינים מושהים",
+      };
+    }
+    // An unknown status counts as running: classify by those campaigns.
   }
 
   if (unknown.length) {

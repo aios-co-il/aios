@@ -37,7 +37,7 @@ export type PulseCampaignGoalRow = {
   campaign_type_hint?: string | null;
   result_kind?: string | null;
   outcome_kind: string | null;
-  status: "healthy" | "warning" | "critical" | "no_data";
+  status: "healthy" | "warning" | "critical" | "no_data" | "inactive";
   status_tier:
     "normal" | "watch" | "exception" | "missing_data" | "needs_classification";
   status_reason: string;

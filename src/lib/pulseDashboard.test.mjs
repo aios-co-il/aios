@@ -387,8 +387,8 @@ test("rollup: every campaign paused on an active report is a warning", () => {
   });
 
   const allPaused = rollupStatusFromCampaigns([paused("leads", "1")]);
-  expect(allPaused.status).toBe("warning");
-  expect(allPaused.status_reason).toContain("הדוח פעיל");
+  expect(allPaused.status).toBe("inactive");
+  expect(allPaused.status_reason).toContain("אין קמפיין פעיל");
 
   // Another campaign of the client on the same platform is live: fine.
   expect(

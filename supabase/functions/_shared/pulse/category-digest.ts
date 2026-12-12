@@ -6,6 +6,8 @@ export type PulseStatusCounts = {
   warning: number;
   critical: number;
   no_data: number;
+  /** Every campaign paused: its own bucket, not part of attention. */
+  inactive: number;
   /** warning + no_data — matches morning WA digest "לתשומת לב" bucket. */
   attention: number;
 };
@@ -116,6 +118,7 @@ export function countPulseStatuses(
     warning,
     critical: count("critical"),
     no_data,
+    inactive: count("inactive"),
     attention: warning + no_data,
   };
 }
