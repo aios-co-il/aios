@@ -11618,6 +11618,118 @@ export type Database = {
           },
         ]
       }
+      meeting_summary_shares: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          recording_id: string
+          share_token: string
+          tenant_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          recording_id: string
+          share_token?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          recording_id?: string
+          share_token?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_summary_shares_recording_fkey"
+            columns: ["tenant_id", "recording_id"]
+            isOneToOne: true
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "meeting_summary_shares_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meeting_summary_tasks: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          done_at: string | null
+          due_date: string | null
+          due_text: string | null
+          id: string
+          owner: string | null
+          recording_id: string
+          source: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          due_text?: string | null
+          id?: string
+          owner?: string | null
+          recording_id: string
+          source?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          done_at?: string | null
+          due_date?: string | null
+          due_text?: string | null
+          id?: string
+          owner?: string | null
+          recording_id?: string
+          source?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_summary_tasks_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_summary_tasks_recording_fkey"
+            columns: ["tenant_id", "recording_id"]
+            isOneToOne: false
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "meeting_summary_tasks_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       menu_items: {
         Row: {
           badge: string | null
@@ -16616,6 +16728,94 @@ export type Database = {
           },
         ]
       }
+      tenant_claude_mcp_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          last_used_at: string | null
+          link_id: string
+          revoked_at: string | null
+          scope: string
+          tenant_id: string
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          last_used_at?: string | null
+          link_id: string
+          revoked_at?: string | null
+          scope?: string
+          tenant_id: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          link_id?: string
+          revoked_at?: string | null
+          scope?: string
+          tenant_id?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_mcp_tokens_link_fk"
+            columns: ["tenant_id", "link_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_claude_links"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      tenant_claude_oauth_grants: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          last_used_at: string | null
+          revoked_at: string | null
+          scope: string
+          tenant_id: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          scope?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          scope?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_oauth_grants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_claude_routes: {
         Row: {
           active: boolean
@@ -19467,6 +19667,23 @@ export type Database = {
       }
       claude_fire_log_collect: { Args: never; Returns: number }
       claude_fire_try_jsonb: { Args: { p_body: string }; Returns: Json }
+      claude_mcp_token_issue: {
+        Args: { p_label: string; p_link_id: string; p_scope?: string }
+        Returns: string
+      }
+      claude_mcp_token_resolve: {
+        Args: { p_token_hash: string }
+        Returns: {
+          link_id: string
+          scope: string
+          tenant_id: string
+          user_id: string
+        }[]
+      }
+      claude_mcp_token_revoke: {
+        Args: { p_token_id: string }
+        Returns: boolean
+      }
       claude_meeting_summary_attach: {
         Args: { p_session_id: string; p_tenant_id: string }
         Returns: Json
@@ -19478,6 +19695,30 @@ export type Database = {
       claude_notify_david: {
         Args: { p_chat_id?: string; p_message: string; p_tenant?: string }
         Returns: Json
+      }
+      claude_oauth_access_token_hook: { Args: { event: Json }; Returns: Json }
+      claude_oauth_consent_tenants: {
+        Args: never
+        Returns: {
+          tenant_id: string
+          tenant_name: string
+        }[]
+      }
+      claude_oauth_grant_record: {
+        Args: { p_client_id: string; p_scope: string; p_tenant_id: string }
+        Returns: string
+      }
+      claude_oauth_grant_resolve: {
+        Args: { p_client_id: string; p_user_id: string }
+        Returns: {
+          scope: string
+          tenant_id: string
+          user_id: string
+        }[]
+      }
+      claude_oauth_grant_revoke: {
+        Args: { p_grant_id: string }
+        Returns: boolean
       }
       claude_project_attach: {
         Args: { p_route_id: string; p_session_id: string }
@@ -20028,6 +20269,12 @@ export type Database = {
       }
       get_user_sales_person_id: { Args: { _user_id: string }; Returns: string }
       get_user_tenant_id: { Args: { _user_id: string }; Returns: string }
+      github_agent_token: { Args: { p_tenant_id: string }; Returns: string }
+      github_agent_token_marker: { Args: never; Returns: string }
+      github_agent_token_secret_name: {
+        Args: { p_tenant_id: string }
+        Returns: string
+      }
       google_integration_tokens: {
         Args: { p_integration_ids: string[] }
         Returns: {
@@ -20266,6 +20513,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      make_settings_status: { Args: { p_tenant_id: string }; Returns: Json }
       mark_all_chats_read: { Args: { p_tenant_id: string }; Returns: number }
       mark_automation_log_delivery_failure: {
         Args: { p_error: Json; p_provider_message_id: string }
@@ -20675,6 +20923,10 @@ export type Database = {
       }
       run_ddl_once: { Args: { sql: string }; Returns: string }
       run_system_cron_job_now: { Args: { p_jobid: number }; Returns: string }
+      save_github_agent_token: {
+        Args: { p_repo: string; p_tenant_id: string; p_token: string }
+        Returns: undefined
+      }
       save_video_storyboard: {
         Args: { p_item_id: string; p_scenes: Json }
         Returns: {
@@ -20868,6 +21120,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      store_github_agent_token: {
+        Args: { p_tenant_id: string; p_token: string }
+        Returns: undefined
+      }
       store_google_token_in_vault: {
         Args: { p_integration_id: string; p_kind: string; p_token: string }
         Returns: undefined
@@ -20938,6 +21194,10 @@ export type Database = {
       try_acquire_manychat_destination_lock: {
         Args: { p_destination_key: string; p_ttl_seconds?: number }
         Returns: boolean
+      }
+      update_make_settings: {
+        Args: { p_integration_id: string; p_settings: Json }
+        Returns: undefined
       }
       update_system_cron_job: {
         Args: { p_active?: boolean; p_jobid: number; p_schedule?: string }

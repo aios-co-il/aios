@@ -1,0 +1,687 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 0, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+  ],
+  "hash": "072308f3a4a66171e9a1ce75703048f79280e6342090e9d7481aa6e2b8f357a4",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 0, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+  ],
+  "hash": "072308f3a4a66171e9a1ce75703048f79280e6342090e9d7481aa6e2b8f357a4",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 0, templates 2 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+  ],
+  "hash": "072308f3a4a66171e9a1ce75703048f79280e6342090e9d7481aa6e2b8f357a4",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 1, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+  ],
+  "hash": "ab43c99f4cb270a025aa024c95d662ea276fc7d3f5788712c769aff5e91e6835",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 1, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+  ],
+  "hash": "ab43c99f4cb270a025aa024c95d662ea276fc7d3f5788712c769aff5e91e6835",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 1, templates 2 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+  ],
+  "hash": "ab43c99f4cb270a025aa024c95d662ea276fc7d3f5788712c769aff5e91e6835",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 2, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+  ],
+  "hash": "30f7ff039a2549bd522dfdecdca784170bf33363008a569a2b9bf27115aa4cfb",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 2, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+  ],
+  "hash": "30f7ff039a2549bd522dfdecdca784170bf33363008a569a2b9bf27115aa4cfb",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 0, integrations 2, templates 2 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+  ],
+  "hash": "30f7ff039a2549bd522dfdecdca784170bf33363008a569a2b9bf27115aa4cfb",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 0, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "fec2ec63e1b6b96a3485d03f3ecf02ea1b5abb13e47c6caa192562c1a7df9060",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 0, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "fec2ec63e1b6b96a3485d03f3ecf02ea1b5abb13e47c6caa192562c1a7df9060",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 0, templates 2 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "fec2ec63e1b6b96a3485d03f3ecf02ea1b5abb13e47c6caa192562c1a7df9060",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 1, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "184c2d65d69d4e0358866680b341322084167b83f3f864b6e8f2f3011b3f8802",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 1, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "184c2d65d69d4e0358866680b341322084167b83f3f864b6e8f2f3011b3f8802",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 1, templates 2 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "184c2d65d69d4e0358866680b341322084167b83f3f864b6e8f2f3011b3f8802",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 2, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "64cf7c002c71f7df331f5e35f6399492240266fe23424723e3801c8ad9997991",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 2, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "64cf7c002c71f7df331f5e35f6399492240266fe23424723e3801c8ad9997991",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 1, integrations 2, templates 2 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "template_variables=["ערך",""]",
+    "template_variables=["{{contact_name}}","ערך"]",
+    "send_mode="text"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "template_variables=["{{contact_name}}","",""]",
+  ],
+  "hash": "64cf7c002c71f7df331f5e35f6399492240266fe23424723e3801c8ad9997991",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 0, templates 0 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "template_name="promo"",
+    "template_variables=[""]",
+  ],
+  "hash": "6c84e35adce9b2e97a024692846cc3933373855e0d280f801279c52e1850a4bf",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 0, templates 1 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "template_variables=[""]",
+  ],
+  "hash": "c065f0638ae0e817e6063e990b9ea10727fa80da55dcbd26ef7185654b7b1f12",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 0, templates 2 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "template_name="promo"",
+    "template_variables=[""]",
+  ],
+  "hash": "6c84e35adce9b2e97a024692846cc3933373855e0d280f801279c52e1850a4bf",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 1, templates 0 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "template_name="promo"",
+    "template_variables=[""]",
+  ],
+  "hash": "099fa57788e51e1aedc6cc46327cc0b77749b442336bda60df0b6b2458a0948b",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 1, templates 1 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "template_variables=[""]",
+  ],
+  "hash": "8110d80c76ed2a6e87bfacc28b08d7626f0469ef14ac5d90c69419e43e604b46",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 1, templates 2 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "template_name="promo"",
+    "template_variables=[""]",
+  ],
+  "hash": "099fa57788e51e1aedc6cc46327cc0b77749b442336bda60df0b6b2458a0948b",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 2, templates 0 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "template_name="promo"",
+    "template_variables=[""]",
+  ],
+  "hash": "737c2f55f3c674ab471afe5003260fc1450ebed0471342e2a567aa3de0779761",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 2, templates 1 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "template_variables=[""]",
+  ],
+  "hash": "78c11d855363927f070a9401946adb78678f324b53da83470d985361e64f8514",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 2, integrations 2, templates 2 1`] = `
+{
+  "calls": [
+    "invoke meta-whatsapp-templates {"body":{"action":"list","tenant_id":"tenant-1","integration_id":"own-1"}}",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "template_language="ערך"",
+    "manual_phone="ערך"",
+    "send_mode="text"",
+    "phone_mode="field"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "template_name="promo"",
+    "template_variables=[""]",
+  ],
+  "hash": "737c2f55f3c674ab471afe5003260fc1450ebed0471342e2a567aa3de0779761",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 0, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "492ad32babf704c5031ebb0745b87e9812945b0b67e10359cf5babd06ce8749f",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 0, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "492ad32babf704c5031ebb0745b87e9812945b0b67e10359cf5babd06ce8749f",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 0, templates 2 1`] = `
+{
+  "calls": [
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "492ad32babf704c5031ebb0745b87e9812945b0b67e10359cf5babd06ce8749f",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 1, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "036a3461c72dd006bfb8dcc3502f72bb14569d68f521d8440112cd23b496b691",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 1, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "meta_whatsapp_integration_id="own-1"",
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="own-1"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "036a3461c72dd006bfb8dcc3502f72bb14569d68f521d8440112cd23b496b691",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 1, templates 2 1`] = `
+{
+  "calls": [
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "492ad32babf704c5031ebb0745b87e9812945b0b67e10359cf5babd06ce8749f",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 2, templates 0 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "60e351974860ba9efc79f27f3510d55232a776c0fb24c68597d8f4da039ef23b",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 2, templates 1 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, display_name, settings, is_active"]).in(["id",["shared-1"]]).eq(["integration_type","meta_whatsapp"]).eq(["is_active",true])",
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "meta_whatsapp_integration_id="shared-1"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "60e351974860ba9efc79f27f3510d55232a776c0fb24c68597d8f4da039ef23b",
+}
+`;
+
+exports[`MetaWhatsAppActionConfig (moved from StepConfigPanel) > config 3, integrations 2, templates 2 1`] = `
+{
+  "calls": [
+    "open /t/org/meta-whatsapp-settings",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "send_mode="template"",
+    "phone_mode="manual"",
+    "message_template="שלום{{contact_name}}"",
+    "message_template="שלום{{phone}}"",
+  ],
+  "hash": "492ad32babf704c5031ebb0745b87e9812945b0b67e10359cf5babd06ce8749f",
+}
+`;

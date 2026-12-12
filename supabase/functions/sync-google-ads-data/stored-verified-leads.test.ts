@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 
-import { isRecord } from "../_shared/ads-sync/is-record.ts";
+import { isRecord } from "../_shared/is-record.ts";
 import { ADS_LEVELS } from "../_shared/ads-sync/levels.ts";
 import {
   createFakeDb,

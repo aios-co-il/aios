@@ -1,0 +1,40 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`node icons (characterization) > NodeIconDisplay variants 1`] = `
+{
+  "count": 316,
+  "hash": "a98c21cef7b6b666b362893137df823d5f1be2d597bf0d747dfd51288ff78bdf",
+}
+`;
+
+exports[`node icons (characterization) > brand icons render 1`] = `
+{
+  "hash": "31029c2a3373243777643fe2e326cc1763e403c6a20f17f7cb06a57a0715ca9c",
+  "names": [
+    "CarmenIcon",
+    "FacebookIcon",
+    "GmailIcon",
+    "GoogleCalendarIcon",
+    "GoogleFormsIcon",
+    "GoogleSheetsIcon",
+    "InstagramIcon",
+    "StripeIcon",
+    "TelegramIcon",
+    "WhatsAppIcon",
+  ],
+}
+`;
+
+exports[`node icons (characterization) > lookup for every action and step pair 1`] = `
+{
+  "count": 567,
+  "hash": "c23916229b1f214d8bc3130d7c256a2705a430dd7634f5c73c669691bd530586",
+}
+`;
+
+exports[`node icons (characterization) > registry entries, in order 1`] = `
+{
+  "count": 77,
+  "hash": "d00e80b13088a63a003e35c8e4f74e78f32d06466bf22beabd64bc7d88a1e67d",
+}
+`;

@@ -6,7 +6,7 @@ import {
 } from "jsr:@std/assert@1";
 
 import { resolveSyncOutcome } from "./freshness.ts";
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import { finalizeSyncOutcome, planLevelWrite } from "./level-plan.ts";
 import { buildSyncOutcome } from "./outcome.ts";
 import { failedRunRecorder, saveSyncRun } from "./save-run.ts";

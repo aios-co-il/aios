@@ -1,5 +1,7 @@
 // Validates the summary model's extras reply into domain types (aios#1769).
 // The reply is untrusted model output, so every field is checked here.
+import { isRecord } from "../is-record.ts";
+
 const MAX_TASKS = 40;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -64,9 +66,4 @@ function isCalendarDate(value: string): boolean {
 /** A trimmed non-empty string, or null. */
 function optionalText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-/** True for a plain JSON object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

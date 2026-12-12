@@ -1,0 +1,97 @@
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { freshOccurrenceResult } from "../../../../../supabase/functions/_shared/agent-task-schedule.ts";
+import type { When } from "./agentTaskFields";
+import type { StoredAgentTask } from "./agentTaskPayload";
+
+const db = supabase as any;
+
+/**
+ * Inserts or updates the task with `payload`, then, when asked to run (or a
+ * new task set to run now), resets its run state and starts it. Returns the id.
+ */
+export async function writeAgentTask({
+  tenantId,
+  taskId,
+  task,
+  payload,
+  when,
+  enabled,
+  runNow,
+}: {
+  tenantId: string;
+  taskId: string | null;
+  task: StoredAgentTask;
+  payload: Record<string, unknown>;
+  when: When;
+  enabled: boolean;
+  runNow: boolean | undefined;
+}) {
+  const isNew = !taskId;
+  let id = taskId;
+  if (isNew) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const { data, error } = await db
+      .from("agent_tasks")
+      .insert({
+        ...payload,
+        tenant_id: tenantId,
+        created_by: user?.id ?? null,
+      })
+      .select("id")
+      .single();
+    if (error) {
+      throw error;
+    }
+    id = data.id;
+  } else {
+    const { error } = await db
+      .from("agent_tasks")
+      .update(payload)
+      .eq("id", taskId);
+    if (error) {
+      throw error;
+    }
+  }
+  if (id && enabled && (runNow || (isNew && when === "now"))) {
+    if (when === "recurring" || !isNew) {
+      await db
+        .from("agent_tasks")
+        .update(
+          when === "recurring"
+            ? {
+                status: "pending",
+                run_count: 0,
+                result: freshOccurrenceResult(task?.result),
+              }
+            : { status: "pending" },
+        )
+        .eq("id", id);
+    }
+    fireRun(id);
+  }
+  return id;
+}
+
+/** Deletes the task row. */
+export async function deleteAgentTask(taskId: string | null) {
+  const { error } = await db.from("agent_tasks").delete().eq("id", taskId);
+  if (error) {
+    throw error;
+  }
+}
+
+/** Starts `run-agent-task` without waiting; a failure shows as a toast. */
+export function fireRun(taskId: string) {
+  // run-agent-task can take minutes; don't block the UI on it.
+  supabase.functions
+    .invoke("run-agent-task", { body: { task_id: taskId } })
+    .then(({ error }) => {
+      if (error) {
+        toast.error(`הריצה נכשלה: ${error.message}`);
+      }
+    })
+    .catch((e) => toast.error(`הריצה נכשלה: ${e?.message ?? e}`));
+}

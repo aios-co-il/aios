@@ -12,6 +12,7 @@ import {
   type OAuthState,
   verifyOAuthState,
 } from "./oauth-state.ts";
+import { isOAuthClientBearer } from "../oauth-client-token.ts";
 
 const completeBodySchema = z.object({
   code: z.string().min(1),
@@ -63,6 +64,9 @@ export async function readTenantCompleteRequest(
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
     return { status: 401, error: "Missing authorization header" };
+  }
+  if (isOAuthClientBearer(authHeader)) {
+    return { status: 401, error: "Not signed in" };
   }
 
   const {

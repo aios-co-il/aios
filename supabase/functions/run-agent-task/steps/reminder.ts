@@ -1,0 +1,82 @@
+import { sendCarmenReplyViaActionStep } from "../../_shared/carmen.ts";
+import { maybeAdvanceLane } from "../lane.ts";
+import { resolveNotifyAutomation } from "../notify/automation.ts";
+import { originatingNotifyIsValid } from "../notify/originating.ts";
+import {
+  requeueForRetry,
+  respond,
+  type TaskNotify,
+  type TaskRun,
+} from "../task-run.ts";
+
+/**
+ * WhatsApp reminders are delivery jobs, not open-ended AI tasks. The
+ * originating chat (including a group chat id) is persisted when Carmen
+ * creates the task. Deliver directly and only mark the task completed
+ * after the provider action step confirms success.
+ */
+export async function deliverReminder(
+  run: TaskRun,
+  message: unknown,
+  notify: TaskNotify,
+): Promise<Response> {
+  const { supabase, task, taskId, checkpoint, runCount } = run;
+  if (!originatingNotifyIsValid(notify)) {
+    return await requeueForRetry(
+      run,
+      "WhatsApp reminder missing originating chat_id — refusing to send to a live session",
+    );
+  }
+  const tenantId = notify.tenant_id || task.tenant_id;
+  const automationId = await resolveNotifyAutomation(
+    supabase,
+    notify,
+    tenantId,
+  );
+
+  let sent = false;
+  if (automationId && notify.chat_id) {
+    sent = await sendCarmenReplyViaActionStep({
+      supabase,
+      automationId,
+      tenantId,
+      connectionUserId: notify.connection_user_id,
+      chatId: notify.chat_id,
+      phoneNumber: notify.phone_number || "",
+      isGroup: !!notify.is_group,
+      message: String(message).slice(0, 1500),
+    });
+  }
+
+  if (!sent) {
+    return await requeueForRetry(
+      run,
+      automationId
+        ? "WhatsApp reminder provider did not confirm delivery"
+        : "No Carmen automation found for WhatsApp reminder destination",
+    );
+  }
+
+  const deliveredAt = new Date().toISOString();
+  await supabase
+    .from("agent_tasks")
+    .update({
+      status: "completed",
+      completed_at: deliveredAt,
+      result: {
+        ...checkpoint,
+        delivered: true,
+        delivered_at: deliveredAt,
+        run_count: runCount,
+        completed: true,
+        final_output: message,
+      },
+    })
+    .eq("id", taskId);
+  await maybeAdvanceLane(supabase, task);
+  return respond({
+    success: true,
+    delivered: true,
+    destination: notify.is_group ? "group" : "private",
+  });
+}

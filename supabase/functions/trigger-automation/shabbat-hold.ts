@@ -13,6 +13,7 @@ import { jerusalemShabbatHoldUntil } from "../_shared/shabbat/quiet-window.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { taskUpdateEventKey } from "../_shared/task-notification-dedupe.ts";
 import { holdTenantId } from "./shabbat-hold-tenant.ts";
+import { isRecord } from "../_shared/is-record.ts";
 
 /** Task notifications the app sends itself; held ones are queued for replay. */
 const PEER_TASK_NOTIFICATION_TYPES = new Set([
@@ -157,11 +158,6 @@ export function heldPeerNotification(
       data,
     },
   };
-}
-
-/** A plain JSON object (not null, not an array). */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Trimmed string capped at max chars; "" for non-strings. */
