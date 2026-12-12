@@ -6,6 +6,7 @@ import {
   type ReminderResult,
   sameDayMessage,
 } from "./reminder-lead.ts";
+import { remindersCallerAllowed } from "./caller.ts";
 import { runReminderPass } from "./reminder-pass.ts";
 
 const corsHeaders = {
@@ -92,6 +93,15 @@ async function checkReminders(): Promise<Response> {
 export async function handleReminders(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+  if (!remindersCallerAllowed(req)) {
+    console.warn(
+      "[check-meeting-reminders] refused: caller is not the service role",
+    );
+    return new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
   try {
     return await checkReminders();

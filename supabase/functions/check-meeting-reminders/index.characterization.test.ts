@@ -104,7 +104,10 @@ async function run(handler: Handler, seed: number): Promise<string> {
   try {
     const method = seed % 7 === 0 ? "OPTIONS" : "POST";
     const response = await handler(
-      new Request("http://fn.test/check-meeting-reminders", { method }),
+      new Request("http://fn.test/check-meeting-reminders", {
+        method,
+        headers: { Authorization: "Bearer service-key" },
+      }),
     );
     return JSON.stringify({
       now,
