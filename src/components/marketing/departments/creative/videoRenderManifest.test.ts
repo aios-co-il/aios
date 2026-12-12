@@ -5,23 +5,21 @@ import {
   VideoRenderValidationError,
 } from "./videoRenderManifest";
 
-const scene = (
-  id: string,
-  order: number,
-  duration: number,
-): StoryboardFrame => ({
-  id,
-  order,
-  duration,
-  title: "Scene",
-  shot: "Wide",
-  visualPrompt: "Ocean",
-  overlayText: "שלום עולם",
-  voiceover: "קריינות בעברית",
-  imageUrl: "https://example.com/scene.png",
-  x: 0,
-  y: 0,
-});
+function scene(id: string, order: number, duration: number): StoryboardFrame {
+  return {
+    id,
+    order,
+    duration,
+    title: "Scene",
+    shot: "Wide",
+    visualPrompt: "Ocean",
+    overlayText: "שלום עולם",
+    voiceover: "קריינות בעברית",
+    imageUrl: "https://example.com/scene.png",
+    x: 0,
+    y: 0,
+  };
+}
 
 test("builds contiguous frames in storyboard order and preserves Hebrew", () => {
   const manifest = buildVideoRenderManifest(

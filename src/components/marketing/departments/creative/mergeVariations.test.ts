@@ -2,18 +2,18 @@ import { expect, test } from "vitest";
 import { mergeCreativeVariations } from "./mergeVariations.ts";
 import type { CreativeVariation } from "./types.ts";
 
-const variation = (
-  overrides: Partial<CreativeVariation>,
-): CreativeVariation => ({
-  id: "a",
-  name: "A",
-  imageUrl: "https://img/a.png",
-  format: "1:1",
-  layers: [],
-  comments: [],
-  createdAt: "2026-08-26T00:00:00.000Z",
-  ...overrides,
-});
+function variation(overrides: Partial<CreativeVariation>): CreativeVariation {
+  return {
+    id: "a",
+    name: "A",
+    imageUrl: "https://img/a.png",
+    format: "1:1",
+    layers: [],
+    comments: [],
+    createdAt: "2026-08-26T00:00:00.000Z",
+    ...overrides,
+  };
+}
 
 test("mergeCreativeVariations keeps a live reject when the incoming snapshot is stale", () => {
   const live = [variation({ rejected: true, rejectNote: "לא זה" })];
