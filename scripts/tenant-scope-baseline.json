@@ -479,8 +479,20 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/cron-sync-facebook-leads/index.ts": {
-    "unscoped": 6,
+  "supabase/functions/cron-sync-facebook-leads/flow-form-sync.ts": {
+    "unscoped": 3,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-leads/flow-forms.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-leads/flow-lead-skip.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/cron-sync-facebook-leads/integration-sync.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/cron-sync-google-ads/handler.ts": {

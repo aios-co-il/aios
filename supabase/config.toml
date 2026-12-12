@@ -454,7 +454,7 @@ verify_jwt = true
 
 [functions.cron-sync-facebook-leads]
 entrypoint = "./functions/cron-sync-facebook-leads/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.check-overdue-tasks]
 entrypoint = "./functions/check-overdue-tasks/entry.ts"
