@@ -1,8 +1,8 @@
 // The table's stored Facebook connection is used only when the table's
 // tenant may use it (own or shared); otherwise the tenant's own connection.
 import { assertEquals } from "jsr:@std/assert@1";
-import type { DbClient } from "../_shared/supabase-clients.ts";
-import { resolveFacebookToken } from "./integration-token.ts";
+import type { DbClient } from "../supabase-clients.ts";
+import { resolveFacebookToken } from "./table-token.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const STORED = "22222222-2222-4222-8222-222222222222";
@@ -58,9 +58,14 @@ function fakeDb(rows: Rows, canUse: boolean | "error") {
 
 Deno.test("a stored connection the tenant may use is used", async () => {
   const { db, reads } = fakeDb({ stored: { api_key: "stored-token" } }, true);
-  const token = await resolveFacebookToken(db, TENANT, {
-    integration_id: STORED,
-  });
+  const token = await resolveFacebookToken(
+    db,
+    TENANT,
+    {
+      integration_id: STORED,
+    },
+    "test",
+  );
   assertEquals([token, reads], ["stored-token", ["stored"]]);
 });
 
@@ -69,9 +74,14 @@ Deno.test("another tenant's stored connection is never read", async () => {
     { stored: { api_key: "foreign-token" }, org: { api_key: "own-token" } },
     false,
   );
-  const token = await resolveFacebookToken(db, TENANT, {
-    integrationId: STORED,
-  });
+  const token = await resolveFacebookToken(
+    db,
+    TENANT,
+    {
+      integrationId: STORED,
+    },
+    "test",
+  );
   assertEquals([token, reads], ["own-token", ["org"]]);
 });
 
@@ -79,9 +89,14 @@ Deno.test(
   "a failed access check falls back to the tenant's connections",
   async () => {
     const { db, reads } = fakeDb({ any: { api_key: "any-token" } }, "error");
-    const token = await resolveFacebookToken(db, TENANT, {
-      integration_id: STORED,
-    });
+    const token = await resolveFacebookToken(
+      db,
+      TENANT,
+      {
+        integration_id: STORED,
+      },
+      "test",
+    );
     assertEquals([token, reads], ["any-token", ["org", "any"]]);
   },
 );
@@ -97,11 +112,11 @@ Deno.test(
       },
       true,
     );
-    assertEquals(await resolveFacebookToken(db, TENANT, {}), "src");
+    assertEquals(await resolveFacebookToken(db, TENANT, {}, "test"), "src");
   },
 );
 
 Deno.test("no connection is null", async () => {
   const { db } = fakeDb({}, true);
-  assertEquals(await resolveFacebookToken(db, TENANT, {}), null);
+  assertEquals(await resolveFacebookToken(db, TENANT, {}, "test"), null);
 });
