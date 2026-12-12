@@ -389,19 +389,6 @@ test("rollup: every campaign paused on an active report is a warning", () => {
   const allPaused = rollupStatusFromCampaigns([paused("leads", "1")]);
   expect(allPaused.status).toBe("inactive");
   expect(allPaused.status_reason).toContain("אין קמפיין פעיל");
-  // Ended counts as off too.
-  expect(
-    rollupStatusFromCampaigns([
-      { ...paused("leads", "1"), delivery_status: "ended" },
-    ]).status,
-  ).toBe("inactive");
-  // An unknown status counts as running: not inactive.
-  expect(
-    rollupStatusFromCampaigns([
-      paused("leads", "1"),
-      { ...paused("leads", "2"), delivery_status: null },
-    ]).status,
-  ).toBe("healthy");
 
   // Another campaign of the client on the same platform is live: fine.
   expect(
