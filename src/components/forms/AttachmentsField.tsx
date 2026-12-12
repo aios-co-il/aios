@@ -137,7 +137,7 @@ export function AttachmentsField({
     [attachments, entityId, entityType, onChange, tenantId],
   );
 
-  const handleDelete = async (index: number) => {
+  async function handleDelete(index: number) {
     const attachment = attachments[index];
 
     if (!attachment.path) {
@@ -163,9 +163,9 @@ export function AttachmentsField({
       console.error("Delete failed:", err);
       toast.error("שגיאה במחיקת הקובץ");
     }
-  };
+  }
 
-  const handleDownload = async (attachment: Attachment) => {
+  async function handleDownload(attachment: Attachment) {
     // If attachment has a direct URL (e.g. meeting summaries), open it directly
     if (attachment.url) {
       try {
@@ -197,23 +197,23 @@ export function AttachmentsField({
       console.error("Download failed:", err);
       toast.error("שגיאה בהורדת הקובץ");
     }
-  };
+  }
 
-  const handleDragOver = (e: React.DragEvent) => {
+  function handleDragOver(e: React.DragEvent) {
     e.preventDefault();
     setIsDragging(true);
-  };
+  }
 
-  const handleDragLeave = (e: React.DragEvent) => {
+  function handleDragLeave(e: React.DragEvent) {
     e.preventDefault();
     setIsDragging(false);
-  };
+  }
 
-  const handleDrop = (e: React.DragEvent) => {
+  function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     setIsDragging(false);
     handleUpload(e.dataTransfer.files);
-  };
+  }
 
   return (
     <div className="space-y-3">
