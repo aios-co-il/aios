@@ -1215,8 +1215,16 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/sync-facebook-leads/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/sync-facebook-leads/integrations/load.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-leads/integrations/token.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/sync-facebook-leads/request/preview-access.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/sync-google-ads-data/connection/resolve.ts": {
