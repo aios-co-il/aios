@@ -93,10 +93,8 @@ export default function AgentHub() {
   });
 
   const list: Array<AgentListItem> = agents.map((a) => ({
-    id: a.id,
-    name: a.name,
+    ...a,
     active: a.active ?? true,
-    engine: a.engine,
   }));
 
   const handleSelect = (id: string) => {

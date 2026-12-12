@@ -1,6 +1,7 @@
 // Shared security helpers for edge functions
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { isServiceKey } from "./timing-safe-equal.ts";
+import { isOAuthClientToken } from "./oauth-client-token.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -26,6 +27,9 @@ export async function requireAuth(
   }
   if (isServiceKey(token, SUPABASE_SERVICE_ROLE_KEY)) {
     return { kind: "service", userId: null };
+  }
+  if (isOAuthClientToken(token)) {
+    return null;
   }
   try {
     const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);

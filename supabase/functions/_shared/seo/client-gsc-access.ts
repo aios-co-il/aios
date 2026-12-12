@@ -5,6 +5,7 @@
 // client's agency through agency_tenant_access.
 import { z } from "npm:zod@3.25.76";
 import { serviceClient, userClient } from "../supabase-clients.ts";
+import { isOAuthClientBearer } from "../oauth-client-token.ts";
 
 /** Client and integration ids are uuids. */
 export const uuidSchema = z.string().uuid();
@@ -22,6 +23,9 @@ export async function readClientGscAccess(
 ): Promise<ClientGscAccess | GscRefusal> {
   if (!authHeader) {
     return { status: 401, error: "Missing authorization header" };
+  }
+  if (isOAuthClientBearer(authHeader)) {
+    return { status: 401, error: "Not signed in" };
   }
 
   const caller = userClient(authHeader);

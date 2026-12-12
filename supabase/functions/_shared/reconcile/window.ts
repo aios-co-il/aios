@@ -3,6 +3,7 @@
  * time zone, minus a yesterday that no sync has covered yet (AIO-238).
  */
 import { shiftDateString } from "../report-sync-window.ts";
+import { timeZoneOffsetMs } from "../time/zoned-clock.ts";
 import type { ReconcileTable } from "./types.ts";
 
 export const RECONCILE_WINDOW_DAYS = 7;
@@ -84,8 +85,8 @@ export function tableLastSyncAt(table: ReconcileTable): string | null {
 export function zonedDayStart(ymd: string, timeZone: string): Date {
   const [y, m, d] = ymd.split("-").map(Number);
   const naive = Date.UTC(y, m - 1, d);
-  let ts = naive - tzOffsetMs(naive, timeZone);
-  ts = naive - tzOffsetMs(ts, timeZone);
+  let ts = naive - timeZoneOffsetMs(new Date(naive), timeZone);
+  ts = naive - timeZoneOffsetMs(new Date(ts), timeZone);
   return new Date(ts);
 }
 
@@ -110,29 +111,4 @@ function validTimeZone(timeZone: string | null | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-/** How far `timeZone` is ahead of UTC at `instant`, in ms. */
-function tzOffsetMs(instant: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(new Date(instant));
-  const get = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value || 0);
-  const asUtc = Date.UTC(
-    get("year"),
-    get("month") - 1,
-    get("day"),
-    get("hour"),
-    get("minute"),
-    get("second"),
-  );
-  return asUtc - Math.floor(instant / 1000) * 1000;
 }

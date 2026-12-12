@@ -1,0 +1,208 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`useConversationAccessQueries characterization > reads everything for a tenant and agent and merges the phones 1`] = `
+[
+  {
+    "agencies": [
+      {
+        "id": "ag1",
+        "name": "סוכנות",
+      },
+    ],
+    "automationCfg": {
+      "carmen_allowed_phones": [
+        "972500000003",
+      ],
+    },
+    "automationLoading": false,
+    "clientGroupAccess": [
+      {
+        "client_id": "c1",
+        "level": "full",
+      },
+    ],
+    "clients": [
+      {
+        "agency_id": null,
+        "id": "c1",
+        "name": "לקוח",
+        "whatsapp_group_id": "g1",
+      },
+    ],
+    "groupsLoading": false,
+    "identities": [
+      {
+        "display_name": "רון",
+        "id": "i1",
+        "phone": "972500000002",
+        "status": "active",
+      },
+    ],
+    "manusGroupIdSet": Set {
+      "g1",
+      "g2",
+    },
+    "manusGroups": [
+      {
+        "id": "g1",
+      },
+      {
+        "id": "g2",
+      },
+    ],
+    "manusSyncInfo": {
+      "last": "2026-12-11",
+    },
+    "mergedPhones": [
+      {
+        "phone": "972500000001",
+        "source": "policy",
+        "surfaces": [
+          "whatsapp_private",
+        ],
+      },
+      {
+        "phone": "972500000003",
+        "source": "automation",
+        "surfaces": [
+          "whatsapp_private",
+        ],
+      },
+      {
+        "dev_escalation_tier": null,
+        "label": "רון",
+        "phone": "972500000002",
+        "relationship_note": undefined,
+        "source": "identity",
+        "status": "active",
+        "surfaces": [
+          "whatsapp_private",
+          "whatsapp_group",
+        ],
+      },
+    ],
+    "policy": {
+      "id": "p1",
+      "private_phones": [
+        {
+          "name": "דוד",
+          "phone": "972500000001",
+        },
+      ],
+    },
+    "policyKey": [
+      "carmen-access-policy",
+      "tenant-a",
+      "agent-a",
+    ],
+    "policyLoading": false,
+    "policyPhones": [
+      {
+        "phone": "972500000001",
+      },
+    ],
+  },
+  [
+    "["agencies","eq",["tenant_id","tenant-a"]]",
+    "["agencies","order","name"]",
+    "["agencies","select","id, name"]",
+    "["carmen_access_policies","eq",["agent_id","agent-a"]]",
+    "["carmen_access_policies","eq",["tenant_id","tenant-a"]]",
+    "["carmen_access_policies","select","*"]",
+    "["carmen_client_group_access","eq",["tenant_id","tenant-a"]]",
+    "["carmen_client_group_access","select","*"]",
+    "["carmen_whatsapp_identities","eq",["tenant_id","tenant-a"]]",
+    "["carmen_whatsapp_identities","order","display_name"]",
+    "["carmen_whatsapp_identities","select","id, phone, display_name, status, surfaces, dev_escalation_tier, entity_type, relationship_note"]",
+    "["clients","eq",["tenant_id","tenant-a"]]",
+    "["clients","order","name"]",
+    "["clients","select","id, name, whatsapp_group_id, agency_id"]",
+    "["lib","fetchCarmenAutomationConfig",["tenant-a","agent-a"]]",
+    "["lib","fetchCarmenManusGroups","tenant-a"]",
+    "["lib","fetchManusGroupsSyncInfo","tenant-a"]",
+  ],
+]
+`;
+
+exports[`useConversationAccessQueries characterization > reads nothing without a tenant, and skips the automation without an agent 1`] = `
+[
+  {
+    "agencies": undefined,
+    "automationCfg": undefined,
+    "automationLoading": false,
+    "clientGroupAccess": undefined,
+    "clients": undefined,
+    "groupsLoading": false,
+    "identities": undefined,
+    "manusGroupIdSet": Set {},
+    "manusGroups": undefined,
+    "manusSyncInfo": undefined,
+    "mergedPhones": [],
+    "policy": undefined,
+    "policyKey": [
+      "carmen-access-policy",
+      null,
+      "agent-a",
+    ],
+    "policyLoading": false,
+    "policyPhones": [],
+  },
+  [],
+]
+`;
+
+exports[`useConversationAccessQueries characterization > reads nothing without a tenant, and skips the automation without an agent 2`] = `
+[
+  {
+    "agencies": [],
+    "automationCfg": undefined,
+    "automationLoading": false,
+    "clientGroupAccess": [],
+    "clients": [],
+    "groupsLoading": false,
+    "identities": [],
+    "manusGroupIdSet": Set {
+      "g1",
+      "g2",
+    },
+    "manusGroups": [
+      {
+        "id": "g1",
+      },
+      {
+        "id": "g2",
+      },
+    ],
+    "manusSyncInfo": {
+      "last": "2026-12-11",
+    },
+    "mergedPhones": [],
+    "policy": null,
+    "policyKey": [
+      "carmen-access-policy",
+      "tenant-a",
+      "",
+    ],
+    "policyLoading": false,
+    "policyPhones": [],
+  },
+  [
+    "["agencies","eq",["tenant_id","tenant-a"]]",
+    "["agencies","order","name"]",
+    "["agencies","select","id, name"]",
+    "["carmen_access_policies","eq",["agent_id",""]]",
+    "["carmen_access_policies","eq",["tenant_id","tenant-a"]]",
+    "["carmen_access_policies","select","*"]",
+    "["carmen_client_group_access","eq",["tenant_id","tenant-a"]]",
+    "["carmen_client_group_access","select","*"]",
+    "["carmen_whatsapp_identities","eq",["tenant_id","tenant-a"]]",
+    "["carmen_whatsapp_identities","order","display_name"]",
+    "["carmen_whatsapp_identities","select","id, phone, display_name, status, surfaces, dev_escalation_tier, entity_type, relationship_note"]",
+    "["clients","eq",["tenant_id","tenant-a"]]",
+    "["clients","order","name"]",
+    "["clients","select","id, name, whatsapp_group_id, agency_id"]",
+    "["lib","fetchCarmenManusGroups","tenant-a"]",
+    "["lib","fetchManusGroupsSyncInfo","tenant-a"]",
+  ],
+]
+`;

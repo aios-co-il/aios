@@ -1,0 +1,250 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`RecipientsListEditor (characterization) > empty list, all fields 1`] = `
+{
+  "calls": [
+    "change [{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"group_name"}]",
+    "change [{"type":"phone_field","field":"chat_id"}]",
+    "change [{"type":"phone_field","field":"group_id"}]",
+    "change [{"type":"phone_field","field":"GroupRef"}]",
+    "change [{"type":"phone_field","field":"fb_phone_number"}]",
+    "change [{"type":"phone_manual","phone":""}]",
+    "change [{"type":"phone_manual","phone":"050-7777777"}]",
+    "change [{"type":"group_field","field":"group_chat_id"}]",
+    "change [{"type":"group_field","field":"group_chat_id"}]",
+    "change [{"type":"group_field","field":"group_id"}]",
+    "change [{"type":"group_field","field":"group_name"}]",
+    "change [{"type":"group_field","field":"chat_id"}]",
+    "change [{"type":"group_field","field":"GroupRef"}]",
+    "change [{"type":"group_manual","group_id":""}]",
+    "change [{"type":"group_manual","group_id":"050-7777777"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":""}]",
+    "leads select(["id, phone, contact_name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["contact_name"]).limit([500])",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l3"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l1"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l3"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":""}]",
+    "clients select(["id, phone, name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["name"]).limit([500])",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"}]",
+    "change [{"type":"group_lookup","group_id":""}]",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","t1"]).eq(["is_blocked",false]).order(["group_name"])",
+    "change [{"type":"group_lookup","group_id":"1205@g.us"}]",
+    "change [{"type":"group_lookup","group_id":"1204@g.us"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"},{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"}]",
+  ],
+  "hash": "ba5a6b6e9f66d001c9ea106b546ca5250ebf62812ddfd0f156efdb4a8c7068c7",
+  "steps": 46,
+}
+`;
+
+exports[`RecipientsListEditor (characterization) > migrates legacy configs 1`] = `
+[
+  [
+    {
+      "field": "phone",
+      "type": "phone_field",
+    },
+  ],
+  [
+    {
+      "group_id": "g",
+      "type": "group_lookup",
+    },
+  ],
+  [
+    {
+      "phone": "050",
+      "type": "phone_manual",
+    },
+  ],
+  [
+    {
+      "field": "phone",
+      "type": "phone_field",
+    },
+  ],
+  [
+    {
+      "group_id": "120",
+      "type": "group_manual",
+    },
+  ],
+  [
+    {
+      "field": "phone",
+      "type": "phone_field",
+    },
+  ],
+  [
+    {
+      "field": "group_chat_id",
+      "type": "group_field",
+    },
+  ],
+  [
+    {
+      "field": "gid",
+      "type": "group_field",
+    },
+  ],
+  [
+    {
+      "field": "mobile",
+      "type": "phone_field",
+    },
+  ],
+  [
+    {
+      "field": "phone",
+      "type": "phone_field",
+    },
+  ],
+  [
+    {
+      "field": "alt_phone",
+      "type": "phone_field",
+    },
+  ],
+  [
+    {
+      "field": "phone",
+      "type": "phone_field",
+    },
+  ],
+]
+`;
+
+exports[`RecipientsListEditor (characterization) > migrates legacy configs 2`] = `
+[
+  {
+    "field": "phone",
+    "type": "phone_field",
+  },
+]
+`;
+
+exports[`RecipientsListEditor (characterization) > no fields, reads fail 1`] = `
+{
+  "calls": [
+    "change [{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_manual","phone":""}]",
+    "change [{"type":"phone_manual","phone":"050-7777777"}]",
+    "change [{"type":"group_field","field":"group_chat_id"}]",
+    "change [{"type":"group_field","field":"group_chat_id"}]",
+    "change [{"type":"group_field","field":"group_id"}]",
+    "change [{"type":"group_manual","group_id":""}]",
+    "change [{"type":"group_manual","group_id":"050-7777777"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":""}]",
+    "leads select(["id, phone, contact_name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["contact_name"]).limit([500])",
+    "change [{"type":"contact_lookup","entity":"client","id":""}]",
+    "clients select(["id, phone, name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["name"]).limit([500])",
+    "change [{"type":"group_lookup","group_id":""}]",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","t1"]).eq(["is_blocked",false]).order(["group_name"])",
+    "change [{"type":"group_lookup","group_id":""},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"group_lookup","group_id":""},{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"}]",
+  ],
+  "hash": "23ad29d223221023ae26c21194c409eba10dde0c746aa026688ba99fa58abd32",
+  "steps": 28,
+}
+`;
+
+exports[`RecipientsListEditor (characterization) > no tenant reads nothing 1`] = `
+{
+  "calls": [
+    "change [{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"group_name"}]",
+    "change [{"type":"phone_field","field":"chat_id"}]",
+    "change [{"type":"phone_field","field":"group_id"}]",
+    "change [{"type":"phone_field","field":"GroupRef"}]",
+    "change [{"type":"phone_field","field":"fb_phone_number"}]",
+    "change [{"type":"phone_manual","phone":""}]",
+    "change [{"type":"phone_manual","phone":"050-7777777"}]",
+    "change [{"type":"group_field","field":"group_chat_id"}]",
+    "change [{"type":"group_field","field":"group_chat_id"}]",
+    "change [{"type":"group_field","field":"group_id"}]",
+    "change [{"type":"group_field","field":"group_name"}]",
+    "change [{"type":"group_field","field":"chat_id"}]",
+    "change [{"type":"group_field","field":"GroupRef"}]",
+    "change [{"type":"group_manual","group_id":""}]",
+    "change [{"type":"group_manual","group_id":"050-7777777"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":""}]",
+    "leads select(["id, phone, contact_name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["contact_name"]).limit([500])",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l3"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l1"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l3"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":""}]",
+    "clients select(["id, phone, name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["name"]).limit([500])",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"}]",
+    "change [{"type":"group_lookup","group_id":""}]",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","t1"]).eq(["is_blocked",false]).order(["group_name"])",
+    "change [{"type":"group_lookup","group_id":"1205@g.us"}]",
+    "change [{"type":"group_lookup","group_id":"1204@g.us"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"},{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"}]",
+  ],
+  "hash": "ba5a6b6e9f66d001c9ea106b546ca5250ebf62812ddfd0f156efdb4a8c7068c7",
+  "steps": 46,
+}
+`;
+
+exports[`RecipientsListEditor (characterization) > prefilled rows, no facebook fields 1`] = `
+{
+  "calls": [
+    "clients select(["id, phone, name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["name"]).limit([500])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","t1"]).eq(["is_blocked",false]).order(["group_name"])",
+    "change [{"type":"phone_field","field":"phone"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"phone_field","field":"group_name"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"phone_field","field":"chat_id"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"phone_field","field":"group_id"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"phone_field","field":"GroupRef"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"phone_manual","phone":""},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"phone_manual","phone":"050-7777777"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_field","field":"group_chat_id"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_field","field":"group_chat_id"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_field","field":"group_id"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_field","field":"group_name"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_field","field":"chat_id"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_field","field":"GroupRef"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_manual","group_id":""},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_manual","group_id":"050-7777777"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":""},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "leads select(["id, phone, contact_name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["contact_name"]).limit([500])",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l3"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l1"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"contact_lookup","entity":"lead","id":"l3"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":""},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "clients select(["id, phone, name"]).eq(["tenant_id","t1"]).not(["phone","is",null]).order(["name"]).limit([500])",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"contact_lookup","entity":"client","id":"c2"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_lookup","group_id":""},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","t1"]).eq(["is_blocked",false]).order(["group_name"])",
+    "change [{"type":"group_lookup","group_id":"1205@g.us"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_lookup","group_id":"1204@g.us"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"group_lookup","group_id":"1203@g.us"},{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"},{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"group_lookup","group_id":"1204@g.us"},{"type":"phone_manual","phone":"0500000000"},{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_manual","phone":"0500000000"},{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+    "change [{"type":"phone_field","field":"phone"},{"type":"phone_field","field":"phone"}]",
+  ],
+  "hash": "60801a21d4c3f270380c1b4e6e329f3f2eab8662405857a3b0a395e6d1088b66",
+  "steps": 44,
+}
+`;

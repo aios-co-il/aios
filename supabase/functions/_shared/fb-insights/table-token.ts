@@ -1,0 +1,111 @@
+/**
+ * The Facebook token a CRM table syncs with (sync-facebook-insights,
+ * sync-facebook-ecommerce): the connection stored on the table
+ * (integration_settings.integration_id), but only when the table's tenant may
+ * use it (its own, or shared with it: tenant_can_use_integration); else the
+ * tenant's newest active org/private Facebook connection; else any active one.
+ * A shared row without a token borrows its source's token.
+ */
+import { tenantCanUseIntegration } from "../auth/tenant-access.ts";
+import type { DbClient } from "../supabase-clients.ts";
+
+type Integration = {
+  api_key?: string | null;
+  shared_from_integration_id?: string | null;
+} | null;
+
+const FB_TYPES = ["facebook", "facebook_lead_ads"];
+
+/** Whether the table's tenant may use the stored connection; a failed check is no. */
+async function mayUseStored(
+  admin: DbClient,
+  tenantId: string,
+  integrationId: string,
+  source: string,
+): Promise<boolean> {
+  try {
+    return await tenantCanUseIntegration(admin, tenantId, integrationId);
+  } catch (e) {
+    console.warn(`[${source}] ${(e as Error).message}`);
+    return false;
+  }
+}
+
+/** The stored connection, when the tenant may use it. */
+async function storedIntegration(
+  admin: DbClient,
+  tenantId: string,
+  storedId: string,
+  source: string,
+): Promise<Integration> {
+  if (!(await mayUseStored(admin, tenantId, storedId, source))) {
+    console.warn(
+      `[${source}] stored integration ${storedId} is not usable by tenant ${tenantId}; using the tenant's own connection`,
+    );
+    return null;
+  }
+  const { data } = await admin
+    .from("tenant_integrations")
+    .select("api_key, shared_from_integration_id")
+    .eq("id", storedId)
+    .in("integration_type", FB_TYPES)
+    .eq("is_active", true)
+    .maybeSingle();
+  return data;
+}
+
+/** The tenant's newest active Facebook connection (org/private ones first). */
+async function tenantIntegration(
+  admin: DbClient,
+  tenantId: string,
+  orgOrPrivateOnly: boolean,
+): Promise<Integration> {
+  let query = admin
+    .from("tenant_integrations")
+    .select("api_key, shared_from_integration_id")
+    .eq("tenant_id", tenantId)
+    .in("integration_type", FB_TYPES)
+    .eq("is_active", true);
+  if (orgOrPrivateOnly) {
+    query = query.in("connection_visibility", ["org", "private"]);
+  }
+  const { data } = await query
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data;
+}
+
+/** The access token for the table, or null when none is configured. */
+export async function resolveFacebookToken(
+  admin: DbClient,
+  tenantId: string,
+  settings: Record<string, unknown>,
+  source: string,
+): Promise<string | null> {
+  const storedId = (settings.integration_id ||
+    settings.integrationId ||
+    null) as string | null;
+  let integration: Integration = null;
+  if (storedId) {
+    integration = await storedIntegration(admin, tenantId, storedId, source);
+  }
+  if (!integration?.api_key) {
+    integration = await tenantIntegration(admin, tenantId, true);
+  }
+  if (!integration?.api_key) {
+    integration = await tenantIntegration(admin, tenantId, false);
+  }
+  if (integration?.shared_from_integration_id && !integration?.api_key) {
+    const { data: source } = await admin
+      .from("tenant_integrations")
+      .select("api_key")
+      .eq("id", integration.shared_from_integration_id)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (source?.api_key) {
+      integration = { ...integration, api_key: source.api_key };
+    }
+  }
+  return integration?.api_key ?? null;
+}

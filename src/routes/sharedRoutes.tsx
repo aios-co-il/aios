@@ -5,8 +5,12 @@ const SharedDashboard = lazy(() => import("@/pages/SharedDashboard"));
 const SharedTable = lazy(() => import("@/pages/SharedTable"));
 const SharedSeoMonthly = lazy(() => import("@/pages/SharedSeoMonthly"));
 const SharedMeetingSummary = lazy(() => import("@/pages/SharedMeetingSummary"));
+const OAuthConsent = lazy(() => import("@/pages/OAuthConsent/OAuthConsent"));
 
-/** Public share links: anyone holding the link opens the page without signing in. */
+/**
+ * Public share links: anyone holding the link opens the page without signing in. The OAuth
+ * consent page is public too and sends a signed-out visitor to sign in itself.
+ */
 export function sharedRoutes() {
   return (
     <>
@@ -23,6 +27,7 @@ export function sharedRoutes() {
         path="/shared/summary/:shareToken"
         element={<SharedMeetingSummary />}
       />
+      <Route path="/oauth/consent" element={<OAuthConsent />} />
     </>
   );
 }

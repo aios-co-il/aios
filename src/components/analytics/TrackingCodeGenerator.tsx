@@ -1,45 +1,17 @@
-import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
-import type { Tables } from "@/integrations/supabase/types";
+import { copyToClipboard } from "@/lib/copyToClipboard";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { toast } from "sonner";
-import { Code, Copy, Check, Plus, Globe, BarChart3 } from "lucide-react";
-
-type Client = Pick<Tables<"clients">, "id" | "name" | "website">;
-
-type TrackingConfig = Pick<
-  Tables<"site_tracking_configs">,
-  "id" | "client_id" | "tracking_id" | "website_domain" | "is_active"
-> & {
-  settings: Record<string, boolean>;
-  clients?: { id: string; name: string } | null;
-};
+import { embedCodeFor } from "./tracking-code/embedCode";
+import { EmptyTrackingCodes } from "./tracking-code/EmptyTrackingCodes";
+import { InstallInstructions } from "./tracking-code/InstallInstructions";
+import { NewTrackingCodeDialog } from "./tracking-code/NewTrackingCodeDialog";
+import { TrackingConfigCard } from "./tracking-code/TrackingConfigCard";
+import type { Client, TrackingConfig } from "./tracking-code/types";
 
 interface TrackingCodeGeneratorProps {
   clients: Array<Client>;
@@ -49,6 +21,7 @@ interface TrackingCodeGeneratorProps {
   onViewDashboard?: (clientId: TrackingConfig["client_id"]) => void;
 }
 
+/** Tracking codes per client: create one, copy its snippet, open its stats. */
 export function TrackingCodeGenerator({
   clients,
   trackingConfigs,
@@ -56,43 +29,17 @@ export function TrackingCodeGenerator({
   isCreating,
   onViewDashboard,
 }: TrackingCodeGeneratorProps) {
-  const [selectedClient, setSelectedClient] = useState("");
-  const [newDomain, setNewDomain] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
-  const generateEmbedCode = (trackingId: TrackingConfig["tracking_id"]) => {
-    return `<!-- Marketing Captain Analytics -->
-<script>
-(function(w,d,s,c) {
-  w.MCAnalytics = w.MCAnalytics || [];
-  var js = d.createElement(s);
-  js.async = true;
-  js.src = '${supabaseUrl}/functions/v1/analytics-script?id=' + c;
-  d.head.appendChild(js);
-})(window, document, 'script', '${trackingId}');
-</script>`;
-  };
-
-  const copyCode = async (text: string, id: string) => {
+  /** Copies the snippet and marks its card as copied for two seconds. */
+  async function copyCode(text: string, id: string) {
     if (await copyToClipboard(text, "הקוד הועתק!")) {
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
     }
-  };
-
-  const handleCreate = () => {
-    if (!selectedClient) {
-      toast.error("נא לבחור לקוח");
-      return;
-    }
-    onCreateConfig({ clientId: selectedClient, domain: newDomain });
-    setDialogOpen(false);
-    setSelectedClient("");
-    setNewDomain("");
-  };
+  }
 
   // Get clients that don't have tracking yet
   const availableClients = clients.filter(
@@ -101,7 +48,6 @@ export function TrackingCodeGenerator({
 
   return (
     <div className="space-y-6">
-      {/* Create New */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
@@ -110,199 +56,35 @@ export function TrackingCodeGenerator({
               צור קוד מעקב ייחודי לכל לקוח והטמע אותו באתר שלו
             </CardDescription>
           </div>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button disabled={availableClients.length === 0}>
-                <Plus className="h-4 w-4 ml-2" />
-                קוד מעקב חדש
-              </Button>
-            </DialogTrigger>
-            <DialogContent dir="rtl">
-              <DialogHeader>
-                <DialogTitle>יצירת קוד מעקב חדש</DialogTitle>
-                <DialogDescription>
-                  בחר לקוח והזן את הדומיין של האתר שלו
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 pt-4">
-                <div className="space-y-2">
-                  <Label>לקוח</Label>
-                  <Select
-                    value={selectedClient}
-                    onValueChange={setSelectedClient}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="בחר לקוח" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableClients.map((client) => (
-                        <SelectItem key={client.id} value={client.id}>
-                          {client.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>דומיין האתר (אופציונלי)</Label>
-                  <Input
-                    placeholder="example.com"
-                    value={newDomain}
-                    onChange={(e) => setNewDomain(e.target.value)}
-                    dir="ltr"
-                  />
-                </div>
-                <Button
-                  className="w-full"
-                  onClick={handleCreate}
-                  disabled={!selectedClient || isCreating}
-                >
-                  {isCreating ? "יוצר..." : "צור קוד מעקב"}
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+          <NewTrackingCodeDialog
+            availableClients={availableClients}
+            onCreateConfig={onCreateConfig}
+            isCreating={isCreating}
+          />
         </CardHeader>
       </Card>
 
-      {/* Existing Configs */}
       {trackingConfigs.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <Code className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium mb-2">אין קודי מעקב עדיין</h3>
-            <p className="text-muted-foreground mb-4">
-              צור קוד מעקב ללקוח הראשון שלך
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyTrackingCodes />
       ) : (
         <div className="grid gap-4">
-          {trackingConfigs.map((config) => (
-            <Card key={config.id}>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Globe className="h-5 w-5 text-muted-foreground" />
-                    <div>
-                      <CardTitle className="text-base">
-                        {config.clients?.name || "לקוח לא ידוע"}
-                      </CardTitle>
-                      {config.website_domain && (
-                        <CardDescription>
-                          {config.website_domain}
-                        </CardDescription>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onViewDashboard?.(config.client_id)}
-                    >
-                      <BarChart3 className="h-4 w-4 ml-1" />
-                      צפה בדשבורד
-                    </Button>
-                    <Badge variant={config.is_active ? "default" : "secondary"}>
-                      {config.is_active ? "פעיל" : "מושבת"}
-                    </Badge>
-                    <Badge variant="outline" className="font-mono">
-                      {config.tracking_id}
-                    </Badge>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  <Label className="text-sm font-medium">קוד להטמעה</Label>
-                  <div className="relative">
-                    <pre
-                      className="bg-muted p-4 rounded-lg text-xs overflow-x-auto"
-                      dir="ltr"
-                    >
-                      {generateEmbedCode(config.tracking_id)}
-                    </pre>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="absolute top-2 left-2"
-                      onClick={() =>
-                        copyCode(
-                          generateEmbedCode(config.tracking_id),
-                          config.id,
-                        )
-                      }
-                    >
-                      {copiedId === config.id ? (
-                        <>
-                          <Check className="h-4 w-4 ml-1" />
-                          הועתק
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-4 w-4 ml-1" />
-                          העתק
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    הדבק את הקוד הזה ב-head או לפני סגירת body באתר של הלקוח
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          {trackingConfigs.map((config) => {
+            const embedCode = embedCodeFor(supabaseUrl, config.tracking_id);
+            return (
+              <TrackingConfigCard
+                key={config.id}
+                config={config}
+                embedCode={embedCode}
+                copied={copiedId === config.id}
+                onCopy={() => copyCode(embedCode, config.id)}
+                onViewDashboard={onViewDashboard}
+              />
+            );
+          })}
         </div>
       )}
 
-      {/* Instructions */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">הוראות התקנה</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <h4 className="font-medium">1. העתק את הקוד</h4>
-            <p className="text-sm text-muted-foreground">
-              לחץ על כפתור ההעתקה ליד קוד המעקב של הלקוח הרלוונטי
-            </p>
-          </div>
-          <div className="space-y-2">
-            <h4 className="font-medium">2. הדבק באתר</h4>
-            <p className="text-sm text-muted-foreground">
-              הדבק את הקוד בתוך תג &lt;head&gt; או לפני סגירת &lt;/body&gt; בכל
-              דפי האתר
-            </p>
-          </div>
-          <div className="space-y-2">
-            <h4 className="font-medium">3. בדוק שהכל עובד</h4>
-            <p className="text-sm text-muted-foreground">
-              גלוש לאתר ובדוק שאתה רואה נתונים מתחילים להגיע לדשבורד
-            </p>
-          </div>
-          <div className="space-y-2">
-            <h4 className="font-medium">
-              מעקב אירועים מותאם אישית (אופציונלי)
-            </h4>
-            <pre className="bg-muted p-3 rounded text-xs" dir="ltr">
-              {`// שלח אירוע מותאם אישית
-MCAnalytics.track('button_click', { 
-  button_name: 'signup',
-  page: 'homepage' 
-});
-
-// זהה מבקר (מקשר להיסטוריה)
-MCAnalytics.identify({ 
-  email: 'user@example.com',
-  phone: '0501234567',
-  name: 'ישראל ישראלי'
-});`}
-            </pre>
-          </div>
-        </CardContent>
-      </Card>
+      <InstallInstructions />
     </div>
   );
 }

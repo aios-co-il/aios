@@ -1,7 +1,7 @@
 // A flow's "change status" step can start the lead_status_changed automations
 // for the lead it changed (AIO-611). Only the app fired that trigger before, so
 // a status a flow set never reached the automations waiting for it.
-import { buildLeadStatusChangedData } from "../_shared/automation-status.ts";
+import { buildLeadStatusChangedData } from "../_shared/automation-status/records.ts";
 
 /** The part of a "change status" step's settings the fan-out reads. */
 export type StatusStepConfig = {

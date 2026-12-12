@@ -2,6 +2,7 @@ import type { DbClient } from "../supabase-clients.ts";
 import type { MemberAdminStore } from "./member-admin.ts";
 import { memberReads } from "./member-reads.ts";
 import { ruleRefusal } from "./rule-refusal.ts";
+import { isOAuthClientToken } from "../oauth-client-token.ts";
 
 /** GoTrue has no permanent ban; a hundred years is the usual stand-in. */
 const SIGN_IN_BLOCKED = "876000h";
@@ -10,6 +11,9 @@ const SIGN_IN_BLOCKED = "876000h";
 export function memberAdminStore(db: DbClient): MemberAdminStore {
   return {
     async callerFromToken(token) {
+      if (isOAuthClientToken(token)) {
+        return null;
+      }
       const { data, error } = await db.auth.getUser(token);
       return error || !data.user ? null : data.user.id;
     },
