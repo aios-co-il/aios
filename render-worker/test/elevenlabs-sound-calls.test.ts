@@ -3,11 +3,10 @@
 // moving this code cannot change it.
 import { createHash } from "node:crypto";
 import { afterEach, expect, test, vi } from "vitest";
+import { composeMusic, musicBody } from "../src/providers/elevenlabsMusic.ts";
 import {
-  composeMusic,
   defaultVoiceId,
   generateSoundEffect,
-  musicBody,
   soundEffectBody,
   speechBody,
   synthesizeSpeech,
