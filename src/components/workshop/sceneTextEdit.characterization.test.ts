@@ -1,14 +1,8 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
-import {
-  aspectRatioCss,
-  changedText,
-  filmAspect,
-  sceneDraft,
-  spokenLine,
-  totalSeconds,
-  type StoryboardScene,
-} from "./storyboardScenes";
+import { aspectRatioCss, filmAspect, totalSeconds } from "./filmFrame";
+import { changedText, sceneDraft, spokenLine } from "./sceneTextEdit";
+import type { StoryboardScene } from "./storyboardScenes";
 
 /** Pins the scene-text and film-frame helpers over a seeded grid, so moving them changes nothing. */
 
