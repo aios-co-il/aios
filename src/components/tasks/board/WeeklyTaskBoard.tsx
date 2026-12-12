@@ -1,27 +1,16 @@
-import {
-  DndContext,
-  DragOverlay,
-  MouseSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
 import { useSearchParams } from "react-router-dom";
 import { startOfDay } from "date-fns";
 
 import { cn } from "@/lib/utils";
 
 import { TasksCalendarNotice } from "../TasksCalendarNotice";
-import { TasksChatSearchInput } from "../TasksChatView";
-import { TasksSidePanel } from "../TasksSidePanel";
 import { TasksSummaryList } from "../TasksSummaryList";
 import { summarizeTasks } from "../taskSummary";
 import { BoardChatView } from "./BoardChatView";
 import { weekDaysFrom } from "./boardDates";
-import { BoardDesktopView } from "./BoardDesktopView";
 import { BoardDialogs } from "./BoardDialogs";
-import { BoardMobileView } from "./BoardMobileView";
-import { BoardToolbarFilters } from "./BoardToolbarFilters";
+import { BoardDragArea } from "./BoardDragArea";
+import { BoardSidePanel } from "./BoardSidePanel";
 import type { BoardViewProps } from "./boardViewProps";
 import {
   countActiveTaskFilters,
@@ -37,12 +26,6 @@ export function WeeklyTaskBoard() {
   const board = useWeeklyTaskBoard(searchParams.get("task"));
   const mutations = useBoardMutations(board);
   const actions = useBoardActions(board, mutations);
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 300, tolerance: 8 },
-    }),
-  );
 
   const today = startOfDay(new Date());
   const groups = {
@@ -57,13 +40,19 @@ export function WeeklyTaskBoard() {
     activeFiltersCount: countActiveTaskFilters(board.filters),
   };
   const viewProps: BoardViewProps = { board, mutations, actions, groups };
-  const activeTask = board.activeTaskId
-    ? board.tasks.find((t) => t.id === board.activeTaskId)
-    : null;
   const showCalendarNotice =
     board.viewMode !== "chat" &&
     Boolean(board.calendarStatus) &&
     !board.calendarConnected;
+  const summary = (
+    <TasksSummaryList
+      summary={summarizeTasks({
+        tasks: board.tasks,
+        backlogTasks: groups.backlogTasks,
+        today,
+      })}
+    />
+  );
 
   return (
     // Desktop: the board fills the module and the side panel sits at its left.
@@ -94,66 +83,13 @@ export function WeeklyTaskBoard() {
           {board.viewMode === "chat" ? (
             <BoardChatView {...viewProps} />
           ) : (
-            <DndContext
-              sensors={sensors}
-              onDragStart={actions.dragStart}
-              onDragEnd={actions.dragEnd}
-            >
-              <BoardMobileView {...viewProps} />
-              <BoardDesktopView {...viewProps} />
-              <DragOverlay>
-                {activeTask ? (
-                  <div className="rounded-xl border border-s-4 border-s-brand-accent bg-card px-3 py-2 shadow-elevation-2">
-                    <p className="text-sm font-semibold">{activeTask.title}</p>
-                  </div>
-                ) : null}
-              </DragOverlay>
-            </DndContext>
+            <BoardDragArea {...viewProps} />
           )}
         </div>
 
         <BoardDialogs board={board} mutations={mutations} actions={actions} />
       </div>
-      <TasksSidePanel
-        viewMode={board.viewMode}
-        onViewModeChange={actions.changeViewMode}
-        currentDate={board.currentDate}
-        onPrev={actions.goToPrev}
-        onNext={actions.goToNext}
-        onToday={actions.goToToday}
-        chatSearch={
-          <TasksChatSearchInput
-            value={board.chatListSearch}
-            onChange={board.setChatListSearch}
-            className="w-full"
-          />
-        }
-        toolbarFilters={
-          <BoardToolbarFilters
-            board={board}
-            actions={actions}
-            layout="stacked"
-          />
-        }
-        activeFiltersCount={groups.activeFiltersCount}
-        onOpenFilters={() => actions.openFiltersDialog(false)}
-        summary={
-          <TasksSummaryList
-            summary={summarizeTasks({
-              tasks: board.tasks,
-              backlogTasks: groups.backlogTasks,
-              today,
-            })}
-          />
-        }
-        calendar={{
-          connected: board.calendarConnected,
-          syncing: mutations.syncToCalendar.isPending,
-          connecting: board.connectingCalendar,
-          onSync: () => mutations.syncToCalendar.mutate(),
-          onConnect: () => void board.handleConnectCalendar(),
-        }}
-      />
+      <BoardSidePanel {...viewProps} summary={summary} />
     </div>
   );
 }
