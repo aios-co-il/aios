@@ -1,7 +1,7 @@
 import type { Tables } from "@/integrations/supabase/types";
-import { isCarmen } from "./editor/agentTabGroups";
 import { AgentEditorHeader } from "./editor/AgentEditorHeader";
 import { AgentTabsWithUrl } from "./editor/AgentTabsWithUrl";
+import { isCarmenAgentRow } from "../../../supabase/functions/_shared/carmen/carmen-agent.ts";
 
 export interface AgentEditorProps {
   agent: Tables<"ai_agents">;
@@ -36,7 +36,7 @@ export function AgentEditor({
     >
       <AgentEditorHeader
         agent={agent}
-        carmen={!!isCarmen(agent.name)}
+        carmen={isCarmenAgentRow(agent)}
         onManageKeys={onManageKeys}
       />
       <AgentTabsWithUrl

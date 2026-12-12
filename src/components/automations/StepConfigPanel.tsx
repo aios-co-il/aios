@@ -65,6 +65,7 @@ import { GreenAPIActionConfig } from "./step-config/green-api/GreenAPIActionConf
 import { AgentStepConfig } from "./step-config/agent-step/AgentStepConfig";
 import { WhatsAppTriggerConfig } from "./step-config/whatsapp-trigger/WhatsAppTriggerConfig";
 import { LeadSourceConfig } from "./step-config/lead-source/LeadSourceConfig";
+import { connectionLabel } from "@/lib/whatsappConnectionLabel";
 
 interface StepConfigPanelProps {
   node: FlowNodeData | null;
@@ -1635,28 +1636,6 @@ function CarmenSessionConfig({
     (c) => c.id === configuration?.carmen_integration_id,
   );
 
-  // Helper label for connection
-  const getConnectionLabel = (c: any) => {
-    const settings = c.settings as any;
-    const displayName =
-      c.display_name ||
-      settings?.display_name ||
-      settings?.phone_number ||
-      settings?.display_phone_number ||
-      settings?.instance_id ||
-      c.instance_id;
-    const providerLabel =
-      c.integration_type === "manus_wa"
-        ? "מאנוס"
-        : c.integration_type === "meta_whatsapp"
-          ? "Meta WhatsApp API"
-          : "Green API";
-    const sharedLabel = c.shared_from_tenant_name
-      ? ` · משותף מ־${c.shared_from_tenant_name}`
-      : "";
-    return `${providerLabel} — ${displayName}${sharedLabel}`;
-  };
-
   return (
     <div className="space-y-4">
       {/* Info banner */}
@@ -2091,7 +2070,7 @@ function CarmenSessionConfig({
                 </SelectItem>
                 {waConnections.map((c: any) => (
                   <SelectItem key={c.id} value={c.id}>
-                    {getConnectionLabel(c)}
+                    {connectionLabel(c)}
                   </SelectItem>
                 ))}
               </SelectContent>

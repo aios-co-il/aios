@@ -1,8 +1,3 @@
-export function isCarmen(name: string) {
-  const n = (name || "").toLowerCase();
-  return n.includes("carmen") || name?.includes("כרמן");
-}
-
 export type AgentTabGroup = {
   label: string;
   items: Array<{ value: string; label: string }>;
