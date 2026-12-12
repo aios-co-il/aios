@@ -1,9 +1,7 @@
 import { Label } from "@/components/ui/label";
-import {
-  decodeStatusSelection,
-  encodeStoredTriggerFilters,
-  triggerScope,
-} from "../../../supabase/functions/_shared/automation-status.ts";
+import { encodeStoredTriggerFilters } from "../../../supabase/functions/_shared/automation-status/filters.ts";
+import { decodeStatusSelection } from "../../../supabase/functions/_shared/automation-status/selection.ts";
+import { triggerScope } from "../../../supabase/functions/_shared/automation-status/triggers.ts";
 import { StatusStageMultiSelect } from "./StatusStageSelect";
 
 interface StatusFilterTriggerConfigProps {

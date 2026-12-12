@@ -1,4 +1,4 @@
-import { impliedStatusKind } from "../../_shared/automation-status.ts";
+import { impliedStatusKind } from "../../_shared/automation-status/triggers.ts";
 import { validateFlowTriggerConfig } from "./trigger-match/validate-flow-trigger.ts";
 
 /** Whether a trigger step's type fits the incoming event type. */

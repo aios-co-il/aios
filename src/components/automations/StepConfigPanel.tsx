@@ -39,11 +39,9 @@ import { isLeadAction } from "./leadActions";
 import StatusFilterTriggerConfig from "./StatusFilterTriggerConfig";
 import { StatusStageSelect } from "./StatusStageSelect";
 import { StatusTriggersOption } from "./StatusTriggersOption";
-import {
-  decodeStatusSelection,
-  encodeStoredActionStatus,
-  triggerScope,
-} from "../../../supabase/functions/_shared/automation-status.ts";
+import { decodeStatusSelection } from "../../../supabase/functions/_shared/automation-status/selection.ts";
+import { encodeStoredActionStatus } from "../../../supabase/functions/_shared/automation-status/stored.ts";
+import { triggerScope } from "../../../supabase/functions/_shared/automation-status/triggers.ts";
 import {
   ACTION_OPTIONS,
   TRIGGER_CATEGORIES,
