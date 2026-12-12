@@ -49,7 +49,7 @@ export function resumeDeps(supabase: DbClient): ResumeDeps {
         .eq("tenant_id", tenantId)
         .eq("lead_id", leadId)
         .eq("direction", "inbound")
-        .gt("created_at", since)
+        .gte("created_at", since)
         .limit(1);
       if (error) {
         throw error;

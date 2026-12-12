@@ -6,7 +6,11 @@
 /** The lead whose reply ends a paused run, and when the wait started. */
 export type LeadReplyGuard = {
   lead_id: string;
-  /** ISO time the wait started; only a message after it counts as a reply. */
+  /**
+   * ISO time the wait started, cut to the whole second: Meta stores an inbound
+   * message at its epoch-second timestamp, so a reply in the same second as
+   * the pause must still count. A message at or after it counts as a reply.
+   */
   since: string;
 };
 
@@ -26,7 +30,8 @@ export function leadReplyGuard(
   if (typeof leadId !== "string" || !leadId) {
     return null;
   }
-  return { lead_id: leadId, since: since.toISOString() };
+  const wholeSecond = Math.floor(since.getTime() / 1000) * 1000;
+  return { lead_id: leadId, since: new Date(wholeSecond).toISOString() };
 }
 
 /** Reads a stored guard back, or null when the stored JSON is not a guard. */

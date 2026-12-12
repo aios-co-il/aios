@@ -38,3 +38,16 @@ Deno.test("parseLeadReplyGuard", async (t) => {
     );
   });
 });
+
+Deno.test("leadReplyGuard cuts the wait start to the whole second", () => {
+  // Meta stores a reply sent at 20:00:00.800 as 20:00:00.000; a wait that
+  // started at 20:00:00.500 must still see it.
+  assertEquals(
+    leadReplyGuard(
+      true,
+      { lead_id: "lead-1" },
+      new Date("2026-12-11T20:00:00.500Z"),
+    ),
+    { lead_id: "lead-1", since: "2026-12-11T20:00:00.000Z" },
+  );
+});

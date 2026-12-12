@@ -120,7 +120,8 @@ export function DelayStepConfig({
           </Label>
           <p className="text-xs text-muted-foreground">
             אם הליד שלח הודעה בזמן ההמתנה, השלבים הבאים לא ירוצו. מתאים לפולואפ
-            אחרי הודעה ראשונה לליד חדש.
+            אחרי הודעה ראשונה לליד חדש. עובד על תשובות בוואטסאפ (Green API
+            ו-Meta), עדיין לא על ManyChat.
           </p>
         </div>
       </div>

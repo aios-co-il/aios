@@ -160,7 +160,7 @@ Deno.test("pauseRunAtDelay", async (t) => {
       };
       assertEquals(values.status_guard, null);
       assertEquals(values.reply_guard.lead_id, "lead-1");
-      assertEquals(Date.parse(values.reply_guard.since) >= before, true);
+      assertEquals(Date.parse(values.reply_guard.since) >= before - 1000, true);
     },
   );
 
