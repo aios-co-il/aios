@@ -8,11 +8,13 @@ const BY_ID = Object.fromEntries(
   CREATIVE_COMPOSITIONS.map((item) => [item.id, item]),
 ) as Record<CompositionId, CompositionLayout>;
 
-export const isCompositionId = (value: unknown): value is CompositionId =>
-  typeof value === "string" && value in BY_ID;
+export function isCompositionId(value: unknown): value is CompositionId {
+  return typeof value === "string" && Object.hasOwn(BY_ID, value);
+}
 
-export const compositionById = (id?: CompositionId | null): CompositionLayout =>
-  (id && BY_ID[id]) || BY_ID.flush;
+export function compositionById(id?: CompositionId | null): CompositionLayout {
+  return (id && Object.hasOwn(BY_ID, id) && BY_ID[id]) || BY_ID.flush;
+}
 
 export const pickCompositionId = (
   seed: string,
