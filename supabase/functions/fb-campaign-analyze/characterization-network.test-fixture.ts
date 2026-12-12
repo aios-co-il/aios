@@ -50,30 +50,36 @@ function rest(w: AnalyzeWorld, u: URL, single: boolean): Response {
 function graphAnswer(w: AnalyzeWorld, u: URL): Response {
   const g = w.graph;
   if (u.pathname.endsWith("/c1")) {
-    return j(g.metaError ? { error: { message: "bad token", code: 190 } } : g.meta);
+    return j(
+      g.metaError ? { error: { message: "bad token", code: 190 } } : g.meta,
+    );
   }
   if (u.pathname.endsWith("/ads")) {
-    return g.adsBroken ? new Response("<html>", { status: 502 }) : j({ data: g.ads });
+    return g.adsBroken
+      ? new Response("<html>", { status: 502 })
+      : j({ data: g.ads });
   }
   if (u.searchParams.get("level") === "ad") {
     return j({ data: g.adInsights });
   }
   const preset = u.searchParams.get("date_preset") as
-    | "today"
-    | "last_7d"
-    | "last_30d";
+    "today" | "last_7d" | "last_30d";
   const row = g[preset];
   return j({ data: row ? [row] : [] });
 }
 
 /** A fetch that answers from the world and logs each call. */
-export function worldFetch(w: AnalyzeWorld, calls: Array<string>): typeof fetch {
+export function worldFetch(
+  w: AnalyzeWorld,
+  calls: Array<string>,
+): typeof fetch {
   return (input, init) => {
     const u = new URL(input instanceof Request ? input.url : String(input));
     const headers = new Headers(
       input instanceof Request ? input.headers : init?.headers,
     );
-    const method = (input instanceof Request ? input.method : init?.method) ?? "GET";
+    const method =
+      (input instanceof Request ? input.method : init?.method) ?? "GET";
     calls.push(`${method} ${u.host}${u.pathname}?${u.searchParams}`);
     if (u.host === "graph.facebook.com") {
       return Promise.resolve(graphAnswer(w, u));
