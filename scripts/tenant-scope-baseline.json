@@ -1359,10 +1359,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/executors/crm-updates/lead-update.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/trigger-automation/flow/run-flow.ts": {
     "unscoped": 1,
     "tenantList": 0
