@@ -6,7 +6,8 @@
 import type { Format } from "../defaults.ts";
 import type { WorkshopDeps } from "../gate.ts";
 import type { ImageProvider } from "../image-providers.ts";
-import { type ProjectLook, sceneReferenceUrl, stillPrompt } from "../look.ts";
+import { type ProjectLook, sceneReferenceUrl } from "../look.ts";
+import { stillPrompt } from "../still-prompt.ts";
 import { stillNoText } from "../picture-text.ts";
 import {
   ensureStillPage,

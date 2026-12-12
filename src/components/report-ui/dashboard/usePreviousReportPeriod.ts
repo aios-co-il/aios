@@ -1,15 +1,5 @@
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { isAdsIntegrationType } from "@/lib/adsEntityLevel";
 import { getDashboardDateRange } from "@/lib/dashboardDateFilters";
-import { reportQueryOptions } from "@/lib/reportQueryOptions";
-import { reportRecordsQuery } from "@/lib/reportRecords";
-import {
-  fetchWooDashboardSummary,
-  getWooDashboardDateRangeIso,
-  wooDashboardQueryKeys,
-} from "@/lib/wooDashboardQueries";
 import type { ReportPeriodInput } from "../data/buildReportPeriod";
 import {
   dashboardRecordTables,
@@ -17,7 +7,9 @@ import {
   type DashboardReportRecord,
   type DashboardReportTable,
 } from "./dashboardReportInput";
-import { previousPeriodOf, type CalendarRange } from "./previousPeriod";
+import { previousPeriodOf } from "./previousPeriod";
+import { usePreviousRecords } from "./previous/usePreviousRecords";
+import { usePreviousWoo } from "./previous/usePreviousWoo";
 
 interface UsePreviousReportPeriodOptions {
   tables: ReadonlyArray<DashboardReportTable>;
@@ -87,89 +79,4 @@ export function usePreviousDashboardRecords({
       )
     : null;
   return usePreviousRecords(dashboardRecordTables(tables), previous);
-}
-
-/** Each record table's rows in the previous period. */
-function usePreviousRecords(
-  tables: Array<DashboardReportTable>,
-  previous: CalendarRange | null,
-): Array<DashboardReportRecord> | undefined {
-  const queryClient = useQueryClient();
-  const { data, isPlaceholderData } = useQuery({
-    queryKey: [
-      "crm-records-dashboard",
-      tables.map((table) => table.id).join(","),
-      "previous",
-      previous?.startDate,
-      previous?.endDate,
-    ],
-    queryFn:
-      previous && tables.length > 0
-        ? () =>
-            fetchPeriodRecords(tables, previous, (query) =>
-              queryClient.fetchQuery(query),
-            )
-        : skipToken,
-    ...reportQueryOptions<Array<DashboardReportRecord>>(),
-  });
-  // The shared options keep the last range's rows while a new one loads;
-  // those belong to another period, so they are never compared.
-  return isPlaceholderData ? undefined : data;
-}
-
-/** Loads every table's rows in the range through the shared per-table cache. */
-async function fetchPeriodRecords(
-  tables: Array<DashboardReportTable>,
-  range: CalendarRange,
-  fetchQuery: (
-    query: ReturnType<typeof reportRecordsQuery>,
-  ) => Promise<Array<{ data: Record<string, unknown> }>>,
-): Promise<Array<DashboardReportRecord>> {
-  const perTable = await Promise.all(
-    tables.map(async (table) => {
-      // The previous period feeds buildReportPeriod and the platform tabs'
-      // campaign tables only, which sum campaign rows: an ads table's ad set
-      // and ad rows are skipped in the query.
-      const rows = await fetchQuery(
-        reportRecordsQuery(
-          supabase,
-          table.id,
-          "custom",
-          range.startDate,
-          range.endDate,
-          isAdsIntegrationType(table.integration_type) ? "campaign" : undefined,
-        ),
-      );
-      return rows.map((row) => ({ _tableId: table.id, data: row.data }));
-    }),
-  );
-  return perTable.flat();
-}
-
-/** The store's sales in the previous period; undefined while loading. */
-function usePreviousWoo(
-  clientId: string | null | undefined,
-  previous: CalendarRange | null,
-): { revenue: number; orders: number } | undefined {
-  const { data } = useQuery({
-    queryKey: [
-      ...wooDashboardQueryKeys.wooSummaryPrefix,
-      clientId,
-      "previous",
-      previous?.startDate,
-      previous?.endDate,
-    ],
-    queryFn:
-      clientId && previous
-        ? () =>
-            fetchWooDashboardSummary(
-              clientId,
-              getWooDashboardDateRangeIso("custom", {
-                customFrom: previous.startDate,
-                customTo: previous.endDate,
-              }),
-            )
-        : skipToken,
-  });
-  return data;
 }

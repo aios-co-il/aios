@@ -7,12 +7,8 @@ import {
 import { approveFromMessage } from "./budget-approve.ts";
 import { budgetOf, requestBudget } from "./budget.ts";
 import { APPROVE_SCRIPT, SCRIPT_CHOICE } from "./script-approval.ts";
-import {
-  ANY_KIND,
-  DO_THE_STEP,
-  nextFilmStep,
-  workshopTurnNote,
-} from "./turn-note.ts";
+import { ANY_KIND, DO_THE_STEP, nextFilmStep } from "./film-step.ts";
+import { workshopTurnNote } from "./turn-note.ts";
 
 Deno.test(
   "the next film step follows the project, so the storyboard is not rewritten",

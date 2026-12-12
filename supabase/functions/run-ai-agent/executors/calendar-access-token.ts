@@ -1,4 +1,5 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 // Resolve a usable Google Calendar access token for the tenant: caller's user →
 // explicit user → any campaigner with tokens → tenant owner/admin. Refreshes if
@@ -39,17 +40,11 @@ export async function resolveCalendarAccessToken(
     if (!clientId || !clientSecret) {
       return { error: "חסרות הגדרות GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET" };
     }
-    const r = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        refresh_token: tokenData.refresh_token,
-        grant_type: "refresh_token",
-      }),
-    });
-    const rd = await r.json();
+    const r = await refreshGoogleAccessToken(
+      { clientId, clientSecret },
+      tokenData.refresh_token,
+    );
+    const rd = r.data;
     if (!rd.access_token) {
       return { error: `רענון טוקן נכשל: ${rd.error || "unknown"}` };
     }

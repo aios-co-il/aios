@@ -2,17 +2,14 @@ import { useEffect, useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-import type { MakeSavedSettings } from "./makeTypes";
+import type { MakeSavedSettings, MakeSettingsStatus } from "./makeTypes";
 
-/** Read the tenant's make_api integration row. */
-async function fetchMakeIntegration(tenantId: string) {
-  const { data } = await supabase
-    .from("tenant_integrations")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .eq("integration_type", "make_api")
-    .maybeSingle();
-  return data;
+/** Read the tenant's make_api row without its token. */
+async function fetchMakeStatus(tenantId: string) {
+  const { data } = await supabase.rpc("make_settings_status", {
+    p_tenant_id: tenantId,
+  });
+  return (data ?? null) as unknown as MakeSettingsStatus | null;
 }
 
 /** The saved Make integration and the form fields loaded from it. */
@@ -26,14 +23,15 @@ export function useMakeIntegration() {
     useState("");
 
   const { data: integration, isLoading } = useQuery({
-    queryKey: ["make-integration", tenantId],
-    queryFn: tenantId ? () => fetchMakeIntegration(tenantId) : skipToken,
+    queryKey: ["make-settings-status", tenantId],
+    queryFn: tenantId ? () => fetchMakeStatus(tenantId) : skipToken,
   });
+
+  const hasSavedToken = Boolean(integration?.has_token);
 
   useEffect(() => {
     if (integration?.settings) {
-      const settings = integration.settings as unknown as MakeSavedSettings;
-      setApiToken(settings.api_token || "");
+      const settings = integration.settings as Partial<MakeSavedSettings>;
       setTeamId(settings.team_id || "");
       setRegion(settings.region || "eu1");
       setGoogleAdsTemplateId(settings.google_ads_template_scenario_id || "");
@@ -47,8 +45,11 @@ export function useMakeIntegration() {
     tenantId,
     integration,
     isLoading,
-    isConnected: Boolean(integration?.is_active && apiToken && teamId),
-    credentials: { apiToken, teamId, region },
+    hasSavedToken,
+    isConnected: Boolean(
+      integration?.is_active && (hasSavedToken || apiToken) && teamId,
+    ),
+    credentials: { apiToken, teamId, region, tenantId },
     templates: { googleAdsTemplateId, googleAnalyticsTemplateId },
     setApiToken,
     setTeamId,

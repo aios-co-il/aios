@@ -23,6 +23,21 @@ additional_redirect_urls = [
   "https://cenboedhooldhjnjeaeifdakocglmbba.chromiumapp.org/auth",
 ]
 
+# AIOS as an OAuth 2.1 server, so a user's own Claude connects to claude-byo-mcp by signing in.
+# The consent page is the app's /oauth/consent (src/pages/OAuthConsent), on each project's
+# site_url. Dynamic registration lets claude.ai register its connector; the consent page
+# approves only Claude redirect hosts, and claude-byo-mcp serves only grants made there.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+
+# Tokens issued to an OAuth client (client_id) get a role that does not exist, so they reach
+# only claude-byo-mcp, never REST, Storage or Realtime (20261211234500_claude_oauth_token_hook).
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/claude_oauth_access_token_hook"
+
 [auth.external.google]
 enabled = true
 client_id = "env(GOOGLE_CLIENT_ID)"
@@ -65,6 +80,14 @@ additional_redirect_urls = [
   "carmen-aios://auth/**",
   "https://mcbbbameikghbbjfjgofafahfilhnhpb.chromiumapp.org/auth",
 ]
+
+# Off in Production until David decides how far a Claude sign-in token may reach (it is a full
+# user JWT: REST and edge functions accept it too). Branches and Staging use the base value.
+[remotes.production.auth.oauth_server]
+enabled = false
+
+[remotes.production.auth.hook.custom_access_token]
+enabled = false
 
 [remotes.production.auth.mfa.totp]
 enroll_enabled = true
@@ -118,6 +141,10 @@ verify_jwt = false
 # Share links call it without a session; access is checked in code.
 [functions.ga-event-users]
 entrypoint = "./functions/ga-event-users/entry.ts"
+verify_jwt = false
+
+[functions.public-meeting-summary]
+entrypoint = "./functions/public-meeting-summary/entry.ts"
 verify_jwt = false
 
 [functions.public-seo-monthly]
@@ -204,6 +231,10 @@ verify_jwt = false
 entrypoint = "./functions/carmen-tools-mcp/entry.ts"
 verify_jwt = false
 
+[functions.claude-byo-mcp]
+entrypoint = "./functions/claude-byo-mcp/entry.ts"
+verify_jwt = false
+
 [functions.supplier-invoice-intake]
 entrypoint = "./functions/supplier-invoice-intake/entry.ts"
 # Called by the daily Claude task with x-intake-secret, not a user or service JWT.
@@ -232,6 +263,11 @@ verify_jwt = false
 
 [functions.carmen-project-reply]
 entrypoint = "./functions/carmen-project-reply/entry.ts"
+verify_jwt = false
+
+# Called from pg_cron with the service-role key (aios#1769); the handler checks it.
+[functions.meeting-summary-sweep]
+entrypoint = "./functions/meeting-summary-sweep/entry.ts"
 verify_jwt = false
 
 # Called from Postgres (carmen_send_activation) with the CLAUDE_MCP_BEARER
@@ -427,7 +463,7 @@ verify_jwt = true
 
 [functions.cron-sync-facebook-leads]
 entrypoint = "./functions/cron-sync-facebook-leads/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.check-overdue-tasks]
 entrypoint = "./functions/check-overdue-tasks/entry.ts"
@@ -435,7 +471,7 @@ verify_jwt = false
 
 [functions.cron-sync-facebook-insights]
 entrypoint = "./functions/cron-sync-facebook-insights/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.transcribe-voice]
 entrypoint = "./functions/transcribe-voice/entry.ts"
@@ -519,7 +555,7 @@ verify_jwt = true
 
 [functions.run-sync-job]
 entrypoint = "./functions/run-sync-job/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.run-ai-agent]
 entrypoint = "./functions/run-ai-agent/entry.ts"
@@ -548,7 +584,7 @@ verify_jwt = true
 
 [functions.process-job-queue]
 entrypoint = "./functions/process-job-queue/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.make-paycall-call]
 entrypoint = "./functions/make-paycall-call/entry.ts"

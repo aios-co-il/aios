@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
-import type { FeedRecording } from "./RecordingCard";
+import type { FeedRecording } from "./card/types";
 import { captureVideoFrame } from "./captureVideoFrame";
 import {
   createSerialQueue,

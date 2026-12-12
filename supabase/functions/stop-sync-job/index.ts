@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -58,6 +59,32 @@ Deno.serve(async (req) => {
       );
     }
 
+    // The caller must belong to the tenant whose jobs are stopped: the one
+    // named, else the job's own.
+    let scopeTenant = tenantId;
+    if (!scopeTenant) {
+      const { data: job } = await supabase
+        .from("sync_jobs")
+        .select("tenant_id")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (!job) {
+        return new Response(JSON.stringify({ success: true, stoppedJobs: 0 }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      scopeTenant = job.tenant_id;
+    }
+    const refused = await refuseUnlessTenantMember(
+      supabase,
+      scopeTenant,
+      user.id,
+      corsHeaders,
+    );
+    if (refused) {
+      return refused;
+    }
+
     let query = supabase.from("sync_jobs").update({
       status: "failed",
       completed_at: new Date().toISOString(),
@@ -66,10 +93,10 @@ Deno.serve(async (req) => {
     });
 
     if (jobId) {
-      query = query.eq("id", jobId);
-    } else if (tenantId) {
+      query = query.eq("id", jobId).eq("tenant_id", scopeTenant);
+    } else {
       query = query
-        .eq("tenant_id", tenantId)
+        .eq("tenant_id", scopeTenant)
         .eq("job_type", "manychat_sync")
         .in("status", ["pending", "running"]);
     }

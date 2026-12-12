@@ -4,7 +4,7 @@ import {
   assertStrictEquals,
 } from "jsr:@std/assert@1";
 import { fallbackReply, shouldNudgeSilentTurn } from "../reply.ts";
-import { importWebImage } from "./add-assets.ts";
+import { importWebImage } from "./web-image-import.ts";
 import {
   executeApprovedWorkshopTool,
   fakeDb,

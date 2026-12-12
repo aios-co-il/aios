@@ -6,6 +6,7 @@ import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { googleResolveClientCustomerId } from "../../_shared/client-report-sync.ts";
 import * as clientAccess from "./client-ad-links.ts";
 import { readGoogleAdsCampaignRow } from "../tool-contracts-admin.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 type ListGoogleCampaignsArgs = {
   customer_id?: string;
@@ -82,16 +83,10 @@ export async function executeListGoogleCampaigns(
     return { error: "חסרות הגדרות סביבה של Google Ads" };
   }
 
-  const tokResp = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body: new URLSearchParams({
-      refresh_token: refreshToken,
-      client_id: gClientId,
-      client_secret: gClientSecret,
-      grant_type: "refresh_token",
-    }),
-  });
-  const tokData = await tokResp.json();
+  const { data: tokData } = await refreshGoogleAccessToken(
+    { clientId: gClientId, clientSecret: gClientSecret },
+    refreshToken,
+  );
   if (!tokData.access_token) {
     return {
       error: "כישלון בחידוש טוקן Google Ads",

@@ -1,14 +1,10 @@
 import { expect, test } from "vitest";
+import { aspectRatioCss, filmAspect, totalSeconds } from "./filmFrame";
+import { changedText, sceneDraft, spokenLine } from "./sceneTextEdit";
 import {
   applySceneEdit,
-  aspectRatioCss,
-  changedText,
-  filmAspect,
-  sceneDraft,
   sceneState,
-  spokenLine,
   storyboardScenes,
-  totalSeconds,
   type SceneRow,
 } from "./storyboardScenes";
 import {

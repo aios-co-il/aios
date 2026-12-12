@@ -3,8 +3,6 @@ import {
   type SignatureEmailColors,
 } from "../signature-email-template.ts";
 
-const DEFAULT_BASE_URL = Deno.env.get("APP_BASE_URL") ?? "https://aios.co.il";
-
 export type SigningEmailHtmlOptions = {
   recipientName: string;
   documentTitle: string;
@@ -15,19 +13,6 @@ export type SigningEmailHtmlOptions = {
   headline?: string;
   colors?: Partial<SignatureEmailColors> | null;
 };
-
-/** The origin of the app link base, or the default app address. */
-export function safeOrigin(baseUrl?: string): string {
-  const fallback = DEFAULT_BASE_URL;
-  if (!baseUrl) {
-    return fallback;
-  }
-  try {
-    return new URL(baseUrl).origin;
-  } catch {
-    return baseUrl.split("/").slice(0, 3).join("/");
-  }
-}
 
 /** Only http(s) image URLs are embedded in the signing email. */
 export function safeLogoUrl(url?: string | null): string | null {

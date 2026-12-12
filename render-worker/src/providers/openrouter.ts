@@ -8,110 +8,28 @@
 import { flagged } from "../guard.ts";
 import { providerJson } from "./json.ts";
 import {
-  fallbackVideoModels,
-  modelGone,
-  OPENROUTER_VIDEO_MODEL,
-  videoUsdPerSecond,
-} from "./openrouter-models.ts";
+  clipModel,
+  clipUsd,
+  openRouterClipBody,
+  openRouterClipSeconds,
+} from "./openrouter-clip.ts";
+import { fallbackVideoModels, modelGone } from "./openrouter-models.ts";
+import { openRouterBase, pollOpenRouterJob } from "./openrouter-poll.ts";
 import type { OpenRouterVideoResponse } from "./responses.ts";
 import type {
   EstimateInput,
   FetchImpl,
   MediaInput,
-  PollResult,
   SubmitResult,
   VideoProvider,
 } from "./types.ts";
 
-const BASE = () =>
-  (process.env.OPENROUTER_API_BASE || "https://openrouter.ai/api/v1").replace(
-    /\/$/,
-    "",
-  );
 export const OPENROUTER_TALKING_MODEL = "google/veo-3.1";
-const MODEL = () =>
-  process.env.OPENROUTER_VIDEO_MODEL || OPENROUTER_VIDEO_MODEL;
 const TALKING_MODEL = () =>
   process.env.OPENROUTER_TALKING_MODEL || OPENROUTER_TALKING_MODEL;
 // Veo 3.1 with audio: planning estimate until the first paid talking clip.
 const TALKING_USD_PER_SECOND = () =>
   Number(process.env.OPENROUTER_TALKING_USD_PER_SECOND) || 0.4;
-
-const family = (model: string | null | undefined) => {
-  const name = String(model ?? "").toLowerCase();
-  if (name.includes("veo")) {
-    return "veo";
-  }
-  if (name.includes("seedance")) {
-    return "seedance";
-  }
-  return "kling";
-};
-
-const between = (value: unknown, min: number, max: number) =>
-  Math.min(max, Math.max(min, Math.ceil(Number(value) || 5)));
-
-/** Lengths each model renders: Kling v3 3–15 s, Seedance 2.5 4–30 s, Veo 3.1 4, 6 or 8 s. */
-export const openRouterClipSeconds = (seconds: unknown, model = MODEL()) => {
-  const kind = family(model);
-  if (kind === "veo") {
-    const value = Number(seconds) || 5;
-    return value <= 4 ? 4 : value <= 6 ? 6 : 8;
-  }
-  if (kind === "seedance") {
-    return between(seconds, 4, 30);
-  }
-  return between(seconds, 3, 15);
-};
-
-/** Veo takes 16:9 and 9:16 only; Kling and Seedance also take 1:1. */
-export const openRouterAspect = (
-  aspect: string | undefined,
-  model = MODEL(),
-) => {
-  if (aspect === "16:9") {
-    return "16:9";
-  }
-  if (aspect === "1:1" && family(model) !== "veo") {
-    return "1:1";
-  }
-  return "9:16";
-};
-
-export function openRouterClipBody({
-  prompt,
-  imageUrl,
-  durationS,
-  aspect,
-  model,
-  generateAudio = false,
-}: MediaInput) {
-  if (!imageUrl) {
-    throw new Error("openrouter needs a public image_url");
-  }
-  return {
-    model,
-    prompt,
-    duration: openRouterClipSeconds(durationS, model),
-    resolution: "720p",
-    aspect_ratio: openRouterAspect(aspect, model),
-    generate_audio: generateAudio === true,
-    frame_images: [
-      {
-        type: "image_url",
-        image_url: { url: imageUrl },
-        frame_type: "first_frame",
-      },
-    ],
-  };
-}
-
-/** A clip's planning price on `model`; a Kling clip is billed for 5 s at least (3 s cost $0.42). */
-function clipUsd(model: string, durationS: unknown) {
-  const seconds = openRouterClipSeconds(durationS, model);
-  const billed = family(model) === "kling" ? Math.max(5, seconds) : seconds;
-  return +(billed * videoUsdPerSecond(model)).toFixed(2);
-}
 
 /** Raised before OpenRouter accepted a job: nothing was charged, so the clip may fall back. */
 const beforeSubmit = (message: string, status?: number) =>
@@ -127,7 +45,7 @@ export function openRouterProvider({
   model?: string | null;
   fetchImpl?: FetchImpl;
 } = {}): OpenRouterProvider {
-  const chosen = model || MODEL();
+  const chosen = model || clipModel();
   const auth = () => {
     if (!apiKey) {
       throw beforeSubmit(
@@ -141,7 +59,7 @@ export function openRouterProvider({
   };
   /** Starts a job from a ready request body (any video model on OpenRouter). */
   const submitBody = async (body: object): Promise<SubmitResult> => {
-    const response = await fetchImpl(`${BASE()}/videos`, {
+    const response = await fetchImpl(`${openRouterBase()}/videos`, {
       method: "POST",
       headers: auth(),
       body: JSON.stringify(body),
@@ -209,53 +127,7 @@ export function openRouterProvider({
       throw refusal;
     },
     submitBody,
-    async poll(jobId: string): Promise<PollResult> {
-      const id = encodeURIComponent(jobId);
-      const response = await fetchImpl(`${BASE()}/videos/${id}`, {
-        headers: auth(),
-      });
-      const data = await providerJson<OpenRouterVideoResponse>(response);
-      if (!response.ok) {
-        throw new Error(
-          `openrouter poll ${response.status}: ${JSON.stringify(data.error ?? data).slice(0, 200)}`,
-        );
-      }
-      if (data.status === "completed") {
-        // The content URL needs the key, so the worker gets bytes, not a URL.
-        const video = await fetchImpl(
-          `${BASE()}/videos/${id}/content?index=0`,
-          {
-            headers: auth(),
-          },
-        );
-        if (!video.ok) {
-          throw new Error(
-            `openrouter download ${video.status} (job ${jobId} kept for retry)`,
-          );
-        }
-        const cost = Number(data.usage?.cost);
-        return {
-          status: "succeeded",
-          bytes: new Uint8Array(await video.arrayBuffer()),
-          // What OpenRouter actually charged; the run records it instead of the estimate.
-          // A job not priced yet reads 0: the run keeps its estimate then.
-          ...(Number.isFinite(cost) && cost > 0 ? { costUsd: cost } : {}),
-        };
-      }
-      if (
-        data.status &&
-        ["failed", "cancelled", "canceled", "expired"].includes(data.status)
-      ) {
-        return {
-          status: "failed",
-          error:
-            (typeof data.error === "string"
-              ? data.error
-              : data.error?.message) || `openrouter job ${data.status}`,
-        };
-      }
-      return { status: "pending" };
-    },
+    poll: (jobId: string) => pollOpenRouterJob(fetchImpl, auth, jobId),
   };
 }
 

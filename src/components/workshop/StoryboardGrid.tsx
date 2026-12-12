@@ -2,11 +2,8 @@ import { useEffect, useRef } from "react";
 import { Clapperboard, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SceneCard } from "./SceneCard";
-import {
-  totalSeconds,
-  type SceneTextPatch,
-  type StoryboardScene,
-} from "./storyboardScenes";
+import { totalSeconds } from "./filmFrame";
+import type { SceneTextPatch, StoryboardScene } from "./storyboardScenes";
 
 /**
  * Columns follow the board's own width (a container query), not the window's: Carmen's

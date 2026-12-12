@@ -1,14 +1,12 @@
 import { useState, useEffect } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { InlineDialog } from "@/components/ui/inline-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Copy, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { DuplicateOptionRow } from "./duplicate-client/DuplicateOptionRow";
+import { useDuplicateClient } from "./duplicate-client/useDuplicateClient";
 
 interface DuplicateClientDialogProps {
   open: boolean;
@@ -19,6 +17,7 @@ interface DuplicateClientDialogProps {
   inline?: boolean;
 }
 
+/** Copies a client into a new one, optionally with contacts, team and credentials. */
 export function DuplicateClientDialog({
   open,
   onOpenChange,
@@ -26,7 +25,6 @@ export function DuplicateClientDialog({
   onDuplicated,
   inline = false,
 }: DuplicateClientDialogProps) {
-  const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
   const [newName, setNewName] = useState("");
   const [includeContacts, setIncludeContacts] = useState(true);
@@ -42,54 +40,13 @@ export function DuplicateClientDialog({
     }
   }, [open, client]);
 
-  const mutation = useMutation({
-    mutationFn: async () => {
-      if (!client) {
-        throw new Error("missing client");
-      }
-      const { data, error } = await supabase.functions.invoke(
-        "duplicate-client",
-        {
-          body: {
-            clientId: client.id,
-            newName: newName.trim(),
-            includeContacts,
-            includeTeam,
-            includeCredentials,
-          },
-        },
-      );
-      if (error) {
-        throw error;
-      }
-      if (data?.error) {
-        throw new Error(data.error);
-      }
-      return data as { newClientId: string; stats: Record<string, number> };
-    },
-    onSuccess: (data) => {
-      const parts: Array<string> = [];
-      if (data.stats?.contacts) {
-        parts.push(`${data.stats.contacts} אנשי קשר`);
-      }
-      if (data.stats?.team) {
-        parts.push(`${data.stats.team} חברי צוות`);
-      }
-      if (data.stats?.credentials) {
-        parts.push(`${data.stats.credentials} אישורי גישה`);
-      }
-      toast.success(
-        parts.length
-          ? `הלקוח שוכפל בהצלחה (כולל ${parts.join(", ")})`
-          : "הלקוח שוכפל בהצלחה",
-      );
-      queryClient.invalidateQueries({ queryKey: ["clients", tenantId] });
-      onOpenChange(false);
-      onDuplicated?.(data.newClientId);
-    },
-    onError: (e: any) => {
-      toast.error("שגיאה בשכפול: " + (e?.message || "אירעה שגיאה"));
-    },
+  const mutation = useDuplicateClient({
+    client,
+    newName,
+    options: { includeContacts, includeTeam, includeCredentials },
+    tenantId,
+    onOpenChange,
+    onDuplicated,
   });
 
   return (
@@ -149,47 +106,24 @@ export function DuplicateClientDialog({
             מה לשכפל בנוסף לפרטי הלקוח הבסיסיים?
           </Label>
 
-          <label className="flex items-start gap-2 cursor-pointer">
-            <Checkbox
-              checked={includeContacts}
-              onCheckedChange={(c) => setIncludeContacts(c === true)}
-              className="mt-0.5"
-            />
-            <div className="text-sm">
-              <div>אנשי קשר נוספים</div>
-              <div className="text-xs text-muted-foreground">
-                כל אנשי הקשר המשניים של הלקוח
-              </div>
-            </div>
-          </label>
-
-          <label className="flex items-start gap-2 cursor-pointer">
-            <Checkbox
-              checked={includeTeam}
-              onCheckedChange={(c) => setIncludeTeam(c === true)}
-              className="mt-0.5"
-            />
-            <div className="text-sm">
-              <div>צוות עבודה (קמפיינרים)</div>
-              <div className="text-xs text-muted-foreground">
-                שיוך הקמפיינרים והאחוזים
-              </div>
-            </div>
-          </label>
-
-          <label className="flex items-start gap-2 cursor-pointer">
-            <Checkbox
-              checked={includeCredentials}
-              onCheckedChange={(c) => setIncludeCredentials(c === true)}
-              className="mt-0.5"
-            />
-            <div className="text-sm">
-              <div>אישורי גישה (סיסמאות/קישורים)</div>
-              <div className="text-xs text-muted-foreground">
-                שמות משתמש וסיסמאות לשירותים
-              </div>
-            </div>
-          </label>
+          <DuplicateOptionRow
+            checked={includeContacts}
+            onChange={setIncludeContacts}
+            title="אנשי קשר נוספים"
+            hint="כל אנשי הקשר המשניים של הלקוח"
+          />
+          <DuplicateOptionRow
+            checked={includeTeam}
+            onChange={setIncludeTeam}
+            title="צוות עבודה (קמפיינרים)"
+            hint="שיוך הקמפיינרים והאחוזים"
+          />
+          <DuplicateOptionRow
+            checked={includeCredentials}
+            onChange={setIncludeCredentials}
+            title="אישורי גישה (סיסמאות/קישורים)"
+            hint="שמות משתמש וסיסמאות לשירותים"
+          />
         </div>
       </div>
     </InlineDialog>

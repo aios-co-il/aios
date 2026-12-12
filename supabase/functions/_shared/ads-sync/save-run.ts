@@ -2,7 +2,7 @@
  * Store a finished ads sync run on its crm_tables row (see outcome.ts for what
  * each field means).
  */
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import {
   buildSyncOutcome,
   isWriteSuccess,

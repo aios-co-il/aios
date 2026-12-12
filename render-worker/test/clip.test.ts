@@ -367,8 +367,8 @@ test("a fallback model is saved with its job and recorded again when the run res
 });
 
 test("worker guards keep paths in the tenant folder and fetches on media hosts", async () => {
-  const { assertTenantPath, assertMediaUrl, safeSegment } =
-    await import("../src/guard.ts");
+  const { assertTenantPath, safeSegment } = await import("../src/guard.ts");
+  const { assertMediaUrl } = await import("../src/media-source.ts");
   expect(assertTenantPath("t1", "t1/c1/i1/clip.mp4")).toBe("t1/c1/i1/clip.mp4");
   expect(() => assertTenantPath("t1", "t1/../t2/clip.mp4")).toThrow(
     /outside the tenant/,
@@ -391,7 +391,7 @@ test("worker guards keep paths in the tenant folder and fetches on media hosts",
 });
 
 test("media links on the project's custom API domain are allowed over https only", async () => {
-  const { assertMediaUrl } = await import("../src/guard.ts");
+  const { assertMediaUrl } = await import("../src/media-source.ts");
   const before = process.env.PUBLIC_API_URL;
   process.env.PUBLIC_API_URL = "https://api.aios.co.il";
 
