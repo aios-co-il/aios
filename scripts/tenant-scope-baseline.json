@@ -1335,7 +1335,7 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/index.ts": {
+  "supabase/functions/trigger-automation/flow/run-flow.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

@@ -216,7 +216,10 @@ Deno.test("prepareAgentRun", async (t) => {
   await t.step(
     "every run-ai-agent call sends the body prepareAgentRun returned",
     () => {
-      const automation = ["./index.ts", "./run/legacy-action.ts"]
+      const automation = [
+        "./flow/steps/agent-step.ts",
+        "./run/legacy-action.ts",
+      ]
         .map((file) => readFileSync(new URL(file, import.meta.url), "utf8"))
         .join("\n");
       const sends = automation.split("await callRunAiAgent(").slice(1);
