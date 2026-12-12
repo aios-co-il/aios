@@ -1,5 +1,5 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
-import { stillPrompt } from "./look.ts";
+import { stillPrompt } from "./still-prompt.ts";
 
 /** Pins stillPrompt over a seeded grid of pictures and looks, so moving it changes nothing. */
 
