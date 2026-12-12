@@ -20,6 +20,7 @@ export function hasActivity(report: TenantReport): boolean {
     (report.routed ?? 0) > 0 ||
     unexpectedDrops(report.gaps_dropped ?? {}) > 0 ||
     !!report.brief ||
+    !!report.bundle ||
     (report.dispatch?.messages ?? 0) > 0
   );
 }
@@ -97,6 +98,13 @@ export function roundLog(
         ? report.brief.sent.map(({ key, status }) => ({ key, status }))
         : null,
       dispatch: report.dispatch ?? null,
+      bundle: report.bundle
+        ? report.bundle.sent.map(({ key, status, count }) => ({
+            key,
+            status,
+            count,
+          }))
+        : null,
     },
     llm_calls: collectors.reduce(
       (sum, collector) => sum + collector.llm.calls,

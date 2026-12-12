@@ -3,6 +3,7 @@
  * heartbeat_logs row when anything happened. Each tenant runs from its own
  * settings; a tenant in 'off' is skipped, 'observe' only records.
  */
+import type { BundleReport } from "./approval-bundle/send.ts";
 import type { ManagerMode } from "../_shared/manager-round/modes.ts";
 import { resolveManagerSettings } from "../_shared/manager-round/settings.ts";
 import type { BriefReport } from "./brief/send.ts";
@@ -34,6 +35,8 @@ export type TenantReport = {
   gaps_dropped?: DroppedCounts;
   brief?: BriefReport | null;
   dispatch?: DispatchReport | null;
+  /** The approval bundle sent this round (approval-bundle/send.ts). */
+  bundle?: BundleReport | null;
   preview?: {
     candidates: Array<FindingCandidate>;
     decisions: Array<RouteDecision>;
