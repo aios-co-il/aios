@@ -4,14 +4,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SceneFrame, SceneStateChip } from "./SceneMedia";
 import { SceneEditForm, type SceneDraft } from "./SceneEditForm";
-import {
-  aspectRatioCss,
-  changedText,
-  sceneDraft,
-  spokenLine,
-  type SceneTextPatch,
-  type StoryboardScene,
-} from "./storyboardScenes";
+import { aspectRatioCss } from "./filmFrame";
+import { changedText, sceneDraft, spokenLine } from "./sceneTextEdit";
+import type { SceneTextPatch, StoryboardScene } from "./storyboardScenes";
 
 /** A click on the card's own buttons does not also select or unselect it. */
 function only(action: () => void) {
