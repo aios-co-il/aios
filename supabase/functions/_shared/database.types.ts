@@ -2153,6 +2153,7 @@ export type Database = {
           id: string
           outcome: string | null
           payload: Json
+          reply_guard: Json | null
           resume_at: string
           status: string
           status_guard: Json | null
@@ -2169,6 +2170,7 @@ export type Database = {
           id?: string
           outcome?: string | null
           payload: Json
+          reply_guard?: Json | null
           resume_at: string
           status?: string
           status_guard?: Json | null
@@ -2185,6 +2187,7 @@ export type Database = {
           id?: string
           outcome?: string | null
           payload?: Json
+          reply_guard?: Json | null
           resume_at?: string
           status?: string
           status_guard?: Json | null
