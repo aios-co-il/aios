@@ -8,12 +8,15 @@ DECLARE
   v_tenant uuid := gen_random_uuid();
   v_client uuid := gen_random_uuid();
   v_other uuid := gen_random_uuid();
+  v_agency uuid := gen_random_uuid();
 BEGIN
   INSERT INTO public.tenants (id, name, slug)
     VALUES (v_tenant, 'QA pulse ' || v_tag, 'qa-pulse-' || v_tag);
-  INSERT INTO public.clients (id, tenant_id, name) VALUES
-    (v_client, v_tenant, 'QA paused client'),
-    (v_other, v_tenant, 'QA lead client');
+  INSERT INTO public.agencies (id, tenant_id, name)
+    VALUES (v_agency, v_tenant, 'QA agency');
+  INSERT INTO public.clients (id, tenant_id, agency_id, name) VALUES
+    (v_client, v_tenant, v_agency, 'QA paused client'),
+    (v_other, v_tenant, v_agency, 'QA lead client');
 
   -- A client with no running campaign: inactive in all three columns.
   INSERT INTO public.campaign_pulse_snapshots
