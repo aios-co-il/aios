@@ -4,11 +4,9 @@
  * folded into one digest. It was pinned on the code before the split.
  */
 import { assertEquals } from "jsr:@std/assert@1";
-import {
-  fieldDataFromLeadWebhookBody,
-  processAutomationOnlyLeadWebhook,
-  resolveLeadAlertAutomation,
-} from "./automation-only-lead-webhook.ts";
+import { fieldDataFromLeadWebhookBody } from "./automation-only-lead-webhook/fields.ts";
+import { processAutomationOnlyLeadWebhook } from "./automation-only-lead-webhook/process.ts";
+import { resolveLeadAlertAutomation } from "./automation-only-lead-webhook/resolve-automation.ts";
 import { rng } from "./testing/seeded.ts";
 import {
   type Call,
