@@ -3,13 +3,16 @@
 // response, database call and log line is hashed into one digest pinned on the
 // handler before it was split.
 import { assertEquals } from "jsr:@std/assert@1";
-import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
+import {
+  type Call,
+  recordNetwork,
+} from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { world } from "./phone-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("PHONES_RUNS") ?? 1500);
 const FROM = Number(Deno.env.get("PHONES_FROM") ?? 0);
 const DIGEST =
-  "6b9d91de40644f91c8fd1d0b86755a1cdae96773f3dd7bc47e4fc4c494de9301";
+  "2e43f1a274326af976547adca0ade4d617011168c5fda2276dfcf7ed862cc7de";
 const ENV = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_ANON_KEY"];
 
 type Handler = (req: Request) => Promise<Response>;
@@ -49,6 +52,20 @@ function line(args: Array<unknown>): string {
     .join(" ");
 }
 
+/** The gate's membership and super-admin reads run in parallel; their order is supabase-js's, not this function's. */
+function canonical(calls: Array<Call>): Array<Call> {
+  const out = [...calls];
+  for (let i = 1; i < out.length; i++) {
+    if (
+      out[i].url.includes("/tenant_users?") &&
+      out[i - 1].url.includes("/rpc/is_super_admin")
+    ) {
+      [out[i - 1], out[i]] = [out[i], out[i - 1]];
+    }
+  }
+  return out;
+}
+
 async function run(handler: Handler, seed: number): Promise<string> {
   const w = world(seed);
   const logs: Array<string> = [];
@@ -71,7 +88,7 @@ async function run(handler: Handler, seed: number): Promise<string> {
       status: response.status,
       headers: [...response.headers],
       body: await response.text(),
-      calls: network.calls,
+      calls: canonical(network.calls),
       logs,
     });
   } finally {
