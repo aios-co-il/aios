@@ -1,0 +1,220 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`UserProfilesTab characterization > creates a profile 1`] = `"<div class="flex flex-col space-y-1.5 text-center sm:text-right"><h2 id="radix-id" class="text-lg font-semibold leading-none tracking-tight">פרופיל חדש</h2></div><div class="space-y-3"><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">טלפון</label><input dir="ltr" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" value=""></div><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">שם תצוגה</label><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" value=""></div><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">פרופיל (JSON) – traits / preferences / communication_style / notes</label><textarea dir="ltr" class="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-right ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono text-xs" rows="12">{}</textarea></div></div><div class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">ביטול</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2" disabled="">שמור</button></div><button type="button" class="absolute left-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x h-4 w-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span class="sr-only">Close</span></button>"`;
+
+exports[`UserProfilesTab characterization > creates a profile 2`] = `
+[
+  [
+    "agent_user_profiles",
+    "insert",
+    {
+      "agent_id": "agent-a",
+      "contact_phone": "+972503333333",
+      "display_name": "רון",
+      "profile": {},
+      "tenant_id": "tenant-a",
+    },
+  ],
+  [
+    "agent_user_profiles",
+    "select",
+    "*",
+  ],
+  [
+    "agent_user_profiles",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "order",
+    [
+      "last_interaction_at",
+      {
+        "ascending": false,
+        "nullsFirst": false,
+      },
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "limit",
+    200,
+  ],
+  [
+    "toast",
+    "success",
+    "נשמר",
+  ],
+]
+`;
+
+exports[`UserProfilesTab characterization > deletes after confirm, and cancels edits 1`] = `
+[
+  [
+    "agent_user_profiles",
+    "delete",
+    null,
+  ],
+  [
+    "agent_user_profiles",
+    "eq",
+    [
+      "id",
+      "p2",
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "select",
+    "*",
+  ],
+  [
+    "agent_user_profiles",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "order",
+    [
+      "last_interaction_at",
+      {
+        "ascending": false,
+        "nullsFirst": false,
+      },
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "limit",
+    200,
+  ],
+  [
+    "toast",
+    "success",
+    "נמחק",
+  ],
+]
+`;
+
+exports[`UserProfilesTab characterization > edits a profile, rejects bad JSON, and reports a failed save 1`] = `
+"<div class="flex flex-col space-y-1.5 text-center sm:text-right"><h2 id="radix-id" class="text-lg font-semibold leading-none tracking-tight">עריכת פרופיל</h2></div><div class="space-y-3"><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">טלפון</label><input dir="ltr" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" disabled="" value="+972501111111"></div><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">שם תצוגה</label><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" value="דנה"></div><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">פרופיל (JSON) – traits / preferences / communication_style / notes</label><textarea dir="ltr" class="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-right ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono text-xs" rows="12">{
+  "traits": [
+    "מהירה"
+  ]
+}</textarea></div></div><div class="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2">ביטול</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2">שמור</button></div><button type="button" class="absolute left-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x h-4 w-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span class="sr-only">Close</span></button>"
+`;
+
+exports[`UserProfilesTab characterization > edits a profile, rejects bad JSON, and reports a failed save 2`] = `
+[
+  [
+    "toast",
+    "error",
+    "JSON לא תקין",
+  ],
+  [
+    "agent_user_profiles",
+    "update",
+    {
+      "agent_id": "agent-a",
+      "contact_phone": "+972501111111",
+      "display_name": null,
+      "profile": {
+        "notes": "x",
+      },
+      "tenant_id": "tenant-a",
+    },
+  ],
+  [
+    "agent_user_profiles",
+    "eq",
+    [
+      "id",
+      "p1",
+    ],
+  ],
+  [
+    "toast",
+    "error",
+    "update rejected",
+  ],
+  [
+    "agent_user_profiles",
+    "update",
+    {
+      "agent_id": "agent-a",
+      "contact_phone": "+972501111111",
+      "display_name": null,
+      "profile": {
+        "notes": "x",
+      },
+      "tenant_id": "tenant-a",
+    },
+  ],
+  [
+    "agent_user_profiles",
+    "eq",
+    [
+      "id",
+      "p1",
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "select",
+    "*",
+  ],
+  [
+    "agent_user_profiles",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "order",
+    [
+      "last_interaction_at",
+      {
+        "ascending": false,
+        "nullsFirst": false,
+      },
+    ],
+  ],
+  [
+    "agent_user_profiles",
+    "limit",
+    200,
+  ],
+  [
+    "toast",
+    "success",
+    "נשמר",
+  ],
+]
+`;
+
+exports[`UserProfilesTab characterization > refuses to save without a tenant 1`] = `
+[
+  [
+    "toast",
+    "error",
+    "חסר ארגון",
+  ],
+]
+`;
+
+exports[`UserProfilesTab characterization > renders the list, then the empty and loading states 1`] = `"<div class="space-y-4"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-cog h-5 w-5 text-primary"><circle cx="18" cy="15" r="3"></circle><circle cx="9" cy="7" r="4"></circle><path d="M10 15H6a4 4 0 0 0-4 4v2"></path><path d="m21.7 16.4-.9-.3"></path><path d="m15.2 13.9-.9-.3"></path><path d="m16.6 18.7.3-.9"></path><path d="m19.1 12.2.3-.9"></path><path d="m19.6 18.7-.4-1"></path><path d="m16.8 12.3-.4-1"></path><path d="m14.3 16.6 1-.4"></path><path d="m20.7 13.8 1-.4"></path></svg><h3 class="font-semibold">פרופילי משתמשים</h3><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">2</div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 ml-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> חדש</button></div><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-2 pl-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 hover:bg-muted/30 cursor-pointer"><div class="flex items-start justify-between gap-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="font-medium truncate">דנה</span><span class="text-xs text-muted-foreground" dir="ltr">+972501111111</span></div><p class="text-xs text-muted-foreground mt-1">אחרון: אתמול</p></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 hover:bg-muted/30 cursor-pointer"><div class="flex items-start justify-between gap-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="font-medium truncate">+972502222222</span><span class="text-xs text-muted-foreground" dir="ltr">+972502222222</span></div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div></div></div></div></div></div></div>"`;
+
+exports[`UserProfilesTab characterization > renders the list, then the empty and loading states 2`] = `"<div class="space-y-4"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-cog h-5 w-5 text-primary"><circle cx="18" cy="15" r="3"></circle><circle cx="9" cy="7" r="4"></circle><path d="M10 15H6a4 4 0 0 0-4 4v2"></path><path d="m21.7 16.4-.9-.3"></path><path d="m15.2 13.9-.9-.3"></path><path d="m16.6 18.7.3-.9"></path><path d="m19.1 12.2.3-.9"></path><path d="m19.6 18.7-.4-1"></path><path d="m16.8 12.3-.4-1"></path><path d="m14.3 16.6 1-.4"></path><path d="m20.7 13.8 1-.4"></path></svg><h3 class="font-semibold">פרופילי משתמשים</h3><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">0</div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 ml-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> חדש</button></div><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-2 pl-2"><p class="text-sm text-muted-foreground">טוען...</p></div></div></div></div></div>"`;
+
+exports[`UserProfilesTab characterization > renders the list, then the empty and loading states 3`] = `"<div class="space-y-4"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-cog h-5 w-5 text-primary"><circle cx="18" cy="15" r="3"></circle><circle cx="9" cy="7" r="4"></circle><path d="M10 15H6a4 4 0 0 0-4 4v2"></path><path d="m21.7 16.4-.9-.3"></path><path d="m15.2 13.9-.9-.3"></path><path d="m16.6 18.7.3-.9"></path><path d="m19.1 12.2.3-.9"></path><path d="m19.6 18.7-.4-1"></path><path d="m16.8 12.3-.4-1"></path><path d="m14.3 16.6 1-.4"></path><path d="m20.7 13.8 1-.4"></path></svg><h3 class="font-semibold">פרופילי משתמשים</h3><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">0</div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 ml-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> חדש</button></div><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-2 pl-2"><div class="rounded-lg border bg-card shadow-elevation-1 p-8 text-center text-muted-foreground">אין פרופילים. כרמן בונה אותם אוטומטית במהלך שיחות, או צור ידנית.</div></div></div></div></div></div>"`;
