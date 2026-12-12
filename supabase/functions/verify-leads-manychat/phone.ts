@@ -1,9 +1,7 @@
-/** Phone formats the lead check sends to ManyChat, and its JSON reader. */
-
-export const PHONE_CUSTOM_FIELD_NAME = "phone_number";
+/** The phone forms the lead check looks a lead up by, and its JSON reader. */
 
 // Normalize phone for comparison
-export function normalizePhone(phone: string): string {
+function normalizePhone(phone: string): string {
   if (!phone) {
     return "";
   }
@@ -15,12 +13,6 @@ export function normalizePhone(phone: string): string {
     cleaned = cleaned.slice(1);
   }
   return cleaned;
-}
-
-// Format phone for ManyChat API
-export function formatPhoneForManyChat(phone: string): string {
-  const cleaned = normalizePhone(phone);
-  return `972${cleaned}`;
 }
 
 // Generate phone variations for lookup

@@ -1,10 +1,11 @@
-/** ManyChat subscriber reads for the lead check, and the shape of one checked lead. */
+/** The ManyChat reads of the lead check: the phone_number field id and subscriber lookups by it. */
 
+import type { CheckClient } from "./caller.ts";
 import { safeJson } from "./phone.ts";
 
 export async function getPhoneFieldId(
   apiKey: string,
-  supabase: any,
+  supabase: CheckClient,
   tenantId: string,
 ): Promise<number | null> {
   const { data: integration } = await supabase
@@ -93,41 +94,4 @@ export async function findByCustomField(
     }
   }
   return null;
-}
-
-// Get subscriber info by ID
-export async function getSubscriberInfo(
-  apiKey: string,
-  subscriberId: string,
-): Promise<any | null> {
-  const url = `https://api.manychat.com/fb/subscriber/getInfo?subscriber_id=${encodeURIComponent(subscriberId)}`;
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-  });
-
-  if (res.status === 429) {
-    await new Promise((r) => setTimeout(r, 2000));
-    return null;
-  }
-
-  const data = await safeJson(res);
-  if (data?.status === "success" && data?.data) {
-    return data.data;
-  }
-  return null;
-}
-
-export interface LeadResult {
-  lead_id: string;
-  lead_name: string;
-  phone: string;
-  saved_id: string | null;
-  found_id: string | null;
-  found_status: string | null;
-  match: "ok" | "mismatch" | "not_found" | "no_phone" | "deleted";
-  action: "none" | "fixed" | "error";
-  details: string;
 }
