@@ -2,8 +2,8 @@
 // caption lines. The digest pins 600 seeded runs, so moving this code cannot change it.
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
+import { captionChunks } from "../src/compose/caption-lines.ts";
 import {
-  captionChunks,
   spreadWords,
   wordsFromAlignment,
   wordsToFrames,
