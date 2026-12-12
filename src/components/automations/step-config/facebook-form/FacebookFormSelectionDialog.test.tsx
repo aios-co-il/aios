@@ -109,8 +109,20 @@ function html() {
     .replace(/:r[0-9a-z]+:/g, ":rid:");
 }
 
-function settle(ms = 30) {
+function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Waits out the fake queries: a fixed pause, then until no step shows its
+// spinner (a slow CI runner can still be loading after the pause).
+async function settle(ms = 30) {
+  await sleep(ms);
+  for (let waited = 0; waited < 3000; waited += 10) {
+    if (!document.querySelector(".animate-spin")) {
+      return;
+    }
+    await sleep(10);
+  }
 }
 
 async function pickLast(
