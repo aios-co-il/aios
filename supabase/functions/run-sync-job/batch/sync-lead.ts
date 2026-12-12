@@ -2,7 +2,10 @@
 // field, add the tag and save the subscriber id on the lead. A lead that
 // cannot be linked is marked (SYNC_CONFLICT or NEEDS_MANUAL_LINK) so the job
 // moves on instead of retrying it forever.
-import { formatPhoneForManyChat, getPhoneLookupCandidates } from "../phone.ts";
+import {
+  formatPhoneForManyChat,
+  getPhoneLookupCandidates,
+} from "../../_shared/manychat/phone.ts";
 import { findSubscriber } from "../manychat/find.ts";
 import { addTag, createSubscriber, setCustomField } from "../manychat/write.ts";
 import type { SubscriberLead } from "../manychat/write.ts";

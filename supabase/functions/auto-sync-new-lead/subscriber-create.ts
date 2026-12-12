@@ -1,5 +1,5 @@
-import { safeJson } from "./manychat-http.ts";
-import { formatPhoneForManyChat } from "./phone.ts";
+import { safeJson } from "../_shared/manychat/http.ts";
+import { formatPhoneForManyChat } from "../_shared/manychat/phone.ts";
 import { setPhoneCustomField } from "./subscriber-update.ts";
 
 // Create new subscriber in ManyChat

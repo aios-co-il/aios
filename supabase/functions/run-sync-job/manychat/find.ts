@@ -1,6 +1,10 @@
 // Finding an existing ManyChat subscriber by phone, email or the phone
 // custom field. A 429 skips to the next candidate after a pause.
-import { manychatHeaders, rateLimitPause, safeJson } from "./http.ts";
+import {
+  manychatHeaders,
+  rateLimitPause,
+  safeJson,
+} from "../../_shared/manychat/http.ts";
 
 const API = "https://api.manychat.com/fb/subscriber";
 
