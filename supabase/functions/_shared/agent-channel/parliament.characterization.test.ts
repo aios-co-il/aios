@@ -4,6 +4,7 @@
 // parliament/ and must not change. The OpenAI key is cached per process, so
 // OpenAI always fails here and its calls are left out of the record.
 import { assertEquals } from "jsr:@std/assert@1";
+import { isolateEnv } from "./char-env.test-fixture.ts";
 import {
   type Scenario,
   recordingFetch,
@@ -32,13 +33,7 @@ async function sha256(text: string): Promise<string> {
 }
 
 Deno.test("parliament.ts entry points keep their behaviour", async () => {
-  // Restored afterwards: later test files read these at call time.
-  const savedEnv = Object.keys(BASE_ENV).map(
-    (k) => [k, Deno.env.get(k)] as const,
-  );
-  for (const [k, v] of Object.entries(BASE_ENV)) {
-    Deno.env.set(k, v);
-  }
+  const restoreEnv = isolateEnv(BASE_ENV);
   let current: Scenario = scenario(0);
   const log: Array<unknown> = [];
   let clock = START;
@@ -102,13 +97,7 @@ Deno.test("parliament.ts entry points keep their behaviour", async () => {
     assertEquals(results.length, RUNS);
     assertEquals(await sha256(results.join("\n")), EXPECTED);
   } finally {
-    for (const [k, v] of savedEnv) {
-      if (v === undefined) {
-        Deno.env.delete(k);
-      } else {
-        Deno.env.set(k, v);
-      }
-    }
+    restoreEnv();
     globalThis.Date = RealDate;
     globalThis.fetch = realFetch;
     globalThis.setTimeout = realTimeout;
