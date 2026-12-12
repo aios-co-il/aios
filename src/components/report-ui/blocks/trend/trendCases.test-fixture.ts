@@ -11,7 +11,10 @@ function pickOf<T>(r: () => number, list: ReadonlyArray<T>): T {
 
 /** Seeded figures, sometimes with a store and Analytics. */
 function figures(r: () => number): any {
-  const n = (max: number) => Math.floor(r() * max);
+  /** A whole number below `max`. */
+  function n(max: number) {
+    return Math.floor(r() * max);
+  }
   return {
     ...emptyReportFigures(),
     spend: n(900),
