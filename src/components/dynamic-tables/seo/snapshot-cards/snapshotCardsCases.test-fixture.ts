@@ -45,7 +45,10 @@ function keywordRow(r: () => number): any {
 /** One seeded set of props. */
 export function makeSnapshotCardsCase(seed: number): any {
   const r = prng(seed * 2741 + 9);
-  const kws = (n: number) => Array.from({ length: n }, () => keywordRow(r));
+  /** `n` keyword rows. */
+  function kws(n: number) {
+    return Array.from({ length: n }, () => keywordRow(r));
+  }
   return {
     snapshot: snapshotRow(r),
     prevMonth: snapshotRow(r),
