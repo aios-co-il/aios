@@ -1,3 +1,4 @@
+import { isStoragePath } from "./storagePath";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { signCreativeVideoPaths } from "@/components/marketing/departments/creative/videoScenesStore";
@@ -15,10 +16,6 @@ import {
 } from "./storyboardScenes";
 
 /** Reads and writes behind the storyboard grid (useWorkshopScenes.ts). */
-
-function isStoragePath(url: string | null): url is string {
-  return !!url && !/^(https?:|data:|blob:)/i.test(url);
-}
 
 export async function loadScenes(
   tenantId: string,

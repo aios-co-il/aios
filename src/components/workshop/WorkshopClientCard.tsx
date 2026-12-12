@@ -5,7 +5,7 @@ import {
   startsInWorkshop,
 } from "../../../supabase/functions/_shared/workshop/departments.ts";
 import { useWorkshopClientCard } from "./useWorkshopClientCard";
-import { siteHref } from "./siteHref";
+import { siteHref } from "@/lib/siteHref";
 import { ClientBlocks } from "./WorkshopClientBlocks";
 
 export function WorkshopClientCard({
