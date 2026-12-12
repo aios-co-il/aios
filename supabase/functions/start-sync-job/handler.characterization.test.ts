@@ -3,6 +3,8 @@
 // recorded network, and every response, network call and log line, in order,
 // is hashed into one digest. The digest was taken on the single-file
 // index.ts before it was split; a refactor that keeps it keeps the behaviour.
+// Re-pinned once when the caller had to belong to the tenant: other callers
+// now get 403 before any write, and every other answer is unchanged.
 import { assertEquals } from "jsr:@std/assert@1";
 
 import { servedHandler } from "../_shared/testing/served-handler.ts";
@@ -10,7 +12,7 @@ import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test
 import { scenario } from "./start-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "b2d06141a85c816d43ce6f7210b890f35126f85ab81f74fd15cc118a04605b19";
+  "9e9d247b6dde7000f1f0195b920c92da20ce4056017f4b54ef9088fcdfacb394";
 const SEEDS = 2000;
 const ENV = {
   SUPABASE_URL: "http://supabase.test",
