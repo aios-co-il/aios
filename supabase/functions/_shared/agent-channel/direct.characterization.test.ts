@@ -30,6 +30,10 @@ async function sha256(text: string): Promise<string> {
 }
 
 Deno.test("direct.ts launchers keep their behaviour", async () => {
+  // Restored afterwards: later test files read these at call time.
+  const savedEnv = Object.keys(BASE_ENV).map(
+    (k) => [k, Deno.env.get(k)] as const,
+  );
   for (const [k, v] of Object.entries(BASE_ENV)) {
     Deno.env.set(k, v);
   }
@@ -89,6 +93,13 @@ Deno.test("direct.ts launchers keep their behaviour", async () => {
     assertEquals(results.length, RUNS);
     assertEquals(await sha256(results.join("\n")), EXPECTED);
   } finally {
+    for (const [k, v] of savedEnv) {
+      if (v === undefined) {
+        Deno.env.delete(k);
+      } else {
+        Deno.env.set(k, v);
+      }
+    }
     globalThis.Date = RealDate;
     globalThis.fetch = realFetch;
     globalThis.setTimeout = realTimeout;
