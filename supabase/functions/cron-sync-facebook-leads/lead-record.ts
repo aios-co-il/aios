@@ -11,9 +11,8 @@ function firstMatching(
 }
 
 /**
- * The lead row: base columns, then the form's field mappings. On the first
- * page of a form's leads, name/phone/email also fall back to common Facebook
- * field names; later pages (pagination) only fall back for the company name.
+ * The lead row: base columns, then the form's field mappings, then
+ * name/phone/email from common Facebook field names when still unset.
  */
 export function buildLeadRecord(params: {
   tenantId: string;
@@ -24,7 +23,6 @@ export function buildLeadRecord(params: {
   fieldData: Record<string, string>;
   clientId: string | null;
   formQaSummary: unknown;
-  firstPage: boolean;
 }): Record<string, any> {
   const { formId, leadgenId, mapping, fbLead, fieldData } = params;
   const leadRecord: Record<string, any> = {
@@ -55,20 +53,6 @@ export function buildLeadRecord(params: {
         leadRecord[systemField] = fieldData[fbFieldName];
       }
     }
-  }
-
-  if (!params.firstPage) {
-    if (
-      !leadRecord.company_name ||
-      leadRecord.company_name === DEFAULT_COMPANY
-    ) {
-      leadRecord.company_name =
-        leadRecord.contact_name ||
-        fieldData["full_name"] ||
-        fieldData["name"] ||
-        DEFAULT_COMPANY;
-    }
-    return leadRecord;
   }
 
   // Heuristic fallback: extract name/phone/email from common FB field names if not already set
