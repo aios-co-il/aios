@@ -1211,8 +1211,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/run-sync-job/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/run-sync-job/job.ts": {
+    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/scheduled-report-worker/due.ts": {
