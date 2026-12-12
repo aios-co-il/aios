@@ -1,7 +1,8 @@
 // Characterization of the add-lead-update and add-client-update executors:
 // 3,000 seeded cases each (see crm-updates-cases.test-fixture.ts); results or
 // errors, every query, insert and RPC call and the log lines are hashed into
-// one digest, taken on the single-file crm-updates.ts before it was split.
+// one digest, taken on the single-file crm-updates.ts before it was split
+// and re-pinned when the lead read gained its tenant_id filter.
 import { assertEquals } from "jsr:@std/assert@1";
 
 import {
@@ -16,7 +17,7 @@ import {
 import { executeAddClientUpdate, executeAddLeadUpdate } from "./crm-updates.ts";
 
 const DIGEST =
-  "b1965974ad9bd17093885266010b79e7540704ad080fb99f1b8e8151a2be04c3";
+  "bf0bc1dfd57e02e5d2bb8e353316da00f65ffee172bb0fbf7bf0d1bdd114ef63";
 
 async function run(seed: number): Promise<string> {
   const r = rng(seed);

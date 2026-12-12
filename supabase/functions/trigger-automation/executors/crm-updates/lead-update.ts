@@ -33,6 +33,7 @@ export async function executeAddLeadUpdate(
     .from("leads")
     .select("*")
     .eq("id", leadId)
+    .eq("tenant_id", tenantId)
     .single();
 
   if (!lead) {
