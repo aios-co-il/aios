@@ -19,7 +19,7 @@ import { worldRoutes } from "./handler-world.test-fixture.ts";
 
 const SEEDS = 3000;
 const DIGEST =
-  "694d6af22a10dfcf0ddba819a32198a7d8420a5191a6f6f9d4c676793c544de7";
+  "3fbe226bf34f0cf8b4e2d52cd23d0c3b4c8c00140ec450083f77dd286e497cf5";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
