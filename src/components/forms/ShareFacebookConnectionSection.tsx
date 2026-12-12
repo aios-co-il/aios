@@ -147,21 +147,21 @@ export function ShareFacebookConnectionSection({
     },
   });
 
-  const handleToggleTenant = (tenantId: string) => {
+  function handleToggleTenant(tenantId: string) {
     setSelectedTenants((prev) =>
       prev.includes(tenantId)
         ? prev.filter((t) => t !== tenantId)
         : [...prev, tenantId],
     );
-  };
+  }
 
-  const hasChanges = () => {
+  function hasChanges() {
     const current = existingShares || [];
     if (current.length !== selectedTenants.length) {
       return true;
     }
     return !current.every((t) => selectedTenants.includes(t));
-  };
+  }
 
   if (loadingTenants || loadingShares) {
     return (

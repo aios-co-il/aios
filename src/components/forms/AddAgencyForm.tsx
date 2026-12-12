@@ -58,9 +58,9 @@ export function AddAgencyForm() {
     },
   });
 
-  const onSubmit = (values: AgencyFormValues) => {
+  function onSubmit(values: AgencyFormValues) {
     mutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

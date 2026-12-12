@@ -144,7 +144,7 @@ export function EditUserSalesPersonDialog({
     },
   });
 
-  const handleSave = () => {
+  function handleSave() {
     if (selectedSalesPerson === "create_new") {
       setShowCreateForm(true);
       return;
@@ -152,9 +152,9 @@ export function EditUserSalesPersonDialog({
     const salesPersonId =
       selectedSalesPerson === "none" ? null : selectedSalesPerson;
     updateSalesPersonMutation.mutate(salesPersonId);
-  };
+  }
 
-  const handleCreateNew = () => {
+  function handleCreateNew() {
     if (!userId) {
       return;
     }
@@ -183,9 +183,9 @@ export function EditUserSalesPersonDialog({
         },
       },
     );
-  };
+  }
 
-  const handleCancelCreate = () => {
+  function handleCancelCreate() {
     setShowCreateForm(false);
     setSelectedSalesPerson("");
     setNewSalesPersonName(userFullName || "");
@@ -193,7 +193,7 @@ export function EditUserSalesPersonDialog({
     setNewSalesPersonPhone("");
     setSelectedAgency("");
     setNotes("");
-  };
+  }
 
   return (
     <Dialog open={!!userId} onOpenChange={onClose}>
