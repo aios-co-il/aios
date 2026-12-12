@@ -45,7 +45,8 @@ export function seededEvent(r: R, n: number) {
   }
   return {
     id: `ev-${n % 3}`,
-    title: pick(r, ["פגישה", "", "Sync", undefined]),
+    // Google can omit the title, so the world also sends undefined.
+    title: pick(r, ["פגישה", "", "Sync", undefined]) as string,
     start: pick(r, STARTS),
     end: pick(r, ENDS),
     description: pick(r, [undefined, "", "לסכם עם דנה"]),
