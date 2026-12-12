@@ -551,7 +551,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/fb-campaign-analyze/index.ts": {
+  "supabase/functions/fb-campaign-analyze/fb-token.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -1191,7 +1191,7 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/scheduled-report-worker/index.ts": {
+  "supabase/functions/scheduled-report-worker/due.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

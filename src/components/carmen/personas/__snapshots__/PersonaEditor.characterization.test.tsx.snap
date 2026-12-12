@@ -1,0 +1,86 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`PersonaEditor characterization > renders every persona, ownership, role, busy and delete combination 1`] = `
+[
+  "0 own=false org=false busy=false del=false 6dc7d36d0a4e",
+  "0 own=false org=false busy=false del=true d24a83fa8e6b",
+  "0 own=false org=false busy=true del=false 2ceadd51e470",
+  "0 own=false org=false busy=true del=true 197dd846fdf2",
+  "0 own=false org=true busy=false del=false 70de96b2e9ad",
+  "0 own=false org=true busy=false del=true 36517d42e27c",
+  "0 own=false org=true busy=true del=false 42b83903b611",
+  "0 own=false org=true busy=true del=true 6121ae5ffae5",
+  "0 own=true org=false busy=false del=false ec20feb90267",
+  "0 own=true org=false busy=false del=true 815edd846b61",
+  "0 own=true org=false busy=true del=false aff5976802ce",
+  "0 own=true org=false busy=true del=true 44ae5c991ae5",
+  "0 own=true org=true busy=false del=false 3707ca6eae6e",
+  "0 own=true org=true busy=false del=true 4eb77cc2ee73",
+  "0 own=true org=true busy=true del=false f3ba0b0f9e93",
+  "0 own=true org=true busy=true del=true cedd0a889f10",
+  "1 own=false org=false busy=false del=false ccb1d73b1181",
+  "1 own=false org=false busy=false del=true f1b72429e4a3",
+  "1 own=false org=false busy=true del=false ab959bef30bb",
+  "1 own=false org=false busy=true del=true c03c64a85dee",
+  "1 own=false org=true busy=false del=false 658b3bb1aab0",
+  "1 own=false org=true busy=false del=true b76183513702",
+  "1 own=false org=true busy=true del=false 16eda3f4137d",
+  "1 own=false org=true busy=true del=true fd67425631d2",
+  "1 own=true org=false busy=false del=false cdc2be715b78",
+  "1 own=true org=false busy=false del=true 9e021aacc639",
+  "1 own=true org=false busy=true del=false 483ce18903bc",
+  "1 own=true org=false busy=true del=true 9eab810f7924",
+  "1 own=true org=true busy=false del=false 9830c7686bea",
+  "1 own=true org=true busy=false del=true 7691e5dda861",
+  "1 own=true org=true busy=true del=false bc4504467a54",
+  "1 own=true org=true busy=true del=true d41eeb3671ca",
+  "2 own=false org=false busy=false del=false caf6702a538c",
+  "2 own=false org=false busy=false del=true 5d8c7b2c279b",
+  "2 own=false org=false busy=true del=false c72b49e1433d",
+  "2 own=false org=false busy=true del=true e9bdad21254f",
+  "2 own=false org=true busy=false del=false 5ac24ca8f41e",
+  "2 own=false org=true busy=false del=true bc60aab44b6b",
+  "2 own=false org=true busy=true del=false 95e95cc27f2c",
+  "2 own=false org=true busy=true del=true faae232a3e37",
+  "2 own=true org=false busy=false del=false f53890bc0cdd",
+  "2 own=true org=false busy=false del=true 6f0827794c85",
+  "2 own=true org=false busy=true del=false 6b22c8799dcf",
+  "2 own=true org=false busy=true del=true 9ddcd6254ec9",
+  "2 own=true org=true busy=false del=false 2be61e4b678d",
+  "2 own=true org=true busy=false del=true 77bf1874c4ea",
+  "2 own=true org=true busy=true del=false 714eca7ddcb7",
+  "2 own=true org=true busy=true del=true c8469bf8bafb",
+]
+`;
+
+exports[`PersonaEditor characterization > saves the draft with parsed call words and the chosen scope 1`] = `
+{
+  "cancels": 1,
+  "deletes": 1,
+  "saves": [
+    [
+      {
+        "callWords": [
+          "נובה",
+          "nova",
+        ],
+        "displayName": "נובה",
+        "introLine": "",
+        "look": "minime",
+        "mood": null,
+        "personality": "",
+        "soul": "",
+        "writingStyle": "",
+      },
+      true,
+    ],
+  ],
+  "states": [
+    true,
+    false,
+    false,
+    true,
+    "דמות חדשהשם (חובה)מילות הפעלה (מופרדות בפסיק)"a": מילת קריאה צריכה לפחות 3 אותיותאיך היא מציגה את עצמהמראהספירהMini Meדמות מאוירתמצב רוח🙂 ברירת מחדל🙂 ברירת מחדל😄 כיפי ומצחיק🎯 מקצועי ויעיל😴 עייף ואין כוח😤 כועס🎲 רנדומליסגנון כתיבהברירת מחדלברירת מחדלרשמיחברותימקצועימשחקיאישיות והתנהגותנשמה / מטרת קיוםרק אצלילכל הארגוןשמירהביטולמחיקת הדמות",
+  ],
+}
+`;
