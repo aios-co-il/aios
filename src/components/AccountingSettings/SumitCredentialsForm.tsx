@@ -43,14 +43,14 @@ export function SumitCredentialsForm({
 
       <div className="flex gap-3">
         <Button
-          onClick={form.handleTestConnection}
-          disabled={form.isTestingConnection || !form.apiKey || !form.companyId}
+          onClick={form.handleActivate}
+          disabled={form.isActivating || !form.apiKey || !form.companyId}
           variant="outline"
         >
-          {form.isTestingConnection && (
+          {form.isActivating && (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           )}
-          בדוק חיבור
+          שמור והפעל
         </Button>
         <Button onClick={form.handleSaveSettings} disabled={saving}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

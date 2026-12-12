@@ -1,32 +1,29 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import AccountingSettings from "./AccountingSettings";
 
 describe("AccountingSettings (Sumit)", () => {
-  it("connects a new integration after the connection test", async () => {
-    vi.useFakeTimers({
-      shouldAdvanceTime: true,
-      toFake: ["setTimeout", "Date"],
-    });
-    vi.setSystemTime(new Date("2026-12-11T10:00:00Z"));
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  it("activates a new integration without claiming Sumit accepted it", async () => {
+    const user = userEvent.setup();
     render(withTestQuery(<AccountingSettings />));
     expect(await screen.findByText("לא מחובר")).toBeInTheDocument();
-    expect(screen.getByText("בדוק חיבור").closest("button")).toBeDisabled();
+    expect(screen.getByText("שמור והפעל").closest("button")).toBeDisabled();
 
     await user.type(screen.getByLabelText("מפתח API"), "key-1");
     await user.type(screen.getByLabelText("מזהה חברה"), "co-1");
-    await user.click(screen.getByText("בדוק חיבור"));
-    await act(() => vi.advanceTimersByTimeAsync(1500));
+    await user.click(screen.getByText("שמור והפעל"));
 
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith(
-        "הגדרות האינטגרציה עודכנו בהצלחה",
+      expect(toast.info).toHaveBeenCalledWith(
+        "הפרטים נשמרו. הם ייבדקו מול Sumit ביצירת קישור התשלום הראשון",
       ),
     );
-    expect(toast.success).toHaveBeenCalledWith("החיבור ל-Sumit הצליח!");
+    expect(toast.success).toHaveBeenCalledWith(
+      "הגדרות האינטגרציה עודכנו בהצלחה",
+    );
+    expect(toast.success).not.toHaveBeenCalledWith("החיבור ל-Sumit הצליח!");
     expect(writes()).toMatchSnapshot();
   });
 
@@ -80,7 +77,11 @@ const backend = vi.hoisted(() => ({
   failWrites: false,
   calls: [] as Array<{ table: string; steps: Array<Array<unknown>> }>,
 }));
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  info: vi.fn(),
+}));
 const navigate = vi.hoisted(() => vi.fn());
 
 /** Every call except the integration read. */
@@ -139,6 +140,7 @@ beforeEach(() => {
   backend.calls = [];
   toast.success.mockClear();
   toast.error.mockClear();
+  toast.info.mockClear();
   navigate.mockClear();
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
