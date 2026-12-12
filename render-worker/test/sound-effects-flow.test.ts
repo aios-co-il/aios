@@ -3,7 +3,8 @@
 // pins 600 seeded runs, so moving this code cannot change it.
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
-import { effectsByKind, filmSoundEffects } from "../src/jobs/sound-effects.ts";
+import { filmSoundEffects } from "../src/jobs/sound-effects.ts";
+import { effectsByKind } from "../src/jobs/sound-effects-stored.ts";
 import { SOUND_EFFECTS } from "../src/jobs/sound-effects-catalog.ts";
 import type { VideoRun } from "../src/jobs/types.ts";
 
