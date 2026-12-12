@@ -4,14 +4,13 @@ import {
   answersFromMessage,
   briefAnswersOf,
   briefAsked,
-  filmFromAnswers,
   REFERENCE,
-  styleFromAnswers,
   unanswered,
   withBriefAnswers,
   withBriefAsked,
   withBriefReadTurn,
 } from "./brief-answers.ts";
+import { filmFromAnswers, styleFromAnswers } from "./brief-writeups.ts";
 import { readRequest, referenceThisTurn, turnKey } from "./brief-reading.ts";
 import { withoutUnpickedConcept } from "./concept-choice.ts";
 import { tappedAnswers } from "./tapped-answers.ts";
