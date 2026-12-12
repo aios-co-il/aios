@@ -1,4 +1,4 @@
-/** Mirror of normalizeSeoDomain / seoDomainsMatch in src/lib/seoDomain.ts */
+/** SEO domain normalizing for every edge function; mirror of src/lib/seoDomain.ts */
 export function normalizeSeoDomain(value?: string | null): string {
   let v = String(value || "")
     .trim()

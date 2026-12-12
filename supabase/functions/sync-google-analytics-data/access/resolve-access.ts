@@ -1,4 +1,4 @@
-import { isRecord } from "../../_shared/ads-sync/is-record.ts";
+import { isRecord } from "../../_shared/is-record.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { GaTable } from "../table.ts";
 import { candidateToken, probePropertyAccess } from "./candidate-token.ts";

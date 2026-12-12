@@ -731,10 +731,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/public-dashboard/seo/gsc-token.ts": {
-    "unscoped": 0,
-    "tenantList": 1
-  },
   "supabase/functions/public-dashboard/seo/linked-records.ts": {
     "unscoped": 3,
     "tenantList": 0

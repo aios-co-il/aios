@@ -12,6 +12,7 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { bodyUuid } from "./body-id.ts";
 import { type RunAuth, runTenantDenied } from "./run-tenant-access.ts";
+import { isRecord } from "../is-record.ts";
 
 /** The refusal the handler sends back. */
 export type RunRequestRefusal = {
@@ -83,9 +84,4 @@ async function jsonObject(
   const parsed: unknown = await req.json().catch(() => null);
 
   return isRecord(parsed) ? parsed : null;
-}
-
-/** Whether a parsed body is a plain object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
 }

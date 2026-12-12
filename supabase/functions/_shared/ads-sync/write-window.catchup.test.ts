@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import { ADS_LEVELS } from "./levels.ts";
 import { storedTable } from "./tests/meta-graph-fixtures.ts";
 import { fakeClient } from "./tests/fake-postgrest.ts";
