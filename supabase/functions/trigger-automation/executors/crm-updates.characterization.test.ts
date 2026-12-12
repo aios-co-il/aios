@@ -65,9 +65,19 @@ async function sha256(text: string): Promise<string> {
 Deno.test(
   "crm-updates executors keep their queries, writes and answers",
   async () => {
+    // The executors' output depends on APP_URL; CI sets it, so the digest
+    // pins it unset.
+    const savedAppUrl = Deno.env.get("APP_URL");
+    Deno.env.delete("APP_URL");
     const outputs: Array<string> = [];
-    for (let i = 1; i <= 6000; i++) {
-      outputs.push(await run(i * 7919));
+    try {
+      for (let i = 1; i <= 6000; i++) {
+        outputs.push(await run(i * 7919));
+      }
+    } finally {
+      if (savedAppUrl !== undefined) {
+        Deno.env.set("APP_URL", savedAppUrl);
+      }
     }
     if (Deno.env.get("PRINT_CHARACTERIZATION")) {
       const tally: Record<string, number> = {};
