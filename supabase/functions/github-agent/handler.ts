@@ -1,4 +1,6 @@
-// The served request: CORS preflight, caller check, then one action.
+// The served request: CORS preflight, caller check (caller-access.ts), then
+// one action. A user call acts as that user; an internal service-role call
+// carries no user (requested_by and user_id stay null).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handleAnalyzeError } from "./actions/analyze-error.ts";
@@ -6,6 +8,8 @@ import { handleApproval } from "./actions/approval.ts";
 import { handleChatSupport } from "./actions/chat-support.ts";
 import { handleCheckPermissions } from "./actions/check-permissions.ts";
 import { handleFixCode } from "./actions/fix-code.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { callerDenied } from "./caller-access.ts";
 import { type AgentRequest, corsHeaders } from "./config.ts";
 import { getGithubToken } from "./github-token.ts";
 
@@ -37,6 +41,7 @@ export async function handle(req: Request): Promise<Response> {
     // Skip user auth for internal calls; identity is carried via tenant_id
     // in the request body.
     const isInternalCall = token === SUPABASE_SERVICE_ROLE_KEY;
+    let callerId: string | null = null;
     if (!isInternalCall) {
       const {
         data: { user },
@@ -45,6 +50,7 @@ export async function handle(req: Request): Promise<Response> {
       if (authError || !user) {
         throw new Error("Unauthorized");
       }
+      callerId = user.id;
     }
 
     const request = (await req.json()) as AgentRequest;
@@ -52,6 +58,15 @@ export async function handle(req: Request): Promise<Response> {
 
     if (!tenant_id) {
       throw new Error("Missing tenant_id");
+    }
+    const denied = await callerDenied(
+      supabase as unknown as DbClient,
+      tenant_id,
+      callerId,
+      String(action),
+    );
+    if (denied) {
+      return denied;
     }
 
     // Get GitHub token for this tenant
@@ -62,7 +77,7 @@ export async function handle(req: Request): Promise<Response> {
         return await handleChatSupport(
           supabase,
           request,
-          user.id,
+          callerId,
           tenant_id,
           OPENAI_API_KEY,
           githubToken,
@@ -72,7 +87,7 @@ export async function handle(req: Request): Promise<Response> {
         return await handleAnalyzeError(
           supabase,
           request,
-          user.id,
+          callerId,
           tenant_id,
           OPENAI_API_KEY,
           githubToken,
@@ -82,7 +97,7 @@ export async function handle(req: Request): Promise<Response> {
         return await handleFixCode(
           supabase,
           request,
-          user.id,
+          callerId,
           tenant_id,
           OPENAI_API_KEY,
           githubToken,
@@ -92,7 +107,7 @@ export async function handle(req: Request): Promise<Response> {
         return await handleCheckPermissions(
           supabase,
           request,
-          user.id,
+          callerId,
           tenant_id,
         );
 
@@ -100,7 +115,7 @@ export async function handle(req: Request): Promise<Response> {
         return await handleApproval(
           supabase,
           request,
-          user.id,
+          callerId,
           tenant_id,
           githubToken,
           "approved",
@@ -110,7 +125,7 @@ export async function handle(req: Request): Promise<Response> {
         return await handleApproval(
           supabase,
           request,
-          user.id,
+          callerId,
           tenant_id,
           githubToken,
           "rejected",

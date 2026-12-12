@@ -8,7 +8,7 @@ import { openFixPullRequest } from "../github-pr.ts";
 export async function handleFixCode(
   supabase: any,
   request: AgentRequest,
-  userId: string,
+  userId: string | null,
   tenantId: string,
   apiKey: string,
   githubToken: string | null,
@@ -36,6 +36,7 @@ export async function handleFixCode(
     .from("agent_approval_queue")
     .select("*")
     .eq("id", approval_id)
+    .eq("tenant_id", tenantId)
     .eq("status", "approved")
     .single();
 

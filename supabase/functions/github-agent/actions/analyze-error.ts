@@ -7,7 +7,7 @@ import { readGithubFile } from "../github-file.ts";
 export async function handleAnalyzeError(
   supabase: any,
   request: AgentRequest,
-  userId: string,
+  userId: string | null,
   tenantId: string,
   apiKey: string,
   githubToken: string | null,

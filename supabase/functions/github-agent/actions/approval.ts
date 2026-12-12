@@ -7,7 +7,7 @@ import { handleFixCode } from "./fix-code.ts";
 export async function handleApproval(
   supabase: any,
   request: AgentRequest,
-  userId: string,
+  userId: string | null,
   tenantId: string,
   githubToken: string | null,
   status: "approved" | "rejected",
@@ -33,6 +33,7 @@ export async function handleApproval(
       .from("agent_approval_queue")
       .select("*")
       .eq("id", approval_id)
+      .eq("tenant_id", tenantId)
       .single();
 
     if (approval?.action_type === "code_fix" && githubToken) {
