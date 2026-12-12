@@ -2,7 +2,8 @@
 import { wordsFromAlignment } from "./captions.ts";
 import { TAIL_FRAMES, extension, lastEnd, seconds } from "./manifest-media.ts";
 import { musicLoops } from "./music-bed.ts";
-import { MIX, effectCues, speaks, speechSpans } from "./workshop-edit.ts";
+import { effectCues } from "./effect-cues.ts";
+import { MIX, speaks, speechSpans } from "./workshop-edit.ts";
 import type { MusicLoop } from "./music-bed.ts";
 import type { FramedWord, Span, TimedWord, Timeline } from "./types.ts";
 import type {

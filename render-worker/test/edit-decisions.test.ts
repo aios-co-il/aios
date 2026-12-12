@@ -3,9 +3,8 @@
 // cannot change it.
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
+import { WHOOSH_LEAD, effectCues } from "../src/compose/effect-cues.ts";
 import {
-  WHOOSH_LEAD,
-  effectCues,
   fitScenes,
   musicEnvelope,
   sceneTransition,
