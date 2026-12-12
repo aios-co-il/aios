@@ -11,7 +11,7 @@ const { CarmenVideo } = await import("../src/video.tsx");
 
 const KINDS = ["sink", "chaos", "arrival", "lift", "surface", "cta"];
 const DIGEST =
-  "5df4f655b17c7771c87e4f1e6d58fbe7e0d231c38af1b0c5770a96b347200ad1";
+  "994fefb5f0bef972c7bbf2ef0db441fe4e8bf9078060c76067698b5b965c59b4";
 
 function rngOf(seed) {
   let state = Math.imul(seed + 1, 2654435761) >>> 0;
