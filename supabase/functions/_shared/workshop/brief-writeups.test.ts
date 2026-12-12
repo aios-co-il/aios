@@ -1,6 +1,6 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
 import type { BriefAnswers } from "./brief-answers.ts";
-import { filmFromAnswers, styleFromAnswers } from "./brief-answers.ts";
+import { filmFromAnswers, styleFromAnswers } from "./brief-writeups.ts";
 import { FILM_CHOICES, STYLE_CHOICES } from "./briefing-choices.ts";
 
 /** Pins the film and style write-ups over seeded answer sets, so moving them changes nothing. */
