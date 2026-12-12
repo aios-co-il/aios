@@ -30,6 +30,12 @@ BEGIN
      lead_goal_status, ecommerce_goal_status)
     VALUES (v_tenant, v_other, 'inactive', 'leads', 'inactive', NULL);
 
+  -- An e-commerce-only client keeps a null lead goal status.
+  UPDATE public.campaign_pulse_snapshots
+    SET campaign_goal_mode = 'ecommerce', lead_goal_status = NULL,
+        ecommerce_goal_status = 'inactive'
+    WHERE client_id = v_other;
+
   BEGIN
     UPDATE public.campaign_pulse_snapshots SET status = 'paused'
       WHERE client_id = v_client;
