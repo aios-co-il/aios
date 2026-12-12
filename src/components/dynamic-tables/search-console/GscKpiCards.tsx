@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import { Award, Eye, MousePointerClick, Target } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { formatGscCtrPercent } from "@/lib/gscFormat";
+import { formatGscCount, formatGscCtrPercent } from "@/lib/gscFormat";
 
-import { formatNumber } from "./formatNumber";
 import type { AggregatedData } from "./gscQueries";
 
 /** Clicks, impressions, average CTR and first-page queries. */
@@ -15,10 +14,10 @@ export function GscKpiCards({ totals }: { totals: AggregatedData["totals"] }) {
         icon={<MousePointerClick className="h-4 w-4 text-primary" />}
         label="קליקים"
       >
-        {formatNumber(totals.clicks)}
+        {formatGscCount(totals.clicks)}
       </KpiCard>
       <KpiCard icon={<Eye className="h-4 w-4 text-blue-500" />} label="חשיפות">
-        {formatNumber(totals.impressions)}
+        {formatGscCount(totals.impressions)}
       </KpiCard>
       <KpiCard
         icon={<Target className="h-4 w-4 text-green-500" />}
@@ -29,9 +28,9 @@ export function GscKpiCards({ totals }: { totals: AggregatedData["totals"] }) {
       <KpiCard
         icon={<Award className="h-4 w-4 text-amber-500" />}
         label="ביטויים בעמוד הראשון"
-        footnote={`מתוך ${formatNumber(totals.totalQueries)} ביטויים`}
+        footnote={`מתוך ${formatGscCount(totals.totalQueries)} ביטויים`}
       >
-        {formatNumber(totals.firstPageQueries)}
+        {formatGscCount(totals.firstPageQueries)}
       </KpiCard>
     </div>
   );

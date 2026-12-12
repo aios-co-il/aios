@@ -18,3 +18,8 @@ export function gscCtrAsPercent(ctr: number | null | undefined): number | null {
   const n = Number(ctr);
   return n > 1 ? n : n * 100;
 }
+
+/** A GSC count (clicks, impressions, queries) in Hebrew locale grouping. */
+export function formatGscCount(n: number): string {
+  return new Intl.NumberFormat("he-IL").format(Math.round(n));
+}
