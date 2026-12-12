@@ -90,7 +90,14 @@ export function seedDb(r: () => number): void {
         ].slice(0, Math.floor(r() * 7)),
         error: null,
       },
-      { data: pick(r, [null, token("h1"), token("u1")]), error: null },
+      {
+        data: pick(r, [
+          null,
+          [token("h1")],
+          [{ ...token("u1"), google_email: "HOST@x.co" }],
+        ]),
+        error: null,
+      },
       ...Array.from({ length: 6 }, () =>
         pick(r, [
           { data: null, error: null },

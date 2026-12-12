@@ -61,14 +61,19 @@ export async function calendarTokenCandidates(
     tokens = data || [];
   }
 
-  if (opts.hostEmail) {
-    const { data: hostToken } = await admin
+  const hostEmail = (opts.hostEmail || "").trim().toLowerCase();
+  if (hostEmail && uniqueUserIds.length > 0) {
+    // Only a token of one of the tenant's own users, matched on the exact email.
+    const { data: tenantTokens } = await admin
       .from("calendar_tokens")
       .select(
         "user_id, access_token, refresh_token, expires_at, google_email, needs_reconnect",
       )
-      .ilike("google_email", opts.hostEmail)
-      .maybeSingle();
+      .in("user_id", uniqueUserIds);
+    const hostToken = (tenantTokens || []).find(
+      (token: { google_email?: string | null }) =>
+        (token.google_email || "").trim().toLowerCase() === hostEmail,
+    );
     if (
       hostToken &&
       !tokens.some((token) => token.user_id === hostToken.user_id)
