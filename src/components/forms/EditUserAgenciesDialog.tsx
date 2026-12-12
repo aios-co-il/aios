@@ -201,7 +201,7 @@ export function EditUserAgenciesDialog({
     },
   });
 
-  const handleSave = async () => {
+  async function handleSave() {
     if (!hasAssignment) {
       toast.error(
         "לא ניתן לעדכן סוכנויות: המשתמש לא משויך לקמפיינר או לאיש מכירות",
@@ -251,7 +251,7 @@ export function EditUserAgenciesDialog({
     } catch (error: any) {
       toast.error("שגיאה בעדכון סוכנויות: " + error.message);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
