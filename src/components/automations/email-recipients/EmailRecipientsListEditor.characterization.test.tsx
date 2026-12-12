@@ -10,11 +10,9 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import "../recipients/recipientsSelectStub.test-fixture";
-import {
-  EmailRecipientsListEditor,
-  migrateLegacyEmailRecipients,
-  type EmailRecipient,
-} from "@/components/automations/EmailRecipientsListEditor";
+import { EmailRecipientsListEditor } from "./EmailRecipientsListEditor";
+import type { EmailRecipient } from "./emailRecipientTypes";
+import { migrateLegacyEmailRecipients } from "./migrateLegacyEmailRecipients";
 import { settle, walkEditor } from "./emailRecipientsWalk.test-fixture";
 import { calls, world } from "./emailRecipientsWorld.test-fixture";
 
