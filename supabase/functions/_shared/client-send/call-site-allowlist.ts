@@ -73,8 +73,10 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
     "AIO-267 Manus text send for automation steps, same as trigger-automation",
   "auto-sync-new-lead/subscriber-update.ts":
     "AIO-267 ManyChat flow per new lead, moved from auto-sync-new-lead/index.ts",
-  "bulk-sync-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
-  "resync-all-leads-to-manychat/index.ts": "AIO-267 ManyChat tags for leads",
+  "bulk-sync-leads-to-manychat/tag-lead.ts":
+    "AIO-267 ManyChat tags for leads, moved from bulk-sync-leads-to-manychat/index.ts",
+  "resync-all-leads-to-manychat/tag-lead.ts":
+    "AIO-267 ManyChat tags for leads, moved from resync-all-leads-to-manychat/index.ts",
   "run-sync-job/index.ts": "AIO-267 ManyChat tags from a background job",
   "trigger-automation/campaigner/send.ts":
     "AIO-267 Green API staff messages to campaigners, moved from trigger-automation/index.ts",

@@ -9,12 +9,14 @@ import { tenantUserAccess } from "./tenant-access.ts";
 
 /** A 403 when the user may not act for the tenant, else null. */
 export async function refuseUnlessTenantMember(
-  sb: Pick<DbClient, "from" | "rpc">,
+  sb: { from: unknown; rpc: unknown },
   tenantId: unknown,
   userId: string,
   headers: Record<string, string>,
 ): Promise<Response | null> {
-  const access = await tenantUserAccess(sb, String(tenantId), userId);
+  // Callers pass untyped clients; the lookups use only from and rpc.
+  const client = sb as Pick<DbClient, "from" | "rpc">;
+  const access = await tenantUserAccess(client, String(tenantId), userId);
   if (access.member || access.superAdmin) {
     return null;
   }
