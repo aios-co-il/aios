@@ -1,0 +1,331 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > automation read fails 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"","notes":"הערה","timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "open false",
+  ],
+  "hash": "72c43c8f99bbb8d9c61299ff0f0d8464b27adfdc46093f5f4ba657137d162285",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > closed 1`] = `
+{
+  "calls": [],
+  "hash": "3f3f53def83abc8025228fc745656d0666fdc5285421c420d884f8526c8cd008",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > fb form step, sync ok, mixed runs 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "invoke sync-facebook-leads {"tenant_id":"tenant-1","integration_id":"fb-int","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z","days":7,"preview":true}",
+    "toast {"title":"לידים נמשכו מפייסבוק","description":"2 לידים בטווח הנבחר"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"facebook_form_id":"f-1","facebook_leadgen_id":"900","contact_name":"אבי לוי","company_name":"אבי לוי","phone":"0533","email":"","source":"facebook","notes":"Facebook Lead ID: 900\\nForm ID: f-1\\nfb_full_name: אבי לוי\\nfb_phone_number: 0533","timestamp":"2026-12-11T09:30:00.000Z","fb_full_name":"אבי לוי","fb_phone_number":"0533"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"facebook_form_id":"f-1","facebook_leadgen_id":"901","contact_name":"נועה","company_name":"סטודיו","phone":"","email":"","source":"facebook","notes":"Facebook Lead ID: 901\\nForm ID: f-1\\nfb_first_name: נועה\\nfb_company_name: סטודיו","timestamp":"2026-12-11T09:30:00.000Z","fb_first_name":"נועה","fb_company_name":"סטודיו"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/2 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"facebook_form_id":"f-1","facebook_leadgen_id":"900","contact_name":"אבי לוי","company_name":"אבי לוי","phone":"0533","email":"","source":"facebook","notes":"Facebook Lead ID: 900\\nForm ID: f-1\\nfb_full_name: אבי לוי\\nfb_phone_number: 0533","timestamp":"2026-12-11T09:30:00.000Z","fb_full_name":"אבי לוי","fb_phone_number":"0533"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "invoke sync-facebook-leads {"tenant_id":"tenant-1","integration_id":"fb-int","form_id":"f-1","since_date":"2026-12-02T22:00:00.000Z","preview":true}",
+    "toast {"title":"לידים נמשכו מפייסבוק","description":"0 לידים בטווח הנבחר"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"facebook","notes":"הערה\\nfb_חברה: רון\\nfb_טלפון: 0547\\nfb_מייל: r@z.co\\nfb_company_name: חברה","timestamp":"2026-12-11T09:30:00.000Z","fb_טלפון":"0547","fb_חברה":"רון","fb_מייל":"r@z.co","fb_company_name":"חברה"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"step failed","variant":"destructive"}",
+    "open false",
+  ],
+  "hash": "b110694756500cea833039016508284417d26f35ce0cd2456e097466871809d7",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > fb form, sync data error, run error 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "invoke sync-facebook-leads {"tenant_id":"tenant-1","integration_id":"fb-int","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z","days":7,"preview":true}",
+    "toast {"title":"שגיאת סנכרון","description":"token expired","variant":"destructive"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "invoke sync-facebook-leads {"tenant_id":"tenant-1","integration_id":"fb-int","form_id":"f-1","since_date":"2026-12-02T22:00:00.000Z","preview":true}",
+    "toast {"title":"שגיאת סנכרון","description":"token expired","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"facebook","notes":"הערה\\nfb_חברה: רון\\nfb_טלפון: 0547\\nfb_מייל: r@z.co\\nfb_company_name: חברה","timestamp":"2026-12-11T09:30:00.000Z","fb_טלפון":"0547","fb_חברה":"רון","fb_מייל":"r@z.co","fb_company_name":"חברה"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"step failed","variant":"destructive"}",
+    "open false",
+  ],
+  "hash": "b93b599980dc629691ce0f6df74d82c32a17e67f36c90ed515c5ef4eb79b0751",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > fb form, sync error, run throws 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "invoke sync-facebook-leads {"tenant_id":"tenant-1","integration_id":"fb-int","form_id":"f-1","since_date":"2026-12-03T22:00:00.000Z","days":7,"preview":true}",
+    "toast {"title":"שגיאת סנכרון","description":"sync down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"0/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"0/1 הצליחו"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).or(["notes.ilike.%f-1%,notes.ilike.%Facebook Form: טופס קיץ%"]).limit([500])",
+    "invoke sync-facebook-leads {"tenant_id":"tenant-1","integration_id":"fb-int","form_id":"f-1","since_date":"2026-12-02T22:00:00.000Z","preview":true}",
+    "toast {"title":"שגיאת סנכרון","description":"sync down","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"0/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"0/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"facebook","notes":"הערה\\nfb_חברה: רון\\nfb_טלפון: 0547\\nfb_מייל: r@z.co\\nfb_company_name: חברה","timestamp":"2026-12-11T09:30:00.000Z","fb_טלפון":"0547","fb_חברה":"רון","fb_מייל":"r@z.co","fb_company_name":"חברה"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"network","variant":"destructive"}",
+    "open false",
+  ],
+  "hash": "449029a3cd1e77245b199c5b27dd781c84d5b7d1562945cc99ce39d965b119e1",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > lead, no step 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"facebook","notes":"הערה\\nfb_full_name: רון\\nfb_phone: 0547\\nfb_email: r@z.co\\nfb_company_name: חברה","timestamp":"2026-12-11T09:30:00.000Z","fb_phone":"0547","fb_full_name":"רון","fb_email":"r@z.co","fb_company_name":"חברה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "open false",
+  ],
+  "hash": "72c43c8f99bbb8d9c61299ff0f0d8464b27adfdc46093f5f4ba657137d162285",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > leads read fails 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"facebook","notes":"הערה\\nfb_full_name: רון\\nfb_phone: 0547\\nfb_email: r@z.co\\nfb_company_name: חברה","timestamp":"2026-12-11T09:30:00.000Z","fb_phone":"0547","fb_full_name":"רון","fb_email":"r@z.co","fb_company_name":"חברה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "open false",
+  ],
+  "hash": "e523af73f892935fbe6b7b54048951b345eaa1dcb3dc587ed28c7efd903e7b7f",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > no automation id 1`] = `
+{
+  "calls": [
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"","notes":"הערה","timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "open false",
+  ],
+  "hash": "72c43c8f99bbb8d9c61299ff0f0d8464b27adfdc46093f5f4ba657137d162285",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > no tenant 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "toast {"title":"חסרים נתונים","description":"לא נמצא טופס פייסבוק ב-trigger","variant":"destructive"}",
+    "toast {"title":"חסרים נתונים","description":"לא נמצא טופס פייסבוק ב-trigger","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"facebook","notes":"הערה\\nfb_חברה: רון\\nfb_טלפון: 0547\\nfb_מייל: r@z.co\\nfb_company_name: חברה","timestamp":"2026-12-11T09:30:00.000Z","fb_טלפון":"0547","fb_חברה":"רון","fb_מייל":"r@z.co","fb_company_name":"חברה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "open false",
+  ],
+  "hash": "936d7584629547dae5da12d34f644684f66438caed06b13d795f6889eba98aaf",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > webhook, no fb fields 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%Facebook Form: טופס%"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%Facebook Form: טופס%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).or(["notes.ilike.%Facebook Form: טופס%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).or(["notes.ilike.%Facebook Form: טופס%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).or(["notes.ilike.%Facebook Form: טופס%"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).or(["notes.ilike.%Facebook Form: טופס%"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-2","contact_name":"יוסי","company_name":null,"phone":null,"email":null,"source":null,"notes":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-3","contact_name":"מאפה","company_name":"מאפה","phone":"0529","email":"b@y.co","source":"site","notes":"fb_city: אילת\\nleadgen_id: 5","timestamp":"2026-12-11T09:30:00.000Z","fb_city":"אילת"}}",
+    "toast {"title":"בדיקה הושלמה","description":"3/3 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"lead_id":"l-1","contact_name":"רינה","company_name":"ליד מפייסבוק","phone":"0501111","email":"R@X.co","source":"facebook","notes":"Facebook Lead ID: 77\\nForm ID: f-1\\nCreated: x\\n--- שדות טופס פייסבוק ---\\nfb_שם_מלא: רינה כהן\\nעיר: חיפה\\nשורה חופשית","industry":"food","manychat_subscriber_id":"mc-1","timestamp":"2026-12-11T09:30:00.000Z","fb_שם_מלא":"רינה כהן","fb_עיר":"חיפה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"manual":true,"contact_name":"רון","company_name":"חברה","phone":"0547","email":"r@z.co","source":"facebook","notes":"הערה\\nfb_full_name: רון\\nfb_phone: 0547\\nfb_email: r@z.co\\nfb_company_name: חברה","timestamp":"2026-12-11T09:30:00.000Z","fb_phone":"0547","fb_full_name":"רון","fb_email":"r@z.co","fb_company_name":"חברה"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "open false",
+  ],
+  "hash": "72c43c8f99bbb8d9c61299ff0f0d8464b27adfdc46093f5f4ba657137d162285",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > whatsapp all, lead message 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "chat_messages select(["*, whatsapp_groups!chat_messages_group_id_fkey(id, group_name, group_chat_id)"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([1]).maybeSingle([])",
+    "toast {"title":"הודעה נטענה","description":"\\"undefined...\\" מ-לא ידוע"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"לא ידוע","sender_phone":"","message_text":"","group_id":null,"group_name":null,"group_chat_id":null,"contact_type":"lead","contact_id":"l-9","contact_name":"לא ידוע","connection_user_id":"","direction":"outbound","created_at":null,"lead_id":"l-9","client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"לא ידוע","sender_phone":"","message_text":"","group_id":null,"group_name":null,"group_chat_id":null,"contact_type":"lead","contact_id":"l-9","contact_name":"לא ידוע","connection_user_id":"","direction":"outbound","created_at":null,"lead_id":"l-9","client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"network","variant":"destructive"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"לא ידוע","sender_phone":"","message_text":"","group_id":null,"group_name":null,"group_chat_id":null,"contact_type":"lead","contact_id":"l-9","contact_name":"לא ידוע","connection_user_id":"","direction":"outbound","created_at":null,"lead_id":"l-9","client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"לא ידוע","sender_phone":"","message_text":"","group_id":null,"group_name":null,"group_chat_id":null,"contact_type":"lead","contact_id":"l-9","contact_name":"לא ידוע","connection_user_id":"","direction":"outbound","created_at":null,"lead_id":"l-9","client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"לא ידוע","sender_phone":"","message_text":"","group_id":null,"group_name":null,"group_chat_id":null,"contact_type":"lead","contact_id":"l-9","contact_name":"לא ידוע","connection_user_id":"","direction":"outbound","created_at":null,"lead_id":"l-9","client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"שגיאה בבדיקה","description":"network","variant":"destructive"}",
+    "open false",
+  ],
+  "hash": "c5acfed50eb9722c1ad97c870fb28b7e673ae7f933427ba19a6183ead4770e81",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > whatsapp group step 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "chat_messages select(["*, whatsapp_groups!chat_messages_group_id_fkey(id, group_name, group_chat_id)"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([1]).eq(["group_id","g-1"]).eq(["connection_user_id","u-1"]).ilike(["message_text","%שלום%"]).maybeSingle([])",
+    "toast {"title":"הודעה נטענה","description":"\\"שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום ...\\" מ-דנה"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"דנה","sender_phone":"97250","message_text":"שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום ","group_id":"g-1","group_name":"צוות","group_chat_id":"1@g","contact_type":"group","contact_id":"g-1","contact_name":"צוות","connection_user_id":"u-1","direction":"inbound","created_at":"2026-12-11T08:00:00Z","lead_id":null,"client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"דנה","sender_phone":"97250","message_text":"שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום ","group_id":"g-1","group_name":"צוות","group_chat_id":"1@g","contact_type":"group","contact_id":"g-1","contact_name":"צוות","connection_user_id":"u-1","direction":"inbound","created_at":"2026-12-11T08:00:00Z","lead_id":null,"client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).limit([500])",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"דנה","sender_phone":"97250","message_text":"שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום ","group_id":"g-1","group_name":"צוות","group_chat_id":"1@g","contact_type":"group","contact_id":"g-1","contact_name":"צוות","connection_user_id":"u-1","direction":"inbound","created_at":"2026-12-11T08:00:00Z","lead_id":null,"client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"דנה","sender_phone":"97250","message_text":"שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום ","group_id":"g-1","group_name":"צוות","group_chat_id":"1@g","contact_type":"group","contact_id":"g-1","contact_name":"צוות","connection_user_id":"u-1","direction":"inbound","created_at":"2026-12-11T08:00:00Z","lead_id":null,"client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "invoke trigger-automation {"automationId":"auto-1","tenant_id":"tenant-1","data":{"test":true,"sender_name":"דנה","sender_phone":"97250","message_text":"שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום שלום ","group_id":"g-1","group_name":"צוות","group_chat_id":"1@g","contact_type":"group","contact_id":"g-1","contact_name":"צוות","connection_user_id":"u-1","direction":"inbound","created_at":"2026-12-11T08:00:00Z","lead_id":null,"client_id":null,"timestamp":"2026-12-11T09:30:00.000Z"}}",
+    "toast {"title":"בדיקה הושלמה","description":"1/1 הצליחו"}",
+    "open false",
+  ],
+  "hash": "6dab677825674e6eb9a90e4057d0269d5761e2b20c9c1ffec43d33476c11b468",
+}
+`;
+
+exports[`TestFlowWithLeadDialog (split into test-flow/) > whatsapp tagged, no message 1`] = `
+{
+  "calls": [
+    "automations select(["*"]).eq(["id","auto-1"]).single([])",
+    "automation_flow_steps select(["*"]).eq(["automation_id","auto-1"]).eq(["step_type","trigger"]).limit([1]).maybeSingle([])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "chat_messages select(["*, whatsapp_groups!chat_messages_group_id_fkey(id, group_name, group_chat_id)"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).limit([1]).maybeSingle([])",
+    "toast {"title":"לא נמצאה הודעה","description":"לא נמצאה הודעה תואמת להגדרות הטריגר","variant":"destructive"}",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-09T22:00:00.000Z"]).lt(["created_at","2026-12-10T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-03T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).limit([500])",
+    "leads select(["id, company_name, contact_name, phone, email, source, notes, agency_id, manychat_subscriber_id, status, industry, created_at"]).eq(["tenant_id","tenant-1"]).order(["created_at",{"ascending":false}]).gte(["created_at","2026-12-02T22:00:00.000Z"]).lt(["created_at","2026-12-09T22:00:00.000Z"]).limit([500])",
+    "open false",
+  ],
+  "hash": "f303a1cb317ea4ffcc489adfc88b4e360f2d04d589692b1d8cdc1dac54985685",
+}
+`;

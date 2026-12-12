@@ -4,12 +4,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { signCreativeVideoPaths } from "@/components/marketing/departments/creative/videoScenesStore";
 import { resolveCreativeImageUrl } from "@/components/marketing/lib/resolveCreativeImageUrl";
-import {
-  splitFailures,
-  storagePathsIn,
-  withSignedUrls,
-  type WorkshopArtifact,
-} from "./workshopFeedModel";
+import { storagePathsIn, withSignedUrls } from "./artifactSignedUrls";
+import { splitFailures, type WorkshopArtifact } from "./workshopFeedModel";
 
 const cleared = new Set<string>();
 

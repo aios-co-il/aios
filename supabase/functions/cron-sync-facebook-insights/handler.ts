@@ -1,3 +1,4 @@
+import { cronCallerAllowed } from "./caller.ts";
 import { startBatchBudget } from "../_shared/ads-sync/batch-budget.ts";
 import { finishBatch } from "./batch-end.ts";
 import {
@@ -21,6 +22,15 @@ const corsHeaders = {
 export async function handleRequest(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+  if (!cronCallerAllowed(req)) {
+    console.warn(
+      "[cron-sync-facebook-insights] refused: caller is not the service role",
+    );
+    return new Response(JSON.stringify({ error: "unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   try {

@@ -16,6 +16,7 @@ const run: PausedRun = {
     column: "response_status",
     value: "follow_up_week",
   },
+  reply_guard: null,
 };
 
 /** Deps for a run that should resume, recording whether the steps ran. */
@@ -26,6 +27,7 @@ function deps(overrides: Partial<ResumeDeps> = {}) {
     delayStepExists: () => Promise.resolve(true),
     leadStatus: () =>
       Promise.resolve({ status: "new", response_status: "follow_up_week" }),
+    leadRepliedSince: () => Promise.resolve(false),
     runStepsAfterDelay: () => {
       calls.ran++;
       return Promise.resolve(null);
@@ -123,6 +125,53 @@ Deno.test("resumePausedRun", async (t) => {
     assertEquals(
       await resumePausedRun({ ...run, status_guard: { lead_id: 7 } }, d.deps),
       { status: "cancelled", outcome: "status_guard_unreadable" },
+    );
+    assertEquals(d.calls.ran, 0);
+  });
+
+  await t.step("cancels a follow-up when the lead replied", async () => {
+    const seen: Array<string> = [];
+    const replyRun: PausedRun = {
+      ...run,
+      status_guard: null,
+      reply_guard: { lead_id: "lead-1", since: "2026-12-11T20:00:00.000Z" },
+    };
+    const d = deps({
+      leadRepliedSince: (tenantId, leadId, since) => {
+        seen.push(`${tenantId}/${leadId}/${since}`);
+        return Promise.resolve(true);
+      },
+    });
+
+    assertEquals(await resumePausedRun(replyRun, d.deps), {
+      status: "cancelled",
+      outcome: "lead_replied",
+    });
+    assertEquals(d.calls.ran, 0);
+    assertEquals(seen, ["tenant-1/lead-1/2026-12-11T20:00:00.000Z"]);
+  });
+
+  await t.step("sends the follow-up when the lead did not reply", async () => {
+    const d = deps();
+    const replyRun: PausedRun = {
+      ...run,
+      status_guard: null,
+      reply_guard: { lead_id: "lead-1", since: "2026-12-11T20:00:00.000Z" },
+    };
+
+    assertEquals((await resumePausedRun(replyRun, d.deps)).status, "resumed");
+    assertEquals(d.calls.ran, 1);
+  });
+
+  await t.step("cancels when a stored reply guard cannot be read", async () => {
+    const d = deps();
+
+    assertEquals(
+      await resumePausedRun(
+        { ...run, status_guard: null, reply_guard: { lead_id: "lead-1" } },
+        d.deps,
+      ),
+      { status: "cancelled", outcome: "reply_guard_unreadable" },
     );
     assertEquals(d.calls.ran, 0);
   });

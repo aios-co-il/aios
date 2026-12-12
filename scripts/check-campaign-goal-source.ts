@@ -20,7 +20,8 @@ export const CAMPAIGN_GOAL_MODULE = "supabase/functions/_shared/campaign-goal/";
  */
 export const ALLOWED_FILES = new Set([
   "supabase/functions/_shared/meta-ads/campaign-objectives.ts",
-  "supabase/functions/_shared/fbInsights.ts",
+  "supabase/functions/_shared/fb-insights/insight-record/lead-signals.ts",
+  "supabase/functions/_shared/fb-insights/insight-record/objective-flags.ts",
   "supabase/functions/_shared/fb-insights/resultLeadTypes.ts",
 ]);
 
@@ -53,7 +54,7 @@ const TABLE_TYPE_RULE =
  */
 export const KNOWN_GAPS = new Map<string, Array<string>>([
   // Writer: picks which Google metrics a Make blueprint syncs per table type.
-  ["supabase/functions/make-api/index.ts", [TABLE_TYPE_RULE]],
+  ["supabase/functions/make-api/blueprint/edit.ts", [TABLE_TYPE_RULE]],
 ]);
 
 /** One way a file can decide a goal or count results on its own. */

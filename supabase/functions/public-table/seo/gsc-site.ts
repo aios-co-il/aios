@@ -1,5 +1,5 @@
 import type { ShareDb } from "../http.ts";
-import { seoDomainsMatch } from "./domain.ts";
+import { seoDomainsMatch } from "../../_shared/seo/domain.ts";
 
 /** A site in a GSC integration's settings. */
 type GscSite = { siteUrl?: string; permissionLevel?: string };

@@ -1,0 +1,210 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ApprovalsTab characterization > approves a Carmen row and rejects a run row, then reloads 1`] = `
+[
+  [
+    "invoke",
+    "carmen-approval-execute",
+    {
+      "body": {
+        "approval_id": "a1",
+      },
+    },
+  ],
+  [
+    "toast",
+    "success",
+    "אושר ובוצע",
+  ],
+  [
+    "agent_approval_queue",
+    "select",
+    "*",
+  ],
+  [
+    "agent_approval_queue",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "limit",
+    100,
+  ],
+  [
+    "agent_approval_queue",
+    "eq",
+    [
+      "status",
+      "pending",
+    ],
+  ],
+  [
+    "invoke",
+    "resume-agent-run",
+    {
+      "body": {
+        "approval_id": "a3",
+        "decision": "rejected",
+      },
+    },
+  ],
+  [
+    "toast",
+    "error",
+    "הביצוע נכשל: boom",
+  ],
+  [
+    "agent_approval_queue",
+    "select",
+    "*",
+  ],
+  [
+    "agent_approval_queue",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "limit",
+    100,
+  ],
+  [
+    "agent_approval_queue",
+    "eq",
+    [
+      "status",
+      "pending",
+    ],
+  ],
+]
+`;
+
+exports[`ApprovalsTab characterization > renders pending cards, then the history tab 1`] = `
+"<div class="space-y-4"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-5 w-5 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><h3 class="font-semibold">אישורים</h3><p class="text-sm text-muted-foreground">פעולות שדורשות אישור אנושי לפני ביצוע</p></div><div dir="ltr" data-orientation="horizontal"><div role="tablist" aria-orientation="horizontal" class="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground" tabindex="0" data-orientation="horizontal" style="outline-color: none; outline-style: none; outline-width: initial;"><button type="button" role="tab" aria-selected="true" aria-controls="radix-id-content-pending" data-state="active" id="radix-id-trigger-pending" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">ממתינים</button><button type="button" role="tab" aria-selected="false" aria-controls="radix-id-content-history" data-state="inactive" id="radix-id-trigger-history" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">היסטוריה</button></div><div data-state="active" data-orientation="horizontal" role="tabpanel" aria-labelledby="radix-id-trigger-pending" id="radix-id-content-pending" tabindex="0" class="ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 mt-3"><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-3 pl-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3"><div class="flex items-start justify-between gap-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 flex-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-4 w-4 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="font-semibold truncate">send_message</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-primary/80 bg-amber-500/15 text-amber-700 dark:text-amber-300">ממתין</div></div><p class="text-sm text-muted-foreground mt-1">שליחת הודעה ללקוח</p></div><div class="text-xs text-muted-foreground whitespace-nowrap flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock h-3 w-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>לפני כשעתיים</div></div><pre class="text-xs bg-muted/50 rounded p-2 overflow-auto max-h-48 dir-ltr">{
+  "to": "client-1",
+  "text": "שלום"
+}</pre><p class="text-xs text-muted-foreground">תוקף עד: 13.12.2026, 10:00:00</p><div class="flex gap-2"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 text-primary-foreground shadow-elevation-1 h-9 rounded-md px-3 bg-emerald-600 hover:bg-emerald-700"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-4 w-4 ml-1"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> אשר</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-x h-4 w-4 ml-1"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg> דחה</button></div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3"><div class="flex items-start justify-between gap-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 flex-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-4 w-4 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="font-semibold truncate">delete_lead</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-primary/80 bg-muted text-muted-foreground">פג תוקף</div></div></div><div class="text-xs text-muted-foreground whitespace-nowrap flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock h-3 w-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>לפני כ־4 שעות</div></div><pre class="text-xs bg-muted/50 rounded p-2 overflow-auto max-h-48 dir-ltr">{
+  "lead": "l-1"
+}</pre><p class="text-xs text-muted-foreground">תוקף עד: 11.12.2026, 21:00:00</p></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3"><div class="flex items-start justify-between gap-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 flex-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-4 w-4 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="font-semibold truncate">כותרת בלבד</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-primary/80 bg-amber-500/15 text-amber-700 dark:text-amber-300">ממתין</div></div></div><div class="text-xs text-muted-foreground whitespace-nowrap flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock h-3 w-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>אתמול</div></div><pre class="text-xs bg-muted/50 rounded p-2 overflow-auto max-h-48 dir-ltr">{
+  "why": "בדיקה"
+}</pre><div class="flex gap-2"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 text-primary-foreground shadow-elevation-1 h-9 rounded-md px-3 bg-emerald-600 hover:bg-emerald-700"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-4 w-4 ml-1"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> אשר</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-x h-4 w-4 ml-1"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg> דחה</button></div></div></div></div></div></div></div></div></div>"
+`;
+
+exports[`ApprovalsTab characterization > renders pending cards, then the history tab 2`] = `"<div class="space-y-4"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-5 w-5 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><h3 class="font-semibold">אישורים</h3><p class="text-sm text-muted-foreground">פעולות שדורשות אישור אנושי לפני ביצוע</p></div><div dir="ltr" data-orientation="horizontal"><div role="tablist" aria-orientation="horizontal" class="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground" tabindex="0" data-orientation="horizontal" style="outline-color: none; outline-style: none; outline-width: initial;"><button type="button" role="tab" aria-selected="false" aria-controls="radix-id-content-pending" data-state="inactive" id="radix-id-trigger-pending" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">ממתינים</button><button type="button" role="tab" aria-selected="true" aria-controls="radix-id-content-history" data-state="active" id="radix-id-trigger-history" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="0" data-orientation="horizontal" data-radix-collection-item="">היסטוריה</button></div><div data-state="active" data-orientation="horizontal" role="tabpanel" aria-labelledby="radix-id-trigger-history" id="radix-id-content-history" tabindex="0" class="ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 mt-3"><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-3 pl-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3"><div class="flex items-start justify-between gap-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 flex-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-4 w-4 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="font-semibold truncate">fb_pause</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-primary/80 bg-red-500/15 text-red-700 dark:text-red-300">נכשל</div></div></div><div class="text-xs text-muted-foreground whitespace-nowrap flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock h-3 w-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>לפני 3 ימים</div></div><p class="text-xs text-red-600 dark:text-red-400">token expired</p></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3"><div class="flex items-start justify-between gap-2"><div class="flex-1 min-w-0"><div class="flex items-center gap-2 flex-wrap"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-4 w-4 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><span class="font-semibold truncate">create_task</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-primary/80 bg-blue-500/15 text-blue-700 dark:text-blue-300">בוצע</div></div></div><div class="text-xs text-muted-foreground whitespace-nowrap flex items-center gap-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock h-3 w-3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>לפני 4 ימים</div></div></div></div></div></div></div></div></div></div>"`;
+
+exports[`ApprovalsTab characterization > renders pending cards, then the history tab 3`] = `
+[
+  [
+    "agent_approval_queue",
+    "select",
+    "*",
+  ],
+  [
+    "agent_approval_queue",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "limit",
+    100,
+  ],
+  [
+    "agent_approval_queue",
+    "eq",
+    [
+      "status",
+      "pending",
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "select",
+    "*",
+  ],
+  [
+    "agent_approval_queue",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_approval_queue",
+    "limit",
+    100,
+  ],
+  [
+    "agent_approval_queue",
+    "in",
+    [
+      "status",
+      [
+        "approved",
+        "executing",
+        "rejected",
+        "executed",
+        "failed",
+        "expired",
+      ],
+    ],
+  ],
+]
+`;
+
+exports[`ApprovalsTab characterization > renders the loading and empty states of both tabs 1`] = `"<div class="space-y-4"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-5 w-5 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><h3 class="font-semibold">אישורים</h3><p class="text-sm text-muted-foreground">פעולות שדורשות אישור אנושי לפני ביצוע</p></div><div dir="ltr" data-orientation="horizontal"><div role="tablist" aria-orientation="horizontal" class="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground" tabindex="0" data-orientation="horizontal" style="outline-color: none; outline-style: none; outline-width: initial;"><button type="button" role="tab" aria-selected="true" aria-controls="radix-id-content-pending" data-state="active" id="radix-id-trigger-pending" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">ממתינים</button><button type="button" role="tab" aria-selected="false" aria-controls="radix-id-content-history" data-state="inactive" id="radix-id-trigger-history" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">היסטוריה</button></div><div data-state="active" data-orientation="horizontal" role="tabpanel" aria-labelledby="radix-id-trigger-pending" id="radix-id-content-pending" tabindex="0" class="ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 mt-3" style="animation-duration: 0s;"><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-3 pl-2"><p class="text-sm text-muted-foreground">טוען...</p></div></div></div></div></div></div></div>"`;
+
+exports[`ApprovalsTab characterization > renders the loading and empty states of both tabs 2`] = `"<div class="space-y-4"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-5 w-5 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><h3 class="font-semibold">אישורים</h3><p class="text-sm text-muted-foreground">פעולות שדורשות אישור אנושי לפני ביצוע</p></div><div dir="ltr" data-orientation="horizontal"><div role="tablist" aria-orientation="horizontal" class="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground" tabindex="0" data-orientation="horizontal" style="outline-color: none; outline-style: none; outline-width: initial;"><button type="button" role="tab" aria-selected="true" aria-controls="radix-id-content-pending" data-state="active" id="radix-id-trigger-pending" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">ממתינים</button><button type="button" role="tab" aria-selected="false" aria-controls="radix-id-content-history" data-state="inactive" id="radix-id-trigger-history" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">היסטוריה</button></div><div data-state="active" data-orientation="horizontal" role="tabpanel" aria-labelledby="radix-id-trigger-pending" id="radix-id-content-pending" tabindex="0" class="ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 mt-3"><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-3 pl-2"><div class="rounded-lg border bg-card shadow-elevation-1 p-8 text-center text-muted-foreground">אין בקשות ממתינות</div></div></div></div></div></div></div></div>"`;
+
+exports[`ApprovalsTab characterization > renders the loading and empty states of both tabs 3`] = `"<div class="space-y-4"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-5 w-5 text-amber-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg><h3 class="font-semibold">אישורים</h3><p class="text-sm text-muted-foreground">פעולות שדורשות אישור אנושי לפני ביצוע</p></div><div dir="ltr" data-orientation="horizontal"><div role="tablist" aria-orientation="horizontal" class="inline-flex h-10 items-center justify-center rounded-md bg-muted p-1 text-muted-foreground" tabindex="0" data-orientation="horizontal" style="outline-color: none; outline-style: none; outline-width: initial;"><button type="button" role="tab" aria-selected="false" aria-controls="radix-id-content-pending" data-state="inactive" id="radix-id-trigger-pending" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="-1" data-orientation="horizontal" data-radix-collection-item="">ממתינים</button><button type="button" role="tab" aria-selected="true" aria-controls="radix-id-content-history" data-state="active" id="radix-id-trigger-history" class="inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50" tabindex="0" data-orientation="horizontal" data-radix-collection-item="">היסטוריה</button></div><div data-state="active" data-orientation="horizontal" role="tabpanel" aria-labelledby="radix-id-trigger-history" id="radix-id-content-history" tabindex="0" class="ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 mt-3"><div dir="ltr" class="relative overflow-hidden h-[60vh]" style="position: relative; --radix-scroll-area-corner-width: 0px; --radix-scroll-area-corner-height: 0px;"><style>[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}</style><div data-radix-scroll-area-viewport="" class="h-full w-full rounded-[inherit]" style="overflow-x: hidden; overflow-y: scroll;"><div style="min-width: 100%; display: table;"><div class="space-y-3 pl-2"><div class="rounded-lg border bg-card shadow-elevation-1 p-8 text-center text-muted-foreground">אין היסטוריה</div></div></div></div></div></div></div></div>"`;

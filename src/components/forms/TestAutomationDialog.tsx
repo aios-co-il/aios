@@ -292,7 +292,7 @@ export function TestAutomationDialog({
     },
   });
 
-  const handleClose = () => {
+  function handleClose() {
     setSelectedLeadId("");
     setSelectedClientId("");
     setSelectedTaskId("");
@@ -300,14 +300,14 @@ export function TestAutomationDialog({
     setNewStatus("");
     setTestResult(null);
     onOpenChange(false);
-  };
+  }
 
   const selectedLead = leads.find((l: any) => l.id === selectedLeadId);
   const selectedClient = clients.find((c: any) => c.id === selectedClientId);
   const selectedTask = tasks.find((t: any) => t.id === selectedTaskId);
   const isMeetingTrigger = automation?.trigger_type === "meeting_created";
 
-  const canRunTest = () => {
+  function canRunTest() {
     if (testMode === "contact") {
       return selectedLeadId || selectedClientId;
     } else if (testMode === "task") {
@@ -316,7 +316,7 @@ export function TestAutomationDialog({
       return selectedLeadId && newStatus;
     }
     return false;
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>

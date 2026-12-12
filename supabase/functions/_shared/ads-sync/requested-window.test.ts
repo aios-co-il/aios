@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import {
   MAX_REQUESTED_WINDOW_DAYS,
   parseRequestedWindow,

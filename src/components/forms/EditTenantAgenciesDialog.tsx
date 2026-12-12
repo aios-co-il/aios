@@ -109,17 +109,17 @@ export default function EditTenantAgenciesDialog({
     },
   });
 
-  const handleSubmit = () => {
+  function handleSubmit() {
     mutation.mutate(selectedAgencies);
-  };
+  }
 
-  const handleToggle = (agencyId: string) => {
+  function handleToggle(agencyId: string) {
     setSelectedAgencies((prev) =>
       prev.includes(agencyId)
         ? prev.filter((id) => id !== agencyId)
         : [...prev, agencyId],
     );
-  };
+  }
 
   const isLoading = loadingAgencies || loadingAccess;
 

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { resolveTenantHomeAgencyId } from "../_shared/resolve-tenant-agency.ts";
+import { authorizeLeadPost } from "./caller-gate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +16,8 @@ const corsHeaders = {
  * 2. Direct Meta webhook
  * 3. Make.com scenario
  *
- * URL: /functions/v1/webhook-meta-leads?tenant_id=xxx&agency_id=yyy
+ * URL: /functions/v1/webhook-meta-leads?tenant_id=xxx&agency_id=yyy&secret=zzz
+ * (caller-gate.ts: the shared secret, a real tenant, its own agency).
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -45,9 +47,11 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
+    const target = await authorizeLeadPost(req, supabase, corsHeaders);
+    if (target instanceof Response) {
+      return target;
+    }
     const url = new URL(req.url);
-    const tenantId = url.searchParams.get("tenant_id");
-    const agencyId = url.searchParams.get("agency_id");
     const source = url.searchParams.get("source") || "paid_ads";
 
     const rawBody = await req.json();
@@ -72,26 +76,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Resolve tenant
-    let resolvedTenantId = tenantId;
-    let resolvedAgencyId = agencyId;
-
-    if (!resolvedTenantId) {
-      // Try to find from first lead's ad account or default
-      const { data: defaultTenant } = await supabase
-        .from("tenants")
-        .select("id")
-        .limit(1)
-        .single();
-      resolvedTenantId = defaultTenant?.id;
-    }
-
-    if (!resolvedTenantId) {
-      return new Response(JSON.stringify({ error: "tenant_id required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const resolvedTenantId = target.tenantId;
+    let resolvedAgencyId = target.agencyId;
 
     // Get default / shared agency if not specified
     if (!resolvedAgencyId) {
@@ -165,12 +151,14 @@ Deno.serve(async (req) => {
         });
 
         if (insertError) {
-          errors.push(`Insert error: ${insertError.message}`);
+          console.error("webhook-meta-leads insert:", insertError);
+          errors.push("Insert error");
         } else {
           created++;
         }
-      } catch (err: any) {
-        errors.push(`Lead processing error: ${err.message}`);
+      } catch (err) {
+        console.error("webhook-meta-leads lead:", err);
+        errors.push("Lead processing error");
       }
     }
 
@@ -190,9 +178,9 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       },
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("webhook-meta-leads error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

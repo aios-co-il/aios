@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CallWordsField, Field, SaveScope } from "./PersonaFields";
@@ -15,6 +14,7 @@ import {
   parseCallWords,
 } from "./carmenPersonas";
 import { PersonaLookPicker } from "./PersonaLookPicker";
+import { PersonaEditorActions } from "./PersonaEditorActions";
 
 interface PersonaEditorProps {
   /** The character to edit, or null to create one. */
@@ -130,25 +130,13 @@ export function PersonaEditor({
         forOrg={forOrg}
         onChange={setForOrg}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={!canSave}>
-          שמירה
-        </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          ביטול
-        </Button>
-        {onDelete && (
-          <Button
-            type="button"
-            variant="ghost"
-            className="text-destructive"
-            disabled={busy}
-            onClick={onDelete}
-          >
-            {deleteLabel(persona, isOwn)}
-          </Button>
-        )}
-      </div>
+      <PersonaEditorActions
+        canSave={canSave}
+        busy={busy}
+        deleteLabel={deleteLabel(persona, isOwn)}
+        onDelete={onDelete}
+        onCancel={onCancel}
+      />
     </form>
   );
 }

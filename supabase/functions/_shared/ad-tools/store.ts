@@ -7,6 +7,7 @@ import type { DbClient } from "../supabase-clients.ts";
 import type { AdToolIdentity } from "./caller.ts";
 import { META_SETTING_KEYS, META_TABLE_TYPES } from "./meta-links.ts";
 import type { AdScopeStore } from "./scope.ts";
+import { isOAuthClientToken } from "../oauth-client-token.ts";
 
 /** The parts of the typed service-role client (serviceClient()) the identity
  * and store read with. Handlers still on supabase-js 2.45 pass serviceClient()
@@ -17,6 +18,9 @@ export type StoreDb = Pick<DbClient, "auth" | "rpc" | "from">;
 export function createAdToolIdentity(db: StoreDb): AdToolIdentity {
   return {
     async getUserId(token) {
+      if (isOAuthClientToken(token)) {
+        return null;
+      }
       const { data, error } = await db.auth.getUser(token);
       return error ? null : (data?.user?.id ?? null);
     },

@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Plus, Bot, Crown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isCarmenAgentRow } from "../../../supabase/functions/_shared/carmen/carmen-agent.ts";
 
 const CARMEN_AVATAR =
   "https://d2xsxph8kpxj0f.cloudfront.net/310419663030948028/XGJWpzb5zh76ZdoV37Q3K8/carmen-agents-avatar_17945787.png";
@@ -12,6 +13,7 @@ export interface AgentListItem {
   name: string;
   active: boolean;
   engine: string | null;
+  is_carmen?: boolean | null;
 }
 
 interface Props {
@@ -19,11 +21,6 @@ interface Props {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onCreate: () => void;
-}
-
-function isCarmen(name: string) {
-  const n = (name || "").toLowerCase();
-  return n.includes("carmen") || name?.includes("כרמן");
 }
 
 export function AgentSidebar({
@@ -34,8 +31,8 @@ export function AgentSidebar({
 }: Props) {
   // Sort: Carmen first, then by name
   const sorted = [...agents].sort((a, b) => {
-    const ac = isCarmen(a.name) ? 0 : 1;
-    const bc = isCarmen(b.name) ? 0 : 1;
+    const ac = isCarmenAgentRow(a) ? 0 : 1;
+    const bc = isCarmenAgentRow(b) ? 0 : 1;
     if (ac !== bc) {
       return ac - bc;
     }
@@ -52,7 +49,7 @@ export function AgentSidebar({
       <ScrollArea className="flex-1">
         <div className="p-2 space-y-1">
           {sorted.map((a) => {
-            const carmen = isCarmen(a.name);
+            const carmen = isCarmenAgentRow(a);
             const active = a.id === selectedId;
             return (
               <button

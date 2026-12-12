@@ -3,8 +3,6 @@
  * film order, with the scene's current picture or clip and what state it is in.
  */
 
-import { talkingLine } from "../../../supabase/functions/_shared/workshop/talking.ts";
-
 export type SceneState =
   "no_picture" | "picture" | "working" | "clip_ready" | "clip_stale" | "failed";
 
@@ -125,45 +123,6 @@ export function storyboardScenes(
     });
 }
 
-/**
- * What a talking scene's character says: its dialogue, else its narration. Kept in step with
- * public.video_talking_line, which the production uses.
- */
-export function spokenLine(scene: StoryboardScene) {
-  return talkingLine(
-    { lipsync: scene.lipsync, dialogue: scene.dialogue },
-    scene.voiceover,
-  );
-}
-
-/** The three texts of a scene as the edit form starts them. */
-export function sceneDraft(scene: StoryboardScene) {
-  return {
-    overlay_text: scene.overlayText,
-    voiceover_text: scene.voiceover,
-    dialogue: scene.lipsync ? spokenLine(scene) : scene.dialogue,
-  };
-}
-
-/** Only the texts the user really changed; null when nothing did. */
-export function changedText(
-  scene: StoryboardScene,
-  draft: Required<SceneTextPatch>,
-): SceneTextPatch | null {
-  const start = sceneDraft(scene);
-  const patch: SceneTextPatch = {};
-  if (draft.overlay_text.trim() !== start.overlay_text.trim()) {
-    patch.overlay_text = draft.overlay_text.trim();
-  }
-  if (draft.voiceover_text.trim() !== start.voiceover_text.trim()) {
-    patch.voiceover_text = draft.voiceover_text.trim();
-  }
-  if (scene.lipsync && draft.dialogue.trim() !== start.dialogue.trim()) {
-    patch.dialogue = draft.dialogue.trim();
-  }
-  return Object.keys(patch).length > 0 ? patch : null;
-}
-
 /** The board's copy of the storyboard with one scene's new texts, shown before the save returns. */
 export function applySceneEdit(
   scenes: Array<StoryboardScene>,
@@ -179,28 +138,5 @@ export function applySceneEdit(
           dialogue: patch.dialogue ?? scene.dialogue,
         }
       : scene,
-  );
-}
-
-const FORMAT = /^(\d+(?:\.\d+)?):(\d+(?:\.\d+)?)$/;
-
-/** The film's frame (the project's format, as the production uses it); Reels by default. */
-export function filmAspect(
-  payload: Record<string, unknown> | null | undefined,
-) {
-  const format = typeof payload?.format === "string" ? payload.format : "";
-  return FORMAT.test(format.trim()) ? format.trim() : "9:16";
-}
-
-/** "9:16" → the CSS aspect-ratio "9 / 16". */
-export function aspectRatioCss(format: string) {
-  const match = FORMAT.exec(format.trim());
-  return match ? `${match[1]} / ${match[2]}` : "9 / 16";
-}
-
-export function totalSeconds(scenes: Array<StoryboardScene>) {
-  return (
-    Math.round(scenes.reduce((sum, scene) => sum + scene.durationS, 0) * 10) /
-    10
   );
 }

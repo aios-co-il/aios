@@ -1,0 +1,28 @@
+export const FB_VERSION = "v21.0";
+
+export async function fbPost(
+  path: string,
+  params: Record<string, any>,
+  token: string,
+) {
+  const body = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v == null) {
+      continue;
+    }
+    body.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+  }
+  body.set("access_token", token);
+  const r = await fetch(`https://graph.facebook.com/${FB_VERSION}/${path}`, {
+    method: "POST",
+    body,
+  });
+  const json = await r.json();
+  return { ok: r.ok && !json?.error, json };
+}
+export async function fbGet(path: string, fields: string, token: string) {
+  const r = await fetch(
+    `https://graph.facebook.com/${FB_VERSION}/${path}?fields=${encodeURIComponent(fields)}&access_token=${token}`,
+  );
+  return await r.json();
+}

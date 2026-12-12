@@ -1,4 +1,4 @@
-import { isRecord } from "../_shared/ads-sync/is-record.ts";
+import { isRecord } from "../_shared/is-record.ts";
 
 /**
  * The site events a dashboard follows by their Google Analytics name, in

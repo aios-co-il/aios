@@ -163,7 +163,7 @@ export function EditUserCampaignerDialog({
     },
   });
 
-  const handleSave = () => {
+  function handleSave() {
     if (selectedCampaignerId === "create_new") {
       setShowCreateForm(true);
       return;
@@ -171,9 +171,9 @@ export function EditUserCampaignerDialog({
     updateCampaignerMutation.mutate(
       selectedCampaignerId === "none" ? null : selectedCampaignerId,
     );
-  };
+  }
 
-  const handleCreateNew = () => {
+  function handleCreateNew() {
     if (!newCampaignerName.trim()) {
       toast.error("שם מלא הוא שדה חובה");
       return;
@@ -200,9 +200,9 @@ export function EditUserCampaignerDialog({
         },
       },
     );
-  };
+  }
 
-  const handleCancelCreate = () => {
+  function handleCancelCreate() {
     setShowCreateForm(false);
     setSelectedCampaignerId("");
     setNewCampaignerName(userFullName || "");
@@ -211,7 +211,7 @@ export function EditUserCampaignerDialog({
     setSelectedAgencies([]);
     setSelectedRoles([]);
     setNotes("");
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
