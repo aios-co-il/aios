@@ -9,7 +9,8 @@ export function pulseStatusToOverall(
   if (status === "warning" || status === "no_data") {
     return "yellow";
   }
-  if (status === "healthy") {
+  if (status === "healthy" || status === "inactive") {
+    // inactive (every campaign paused) is never red or yellow.
     return "green";
   }
   return "yellow";
@@ -56,6 +57,8 @@ export function pulseStatusLabel(
       return "🔴 קריטי";
     case "no_data":
       return "🟡 אין טבלת קמפיין מחוברת";
+    case "inactive":
+      return "⚪ אין קמפיין פעיל";
     default:
       return "🟡 ממתין לבדיקה";
   }

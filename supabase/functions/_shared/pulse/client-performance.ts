@@ -16,7 +16,7 @@ export type PulseDigestClientRow = {
 export type ClientPerformance = {
   name: string;
   agency: string | null;
-  status: "critical" | "warning" | "healthy" | null;
+  status: "critical" | "warning" | "healthy" | "inactive" | null;
   reason: string | null;
   ops: boolean;
   /** Separate contact indicator: no client call logged in 14 days. */
@@ -46,6 +46,9 @@ export function clientPerformance(
     status = perfFlags.length || !allFlags.length ? "warning" : "healthy";
   } else if (row.status === "healthy") {
     status = "healthy";
+  } else if (row.status === "inactive") {
+    // Every campaign is paused: its own bucket, never red or yellow.
+    status = "inactive";
   }
   const criticalCampaign = (
     Array.isArray(row.campaign_breakdown) ? row.campaign_breakdown : []
@@ -72,6 +75,7 @@ export function tallyPerformance(clients: Array<ClientPerformance>) {
     critical: clients.filter((c) => c.status === "critical").length,
     warning: clients.filter((c) => c.status === "warning").length,
     healthy: clients.filter((c) => c.status === "healthy").length,
+    inactive: clients.filter((c) => c.status === "inactive").length,
     ops: clients.filter((c) => c.ops).length,
     noCall: clients.filter((c) => c.noRecentCall).length,
   };

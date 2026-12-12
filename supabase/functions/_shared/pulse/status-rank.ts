@@ -7,6 +7,7 @@ export function worstPulseStatus(a: PulseStatus, b: PulseStatus): PulseStatus {
     warning: 1,
     no_data: 2,
     healthy: 3,
+    inactive: 4,
   };
   return rank[a] <= rank[b] ? a : b;
 }

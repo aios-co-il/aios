@@ -21,7 +21,7 @@ export type PulseBrief = { calculatedAt: string; lines: Array<PulseLine> };
 // The pulse runs daily; an older snapshot is no longer "the current state".
 const FRESH_MS = 3 * 24 * 60 * 60 * 1000;
 const MAX_ROWS = 1000;
-const STATUS_ORDER = ["critical", "warning", "healthy", "no_data"];
+const STATUS_ORDER = ["critical", "warning", "healthy", "no_data", "inactive"];
 
 const LOG = "[carmen-realtime-session]";
 
@@ -102,9 +102,13 @@ export function pulseBriefInstructions(brief: PulseBrief): string {
 /** One client's pulse in a short spoken-friendly line. */
 export function pulseLineText(line: PulseLine): string {
   const status =
-    { critical: "🔴", warning: "🟡", healthy: "🟢", no_data: "⚪ אין נתונים" }[
-      line.status
-    ] ?? line.status;
+    {
+      critical: "🔴",
+      warning: "🟡",
+      healthy: "🟢",
+      no_data: "⚪ אין נתונים",
+      inactive: "⚪ אין קמפיין פעיל",
+    }[line.status] ?? line.status;
   const parts: Array<string> = [];
   if (line.isEcommerce) {
     if (line.purchases !== null) {

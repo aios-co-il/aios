@@ -6,6 +6,7 @@ export const PULSE_STATUS_RANK: Record<PulseStatus, number> = {
   warning: 1,
   no_data: 2,
   healthy: 3,
+  inactive: 4,
 };
 
 function worstPulseStatusFromList(statuses: Array<PulseStatus>): PulseStatus {
@@ -79,9 +80,9 @@ export function rollupStatusFromCampaigns(
           status_reason: "הקמפיינים כאן מושהים — קמפיין אחר של הלקוח באוויר",
         }
       : {
-          status: "warning",
-          status_reason:
-            "כל הקמפיינים מושהים והדוח פעיל — אם הלקוח הושהה, לסמן את הדוח כלא פעיל",
+          // No campaign runs: its own bucket, never red or yellow.
+          status: "inactive",
+          status_reason: "אין קמפיין פעיל — כל הקמפיינים מושהים",
         };
   }
 

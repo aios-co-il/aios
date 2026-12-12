@@ -6,7 +6,7 @@ export type GetLatestCampaignPulseArgs = {
   /** The pulse of one campaigner's clients (client_team), as the dashboard filters. */
   campaigner_id?: string;
   campaigner_name?: string;
-  status?: "healthy" | "warning" | "critical" | "no_data";
+  status?: "healthy" | "warning" | "critical" | "no_data" | "inactive";
 };
 
 export type AnalyzeCampaignPerformanceArgs = {

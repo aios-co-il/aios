@@ -117,6 +117,7 @@ export function buildPulseWhatsAppDigest(
     `🔴 *${tally.critical}* דורשים טיפול`,
     `🟡 *${tally.warning}* במגמה שלילית`,
     `🟢 *${tally.healthy}* תקינים`,
+    ...(tally.inactive ? [`⚪ *${tally.inactive}* בלי קמפיין פעיל`] : []),
     ...(tally.ops
       ? [
           `⚙️ *${tally.ops}* עם בעיית תפעול (בלי טבלה מחוברת / סנכרון ישן) — בדשבורד`,
