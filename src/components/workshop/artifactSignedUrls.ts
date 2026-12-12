@@ -1,10 +1,7 @@
 /** Workshop pages whose files sit in the private creative-video bucket, and their signed links. */
 
+import { isStoragePath } from "./storagePath";
 import type { WorkshopArtifact } from "./workshopFeedModel";
-
-function isStoragePath(url: string | null): url is string {
-  return !!url && !/^(https?:|data:|blob:)/i.test(url);
-}
 
 /** Files in the private creative-video bucket are stored as paths and need a signed link to show. */
 export function storagePathsIn(artifacts: Array<WorkshopArtifact>) {

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
-import { siteHref } from "./siteHref";
+import { siteHref } from "@/lib/siteHref";
 import type { useWorkshopClientCard } from "./useWorkshopClientCard";
 
 type Card = ReturnType<typeof useWorkshopClientCard>;

@@ -1,3 +1,4 @@
+import { siteHref } from "@/lib/siteHref";
 import {
   MAX_ASSET_TEXT,
   type AssetView,
@@ -85,7 +86,7 @@ export function normalizeLink(raw: string): string | null {
   if (!value || /\s/.test(value)) {
     return null;
   }
-  const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  const withScheme = siteHref(value);
   try {
     const url = new URL(withScheme);
     return url.hostname.includes(".") ? url.href : null;

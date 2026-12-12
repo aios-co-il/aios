@@ -1,6 +1,7 @@
 import { Globe, Paperclip } from "lucide-react";
 import type { ClientRow } from "./types";
 import { filesFromAttachments } from "../../copyPayload";
+import { siteHref } from "@/lib/siteHref";
 
 /** Shows the website and files a copy project takes from its client. */
 export function ClientContextCard({ client }: { client: ClientRow }) {
@@ -13,7 +14,7 @@ export function ClientContextCard({ client }: { client: ClientRow }) {
         {client.website ? (
           <a
             className="underline-offset-2 hover:underline"
-            href={websiteHref(client.website)}
+            href={siteHref(client.website)}
             target="_blank"
             rel="noreferrer"
           >
@@ -31,9 +32,4 @@ export function ClientContextCard({ client }: { client: ClientRow }) {
       </div>
     </div>
   );
-}
-
-/** Absolute link for a client website that may lack its scheme. */
-function websiteHref(website: string): string {
-  return /^https?:\/\//i.test(website) ? website : `https://${website}`;
 }
