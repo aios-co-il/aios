@@ -261,6 +261,7 @@ export const TENANT_TABLES: Record<
   telephony_settings: { agencyId: false, clientId: false },
   tenant_claude_links: { agencyId: false, clientId: false },
   tenant_claude_mcp_tokens: { agencyId: false, clientId: false },
+  tenant_claude_oauth_grants: { agencyId: false, clientId: true },
   tenant_claude_routes: { agencyId: false, clientId: false },
   tenant_claude_settings: { agencyId: false, clientId: false },
   tenant_heartbeat_settings: { agencyId: false, clientId: false },

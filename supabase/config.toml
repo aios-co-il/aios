@@ -23,6 +23,15 @@ additional_redirect_urls = [
   "https://cenboedhooldhjnjeaeifdakocglmbba.chromiumapp.org/auth",
 ]
 
+# AIOS as an OAuth 2.1 server, so a user's own Claude connects to claude-byo-mcp by signing in.
+# The consent page is the app's /oauth/consent (src/pages/OAuthConsent), on each project's
+# site_url. Dynamic registration lets claude.ai register its connector; the consent page
+# approves only Claude redirect hosts, and claude-byo-mcp serves only grants made there.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true
+
 [auth.external.google]
 enabled = true
 client_id = "env(GOOGLE_CLIENT_ID)"
@@ -65,6 +74,11 @@ additional_redirect_urls = [
   "carmen-aios://auth/**",
   "https://mcbbbameikghbbjfjgofafahfilhnhpb.chromiumapp.org/auth",
 ]
+
+# Off in Production until David decides how far a Claude sign-in token may reach (it is a full
+# user JWT: REST and edge functions accept it too). Branches and Staging use the base value.
+[remotes.production.auth.oauth_server]
+enabled = false
 
 [remotes.production.auth.mfa.totp]
 enroll_enabled = true
