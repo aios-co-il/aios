@@ -44,7 +44,7 @@ Deno.test(
       "utf8",
     );
     const sender = await readFile(
-      new URL("../send-manus-wa-message/index.ts", import.meta.url),
+      new URL("../send-manus-wa-message/send/may-send.ts", import.meta.url),
       "utf8",
     );
     assertMatch(snapshot, /claude_notify_david/);
