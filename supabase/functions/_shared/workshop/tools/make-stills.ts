@@ -1,4 +1,4 @@
-import { spendBudget } from "../budget.ts";
+import { spendBudget } from "../budget-ledger.ts";
 import { imageFormatsFrom } from "../defaults.ts";
 import { lookOf, withLook } from "../look.ts";
 import { briefProject } from "../brief-project.ts";
