@@ -19,7 +19,7 @@ import {
 import { digestOf } from "../workshop/tools/recording-db.test-fixture.ts";
 
 const DIGEST =
-  "19d23bc10cb19e600c84a53d2d24bf7bdbfa7e57d26f2b2c34af7c3c85998bbd";
+  "28dcca640117cde63ae7835cae5be0538edfc31576a3895d9a3e977278d3595e";
 const IDS = [
   "offer",
   "flush",
