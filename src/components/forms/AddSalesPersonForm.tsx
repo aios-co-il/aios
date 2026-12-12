@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,65 +11,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { Form } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Check, ChevronsUpDown } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
+import { Plus } from "lucide-react";
 import { useAgency } from "@/contexts/AgencyContext";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-
-const formSchema = z.object({
-  full_name: z.string().min(1, "שם מלא הוא שדה חובה"),
-  email: z.string().email("כתובת אימייל לא תקינה").optional().or(z.literal("")),
-  phone: z.string().optional(),
-  active: z.boolean().default(true),
-  agency_id: z.string().min(1, "סוכנות היא שדה חובה"),
-  notes: z.string().optional(),
-  folder_link: z.string().optional(),
-});
-
-type FormValues = z.infer<typeof formSchema>;
+import { SalesPersonFormFields } from "./sales-person/SalesPersonFormFields";
+import {
+  salesPersonFormSchema,
+  type SalesPersonFormValues,
+} from "./sales-person/salesPersonForm";
 
 export function AddSalesPersonForm() {
   const [open, setOpen] = useState(false);
-  const [agencyPopoverOpen, setAgencyPopoverOpen] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { selectedAgency } = useAgency();
   const { tenantId } = useCurrentTenant();
 
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<SalesPersonFormValues>({
+    resolver: zodResolver(salesPersonFormSchema),
     defaultValues: {
       full_name: "",
       email: "",
@@ -149,7 +109,7 @@ export function AddSalesPersonForm() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (values: FormValues) => {
+    mutationFn: async (values: SalesPersonFormValues) => {
       if (!tenantId) {
         throw new Error("לא נמצא tenant_id");
       }
@@ -193,7 +153,7 @@ export function AddSalesPersonForm() {
     },
   });
 
-  function onSubmit(values: FormValues) {
+  function onSubmit(values: SalesPersonFormValues) {
     createMutation.mutate(values);
   }
 
@@ -211,165 +171,7 @@ export function AddSalesPersonForm() {
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="full_name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>שם מלא *</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="agency_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>סוכנות *</FormLabel>
-                  <Popover
-                    open={agencyPopoverOpen}
-                    onOpenChange={setAgencyPopoverOpen}
-                  >
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          className={cn(
-                            "w-full justify-between h-10",
-                            !field.value && "text-muted-foreground",
-                          )}
-                        >
-                          <span className="text-right flex-1">
-                            {field.value
-                              ? agencies?.find((a) => a.id === field.value)
-                                  ?.name
-                              : "בחר סוכנות"}
-                          </span>
-                          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="w-full p-0 bg-background"
-                      align="end"
-                      dir="rtl"
-                    >
-                      <Command>
-                        <CommandInput placeholder="חפש סוכנות..." />
-                        <CommandList>
-                          <CommandEmpty>לא נמצאו סוכנויות</CommandEmpty>
-                          <CommandGroup>
-                            {agencies?.map((agency) => (
-                              <CommandItem
-                                key={agency.id}
-                                value={agency.name}
-                                onSelect={() => {
-                                  field.onChange(agency.id);
-                                  setAgencyPopoverOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4",
-                                    field.value === agency.id
-                                      ? "opacity-100"
-                                      : "opacity-0",
-                                  )}
-                                />
-                                {agency.name}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>אימייל</FormLabel>
-                    <FormControl>
-                      <Input type="email" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>טלפון</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <FormField
-              control={form.control}
-              name="active"
-              render={({ field }) => (
-                <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-base">פעיל</FormLabel>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="folder_link"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>קישור לתיקייה</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="https://..." />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="notes"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>הערות</FormLabel>
-                  <FormControl>
-                    <Textarea {...field} rows={3} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <SalesPersonFormFields form={form} agencies={agencies} />
 
             <Button
               type="submit"
