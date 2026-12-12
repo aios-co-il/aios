@@ -25,7 +25,7 @@ import {
   saveSyncRun,
 } from "../_shared/ads-sync/save-run.ts";
 import { syncAdsWindow } from "../_shared/ads-sync/write-window.ts";
-import { resolveFacebookToken } from "./integration-token.ts";
+import { resolveFacebookToken } from "../_shared/fb-insights/table-token.ts";
 
 const SOURCE = "sync-facebook-ecommerce";
 
@@ -147,11 +147,11 @@ Deno.serve(async (req) => {
       );
     }
 
-    // The table's stored connection only when its tenant may use it (integration-token.ts).
     const accessToken = await resolveFacebookToken(
       supabaseAdmin,
       tableTenantId,
       settings,
+      SOURCE,
     );
     if (!accessToken) {
       return new Response(
@@ -317,7 +317,6 @@ Deno.serve(async (req) => {
 
     const fieldKeys = FB_INSIGHTS_FIELD_KEYS;
     const fieldNames = FB_INSIGHTS_FIELD_NAMES;
-    const fieldTypes = FB_INSIGHTS_FIELD_TYPES;
 
     // Create/update fields (use admin to bypass RLS for cross-tenant tables)
     for (let i = 0; i < fieldKeys.length; i++) {
@@ -335,7 +334,7 @@ Deno.serve(async (req) => {
             table_id,
             key: fieldKeys[i],
             name: fieldNames[i],
-            type: fieldTypes[i],
+            type: FB_INSIGHTS_FIELD_TYPES[i],
             position: i,
           });
         if (fieldErr) {

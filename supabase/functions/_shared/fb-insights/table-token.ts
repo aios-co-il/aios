@@ -1,12 +1,13 @@
 /**
- * The Facebook token a table syncs with: the connection stored on the table
+ * The Facebook token a CRM table syncs with (sync-facebook-insights,
+ * sync-facebook-ecommerce): the connection stored on the table
  * (integration_settings.integration_id), but only when the table's tenant may
  * use it (its own, or shared with it: tenant_can_use_integration); else the
  * tenant's newest active org/private Facebook connection; else any active one.
  * A shared row without a token borrows its source's token.
  */
-import { tenantCanUseIntegration } from "../_shared/auth/tenant-access.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import { tenantCanUseIntegration } from "../auth/tenant-access.ts";
+import type { DbClient } from "../supabase-clients.ts";
 
 type Integration = {
   api_key?: string | null;
@@ -20,11 +21,12 @@ async function mayUseStored(
   admin: DbClient,
   tenantId: string,
   integrationId: string,
+  source: string,
 ): Promise<boolean> {
   try {
     return await tenantCanUseIntegration(admin, tenantId, integrationId);
   } catch (e) {
-    console.warn(`[sync-facebook-ecommerce] ${(e as Error).message}`);
+    console.warn(`[${source}] ${(e as Error).message}`);
     return false;
   }
 }
@@ -34,10 +36,11 @@ async function storedIntegration(
   admin: DbClient,
   tenantId: string,
   storedId: string,
+  source: string,
 ): Promise<Integration> {
-  if (!(await mayUseStored(admin, tenantId, storedId))) {
+  if (!(await mayUseStored(admin, tenantId, storedId, source))) {
     console.warn(
-      `[sync-facebook-ecommerce] stored integration ${storedId} is not usable by tenant ${tenantId}; using the tenant's own connection`,
+      `[${source}] stored integration ${storedId} is not usable by tenant ${tenantId}; using the tenant's own connection`,
     );
     return null;
   }
@@ -78,13 +81,14 @@ export async function resolveFacebookToken(
   admin: DbClient,
   tenantId: string,
   settings: Record<string, unknown>,
+  source: string,
 ): Promise<string | null> {
   const storedId = (settings.integration_id ||
     settings.integrationId ||
     null) as string | null;
   let integration: Integration = null;
   if (storedId) {
-    integration = await storedIntegration(admin, tenantId, storedId);
+    integration = await storedIntegration(admin, tenantId, storedId, source);
   }
   if (!integration?.api_key) {
     integration = await tenantIntegration(admin, tenantId, true);

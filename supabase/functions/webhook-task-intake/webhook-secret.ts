@@ -1,3 +1,4 @@
+import { timingSafeEqualStr } from "../_shared/timing-safe-equal.ts";
 import { json } from "./respond.ts";
 
 /**
@@ -12,7 +13,7 @@ export function refuseWithoutSecret(req: Request): Response | null {
   const providedSecret =
     req.headers.get("x-webhook-secret") ??
     new URL(req.url).searchParams.get("secret");
-  if (providedSecret !== expectedSecret) {
+  if (!providedSecret || !timingSafeEqualStr(providedSecret, expectedSecret)) {
     return json({ error: "Unauthorized" }, 401);
   }
   return null;
