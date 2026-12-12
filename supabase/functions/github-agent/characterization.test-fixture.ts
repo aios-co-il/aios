@@ -1,7 +1,7 @@
-// Scenarios for handler.characterization.test.ts. Develop's handler reads
-// user.id outside the block that declares user, so every action ends in a
-// ReferenceError; the scenarios run once that way and once with a global
-// `user`, which makes every action path reachable.
+// Scenarios for handler.characterization.test.ts. The handler before the
+// caller check read user.id outside the block that declared user, so every
+// action ended in a ReferenceError; the scenarios ran once that way and once
+// with a global `user`, which reached every action path. Both runs are kept.
 
 import {
   AI,

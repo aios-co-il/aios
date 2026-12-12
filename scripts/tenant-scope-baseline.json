@@ -583,14 +583,6 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/github-agent/actions/approval.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
-  "supabase/functions/github-agent/actions/fix-code.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/gmail-api/index.ts": {
     "unscoped": 1,
     "tenantList": 0
