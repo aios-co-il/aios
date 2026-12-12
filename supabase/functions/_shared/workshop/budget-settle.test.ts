@@ -1,5 +1,7 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
-import { budgetOf, checkBudget, spendBudget } from "./budget.ts";
+import { checkBudget } from "./budget-check.ts";
+import { spendBudget } from "./budget-ledger.ts";
+import { budgetOf } from "./budget.ts";
 import { settleFromRuns } from "./budget-settle.ts";
 
 type Run = { kind: string; status: string; cost_usd: number };

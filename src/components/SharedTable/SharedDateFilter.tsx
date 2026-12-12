@@ -1,9 +1,6 @@
 import { useState } from "react";
-import { addDays, format } from "date-fns";
-import { he } from "date-fns/locale";
 import { CalendarIcon, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +8,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Label } from "@/components/ui/label";
 import {
   Popover,
   PopoverContent,
@@ -19,7 +15,8 @@ import {
 } from "@/components/ui/popover";
 import { SHARED_TABLE_DATE_FILTERS } from "@/lib/dashboardDateFilters";
 import { cn } from "@/lib/utils";
-import { MAX_CUSTOM_RANGE_DAYS } from "../../../supabase/functions/_shared/share-links/request-range.ts";
+import { CustomRangeFields } from "./date-filter/CustomRangeFields";
+import { selectionLabel } from "./date-filter/sharedDateRange";
 import type { SharedDateSelection } from "./useSharedTableData";
 
 type Props = {
@@ -71,93 +68,25 @@ export function SharedDateFilter({ value, onChange }: Props) {
               align="start"
               side="bottom"
             >
-              <div className="p-3 space-y-3">
-                <div className="flex gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">מתאריך</Label>
-                    <Calendar
-                      mode="single"
-                      selected={start}
-                      onSelect={setStart}
-                      disabled={(date) =>
-                        date > new Date() ||
-                        (!!end && (date > end || date < earliestStart(end)))
-                      }
-                      initialFocus
-                      className="p-3 pointer-events-auto"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">עד תאריך</Label>
-                    <Calendar
-                      mode="single"
-                      selected={end}
-                      onSelect={setEnd}
-                      disabled={(date) =>
-                        date > new Date() ||
-                        (!!start && (date < start || date > latestEnd(start)))
-                      }
-                      className="p-3 pointer-events-auto"
-                    />
-                  </div>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCustomOpen(false)}
-                  >
-                    ביטול
-                  </Button>
-                  <Button
-                    size="sm"
-                    disabled={!start || !end}
-                    onClick={() => {
-                      onChange({
-                        filter: "custom",
-                        customStart: start,
-                        customEnd: end,
-                      });
-                      setCustomOpen(false);
-                    }}
-                  >
-                    החל
-                  </Button>
-                </div>
-              </div>
+              <CustomRangeFields
+                start={start}
+                end={end}
+                onStart={setStart}
+                onEnd={setEnd}
+                onCancel={() => setCustomOpen(false)}
+                onApply={() => {
+                  onChange({
+                    filter: "custom",
+                    customStart: start,
+                    customEnd: end,
+                  });
+                  setCustomOpen(false);
+                }}
+              />
             </PopoverContent>
           </Popover>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
-
-/**
- * The first start day a picked end allows: public-table refuses a window
- * longer than MAX_CUSTOM_RANGE_DAYS, both ends counted.
- */
-function earliestStart(end: Date): Date {
-  return addDays(end, -(MAX_CUSTOM_RANGE_DAYS - 1));
-}
-
-/** The last end day a picked start allows (see earliestStart). */
-function latestEnd(start: Date): Date {
-  return addDays(start, MAX_CUSTOM_RANGE_DAYS - 1);
-}
-
-/** The trigger's text: the custom days or the preset's name. */
-function selectionLabel(value: SharedDateSelection): string {
-  if (value.filter === "custom" && value.customStart && value.customEnd) {
-    return `${shortDay(value.customStart)} - ${shortDay(value.customEnd)}`;
-  }
-  return (
-    SHARED_TABLE_DATE_FILTERS.find((option) => option.value === value.filter)
-      ?.label || "בחר טווח"
-  );
-}
-
-/** A day as dd/MM/yy. */
-function shortDay(date: Date): string {
-  return format(date, "dd/MM/yy", { locale: he });
 }

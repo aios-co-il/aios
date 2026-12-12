@@ -1,0 +1,10 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SalesCells characterization > renders seed 7 as before 1`] = `"<table><tbody><tr><td class="p-2 text-center">0</td><td class="p-2 text-center">0</td><td class="p-2 text-center">₪0</td><td class="p-2 text-center text-xs whitespace-nowrap text-muted-foreground" title="תקופה קודמת">—</td><td class="p-2 text-center text-green-600">3<span class="block text-xs font-normal text-muted-foreground">רכישות</span></td><td class="p-2 text-center text-blue-600">₪0</td><td class="p-2 text-center text-green-600">0</td><td class="p-2 text-center text-xs whitespace-nowrap text-muted-foreground" title="תקופה קודמת">—</td><td class="p-2 text-center text-blue-600">₪0</td><td class="p-2 text-center text-xs whitespace-nowrap text-muted-foreground" title="תקופה קודמת">—</td><td class="p-2 text-center">0</td></tr></tbody></table>"`;
+
+exports[`SalesCells characterization > renders the same cells for 3000 seeded cases 1`] = `
+{
+  "digest": "a273b8599ad1574b34735b0a789549b0a12b9dd28e6a196ecf2f30c5aa0914fe",
+  "distinct": 2788,
+}
+`;

@@ -1,0 +1,159 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SALES_METRICS characterization > computes the same for 4000 seeded figures 1`] = `
+{
+  "digest": "041a7becbe7b2be7ab92d8aa5c0048844a35876c85de723d2622f028aad9b032",
+  "distinct": 2019,
+}
+`;
+
+exports[`SALES_METRICS characterization > keeps every metric's settings 1`] = `
+[
+  {
+    "format": "currency",
+    "goodWhen": "up",
+    "hooks": [
+      "whyEmpty",
+      "source",
+      "money",
+    ],
+    "icon": "Banknote",
+    "key": "revenue",
+    "label": "הכנסות",
+    "name": "revenue",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "ratio",
+    "goodWhen": "up",
+    "hooks": [
+      "whyEmpty",
+      "source",
+      "money",
+    ],
+    "icon": "TrendingUp",
+    "key": "roas",
+    "label": "ROAS",
+    "name": "roas",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "number",
+    "goodWhen": "up",
+    "hooks": [
+      "source",
+    ],
+    "icon": "ShoppingBag",
+    "key": "purchases",
+    "label": "רכישות",
+    "name": "purchases",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "currency",
+    "goodWhen": "down",
+    "hooks": [
+      "whyEmpty",
+      "source",
+      "money",
+    ],
+    "icon": "Receipt",
+    "key": "costPerPurchase",
+    "label": "עלות לרכישה",
+    "name": "costPerPurchase",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "number",
+    "goodWhen": "up",
+    "hooks": [
+      "available",
+      "source",
+    ],
+    "icon": "ShoppingCart",
+    "key": "addToCart",
+    "label": "הוספה לעגלה (ATC)",
+    "name": "addToCart",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "currency",
+    "goodWhen": "up",
+    "hooks": [
+      "available",
+    ],
+    "icon": "Store",
+    "key": "wooRevenue",
+    "label": "הכנסות WooCommerce",
+    "name": "wooRevenue",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "number",
+    "goodWhen": "up",
+    "hooks": [
+      "available",
+    ],
+    "icon": "Store",
+    "key": "wooOrders",
+    "label": "הזמנות WooCommerce",
+    "name": "wooOrders",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "currency",
+    "goodWhen": "up",
+    "hooks": [
+      "available",
+      "source",
+    ],
+    "icon": "ChartColumn",
+    "key": "gaRevenue",
+    "label": "הכנסות לפי Analytics",
+    "name": "gaRevenue",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "currency",
+    "goodWhen": "up",
+    "hooks": [
+      "available",
+      "whyEmpty",
+      "source",
+      "money",
+    ],
+    "icon": "Banknote",
+    "key": "adsRevenue",
+    "label": "הכנסות לפי הפלטפורמות",
+    "name": "adsRevenue",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+]
+`;
