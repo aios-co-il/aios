@@ -471,7 +471,7 @@ verify_jwt = false
 
 [functions.cron-sync-facebook-insights]
 entrypoint = "./functions/cron-sync-facebook-insights/entry.ts"
-verify_jwt = false
+verify_jwt = true
 
 [functions.transcribe-voice]
 entrypoint = "./functions/transcribe-voice/entry.ts"

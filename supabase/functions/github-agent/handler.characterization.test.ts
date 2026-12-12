@@ -4,6 +4,10 @@
 // outbound call. The digest was measured under Deno 2 on develop's handler
 // before the split into topic files, and the split gives the same one.
 // supabase-js@2 resolves to 2.120.0 there, as in CI.
+// The caller check (caller-access.ts) then changed the answers on purpose:
+// user calls no longer end in "user is not defined", users outside the
+// tenant get 403, approve/reject/fix need the tenant's owner, and the
+// approval reads are scoped to the tenant.
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -14,7 +18,7 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "8ba06d182fcec8a6722371290dd0fd2a9a6f2f5c890a6890c6856a9b990ffdec";
+  "739c876a8bf3937034b41b727c5fdd76969401a178efdcbcf836369f7ce22674";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const BASE_ENV = ENV_KEYS;
 
