@@ -180,7 +180,7 @@ export function SendReportDialog({
     }
   }, [gmailToken]);
 
-  const handleSend = async () => {
+  async function handleSend() {
     if (!screenshotBlob) {
       toast.error("לא נוצר צילום מסך");
       return;
@@ -363,7 +363,7 @@ export function SendReportDialog({
       });
       setIsSending(false);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
