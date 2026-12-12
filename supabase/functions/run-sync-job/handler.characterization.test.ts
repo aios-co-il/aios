@@ -3,8 +3,9 @@
 // stateful fake database and ManyChat, and every response, network call and
 // log line, in order, is hashed into one digest. The digest was taken on the
 // single-file index.ts before it was split; a refactor that keeps it keeps
-// the behaviour. Date.now is pinned and long waits (throttle, 429 back-off)
-// run at once.
+// the behaviour. Re-pinned once when runs became service-role only (callers
+// without the service key now get 401). Date.now is pinned and long waits
+// (throttle, 429 back-off) run at once.
 import { assertEquals } from "jsr:@std/assert@1";
 
 import { servedHandler } from "../_shared/testing/served-handler.ts";
@@ -12,7 +13,7 @@ import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test
 import { NOW, scenario } from "./run-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "83944fe97169aa0d5964179281fe7ad3f4cfc81e42eb8330620d80edee183333";
+  "7def7ded6e9c0f4214b4842b63a10d4e5d6c74dbfac8dc20332003bda9eed23f";
 
 const SEEDS = 3000;
 
