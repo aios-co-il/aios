@@ -1191,7 +1191,7 @@
     "unscoped": 3,
     "tenantList": 0
   },
-  "supabase/functions/scheduled-report-worker/index.ts": {
+  "supabase/functions/scheduled-report-worker/due.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

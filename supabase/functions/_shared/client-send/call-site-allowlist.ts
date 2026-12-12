@@ -61,7 +61,7 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "manage-manus-wa/index.ts": "AIO-261(b) send_message, after AIO-229",
   "notify-team-message/send/green-sender.ts":
     "AIO-261(b) staff notices, override phones",
-  "scheduled-report-worker/index.ts": "AIO-261(b) report emails",
+  "scheduled-report-worker/email-channel.ts": "AIO-261(b) report emails",
   "send-manus-wa-voice/index.ts": "AIO-246 no caller or tenant check yet",
   "send-resend-email/index.ts": "AIO-246 no caller or tenant check yet",
   "telegram-send/index.ts": "AIO-246 no caller or tenant check yet",
