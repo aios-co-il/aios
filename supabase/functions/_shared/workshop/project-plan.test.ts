@@ -1,5 +1,5 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
-import { planProject, type StartProjectInput } from "./defaults.ts";
+import { planProject, type StartProjectInput } from "./project-plan.ts";
 
 /** Pins planProject over a seeded grid of briefs and model hints, so moving it changes nothing. */
 
@@ -11,7 +11,7 @@ function rng(seed: number) {
   };
 }
 
-function pick<T>(random: () => number, list: Array<T>): T {
+function pick<T>(random: () => number, list: ReadonlyArray<T>): T {
   return list[Math.floor(random() * list.length)];
 }
 
