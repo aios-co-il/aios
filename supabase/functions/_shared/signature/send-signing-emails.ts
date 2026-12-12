@@ -6,7 +6,7 @@ import {
   type SignatureEmailColors,
 } from "../signature-email-template.ts";
 import type { SignatureContact } from "./contact.ts";
-import { safeOrigin } from "./email-html.ts";
+import { appLinkOrigin } from "../google-oauth/app-origin.ts";
 import {
   loadSignatureEmailSettings,
   resolveSignatureEmailLogo,
@@ -54,7 +54,7 @@ export async function sendSignatureDocumentEmails(
     tenantId,
   );
 
-  const origin = safeOrigin(opts.baseUrl);
+  const origin = appLinkOrigin(opts.baseUrl);
   const emailLogoUrl = await resolveSignatureEmailLogo(
     supabase,
     tenantId,

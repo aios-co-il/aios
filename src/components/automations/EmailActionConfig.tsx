@@ -12,10 +12,8 @@ import {
 } from "@/components/ui/select";
 import { useBroadcastDomains } from "@/hooks/useBroadcastDomains";
 import { formatSenderEmail } from "@/lib/senderEmailDomain";
-import {
-  EmailRecipientsListEditor,
-  migrateLegacyEmailRecipients,
-} from "./EmailRecipientsListEditor";
+import { EmailRecipientsListEditor } from "./email-recipients/EmailRecipientsListEditor";
+import { migrateLegacyEmailRecipients } from "./email-recipients/migrateLegacyEmailRecipients";
 import { EmailWebhookMappingPanel } from "./EmailWebhookMappingPanel";
 
 interface Props {

@@ -1,8 +1,11 @@
 /**
- * Calendar actions through Unified.to for a signed-in caller: list, create,
- * update and delete events on the tenant's unified_calendar connection.
+ * Calendar actions through Unified.to for a signed-in member of the tenant
+ * (or a super admin): list, create, update and delete events on the
+ * tenant's unified_calendar connection, or on a named connection the tenant
+ * holds.
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
 import { resolveConnectionId, unifiedCalendar } from "./connection.ts";
 import { listEvents } from "./list-events.ts";
 import { corsHeaders, respond } from "./respond.ts";
@@ -45,6 +48,15 @@ export async function handleCalendarProxy(req: Request): Promise<Response> {
     if (!tenant_id) {
       return respond({ error: "tenant_id is required" }, 400);
     }
+    const refused = await refuseUnlessTenantMember(
+      supabase,
+      tenant_id,
+      user.id,
+      corsHeaders,
+    );
+    if (refused) {
+      return refused;
+    }
 
     // Find the unified calendar connection for this tenant
     const connectionId = await resolveConnectionId(
@@ -52,6 +64,12 @@ export async function handleCalendarProxy(req: Request): Promise<Response> {
       tenant_id,
       explicit_connection_id,
     );
+    if (connectionId === null) {
+      console.warn(
+        "unified-calendar-proxy refused: connection of another tenant",
+      );
+      return respond({ error: "Forbidden" }, 403);
+    }
     if (!connectionId) {
       return respond(
         {

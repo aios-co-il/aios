@@ -2,7 +2,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0
 
 import { cloneSignatureFromTemplate } from "./clone-template.ts";
 import type { SignatureContact } from "./contact.ts";
-import { safeOrigin } from "./email-html.ts";
+import { appLinkOrigin } from "../google-oauth/app-origin.ts";
 import { prepareOwnDocument } from "./own-document.ts";
 import { sendSignatureDocumentEmails } from "./send-signing-emails.ts";
 import { SIGNABLE_STATUSES } from "./signable-document.ts";
@@ -95,7 +95,7 @@ export async function prepareSignatureDocumentForSigning(
     throw new Error("אין חותמים במסמך");
   }
 
-  const origin = safeOrigin(baseUrl);
+  const origin = appLinkOrigin(baseUrl);
   const phone = recipient?.phone ?? contactDetails?.phone;
 
   return {

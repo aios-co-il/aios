@@ -74,9 +74,15 @@ function unifiedAnswer(rnd: () => number, method: string): Response {
 /** The seeded world: the request, the environment and the fake network. */
 export function world(seed: number) {
   const rnd = rng(seed);
+  const superAdmin = rnd() < 0.1;
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
-    tables: { tenant_integrations: integrations(rnd) },
+    tables: {
+      tenant_integrations: integrations(rnd),
+      tenant_users:
+        rnd() < 0.85 ? [{ tenant_id: TENANT, user_id: "user-1" }] : [],
+    },
+    rpc: { is_super_admin: () => superAdmin },
     users: { good: "user-1" },
     failing:
       rnd() < 0.08 ? { tenant_integrations: "integrations down" } : undefined,
