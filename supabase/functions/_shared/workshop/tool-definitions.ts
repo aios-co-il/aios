@@ -1,4 +1,4 @@
-import { EDIT_TOOL } from "./edit-tool.ts";
+import { EDIT_TOOL } from "./tool-definition-edit.ts";
 import { LANDING_TOOLS } from "./landing/tool-definitions.ts";
 import { CREATIVE_TOOLS } from "./tool-definitions-creative.ts";
 import { PRODUCE_VIDEO_TOOL } from "./tool-definitions-produce.ts";

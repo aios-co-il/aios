@@ -1,6 +1,6 @@
 import { assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing@1/bdd";
-import { EDIT_TOOL } from "./edit-tool.ts";
+import { EDIT_TOOL } from "./tool-definition-edit.ts";
 import { MOTION_TEXT_RULE, motionField } from "./motion-text.ts";
 import { WORKSHOP_TOOLS } from "./tool-definitions.ts";
 

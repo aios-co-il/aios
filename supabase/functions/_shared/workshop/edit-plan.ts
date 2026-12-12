@@ -57,7 +57,7 @@ const listAt = (value: unknown, index: number) =>
   Array.isArray(value) ? text(value[index]) : "";
 
 /**
- * One value per scene. The tool schema asks for arrays (edit-tool.ts); a single string a model
+ * One value per scene. The tool schema asks for arrays (tool-definition-edit.ts); a single string a model
  * sends anyway is read as the same value for every scene (e.g. one speaker throughout).
  */
 const eachOrAll = (value: unknown, index: number) =>
