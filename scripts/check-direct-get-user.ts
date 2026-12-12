@@ -5,8 +5,10 @@
  * _shared/oauth-client-token.ts) refuse tokens Supabase Auth issued to an OAuth client, which
  * are meant for claude-byo-mcp only; a direct getUser() would accept them as the user.
  *
- * The functions that still call getUser() directly are counted per file in
- * direct-get-user-baseline.json; a count may only go down, and a new file may not start.
+ * The functions that still call getUser() directly are counted per function folder
+ * (supabase/functions/<name>; per file under _shared) in direct-get-user-baseline.json, so
+ * moving a call between files of one function changes nothing. A count may only go down,
+ * and a new function may not start.
  * `node scripts/check-direct-get-user.ts --write-baseline` rewrites the baseline.
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,6 +36,12 @@ export const GUARDED_HELPERS = new Set([
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   runGuard(root, process.argv.includes("--write-baseline"));
+}
+
+/** The baseline key of a source file: its function folder, or the file itself under _shared. */
+export function baselineKey(file: string): string {
+  const parts = file.split("/");
+  return parts[2] === "_shared" ? file : parts.slice(0, 3).join("/");
 }
 
 /** Direct getUser() calls in one source text. */
@@ -76,7 +84,8 @@ function directCounts(root: string): Record<string, number> {
       ? 0
       : countDirectCalls(readFileSync(path, "utf8"));
     if (n > 0) {
-      counts[file] = n;
+      const key = baselineKey(file);
+      counts[key] = (counts[key] ?? 0) + n;
     }
   }
   return counts;
@@ -91,7 +100,7 @@ function runGuard(root: string, write: boolean): void {
     );
     writeFileSync(baselinePath, `${JSON.stringify(sorted, null, 2)}\n`);
     console.log(
-      `Direct getUser baseline: ${Object.keys(sorted).length} files written.`,
+      `Direct getUser baseline: ${Object.keys(sorted).length} entries written.`,
     );
     return;
   }
@@ -114,6 +123,6 @@ function runGuard(root: string, write: boolean): void {
     process.exit(1);
   }
   console.log(
-    `Direct getUser: ${Object.keys(counts).length} files, none above the baseline.`,
+    `Direct getUser: ${Object.keys(counts).length} entries, none above the baseline.`,
   );
 }
