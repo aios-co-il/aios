@@ -2,14 +2,9 @@
 // text fitting behind them. Layer ids are random, so each is replaced by its position. The digest
 // pins 600 seeded runs, so moving this code cannot change it.
 import { assertStrictEquals } from "jsr:@std/assert@1";
-import {
-  buildOfferBoardLayers,
-  fitCta,
-  fitFontSize,
-  footerModules,
-  parseOfferBullets,
-  wrapLines,
-} from "./offerBoard.ts";
+import { buildOfferBoardLayers } from "./offerBoard.ts";
+import { footerModules, parseOfferBullets } from "./offer-board/modules.ts";
+import { fitCta, fitFontSize, wrapLines } from "./offer-board/text-fit.ts";
 import { digestOf } from "../workshop/tools/recording-db.test-fixture.ts";
 
 const DIGEST =
