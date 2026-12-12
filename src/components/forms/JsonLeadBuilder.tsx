@@ -77,7 +77,7 @@ export default function JsonLeadBuilder() {
       }));
   }, [baseFields, customByKey]);
 
-  const toggleField = (fieldKey: string) => {
+  function toggleField(fieldKey: string) {
     if (fieldKey === "tenant_slug") {
       return;
     }
@@ -86,9 +86,9 @@ export default function JsonLeadBuilder() {
         ? prev.filter((k) => k !== fieldKey)
         : [...prev, fieldKey],
     );
-  };
+  }
 
-  const generateJson = () => {
+  function generateJson() {
     const json: Record<string, string> = {};
 
     selectedFields.forEach((fieldKey) => {
@@ -99,10 +99,11 @@ export default function JsonLeadBuilder() {
     });
 
     return JSON.stringify(json, null, 2);
-  };
+  }
 
-  const copyJson = () =>
+  function copyJson() {
     void copyToClipboard(generateJson(), "הועתק ללוח", "JSON הועתק בהצלחה");
+  }
 
   return (
     <Card>

@@ -72,17 +72,17 @@ export default function EditSalesPersonAgenciesDialog({
     },
   });
 
-  const handleSubmit = () => {
+  function handleSubmit() {
     updateMutation.mutate(selectedAgencies);
-  };
+  }
 
-  const handleToggle = (agencyId: string) => {
+  function handleToggle(agencyId: string) {
     setSelectedAgencies((prev) =>
       prev.includes(agencyId)
         ? prev.filter((id) => id !== agencyId)
         : [...prev, agencyId],
     );
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
