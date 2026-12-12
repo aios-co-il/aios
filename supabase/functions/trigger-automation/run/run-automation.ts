@@ -1,4 +1,4 @@
-import { impliedStatusKind } from "../../_shared/automation-status.ts";
+import { impliedStatusKind } from "../../_shared/automation-status/triggers.ts";
 import { skipLogMessage } from "../../_shared/automations/skipped-run-log.ts";
 import { checkConditions } from "../conditions.ts";
 import { runFlow } from "../flow/run-flow.ts";

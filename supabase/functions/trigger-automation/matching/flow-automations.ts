@@ -1,4 +1,4 @@
-import { impliedStatusKind } from "../../_shared/automation-status.ts";
+import { impliedStatusKind } from "../../_shared/automation-status/triggers.ts";
 import { validateFlowTriggerConfig } from "../flow/trigger-match/validate-flow-trigger.ts";
 import { ownOrShared } from "./trigger-automations.ts";
 
