@@ -1,63 +1,6 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
 import { workshopAddAssets } from "./add-assets.ts";
-
-/** Small seeded generator, so every run builds the same scenarios. */
-function rng(seed: number) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 2 ** 32;
-  };
-}
-
-/** A Supabase stand-in that logs every call with its arguments and fails the writes a scenario picks. */
-function recordingDb(random: () => number, existing: Array<unknown>) {
-  const log: Array<unknown> = [];
-  let writes = 0;
-  const failWrites = new Set([0, 1, 2, 3, 4, 5].filter(() => random() < 0.2));
-  function from(table: string) {
-    const steps: Array<unknown> = [];
-    let op = "select";
-    function answer() {
-      log.push({ table, op, steps });
-      if (op === "select" && table === "workshop_assets") {
-        return { data: existing, error: null };
-      }
-      if (op === "select") {
-        return {
-          data: { id: "item-1", client_id: null, payload: { title: "p" } },
-          error: null,
-        };
-      }
-      const index = writes++;
-      return failWrites.has(index)
-        ? { data: null, error: { message: `write ${index} failed` } }
-        : { data: { id: `${table}-${index}` }, error: null };
-    }
-    const builder: Record<string, unknown> = {};
-    for (const name of ["select", "eq", "in", "order", "match", "limit"]) {
-      builder[name] = (...args: Array<unknown>) => {
-        steps.push([name, ...args]);
-        return builder;
-      };
-    }
-    for (const name of ["insert", "update", "upsert", "delete"]) {
-      builder[name] = (...args: Array<unknown>) => {
-        op = name;
-        steps.push([name, ...args]);
-        return builder;
-      };
-    }
-    builder.single = () => Promise.resolve(answer());
-    builder.maybeSingle = () => Promise.resolve(answer());
-    builder.then = (resolve: (value: unknown) => unknown) => resolve(answer());
-    return builder;
-  }
-  return {
-    log,
-    db: { from, rpc: () => Promise.resolve({ data: null, error: null }) },
-  };
-}
+import { digestOf, recordingDb, rng } from "./recording-db.test-fixture.ts";
 
 const URLS = [
   "https://site.example/a.jpg",
@@ -99,7 +42,11 @@ function scenario(seed: number) {
 
 async function run(seed: number) {
   const { random, existing, assets, item, imports } = scenario(seed);
-  const { log, db } = recordingDb(random, existing);
+  const { log, db } = recordingDb(random, (table) =>
+    table === "workshop_assets"
+      ? existing
+      : { id: "item-1", client_id: null, payload: { title: "p" } },
+  );
   const result = await workshopAddAssets({
     supabase: db,
     tenantId: "tenant-1",
@@ -125,15 +72,6 @@ async function run(seed: number) {
           },
   });
   return { result, log };
-}
-
-/** sha256 of every scenario's result and calls. */
-async function digestOf(value: unknown) {
-  const bytes = new TextEncoder().encode(JSON.stringify(value));
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(hash), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
 }
 
 Deno.test(
