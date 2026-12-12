@@ -1263,7 +1263,7 @@
     "unscoped": 1,
     "tenantList": 1
   },
-  "supabase/functions/sync-manychat-subscribers/index.ts": {
+  "supabase/functions/sync-manychat-subscribers/sync/match-clients.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
