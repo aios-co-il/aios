@@ -53,7 +53,8 @@ export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
   "gmail-api/index.ts": "the person's own Gmail",
   "invite-user/index.ts": "an owner invites a team member",
   "send-chat-message/manychat/send-text.ts": "the chat screen",
-  "send-meeting-notification/index.ts": "a person triggers one ManyChat flow",
+  "send-meeting-notification/manychat-flow.ts":
+    "a person triggers one ManyChat flow",
 };
 
 export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {

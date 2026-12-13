@@ -1219,7 +1219,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/send-meeting-notification/index.ts": {
+  "supabase/functions/send-meeting-notification/subscriber.ts": {
     "unscoped": 2,
     "tenantList": 0
   },
