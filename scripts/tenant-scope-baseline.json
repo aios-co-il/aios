@@ -639,7 +639,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/import-broadcast-list-sheet/index.ts": {
+  "supabase/functions/import-broadcast-list-sheet/list-write.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
