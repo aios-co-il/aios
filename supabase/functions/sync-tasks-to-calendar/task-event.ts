@@ -9,21 +9,22 @@ export type SyncTask = {
   google_calendar_event_id: string | null;
 };
 
+/**
+ * Naive wall-clock + timeZone (not toISOString/'Z'): the edge runtime runs in
+ * UTC, so a parsed "09:30" became 09:30Z and the event landed 2-3 hours late
+ * in Israel. Same as create-task-calendar-event.
+ */
 export function taskEvent(task: SyncTask) {
-  // Parse time (format: HH:MM:SS)
-  const startDateTime = new Date(`${task.due_date}T${task.due_time}`);
+  // due_time is HH:MM:SS from a Postgres time column
+  const startNaive = `${task.due_date}T${task.due_time}`;
   const durationMs = (task.duration_minutes || 30) * 60 * 1000;
-  const endDateTime = new Date(startDateTime.getTime() + durationMs);
+  const endNaive = new Date(Date.parse(`${startNaive}Z`) + durationMs)
+    .toISOString()
+    .slice(0, 19);
   return {
     summary: task.title,
     description: "משימה ממערכת Marketing Captain",
-    start: {
-      dateTime: startDateTime.toISOString(),
-      timeZone: "Asia/Jerusalem",
-    },
-    end: {
-      dateTime: endDateTime.toISOString(),
-      timeZone: "Asia/Jerusalem",
-    },
+    start: { dateTime: startNaive, timeZone: "Asia/Jerusalem" },
+    end: { dateTime: endNaive, timeZone: "Asia/Jerusalem" },
   };
 }
