@@ -49,6 +49,7 @@ export function ShareSummaryDialog({
   const { data: summaryShort } = useSummaryShort(recording.id, open);
   const [version, setVersion] = useState<SummaryVersion>("full");
   const [includeLink, setIncludeLink] = useState(true);
+  const [includeTranscript, setIncludeTranscript] = useState(false);
   useEffect(() => setVersion(summaryShort ? "short" : "full"), [summaryShort]);
 
   const meetingName = recording.meeting_topic || "פגישה";
@@ -72,6 +73,7 @@ export function ShareSummaryDialog({
       version,
       summaryShort,
       includeLink,
+      includeTranscript,
       sendWhatsApp,
       sendEmail,
       attachDocx,
@@ -106,6 +108,8 @@ export function ShareSummaryDialog({
             hasShort={!!summaryShort}
             includeLink={includeLink}
             onIncludeLinkChange={setIncludeLink}
+            includeTranscript={includeTranscript}
+            onIncludeTranscriptChange={setIncludeTranscript}
             tenantId={tenantId}
             recordingId={recording.id}
           />
