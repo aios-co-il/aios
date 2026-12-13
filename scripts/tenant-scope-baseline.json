@@ -451,8 +451,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/client-follow-up-worker/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/client-follow-up-worker/due-clients.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/clone-entity-to-tenant/index.ts": {
@@ -543,8 +543,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/duplicate-client/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/duplicate-client/copy-parts.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/duplicate-client/handler.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/facebook-auth/pages/integration.ts": {
@@ -639,7 +643,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/import-broadcast-list-sheet/index.ts": {
+  "supabase/functions/import-broadcast-list-sheet/list-write.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -707,7 +711,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/meeting-bot-webhook/index.ts": {
+  "supabase/functions/meeting-bot-webhook/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
@@ -1219,7 +1223,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/send-meeting-notification/index.ts": {
+  "supabase/functions/send-meeting-notification/subscriber.ts": {
     "unscoped": 2,
     "tenantList": 0
   },
@@ -1315,8 +1319,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/task-notification-worker/index.ts": {
-    "unscoped": 8,
+  "supabase/functions/task-notification-worker/due-tasks.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/task-notification-worker/task-scope.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/telegram-poll/index.ts": {
