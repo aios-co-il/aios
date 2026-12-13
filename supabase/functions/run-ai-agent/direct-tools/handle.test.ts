@@ -32,38 +32,39 @@ function fixture(
   return { ...database, executions, notified, dependencies };
 }
 
+/** Carmen with send_message and an owner caller; any other request throws. */
+function carmenCallerRows(request: Request): unknown {
+  const table = new URL(request.url).pathname.split("/").at(-1);
+  const rows: Record<string, unknown> = {
+    ai_agents: [
+      {
+        id: "agent",
+        name: "Carmen",
+        is_carmen: true,
+        active: true,
+        allowed_tools: ["send_message"],
+        disabled_tools: [],
+      },
+    ],
+    user_roles: [{ role: "owner" }],
+    profiles: { campaigner_id: null },
+  };
+  if (!table || !(table in rows)) {
+    throw new Error(`Unexpected request: ${request.url}`);
+  }
+
+  return rows[table];
+}
+
 Deno.test(
   "sensitive direct-tool calls enqueue approval after caller resolution without executing",
   async () => {
     const test = fixture((request) => {
-      const table = new URL(request.url).pathname.split("/").at(-1);
-
-      if (table === "ai_agents") {
-        return [
-          {
-            id: "agent",
-            name: "Carmen",
-            is_carmen: true,
-            active: true,
-            allowed_tools: ["send_message"],
-            disabled_tools: [],
-          },
-        ];
-      }
-
-      if (table === "user_roles") {
-        return [{ role: "owner" }];
-      }
-
-      if (table === "profiles") {
-        return { campaigner_id: null };
-      }
-
-      if (table === "agent_approval_queue") {
+      if (request.url.includes("agent_approval_queue")) {
         return { id: "approval" };
       }
 
-      throw new Error(`Unexpected request: ${request.url}`);
+      return carmenCallerRows(request);
     });
     const response = await handleDirectTool(
       {

@@ -57,7 +57,7 @@ Deno.test("sendQueued", async (t) => {
             integrationId: "line-1",
             senderUserId: "david",
             phoneNumber: "972501234567",
-            sendKind: "chat",
+            sendKind: "owner_send",
             sendRef: "claude_send_as:log-1",
             message: "שלום",
           },

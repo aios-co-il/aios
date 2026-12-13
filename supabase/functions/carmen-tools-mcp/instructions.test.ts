@@ -23,6 +23,7 @@ Deno.test("the instructions name the report tools that exist", async () => {
     "list_report_schedules",
     "send_report_now",
     "create_report_schedule",
+    "preview_report_picture",
   ]) {
     assertStringIncludes(names.join(","), name);
     assertStringIncludes(SERVER_INSTRUCTIONS, name);

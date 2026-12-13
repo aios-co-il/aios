@@ -52,4 +52,19 @@ export const reportScheduleTools = [
       required: ["client_id", "table_id", "frequency"],
     },
   },
+  {
+    name: "preview_report_picture",
+    description:
+      "תמונה של דוח טבלה לתצוגה מקדימה לפני שליחה, בלי לשלוח כלום: עם table_id מצלם את קישור השיתוף הפעיל של הטבלה ומחזיר run_id; קוראים שוב עם run_id אחרי כ-15 שניות ומקבלים image_url (קישור חתום לשעה). טבלה בלי קישור שיתוף פעיל נדחית.",
+    parameters: {
+      type: "object",
+      properties: {
+        table_id: { type: "string", description: "מזהה טבלת הדוח" },
+        run_id: {
+          type: "string",
+          description: "מזהה הצילום מהקריאה הקודמת",
+        },
+      },
+    },
+  },
 ];

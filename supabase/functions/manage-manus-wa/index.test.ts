@@ -135,6 +135,21 @@ Deno.test({
     );
 
     await t.step(
+      "send_message to a group id sends to the group, not to a phone made of its digits",
+      async () => {
+        const group = "120363413246972906@g.us";
+        const { replies, gateway } = await run(
+          [{ token: MEMBER, body: send(group) }],
+          {},
+          { APP_ENV: "production" },
+        );
+        assertStrictEquals(replies[0].status, 200);
+        assertStrictEquals(replies[0].body.sentTo, group);
+        assertEquals(gateway[0].body, { to: group, body: "שלום" });
+      },
+    );
+
+    await t.step(
       "a line on its own gateway sends and reads status there, not on Manus, and gets no Manus QR",
       async () => {
         const { replies, gateway, http } = await run(
