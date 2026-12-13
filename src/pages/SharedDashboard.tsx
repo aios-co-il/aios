@@ -116,6 +116,7 @@ import {
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
 import { useSharedDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
 import { sharedDashboardQueryOptions } from "@/components/SharedDashboard/useSharedDashboardData";
+import { useSnapshotParam } from "./useSnapshotParam";
 
 const PLATFORM_CONFIG: Record<string, { name: string; color: string }> = {
   facebook_insights: { name: "Facebook", color: "text-blue-600" },
@@ -222,7 +223,7 @@ interface SharedDashboardProps {
 export default function SharedDashboard({
   shareTokenOverride,
   initialDateFilter = "last_30_days",
-  snapshotMode = false,
+  snapshotMode: hostSnapshotMode = false,
   dateFilter: hostDateFilter,
   onDateFilterChange,
   customDateRange: hostCustomDateRange,
@@ -230,6 +231,8 @@ export default function SharedDashboard({
 }: SharedDashboardProps = {}) {
   const params = useParams();
   const shareToken = shareTokenOverride ?? params.shareToken;
+  // The share link with ?snapshot=1 is the render worker's report picture.
+  const snapshotMode = useSnapshotParam() || hostSnapshotMode;
   const [ownDateFilter, setOwnDateFilter] = useState(initialDateFilter);
   // The client card holds the window so its send capture shows the same one.
   const dateFilter = hostDateFilter ?? ownDateFilter;
