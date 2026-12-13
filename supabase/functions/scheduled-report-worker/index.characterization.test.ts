@@ -14,8 +14,10 @@ import {
 } from "./characterization-world.test-fixture.ts";
 
 const COUNT = Number(Deno.env.get("CHAR_COUNT") ?? 1000);
+// Re-taken when the worker stopped accepting REPORT_WORKER_SECRET (the gateway
+// now verifies a service_role JWT): only the "Bearer worker" worlds changed, to 401.
 const DIGEST =
-  "6be2d5c0942efbe9bc785aa1405118139d84c49a99a8054e85f0ccd01cbc6861";
+  "a792868d81cb1865f0651eaa599dfbc10bb326016642e2610493f4f8674aa5bb";
 const FIXED = Date.parse("2026-12-12T06:00:00Z");
 
 type Handler = (req: Request) => Promise<Response>;
