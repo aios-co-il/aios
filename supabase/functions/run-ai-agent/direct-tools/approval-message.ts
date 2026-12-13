@@ -44,13 +44,28 @@ export function approvalMessage(queued: QueuedApproval): string {
 /** How long the WhatsApp notice may hold up the queued answer. */
 const NOTIFY_TIMEOUT_MS = 5000;
 
+type Env = (name: string) => string | undefined;
+
 /**
  * Sends the approval request to the requester through claude-notify (Lilo's
  * line), addressed to their own number, when they may approve it. The whole
  * flow (lookups and send) is bounded by timeoutMs. True only when sent.
  */
 export function whatsAppApprovalNotifier(
-  env: (name: string) => string | undefined = (name) => Deno.env.get(name),
+  env: Env = (name) => Deno.env.get(name),
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = NOTIFY_TIMEOUT_MS,
+) {
+  return whatsAppRequesterNotifier(approvalMessage, env, fetchImpl, timeoutMs);
+}
+
+/**
+ * Sends messageFor(call) to the requester's own number through claude-notify,
+ * on the same terms as the approval request. True only when sent.
+ */
+export function whatsAppRequesterNotifier(
+  messageFor: (queued: QueuedApproval) => string,
+  env: Env = (name) => Deno.env.get(name),
   fetchImpl: typeof fetch = fetch,
   timeoutMs = NOTIFY_TIMEOUT_MS,
 ) {
@@ -89,7 +104,7 @@ export function whatsAppApprovalNotifier(
         body: JSON.stringify({
           tenant_id: queued.tenantId,
           chat_id: chatId,
-          message: approvalMessage(queued),
+          message: messageFor(queued),
         }),
         signal: deadline,
       });
