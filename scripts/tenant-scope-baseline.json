@@ -543,8 +543,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/duplicate-client/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/duplicate-client/copy-parts.ts": {
+    "unscoped": 2,
+    "tenantList": 0
+  },
+  "supabase/functions/duplicate-client/handler.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/facebook-auth/pages/integration.ts": {
