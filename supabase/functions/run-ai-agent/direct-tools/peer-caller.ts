@@ -6,15 +6,18 @@
  */
 const CARMEN_PEER_CALLERS: ReadonlySet<string> = new Set(["claude"]);
 
-/** Turns the peer rule off without a deploy: CARMEN_MCP_PEER_DIRECT=off. */
-const KILL_SWITCH = "CARMEN_MCP_PEER_DIRECT";
+/**
+ * Off until the exposed MCP key is rotated: set CARMEN_MCP_PEER_DIRECT=on to turn
+ * the peer rule on, and remove it (or set anything else) to turn it off, no deploy.
+ */
+const SWITCH = "CARMEN_MCP_PEER_DIRECT";
 
 /** Whether this direct caller runs Carmen's tools as Carmen, without the direct queue. */
 export function runsAsCarmen(
   caller: string,
   env: (name: string) => string | undefined = (name) => Deno.env.get(name),
 ): boolean {
-  if ((env(KILL_SWITCH) ?? "").trim().toLowerCase() === "off") {
+  if ((env(SWITCH) ?? "").trim().toLowerCase() !== "on") {
     return false;
   }
 
