@@ -1,7 +1,8 @@
 // The page a report picture is taken of. Run input is written by tenant members, so only a
 // share link of this environment's app (a table or dashboard report) is ever opened.
+// Share slugs may be short custom ones (Production has 3-7 characters), so any length from 3 is allowed.
 
-const SHARE_PATH = /^\/shared\/(table|dashboard)\/[A-Za-z0-9_-]{8,128}$/;
+const SHARE_PATH = /^\/shared\/(table|dashboard)\/[A-Za-z0-9_-]{3,128}$/;
 
 /** The app origins whose share links may be photographed: REPORT_SHOT_ORIGINS, else the environment's app. */
 export function shotOrigins(
