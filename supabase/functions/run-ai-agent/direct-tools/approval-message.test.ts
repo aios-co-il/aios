@@ -21,9 +21,10 @@ const queued = {
 };
 
 /** The requester's profile and campaigner rows, overridable per test. */
-const db = (campaigner: Record<string, unknown> = {}) =>
+const db = (campaigner: Record<string, unknown> = {}, role = "owner") =>
   guardDb({
     tables: {
+      user_roles: [{ user_id: USER, tenant_id: TENANT, role }],
       profiles: [{ id: USER, campaigner_id: CAMPAIGNER }],
       campaigners: [
         {
@@ -73,6 +74,11 @@ Deno.test(
       null,
     );
     assertEquals(await requesterPhone(db({ phone: null }), queued), null);
+    assertEquals(
+      await requesterPhone(db({}, "member"), queued),
+      null,
+      "a requester who may not approve a send gets no notice",
+    );
   },
 );
 
@@ -130,4 +136,18 @@ Deno.test("whatsAppApprovalNotifier", async (t) => {
       );
     },
   );
+
+  await t.step("gives up at the deadline, lookups included", async () => {
+    const stalled = {
+      from: () => ({
+        select: () => ({ eq: () => ({ eq: () => new Promise(() => {}) }) }),
+      }),
+    } as unknown as Parameters<ReturnType<typeof whatsAppApprovalNotifier>>[0];
+    const started = Date.now();
+    assertEquals(
+      await whatsAppApprovalNotifier(env, fetch, 50)(stalled, queued),
+      false,
+    );
+    assert(Date.now() - started < 1000);
+  });
 });

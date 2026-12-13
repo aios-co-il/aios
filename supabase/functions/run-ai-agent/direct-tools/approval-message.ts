@@ -1,4 +1,5 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
+import { canApproveRow } from "../../_shared/carmen/approvals/gate.ts";
 import { approvalShortCode } from "../approvals/codes.ts";
 import type { QueuedApproval } from "./queue-approval.ts";
 
@@ -44,14 +45,33 @@ export function approvalMessage(queued: QueuedApproval): string {
 const NOTIFY_TIMEOUT_MS = 5000;
 
 /**
- * The requester's own WhatsApp number: the active campaigner of this tenant
- * that their profile points at. Null when there is none; never a phone a
- * report list or a fallback picks.
+ * The requester's own WhatsApp number, only when they may approve this very
+ * call themselves (canApproveRow on their roles in this tenant): the active
+ * campaigner of this tenant that their profile points at. Null otherwise;
+ * never a phone a report list or a fallback picks.
  */
 export async function requesterPhone(
   db: DbClient,
-  queued: Pick<QueuedApproval, "tenantId" | "userId">,
+  queued: Pick<QueuedApproval, "tenantId" | "userId" | "name">,
 ): Promise<string | null> {
+  const roles = await db
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", queued.userId)
+    .eq("tenant_id", queued.tenantId);
+  if (roles.error) {
+    console.warn(
+      `[direct-tool] approval notify: roles: ${roles.error.message}`,
+    );
+    return null;
+  }
+  const decision = canApproveRow(
+    { tool_name: queued.name, requested_by: queued.userId },
+    { userId: queued.userId, roles: (roles.data ?? []).map((r) => r.role) },
+  );
+  if (!decision.ok) {
+    return null;
+  }
   const profile = await db
     .from("profiles")
     .select("campaigner_id")
@@ -74,13 +94,18 @@ export async function requesterPhone(
 
 /**
  * Sends the approval request to the requester through claude-notify (Lilo's
- * line), addressed to their own number. True only when claude-notify says sent.
+ * line), addressed to their own number, when they may approve it. The whole
+ * flow (lookups and send) is bounded by timeoutMs. True only when sent.
  */
 export function whatsAppApprovalNotifier(
   env: (name: string) => string | undefined = (name) => Deno.env.get(name),
   fetchImpl: typeof fetch = fetch,
+  timeoutMs = NOTIFY_TIMEOUT_MS,
 ) {
-  return async (db: DbClient, queued: QueuedApproval): Promise<boolean> => {
+  return (db: DbClient, queued: QueuedApproval): Promise<boolean> =>
+    withDeadline(send(db, queued), timeoutMs);
+
+  async function send(db: DbClient, queued: QueuedApproval): Promise<boolean> {
     const url = env("SUPABASE_URL") || "";
     const key = env("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!url || !key) {
@@ -89,7 +114,9 @@ export function whatsAppApprovalNotifier(
     try {
       const chatId = await requesterPhone(db, queued);
       if (!chatId) {
-        console.warn("[direct-tool] approval notify: requester has no phone");
+        console.warn(
+          "[direct-tool] approval notify: no approver phone for the requester",
+        );
         return false;
       }
       const res = await fetchImpl(`${url}/functions/v1/claude-notify`, {
@@ -103,7 +130,7 @@ export function whatsAppApprovalNotifier(
           chat_id: chatId,
           message: approvalMessage(queued),
         }),
-        signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.sent !== true) {
@@ -117,5 +144,24 @@ export function whatsAppApprovalNotifier(
       console.warn(`[direct-tool] approval notify failed: ${String(e)}`);
       return false;
     }
-  };
+  }
+}
+
+/** The task's answer, or false once the deadline passes (a warning is logged). */
+async function withDeadline(
+  task: Promise<boolean>,
+  ms: number,
+): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`[direct-tool] approval notify timed out after ${ms}ms`);
+      resolve(false);
+    }, ms);
+  });
+  try {
+    return await Promise.race([task, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
