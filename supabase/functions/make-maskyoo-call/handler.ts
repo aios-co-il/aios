@@ -12,6 +12,7 @@ import {
 import { callerUserId } from "./caller.ts";
 import { corsHeaders, json } from "./http.ts";
 import { requestClick2Call } from "./maskyoo-api.ts";
+import { refuseOutsideTenant } from "./tenant-gate.ts";
 
 /** Handles one request: preflight, then the call. */
 export async function handleMakeMaskyooCall(req: Request): Promise<Response> {
@@ -22,7 +23,7 @@ export async function handleMakeMaskyooCall(req: Request): Promise<Response> {
     return await placeCall(req);
   } catch (error) {
     console.error("make-maskyoo-call error:", error);
-    return json({ error: (error as Error).message }, 500);
+    return json({ error: "Internal error" }, 500);
   }
 }
 
@@ -49,6 +50,10 @@ async function placeCall(req: Request): Promise<Response> {
     caller_user_id: userId,
     to_number,
   };
+  const refused = await refuseOutsideTenant(supabase, parties);
+  if (refused) {
+    return refused;
+  }
 
   const { data: settings } = await supabase
     .from("maskyoo_settings")
