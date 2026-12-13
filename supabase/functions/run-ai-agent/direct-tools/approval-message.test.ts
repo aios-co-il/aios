@@ -3,9 +3,9 @@ import { guardDb } from "../../_shared/client-send/fake-guard-db.ts";
 import { approvalShortCode } from "../approvals/codes.ts";
 import {
   approvalMessage,
-  requesterPhone,
   whatsAppApprovalNotifier,
 } from "./approval-message.ts";
+import { requesterPhone } from "./approver-phone.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const USER = "22222222-2222-4222-8222-222222222222";
