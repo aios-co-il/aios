@@ -747,6 +747,23 @@
         "method": "GET",
         "url": "this-project.supabase.co/rest/v1/automation_flow_steps?select=automation_id%2Cconfiguration%2Ctenant_id&step_type=eq.trigger&configuration-%3E%3Efacebook_form_id=eq.form-unknown",
         "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/automation_flow_steps?select=tenant_id&step_type=eq.trigger&configuration-%3E%3Efacebook_page_id=eq.page-1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/rest/v1/lead_notification_events?on_conflict=tenant_id%2Csource%2Cexternal_id&columns=%22tenant_id%22%2C%22source%22%2C%22external_id%22%2C%22form_id%22",
+        "body": [
+          {
+            "tenant_id": "tenant-1",
+            "source": "fb-unmapped",
+            "external_id": "lg-4",
+            "form_id": "form-unknown"
+          }
+        ]
       }
     ]
   },

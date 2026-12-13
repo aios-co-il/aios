@@ -1,4 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { ANON_KEY, fakeJwt } from "../_shared/auth/jwt-test-fixtures.ts";
+import { sweepCallerAllowed } from "./caller.ts";
 import { createSummarySweepHandler } from "./handler.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 
@@ -32,7 +34,10 @@ function emptyDb(): DbClient {
 Deno.test("meeting-summary-sweep", async (t) => {
   const work: Array<Promise<unknown>> = [];
   const handle = createSummarySweepHandler({
-    serviceRoleKey: "service-key",
+    isServiceCaller: (req) =>
+      sweepCallerAllowed(req, (name) =>
+        name === "SUPABASE_SERVICE_ROLE_KEY" ? "service-key" : undefined,
+      ),
     createSupabase: emptyDb,
     writeSummary: () => Promise.resolve(),
     waitUntil: (job) => work.push(job),
@@ -43,6 +48,22 @@ Deno.test("meeting-summary-sweep", async (t) => {
 
     assertEquals(res.status, 401);
   });
+
+  await t.step("refuses the anon key", async () => {
+    const res = await handle(post(ANON_KEY));
+
+    assertEquals(res.status, 401);
+  });
+
+  await t.step(
+    "accepts Vault's service_role JWT that differs from SUPABASE_SERVICE_ROLE_KEY",
+    async () => {
+      const res = await handle(post(fakeJwt({ role: "service_role" })));
+
+      assertEquals(res.status, 200);
+      assertEquals(await res.json(), { claimed: null });
+    },
+  );
 
   await t.step("claims nothing when no request is overdue", async () => {
     const res = await handle(post("service-key"));
