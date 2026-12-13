@@ -37,7 +37,10 @@ Deno.test(
   "pulse queue terminates at the Manus sender guarded by checkWhatsAppSend",
   async () => {
     const snapshot = await readFile(
-      new URL("../campaign-pulse-snapshot/index.ts", import.meta.url),
+      new URL(
+        "../campaign-pulse-snapshot/delivery/queue-whatsapp.ts",
+        import.meta.url,
+      ),
       "utf8",
     );
     const sender = await readFile(

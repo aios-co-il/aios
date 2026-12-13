@@ -32,7 +32,11 @@ export function MakeCredentialsFields({
             type={showToken ? "text" : "password"}
             value={apiToken}
             onChange={(e) => state.setApiToken(e.target.value)}
-            placeholder="הזן את ה-API Token שלך"
+            placeholder={
+              state.hasSavedToken
+                ? "טוקן שמור (מוסתר). להחלפה, הזן טוקן חדש"
+                : "הזן את ה-API Token שלך"
+            }
             className="pl-10"
           />
           <Button

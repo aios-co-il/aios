@@ -507,7 +507,7 @@ export function EditLeadDialog({
       };
 
       // Helper function to update sales people assignments
-      const updateSalesPeopleAssignments = async () => {
+      async function updateSalesPeopleAssignments() {
         // Delete existing assignments
         await supabase
           .from("lead_sales_people")
@@ -523,7 +523,7 @@ export function EditLeadDialog({
           }));
           await supabase.from("lead_sales_people").insert(assignments);
         }
-      };
+      }
 
       // Run lead update and sales people assignments in PARALLEL
       const [leadResult] = await Promise.all([
@@ -649,7 +649,7 @@ export function EditLeadDialog({
   });
 
   // Wrapper for scheduling meeting with lead details
-  const handleScheduleMeeting = async () => {
+  async function handleScheduleMeeting() {
     const inviteeLabels = teamMembers
       .filter((member) => selectedTeamMembers.includes(member.email))
       .map((member) => member.full_name || member.email);
@@ -666,9 +666,9 @@ export function EditLeadDialog({
         setSelectedTeamMembers([]);
       },
     });
-  };
+  }
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     if (isFieldVisible("company_name") && !(values.company_name || "").trim()) {
       sonnerToast.error("שם העסק הוא שדה חובה");
       setActiveTab("details");
@@ -686,11 +686,11 @@ export function EditLeadDialog({
       return;
     }
     updateMutation.mutate(values);
-  };
+  }
 
-  const onInvalid = () => {
+  function onInvalid() {
     sonnerToast.error("יש שדות חסרים/לא תקינים — בדוק את ההודעות בטופס");
-  };
+  }
 
   const showLostReason = form.watch("status") === "closed";
 
@@ -1350,7 +1350,7 @@ export function EditLeadDialog({
               render={({ field }) => {
                 const selectedProducts = field.value || [];
 
-                const handleToggleProduct = (productId: string) => {
+                function handleToggleProduct(productId: string) {
                   const currentProducts = [...selectedProducts];
                   const index = currentProducts.indexOf(productId);
 
@@ -1371,7 +1371,7 @@ export function EditLeadDialog({
                   }, 0);
 
                   form.setValue("estimated_deal_value", totalPrice.toString());
-                };
+                }
 
                 return (
                   <FormItem>

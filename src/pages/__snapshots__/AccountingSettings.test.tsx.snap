@@ -1,0 +1,61 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AccountingSettings (Sumit) > activates a new integration without claiming Sumit accepted it 1`] = `
+[
+  {
+    "steps": [
+      [
+        "insert",
+        {
+          "api_key": "key-1",
+          "company_id": "co-1",
+          "integration_type": "sumit",
+          "is_active": true,
+          "tenant_id": "tenant-1",
+        },
+      ],
+    ],
+    "table": "tenant_integrations",
+  },
+]
+`;
+
+exports[`AccountingSettings (Sumit) > saves and toggles auto sync on an existing integration 1`] = `
+[
+  {
+    "steps": [
+      [
+        "update",
+        {
+          "api_key": "stored-key",
+          "company_id": "stored-co",
+          "updated_at": "2026-12-11T10:00:00.000Z",
+        },
+      ],
+      [
+        "eq",
+        "id",
+        "int-1",
+      ],
+    ],
+    "table": "tenant_integrations",
+  },
+  {
+    "steps": [
+      [
+        "update",
+        {
+          "auto_sync_enabled": true,
+          "updated_at": "2026-12-11T10:00:00.000Z",
+        },
+      ],
+      [
+        "eq",
+        "id",
+        "int-1",
+      ],
+    ],
+    "table": "tenant_integrations",
+  },
+]
+`;

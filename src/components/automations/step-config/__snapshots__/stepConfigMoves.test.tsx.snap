@@ -1,0 +1,116 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CreateAgentDialog (moved from StepConfigPanel) > tenant none 1`] = `
+{
+  "events": [
+    "close",
+    "close",
+  ],
+  "hash": "9c59a1bfe4fd2b1f3f7da9712fc65b14907d099f2f17b91cd8afd2b87ad77d75",
+}
+`;
+
+exports[`CreateAgentDialog (moved from StepConfigPanel) > tenant tenant-1 1`] = `
+{
+  "events": [
+    "created agent-new",
+    "close",
+    "close",
+  ],
+  "hash": "252e563b8a3a378edb0b37ef4b0ad439baef2bde8ff8156703541e830660fe6d",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 0, fields 0, tenant none 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+  ],
+  "hash": "08fc6d3a9fb7fa49c82e16f940e8a9ca60bec1e46233ea3a04dc148e27b33766",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 0, fields 0, tenant tenant-1 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+    "default_agency_id="ag2"",
+    "default_campaigner_id="c1"",
+  ],
+  "hash": "6a8b121d811b97fd5b641322dfb3a4a6c526abb4a520c8df4a7eb55dc8c9ab35",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 0, fields 1, tenant none 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+  ],
+  "hash": "c84c37d759439c6c562f742833552f19f9bd50810365a771220221926e3709fd",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 0, fields 1, tenant tenant-1 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+    "default_agency_id="ag2"",
+    "default_campaigner_id="c1"",
+  ],
+  "hash": "090951b8f314c75ac9f4349c5eb5503cc95a640a5f693bacf2d6c13e33dcfc3b",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 1, fields 0, tenant none 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+  ],
+  "hash": "ef8df65f32b5f27373a125ce17f26149c24435694f5e2e1adae1bad5fb81a7cf",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 1, fields 0, tenant tenant-1 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+    "default_agency_id="ag2"",
+  ],
+  "hash": "406f5d15e7e65d82ce9d60a864fec922c31d8340863d56579324299119b0c6c2",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 1, fields 1, tenant none 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+  ],
+  "hash": "f1dffe32db1da8c049dcd4cbfae371344abd25f5c17152bbbc8da5e1d8622b6b",
+}
+`;
+
+exports[`CreateTaskActionConfig (moved from StepConfigPanel) > config 1, fields 1, tenant tenant-1 1`] = `
+{
+  "changes": [
+    "task_title_template="ערך {{x}}"",
+    "task_notes_template="ערך {{x}}"",
+    "task_priority=10",
+    "default_agency_id="ag2"",
+  ],
+  "hash": "b78b13cfbd14b63bd0797ff0aba607ecb7b184a6aa0d2608f3abd40a5ff94225",
+}
+`;

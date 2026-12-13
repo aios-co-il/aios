@@ -15,7 +15,13 @@ function toastError(title: string) {
 export function useMakeSettingsActions(state: MakeIntegrationState) {
   const queryClient = useQueryClient();
   const { tenantId, integration, credentials, templates } = state;
-  const integrationKey = ["make-integration", tenantId];
+  /** Refresh this screen's status and the Make row other screens read. */
+  function invalidateMake() {
+    queryClient.invalidateQueries({
+      queryKey: ["make-settings-status", tenantId],
+    });
+    queryClient.invalidateQueries({ queryKey: ["make-integration", tenantId] });
+  }
 
   const testConnection = useMutation({
     mutationFn: async () => {
@@ -51,7 +57,7 @@ export function useMakeSettingsActions(state: MakeIntegrationState) {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: integrationKey });
+      invalidateMake();
       toast({
         title: "ההגדרות נשמרו",
         description: "החיבור ל-Make.com הוגדר בהצלחה",
@@ -74,7 +80,7 @@ export function useMakeSettingsActions(state: MakeIntegrationState) {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: integrationKey });
+      invalidateMake();
       toast({
         title: "החיבור נותק",
         description: "האינטגרציה עם Make.com נותקה",

@@ -8,7 +8,6 @@ import { Outlet } from "react-router-dom";
 import { Suspense } from "react";
 import { RoutedModulePermissionGate } from "@/components/ModulePermissionGate";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { useTenant } from "@/contexts/TenantContext";
 import { ViewAsProvider } from "@/contexts/ViewAsContext";
 import { ViewAsBanner } from "@/components/ViewAsBanner";
 import { CommandCenterSidecarShell } from "@/components/carmen-command/CommandCenterSidecarShell";
@@ -19,7 +18,6 @@ import { useApplyAppColorMode } from "@/theme/appColorMode";
 import { AgencySelector } from "./AgencySelector";
 import { CarmenSessionButton } from "./CarmenSessionButton";
 import { UserMenu } from "./UserMenu";
-import { useUserTenants } from "./useUserTenants";
 import { useProcessPendingInvitation } from "./useProcessPendingInvitation";
 import { useGoogleConnectRedirect } from "./useGoogleConnectRedirect";
 
@@ -39,9 +37,7 @@ export function AppLayout() {
 /** The sidebar, the header and the routed screen. */
 function AppFrame() {
   const { userId } = useCurrentUser();
-  const { currentTenantId, setCurrentTenantId, currentTenant } = useTenant();
   const contentFadeRef = useCarmenContentFade<HTMLDivElement>();
-  const { userTenants, handleTenantChange } = useUserTenants(userId);
   useProcessPendingInvitation(userId);
   useGoogleConnectRedirect();
   useApplyAppColorMode();

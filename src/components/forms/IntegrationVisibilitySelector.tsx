@@ -10,17 +10,16 @@
  * immediately when the user picks a new option.
  */
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, Lock, Globe, Users, Settings2 } from "lucide-react";
-import { toast } from "sonner";
+import { RadioGroup } from "@/components/ui/radio-group";
+import { Loader2, Settings2 } from "lucide-react";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";
-
-type Visibility = "private" | "org" | "shared";
+import { useIntegrationVisibility } from "./integration-visibility/useIntegrationVisibility";
+import {
+  VISIBILITY_OPTIONS,
+  type Visibility,
+} from "./integration-visibility/visibilityOptions";
+import { VisibilityOptionRow } from "./integration-visibility/VisibilityOptionRow";
 
 interface Props {
   integrationId: string;
@@ -29,96 +28,20 @@ interface Props {
   tenantId: string;
 }
 
-const VISIBILITY_OPTIONS: Array<{
-  value: Visibility;
-  label: string;
-  description: string;
-  icon: React.ReactNode;
-  badge?: string;
-}> = [
-  {
-    value: "private",
-    label: "פרטי",
-    description: "רק אתה יכול להשתמש בחיבור זה",
-    icon: <Lock className="h-4 w-4 text-muted-foreground" />,
-  },
-  {
-    value: "org",
-    label: "כל הארגון",
-    description: "כל חברי הארגון יכולים להשתמש בחיבור זה",
-    icon: <Globe className="h-4 w-4 text-blue-500" />,
-    badge: "מומלץ",
-  },
-  {
-    value: "shared",
-    label: "משתמשים ספציפיים",
-    description: "בחר בדיוק אילו משתמשים יקבלו גישה",
-    icon: <Users className="h-4 w-4 text-violet-500" />,
-  },
-];
-
+/** Private / whole org / specific users for one per-user connection. */
 export function IntegrationVisibilitySelector({
   integrationId,
   integrationName,
   ownerId,
   tenantId,
 }: Props) {
-  const queryClient = useQueryClient();
   const [permissionsOpen, setPermissionsOpen] = useState(false);
-
-  // Fetch current visibility
-  const { data: integration, isLoading } = useQuery({
-    queryKey: ["integration-visibility", integrationId, tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select("id, connection_visibility")
-        .eq("id", integrationId)
-        .single();
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-    enabled: !!integrationId,
-  });
-
-  const currentVisibility: Visibility =
-    (integration?.connection_visibility as Visibility) || "private";
-
-  // Mutation to update visibility
-  const updateVisibility = useMutation({
-    mutationFn: async (visibility: Visibility) => {
-      const { error } = await supabase
-        .from("tenant_integrations")
-        .update({ connection_visibility: visibility })
-        .eq("id", integrationId);
-      if (error) {
-        throw error;
-      }
-    },
-    onSuccess: (_, visibility) => {
-      queryClient.invalidateQueries({
-        queryKey: ["integration-visibility", integrationId, tenantId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["user-integrations", tenantId],
-      });
-      const labels: Record<Visibility, string> = {
-        private: "פרטי",
-        org: "כל הארגון",
-        shared: "משתמשים ספציפיים",
-      };
-      toast.success(`נראות החיבור עודכנה ל: ${labels[visibility]}`);
-      // If switching to 'shared', open the permissions dialog immediately
-      if (visibility === "shared") {
-        setPermissionsOpen(true);
-      }
-    },
-    onError: (error: Error) => {
-      toast.error("שגיאה בעדכון נראות: " + error.message);
-    },
-  });
+  const { isLoading, currentVisibility, updateVisibility } =
+    useIntegrationVisibility({
+      integrationId,
+      tenantId,
+      onShared: () => setPermissionsOpen(true),
+    });
 
   if (isLoading) {
     return (
@@ -145,38 +68,13 @@ export function IntegrationVisibilitySelector({
         className="space-y-2"
       >
         {VISIBILITY_OPTIONS.map((opt) => (
-          <label
+          <VisibilityOptionRow
             key={opt.value}
-            htmlFor={`vis-${opt.value}-${integrationId}`}
-            className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors
-              ${
-                currentVisibility === opt.value
-                  ? "border-primary bg-primary/5"
-                  : "border-border hover:bg-accent/40"
-              }
-              ${updateVisibility.isPending ? "opacity-60 pointer-events-none" : ""}
-            `}
-          >
-            <RadioGroupItem
-              value={opt.value}
-              id={`vis-${opt.value}-${integrationId}`}
-              className="shrink-0"
-            />
-            <div className="flex items-center gap-2 shrink-0">{opt.icon}</div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-medium text-sm">{opt.label}</span>
-                {opt.badge && (
-                  <Badge variant="secondary" className="text-xs py-0">
-                    {opt.badge}
-                  </Badge>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {opt.description}
-              </p>
-            </div>
-          </label>
+            opt={opt}
+            integrationId={integrationId}
+            selected={currentVisibility === opt.value}
+            pending={updateVisibility.isPending}
+          />
         ))}
       </RadioGroup>
 

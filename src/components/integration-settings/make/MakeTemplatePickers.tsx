@@ -11,6 +11,7 @@ export function MakeTemplatePickers({
 }) {
   const { credentials, templates } = state;
   const { apiToken, teamId, region } = credentials;
+  const hasToken = !!apiToken || state.hasSavedToken;
   const { data: scenarios, isLoading } = useQuery({
     queryKey: [
       "make-scenarios-template",
@@ -20,9 +21,9 @@ export function MakeTemplatePickers({
       region,
     ],
     queryFn: () => listMakeScenarios(credentials),
-    enabled: !!apiToken && !!teamId && !!region,
+    enabled: hasToken && !!teamId && !!region,
   });
-  const shared = { scenarios, isLoading, disabled: !apiToken || !teamId };
+  const shared = { scenarios, isLoading, disabled: !hasToken || !teamId };
 
   return (
     <>

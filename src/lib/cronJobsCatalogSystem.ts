@@ -109,4 +109,12 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🗑️",
     sends: "none",
   },
+  "meeting-summary-sweep": {
+    label: "סיכומי פגישות — גיבוי",
+    description:
+      "כל 10 דקות: סיכום פגישה שטרד Claude לא כתב תוך 30 דקות נכתב ב-GPT-5.5 ונשמר על ההקלטה.",
+    category: "system",
+    icon: "📝",
+    sends: "dashboard",
+  },
 };

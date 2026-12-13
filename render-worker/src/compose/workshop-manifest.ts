@@ -1,6 +1,6 @@
 /** The edit Remotion renders. A mock clip is a still with a zoom, so the
  * composition animates the still. A real video clip is placed on the timeline as-is. */
-import { captionChunks } from "./captions.ts";
+import { captionChunks } from "./caption-lines.ts";
 import { endCardSeconds } from "./end-card.ts";
 import { brandOf } from "./manifest-brand.ts";
 import { WORKSHOP_FPS, workshopFrameSize } from "./manifest-media.ts";

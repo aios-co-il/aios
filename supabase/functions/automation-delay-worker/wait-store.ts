@@ -32,7 +32,7 @@ export function waitStore(supabase: DbClient): WaitStore {
         .eq("status", "waiting")
         .lte("resume_at", now)
         .select(
-          "id, tenant_id, automation_id, delay_step_id, payload, status_guard",
+          "id, tenant_id, automation_id, delay_step_id, payload, status_guard, reply_guard",
         )
         .maybeSingle();
       if (error) {

@@ -13,7 +13,10 @@ import { resolveOpenAIKey } from "./ai.ts";
 import {
   maybeCreateMarketingBrief,
   saveSummaryForTarget,
+  type SaveSummaryOptions,
 } from "./meeting-summary.ts";
+import { copyToMeetingRecordings } from "./meeting-summary/meeting-copy.ts";
+import { resolveSummaryUserId } from "./meeting-summary/summary-user.ts";
 import {
   buildMeetingSummaryCursorTask,
   meetingSummaryIdempotencyKey,
@@ -221,6 +224,7 @@ export async function persistMeetingSummaryReply(
   admin: any,
   metadata: unknown,
   summary: string,
+  extras?: SaveSummaryOptions["extras"],
 ): Promise<boolean> {
   const job = meetingSummaryJobFromMetadata(metadata);
   if (!job || !summary.trim()) {
@@ -236,20 +240,17 @@ export async function persistMeetingSummaryReply(
     recording_id: job.recording_id,
     created_by: job.created_by,
     assign_client_from_summary: job.assign_client_from_summary,
+    extras,
   });
 
-  const { data: recording } = await admin
-    .from("zoom_recordings")
-    .select("meeting_id")
-    .eq("id", job.recording_id)
-    .maybeSingle();
-  if (recording?.meeting_id) {
-    await admin
-      .from("zoom_recordings")
-      .update({ summary_md: summary, summary_file_url: fileUrl })
-      .eq("tenant_id", job.tenant_id)
-      .eq("meeting_id", recording.meeting_id);
-  }
+  await copyToMeetingRecordings(
+    admin,
+    { tenantId: job.tenant_id, recordingId: job.recording_id },
+    summary,
+    fileUrl,
+  ).catch((error) =>
+    console.error("[meeting-summary] sibling copy failed", error),
+  );
 
   if (job.target_type === "client") {
     const openaiKey = await resolveOpenAIKey();
@@ -265,23 +266,4 @@ export async function persistMeetingSummaryReply(
     }
   }
   return true;
-}
-
-async function resolveSummaryUserId(
-  // deno-lint-ignore no-explicit-any
-  admin: any,
-  tenantId: string,
-  preferred?: string | null,
-): Promise<string | null> {
-  if (preferred) {
-    return preferred;
-  }
-  const { data } = await admin
-    .from("user_roles")
-    .select("user_id")
-    .eq("tenant_id", tenantId)
-    .in("role", ["owner", "admin"])
-    .limit(1)
-    .maybeSingle();
-  return data?.user_id ?? null;
 }

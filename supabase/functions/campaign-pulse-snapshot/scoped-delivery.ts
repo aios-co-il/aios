@@ -10,11 +10,9 @@ import {
   isPulseDeliveryExcludedPhone,
 } from "../_shared/campaign-pulse.ts";
 import { normalizeNotifyPhone } from "../_shared/carmen-notify-target.ts";
-import {
-  buildPulsePreviewMessage,
-  scopeSnapshotsForPlan,
-  type PulseDeliveryPlan,
-} from "../_shared/pulse-delivery.ts";
+import { buildPulsePreviewMessage } from "./delivery/messages.ts";
+import { scopeSnapshotsForPlan } from "./delivery/plan-filters.ts";
+import type { PulseDeliveryPlan } from "./delivery/plan-types.ts";
 import type { ReportDigestResult } from "./report-digest.ts";
 
 /** Queues each plan's scoped digest and its preview; a preview run sends only previews. */

@@ -11,7 +11,7 @@ import {
   fetchTableRecords,
 } from "./campaign-records.ts";
 import { recordsClient } from "./campaign-records.test-fixture.ts";
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import { createFakeDb, type Row } from "./tests/fake-postgrest.ts";
 
 Deno.test(

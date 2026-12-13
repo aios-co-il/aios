@@ -480,9 +480,9 @@ export function AddAutomationForm() {
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     createAutomationMutation.mutate(values);
-  };
+  }
 
   const statusEntity = form.watch("status_entity");
   const triggerTypes = form.watch("trigger_types") || [];

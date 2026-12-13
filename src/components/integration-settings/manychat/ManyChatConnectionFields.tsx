@@ -3,7 +3,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { ManyChatIntegrationState } from "./useManyChatIntegration";
 
-const WEBHOOK_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/manychat-webhook`;
+/** The webhook URL of one ManyChat line: events reach only its tenant. */
+function webhookUrl(integrationId: string): string {
+  return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/manychat-webhook?integration=${integrationId}`;
+}
 
 /** Whether ManyChat is connected. */
 function ConnectionStatus({ isActive }: { isActive: boolean }) {
@@ -51,12 +54,20 @@ export function ManyChatConnectionFields({
       </div>
       <div className="space-y-2">
         <Label>Webhook URL</Label>
-        <div className="p-3 bg-muted rounded-lg font-mono text-sm break-all">
-          {WEBHOOK_URL}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          העתק URL זה והגדר אותו ב-ManyChat → Flows → External Request
-        </p>
+        {state.integration?.id ? (
+          <>
+            <div className="p-3 bg-muted rounded-lg font-mono text-sm break-all">
+              {webhookUrl(state.integration.id)}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              העתק URL זה והגדר אותו ב-ManyChat → Flows → External Request
+            </p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            כתובת ה-Webhook תופיע אחרי שמירת ה-API Key
+          </p>
+        )}
       </div>
     </>
   );

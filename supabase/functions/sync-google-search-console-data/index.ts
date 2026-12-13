@@ -10,6 +10,7 @@ import {
   SYNC_DENIED,
   type SyncRefusal,
 } from "./sync-access.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -83,21 +84,12 @@ Deno.serve(async (req) => {
       integrationSettings?.expires_at &&
       new Date(integrationSettings.expires_at) < new Date()
     ) {
-      const refreshResponse = await fetch(
-        "https://oauth2.googleapis.com/token",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: clientId!,
-            client_secret: clientSecret!,
-            refresh_token: integrationSettings.refresh_token,
-            grant_type: "refresh_token",
-          }),
-        },
+      const refreshResponse = await refreshGoogleAccessToken(
+        { clientId: clientId!, clientSecret: clientSecret! },
+        integrationSettings.refresh_token,
       );
 
-      const refreshData = await refreshResponse.json();
+      const refreshData = refreshResponse.data;
 
       if (refreshData.access_token) {
         accessToken = refreshData.access_token;

@@ -1,0 +1,275 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SupervisorTab characterization > adds a child: no pick, failed insert, then success clears the form 1`] = `
+[
+  [
+    "toast",
+    "error",
+    "בחר סוכן",
+  ],
+  [
+    "agent_supervisors",
+    "insert",
+    {
+      "child_agent_id": "c2",
+      "routing_hint": "תמיכה",
+      "supervisor_agent_id": "sup-1",
+      "tenant_id": "tenant-a",
+    },
+  ],
+  [
+    "toast",
+    "error",
+    "agent_supervisors.insert failed",
+  ],
+  [
+    "agent_supervisors",
+    "insert",
+    {
+      "child_agent_id": "c2",
+      "routing_hint": "תמיכה",
+      "supervisor_agent_id": "sup-1",
+      "tenant_id": "tenant-a",
+    },
+  ],
+  [
+    "agent_supervisors",
+    "select",
+    "*, child:ai_agents!agent_supervisors_child_agent_id_fkey(id, name, talent)",
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "supervisor_agent_id",
+      "sup-1",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "order",
+    [
+      "priority",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "toast",
+    "success",
+    "נוסף",
+  ],
+]
+`;
+
+exports[`SupervisorTab characterization > refuses to add a child without a tenant 1`] = `
+[
+  [
+    "agent_supervisors",
+    "select",
+    "*, child:ai_agents!agent_supervisors_child_agent_id_fkey(id, name, talent)",
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "supervisor_agent_id",
+      "sup-1",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "order",
+    [
+      "priority",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+]
+`;
+
+exports[`SupervisorTab characterization > renders links and the candidate list 1`] = `
+[
+  [
+    "ai_agents",
+    "select",
+    "id, name, talent",
+  ],
+  [
+    "ai_agents",
+    "filter",
+    [
+      "tenant_id",
+      "eq",
+      "tenant-a",
+    ],
+  ],
+  [
+    "ai_agents",
+    "neq",
+    [
+      "id",
+      "sup-1",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "select",
+    "*, child:ai_agents!agent_supervisors_child_agent_id_fkey(id, name, talent)",
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "supervisor_agent_id",
+      "sup-1",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "order",
+    [
+      "priority",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+]
+`;
+
+exports[`SupervisorTab characterization > renders links and the candidate list 2`] = `"<div class="space-y-4"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-crown h-5 w-5 text-amber-500"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg><h3 class="text-lg font-semibold">Supervisor — סוכנים שכפופים ל-מנהל</h3></div><p class="text-sm text-muted-foreground">כשתריץ את ה-Supervisor עם מטרה, הוא יבחר באופן אוטומטי איזה סוכן-בן מתאים ויאציל לו.</p><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3"><div class="font-medium">הוסף סוכן-בן</div><div class="flex gap-2"><button type="button" role="combobox" aria-controls="radix-id" aria-expanded="false" aria-autocomplete="none" dir="rtl" data-state="closed" data-placeholder="" class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-muted px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&amp;>span]:line-clamp-1 [&amp;>span]:text-right flex-1"><span style="pointer-events: none;">בחר סוכן</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4 opacity-50" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm flex-1" placeholder="רמז ניתוב (אופציונלי)" value=""><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 me-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>הוסף</button></div></div><div class="space-y-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 flex items-center gap-3"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 min-w-0"><div class="font-medium truncate">סוכן מכירות</div><div class="text-xs text-muted-foreground truncate">💡 שאלות מחיר</div></div><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground">priority 5</div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 flex items-center gap-3"><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="unchecked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 min-w-0"><div class="font-medium truncate"></div></div><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground">priority 1</div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div></div><div class="rounded-lg border text-card-foreground shadow-elevation-1 p-4 space-y-2 border-amber-500/30 bg-amber-500/5"><div class="font-medium">🚀 הרץ Supervisor</div><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="מטרה (לדוגמה: נתח את ביצועי הלקוחות השבוע)" value=""><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play h-4 w-4 me-1"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>הפעל</button></div></div>"`;
+
+exports[`SupervisorTab characterization > renders the empty state with the run button disabled 1`] = `"<div class="space-y-4"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-crown h-5 w-5 text-amber-500"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path><path d="M5 21h14"></path></svg><h3 class="text-lg font-semibold">Supervisor — סוכנים שכפופים ל-מנהל</h3></div><p class="text-sm text-muted-foreground">כשתריץ את ה-Supervisor עם מטרה, הוא יבחר באופן אוטומטי איזה סוכן-בן מתאים ויאציל לו.</p><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3"><div class="font-medium">הוסף סוכן-בן</div><div class="flex gap-2"><button type="button" role="combobox" aria-controls="radix-id" aria-expanded="false" aria-autocomplete="none" dir="rtl" data-state="closed" data-placeholder="" class="flex h-10 w-full items-center justify-between rounded-md border border-input bg-muted px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&amp;>span]:line-clamp-1 [&amp;>span]:text-right flex-1"><span style="pointer-events: none;">בחר סוכן</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4 opacity-50" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm flex-1" placeholder="רמז ניתוב (אופציונלי)" value=""><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 me-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>הוסף</button></div></div><div class="space-y-2"><p class="text-sm text-muted-foreground text-center py-6">אין סוכנים-בנים. הוסף אחד למעלה.</p></div><div class="rounded-lg border text-card-foreground shadow-elevation-1 p-4 space-y-2 border-amber-500/30 bg-amber-500/5"><div class="font-medium">🚀 הרץ Supervisor</div><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="מטרה (לדוגמה: נתח את ביצועי הלקוחות השבוע)" value="יעד"><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2" disabled=""><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play h-4 w-4 me-1"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>הפעל</button></div></div>"`;
+
+exports[`SupervisorTab characterization > runs the supervisor, and reports a failed run 1`] = `
+[
+  [
+    "invoke",
+    "run-agent-supervisor",
+    {
+      "body": {
+        "goal": "נתח לקוחות",
+        "supervisor_agent_id": "sup-1",
+        "tenant_id": "tenant-a",
+      },
+    },
+  ],
+  [
+    "toast",
+    "success",
+    "Supervisor רץ — 2 האצלות",
+  ],
+  [
+    "invoke",
+    "run-agent-supervisor",
+    {
+      "body": {
+        "goal": "נתח לקוחות",
+        "supervisor_agent_id": "sup-1",
+        "tenant_id": "tenant-a",
+      },
+    },
+  ],
+  [
+    "toast",
+    "error",
+    "run failed",
+  ],
+]
+`;
+
+exports[`SupervisorTab characterization > toggles and removes links 1`] = `
+[
+  [
+    "agent_supervisors",
+    "update",
+    {
+      "enabled": true,
+    },
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "id",
+      "l2",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "select",
+    "*, child:ai_agents!agent_supervisors_child_agent_id_fkey(id, name, talent)",
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "supervisor_agent_id",
+      "sup-1",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "order",
+    [
+      "priority",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "delete",
+    null,
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "id",
+      "l1",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "delete",
+    null,
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "id",
+      "l2",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "select",
+    "*, child:ai_agents!agent_supervisors_child_agent_id_fkey(id, name, talent)",
+  ],
+  [
+    "agent_supervisors",
+    "eq",
+    [
+      "supervisor_agent_id",
+      "sup-1",
+    ],
+  ],
+  [
+    "agent_supervisors",
+    "order",
+    [
+      "priority",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+]
+`;

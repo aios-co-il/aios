@@ -1,0 +1,185 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`FlowEditor (characterization) > automation fails to load 1`] = `
+{
+  "hash": "e4d89bdc01c59077aacd40b11911f5f1e21ba53af4a1d94e4073b764e92e0b36",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "closed",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > full flow, edit, rename, save 1`] = `
+{
+  "hash": "093f001393b9c05ce9d30cb1e4df8ee317f4ce1af28b7e929c7862a602bd00ef",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations update([{"name":"אחרת","active":false,"is_flow":true,"trigger_type":"lead_created"}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "db automation_flow_steps delete([]).eq(["automation_id","a-1"]).eq(["tenant_id","t-1"])",
+    "db automation_flow_steps insert([[{"id":"s1","automation_id":"a-1","tenant_id":"t-1","step_type":"condition","action_type":null,"label":null,"configuration":{"field":"x"},"position_x":120,"position_y":197,"sort_order":0,"parent_step_id":"s0","condition_branch":null},{"id":"s2","automation_id":"a-1","tenant_id":"t-1","step_type":"action","action_type":null,"label":"שלח","configuration":{},"position_x":120,"position_y":200,"sort_order":1,"parent_step_id":"s1","condition_branch":"true"},{"id":"s3","automation_id":"a-1","tenant_id":"t-1","step_type":"switch","action_type":"send_email","label":"חדש","configuration":{"switch_branches":["א","ב"]},"position_x":120,"position_y":203,"sort_order":2,"parent_step_id":"00000000-0000-4000-8000-000000000001","condition_branch":null},{"id":"s4","automation_id":"a-1","tenant_id":"t-1","step_type":"delay","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":206,"sort_order":3,"parent_step_id":null,"condition_branch":null},{"id":"s5","automation_id":"a-1","tenant_id":"t-1","step_type":"loop","action_type":null,"label":null,"configuration":{},"position_x":400,"position_y":209,"sort_order":4,"parent_step_id":"s3","condition_branch":null},{"id":"s6","automation_id":"a-1","tenant_id":"t-1","step_type":"code","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":212,"sort_order":5,"parent_step_id":"s2","condition_branch":"true"},{"id":"s7","automation_id":"a-1","tenant_id":"t-1","step_type":"agent","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":80,"sort_order":6,"parent_step_id":"s4","condition_branch":"ב"},{"id":"s8","automation_id":"a-1","tenant_id":"t-1","step_type":"error_branch","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":218,"sort_order":7,"parent_step_id":"s5","condition_branch":"done"},{"id":"s9","automation_id":"a-1","tenant_id":"t-1","step_type":"merge","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":221,"sort_order":8,"parent_step_id":"s6","condition_branch":"error"},{"id":"sa","automation_id":"a-1","tenant_id":"t-1","step_type":"whatsapp_session","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":341,"sort_order":9,"parent_step_id":"s7","condition_branch":null},{"id":"sb","automation_id":"a-1","tenant_id":"t-1","step_type":"action","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":344,"sort_order":10,"parent_step_id":"s8","condition_branch":null},{"id":"sd","automation_id":"a-1","tenant_id":"t-1","step_type":"trigger","action_type":"lead_created","label":null,"configuration":{},"position_x":120,"position_y":350,"sort_order":11,"parent_step_id":null,"condition_branch":null},{"id":"00000000-0000-4000-8000-000000000001","automation_id":"a-1","tenant_id":"t-1","step_type":"switch","action_type":null,"label":null,"configuration":{"switch_branches":["ברירת מחדל"]},"position_x":120,"position_y":200,"sort_order":12,"parent_step_id":"s1","condition_branch":"false"},{"id":"00000000-0000-4000-8000-000000000002","automation_id":"a-1","tenant_id":"t-1","step_type":"delay","action_type":null,"label":null,"configuration":{},"position_x":260,"position_y":145,"sort_order":13,"parent_step_id":"s5","condition_branch":null}]])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "toast {"title":"הפלוו נשמר בהצלחה!"}",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > new flow: trigger must be chosen, then grows 1`] = `
+{
+  "hash": "ca6b3d61c24e9b2cfddf29c6e2609aa36fa65a5a75148462a250f66c53021b29",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "toast {"title":"שגיאה בשמירה","description":"בחר סוג טריגר לפני שמירה","variant":"destructive"}",
+    "toast {"title":"לא ניתן למחוק את הטריגר היחיד","description":"אוטומציה חייבת לפחות טריגר אחד","variant":"destructive"}",
+    "db automations update([{"name":"זרימה","active":false,"is_flow":true,"trigger_type":"lead_created"}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "db automation_flow_steps delete([]).eq(["automation_id","a-1"]).eq(["tenant_id","t-1"])",
+    "db automation_flow_steps insert([[{"id":"00000000-0000-4000-8000-000000000002","automation_id":"a-1","tenant_id":"t-1","step_type":"condition","action_type":"lead_created","label":null,"configuration":{},"position_x":400,"position_y":240,"sort_order":0,"parent_step_id":"00000000-0000-4000-8000-000000000001","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000003","automation_id":"a-1","tenant_id":"t-1","step_type":"action","action_type":"lead_created","label":null,"configuration":{},"position_x":400,"position_y":400,"sort_order":1,"parent_step_id":"00000000-0000-4000-8000-000000000002","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000004","automation_id":"a-1","tenant_id":"t-1","step_type":"loop","action_type":"lead_created","label":null,"configuration":{},"position_x":400,"position_y":560,"sort_order":2,"parent_step_id":"00000000-0000-4000-8000-000000000012","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000005","automation_id":"a-1","tenant_id":"t-1","step_type":"delay","action_type":"lead_created","label":null,"configuration":{},"position_x":400,"position_y":720,"sort_order":3,"parent_step_id":"00000000-0000-4000-8000-000000000004","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000006","automation_id":"a-1","tenant_id":"t-1","step_type":"error_branch","action_type":null,"label":null,"configuration":{},"position_x":400,"position_y":880,"sort_order":4,"parent_step_id":"00000000-0000-4000-8000-000000000005","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000007","automation_id":"a-1","tenant_id":"t-1","step_type":"merge","action_type":null,"label":null,"configuration":{"input_count":2},"position_x":400,"position_y":1040,"sort_order":5,"parent_step_id":"00000000-0000-4000-8000-000000000006","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000008","automation_id":"a-1","tenant_id":"t-1","step_type":"switch","action_type":null,"label":null,"configuration":{"switch_branches":["ברירת מחדל"]},"position_x":400,"position_y":1200,"sort_order":6,"parent_step_id":"00000000-0000-4000-8000-000000000007","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000009","automation_id":"a-1","tenant_id":"t-1","step_type":"agent","action_type":null,"label":null,"configuration":{},"position_x":400,"position_y":1360,"sort_order":7,"parent_step_id":"00000000-0000-4000-8000-000000000008","condition_branch":null},{"id":"00000000-0000-4000-8000-000000000010","automation_id":"a-1","tenant_id":"t-1","step_type":"trigger","action_type":"lead_created","label":null,"configuration":{},"position_x":660,"position_y":80,"sort_order":8,"parent_step_id":null,"condition_branch":null},{"id":"00000000-0000-4000-8000-000000000011","automation_id":"a-1","tenant_id":"t-1","step_type":"trigger","action_type":"lead_created","label":null,"configuration":{},"position_x":920,"position_y":80,"sort_order":9,"parent_step_id":null,"condition_branch":null},{"id":"00000000-0000-4000-8000-000000000012","automation_id":"a-1","tenant_id":"t-1","step_type":"merge","action_type":null,"label":null,"configuration":{},"position_x":400,"position_y":480,"sort_order":10,"parent_step_id":"00000000-0000-4000-8000-000000000003","condition_branch":null}]])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "toast {"title":"הפלוו נשמר בהצלחה!"}",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > no automation id 1`] = `
+{
+  "hash": "0e6695f45782d7445de0ed603b173d849b6800448ac12c069cf684f30546fdc6",
+  "log": [
+    "navigate /org/automations",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > no tenant 1`] = `
+{
+  "hash": "fba328adc15e2b722ae2d636c41cae5912ceafd6c04f5692f2d5e249101b3158",
+  "log": [],
+}
+`;
+
+exports[`FlowEditor (characterization) > not found 1`] = `
+{
+  "hash": "99d4a7994591b9cf12696ea18dd3836cedeb4b8b5a9781e44ad131253c4c6204",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "navigate /org/automations",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > save fails at delete 1`] = `
+{
+  "hash": "9e2f5c10ca2914bfa67a4f3769064c3a9953ac2c2575d0b715b21aa7979f9a00",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations update([{"name":"זרימה","active":false,"is_flow":true,"trigger_type":"manual_command"}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "db automation_flow_steps delete([]).eq(["automation_id","a-1"]).eq(["tenant_id","t-1"])",
+    "toast {"title":"שגיאה בשמירה","description":"delete down","variant":"destructive"}",
+    "closed",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > save fails at insert 1`] = `
+{
+  "hash": "9e2f5c10ca2914bfa67a4f3769064c3a9953ac2c2575d0b715b21aa7979f9a00",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations update([{"name":"זרימה","active":false,"is_flow":true,"trigger_type":"manual_command"}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "db automation_flow_steps delete([]).eq(["automation_id","a-1"]).eq(["tenant_id","t-1"])",
+    "db automation_flow_steps insert([[{"id":"s0","automation_id":"a-1","tenant_id":"t-1","step_type":"trigger","action_type":"manual_command","label":null,"configuration":{},"position_x":120,"position_y":194,"sort_order":0,"parent_step_id":null,"condition_branch":null},{"id":"s1","automation_id":"a-1","tenant_id":"t-1","step_type":"condition","action_type":null,"label":null,"configuration":{"field":"x"},"position_x":120,"position_y":197,"sort_order":1,"parent_step_id":"s0","condition_branch":null},{"id":"s2","automation_id":"a-1","tenant_id":"t-1","step_type":"action","action_type":null,"label":"שלח","configuration":{},"position_x":120,"position_y":200,"sort_order":2,"parent_step_id":"s1","condition_branch":"true"},{"id":"s3","automation_id":"a-1","tenant_id":"t-1","step_type":"switch","action_type":null,"label":null,"configuration":{"switch_branches":["א","ב"]},"position_x":120,"position_y":203,"sort_order":3,"parent_step_id":"s1","condition_branch":"false"},{"id":"s4","automation_id":"a-1","tenant_id":"t-1","step_type":"delay","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":206,"sort_order":4,"parent_step_id":"s3","condition_branch":"א"},{"id":"s5","automation_id":"a-1","tenant_id":"t-1","step_type":"loop","action_type":null,"label":null,"configuration":{},"position_x":400,"position_y":209,"sort_order":5,"parent_step_id":"s3","condition_branch":null},{"id":"s6","automation_id":"a-1","tenant_id":"t-1","step_type":"code","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":212,"sort_order":6,"parent_step_id":"s5","condition_branch":"done"},{"id":"s7","automation_id":"a-1","tenant_id":"t-1","step_type":"agent","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":80,"sort_order":7,"parent_step_id":"s5","condition_branch":null},{"id":"s8","automation_id":"a-1","tenant_id":"t-1","step_type":"error_branch","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":218,"sort_order":8,"parent_step_id":"s7","condition_branch":null},{"id":"s9","automation_id":"a-1","tenant_id":"t-1","step_type":"merge","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":221,"sort_order":9,"parent_step_id":"s8","condition_branch":"error"},{"id":"sa","automation_id":"a-1","tenant_id":"t-1","step_type":"whatsapp_session","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":341,"sort_order":10,"parent_step_id":"s8","condition_branch":null},{"id":"sb","automation_id":"a-1","tenant_id":"t-1","step_type":"action","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":344,"sort_order":11,"parent_step_id":"s9","condition_branch":null},{"id":"sc","automation_id":"a-1","tenant_id":"t-1","step_type":"action","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":347,"sort_order":12,"parent_step_id":"missing","condition_branch":null},{"id":"sd","automation_id":"a-1","tenant_id":"t-1","step_type":"trigger","action_type":"lead_created","label":null,"configuration":{},"position_x":120,"position_y":350,"sort_order":13,"parent_step_id":null,"condition_branch":null},{"id":"00000000-0000-4000-8000-000000000001","automation_id":"a-1","tenant_id":"t-1","step_type":"code","action_type":null,"label":null,"configuration":{},"position_x":120,"position_y":510,"sort_order":14,"parent_step_id":"sd","condition_branch":null}]])",
+    "console.error ["Save steps error:",{"message":"insert down"},"Steps data:","[{\\"id\\":\\"s0\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"trigger\\",\\"action_type\\":\\"manual_command\\",\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":194,\\"sort_order\\":0,\\"parent_step_id\\":null,\\"condition_branch\\":null},{\\"id\\":\\"s1\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"condition\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{\\"field\\":\\"x\\"},\\"position_x\\":120,\\"position_y\\":197,\\"sort_order\\":1,\\"parent_step_id\\":\\"s0\\",\\"condition_branch\\":null},{\\"id\\":\\"s2\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"action\\",\\"action_type\\":null,\\"label\\":\\"שלח\\",\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":200,\\"sort_order\\":2,\\"parent_step_id\\":\\"s1\\",\\"condition_branch\\":\\"true\\"},{\\"id\\":\\"s3\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"switch\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{\\"switch_branches\\":[\\"א\\",\\"ב\\"]},\\"position_x\\":120,\\"position_y\\":203,\\"sort_order\\":3,\\"parent_step_id\\":\\"s1\\",\\"condition_branch\\":\\"false\\"},{\\"id\\":\\"s4\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"delay\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":206,\\"sort_order\\":4,\\"parent_step_id\\":\\"s3\\",\\"condition_branch\\":\\"א\\"},{\\"id\\":\\"s5\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"loop\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":400,\\"position_y\\":209,\\"sort_order\\":5,\\"parent_step_id\\":\\"s3\\",\\"condition_branch\\":null},{\\"id\\":\\"s6\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"code\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":212,\\"sort_order\\":6,\\"parent_step_id\\":\\"s5\\",\\"condition_branch\\":\\"done\\"},{\\"id\\":\\"s7\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"agent\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":80,\\"sort_order\\":7,\\"parent_step_id\\":\\"s5\\",\\"condition_branch\\":null},{\\"id\\":\\"s8\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"error_branch\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":218,\\"sort_order\\":8,\\"parent_step_id\\":\\"s7\\",\\"condition_branch\\":null},{\\"id\\":\\"s9\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"merge\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":221,\\"sort_order\\":9,\\"parent_step_id\\":\\"s8\\",\\"condition_branch\\":\\"error\\"},{\\"id\\":\\"sa\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"whatsapp_session\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":341,\\"sort_order\\":10,\\"parent_step_id\\":\\"s8\\",\\"condition_branch\\":null},{\\"id\\":\\"sb\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"action\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":344,\\"sort_order\\":11,\\"parent_step_id\\":\\"s9\\",\\"condition_branch\\":null},{\\"id\\":\\"sc\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"action\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":347,\\"sort_order\\":12,\\"parent_step_id\\":\\"missing\\",\\"condition_branch\\":null},{\\"id\\":\\"sd\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"trigger\\",\\"action_type\\":\\"lead_created\\",\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":350,\\"sort_order\\":13,\\"parent_step_id\\":null,\\"condition_branch\\":null},{\\"id\\":\\"00000000-0000-4000-8000-000000000001\\",\\"automation_id\\":\\"a-1\\",\\"tenant_id\\":\\"t-1\\",\\"step_type\\":\\"code\\",\\"action_type\\":null,\\"label\\":null,\\"configuration\\":{},\\"position_x\\":120,\\"position_y\\":510,\\"sort_order\\":14,\\"parent_step_id\\":\\"sd\\",\\"condition_branch\\":null}]"]",
+    "toast {"title":"שגיאה בשמירה","description":"insert down","variant":"destructive"}",
+    "closed",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > save fails at update 1`] = `
+{
+  "hash": "9e2f5c10ca2914bfa67a4f3769064c3a9953ac2c2575d0b715b21aa7979f9a00",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations update([{"name":"זרימה","active":false,"is_flow":true,"trigger_type":"manual_command"}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "toast {"title":"שגיאה בשמירה","description":"update down","variant":"destructive"}",
+    "closed",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > shared mirror is read-only 1`] = `
+{
+  "hash": "8dd173ff85ca17b552d0c8986802a3a804fe7b7457c79a44f1df79159781b2cf",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "navigate /org/automations",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > steps fail to load 1`] = `
+{
+  "hash": "72d090d1997d93f01590bd25fe3903c7f148f478c936b41023f03a235dc80dea",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "navigate /org/automations",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > toggle ok 1`] = `
+{
+  "hash": "3d6e5d03037bb510666656129f885c9ecc5efa5cb25b46257f56212f069e15b9",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations update([{"active":true}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "toast {"title":"אוטומציה הופעלה"}",
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automations update([{"active":false}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "toast {"title":"אוטומציה הושהתה"}",
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "navigate /org/automations",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > toggle toggle 1`] = `
+{
+  "hash": "29ba186e6b6c086fa7ebfb8e07df33e2e553435fb052f75196d16617100171f2",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations update([{"active":true}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "toast {"title":"שגיאה בהפעלה/השהיה","description":"toggle down","variant":"destructive"}",
+    "db automations update([{"active":true}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "toast {"title":"שגיאה בהפעלה/השהיה","description":"toggle down","variant":"destructive"}",
+    "navigate /org/automations",
+  ],
+}
+`;
+
+exports[`FlowEditor (characterization) > toggle toggleEmpty 1`] = `
+{
+  "hash": "29ba186e6b6c086fa7ebfb8e07df33e2e553435fb052f75196d16617100171f2",
+  "log": [
+    "db automations select(["*"]).eq(["id","a-1"]).single([])",
+    "db automation_flow_steps select(["*"]).eq(["automation_id","a-1"]).order(["sort_order",{"ascending":true}])",
+    "db automations update([{"active":true}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "toast {"title":"שגיאה בהפעלה/השהיה","description":"הפלוו לא נמצא בארגון הפעיל","variant":"destructive"}",
+    "db automations update([{"active":true}]).eq(["id","a-1"]).eq(["tenant_id","t-1"]).select(["id"]).single([])",
+    "toast {"title":"שגיאה בהפעלה/השהיה","description":"הפלוו לא נמצא בארגון הפעיל","variant":"destructive"}",
+    "navigate /org/automations",
+  ],
+}
+`;

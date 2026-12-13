@@ -1,0 +1,873 @@
+{
+  "options": {
+    "status": 200,
+    "cors": "*",
+    "body": null,
+    "calls": []
+  },
+  "dryRun": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "dry_run": true,
+      "total_seo_tables": 12,
+      "pending_this_month": 10,
+      "batch_offset": 0,
+      "batch": [
+        {
+          "tableId": "t1",
+          "name": "SEO t1",
+          "tenant_id": "tenant-1",
+          "client_id": "c-ok",
+          "client_name": "OK",
+          "website": "https://ok.co.il",
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": "old.co.il",
+          "latest_report_received_at": "2026-04-01T00:00:00Z",
+          "table_last_sync_at": null,
+          "resolved_domain": "ok.co.il",
+          "resolved_from": "website",
+          "client_missing": false
+        },
+        {
+          "tableId": "t2",
+          "name": "orphan",
+          "tenant_id": "tenant-1",
+          "client_id": null,
+          "client_name": null,
+          "website": null,
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": null,
+          "resolved_from": null,
+          "client_missing": null
+        },
+        {
+          "tableId": "t3",
+          "name": "SEO t3",
+          "tenant_id": "tenant-1",
+          "client_id": "c-gone",
+          "client_name": null,
+          "website": null,
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": null,
+          "resolved_from": null,
+          "client_missing": true
+        },
+        {
+          "tableId": "t4",
+          "name": "no hint",
+          "tenant_id": "tenant-1",
+          "client_id": "c-nodomain",
+          "client_name": "None",
+          "website": "not a site",
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": "from-report.co.il",
+          "latest_report_received_at": "2026-02-01T00:00:00Z",
+          "table_last_sync_at": null,
+          "resolved_domain": "from-report.co.il",
+          "resolved_from": "ahrefs_reports",
+          "client_missing": false
+        }
+      ],
+      "hasMore": true,
+      "note": "UI 'סונכרן' = ahrefs_reports.received_at; CategorySyncControl/cron used only integration_settings.last_sync_at until aligned."
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      }
+    ]
+  },
+  "dryRunLater": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "dry_run": true,
+      "total_seo_tables": 12,
+      "pending_this_month": 10,
+      "batch_offset": 4,
+      "batch": [
+        {
+          "tableId": "t5",
+          "name": "SEO t5",
+          "tenant_id": "tenant-1",
+          "client_id": "c-fail",
+          "client_name": "Fail",
+          "website": "fail.co.il",
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": "fail.co.il",
+          "resolved_from": "website",
+          "client_missing": false
+        },
+        {
+          "tableId": "t6",
+          "name": "SEO t6",
+          "tenant_id": "tenant-1",
+          "client_id": "c-throw",
+          "client_name": "Throw",
+          "website": "throw.co.il",
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": "throw.co.il",
+          "resolved_from": "website",
+          "client_missing": false
+        },
+        {
+          "tableId": "t7",
+          "name": "SEO t7",
+          "tenant_id": "tenant-1",
+          "client_id": "c-ok2",
+          "client_name": "OK2",
+          "website": null,
+          "ahrefs_domain": "ok2.com",
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": "ok2.com",
+          "resolved_from": "ahrefs_domain",
+          "client_missing": false
+        },
+        {
+          "tableId": "t10",
+          "name": "SEO t10",
+          "tenant_id": "tenant-1",
+          "client_id": "c-ok2",
+          "client_name": "OK2",
+          "website": null,
+          "ahrefs_domain": "ok2.com",
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": "ok2.com",
+          "resolved_from": "ahrefs_domain",
+          "client_missing": false
+        }
+      ],
+      "hasMore": true,
+      "note": "UI 'סונכרן' = ahrefs_reports.received_at; CategorySyncControl/cron used only integration_settings.last_sync_at until aligned."
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      }
+    ]
+  },
+  "first": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "finishedAt": "2026-06-15T10:00:00.000Z",
+      "batch_offset": 0,
+      "total_seo_tables": 12,
+      "pending_this_month": 10,
+      "batch_size": 4,
+      "hasMore": true,
+      "success": 2,
+      "failed": 0,
+      "skipped": 2,
+      "results": [
+        {
+          "tableId": "t1",
+          "name": "SEO t1",
+          "status": "success",
+          "domain": "ok.co.il",
+          "resolved_from": "website",
+          "keywords_count": 12,
+          "tracked_count": 3,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": "2026-04-01T00:00:00Z"
+        },
+        {
+          "tableId": "t2",
+          "status": "skipped",
+          "reason": "missing clientId"
+        },
+        {
+          "tableId": "t3",
+          "name": "SEO t3",
+          "status": "skipped",
+          "reason": "client not found — orphaned SEO table; re-link or delete"
+        },
+        {
+          "tableId": "t4",
+          "name": "no hint",
+          "status": "success",
+          "domain": "ok.co.il",
+          "resolved_from": "ahrefs_reports",
+          "keywords_count": 12,
+          "tracked_count": 3,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": "2026-02-01T00:00:00Z"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/cron-sync-ahrefs",
+        "body": {
+          "batch_offset": 4,
+          "force": false
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-ok",
+          "domain": "ok.co.il",
+          "country": "us",
+          "mode": "exact"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t1",
+        "body": {
+          "integration_settings": {
+            "data_source": "ahrefs_reports",
+            "clientId": "c-ok",
+            "country": "us",
+            "ahrefs_mode": "exact",
+            "last_sync_at": "2026-06-15T10:00:00.000Z",
+            "targetDomain": "ok.co.il"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-nodomain",
+          "domain": "from-report.co.il",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t4",
+        "body": {
+          "integration_settings": {
+            "data_source": "ahrefs_reports",
+            "clientId": "c-nodomain",
+            "last_sync_at": "2026-06-15T10:00:00.000Z",
+            "targetDomain": "from-report.co.il"
+          }
+        }
+      }
+    ]
+  },
+  "second": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "finishedAt": "2026-06-15T10:00:00.000Z",
+      "batch_offset": 4,
+      "total_seo_tables": 12,
+      "pending_this_month": 10,
+      "batch_size": 4,
+      "hasMore": true,
+      "success": 2,
+      "failed": 2,
+      "skipped": 0,
+      "results": [
+        {
+          "tableId": "t5",
+          "name": "SEO t5",
+          "status": "failed",
+          "error": "quota",
+          "details": {
+            "left": 0
+          },
+          "resolved_domain": "fail.co.il",
+          "resolved_from": "website"
+        },
+        {
+          "tableId": "t6",
+          "name": "SEO t6",
+          "status": "failed",
+          "error": "network down"
+        },
+        {
+          "tableId": "t7",
+          "name": "SEO t7",
+          "status": "success",
+          "domain": "ok2.com",
+          "resolved_from": "ahrefs_domain",
+          "keywords_count": null,
+          "tracked_count": null,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": null
+        },
+        {
+          "tableId": "t10",
+          "name": "SEO t10",
+          "status": "success",
+          "domain": "ok2.com",
+          "resolved_from": "ahrefs_domain",
+          "keywords_count": null,
+          "tracked_count": null,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": null
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/cron-sync-ahrefs",
+        "body": {
+          "batch_offset": 8,
+          "force": false
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-fail",
+          "domain": "fail.co.il",
+          "country": "il",
+          "projectId": 9
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-throw",
+          "domain": "throw.co.il",
+          "country": "il",
+          "protocol": "https"
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-ok2",
+          "domain": "ok2.com",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t7",
+        "body": {
+          "integration_settings": {
+            "data_source": "ahrefs_reports",
+            "last_sync_at": "2026-06-15T10:00:00.000Z",
+            "targetDomain": "ok2.com"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-ok2",
+          "domain": "ok2.com",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t10",
+        "body": {
+          "integration_settings": {
+            "data_source": "seo_unified",
+            "clientId": "c-ok2",
+            "last_sync_at": "2026-06-15T10:00:00.000Z",
+            "targetDomain": "ok2.com"
+          }
+        }
+      }
+    ]
+  },
+  "third": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "finishedAt": "2026-06-15T10:00:00.000Z",
+      "batch_offset": 8,
+      "total_seo_tables": 12,
+      "pending_this_month": 10,
+      "batch_size": 2,
+      "hasMore": false,
+      "success": 1,
+      "failed": 0,
+      "skipped": 1,
+      "results": [
+        {
+          "tableId": "t13",
+          "name": "SEO t13",
+          "status": "success",
+          "domain": "ok.co.il",
+          "resolved_from": "targetDomain",
+          "keywords_count": 12,
+          "tracked_count": 3,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": "2026-04-01T00:00:00Z"
+        },
+        {
+          "tableId": "t99",
+          "name": "plain",
+          "status": "skipped",
+          "reason": "no domain — set דומיין Ahrefs / אתר בחיבורים, GSC link, or sync Ahrefs once",
+          "client_name": "Bare"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-ok",
+          "domain": "target.co.il",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t13",
+        "body": {
+          "integration_settings": {
+            "data_source": "ahrefs_reports",
+            "clientId": "c-ok",
+            "targetDomain": "target.co.il",
+            "last_sync_at": "2026-06-15T10:00:00.000Z"
+          }
+        }
+      }
+    ]
+  },
+  "fourth": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "finishedAt": "2026-06-15T10:00:00.000Z",
+      "batch_offset": 8,
+      "total_seo_tables": 12,
+      "pending_this_month": 10,
+      "batch_size": 2,
+      "hasMore": false,
+      "success": 1,
+      "failed": 0,
+      "skipped": 1,
+      "results": [
+        {
+          "tableId": "t13",
+          "name": "SEO t13",
+          "status": "success",
+          "domain": "ok.co.il",
+          "resolved_from": "targetDomain",
+          "keywords_count": 12,
+          "tracked_count": 3,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": "2026-04-01T00:00:00Z"
+        },
+        {
+          "tableId": "t99",
+          "name": "plain",
+          "status": "skipped",
+          "reason": "no domain — set דומיין Ahrefs / אתר בחיבורים, GSC link, or sync Ahrefs once",
+          "client_name": "Bare"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-ok",
+          "domain": "target.co.il",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t13",
+        "body": {
+          "integration_settings": {
+            "data_source": "ahrefs_reports",
+            "clientId": "c-ok",
+            "targetDomain": "target.co.il",
+            "last_sync_at": "2026-06-15T10:00:00.000Z"
+          }
+        }
+      }
+    ]
+  },
+  "forced": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "finishedAt": "2026-06-15T10:00:00.000Z",
+      "batch_offset": 8,
+      "total_seo_tables": 12,
+      "pending_this_month": 12,
+      "batch_size": 4,
+      "hasMore": false,
+      "success": 3,
+      "failed": 0,
+      "skipped": 1,
+      "results": [
+        {
+          "tableId": "t9",
+          "name": "SEO t9",
+          "status": "success",
+          "domain": "ok.co.il",
+          "resolved_from": "website",
+          "keywords_count": 12,
+          "tracked_count": 3,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": "2026-06-03T00:00:00Z"
+        },
+        {
+          "tableId": "t10",
+          "name": "SEO t10",
+          "status": "success",
+          "domain": "ok2.com",
+          "resolved_from": "ahrefs_domain",
+          "keywords_count": null,
+          "tracked_count": null,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": null
+        },
+        {
+          "tableId": "t13",
+          "name": "SEO t13",
+          "status": "success",
+          "domain": "ok.co.il",
+          "resolved_from": "targetDomain",
+          "keywords_count": 12,
+          "tracked_count": 3,
+          "last_sync_at": "2026-06-15T10:00:00.000Z",
+          "previous_report_received_at": "2026-04-01T00:00:00Z"
+        },
+        {
+          "tableId": "t99",
+          "name": "plain",
+          "status": "skipped",
+          "reason": "no domain — set דומיין Ahrefs / אתר בחיבורים, GSC link, or sync Ahrefs once",
+          "client_name": "Bare"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-recent",
+          "domain": "recent.co.il",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t9",
+        "body": {
+          "integration_settings": {
+            "data_source": "ahrefs_reports",
+            "clientId": "c-recent",
+            "last_sync_at": "2026-06-15T10:00:00.000Z",
+            "targetDomain": "recent.co.il"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-ok2",
+          "domain": "ok2.com",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t10",
+        "body": {
+          "integration_settings": {
+            "data_source": "seo_unified",
+            "clientId": "c-ok2",
+            "last_sync_at": "2026-06-15T10:00:00.000Z",
+            "targetDomain": "ok2.com"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/fetch-ahrefs-snapshot",
+        "body": {
+          "clientId": "c-ok",
+          "domain": "target.co.il",
+          "country": "il"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?id=eq.t13",
+        "body": {
+          "integration_settings": {
+            "data_source": "ahrefs_reports",
+            "clientId": "c-ok",
+            "targetDomain": "target.co.il",
+            "last_sync_at": "2026-06-15T10:00:00.000Z"
+          }
+        }
+      }
+    ]
+  },
+  "tablesFail": {
+    "status": 500,
+    "cors": "*",
+    "body": {
+      "error": "[object Object]",
+      "results": []
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      }
+    ]
+  },
+  "reportsFail": {
+    "status": 200,
+    "cors": "*",
+    "body": {
+      "startedAt": "2026-06-15T10:00:00.000Z",
+      "dry_run": true,
+      "total_seo_tables": 12,
+      "pending_this_month": 11,
+      "batch_offset": 0,
+      "batch": [
+        {
+          "tableId": "t1",
+          "name": "SEO t1",
+          "tenant_id": "tenant-1",
+          "client_id": "c-ok",
+          "client_name": null,
+          "website": null,
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": null,
+          "resolved_from": null,
+          "client_missing": true
+        },
+        {
+          "tableId": "t2",
+          "name": "orphan",
+          "tenant_id": "tenant-1",
+          "client_id": null,
+          "client_name": null,
+          "website": null,
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": null,
+          "resolved_from": null,
+          "client_missing": null
+        },
+        {
+          "tableId": "t3",
+          "name": "SEO t3",
+          "tenant_id": "tenant-1",
+          "client_id": "c-gone",
+          "client_name": null,
+          "website": null,
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": null,
+          "resolved_from": null,
+          "client_missing": true
+        },
+        {
+          "tableId": "t4",
+          "name": "no hint",
+          "tenant_id": "tenant-1",
+          "client_id": "c-nodomain",
+          "client_name": null,
+          "website": null,
+          "ahrefs_domain": null,
+          "targetDomain": null,
+          "linkedGscSiteUrl": null,
+          "latest_report_domain": null,
+          "latest_report_received_at": null,
+          "table_last_sync_at": null,
+          "resolved_domain": null,
+          "resolved_from": null,
+          "client_missing": true
+        }
+      ],
+      "hasMore": true,
+      "note": "UI 'סונכרן' = ahrefs_reports.received_at; CategorySyncControl/cron used only integration_settings.last_sync_at until aligned."
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=id%2Ctenant_id%2Cname%2Cclient_id%2Cintegration_settings%2Cintegration_type&integration_type=eq.ahrefs&order=id.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=client_id%2Cdomain%2Creceived_at&client_id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29&order=received_at.desc",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain&id=in.%28c-ok%2Cc-gone%2Cc-nodomain%2Cc-fail%2Cc-throw%2Cc-ok2%2Cc-recent%2Cc-bare%29",
+        "body": null
+      }
+    ]
+  }
+}

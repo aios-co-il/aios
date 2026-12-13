@@ -69,35 +69,40 @@ function openTab(name: string) {
 }
 
 describe("MakeSettings", () => {
-  it("loads the saved settings into the form", async () => {
+  it("loads the saved settings into the form without the token", async () => {
     renderPage();
-    expect(await screen.findByDisplayValue("token-1")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("team-1")).toBeInTheDocument();
+    expect(await screen.findByDisplayValue("team-1")).toBeInTheDocument();
+    const token = screen.getByLabelText("API Token") as HTMLInputElement;
+    expect(token.value).toBe("");
+    expect(token.placeholder).toBe("טוקן שמור (מוסתר). להחלפה, הזן טוקן חדש");
     expect(screen.getByText("מחובר")).toBeInTheDocument();
     expect(backend.requests[0]).toEqual({
-      method: "GET",
-      path: "/rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.make_api",
-      body: undefined,
+      method: "POST",
+      path: "/rest/v1/rpc/make_settings_status",
+      body: { p_tenant_id: "tenant-1" },
     });
+    expect(
+      backend.requests.some((r) =>
+        r.path.startsWith("/rest/v1/tenant_integrations?select=*"),
+      ),
+    ).toBe(false);
     await waitFor(() => expect(makeApiCalls("list_scenarios")).toHaveLength(1));
     expect(makeApiCalls("list_scenarios")[0].body).toEqual({
       action: "list_scenarios",
-      api_token: "token-1",
-      team_id: "team-1",
+      tenant_id: "tenant-1",
       region: "us1",
     });
     expect(await screen.findByText("Ads template")).toBeInTheDocument();
   });
 
-  it("tests the connection with the form values", async () => {
+  it("tests the saved account through the tenant", async () => {
     renderPage();
-    await screen.findByDisplayValue("token-1");
+    await screen.findByDisplayValue("team-1");
     fireEvent.click(screen.getByRole("button", { name: "בדוק חיבור" }));
     await waitFor(() => expect(toasts).toHaveLength(1));
     expect(makeApiCalls("test_connection")[0].body).toEqual({
       action: "test_connection",
-      api_token: "token-1",
-      team_id: "team-1",
+      tenant_id: "tenant-1",
       region: "us1",
     });
     expect(toasts[0]).toEqual({
@@ -106,35 +111,52 @@ describe("MakeSettings", () => {
     });
   });
 
-  it("saves over the existing row", async () => {
+  it("tests a newly typed token with the form values", async () => {
     renderPage();
-    await screen.findByDisplayValue("token-1");
+    await screen.findByDisplayValue("team-1");
+    fireEvent.change(screen.getByLabelText("API Token"), {
+      target: { value: "token-2" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "בדוק חיבור" }));
+    await waitFor(() => expect(toasts).toHaveLength(1));
+    expect(makeApiCalls("test_connection")[0].body).toEqual({
+      action: "test_connection",
+      api_token: "token-2",
+      team_id: "team-1",
+      region: "us1",
+    });
+  });
+
+  it("saves over the existing row without resending the token", async () => {
+    renderPage();
+    await screen.findByDisplayValue("team-1");
     fireEvent.change(screen.getByLabelText("Team ID"), {
       target: { value: "team-2" },
     });
     fireEvent.click(screen.getByRole("button", { name: "שמור הגדרות" }));
     await waitFor(() => expect(toasts).toHaveLength(1));
-    const patch = backend.requests.find((r) => r.method === "PATCH");
-    expect(patch?.path).toBe("/rest/v1/tenant_integrations?id=eq.row-1");
-    const body = patch?.body as {
-      settings: Record<string, unknown>;
-      is_active: boolean;
+    const save = backend.requests.find(
+      (r) => r.path === "/rest/v1/rpc/update_make_settings",
+    );
+    const body = save?.body as {
+      p_integration_id: string;
+      p_settings: Record<string, unknown>;
     };
-    expect(body.is_active).toBe(true);
-    expect(Object.keys(body)).toEqual(["settings", "is_active", "updated_at"]);
-    expect(body.settings).toMatchObject({
-      api_token: "token-1",
+    expect(body.p_integration_id).toBe("row-1");
+    expect(body.p_settings).toMatchObject({
+      api_token: "",
       team_id: "team-2",
       region: "us1",
       google_ads_template_scenario_id: "11",
     });
-    expect(Object.keys(body.settings)).toEqual([
+    expect(Object.keys(body.p_settings)).toEqual([
       "api_token",
       "team_id",
       "region",
       "google_ads_template_scenario_id",
       "connected_at",
     ]);
+    expect(backend.requests.some((r) => r.method === "PATCH")).toBe(false);
     expect(toasts[0]).toEqual({
       title: "ההגדרות נשמרו",
       description: "החיבור ל-Make.com הוגדר בהצלחה",
@@ -143,8 +165,8 @@ describe("MakeSettings", () => {
 
   it("inserts a new row when none exists", async () => {
     backend.respond = (request) =>
-      request.path.startsWith("/rest/v1/tenant_integrations")
-        ? { body: [] }
+      request.path === "/rest/v1/rpc/make_settings_status"
+        ? { body: null }
         : respond(request);
     renderPage();
     const token = await screen.findByLabelText("API Token");
@@ -154,14 +176,16 @@ describe("MakeSettings", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "שמור הגדרות" }));
     await waitFor(() => expect(toasts).toHaveLength(1));
-    const writes = backend.requests.filter((r) =>
-      r.path.startsWith("/rest/v1/tenant_integrations"),
+    const writes = backend.requests.filter(
+      (r) =>
+        r.path.startsWith("/rest/v1/tenant_integrations") ||
+        r.path.startsWith("/rest/v1/rpc/"),
     );
     expect(writes.map((r) => `${r.method} ${r.path}`)).toEqual([
-      "GET /rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.make_api",
+      "POST /rest/v1/rpc/make_settings_status",
       "GET /rest/v1/tenant_integrations?select=id&tenant_id=eq.tenant-1&integration_type=eq.make_api&limit=1",
       'POST /rest/v1/tenant_integrations?columns="tenant_id","integration_type","settings","is_active"',
-      "GET /rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.make_api",
+      "POST /rest/v1/rpc/make_settings_status",
     ]);
     expect(writes[2].body).toMatchObject([
       {
@@ -175,7 +199,7 @@ describe("MakeSettings", () => {
 
   it("disconnects by turning the row off", async () => {
     renderPage();
-    await screen.findByDisplayValue("token-1");
+    await screen.findByDisplayValue("team-1");
     fireEvent.click(screen.getByRole("button", { name: "נתק" }));
     await waitFor(() => expect(toasts).toHaveLength(1));
     const patch = backend.requests.find((r) => r.method === "PATCH");
@@ -192,7 +216,7 @@ describe("MakeSettings", () => {
 
   it("lists connections on their tab", async () => {
     renderPage();
-    await screen.findByDisplayValue("token-1");
+    await screen.findByDisplayValue("team-1");
     openTab("חיבורים");
     const google = await screen.findByText("Google");
     const rows = within(google.closest("tbody") as HTMLElement).getAllByRole(
@@ -207,7 +231,7 @@ describe("MakeSettings", () => {
 
   it("lists scenarios and runs one", async () => {
     renderPage();
-    await screen.findByDisplayValue("token-1");
+    await screen.findByDisplayValue("team-1");
     openTab("Scenarios");
     const table = (await screen.findByText("copies ads")).closest(
       "tbody",
@@ -225,8 +249,7 @@ describe("MakeSettings", () => {
     await waitFor(() => expect(toasts).toHaveLength(1));
     expect(makeApiCalls("run_scenario")[0].body).toEqual({
       action: "run_scenario",
-      api_token: "token-1",
-      team_id: "team-1",
+      tenant_id: "tenant-1",
       region: "us1",
       scenario_id: 12,
     });

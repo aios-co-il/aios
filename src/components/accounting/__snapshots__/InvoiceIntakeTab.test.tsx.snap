@@ -1,0 +1,334 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`InvoiceIntakeTab invoice cards > asks for a client when the agency has none 1`] = `
+[
+  {
+    "steps": [
+      [
+        "select",
+        "id",
+      ],
+      [
+        "eq",
+        "tenant_id",
+        "tenant-1",
+      ],
+      [
+        "eq",
+        "agency_id",
+        "agency-2",
+      ],
+      [
+        "limit",
+        1,
+      ],
+      [
+        "maybeSingle",
+      ],
+    ],
+    "target": "from:clients",
+  },
+]
+`;
+
+exports[`InvoiceIntakeTab invoice cards > deletes the file and the row after confirmation 1`] = `
+[
+  {
+    "steps": [
+      [
+        "remove",
+        [
+          "tenant-1/file.pdf",
+        ],
+      ],
+    ],
+    "target": "storage:invoices",
+  },
+  {
+    "steps": [
+      [
+        "delete",
+      ],
+      [
+        "eq",
+        "id",
+        "inv-1",
+      ],
+    ],
+    "target": "from:invoice_uploads",
+  },
+]
+`;
+
+exports[`InvoiceIntakeTab invoice cards > falls back to a client of the chosen agency 1`] = `
+[
+  {
+    "steps": [
+      [
+        "select",
+        "id",
+      ],
+      [
+        "eq",
+        "tenant_id",
+        "tenant-1",
+      ],
+      [
+        "eq",
+        "agency_id",
+        "agency-2",
+      ],
+      [
+        "limit",
+        1,
+      ],
+      [
+        "maybeSingle",
+      ],
+    ],
+    "target": "from:clients",
+  },
+  {
+    "steps": [
+      [
+        "insert",
+        {
+          "agency_id": "agency-2",
+          "amount": 117,
+          "category": "חשבונית",
+          "client_id": "client-9",
+          "date": "2026-11-30",
+          "notes": "ספק בע"מ",
+          "supplier_id": null,
+          "tenant_id": "tenant-1",
+          "type": "expense",
+        },
+      ],
+      [
+        "select",
+        "id",
+      ],
+      [
+        "single",
+      ],
+    ],
+    "target": "from:finance",
+  },
+  {
+    "steps": [
+      [
+        "update",
+        {
+          "agency_id": "agency-2",
+          "client_id": null,
+          "description": null,
+          "finance_id": "finance-new",
+          "invoice_date": "2026-11-30",
+          "status": "linked",
+          "supplier_id": null,
+          "total_amount": 117,
+          "vat_amount": 17,
+          "vendor_name": "ספק בע"מ",
+        },
+      ],
+      [
+        "eq",
+        "id",
+        "inv-1",
+      ],
+    ],
+    "target": "from:invoice_uploads",
+  },
+]
+`;
+
+exports[`InvoiceIntakeTab invoice cards > opens the stored file through a signed URL 1`] = `
+[
+  {
+    "steps": [
+      [
+        "createSignedUrl",
+        "tenant-1/file.pdf",
+        3600,
+      ],
+    ],
+    "target": "storage:invoices",
+  },
+]
+`;
+
+exports[`InvoiceIntakeTab invoice cards > saves an invoice as an expense, taking the agency from its client 1`] = `
+[
+  {
+    "steps": [
+      [
+        "insert",
+        {
+          "agency_id": "agency-1",
+          "amount": 117,
+          "category": "חשבונית",
+          "client_id": "client-1",
+          "date": "2026-11-30",
+          "notes": "ספק בע"מ — שירותי ענן",
+          "supplier_id": null,
+          "tenant_id": "tenant-1",
+          "type": "expense",
+        },
+      ],
+      [
+        "select",
+        "id",
+      ],
+      [
+        "single",
+      ],
+    ],
+    "target": "from:finance",
+  },
+  {
+    "steps": [
+      [
+        "update",
+        {
+          "agency_id": "agency-1",
+          "client_id": "client-1",
+          "description": "שירותי ענן",
+          "finance_id": "finance-new",
+          "invoice_date": "2026-11-30",
+          "status": "linked",
+          "supplier_id": null,
+          "total_amount": 117,
+          "vat_amount": 17,
+          "vendor_name": "ספק בע"מ",
+        },
+      ],
+      [
+        "eq",
+        "id",
+        "inv-1",
+      ],
+    ],
+    "target": "from:invoice_uploads",
+  },
+]
+`;
+
+exports[`InvoiceIntakeTab tenant-scoped queries > loads the selected tenant's invoices and lookup lists 1`] = `
+[
+  {
+    "steps": [
+      [
+        "select",
+        "*",
+      ],
+      [
+        "eq",
+        "tenant_id",
+        "tenant-1",
+      ],
+      [
+        "order",
+        "created_at",
+        {
+          "ascending": false,
+        },
+      ],
+    ],
+    "target": "from:invoice_uploads",
+  },
+  {
+    "steps": [
+      [
+        "select",
+        "id, name",
+      ],
+      [
+        "eq",
+        "tenant_id",
+        "tenant-1",
+      ],
+    ],
+    "target": "from:suppliers",
+  },
+  {
+    "steps": [
+      [
+        "select",
+        "id, name, agency_id",
+      ],
+      [
+        "eq",
+        "tenant_id",
+        "tenant-1",
+      ],
+    ],
+    "target": "from:clients",
+  },
+  {
+    "steps": [
+      [
+        "select",
+        "id, name",
+      ],
+      [
+        "eq",
+        "tenant_id",
+        "tenant-1",
+      ],
+    ],
+    "target": "from:agencies",
+  },
+]
+`;
+
+exports[`InvoiceIntakeTab upload > stores each file, records it and asks for extraction 1`] = `
+[
+  {
+    "steps": [
+      [
+        "upload",
+        "tenant-1/1765450000000-4fzzzx.pdf",
+        {
+          "contentType": "application/pdf",
+          "upsert": false,
+        },
+      ],
+    ],
+    "target": "storage:invoices",
+  },
+  {
+    "steps": [
+      [
+        "insert",
+        {
+          "file_path": "tenant-1/1765450000000-4fzzzx.pdf",
+          "mime_type": "application/pdf",
+          "status": "pending",
+          "tenant_id": "tenant-1",
+        },
+      ],
+      [
+        "select",
+        "id",
+      ],
+      [
+        "single",
+      ],
+    ],
+    "target": "from:invoice_uploads",
+  },
+  {
+    "steps": [
+      [
+        "invoke",
+        {
+          "body": {
+            "invoice_id": "invoice_uploads-new",
+          },
+        },
+      ],
+    ],
+    "target": "function:extract-invoice-data",
+  },
+]
+`;

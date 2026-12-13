@@ -1,4 +1,4 @@
-import { WHOOSH_LEAD } from "./workshop-edit.ts";
+import { WHOOSH_LEAD } from "./effect-cues.ts";
 
 /**
  * When each sound effect plays in the ffmpeg edit, in seconds: an impact at the opening title

@@ -10,6 +10,8 @@ import MyProfile from "./MyProfile";
 const state = vi.hoisted(() => ({
   fetch: vi.fn<typeof fetch>(),
   rows: {} as Record<string, unknown>,
+  // Never reset: a name reused by a later test would get the old channel.
+  channels: 0,
 }));
 
 vi.mock("@/hooks/useCurrentUser", () => ({
@@ -47,6 +49,14 @@ vi.mock("@/integrations/supabase/client", () => ({
 beforeEach(() => {
   state.fetch.mockReset();
   state.fetch.mockImplementation(async (input) => respond(String(input)));
+  // The shared client hands back an existing channel of the same name, and
+  // removeChannel is stubbed, so a later test would get an already-subscribed
+  // channel. A unique name per call keeps each subscription fresh.
+  const channel = supabase.channel.bind(supabase);
+  vi.spyOn(supabase, "channel").mockImplementation((name, opts) => {
+    state.channels += 1;
+    return channel(`${name}-${state.channels}`, opts);
+  });
   vi.spyOn(supabase, "removeChannel").mockResolvedValue("ok");
 });
 

@@ -7,7 +7,8 @@ import {
   DEFAULT_MEETING_SUMMARY_MODEL,
   summarizeWithOpenRouter,
 } from "./meeting-summary-openrouter.ts";
-import { generateMeetingSummary } from "./meeting-summary.ts";
+import { generateMeetingSummary } from "./meeting-summary/generate.ts";
+import { openAISummaryModel } from "./meeting-summary/openai.ts";
 import { LONG_TRANSCRIPT_THRESHOLD } from "./meeting-summary-prompts.ts";
 
 type Call = { url: string; body: Record<string, unknown> };
@@ -73,6 +74,36 @@ Deno.test("an OpenRouter error names the model and status", async () => {
   );
 });
 
+// The strong OpenAI stage runs only on the platform key.
+Deno.env.set("OPENAI_API_KEY", "platform-key");
+
+Deno.test(
+  "without the platform key the strong OpenAI model is skipped",
+  async () => {
+    const calls: Array<Call> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = fakeFetch(() => completion("סיכום"), calls);
+    Deno.env.delete("OPENAI_API_KEY");
+    try {
+      const summary = await generateMeetingSummary(
+        { openaiKey: "integration-key", openRouterKey: "", tenantId: "tenant" },
+        "short transcript",
+        "",
+        "",
+      );
+
+      assertEquals(summary.model, "gpt-4o-mini");
+      assertEquals(
+        calls.every((c) => c.body.model === "gpt-4o-mini"),
+        true,
+      );
+    } finally {
+      Deno.env.set("OPENAI_API_KEY", "platform-key");
+      globalThis.fetch = realFetch;
+    }
+  },
+);
+
 Deno.test(
   "a failed OpenRouter call falls back to the OpenAI path",
   async () => {
@@ -92,7 +123,10 @@ Deno.test(
         "",
         "",
       );
-      assertEquals(summary, "סיכום מ-OpenAI");
+      assertEquals(summary, {
+        markdown: "סיכום מ-OpenAI",
+        model: openAISummaryModel(),
+      });
       assertEquals(
         calls.map((c) => new URL(c.url).hostname),
         ["openrouter.ai", "api.openai.com"],
@@ -104,23 +138,52 @@ Deno.test(
 );
 
 Deno.test(
-  "without an OpenRouter key a long transcript keeps the chunked path",
+  "without an OpenRouter key the whole long transcript goes to OpenAI in one request",
   async () => {
     const calls: Array<Call> = [];
     const realFetch = globalThis.fetch;
-    globalThis.fetch = fakeFetch(() => completion("ממצאים"), calls);
+    globalThis.fetch = fakeFetch(() => completion("סיכום"), calls);
     try {
-      await generateMeetingSummary(
+      const summary = await generateMeetingSummary(
         { openaiKey: "oa-key", openRouterKey: "", tenantId: "tenant" },
         longTranscript.padEnd(LONG_TRANSCRIPT_THRESHOLD + 1, "\n"),
         "",
         "",
       );
+      assertEquals(summary.model, openAISummaryModel());
+      assertEquals(calls.length, 1);
+      assertEquals(calls[0].body.model, openAISummaryModel());
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  },
+);
+
+Deno.test(
+  "when the OpenAI model fails too, the chunked gpt-4o-mini path writes the summary",
+  async () => {
+    const calls: Array<Call> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = fakeFetch(() => {
+      const isFirst = calls.length === 1;
+      return isFirst
+        ? new Response("no such model", { status: 404 })
+        : completion("ממצאים");
+    }, calls);
+    try {
+      const summary = await generateMeetingSummary(
+        { openaiKey: "oa-key", openRouterKey: "", tenantId: "tenant" },
+        longTranscript.padEnd(LONG_TRANSCRIPT_THRESHOLD + 1, "\n"),
+        "",
+        "",
+      );
+      assertEquals(summary.model, "gpt-4o-mini");
+      assertEquals(calls[0].body.model, openAISummaryModel());
       assertEquals(
-        calls.every((c) => c.url.includes("api.openai.com")),
+        calls.slice(1).every((c) => c.body.model === "gpt-4o-mini"),
         true,
       );
-      assertEquals(calls.length > 2, true);
+      assertEquals(calls.length > 3, true);
     } finally {
       globalThis.fetch = realFetch;
     }

@@ -1,7 +1,7 @@
 import { userClient } from "../../_shared/supabase-clients.ts";
 
 /** Who asked for the snapshot: a signed-in user, or the system. */
-export type Caller = { id: string };
+export type Caller = { id: string; system?: boolean };
 
 /**
  * The caller of this request, or null when the bearer token is not a valid
@@ -13,7 +13,7 @@ export async function authorizeCaller(
   serviceKey: string,
 ): Promise<Caller | null> {
   if (isServiceRoleAuth(authHeader, serviceKey)) {
-    return { id: "system:fetch-ahrefs-snapshot" };
+    return { id: "system:fetch-ahrefs-snapshot", system: true };
   }
   const {
     data: { user: authUser },

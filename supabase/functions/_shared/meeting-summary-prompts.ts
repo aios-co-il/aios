@@ -1,6 +1,3 @@
-export const LONG_TRANSCRIPT_THRESHOLD = 18_000;
-export const TRANSCRIPT_CHUNK_SIZE = 14_000;
-
 const SUMMARY_STRUCTURE = `מבנה הסיכום (בסדר הזה):
 ## תקציר מנהלים
 5–8 משפטים שמסכמים את מטרת הפגישה, הנושאים המרכזיים והתוצאות בפועל.
@@ -38,11 +35,11 @@ export const MEETING_SUMMARY_SYSTEM_PROMPT = `אתה עוזר מקצועי לס�
 - הפרד בין מצב קיים, החלטה שהתקבלה, הצעה שנבחנה ושאלה שעדיין פתוחה.
 - אל תהפוך תאריך פגישה, תאריך הקלטה או תאריך של מוצר לדדליין של משימה.
 - אם התמלול סותר את עצמו, ציין את הגרסה האחרונה שסוכמה ואת הסתירה הרלוונטית במקום לבחור גרסה ללא הסבר.
-- אם יש תוויות דוברים או חותמות זמן, השתמש בהן כדי לשייך אמירות ומשימות לאדם הנכון. אל תנחש זהות של דובר משובש.
-- התעלם משיחות חולין אלא אם יש להן משמעות אופרטיבית.
+- אם יש תוויות דוברים או חותמות זמן, השתמש בהן כדי לשייך אמירות ומשימות לאדם הנכון. אל תנחש זהות של דובר משובש. כשאין תוויות, ייחס לפי רמזים בטקסט (לשון זכר או נקבה, "אני אשלח", פנייה בשם) וכתוב "כנראה".
+- שיחת חולין, פוליטיקה, חדשות ועניינים אישיים לא נכנסים לסיכום, לא כנושא, לא כציטוט ולא בתקציר, אלא אם יש להם משמעות אופרטיבית לעבודה. כל התחייבות לפעולה עם מועד נכנסת למשימות, גם של הצד השני בפגישה, בלי להמציא שעה או תאריך שלא נאמרו.
 - אותו משתתף יכול להופיע בתמלול בכמה שמות (שם בעברית ובאנגלית, שם עם שם חברה, כינוי). אחד אותם לשם אחד לאורך כל הסיכום.
 - התמלול אוטומטי ויש בו שגיאות שמיעה. תקן שם של מקום, מותג או אדם רק כשהתיקון ודאי מההקשר; אחרת כתוב אותו כפי שנשמע וסמן (?).
-- כלול כל מספר שנאמר (כמויות, מחירים, אחוזים, תאריכים) ליד הנושא שאליו הוא שייך.
+- כלול כל מספר שנאמר (כמויות, מחירים, אחוזים, תאריכים) ליד הנושא שאליו הוא שייך, בספרות.
 - אורך: מלא אבל בלי ריפוד. בדרך כלל 800–2,000 מילים לפגישה של שעה; קצר יותר לפגישה קצרה. אל תחזור על אותו פרט בכמה סעיפים.
 - לפני החזרת התשובה, בצע בקרת שלמות פנימית: ודא שכל נושא מהותי, החלטה, משימה ושאלה פתוחה מן המקור מופיעים פעם אחת בסיכום.
 - אם סעיף לא רלוונטי, השמט אותו לגמרי; אל תכתוב "אין".
@@ -88,153 +85,16 @@ ${buildSummaryUserPrompt(source, recordingInfo, focusPrompt)}
 שמור כל מספר, תאריך, שם, מחיר ויעד כפי שנאמרו. הבחן בין החלטה שהתקבלה, הצעה, ושאלה שעוד פתוחה.`;
 }
 
-export type MeetingSummaryTargetType =
-  "client" | "lead" | "campaigner" | "agency";
-
-export interface MeetingSummaryJob {
-  recording_id: string;
-  target_type: MeetingSummaryTargetType;
-  target_id: string;
-  target_name: string;
-  tenant_id: string;
-  created_by: string | null;
-  client_id: string | null;
-  brief_source: string;
-  /** The recording was unrecognized, so its summary may assign a client (AIO-563). */
-  assign_client_from_summary: boolean;
-}
-
-const SUMMARY_TARGET_TYPES = new Set<MeetingSummaryTargetType>([
-  "client",
-  "lead",
-  "campaigner",
-  "agency",
-]);
-
-export function meetingSummaryJobFromMetadata(
-  metadata: unknown,
-): MeetingSummaryJob | null {
-  if (!metadata || typeof metadata !== "object") {
-    return null;
-  }
-  const meta = metadata as Record<string, unknown>;
-  if (meta.purpose !== "meeting_summary") {
-    return null;
-  }
-  const targetType = String(meta.target_type || "");
-  if (!SUMMARY_TARGET_TYPES.has(targetType as MeetingSummaryTargetType)) {
-    return null;
-  }
-  const recordingId = String(meta.recording_id || "").trim();
-  const targetId = String(meta.target_id || "").trim();
-  const tenantId = String(meta.tenant_id || "").trim();
-  const targetName = String(meta.target_name || "").trim();
-  if (!recordingId || !targetId || !tenantId || !targetName) {
-    return null;
-  }
-  return {
-    recording_id: recordingId,
-    target_type: targetType as MeetingSummaryTargetType,
-    target_id: targetId,
-    target_name: targetName,
-    tenant_id: tenantId,
-    created_by: meta.created_by ? String(meta.created_by) : null,
-    client_id: meta.client_id ? String(meta.client_id) : null,
-    brief_source: meta.brief_source
-      ? String(meta.brief_source)
-      : "zoom_meeting",
-    assign_client_from_summary: meta.assign_client_from_summary === true,
-  };
-}
-
-export function buildExtractionSystemPrompt(
-  chunkNumber: number,
-  totalChunks: number,
-): string {
-  return `אתה מבצע שלב חילוץ עובדות מתוך חלק ${chunkNumber} מתוך ${totalChunks} של תמלול פגישה. אל תסכם באופן כללי ואל תדלג על פרטים אופרטיביים.
-
-חלץ בעברית, בנקודות מפורטות:
-1. כל נושא מהותי והפרטים הקונקרטיים שנאמרו עליו.
-2. סטטוס נוכחי של כל פריט, קמפיין, מוצר או תהליך שהוזכר.
-3. כל החלטה מפורשת, בנפרד מהצעה או דעה.
-4. כל משימה או התחייבות, עם אחראי ודדליין רק אם נאמרו במפורש.
-5. כל שאלה פתוחה, התלבטות, בדיקה או תלות בחומרים.
-6. מספרים, תאריכים, שמות ויעדים כפי שנאמרו.
-7. עד שני ציטוטים מילוליים חשובים, עם דובר וחותמת זמן אם קיימת.
-
-אל תמציא מידע, אל תסיק דדליין מתאריך אחר ואל תפתור סתירות. כשיש תיקון בתוך השיחה, תעד את התיקון. הפלט ישמש לסיכום סופי ולכן עדיף לכלול פרט מהותי מאשר לקצר.`;
-}
-
-export function splitTranscript(
-  transcript: string,
-  maxChars = TRANSCRIPT_CHUNK_SIZE,
-): Array<string> {
-  if (transcript.length <= maxChars) {
-    return [transcript];
-  }
-
-  const lines = transcript.split("\n");
-  const chunks: Array<string> = [];
-  let current: Array<string> = [];
-  let currentLength = 0;
-
-  const flush = () => {
-    if (current.length === 0) {
-      return;
-    }
-    chunks.push(current.join("\n"));
-    current = [];
-    currentLength = 0;
-  };
-
-  for (const line of lines) {
-    const additions = line.length + (current.length > 0 ? 1 : 0);
-    if (current.length > 0 && currentLength + additions > maxChars) {
-      flush();
-    }
-
-    if (line.length <= maxChars) {
-      current.push(line);
-      currentLength += line.length + (current.length > 1 ? 1 : 0);
-      continue;
-    }
-
-    flush();
-    for (let offset = 0; offset < line.length; offset += maxChars) {
-      chunks.push(line.slice(offset, offset + maxChars));
-    }
-  }
-
-  flush();
-  return chunks;
-}
-
-export type SummaryCompletion = (
-  systemPrompt: string,
-  userPrompt: string,
-  maxCompletionTokens: number,
-) => Promise<string>;
-
-export async function prepareDetailedSummarySource(
-  transcript: string,
-  complete: SummaryCompletion,
-): Promise<string> {
-  if (transcript.length <= LONG_TRANSCRIPT_THRESHOLD) {
-    return transcript;
-  }
-
-  const chunks = splitTranscript(transcript);
-  const extractedChunks = await Promise.all(
-    chunks.map((chunk, index) =>
-      complete(
-        buildExtractionSystemPrompt(index + 1, chunks.length),
-        `חלק ${index + 1} מתוך ${chunks.length}:\n\n${chunk}`,
-        4_000,
-      ),
-    ),
-  );
-
-  return extractedChunks
-    .map((notes, index) => `### ממצאים מחלק ${index + 1}\n${notes}`)
-    .join("\n\n");
-}
+export {
+  type MeetingSummaryJob,
+  meetingSummaryJobFromMetadata,
+  type MeetingSummaryTargetType,
+} from "./meeting-summary/job.ts";
+export {
+  buildExtractionSystemPrompt,
+  LONG_TRANSCRIPT_THRESHOLD,
+  prepareDetailedSummarySource,
+  splitTranscript,
+  type SummaryCompletion,
+  TRANSCRIPT_CHUNK_SIZE,
+} from "./meeting-summary/long-transcript.ts";

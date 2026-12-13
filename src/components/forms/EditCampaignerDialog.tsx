@@ -63,14 +63,14 @@ export function EditCampaignerDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = externalOpen !== undefined;
   const open = isControlled ? externalOpen : internalOpen;
-  const setOpen = (value: boolean) => {
+  function setOpen(value: boolean) {
     if (onOpenChange) {
       onOpenChange(value);
     }
     if (!isControlled) {
       setInternalOpen(value);
     }
-  };
+  }
   const { tenantId } = useCurrentTenant();
   const { teamRoles, isLoading: rolesLoading } = useTeamRoles();
   const [agencySearchEC, setAgencySearchEC] = useState("");
@@ -88,7 +88,7 @@ export function EditCampaignerDialog({
 
   // טעינת הסוכנויות הקיימות
   useEffect(() => {
-    const loadAgencies = async () => {
+    async function loadAgencies() {
       const { data } = await supabase
         .from("campaigner_agencies")
         .select("agency_id")
@@ -99,7 +99,7 @@ export function EditCampaignerDialog({
           agency_ids: data.map((ca) => ca.agency_id),
         }));
       }
-    };
+    }
     if (open) {
       loadAgencies();
     }
@@ -210,10 +210,10 @@ export function EditCampaignerDialog({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     updateMutation.mutate(formData);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

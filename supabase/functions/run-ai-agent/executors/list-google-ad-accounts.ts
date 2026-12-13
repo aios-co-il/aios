@@ -4,6 +4,7 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import { withGoogleToken } from "../../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../../_shared/supabase-clients.ts";
 import { buildGoogleCustomerClientMap } from "../../_shared/client-report-sync.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 type ListGoogleAdAccountsArgs = { client_id?: string };
 
@@ -49,16 +50,10 @@ export async function executeListGoogleAdAccounts(
     };
   }
 
-  const tokResp = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body: new URLSearchParams({
-      refresh_token: gadsInteg.settings.refresh_token,
-      client_id: gClientId,
-      client_secret: gClientSecret,
-      grant_type: "refresh_token",
-    }),
-  });
-  const tokData = await tokResp.json();
+  const { data: tokData } = await refreshGoogleAccessToken(
+    { clientId: gClientId, clientSecret: gClientSecret },
+    gadsInteg.settings.refresh_token,
+  );
   if (!tokData.access_token) {
     return {
       error: "כישלון בחידוש טוקן Google Ads",

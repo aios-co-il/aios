@@ -15,6 +15,7 @@ import type { Enums } from "@/integrations/supabase/types";
 import { EnrollFilters } from "./EnrollFilters";
 import { EnrollLeadList } from "./EnrollLeadList";
 import { EnrollProgressView } from "./EnrollProgressView";
+import { confirmMessage } from "./confirmMessage";
 import { eligibleLeads, initialSelection } from "./enrollLeads";
 import { useEnrollCandidates } from "./useEnrollCandidates";
 import { useEnrollLeads } from "./useEnrollLeads";
@@ -140,19 +141,4 @@ export function EnrollLeadsDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-/**
- * The confirm warning: how many leads get the first messages now, and how many
- * of them already went through the flow and will get them again.
- */
-function confirmMessage(
-  selected: ReadonlySet<string>,
-  reachedLeadIds: ReadonlySet<string>,
-): string {
-  const again = [...selected].filter((id) => reachedLeadIds.has(id)).length;
-  const repeat = again
-    ? ` ${again} מהם כבר עברו את הפלואו ויקבלו את ההודעות שוב.`
-    : "";
-  return `ההודעות הראשונות של הפלואו יישלחו עכשיו ל־${selected.size} לידים.${repeat} להמשיך?`;
 }

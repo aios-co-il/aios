@@ -6,6 +6,7 @@ import { tenantUserAccess } from "../auth/tenant-access.ts";
 import { serviceClient, userClient } from "../supabase-clients.ts";
 import { allowedAppOrigin } from "./app-origin.ts";
 import type { OAuthStateInput } from "./oauth-state.ts";
+import { isOAuthClientBearer } from "../oauth-client-token.ts";
 
 const connectBodySchema = z.object({
   tenantId: z.string().uuid(),
@@ -30,6 +31,9 @@ export async function readConnectRequest(
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
     return { status: 401, error: "Missing authorization header" };
+  }
+  if (isOAuthClientBearer(authHeader)) {
+    return { status: 401, error: "Not signed in" };
   }
 
   const {

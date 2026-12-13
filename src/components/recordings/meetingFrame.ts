@@ -1,4 +1,4 @@
-import type { FeedRecording } from "./RecordingCard";
+import type { FeedRecording } from "./card/types";
 
 /** Fraction of the meeting to seek to: past the intros, while people still talk. */
 const FRAME_POSITION = 0.4;

@@ -7,6 +7,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import type { VoiceLine } from "./handler.ts";
+import { isRecord } from "../_shared/is-record.ts";
 
 /** A tenant_integrations row as far as the voice note needs it. */
 type LineRow = {
@@ -69,9 +70,4 @@ function gatewayLine(row: LineRow | null): VoiceLine | null {
         ? lineGatewayUrl(settings)
         : null,
   };
-}
-
-/** True for a plain JSON object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

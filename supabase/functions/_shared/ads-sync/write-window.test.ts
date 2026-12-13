@@ -8,7 +8,7 @@ import { isSyncStale } from "../campaign-pulse.ts";
 import { buildAllLevelInsightRecords } from "../fbInsights.ts";
 import { replacedRecordsFilter } from "../report-sync-window.ts";
 import { resolveSyncOutcome, syncOutcomeProblem } from "./freshness.ts";
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import { ADS_LEVELS } from "./levels.ts";
 import { scheduledMarkerPatch } from "./outcome.ts";
 import { saveSyncRun } from "./save-run.ts";

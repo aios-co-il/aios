@@ -1,0 +1,73 @@
+import { Link2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ensureSummaryShareLink } from "./summaryShareLink";
+
+export type SummaryVersion = "short" | "full";
+
+interface SummaryVersionPickerProps {
+  version: SummaryVersion;
+  onVersionChange: (version: SummaryVersion) => void;
+  hasShort: boolean;
+  includeLink: boolean;
+  onIncludeLinkChange: (include: boolean) => void;
+  tenantId: string;
+  recordingId: string;
+}
+
+/** Short or full summary, whether to add the share link, and a copy-link button. */
+export function SummaryVersionPicker({
+  version,
+  onVersionChange,
+  hasShort,
+  includeLink,
+  onIncludeLinkChange,
+  tenantId,
+  recordingId,
+}: SummaryVersionPickerProps) {
+  function copyLink() {
+    ensureSummaryShareLink(tenantId, recordingId)
+      .then((url) => navigator.clipboard.writeText(url))
+      .then(() => toast.success("הקישור הועתק"))
+      .catch((error) => {
+        console.error("copy share link failed:", error);
+        toast.error("לא הצלחנו ליצור קישור");
+      });
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium">איזה סיכום לשלוח</Label>
+      <RadioGroup
+        value={version}
+        onValueChange={(v) => onVersionChange(v as SummaryVersion)}
+        className="flex gap-4"
+      >
+        <label className="flex items-center gap-2 text-sm">
+          <RadioGroupItem value="short" disabled={!hasShort} />
+          <span>קצר{hasShort ? "" : " (אין עדיין, סכם מחדש)"}</span>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <RadioGroupItem value="full" />
+          <span>מלא</span>
+        </label>
+      </RadioGroup>
+      <div className="flex items-center justify-between">
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={includeLink}
+            onCheckedChange={(checked) => onIncludeLinkChange(checked === true)}
+          />
+          <span>צרף קישור לסיכום המלא ולמשימות</span>
+        </label>
+        <Button type="button" variant="ghost" size="sm" onClick={copyLink}>
+          <Link2 className="ml-1 h-4 w-4" />
+          העתק קישור
+        </Button>
+      </div>
+    </div>
+  );
+}

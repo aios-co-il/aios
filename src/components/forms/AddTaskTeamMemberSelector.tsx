@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -10,9 +10,7 @@ import {
 import {
   Command,
   CommandEmpty,
-  CommandGroup,
   CommandInput,
-  CommandItem,
   CommandList,
 } from "@/components/ui/command";
 import {
@@ -21,8 +19,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-
-type TeamMember = { id: string; full_name: string };
+import {
+  TeamMemberGroup,
+  type TeamMember,
+} from "./team-member/TeamMemberGroup";
 
 interface AddTaskTeamMemberSelectorProps {
   field: { value?: string; onChange: (value: string) => void };
@@ -106,54 +106,30 @@ export function AddTaskTeamMemberSelector({
             <CommandList>
               <CommandEmpty>לא נמצאו אנשי צוות</CommandEmpty>
               {visibleCampaigners && visibleCampaigners.length > 0 && (
-                <CommandGroup heading={campaignerLabel}>
-                  {visibleCampaigners.map((campaigner) => (
-                    <CommandItem
-                      key={`campaigner:${campaigner.id}`}
-                      value={campaigner.full_name}
-                      onSelect={() => {
-                        field.onChange(campaigner.id);
-                        form.setValue("sales_person_id", "");
-                        setTeamMemberPopoverOpen(false);
-                      }}
-                    >
-                      <Check
-                        className={cn(
-                          "mr-2 h-4 w-4",
-                          field.value === campaigner.id
-                            ? "opacity-100"
-                            : "opacity-0",
-                        )}
-                      />
-                      {campaigner.full_name}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
+                <TeamMemberGroup
+                  heading={campaignerLabel}
+                  keyPrefix="campaigner"
+                  members={visibleCampaigners}
+                  isChecked={(id) => field.value === id}
+                  onPick={(id) => {
+                    field.onChange(id);
+                    form.setValue("sales_person_id", "");
+                    setTeamMemberPopoverOpen(false);
+                  }}
+                />
               )}
               {salesPeople && salesPeople.length > 0 && (
-                <CommandGroup heading={salesPersonLabel}>
-                  {salesPeople.map((salesPerson) => (
-                    <CommandItem
-                      key={`sales:${salesPerson.id}`}
-                      value={salesPerson.full_name}
-                      onSelect={() => {
-                        field.onChange("");
-                        form.setValue("sales_person_id", salesPerson.id);
-                        setTeamMemberPopoverOpen(false);
-                      }}
-                    >
-                      <Check
-                        className={cn(
-                          "mr-2 h-4 w-4",
-                          form.getValues("sales_person_id") === salesPerson.id
-                            ? "opacity-100"
-                            : "opacity-0",
-                        )}
-                      />
-                      {salesPerson.full_name}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
+                <TeamMemberGroup
+                  heading={salesPersonLabel}
+                  keyPrefix="sales"
+                  members={salesPeople}
+                  isChecked={(id) => form.getValues("sales_person_id") === id}
+                  onPick={(id) => {
+                    field.onChange("");
+                    form.setValue("sales_person_id", id);
+                    setTeamMemberPopoverOpen(false);
+                  }}
+                />
               )}
             </CommandList>
           </Command>

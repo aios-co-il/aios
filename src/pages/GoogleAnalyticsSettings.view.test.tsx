@@ -106,9 +106,11 @@ function renderPage() {
   );
 }
 
-/** Requests other than the Make row read every render starts with. */
+/** Requests other than the reads every render starts with (the Make status). */
 function actions() {
-  return backend.requests.filter((r) => r.method !== "GET");
+  return backend.requests.filter(
+    (r) => r.method !== "GET" && r.path !== "/rest/v1/rpc/make_settings_status",
+  );
 }
 
 /** The account row that shows this email. */
@@ -201,11 +203,19 @@ describe("GoogleAnalyticsSettings direct tab", () => {
 });
 
 describe("GoogleAnalyticsSettings Make tab", () => {
-  /** Answer the Make row read with these settings, then open the tab. */
-  async function openMakeTab(settings: unknown) {
-    backend.respond = () => ({
-      body: settings ? [{ id: "make-1", is_active: true, settings }] : [],
-    });
+  /** Answer make_settings_status with an active row with these settings (null: no row), then open the tab. */
+  async function openMakeTab(
+    settings: Record<string, unknown> | null,
+    hasToken = true,
+  ) {
+    backend.respond = (request) =>
+      request.path === "/rest/v1/rpc/make_settings_status"
+        ? {
+            body: settings
+              ? { id: "make-1", is_active: true, has_token: hasToken, settings }
+              : null,
+          }
+        : { body: [] };
     renderPage();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Make.com" }), {
       button: 0,
@@ -221,16 +231,22 @@ describe("GoogleAnalyticsSettings Make tab", () => {
     expect(
       await screen.findByText("עבור להגדרות Make.com"),
     ).toBeInTheDocument();
-    expect(backend.requests[0].path).toBe(
-      "/rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.make_api&is_active=eq.true",
-    );
+    expect(backend.requests[0]).toMatchObject({
+      method: "POST",
+      path: "/rest/v1/rpc/make_settings_status",
+      body: { p_tenant_id: "tenant-1" },
+    });
+  });
+
+  it("asks to connect Make when the row has no token", async () => {
+    await openMakeTab({ team_id: "1" }, false);
+    expect(
+      await screen.findByText("עבור להגדרות Make.com"),
+    ).toBeInTheDocument();
   });
 
   it("shows the webhook and the template state", async () => {
-    await openMakeTab({
-      api_token: "t",
-      google_analytics_template_scenario_id: "9",
-    });
+    await openMakeTab({ google_analytics_template_scenario_id: "9" });
     expect(await screen.findByText("Make.com מחובר")).toBeInTheDocument();
     expect(screen.getByText(/Template Scenario מוגדר/)).toBeInTheDocument();
     const url = screen.getByText(/webhook-google-analytics-sync$/);
@@ -244,7 +260,7 @@ describe("GoogleAnalyticsSettings Make tab", () => {
   });
 
   it("asks for a template when none is set", async () => {
-    await openMakeTab({ api_token: "t" });
+    await openMakeTab({});
     expect(await screen.findByText("הגדר Template")).toBeInTheDocument();
   });
 });

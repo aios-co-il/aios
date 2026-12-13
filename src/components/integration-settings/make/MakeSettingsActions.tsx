@@ -32,7 +32,9 @@ export function MakeSettingsActions({
   state: MakeIntegrationState;
 }) {
   const { testConnection, save, disconnect } = useMakeSettingsActions(state);
-  const missing = !state.credentials.apiToken || !state.credentials.teamId;
+  const missing =
+    (!state.credentials.apiToken && !state.hasSavedToken) ||
+    !state.credentials.teamId;
 
   return (
     <Row>

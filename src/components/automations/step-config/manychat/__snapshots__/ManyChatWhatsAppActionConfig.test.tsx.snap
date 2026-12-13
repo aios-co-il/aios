@@ -1,0 +1,509 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 0, fields 0, tags 0 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+    "manychat_tag_id="7"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "393a960a018d154c2193d2bd01e367780c92b0165a450ea1793db09cfe3c60a7",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 0, fields 0, tags 1 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "393a960a018d154c2193d2bd01e367780c92b0165a450ea1793db09cfe3c60a7",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 0, fields 0, tags 2 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "393a960a018d154c2193d2bd01e367780c92b0165a450ea1793db09cfe3c60a7",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 0, fields 1, tags 0 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="phone"",
+    "manychat_tag_id="7"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "393a960a018d154c2193d2bd01e367780c92b0165a450ea1793db09cfe3c60a7",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 0, fields 1, tags 1 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "393a960a018d154c2193d2bd01e367780c92b0165a450ea1793db09cfe3c60a7",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 0, fields 1, tags 2 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "393a960a018d154c2193d2bd01e367780c92b0165a450ea1793db09cfe3c60a7",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 1, fields 0, tags 0 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "manychat_tag_id="7"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "e3d9fb639b982a4e0388179a1cee87abe8069ca18856b6f69f3b175fbbb4a8b8",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 1, fields 0, tags 1 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "6caebcedb7177f5a9ef8e94cc73ec8ca5cad50c9c9bfeda13a2279f7524bc3ee",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 1, fields 0, tags 2 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "6caebcedb7177f5a9ef8e94cc73ec8ca5cad50c9c9bfeda13a2279f7524bc3ee",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 1, fields 1, tags 0 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "manychat_tag_id="7"",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "2938e8607d75024393f5f07c25ca09964d6282b21b2a3ba2ad3b634dce6c3097",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 1, fields 1, tags 1 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "b09241889cb1838350cf35464ebe587e0bffc89553cd112e43a22120ec0c11db",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 1, fields 1, tags 2 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "b09241889cb1838350cf35464ebe587e0bffc89553cd112e43a22120ec0c11db",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 2, fields 0, tags 0 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id=7",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "6344c1a98b40a6c93a1d17deec1b0c87259a4fc12e9203b48cfc44c78e6a9793",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 2, fields 0, tags 1 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id=7",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c3173aae772812f10fb2477c9e02637cf3759896eb593c867aabd57ea2291320",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 2, fields 0, tags 2 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id=7",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c3173aae772812f10fb2477c9e02637cf3759896eb593c867aabd57ea2291320",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 2, fields 1, tags 0 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id=7",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "6344c1a98b40a6c93a1d17deec1b0c87259a4fc12e9203b48cfc44c78e6a9793",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 2, fields 1, tags 1 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id=7",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c3173aae772812f10fb2477c9e02637cf3759896eb593c867aabd57ea2291320",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 2, fields 1, tags 2 1`] = `
+{
+  "calls": [
+    "invoke get-manychat-tags {"body":{"tenantId":"tenant-1"}}",
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="contact"",
+    "phone_field=undefined",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id=7",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c3173aae772812f10fb2477c9e02637cf3759896eb593c867aabd57ea2291320",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 3, fields 0, tags 0 1`] = `
+{
+  "calls": [
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c4cf5730acf49d53dd0a204098561bc7641f487b8d9c5952243ed5743639eadd",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 3, fields 0, tags 1 1`] = `
+{
+  "calls": [
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c4cf5730acf49d53dd0a204098561bc7641f487b8d9c5952243ed5743639eadd",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 3, fields 0, tags 2 1`] = `
+{
+  "calls": [
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c4cf5730acf49d53dd0a204098561bc7641f487b8d9c5952243ed5743639eadd",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 3, fields 1, tags 0 1`] = `
+{
+  "calls": [
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c4cf5730acf49d53dd0a204098561bc7641f487b8d9c5952243ed5743639eadd",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 3, fields 1, tags 1 1`] = `
+{
+  "calls": [
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c4cf5730acf49d53dd0a204098561bc7641f487b8d9c5952243ed5743639eadd",
+}
+`;
+
+exports[`ManyChatWhatsAppActionConfig (moved from StepConfigPanel) > config 3, fields 1, tags 2 1`] = `
+{
+  "calls": [
+    "open /t/org/manychat-settings",
+  ],
+  "changes": [
+    "message_template="הערה"",
+    "phone_mode="field"",
+    "phone_field="phone"",
+    "custom_fields=[{"field_id":14845212,"field_name":"client_name","value_template":"{{client_name}}"},{"field_id":14845211,"field_name":"lead_name","value_template":"{{lead_name}}"},{"field_id":14845213,"field_name":"lead_phone","value_template":"{{lead_phone}}"},{"field_id":14845214,"field_name":"lead_email","value_template":"{{lead_email}}"},{"field_id":14845215,"field_name":"form_qa_summary","value_template":"{{form_qa_summary}}"}]",
+    "manychat_tag_id="93553458"",
+    "manychat_flow_ns="content20260805211918_552368"",
+    "manychat_delivery="tag"",
+    "phone_mode="field"",
+    "phone_field="client_phone"",
+  ],
+  "hash": "c4cf5730acf49d53dd0a204098561bc7641f487b8d9c5952243ed5743639eadd",
+}
+`;

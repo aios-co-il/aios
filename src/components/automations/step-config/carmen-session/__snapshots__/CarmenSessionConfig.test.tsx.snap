@@ -1,0 +1,1157 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on integration_tenant_access 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["g-2","ghost"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_allowed_group_ids=["ghost","3@g.us"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "8266ccb1b98c27459ab9502f32e4520b39d92ab7d2d9a025bdb41a9dc938b78a",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on tenant_integrations 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["g-2","ghost"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_allowed_group_ids=["ghost","3@g.us"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "8266ccb1b98c27459ab9502f32e4520b39d92ab7d2d9a025bdb41a9dc938b78a",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on tenants 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["g-2","ghost"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_allowed_group_ids=["ghost","3@g.us"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "8266ccb1b98c27459ab9502f32e4520b39d92ab7d2d9a025bdb41a9dc938b78a",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > fails on whatsapp_groups 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "3d3f26357315f70b937e87057fde4912e940946f9368615d4a6a4502723b8522",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > no tenant 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "7fc3f51b58cbc81f70c751540a0bdabf0f483e41fda62d18785a5af6df293765",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "255b745c442c42af2dab581b7994f53cb8f8f0e0b954643dc84281d84d807687",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "983a1af6bfc2e77b09c9655e97897ab1031cde9a006a6382de815c4a64c33d67",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "7fc3f51b58cbc81f70c751540a0bdabf0f483e41fda62d18785a5af6df293765",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 3 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=[]",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "1c7a7e11387c467926cf89122ad16ec0cd19f6781218498fb01404e6a6763ed8",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 4 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "2845f83aba851f53a65202f8518e67e09cf83a7c310da63a558acb61592cc2d3",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 5 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["972501","972502","97250"]",
+    "carmen_allowed_phones=["972501","972502","97250","97251"]",
+    "carmen_allowed_phones=["972502","97250","97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "909b4b2db44a5f8ffedb0751a0a3de160e194cbf4a652b51860861ec5ba81ce4",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 6 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["97250"]",
+    "carmen_allowed_phones=["97250","97251"]",
+    "carmen_allowed_phones=["97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "58cd046c8157600268a6c562a0c635847b8848036ffb76229fa7ffc3e3ff8dc1",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 7 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=false",
+  ],
+  "hash": "618f277ae7d2aab81c8dff78702dcf194e92ac1e3030da1e128a4ca8ddb064a1",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 8 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "482abf8f5f6824b1c7fc80cc09647ebe64f035296bbdda5a6d985ae5252803d7",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 0, config 9 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "2b088721696a11d53ba298e268ac8eea872ab68bc33925c9ecbcfb2e295a93db",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "b6e3e8413df0f2c8e3e73b799a8f04608808f1ed31881e851c970dc41506f75c",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "fef8e0ea3029583cc48be1c12574a47a2ff6165956b8cd1e3ac59c40ac50271f",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["g-2","ghost"]",
+    "carmen_allowed_group_ids=["g-2"]",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "d58553106931fb03acc8f2c0bca6540233d7b68f02f0344733ae3cb734a7ab20",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 3 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["3@g.us","1@g.us"]",
+    "carmen_allowed_group_ids=["3@g.us"]",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "c8d69f18ca3b18b98384250d76b721f743d8ecfe8bc8de698e53bf6430fea530",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 4 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["1@g.us"]",
+    "carmen_allowed_group_ids=[]",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "763d24549a87fe7ffe762d3cc54fa0036bcf59d2afa2ae26a60d3c1dcc6dc3d6",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 5 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["972501","972502","97250"]",
+    "carmen_allowed_phones=["972501","972502","97250","97251"]",
+    "carmen_allowed_phones=["972502","97250","97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "89ce5aa6640bc58da00e9b10e1bd89d658699931cf7b8bc6e50b48ed0d842879",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 6 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["97250"]",
+    "carmen_allowed_phones=["97250","97251"]",
+    "carmen_allowed_phones=["97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "4a3312d3b45e0f5c15d02ccaa64a0cd98fd9224b520124affd1b4893bbd812d9",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 7 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=false",
+    "carmen_integration_id="s-1"",
+    "agent_id="a-1"",
+  ],
+  "hash": "58c95b01926c10dd268e6d0dfcd8a1bfd655c34c37ec5d4749c746289918de17",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 8 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "22e62d6b6b75b46a2c876fb074d9f38372ef7ef686711b4e635f507f609d6987",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 1, config 9 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-1"",
+  ],
+  "hash": "7cee69653b524f6e47fba97b8cd443ac33e004a8fc7289a53a4b2ba90543349d",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "56fa58f4929d65ba2febbd94b9204b1fb7560dac2ddd2bad9ef979b60a27c745",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "fb002c225f3620be516ff22d5718b242c1f6540d578e16ad60dac03ae7baaa08",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["g-2","ghost"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_allowed_group_ids=["ghost","3@g.us"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "0bd7954277f9163e3639f8bbf3071a327aef5b14c0581222c221a9d9deb79fb8",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 3 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["3@g.us","1@g.us"]",
+    "carmen_allowed_group_ids=["3@g.us","1@g.us","g-2"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_allowed_group_ids=["1@g.us"]",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "ba26dcb4e4d207e6afb812a4764c2518a35fdae632ad2481bc3b1f34df7b5c94",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 4 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["1@g.us"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2","3@g.us"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "4bbb93eb24e22405818a99d25caa91a472b2ae06ae4ccac5ea64b96f1952029d",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 5 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["972501","972502","97250"]",
+    "carmen_allowed_phones=["972501","972502","97250","97251"]",
+    "carmen_allowed_phones=["972502","97250","97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "5b03d904b1107f6bd4ec29fa06beeb19b77da951a0a2a9dd39e0db93324371b6",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 6 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["97250"]",
+    "carmen_allowed_phones=["97250","97251"]",
+    "carmen_allowed_phones=["97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "1eea777fb53b5616e4b7cf65a55af767a134ad19e32403b9c2b2b71f15f608f1",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 7 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=false",
+    "carmen_integration_id="s-1"",
+    "agent_id="a-2"",
+  ],
+  "hash": "04c1d091007df05826033118be1855588b9d862f34607484d3e1dd7af50f38c7",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 8 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="s-1"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "56fa58f4929d65ba2febbd94b9204b1fb7560dac2ddd2bad9ef979b60a27c745",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 2, config 9 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).in(["id",["s-1","s-2"]]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "tenants select(["id, name"]).in(["id",["tenant-2","tenant-3"]])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "80bcbd52fcd1ba21072ac5389b6813bc5e476a982db7a352c49a25335804480d",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 0 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "fbaca12766053f3399ce3a0d077e07d65893683fae5fb35f3e41a88655ed4268",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 1 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+  ],
+  "hash": "0773fd6fa2c172a32b4ec28506b12cb5a9740129bc1eafb0123ab78089e19d53",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 2 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["g-2","ghost"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_allowed_group_ids=["ghost","3@g.us"]",
+    "carmen_allowed_group_ids=["ghost"]",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "e116a74b2c89461d01e0dc733442adf3e7f78a3827e1c009b137cd75bc4ecf4d",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 3 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["3@g.us","1@g.us"]",
+    "carmen_allowed_group_ids=["3@g.us","1@g.us","g-2"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_allowed_group_ids=["1@g.us"]",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "97f12383fe2f3959f41d450caead42293347674e092baec9e0c42ceb17d4c6e0",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 4 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_group_ids=["1@g.us"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2","3@g.us"]",
+    "carmen_allowed_group_ids=["1@g.us","g-2"]",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "20df1a7c603f89b9785106a4f9aa0f7d1bb38c16e47742cfc082586f389e3eaa",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 5 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["972501","972502","97250"]",
+    "carmen_allowed_phones=["972501","972502","97250","97251"]",
+    "carmen_allowed_phones=["972502","97250","97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "f57e379afbfe464adaab1ac08ef2345f53b9b33b0d2b97cf98bbf64d40b83a0f",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 6 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_allowed_phones=["97250"]",
+    "carmen_allowed_phones=["97250","97251"]",
+    "carmen_allowed_phones=["97251"]",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "4bb42cd8b48547ccfbd75eb79a1aec961a277246b8dcfed33bb138c81a875510",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 7 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=false",
+    "carmen_integration_id="i-green"",
+    "agent_id="a-2"",
+  ],
+  "hash": "ac9a8334b2078bb503322e028afb062e1b6317d25ea8b0ab016ddfdd1e32d2f5",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 8 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "carmen_integration_id="i-manus"",
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "fbaca12766053f3399ce3a0d077e07d65893683fae5fb35f3e41a88655ed4268",
+}
+`;
+
+exports[`CarmenSessionConfig (moved from StepConfigPanel) > world 3, config 9 1`] = `
+{
+  "calls": [
+    "ai_agents select(["id, name"]).eq(["tenant_id","tenant-1"]).eq(["active",true]).order(["name"])",
+    "whatsapp_groups select(["id, group_name, group_chat_id, is_blocked"]).eq(["tenant_id","tenant-1"]).or(["is_blocked.is.null,is_blocked.eq.false"]).order(["group_name"])",
+    "tenant_integrations select(["id, tenant_id, integration_type, settings, user_id, instance_id, display_name"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa","meta_whatsapp"]]).eq(["is_active",true])",
+    "integration_tenant_access select(["integration_id"]).eq(["accessing_tenant_id","tenant-1"])",
+  ],
+  "changes": [
+    "trigger_keywords=["כרמן","לילו"]",
+    "trigger_keyword="כרמן"",
+    "carmen_instructions=" כרמן , ,לילו "",
+    "end_keyword=" כרמן , ,לילו "",
+    "session_timeout_minutes=15",
+    "session_timeout_minutes=0",
+    "carmen_open_member_groups=true",
+    "carmen_integration_id="i-green"",
+    "carmen_scope_mode="private_only"",
+    "agent_id="a-2"",
+  ],
+  "hash": "a52fa07a01441ac9542c02013284d52d81ed968556c6cd25f86db78591f02929",
+}
+`;

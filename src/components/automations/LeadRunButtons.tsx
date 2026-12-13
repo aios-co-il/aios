@@ -3,7 +3,7 @@ import { TestTube } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-import { TestFlowWithLeadDialog } from "./TestFlowWithLeadDialog";
+import { TestFlowWithLeadDialog } from "./test-flow/TestFlowWithLeadDialog";
 import { EnrollLeadsButton } from "./enroll-leads/EnrollLeadsButton";
 
 type LeadRunButtonsProps = {

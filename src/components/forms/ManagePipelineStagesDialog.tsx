@@ -62,11 +62,11 @@ function SortableStageRow({
     opacity: isDragging ? 0.5 : 1,
   };
 
-  const handleBlur = () => {
+  function handleBlur() {
     if (label !== stage.label) {
       onUpdate({ label });
     }
-  };
+  }
 
   return (
     <div
@@ -158,7 +158,7 @@ export function ManagePipelineStagesDialog({
     stage.label.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over || active.id === over.id) {
       return;
@@ -178,23 +178,23 @@ export function ManagePipelineStagesDialog({
         sort_order: index,
       })),
     );
-  };
+  }
 
-  const handleAddStage = () => {
+  function handleAddStage() {
     if (!newLabel.trim()) {
       return;
     }
     createStage.mutate({ label: newLabel.trim(), color: newColor });
     setNewLabel("");
     setNewColor("#3b82f6");
-  };
+  }
 
-  const handleOpenChange = (isOpen: boolean) => {
+  function handleOpenChange(isOpen: boolean) {
     setOpen(isOpen);
     if (isOpen && onDialogOpen) {
       onDialogOpen();
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

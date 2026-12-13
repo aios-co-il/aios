@@ -1,0 +1,102 @@
+import {
+  isMeaningfulEventTitle,
+  isZoomCalendarEvent,
+  matchClientFromCalendarTitle,
+  normalizeCalendarMatchText,
+} from "./match-text.ts";
+import type {
+  CalendarClient,
+  CalendarEventLike,
+  CalendarRecording,
+  CalendarRecordingMatch,
+} from "./types.ts";
+
+const EVENT_START_TOLERANCE_MS = 30 * 60 * 1000;
+const EVENT_OVERLAP_TOLERANCE_MS = 10 * 60 * 1000;
+
+function eventDateTime(value?: {
+  dateTime?: string;
+  date?: string;
+}): string | null {
+  return value?.dateTime || null; // all-day events cannot match a recording
+}
+
+export function chooseCalendarRecordingMatch(
+  recording: Pick<
+    CalendarRecording,
+    "start_time" | "duration" | "meeting_topic" | "source"
+  >,
+  events: Array<CalendarEventLike>,
+  clients: Array<CalendarClient>,
+): CalendarRecordingMatch | null {
+  if (!recording.start_time) {
+    return null;
+  }
+  const sourceAndTopic = normalizeCalendarMatchText(
+    `${recording.source || ""} ${recording.meeting_topic || ""}`,
+  );
+  if (
+    /(?:google meet|google_meet|microsoft teams|teams|גוגל מיט|טימס)/i.test(
+      sourceAndTopic,
+    )
+  ) {
+    return null;
+  }
+  const recordingStart = new Date(recording.start_time).getTime();
+  if (!Number.isFinite(recordingStart)) {
+    return null;
+  }
+  const recordingEnd =
+    recordingStart + Math.max(1, recording.duration || 1) * 60 * 1000;
+
+  const candidates = events
+    .flatMap((event) => {
+      if (
+        event.status === "cancelled" ||
+        !event.id ||
+        !isZoomCalendarEvent(event)
+      ) {
+        return [];
+      }
+      const startIso = eventDateTime(event.start);
+      if (!startIso) {
+        return [];
+      }
+      const eventStart = new Date(startIso).getTime();
+      if (!Number.isFinite(eventStart)) {
+        return [];
+      }
+      const endIso = eventDateTime(event.end);
+      const eventEnd = endIso
+        ? new Date(endIso).getTime()
+        : eventStart + 60 * 60 * 1000;
+      const startDelta = Math.abs(eventStart - recordingStart);
+      const overlaps =
+        eventStart <= recordingEnd + EVENT_OVERLAP_TOLERANCE_MS &&
+        eventEnd >= recordingStart - EVENT_OVERLAP_TOLERANCE_MS;
+      if (startDelta > EVENT_START_TOLERANCE_MS && !overlaps) {
+        return [];
+      }
+
+      const title = (event.summary || "").trim();
+      if (!isMeaningfulEventTitle(title)) {
+        return [];
+      }
+      return [{ event, title, startIso, startDelta }];
+    })
+    .sort((a, b) => a.startDelta - b.startDelta);
+
+  if (candidates.length === 0) {
+    return null;
+  }
+  const best = candidates[0];
+  const client = matchClientFromCalendarTitle(best.title, clients);
+  return {
+    eventId: best.event.id as string,
+    eventTitle: best.title,
+    eventStart: best.startIso,
+    clientId: client?.id || null,
+    clientName: client?.name || null,
+    startDeltaMinutes: Math.round(best.startDelta / 60000),
+  };
+}

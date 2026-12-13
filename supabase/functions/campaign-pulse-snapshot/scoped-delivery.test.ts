@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch, assertNotMatch } from "jsr:@std/assert@1";
-import type { PulseDeliveryPlan } from "../_shared/pulse-delivery.ts";
+import type { PulseDeliveryPlan } from "./delivery/plan-types.ts";
 import { deliverReportDigest } from "./report-digest.ts";
 import { deliverScopedPulseRecipients } from "./scoped-delivery.ts";
 

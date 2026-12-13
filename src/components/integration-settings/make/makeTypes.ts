@@ -35,11 +35,24 @@ export interface MakeSavedSettings {
   google_analytics_template_scenario_id?: string;
 }
 
-/** The account details every make-api call sends. */
+/**
+ * The account a make-api call runs with: a token typed on this screen with
+ * its team, else the tenant's saved account, which make-api reads itself
+ * from tenantId so the browser never holds the saved token.
+ */
 export interface MakeCredentials {
   apiToken: string;
   teamId: string;
   region: string;
+  tenantId?: string | null;
+}
+
+/** The tenant's make_api row as make_settings_status returns it: no token, only whether one is saved. */
+export interface MakeSettingsStatus {
+  id: string;
+  is_active: boolean;
+  has_token: boolean;
+  settings: Partial<Omit<MakeSavedSettings, "api_token">>;
 }
 
 export const REGIONS = [

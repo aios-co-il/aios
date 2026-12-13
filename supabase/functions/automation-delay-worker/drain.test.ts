@@ -11,6 +11,7 @@ function pausedRun(id: string): PausedRun {
     delay_step_id: "step-1",
     payload: {},
     status_guard: null,
+    reply_guard: null,
   };
 }
 

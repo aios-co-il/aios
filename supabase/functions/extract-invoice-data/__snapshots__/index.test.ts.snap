@@ -1,0 +1,1429 @@
+export const snapshot = {};
+
+snapshot[`extracts the fields and links the supplier by name 1`] = `
+{
+  body: {
+    extracted: {
+      invoice_date: "2026-11-30",
+      invoice_number: "A-17",
+      suggested_category: "תוכנה",
+      total_amount: 117,
+      vat_amount: 17,
+      vendor_name: "Cloud",
+    },
+    success: true,
+  },
+  cors: "authorization, x-client-info, apikey, content-type",
+  requests: [
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+    },
+    {
+      body: {
+        messages: [
+          {
+            content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+            role: "system",
+          },
+          {
+            content: [
+              {
+                text: "Extract the invoice fields from this document.",
+                type: "text",
+              },
+              {
+                image_url: {
+                  url: "data:image/png;base64,iVBOR/8=",
+                },
+                type: "image_url",
+              },
+            ],
+            role: "user",
+          },
+        ],
+        model: "gpt-4o-mini",
+        tool_choice: {
+          function: {
+            name: "extract_invoice",
+          },
+          type: "function",
+        },
+        tools: [
+          {
+            function: {
+              description: "Extract invoice fields from the document image/PDF.",
+              name: "extract_invoice",
+              parameters: {
+                additionalProperties: false,
+                properties: {
+                  currency: {
+                    description: "ILS, USD, EUR...",
+                    type: "string",
+                  },
+                  description: {
+                    description: "Short description of what was purchased",
+                    type: "string",
+                  },
+                  invoice_date: {
+                    description: "ISO date YYYY-MM-DD",
+                    type: "string",
+                  },
+                  invoice_number: {
+                    type: "string",
+                  },
+                  suggested_category: {
+                    description: "Hebrew expense category",
+                    type: "string",
+                  },
+                  total_amount: {
+                    description: "Total amount including VAT",
+                    type: "number",
+                  },
+                  vat_amount: {
+                    description: "VAT amount only",
+                    type: "number",
+                  },
+                  vendor_name: {
+                    description: "Supplier / business name issuing the invoice",
+                    type: "string",
+                  },
+                },
+                required: [
+                  "vendor_name",
+                  "total_amount",
+                ],
+                type: "object",
+              },
+            },
+            type: "function",
+          },
+        ],
+      },
+      method: "POST",
+      url: "https://api.openai.com/v1/chat/completions",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/suppliers?select=id%2Cname&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+    {
+      body: {
+        currency: "ILS",
+        description: "תוכנה",
+        error_message: null,
+        invoice_date: "2026-11-30",
+        invoice_number: "A-17",
+        raw_extraction: {
+          invoice_date: "2026-11-30",
+          invoice_number: "A-17",
+          suggested_category: "תוכנה",
+          total_amount: 117,
+          vat_amount: 17,
+          vendor_name: "Cloud",
+        },
+        status: "processed",
+        supplier_id: "s-cloud",
+        total_amount: 117,
+        vat_amount: 17,
+        vendor_name: "Cloud",
+      },
+      method: "PATCH",
+      url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`odd AI answers still mark the invoice processed 1`] = `
+{
+  badArguments: {
+    body: {
+      extracted: {},
+      success: true,
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: {
+          currency: "ILS",
+          description: null,
+          error_message: null,
+          invoice_date: null,
+          invoice_number: null,
+          raw_extraction: {},
+          status: "processed",
+          total_amount: null,
+          vat_amount: null,
+          vendor_name: null,
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 200,
+  },
+  noSupplierMatch: {
+    body: {
+      extracted: {
+        invoice_date: "2026-11-30",
+        invoice_number: "A-17",
+        suggested_category: "תוכנה",
+        total_amount: 117,
+        vat_amount: 17,
+        vendor_name: "Cloud",
+      },
+      success: true,
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/suppliers?select=id%2Cname&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+      },
+      {
+        body: {
+          currency: "ILS",
+          description: "תוכנה",
+          error_message: null,
+          invoice_date: "2026-11-30",
+          invoice_number: "A-17",
+          raw_extraction: {
+            invoice_date: "2026-11-30",
+            invoice_number: "A-17",
+            suggested_category: "תוכנה",
+            total_amount: 117,
+            vat_amount: 17,
+            vendor_name: "Cloud",
+          },
+          status: "processed",
+          total_amount: 117,
+          vat_amount: 17,
+          vendor_name: "Cloud",
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 200,
+  },
+  noToolCall: {
+    body: {
+      extracted: {},
+      success: true,
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: {
+          currency: "ILS",
+          description: null,
+          error_message: null,
+          invoice_date: null,
+          invoice_number: null,
+          raw_extraction: {},
+          status: "processed",
+          total_amount: null,
+          vat_amount: null,
+          vendor_name: null,
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 200,
+  },
+  noVendor: {
+    body: {
+      extracted: {
+        description: "x",
+        total_amount: 5,
+      },
+      success: true,
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: {
+          currency: "ILS",
+          description: "x",
+          error_message: null,
+          invoice_date: null,
+          invoice_number: null,
+          raw_extraction: {
+            description: "x",
+            total_amount: 5,
+          },
+          status: "processed",
+          total_amount: 5,
+          vat_amount: null,
+          vendor_name: null,
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 200,
+  },
+}
+`;
+
+snapshot[`AI errors mark the invoice failed 1`] = `
+{
+  broken: {
+    body: {
+      error: "down",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: {
+          error_message: "AI 503",
+          status: "failed",
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 500,
+  },
+  limited: {
+    body: {
+      error: "slow down",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: {
+          error_message: "AI 429",
+          status: "failed",
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 429,
+  },
+  unpaid: {
+    body: {
+      error: "pay",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: {
+          error_message: "AI 402",
+          status: "failed",
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 402,
+  },
+}
+`;
+
+snapshot[`refusals and failures 1`] = `
+{
+  badJson: {
+    body: {
+      error: "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+    ],
+    status: 500,
+  },
+  noFile: {
+    body: {
+      error: "download failed: {}",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+    ],
+    status: 500,
+  },
+  noId: {
+    body: {
+      error: "invoice_id required",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+    ],
+    status: 500,
+  },
+  noKey: {
+    body: {
+      error: "OPENAI_API_KEY not configured",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+    ],
+    status: 500,
+  },
+  noRow: {
+    body: {
+      error: "invoice not found",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+    ],
+    status: 500,
+  },
+  preflight: {
+    body: null,
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [],
+    status: 200,
+  },
+  updateFails: {
+    body: {
+      error: "check violated",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/storage/v1/object/invoices/11111111-1111-4111-8111-111111111111/a.png",
+      },
+      {
+        body: {
+          messages: [
+            {
+              content: "You extract structured data from Israeli/Hebrew invoices and receipts. Always call the tool extract_invoice with the data you find. Use ILS as default currency unless otherwise specified.",
+              role: "system",
+            },
+            {
+              content: [
+                {
+                  text: "Extract the invoice fields from this document.",
+                  type: "text",
+                },
+                {
+                  image_url: {
+                    url: "data:image/png;base64,iVBOR/8=",
+                  },
+                  type: "image_url",
+                },
+              ],
+              role: "user",
+            },
+          ],
+          model: "gpt-4o-mini",
+          tool_choice: {
+            function: {
+              name: "extract_invoice",
+            },
+            type: "function",
+          },
+          tools: [
+            {
+              function: {
+                description: "Extract invoice fields from the document image/PDF.",
+                name: "extract_invoice",
+                parameters: {
+                  additionalProperties: false,
+                  properties: {
+                    currency: {
+                      description: "ILS, USD, EUR...",
+                      type: "string",
+                    },
+                    description: {
+                      description: "Short description of what was purchased",
+                      type: "string",
+                    },
+                    invoice_date: {
+                      description: "ISO date YYYY-MM-DD",
+                      type: "string",
+                    },
+                    invoice_number: {
+                      type: "string",
+                    },
+                    suggested_category: {
+                      description: "Hebrew expense category",
+                      type: "string",
+                    },
+                    total_amount: {
+                      description: "Total amount including VAT",
+                      type: "number",
+                    },
+                    vat_amount: {
+                      description: "VAT amount only",
+                      type: "number",
+                    },
+                    vendor_name: {
+                      description: "Supplier / business name issuing the invoice",
+                      type: "string",
+                    },
+                  },
+                  required: [
+                    "vendor_name",
+                    "total_amount",
+                  ],
+                  type: "object",
+                },
+              },
+              type: "function",
+            },
+          ],
+        },
+        method: "POST",
+        url: "https://api.openai.com/v1/chat/completions",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/suppliers?select=id%2Cname&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+      },
+      {
+        body: {
+          currency: "ILS",
+          description: "תוכנה",
+          error_message: null,
+          invoice_date: "2026-11-30",
+          invoice_number: "A-17",
+          raw_extraction: {
+            invoice_date: "2026-11-30",
+            invoice_number: "A-17",
+            suggested_category: "תוכנה",
+            total_amount: 117,
+            vat_amount: 17,
+            vendor_name: "Cloud",
+          },
+          status: "processed",
+          supplier_id: "s-cloud",
+          total_amount: 117,
+          vat_amount: 17,
+          vendor_name: "Cloud",
+        },
+        method: "PATCH",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?id=eq.inv-1",
+      },
+    ],
+    status: 500,
+  },
+}
+`;
+
+snapshot[`only the invoice's tenant or a super admin may have it read 1`] = `
+{
+  signedOut: {
+    body: {
+      error: "Unauthorized",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [],
+    status: 401,
+  },
+  stranger: {
+    body: {
+      error: "invoice not found",
+    },
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/invoice_uploads?select=id%2Cfile_path%2Cmime_type%2Ctenant_id&id=eq.inv-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
+      },
+    ],
+    status: 500,
+  },
+}
+`;

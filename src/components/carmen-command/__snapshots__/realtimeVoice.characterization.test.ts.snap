@@ -1,0 +1,304 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`startRealtimeVoice characterization > closes everything when the handshake fails 1`] = `[Error: Realtime handshake failed (403): denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied denied]`;
+
+exports[`startRealtimeVoice characterization > closes everything when the handshake fails 2`] = `
+[
+  [
+    "getUserMedia",
+    {
+      "audio": {
+        "autoGainControl": true,
+        "echoCancellation": true,
+        "noiseSuppression": true,
+      },
+    },
+  ],
+  [
+    "addTrack",
+    "audio",
+  ],
+  [
+    "createDataChannel",
+    "oai-events",
+  ],
+  [
+    "setLocal",
+    {
+      "sdp": "OFFER",
+      "type": "offer",
+    },
+  ],
+  [
+    "fetch",
+    "https://api.openai.com/v1/realtime/calls?model=m",
+    {
+      "body": "OFFER",
+      "headers": {
+        "Authorization": "Bearer s",
+        "Content-Type": "application/sdp",
+      },
+      "method": "POST",
+    },
+  ],
+  [
+    "track.stop",
+    "audio",
+  ],
+  [
+    "pc.close",
+  ],
+]
+`;
+
+exports[`startRealtimeVoice characterization > connects, streams an answer, runs tools and queues responses 1`] = `
+[
+  [
+    "getUserMedia",
+    {
+      "audio": {
+        "autoGainControl": true,
+        "echoCancellation": true,
+        "noiseSuppression": true,
+      },
+    },
+  ],
+  [
+    "addTrack",
+    "audio",
+  ],
+  [
+    "createDataChannel",
+    "oai-events",
+  ],
+  [
+    "setLocal",
+    {
+      "sdp": "OFFER",
+      "type": "offer",
+    },
+  ],
+  [
+    "fetch",
+    "https://api.openai.com/v1/realtime/calls?model=gpt%20rt",
+    {
+      "body": "OFFER",
+      "headers": {
+        "Authorization": "Bearer secret",
+        "Content-Type": "application/sdp",
+      },
+      "method": "POST",
+    },
+  ],
+  [
+    "setRemote",
+    {
+      "sdp": "ANSWER",
+      "type": "answer",
+    },
+  ],
+  [
+    "cb",
+    "delta",
+    "של",
+  ],
+  [
+    "cb",
+    "delta",
+    "ום ",
+  ],
+  [
+    "cb",
+    "tool",
+    "מה?",
+  ],
+  [
+    "send",
+    {
+      "item": {
+        "call_id": "c1",
+        "output": "answer:מה?",
+        "type": "function_call_output",
+      },
+      "type": "conversation.item.create",
+    },
+  ],
+  [
+    "cb",
+    "done",
+    "שלום",
+  ],
+  [
+    "send",
+    {
+      "response": {
+        "instructions": "Say the following to the user in warm Israeli Hebrew, verbatim, with no extra commentary:
+
+עדכון אחרון",
+      },
+      "type": "response.create",
+    },
+  ],
+  [
+    "send",
+    {
+      "type": "response.create",
+    },
+  ],
+  [
+    "cb",
+    "pron",
+    "AIOS",
+    "איי-או-אס",
+  ],
+  [
+    "send",
+    {
+      "item": {
+        "call_id": "c2",
+        "output": "saved",
+        "type": "function_call_output",
+      },
+      "type": "conversation.item.create",
+    },
+  ],
+  [
+    "send",
+    {
+      "type": "response.create",
+    },
+  ],
+  [
+    "cb",
+    "user",
+    "היי",
+  ],
+  [
+    "cb",
+    "error",
+    "rate",
+  ],
+  [
+    "cb",
+    "error",
+    "Realtime error",
+  ],
+  [
+    "send",
+    {
+      "response": {
+        "instructions": "Say the following to the user in warm Israeli Hebrew, verbatim, with no extra commentary:
+
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      },
+      "type": "response.create",
+    },
+  ],
+]
+`;
+
+exports[`startRealtimeVoice characterization > drives the audio level and speaking state, and stops cleanly 1`] = `
+[
+  0,
+  0,
+  [
+    [
+      "getUserMedia",
+      {
+        "audio": {
+          "autoGainControl": true,
+          "echoCancellation": true,
+          "noiseSuppression": true,
+        },
+      },
+    ],
+    [
+      "addTrack",
+      "audio",
+    ],
+    [
+      "createDataChannel",
+      "oai-events",
+    ],
+    [
+      "setLocal",
+      {
+        "sdp": "OFFER",
+        "type": "offer",
+      },
+    ],
+    [
+      "fetch",
+      "https://api.openai.com/v1/realtime/calls?model=m",
+      {
+        "body": "OFFER",
+        "headers": {
+          "Authorization": "Bearer s",
+          "Content-Type": "application/sdp",
+        },
+        "method": "POST",
+      },
+    ],
+    [
+      "setRemote",
+      {
+        "sdp": "ANSWER",
+        "type": "answer",
+      },
+    ],
+    [
+      "audio.srcObject",
+      "remote-stream",
+    ],
+    [
+      "source.connect",
+      "remote-stream",
+    ],
+    [
+      "cb",
+      "state",
+      "speaking",
+    ],
+    [
+      "cb",
+      "state",
+      "listening",
+    ],
+    [
+      "cb",
+      "error",
+      "WebRTC connection failed",
+    ],
+    [
+      "track.enabled",
+      "audio",
+      false,
+    ],
+    [
+      "audio.muted",
+      true,
+    ],
+    [
+      "cancelAnimationFrame",
+      1,
+    ],
+    [
+      "dc.close",
+    ],
+    [
+      "pc.close",
+    ],
+    [
+      "track.stop",
+      "audio",
+    ],
+    [
+      "audio.srcObject",
+      null,
+    ],
+    [
+      "ctx.close",
+    ],
+  ],
+]
+`;

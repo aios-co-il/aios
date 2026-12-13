@@ -4,6 +4,7 @@ import {
 } from "https://esm.sh/@supabase/supabase-js@2";
 import { withGoogleTokens } from "./google-oauth/integration-tokens.ts";
 import { serviceClient } from "./supabase-clients.ts";
+import { refreshGoogleAccessToken } from "./google-oauth/refresh-access-token.ts";
 
 export type GscKeywordRow = {
   keyword: string;
@@ -139,20 +140,11 @@ export async function resolveGscAccessToken(
         new Date(String(intSettings.expires_at)) < new Date() &&
         intSettings.refresh_token
       ) {
-        const refreshResponse = await fetch(
-          "https://oauth2.googleapis.com/token",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({
-              client_id: googleClientId,
-              client_secret: googleClientSecret,
-              refresh_token: String(intSettings.refresh_token),
-              grant_type: "refresh_token",
-            }),
-          },
+        const refreshResponse = await refreshGoogleAccessToken(
+          { clientId: googleClientId, clientSecret: googleClientSecret },
+          String(intSettings.refresh_token),
         );
-        const refreshData = await refreshResponse.json();
+        const refreshData = refreshResponse.data;
         if (refreshData.access_token) {
           tok = refreshData.access_token;
           const newExpiresAt = new Date(

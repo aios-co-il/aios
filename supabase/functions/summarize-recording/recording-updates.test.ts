@@ -1,9 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import {
-  assignmentFor,
-  assignRecording,
-  copyToMeetingRecordings,
-} from "./recording-updates.ts";
+import { copyToMeetingRecordings } from "../_shared/meeting-summary/meeting-copy.ts";
+import { assignmentFor, assignRecording } from "./recording-updates.ts";
 import type { WriteSummaryInput } from "./write-summary.ts";
 
 Deno.test("a client summary assigns the recording to the client only", () => {
@@ -47,7 +44,13 @@ function fakeAdmin(meetingId: string | null, updateError: string | null) {
           },
           maybeSingle: () =>
             Promise.resolve({
-              data: meetingId ? { meeting_id: meetingId } : null,
+              data: meetingId
+                ? {
+                    meeting_id: meetingId,
+                    summary_short: "• קצר",
+                    summary_tasks: [],
+                  }
+                : null,
               error: null,
             }),
         };
@@ -99,6 +102,8 @@ Deno.test(
     assertEquals(updates.length, 1);
     assertEquals(updates[0].values.summary_md, "## סיכום");
     assertEquals(updates[0].values.summary_file_url, "file.docx");
+    assertEquals(updates[0].values.summary_short, "• קצר");
+    assertEquals(updates[0].values.summary_tasks, []);
     assertEquals(updates[0].filters, [
       ["tenant_id", "t-1"],
       ["meeting_id", "meeting-9"],

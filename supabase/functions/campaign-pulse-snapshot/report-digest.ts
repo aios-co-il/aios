@@ -9,10 +9,8 @@ import {
   type ReportDelivery,
 } from "../_shared/carmen-report-recipients/deliver.ts";
 import type { CarmenReportRecipient } from "../_shared/carmen-report-recipients/resolve.ts";
-import {
-  buildPulseMissingPhoneAlert,
-  type PulseCampaignerMissingPhone,
-} from "../_shared/pulse-delivery.ts";
+import { buildPulseMissingPhoneAlert } from "./delivery/messages.ts";
+import type { PulseCampaignerMissingPhone } from "./delivery/plan-types.ts";
 
 /**
  * Full-tenant digest to each report recipient; sent when any was queued.

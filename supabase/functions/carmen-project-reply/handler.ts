@@ -34,6 +34,7 @@ import { type Fetcher, keepReplyFiles, withLinks } from "./files.ts";
 import { sendVoiceNote } from "./voice-note.ts";
 import { type Speaker, withSpokenAnswer } from "./spoken-answer.ts";
 import { answerOnWhatsApp } from "./whatsapp-answer.ts";
+import { saveSummaryAnswer } from "./summary-answer.ts";
 import { claimReply, releaseReply } from "./once.ts";
 
 export type ProjectReplyDeps = {
@@ -88,6 +89,9 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
       if (!request) {
         return json({ error: "unknown request" }, 404);
       }
+      if (request.kind === "meeting_summary") {
+        return json(await saveSummaryAnswer(sb, request, body.content, logger));
+      }
       if (!(await (deps.claim ?? claimReply)(sb, request, body.content))) {
         return json({ ok: true, duplicate: true, whatsapp: "duplicate" });
       }
@@ -109,9 +113,7 @@ export function createProjectReplyHandler(deps: ProjectReplyDeps) {
         store,
         logger,
       );
-      const kept = files.flatMap((file) =>
-        file.kept ? [file.attachment] : [],
-      );
+      const kept = files.flatMap((f) => (f.kept ? [f.attachment] : []));
       const messageId = await saveAnswer(
         sb,
         request,

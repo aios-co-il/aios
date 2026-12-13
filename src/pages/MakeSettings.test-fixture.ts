@@ -1,10 +1,11 @@
 import type { RecordedRequest } from "@/components/integration-settings/recordedSupabase.test-fixture";
 
-const savedRow = {
+/** make_settings_status's answer: the row without its token. */
+const savedStatus = {
   id: "row-1",
   is_active: true,
+  has_token: true,
   settings: {
-    api_token: "token-1",
     team_id: "team-1",
     region: "us1",
     google_ads_template_scenario_id: "11",
@@ -27,10 +28,16 @@ const connections = [
   { id: "c3" },
 ];
 
-/** Answer the integration row and each make-api action like the backend does. */
+/** Answer the Make status, the save and each make-api action like the backend does. */
 export function respond(request: RecordedRequest) {
+  if (request.path === "/rest/v1/rpc/make_settings_status") {
+    return { body: savedStatus };
+  }
+  if (request.path === "/rest/v1/rpc/update_make_settings") {
+    return { body: null };
+  }
   if (request.path.startsWith("/rest/v1/tenant_integrations")) {
-    return { body: request.method === "GET" ? [savedRow] : [] };
+    return { body: [] };
   }
   const body = request.body as { action?: string } | undefined;
   switch (body?.action) {

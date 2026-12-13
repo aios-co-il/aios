@@ -73,7 +73,7 @@ export function ResetPasswordDialog({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
     if (!newPassword) {
@@ -87,7 +87,7 @@ export function ResetPasswordDialog({
     }
 
     resetPasswordMutation.mutate({ userId, newPassword });
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

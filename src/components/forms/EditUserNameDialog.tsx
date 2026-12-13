@@ -69,10 +69,10 @@ export function EditUserNameDialog({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     updateNameMutation.mutate(fullName);
-  };
+  }
 
   return (
     <Dialog open={!!userId} onOpenChange={(open) => !open && onClose()}>

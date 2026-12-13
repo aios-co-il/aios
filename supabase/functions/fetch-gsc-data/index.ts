@@ -14,6 +14,7 @@ import {
   readClientGscAccess,
 } from "../_shared/seo/client-gsc-access.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -110,20 +111,11 @@ Deno.serve(async (req) => {
       if (!settings?.refresh_token) {
         return { ok: false, reason: "missing_refresh_token" };
       }
-      const refreshResponse = await fetch(
-        "https://oauth2.googleapis.com/token",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: clientId,
-            client_secret: clientSecret,
-            refresh_token: settings.refresh_token,
-            grant_type: "refresh_token",
-          }),
-        },
+      const refreshResponse = await refreshGoogleAccessToken(
+        { clientId, clientSecret },
+        settings.refresh_token,
       );
-      const refreshData = await refreshResponse.json().catch(() => ({}));
+      const refreshData = refreshResponse.data;
       if (refreshData.access_token) {
         accessToken = refreshData.access_token;
         const newExpiresAt = new Date(

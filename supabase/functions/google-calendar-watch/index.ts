@@ -7,6 +7,7 @@
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { refreshAccessTokenIfNeeded } from "../_shared/calendar-token.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
 
 const corsHeaders = {
@@ -14,57 +15,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-async function refreshAccessTokenIfNeeded(
-  serviceClient: any,
-  token: any,
-): Promise<{ accessToken: string; needsReconnect: boolean }> {
-  const expiresAt = new Date(token.expires_at);
-  if (expiresAt > new Date(Date.now() + 60_000)) {
-    return { accessToken: token.access_token, needsReconnect: false };
-  }
-  const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
-  const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
-  if (!clientId || !clientSecret) {
-    throw new Error("Missing Google OAuth credentials");
-  }
-
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: token.refresh_token,
-      grant_type: "refresh_token",
-    }),
-  });
-  const data = await r.json();
-  if (!data.access_token) {
-    if (data.error === "invalid_grant") {
-      await serviceClient
-        .from("calendar_tokens")
-        .update({
-          needs_reconnect: true,
-          sync_status: "needs_reconnect",
-          sync_error: "refresh token revoked",
-        })
-        .eq("user_id", token.user_id);
-      return { accessToken: "", needsReconnect: true };
-    }
-    throw new Error(`Token refresh failed: ${data.error || "unknown"}`);
-  }
-  const newExpiresAt = new Date(Date.now() + data.expires_in * 1000);
-  await serviceClient
-    .from("calendar_tokens")
-    .update({
-      access_token: data.access_token,
-      expires_at: newExpiresAt.toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("user_id", token.user_id);
-  return { accessToken: data.access_token, needsReconnect: false };
-}
 
 async function stopExistingChannel(
   accessToken: string,

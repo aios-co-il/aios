@@ -1,0 +1,110 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AgentAccessTab characterization > renders the empty states without a tenant 1`] = `"<div class="space-y-4 max-w-4xl" dir="rtl"><div class="flex items-center justify-between"><button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2 gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save h-4 w-4"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>שמור גישות</button><div class="text-right"><p class="text-sm text-muted-foreground flex items-center gap-2 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check h-4 w-4 text-emerald-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>הסוכן ניגש לכל הכלים, האינטגרציות והסקינז כברירת מחדל. כבה כאן מה שלא רוצה שישתמש בו.<div class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground text-[10px]">2 מכובים</div></p></div></div><div><div class="grid gap-4 md:grid-cols-2 pl-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3 md:col-span-2"><h2 class="font-semibold flex items-center gap-1.5 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench h-4 w-4"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>כלים</h2><div class="grid gap-x-6 md:grid-cols-2"><div class="space-y-0.5"><p class="text-[11px] font-medium text-muted-foreground text-right pt-2">לידים</p><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">יצירת ליד</span><span class="text-[11px] text-muted-foreground block">create_lead</span></div></div><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="unchecked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">צפייה בלידים</span><span class="text-[11px] text-muted-foreground block">list_leads</span></div></div><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">סטטוס ליד</span><span class="text-[11px] text-muted-foreground block">update_lead_status</span></div></div></div><div class="space-y-0.5"><p class="text-[11px] font-medium text-muted-foreground text-right pt-2">משימות</p><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">יצירת משימה</span><span class="text-[11px] text-muted-foreground block">create_task</span></div></div></div></div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-2"><h2 class="font-semibold flex items-center gap-1.5 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles h-4 w-4 text-orange-500"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>סקינז</h2><p class="text-xs text-muted-foreground text-center py-2">אין סקינז.</p></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-2"><h2 class="font-semibold flex items-center gap-1.5 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plug h-4 w-4 text-blue-500"><path d="M12 22v-5"></path><path d="M9 8V2"></path><path d="M15 8V2"></path><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path></svg>אינטגרציות (MCP)</h2><p class="text-xs text-muted-foreground text-center py-2">אין חיבורי MCP. חיבורים יופיעו כאן אוטומטית.</p></div></div></div></div>"`;
+
+exports[`AgentAccessTab characterization > renders tools, deduped skins and MCP rows with the saved switches 1`] = `
+[
+  [
+    "ai_skills",
+    "select",
+    "slug,name,scope,is_active",
+  ],
+  [
+    "ai_skills",
+    "eq",
+    [
+      "is_active",
+      true,
+    ],
+  ],
+  [
+    "ai_skills",
+    "or",
+    "scope.eq.global,and(scope.eq.tenant,tenant_id.eq.tenant-a)",
+  ],
+  [
+    "agent_mcp_connections",
+    "select",
+    "id,name,state,agent_id",
+  ],
+  [
+    "agent_mcp_connections",
+    "eq",
+    [
+      "tenant_id",
+      "tenant-a",
+    ],
+  ],
+  [
+    "agent_mcp_connections",
+    "or",
+    "agent_id.eq.agent-a,agent_id.is.null",
+  ],
+]
+`;
+
+exports[`AgentAccessTab characterization > renders tools, deduped skins and MCP rows with the saved switches 2`] = `"<div class="space-y-4 max-w-4xl" dir="rtl"><div class="flex items-center justify-between"><button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2 gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save h-4 w-4"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>שמור גישות</button><div class="text-right"><p class="text-sm text-muted-foreground flex items-center gap-2 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check h-4 w-4 text-emerald-500"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>הסוכן ניגש לכל הכלים, האינטגרציות והסקינז כברירת מחדל. כבה כאן מה שלא רוצה שישתמש בו.<div class="inline-flex items-center rounded-full border px-2.5 py-0.5 font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground text-[10px]">2 מכובים</div></p></div></div><div><div class="grid gap-4 md:grid-cols-2 pl-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-3 md:col-span-2"><h2 class="font-semibold flex items-center gap-1.5 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench h-4 w-4"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>כלים</h2><div class="grid gap-x-6 md:grid-cols-2"><div class="space-y-0.5"><p class="text-[11px] font-medium text-muted-foreground text-right pt-2">לידים</p><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">יצירת ליד</span><span class="text-[11px] text-muted-foreground block">create_lead</span></div></div><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="unchecked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">צפייה בלידים</span><span class="text-[11px] text-muted-foreground block">list_leads</span></div></div><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">סטטוס ליד</span><span class="text-[11px] text-muted-foreground block">update_lead_status</span></div></div></div><div class="space-y-0.5"><p class="text-[11px] font-medium text-muted-foreground text-right pt-2">משימות</p><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">יצירת משימה</span><span class="text-[11px] text-muted-foreground block">create_task</span></div></div></div></div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-2"><h2 class="font-semibold flex items-center gap-1.5 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles h-4 w-4 text-orange-500"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>סקינז</h2><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="unchecked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">אדס</span><span class="text-[11px] text-muted-foreground block">ads</span></div></div><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">מכירות שלנו</span><span class="text-[11px] text-muted-foreground block">sales</span></div></div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-4 space-y-2"><h2 class="font-semibold flex items-center gap-1.5 justify-end"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plug h-4 w-4 text-blue-500"><path d="M12 22v-5"></path><path d="M9 8V2"></path><path d="M15 8V2"></path><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"></path></svg>אינטגרציות (MCP)</h2><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">github</span><span class="text-[11px] text-muted-foreground block">connected</span></div></div><div class="flex items-center justify-between gap-3 py-1.5"><button type="button" role="switch" aria-checked="true" data-state="checked" value="on" class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors data-[state=checked]:bg-primary data-[state=unchecked]:bg-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50" dir="ltr"><span data-state="checked" class="pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform data-[state=checked]:translate-x-5 data-[state=unchecked]:translate-x-0"></span></button><div class="flex-1 text-right"><span class="text-sm">drive</span><span class="text-[11px] text-muted-foreground block">error</span></div></div></div></div></div></div>"`;
+
+exports[`AgentAccessTab characterization > toggles each kind and saves, then reports a failed save 1`] = `"4 מכובים"`;
+
+exports[`AgentAccessTab characterization > toggles each kind and saves, then reports a failed save 2`] = `
+[
+  [
+    "ai_agents",
+    "update",
+    {
+      "disabled_integrations": [
+        "drive",
+        "github",
+      ],
+      "disabled_skins": [
+        "sales",
+      ],
+      "disabled_tools": [
+        "create_task",
+      ],
+    },
+  ],
+  [
+    "ai_agents",
+    "eq",
+    [
+      "id",
+      "agent-a",
+    ],
+  ],
+  [
+    "toast",
+    "success",
+    "הגישות נשמרו",
+  ],
+  [
+    "ai_agents",
+    "update",
+    {
+      "disabled_integrations": [
+        "drive",
+      ],
+      "disabled_skins": [
+        "sales",
+      ],
+      "disabled_tools": [
+        "create_task",
+      ],
+    },
+  ],
+  [
+    "ai_agents",
+    "eq",
+    [
+      "id",
+      "agent-a",
+    ],
+  ],
+  [
+    "toast",
+    "error",
+    "שמירה נכשלה: denied",
+  ],
+]
+`;

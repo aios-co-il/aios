@@ -3,16 +3,12 @@ import type { MakeSavedSettings } from "./makeTypes";
 
 const UNIQUE_VIOLATION = "23505";
 
-/** Turn the given integration row on with the new settings. */
+/** Turn the given integration row on with the new settings; an empty token keeps the saved one (update_make_settings). */
 async function updateRow(id: string, settings: MakeSavedSettings) {
-  const { error } = await supabase
-    .from("tenant_integrations")
-    .update({
-      settings: { ...settings },
-      is_active: true,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  const { error } = await supabase.rpc("update_make_settings", {
+    p_integration_id: id,
+    p_settings: { ...settings },
+  });
   if (error) {
     throw error;
   }

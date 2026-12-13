@@ -7,6 +7,12 @@ import type { DbClient } from "../supabase-clients.ts";
 import { resolveCarmenIdentityPhone } from "../carmen/identity-phone.ts";
 import { phonesMatch, phoneTail } from "../carmen-group-sender.ts";
 
+/**
+ * Who the author is to the project: the route's owner (a phone in its allowed_phones), the
+ * agency's team (a campaigner), a client's contact, or someone AIOS does not know.
+ */
+export type GroupSenderRole = "owner" | "team" | "client" | "unknown";
+
 /** A group message's author as the project sees it. */
 export type GroupSender = {
   /** Digits only; null when WhatsApp gave no resolvable phone. */
@@ -15,6 +21,7 @@ export type GroupSender = {
   knownName: string | null;
   /** The name the author shows in WhatsApp. */
   whatsappName: string | null;
+  role: GroupSenderRole;
 };
 
 /** Resolves the author's phone and the AIOS name for it; a failed lookup leaves the name out. */
@@ -24,6 +31,8 @@ export async function resolveGroupSender(
     tenantId: string;
     authorPhone: string | null;
     senderName: string | null;
+    /** The route's allowed_phones: a sender with one of them is its owner. */
+    ownerPhones: ReadonlyArray<string>;
   },
 ): Promise<GroupSender> {
   const whatsappName = args.senderName?.trim() || null;
@@ -34,35 +43,53 @@ export async function resolveGroupSender(
       )) || null
     : null;
   if (!phone || !phoneTail(phone)) {
-    return { phone, knownName: null, whatsappName };
+    return { phone, knownName: null, whatsappName, role: "unknown" };
   }
-  const knownName = await knownNameOf(sb, args.tenantId, phone);
-  return { phone, knownName, whatsappName };
+  const known = await knownContactOf(sb, args.tenantId, phone);
+  const isOwner = args.ownerPhones.some((owner) => phonesMatch(owner, phone));
+  return {
+    phone,
+    knownName: known?.name ?? null,
+    whatsappName,
+    role: isOwner ? "owner" : (known?.role ?? "unknown"),
+  };
 }
 
+/** A phone AIOS knows: the name it holds and what that contact list makes them. */
+type KnownContact = { name: string; role: "team" | "client" };
+
+/** One contact-list row that may hold the phone. */
+type ContactRow = {
+  phone: string | null;
+  name: string | null;
+  role: KnownContact["role"];
+};
+
 /**
- * The name AIOS holds for the phone, first match wins: Carmen's contacts, then staff, then
- * client contacts. A failed lookup is logged and counts as no name.
+ * The name AIOS holds for the phone, first match wins: Carmen's contacts (all campaigners),
+ * then staff, then client contacts. A failed lookup is logged and counts as no match.
  */
-async function knownNameOf(
+async function knownContactOf(
   sb: DbClient,
   tenantId: string,
   phone: string,
-): Promise<string | null> {
+): Promise<KnownContact | null> {
   const like = `%${phoneTail(phone)}`;
   const lookups = [
     async () => {
       const { data, error } = await sb
         .from("carmen_whatsapp_identities")
-        .select("phone, display_name")
+        .select("phone, display_name, entity_type")
         .eq("tenant_id", tenantId)
         .ilike("phone", like)
         .limit(5);
       return {
         error,
-        rows: (data ?? []).map((r) => ({
+        rows: (data ?? []).map((r): ContactRow => ({
           phone: r.phone,
           name: r.display_name,
+          // Only a campaigner identity is the team; any other kind gets the narrower role.
+          role: r.entity_type === "campaigner" ? "team" : "client",
         })),
       };
     },
@@ -75,7 +102,11 @@ async function knownNameOf(
         .limit(5);
       return {
         error,
-        rows: (data ?? []).map((r) => ({ phone: r.phone, name: r.full_name })),
+        rows: (data ?? []).map((r): ContactRow => ({
+          phone: r.phone,
+          name: r.full_name,
+          role: "team",
+        })),
       };
     },
     async () => {
@@ -87,9 +118,10 @@ async function knownNameOf(
         .limit(5);
       return {
         error,
-        rows: (data ?? []).map((r) => ({
+        rows: (data ?? []).map((r): ContactRow => ({
           phone: r.phone,
           name: r.contact_name,
+          role: "client",
         })),
       };
     },
@@ -102,11 +134,10 @@ async function knownNameOf(
       );
       continue;
     }
-    const name = rows
-      .find((row) => phonesMatch(row.phone, phone))
-      ?.name?.trim();
-    if (name) {
-      return name;
+    const row = rows.find((r) => phonesMatch(r.phone, phone));
+    const name = row?.name?.trim();
+    if (row && name) {
+      return { name, role: row.role };
     }
   }
   return null;

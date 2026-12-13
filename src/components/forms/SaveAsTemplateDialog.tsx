@@ -79,10 +79,10 @@ export function SaveAsTemplateDialog({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     saveTemplateMutation.mutate(formData);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

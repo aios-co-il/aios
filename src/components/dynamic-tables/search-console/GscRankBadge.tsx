@@ -12,7 +12,17 @@ export function GscRankBadge({
   position: number;
   rankOpts: RankOptions;
 }) {
-  const shown = shownRank({ query, position }, rankOpts);
+  return <GscRankPill shown={shownRank({ query, position }, rankOpts)} />;
+}
+
+/** The pill for an already-ranked position, or a dash when there is none. */
+export function GscRankPill({
+  shown,
+  className,
+}: {
+  shown: number | null | undefined;
+  className?: string;
+}) {
   if (shown == null) {
     return (
       <span className="text-xs text-muted-foreground" title="לא בטופ 20">
@@ -29,6 +39,7 @@ export function GscRankBadge({
           : shown <= 10
             ? "bg-primary/10 text-primary"
             : "bg-muted text-muted-foreground",
+        className,
       )}
     >
       {shown.toFixed(1)}

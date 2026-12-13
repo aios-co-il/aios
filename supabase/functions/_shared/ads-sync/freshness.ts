@@ -5,7 +5,7 @@
  * SYNC_FAILURES_BEFORE_ALERT runs (hasRepeatedSyncFailures), so a transient
  * failure raises no connection alert.
  */
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import {
   isSyncOutcomeStatus,
   readFailedStreak,

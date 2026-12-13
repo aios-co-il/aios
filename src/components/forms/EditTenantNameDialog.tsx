@@ -126,10 +126,10 @@ export function EditTenantNameDialog({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     updateMutation.mutate();
-  };
+  }
 
   const previewSlug = normalizeTenantSlugInput(slug);
   const slugIsValid = isValidTenantSlug(previewSlug);
