@@ -40,6 +40,7 @@ async function checkReminders(): Promise<Response> {
   };
   const base = { supabase, supabaseUrl, serviceKey, errors: results.errors };
 
+  // tenant-scope: a cron pass over every tenant; each lead carries its own tenant_id.
   const dayAfter = await supabase
     .from("leads")
     .select(REMINDER_LEAD_COLUMNS)
@@ -59,6 +60,7 @@ async function checkReminders(): Promise<Response> {
     results.dayAfterReminders,
   );
 
+  // tenant-scope: a cron pass over every tenant; each lead carries its own tenant_id.
   const sameDay = await supabase
     .from("leads")
     .select(REMINDER_LEAD_COLUMNS)
