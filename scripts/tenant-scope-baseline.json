@@ -707,7 +707,7 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/meeting-bot-webhook/index.ts": {
+  "supabase/functions/meeting-bot-webhook/handler.ts": {
     "unscoped": 1,
     "tenantList": 0
   },
