@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { AgentRow } from "../database-contracts.ts";
 
@@ -54,6 +53,6 @@ export async function executeGetFinanceSummary(
 /** Fields consumed by getFinanceSummary; parse once before executing the tool. */
 const getFinanceSummaryInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    month: optionalToolTextSchema,
+    month: z.union([z.string(), z.number().transform(String)]).optional(),
   }),
 );
