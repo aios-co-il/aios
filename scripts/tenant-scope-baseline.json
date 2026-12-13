@@ -1315,8 +1315,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/task-notification-worker/index.ts": {
-    "unscoped": 8,
+  "supabase/functions/task-notification-worker/due-tasks.ts": {
+    "unscoped": 7,
+    "tenantList": 0
+  },
+  "supabase/functions/task-notification-worker/task-scope.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/telegram-poll/index.ts": {
