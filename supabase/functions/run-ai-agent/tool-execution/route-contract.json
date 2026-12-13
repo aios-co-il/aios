@@ -22,6 +22,7 @@
   "list_report_schedules": "executeListReportSchedules",
   "send_report_now": "executeSendReportNow",
   "create_report_schedule": "executeCreateReportSchedule",
+  "preview_report_picture": "executePreviewReportPicture",
   "search_entities": "executeSearchEntities",
   "delegate_to_manus": "executeDelegateToManus",
   "send_message_to_manus": "executeSendMessageToManus",

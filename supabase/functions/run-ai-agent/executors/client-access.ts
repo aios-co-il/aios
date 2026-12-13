@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { updateCampaignTables } from "./campaign-table-update.ts";
 import type { ClientToolContext } from "./client-contracts.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
@@ -42,10 +45,12 @@ export async function executeClientAccessTool(
   } = context;
   switch (name) {
     case "get_client_info": {
+      const input = getClientInfoInputSchema.parse(args);
+
       const { data, error } = await supabase
         .from("clients")
         .select("*, agencies(name)")
-        .eq("id", args.client_id)
+        .eq("id", input.client_id)
         .in("tenant_id", accessibleTenantIds)
         .single();
       if (error) {
@@ -56,7 +61,7 @@ export async function executeClientAccessTool(
         const { data: link } = await supabase
           .from("client_team")
           .select("client_id")
-          .eq("client_id", args.client_id)
+          .eq("client_id", input.client_id)
           .eq("campaigner_id", callerCampaignerId)
           .maybeSingle();
         if (!link) {
@@ -80,11 +85,13 @@ export async function executeClientAccessTool(
       return data;
     }
     case "add_client_update": {
-      await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+      const input = addClientUpdateInputSchema.parse(args);
+
+      await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
       // Tenant check, attribution and dedupe happen in record_client_card_entry.
       return await addClientUpdateFromCarmen(supabase, {
         tenantId,
-        clientId: args.client_id,
+        clientId: input.client_id,
         content: args.content,
         updateType: args.update_type,
         humanRequesterUserId,
@@ -95,3 +102,21 @@ export async function executeClientAccessTool(
       return updateCampaignTables(args, context);
   }
 }
+
+/** Fields consumed by getClientInfo; parse once before executing the tool. */
+const getClientInfoInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "client_id is required" }),
+    ),
+  }),
+);
+
+/** Fields consumed by addClientUpdate; parse once before executing the tool. */
+const addClientUpdateInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: optionalToolTextSchema.pipe(
+      z.string({ required_error: "client_id is required" }),
+    ),
+  }),
+);

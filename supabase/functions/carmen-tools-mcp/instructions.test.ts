@@ -10,7 +10,8 @@ Deno.test("the instructions name tools that exist", () => {
   }
 });
 
-Deno.test("the instructions say a send waits for David's approval", () => {
+Deno.test("the instructions say Lilo acts at once and others queue", () => {
+  assertStringIncludes(SERVER_INSTRUCTIONS, "agent=claude");
   assertStringIncludes(SERVER_INSTRUCTIONS, "תור האישור");
 });
 
@@ -22,6 +23,7 @@ Deno.test("the instructions name the report tools that exist", async () => {
     "list_report_schedules",
     "send_report_now",
     "create_report_schedule",
+    "preview_report_picture",
   ]) {
     assertStringIncludes(names.join(","), name);
     assertStringIncludes(SERVER_INSTRUCTIONS, name);

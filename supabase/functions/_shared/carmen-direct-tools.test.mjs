@@ -69,3 +69,8 @@ Deno.test(
     );
   },
 );
+
+Deno.test("joining a meeting runs directly, as in Carmen's chat", () => {
+  assertStrictEquals(classifyDirectTool("join_meeting_for_client"), "direct");
+  assertStrictEquals(classifyDirectTool("send_calendar_invite"), "approval");
+});

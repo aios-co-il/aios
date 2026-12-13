@@ -1,15 +1,13 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { loadCarmenAgent } from "../../_shared/carmen/load-carmen-agent.ts";
 import { executeApprovedDirectTool } from "./execute-approved.ts";
-import {
-  type ApprovalNotifier,
-  queueDirectToolApproval,
-} from "./queue-approval.ts";
+import { queueDirectToolApproval } from "./queue-approval.ts";
 import { whatsAppApprovalNotifier } from "./approval-message.ts";
+import { directSender, isDirectSendTool } from "./direct-send.ts";
 import { json } from "./response.ts";
+import type { DirectToolDependencies } from "./dependencies.ts";
 import { z } from "npm:zod@3.25.76";
 import type { RunBody } from "../run/contracts.ts";
-import type { ToolExecutor } from "../tool-execution/route.ts";
 import { resolveDirectCaller } from "./caller.ts";
 import { executeTool } from "../tool-execution/execute.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
@@ -18,6 +16,9 @@ import { directToolPool } from "../../_shared/carmen-direct-tools.mjs";
 import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
+import { runsAsCarmen } from "./peer-caller.ts";
+
+export type { DirectToolDependencies } from "./dependencies.ts";
 
 // ===========================
 // DIRECT TOOL MODE (carmen-tools-mcp)
@@ -33,6 +34,7 @@ export async function handleDirectTool(
   dependencies: DirectToolDependencies = {
     executeTool,
     notifyApproval: whatsAppApprovalNotifier(),
+    directSend: directSender(),
   },
 ): Promise<Response> {
   const req = bodyJson.direct_tool || {};
@@ -59,6 +61,10 @@ export async function handleDirectTool(
   }
 
   const scope = await resolveDirectCaller(supabase, tenantId, userId);
+  const asCarmen = (dependencies.runsAsCarmen ?? runsAsCarmen)(caller);
+  function needsApproval(toolName: string) {
+    return !asCarmen && classifyDirectTool(toolName) === "approval";
+  }
   const disabledTools: Array<string> = agent.disabled_tools || [];
   // The same pulse tools as Carmen's chat, past a narrow allowed_tools.
   const pool = keepCarmenPulseTools(
@@ -75,7 +81,7 @@ export async function handleDirectTool(
     return json({
       tools: pool.map((t) => ({
         ...t,
-        requires_approval: classifyDirectTool(t.name) === "approval",
+        requires_approval: needsApproval(t.name),
       })),
     });
   }
@@ -91,31 +97,16 @@ export async function handleDirectTool(
     return json({ error: `tool_not_available: ${name}` }, 403);
   }
 
-  if (classifyDirectTool(name) === "approval") {
-    return queueDirectToolApproval(
-      supabase,
-      {
-        tenantId,
-        agentId: agent.id,
-        userId,
-        caller,
-        callerRole: scope.role,
-        name,
-        args: args as Record<string, unknown>,
-      },
-      dependencies.notifyApproval,
-    );
-  }
-
-  try {
-    const result = await dependencies.executeTool({
+  const agentId = agent.id;
+  function runTool() {
+    return dependencies.executeTool({
       name,
       args: args as Record<string, unknown>,
       supabase,
       tenantId,
       userId,
       callerCampaignerId: scope.campaignerId,
-      agentId: agent.id,
+      agentId,
       callerRole: scope.role,
       callerManagedAgencyIds: scope.managedAgencyIds,
       callerPhone: null,
@@ -123,6 +114,44 @@ export async function handleDirectTool(
       surface: "agent_direct",
       conversationId: null,
     });
+  }
+
+  const queued = {
+    tenantId,
+    agentId,
+    userId,
+    caller,
+    callerRole: scope.role,
+    name,
+    args: args as Record<string, unknown>,
+  };
+  function queue() {
+    return queueDirectToolApproval(
+      supabase,
+      queued,
+      dependencies.notifyApproval,
+    );
+  }
+
+  // A send to a client card goes through send-green-api-message, whose guard
+  // needs the queue's proof; group and phone sends go out in David's name
+  // through claude-send-as as owner_send (David's 13.12 decision: he approves
+  // the text in the agent's chat, then the send goes out without the queue).
+  const queueForProof =
+    asCarmen && name === "send_message" && args.contact_type === "client";
+  if (needsApproval(name) || queueForProof) {
+    return queue();
+  }
+
+  // A send in the requester's name that runs without the queue gets a log
+  // row, the hourly limit and a copy to the requester (direct-send.ts).
+  if (dependencies.directSend && isDirectSendTool(name)) {
+    const call = { ...queued, run: runTool };
+    return (await dependencies.directSend(supabase, call)) ?? queue();
+  }
+
+  try {
+    const result = await runTool();
 
     return json({ result });
   } catch (e) {
@@ -147,10 +176,4 @@ export type DirectToolRequest = Partial<z.infer<typeof directToolSchema>>;
 
 export interface DirectToolBody extends Pick<RunBody, "tenant_id" | "user_id"> {
   direct_tool?: DirectToolRequest | null;
-}
-
-export interface DirectToolDependencies {
-  executeTool: ToolExecutor;
-  /** Tells David a queued call waits for him; tests leave it out. */
-  notifyApproval?: ApprovalNotifier;
 }
