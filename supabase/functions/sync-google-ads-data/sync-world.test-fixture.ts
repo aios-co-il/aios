@@ -46,6 +46,12 @@ export const tables = {
     table("t-fb", {}, { integration_type: "facebook_ads" }),
     table("t-off", { customer_id: "1112223333" }, { campaign_active: false }),
     table("t-other", { customer_id: "1112223333" }, { tenant_id: "tenant-2" }),
+    // Unpinned, in a tenant whose newest connection Google rejects (13.12).
+    table(
+      "t-hijack",
+      { customer_id: "9990001111", date_range: "yesterday" },
+      { tenant_id: "tenant-3" },
+    ),
     table("t-badrefresh", {
       customer_id: "1112223333",
       integrationId: "int-bad",
@@ -62,6 +68,16 @@ export const tables = {
       refresh_token: "bad",
       expires_at: "2026-01-01T00:00:00Z",
     }),
+    connection(
+      "int-newcomer",
+      { expires_at: "2027-01-01T00:00:00Z" },
+      { tenant_id: "tenant-3", updated_at: "2026-11-24T00:00:00Z" },
+    ),
+    connection(
+      "int-agency",
+      { expires_at: "2027-01-01T00:00:00Z" },
+      { tenant_id: "tenant-3" },
+    ),
     connection(
       "int-reauth",
       { needs_reauth: true },

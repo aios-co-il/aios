@@ -66,7 +66,7 @@ async function sync(opts: Call) {
       return Response.json(SUBMISSIONS);
     }
     if (!request.url.startsWith(SUPABASE_URL)) {
-      return google(url, body, login);
+      return google(url, body, login, auth);
     }
     return await http.fetch(request);
   }
@@ -141,6 +141,7 @@ Deno.test({
         }),
         managerAccount: await sync({ body: { table_id: "t-mgr" } }),
         unauthorized401: await sync({ body: { table_id: "t-401" } }),
+        skipsRejectedConnection: await sync({ body: { table_id: "t-hijack" } }),
         allFail: await sync({ body: { table_id: "t-fail" } }),
         lowerLevelFails: await sync({
           body: { table_id: "t-lower", history_backfill: true },

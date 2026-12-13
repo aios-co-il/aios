@@ -185,10 +185,10 @@ Deno.test(
 Deno.test(
   "the handler takes the address from APP_URL, never from the request",
   async () => {
-    // The handler cannot be called from a test (it serves on import), so this reads its source:
-    // the Origin header is the caller's, and an address built from it is one the caller chooses.
+    // This reads the handler's source: the Origin header is the caller's, and an address built
+    // from it is one the caller chooses.
     const handler = await Deno.readTextFile(
-      new URL("./index.ts", import.meta.url),
+      new URL("./handler.ts", import.meta.url),
     );
     const start = handler.indexOf("loadMeetingBotPicture({");
     const loaderCall = handler.slice(start, handler.indexOf("});", start));
