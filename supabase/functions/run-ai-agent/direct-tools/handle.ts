@@ -6,7 +6,11 @@ import {
   queueDirectToolApproval,
 } from "./queue-approval.ts";
 import { whatsAppApprovalNotifier } from "./approval-message.ts";
-import { type DirectSender, directSender } from "./direct-send.ts";
+import {
+  type DirectSender,
+  directSender,
+  isDirectSendTool,
+} from "./direct-send.ts";
 import { json } from "./response.ts";
 import { z } from "npm:zod@3.25.76";
 import type { RunBody } from "../run/contracts.ts";
@@ -112,33 +116,33 @@ export async function handleDirectTool(
     });
   }
 
+  const queued = {
+    tenantId,
+    agentId,
+    userId,
+    caller,
+    callerRole: scope.role,
+    name,
+    args: args as Record<string, unknown>,
+  };
   if (classifyDirectTool(name) === "approval") {
-    const sent = await dependencies.directSend?.(supabase, {
-      tenantId,
-      agentId: agent.id,
-      userId,
-      caller,
-      callerRole: scope.role,
-      name,
-      args: args as Record<string, unknown>,
-      run: runTool,
-    });
-    if (sent) {
-      return sent;
-    }
-
     return queueDirectToolApproval(
       supabase,
-      {
-        tenantId,
-        agentId: agent.id,
-        userId,
-        caller,
-        callerRole: scope.role,
-        name,
-        args: args as Record<string, unknown>,
-      },
+      queued,
       dependencies.notifyApproval,
+    );
+  }
+
+  // A send in the requester's name that runs without the queue gets a log
+  // row, the hourly limit and a copy to the requester (direct-send.ts).
+  if (dependencies.directSend && isDirectSendTool(name)) {
+    const sent = await dependencies.directSend(supabase, {
+      ...queued,
+      run: runTool,
+    });
+    return (
+      sent ??
+      queueDirectToolApproval(supabase, queued, dependencies.notifyApproval)
     );
   }
 
@@ -174,6 +178,6 @@ export interface DirectToolDependencies {
   executeTool: ToolExecutor;
   /** Tells David a queued call waits for him; tests leave it out. */
   notifyApproval?: ApprovalNotifier;
-  /** Sends a send_message at once when it may skip the queue; tests leave it out. */
+  /** Wraps a send_message that skips the queue; tests leave it out. */
   directSend?: DirectSender;
 }

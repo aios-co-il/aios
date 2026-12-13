@@ -1,16 +1,14 @@
-// David's ask (13.12): when he tells an agent on Aios MCP to send a WhatsApp
-// in his name, it goes out at once, with no approval queue. It goes out at
-// once only to a lead, a staff member or a team group, as resolve_send_recipient
-// classifies the address. A client, a client's contact or group, or an
-// unknown number still waits in the queue. Each direct send is logged as an
-// executed agent_approval_queue row (action_type agent_direct_send), counts
-// toward an hourly limit, and David gets a copy on WhatsApp.
+// A send_message in the requester's name that runs without the approval
+// queue (a caller that runs as Carmen, David's ask on 13.12) is wrapped: it is
+// logged as an agent_approval_queue row that is never pending (action_type
+// agent_direct_send), counts toward an hourly limit, and the requester gets a
+// copy on WhatsApp. Over the limit, with the switch off or when the log can't
+// be read, the call goes to the queue instead.
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { toolResultMetadata } from "../tool-result-metadata.ts";
 import type { ApprovalNotifier } from "./queue-approval.ts";
 import { whatsAppRequesterNotifier } from "./approval-message.ts";
 import { json } from "./response.ts";
-import { directRecipient } from "./direct-recipient.ts";
 import {
   hourlyLimitReached,
   logDirectSend,
@@ -18,8 +16,13 @@ import {
 } from "./direct-send-log.ts";
 import { sentCopyMessage } from "./sent-copy.ts";
 
-/** The tool that may skip the queue. */
+/** The tool this wrapper covers. */
 const DIRECT_SEND_TOOL = "send_message";
+
+/** Whether a tool call goes through the direct-send wrapper. */
+export function isDirectSendTool(name: string): boolean {
+  return name === DIRECT_SEND_TOOL;
+}
 
 /** One direct-tool call that might go out without the queue. */
 export type DirectSendCall = {
@@ -43,34 +46,29 @@ export type DirectSender = (
 export type Env = (name: string) => string | undefined;
 
 /**
- * Sends a send_message call at once when the switch is on, the recipient may
- * get it at once and the hourly limit allows it; otherwise answers null. A
- * failed lookup also answers null, so the call waits in the queue.
+ * Runs a send_message call with its log row and copy when the switch is on
+ * and the hourly limit allows it; otherwise answers null, and so does a
+ * failed count, so the call waits in the queue.
  */
 export function directSender(
   env: Env = (name) => Deno.env.get(name),
   notifyCopy: ApprovalNotifier = whatsAppRequesterNotifier(sentCopyMessage),
 ): DirectSender {
   return async (db, call) => {
-    if (call.name !== DIRECT_SEND_TOOL || !directSendEnabled(env)) {
+    if (!isDirectSendTool(call.name) || !directSendEnabled(env)) {
       return null;
     }
-    let recipient: string | null;
     try {
-      recipient = await directRecipient(db, call.tenantId, call.args);
-      if (recipient && (await hourlyLimitReached(db, call.tenantId, env))) {
+      if (await hourlyLimitReached(db, call.tenantId, env)) {
         console.warn("[direct-send] hourly limit reached; queued instead");
-        recipient = null;
+        return null;
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : JSON.stringify(e);
-      console.warn(`[direct-send] lookup failed; queued instead: ${message}`);
+      console.warn(`[direct-send] count failed; queued instead: ${message}`);
       return null;
     }
-    if (!recipient) {
-      return null;
-    }
-    return await sendNow(db, call, recipient, notifyCopy);
+    return await sendNow(db, call, notifyCopy);
   };
 }
 
@@ -83,10 +81,9 @@ function directSendEnabled(env: Env): boolean {
 async function sendNow(
   db: DbClient,
   call: DirectSendCall,
-  recipient: string,
   notifyCopy: ApprovalNotifier,
 ): Promise<Response> {
-  const logged = await logDirectSend(db, call, recipient);
+  const logged = await logDirectSend(db, call, requestedTarget(call.args));
   if ("error" in logged) {
     // No log row, no send: the limit and the audit trail depend on it.
     return json({ error: logged.error }, 500);
@@ -104,7 +101,7 @@ async function sendNow(
     userId: call.userId,
     caller: call.caller,
     name: call.name,
-    args: { ...call.args, recipient_name: recipient },
+    args: { ...call.args, recipient_name: sentTo(result, call.args) },
   });
   return json({ result: { ...toRecord(result), sent_directly: true } });
 }
@@ -127,4 +124,17 @@ function toRecord(result: unknown): Record<string, unknown> {
   return result && typeof result === "object" && !Array.isArray(result)
     ? { ...result }
     : { result };
+}
+
+/** The target as the call names it, for the log row before the send. */
+function requestedTarget(args: Record<string, unknown>): string {
+  return `${String(args.contact_type ?? "?")}:${String(args.contact_id ?? "?")}`;
+}
+
+/** Who the tool says it sent to, else the id the call named. */
+function sentTo(result: unknown, args: Record<string, unknown>): string {
+  const name = toRecord(result).sent_to;
+  return typeof name === "string" && name
+    ? name
+    : String(args.contact_id ?? "");
 }

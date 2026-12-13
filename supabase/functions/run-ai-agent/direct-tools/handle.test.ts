@@ -215,14 +215,17 @@ Deno.test(
 );
 
 Deno.test(
-  "a send_message that may skip the queue runs through directSend and is not queued",
+  "a send_message that needs approval is queued before the direct-send wrapper",
   async () => {
-    const test = fixture(carmenCallerRows);
-    const sent: Array<string> = [];
+    const test = fixture((request) =>
+      request.url.includes("agent_approval_queue")
+        ? { id: "approval" }
+        : carmenCallerRows(request),
+    );
+    const wrapped: Array<string> = [];
     test.dependencies.directSend = async (_db, call) => {
-      sent.push(call.name);
-      await call.run();
-      return new Response(JSON.stringify({ result: { sent_directly: true } }));
+      wrapped.push(call.name);
+      return null;
     };
 
     const response = await handleDirectTool(
@@ -243,16 +246,8 @@ Deno.test(
       test.dependencies,
     );
 
-    assertEquals((await response.json()).result.sent_directly, true);
-    assertEquals(sent, ["send_message"]);
-    assertEquals(
-      test.executions.map((e) => [e.name, e.surface, e.approval]),
-      [["send_message", "agent_direct", undefined]],
-    );
-    assertEquals(test.notified, []);
-    assertEquals(
-      test.calls.some((c) => c.url.includes("agent_approval_queue")),
-      false,
-    );
+    assertEquals((await response.json()).result.approval_id, "approval");
+    assertEquals(wrapped, []);
+    assertEquals(test.executions, []);
   },
 );
