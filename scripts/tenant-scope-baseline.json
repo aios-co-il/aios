@@ -451,8 +451,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/client-follow-up-worker/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/client-follow-up-worker/due-clients.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/clone-entity-to-tenant/index.ts": {
