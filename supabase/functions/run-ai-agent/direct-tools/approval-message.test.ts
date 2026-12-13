@@ -150,4 +150,45 @@ Deno.test("whatsAppApprovalNotifier", async (t) => {
     );
     assert(Date.now() - started < 1000);
   });
+
+  await t.step(
+    "sends nothing when a lookup ends after the deadline",
+    async () => {
+      let fetched = false;
+      const slow = db();
+      const from = slow.from.bind(slow);
+      const delayed = {
+        from: (table: string) =>
+          table === "user_roles"
+            ? {
+                select: () => ({
+                  eq: () => ({
+                    eq: () =>
+                      new Promise((resolve) =>
+                        setTimeout(
+                          () =>
+                            resolve({ data: [{ role: "owner" }], error: null }),
+                          80,
+                        ),
+                      ),
+                  }),
+                }),
+              }
+            : from(table as never),
+      } as unknown as Parameters<
+        ReturnType<typeof whatsAppApprovalNotifier>
+      >[0];
+      const result = await whatsAppApprovalNotifier(
+        env,
+        () => {
+          fetched = true;
+          return Promise.resolve(new Response('{"sent":true}'));
+        },
+        30,
+      )(delayed, queued);
+      assertEquals(result, false);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      assertEquals(fetched, false);
+    },
+  );
 });

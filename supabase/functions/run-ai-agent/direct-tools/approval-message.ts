@@ -102,10 +102,16 @@ export function whatsAppApprovalNotifier(
   fetchImpl: typeof fetch = fetch,
   timeoutMs = NOTIFY_TIMEOUT_MS,
 ) {
-  return (db: DbClient, queued: QueuedApproval): Promise<boolean> =>
-    withDeadline(send(db, queued), timeoutMs);
+  return (db: DbClient, queued: QueuedApproval): Promise<boolean> => {
+    const deadline = AbortSignal.timeout(timeoutMs);
+    return withDeadline(send(db, queued, deadline), deadline, timeoutMs);
+  };
 
-  async function send(db: DbClient, queued: QueuedApproval): Promise<boolean> {
+  async function send(
+    db: DbClient,
+    queued: QueuedApproval,
+    deadline: AbortSignal,
+  ): Promise<boolean> {
     const url = env("SUPABASE_URL") || "";
     const key = env("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!url || !key) {
@@ -119,6 +125,9 @@ export function whatsAppApprovalNotifier(
         );
         return false;
       }
+      if (deadline.aborted) {
+        return false;
+      }
       const res = await fetchImpl(`${url}/functions/v1/claude-notify`, {
         method: "POST",
         headers: {
@@ -130,7 +139,7 @@ export function whatsAppApprovalNotifier(
           chat_id: chatId,
           message: approvalMessage(queued),
         }),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: deadline,
       });
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.sent !== true) {
@@ -147,21 +156,25 @@ export function whatsAppApprovalNotifier(
   }
 }
 
-/** The task's answer, or false once the deadline passes (a warning is logged). */
-async function withDeadline(
+/**
+ * The task's answer, or false once the deadline fires (a warning is logged).
+ * The task shares the same signal, so it sends nothing after the deadline.
+ */
+function withDeadline(
   task: Promise<boolean>,
+  deadline: AbortSignal,
   ms: number,
 ): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<boolean>((resolve) => {
-    timer = setTimeout(() => {
+    const onAbort = () => {
       console.warn(`[direct-tool] approval notify timed out after ${ms}ms`);
       resolve(false);
-    }, ms);
+    };
+    if (deadline.aborted) {
+      onAbort();
+    } else {
+      deadline.addEventListener("abort", onAbort, { once: true });
+    }
   });
-  try {
-    return await Promise.race([task, late]);
-  } finally {
-    clearTimeout(timer);
-  }
+  return Promise.race([task, late]);
 }
