@@ -1,6 +1,10 @@
 import type { WebhookContext } from "../context.ts";
 import type { LeadgenChange } from "./process-leadgen.ts";
-import { type LeadgenIntegration, settingsOf } from "./integration.ts";
+import {
+  type LeadAdsSettings,
+  type LeadgenIntegration,
+  settingsOf,
+} from "./integration.ts";
 
 /** The lead_notification_events source of a lead no form mapping took. */
 export const UNMAPPED_SOURCE = "fb-unmapped";
@@ -52,7 +56,7 @@ async function pageTenants(
     const mapsPage = Object.values(settings.form_mappings ?? {}).some(
       (mapping) => mapping.page_id === pageId,
     );
-    if (settings.page_subscriptions?.[pageId] || mapsPage) {
+    if (subscribesPage(settings, pageId) || mapsPage) {
       tenants.add(integration.tenant_id);
     }
   }
@@ -68,4 +72,20 @@ async function pageTenants(
     tenants.add(step.tenant_id);
   }
   return [...tenants];
+}
+
+/**
+ * Whether the integration subscribes to the page: a page_subscriptions
+ * entry that is not unsubscribed, or, with no entry for the page, the page
+ * chosen through facebook-auth's subscribe_page (settings.page_id).
+ */
+function subscribesPage(settings: LeadAdsSettings, pageId: string): boolean {
+  const entry = settings.page_subscriptions?.[pageId];
+  if (entry === undefined) {
+    return settings.page_id === pageId;
+  }
+  if (entry && typeof entry === "object") {
+    return (entry as { status?: unknown }).status !== "unsubscribed";
+  }
+  return Boolean(entry);
 }
