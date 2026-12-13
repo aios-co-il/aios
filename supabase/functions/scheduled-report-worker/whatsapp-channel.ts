@@ -12,7 +12,7 @@ import type {
   ReportSenderType,
 } from "../_shared/report-sender/types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import { sendWithPicture } from "./picture-send.ts";
+import { reportRecipient, sendWithPicture } from "./picture-send.ts";
 import { pictureClock, reportPictureUrl } from "./report-picture.ts";
 
 export type ScheduleForWhatsApp = {
@@ -86,17 +86,7 @@ export async function sendScheduledWhatsApp(
   if ("error" in pick) {
     return { ok: false, error: pick.error };
   }
-  const recipient = {
-    clientId: schedule.client_id,
-    tenantId: schedule.tenant_id,
-    groupId: schedule.whatsapp_group_id || schedule.clients?.whatsapp_group_id,
-    phoneNumber: schedule.phone || schedule.clients?.phone,
-    senderUserId: schedule.created_by,
-    integrationId: pick.sender.id,
-    // Logged on the client card once, from report_deliveries.
-    sendKind: "report",
-    sendRef: schedule.id,
-  };
+  const recipient = reportRecipient(schedule, pick.sender.id);
   const sender = {
     integration_id: pick.sender.id,
     type: pick.type,
@@ -113,20 +103,10 @@ export async function sendScheduledWhatsApp(
     return { ...replyOutcome(withPicture), sender, picture: true };
   }
   // The text body keeps its key order (index.characterization.test.ts).
-  const { senderUserId, ...to } = recipient;
+  const { clientId, tenantId, groupId, phoneNumber, ...from } = recipient;
   const reply = await deps.callFunction(
     reportSenderFunction(pick.type, "text"),
-    {
-      clientId: to.clientId,
-      tenantId: to.tenantId,
-      groupId: to.groupId,
-      phoneNumber: to.phoneNumber,
-      message,
-      senderUserId,
-      integrationId: to.integrationId,
-      sendKind: to.sendKind,
-      sendRef: to.sendRef,
-    },
+    { clientId, tenantId, groupId, phoneNumber, message, ...from },
   );
   return { ...replyOutcome(reply), sender };
 }
