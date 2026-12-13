@@ -20,6 +20,7 @@ export type SummarySendForm = {
   version: SummaryVersion;
   summaryShort: string | null | undefined;
   includeLink: boolean;
+  includeTranscript: boolean;
   sendWhatsApp: boolean;
   sendEmail: boolean;
   attachDocx: boolean;
@@ -52,7 +53,11 @@ export function useSendSummary(onOpenChange: (open: boolean) => void) {
         ? form.summaryShort
         : recording.summary_md;
     const link = form.includeLink
-      ? await ensureSummaryShareLink(tenantId, recording.id)
+      ? await ensureSummaryShareLink(
+          tenantId,
+          recording.id,
+          form.includeTranscript,
+        )
       : null;
     const share = {
       tenantId,

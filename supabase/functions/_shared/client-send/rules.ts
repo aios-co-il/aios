@@ -21,6 +21,7 @@ type AutomationTrigger = Database["public"]["Enums"]["automation_trigger"];
  * prove what asked for it (proofs.ts). `carmen_request`: someone Carmen
  * may answer there asked her in that same chat moments ago (carmen-proof.ts).
  * `opt_in`: the client card's switch for that kind and target.
+ * `queue_approval`: an approved send_message row of agent_approval_queue.
  */
 export type ClientRule =
   | { proof: "never"; refusal: ClientSendRefusal }
@@ -29,6 +30,7 @@ export type ClientRule =
   | { proof: "broadcast_sending" }
   | { proof: "automation" }
   | { proof: "carmen_request"; refusal: ClientSendRefusal }
+  | { proof: "queue_approval" }
   | { proof: "opt_in"; kind: ClientAutoSendKind };
 
 export const CLIENT_RULES: Record<SendKind, ClientRule> = {
@@ -45,6 +47,9 @@ export const CLIENT_RULES: Record<SendKind, ClientRule> = {
   // that group's client, asked her in that chat (AIO-349).
   // An approved send from the queue is AIO-350.
   carmen: { proof: "carmen_request", refusal: "carmen_unverified" },
+  // A send in a person's name (claude-send-as) that he approved in the
+  // queue for this group moments ago (approval-proof.ts).
+  approved_send: { proof: "queue_approval" },
 };
 
 /** The rule of a service-role send that names no kind. */

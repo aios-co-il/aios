@@ -23,8 +23,7 @@ Deno.test(
     // get_whatsapp_media_link joined after save_media_from_chat and list_supplier_invoices
     // after list_invoice_uploads, and when send_message learned the group and phone
     // contact types, and when get_client_card_gaps followed the pulse-target tools, and when
-    // the three report-schedule tools followed the messaging tools, and when the pulse status
-    // filter took "inactive" (every campaign paused).
+    // the three report-schedule tools followed the messaging tools.
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -35,7 +34,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "9c0215d3c31691a1a05204902eeddab6890b8ffcd86a6661888ed4a9e9fafe62",
+      "d4aa6a68d18d70489988f0e85f1326b4c0401efb1997e74301514ba8da084a24",
     );
   },
 );

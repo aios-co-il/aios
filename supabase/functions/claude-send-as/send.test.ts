@@ -172,4 +172,20 @@ Deno.test("sendQueued", async (t) => {
       error: "Manus WA error [401]",
     });
   });
+
+  await t.step(
+    "stamps approved_send with the approval that proves it",
+    async () => {
+      const stub = senders([{ status: 200, body: { messageId: "m1" } }]);
+      await sendQueued(
+        { ...queued, chat_id: "120363000000000000@g.us" },
+        { ...gatewayLine, groupId: "group-1", approvalId: "approval-1" },
+        stub.call,
+      );
+      assertEquals(
+        [stub.calls[0].body.sendKind, stub.calls[0].body.sendRef],
+        ["approved_send", "approval-1"],
+      );
+    },
+  );
 });

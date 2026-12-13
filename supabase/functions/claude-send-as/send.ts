@@ -13,6 +13,8 @@ export type QueuedSend = {
   chat_id: string;
   content: string;
   files: Array<string>;
+  /** Who queued it; "approval:<id>" for an approved send_message. */
+  requested_by?: string | null;
 };
 
 /** The line the send goes out from. */
@@ -21,6 +23,8 @@ export type SendLine = {
   senderUserId: string;
   /** whatsapp_groups.id of the chat when it is a group of the line's tenant. */
   groupId: string | null;
+  /** The approved queue row that proves this send (approval-stamp.ts). */
+  approvalId?: string | null;
 };
 
 export type FunctionResult = { status: number; body: Record<string, unknown> };
@@ -69,8 +73,9 @@ export async function sendQueued(
     ...(line.groupId
       ? { groupId: line.groupId }
       : { phoneNumber: send.chat_id }),
-    sendKind: "chat",
-    sendRef: `claude_send_as:${send.id}`,
+    ...(line.approvalId
+      ? { sendKind: "approved_send", sendRef: line.approvalId }
+      : { sendKind: "chat", sendRef: `claude_send_as:${send.id}` }),
   };
 
   const ids: Array<string> = [];

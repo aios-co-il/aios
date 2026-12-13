@@ -26,7 +26,9 @@ function oneShare(): ShareSource & { tasksList: Array<SharedMeetingTask> } {
     tasksList,
     findShare: (token) =>
       Promise.resolve(
-        token === TOKEN ? { tenantId: "t1", recordingId: "r1" } : null,
+        token === TOKEN
+          ? { tenantId: "t1", recordingId: "r1", includeTranscript: false }
+          : null,
       ),
     summary: () =>
       Promise.resolve({
@@ -35,6 +37,7 @@ function oneShare(): ShareSource & { tasksList: Array<SharedMeetingTask> } {
         client_name: "לקוח",
         summary_short: "• קצר",
         summary_md: "## מלא",
+        transcript: null,
       }),
     tasks: () => Promise.resolve([...tasksList]),
     addTask(_share, task) {
