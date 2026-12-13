@@ -2,26 +2,22 @@ import { assertStrictEquals } from "jsr:@std/assert@1";
 import { runsAsCarmen } from "./peer-caller.ts";
 
 Deno.test(
-  "only Lilo's caller runs as Carmen, and only when the switch is on",
+  "only Lilo's caller runs as Carmen, and the switch turns it off",
   () => {
     assertStrictEquals(
-      runsAsCarmen("claude", () => " ON "),
+      runsAsCarmen("claude", () => undefined),
       true,
     );
     assertStrictEquals(
-      runsAsCarmen("cursor", () => "on"),
+      runsAsCarmen("cursor", () => undefined),
       false,
     );
     assertStrictEquals(
-      runsAsCarmen("agent", () => "on"),
+      runsAsCarmen("agent", () => undefined),
       false,
     );
     assertStrictEquals(
-      runsAsCarmen("claude", () => undefined),
-      false,
-    );
-    assertStrictEquals(
-      runsAsCarmen("claude", () => "off"),
+      runsAsCarmen("claude", () => " OFF "),
       false,
     );
   },
