@@ -7,6 +7,8 @@ import { json } from "./http.ts";
 export interface Caller {
   userId: string | null;
   tenantId: string | null;
+  /** True for the service key, which names its tenant itself. */
+  isService: boolean;
 }
 
 /** The caller, or the 401 answer for a token that is not a signed-in user. */
@@ -22,6 +24,7 @@ export async function resolveCaller(
     return {
       tenantId: body.tenant_id || null,
       userId: body.created_by || null,
+      isService: true,
     };
   }
 
@@ -49,5 +52,5 @@ export async function resolveCaller(
       .maybeSingle();
     tenantId = active?.tenant_id || null;
   }
-  return { userId: user.id, tenantId };
+  return { userId: user.id, tenantId, isService: false };
 }

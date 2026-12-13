@@ -75,10 +75,18 @@ export function world(seed: number) {
         : [],
   };
   const failLogs = rnd() < 0.08;
+  // Its own generator, so the worlds drawn before these rows stay the same.
+  const own = rng(seed ^ 0x5bd1e995);
+  Object.assign(tables, {
+    tenant_users: [{ user_id: USER, tenant_id: own() < 0.85 ? TENANT : OTHER }],
+    leads: [{ id: "lead-1", tenant_id: own() < 0.9 ? TENANT : OTHER }],
+    clients: [{ id: "client-1", tenant_id: own() < 0.9 ? TENANT : OTHER }],
+  });
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     users: { "user-token": USER },
     tables,
+    rpc: { is_super_admin: () => false },
     failing: failLogs ? { call_logs: "insert refused" } : {},
     other: maskyooAnswer(rnd),
   });

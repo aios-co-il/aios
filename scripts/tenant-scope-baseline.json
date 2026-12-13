@@ -643,10 +643,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/import-broadcast-list-sheet/list-write.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/landing-domain/site-store.ts": {
     "unscoped": 1,
     "tenantList": 0

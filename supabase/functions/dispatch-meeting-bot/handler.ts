@@ -18,6 +18,7 @@ import { corsHeaders, json } from "./http.ts";
 import { loadMeetingBotPicture } from "./load-bot-picture.ts";
 import { insertSession, sendBot } from "./session.ts";
 import { resolveSummaryTarget } from "./summary-target.ts";
+import { refuseOutsideTenant } from "./tenant-gate.ts";
 
 /** Sends the bot to the meeting and answers with the session and bot ids. */
 export async function handleDispatchMeetingBot(
@@ -45,6 +46,18 @@ export async function handleDispatchMeetingBot(
     if (!tenantId) {
       return json({ error: "tenant_id is required" }, 400);
     }
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+    const refused = await refuseOutsideTenant(
+      admin,
+      { ...caller, tenantId },
+      body,
+    );
+    if (refused) {
+      return refused;
+    }
     if (!rawUrl?.trim()) {
       return json({ error: "meeting_url is required" }, 400);
     }
@@ -68,10 +81,6 @@ export async function handleDispatchMeetingBot(
       );
     }
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
     // The bot's tile is the sender's copywriter Mini Me, from this environment's web app
     // (AIO-668). It loads while the rest is prepared, so it does not delay the bot.
     const pictureLoading = loadMeetingBotPicture({

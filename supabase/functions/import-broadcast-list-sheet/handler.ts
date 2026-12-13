@@ -18,9 +18,9 @@ export async function handleImportBroadcastListSheet(
   }
   try {
     return await importSheet(req);
-  } catch (e: any) {
+  } catch (e) {
     console.error("[import-broadcast-list-sheet]", e);
-    return json({ error: String(e?.message || e) }, 500);
+    return json({ error: "Internal error" }, 500);
   }
 }
 
@@ -70,10 +70,13 @@ async function importSheet(req: Request): Promise<Response> {
     return json({ error: "no_phone_or_email_mapped" }, 400);
   }
   const members = membersFromRows(headers, map, idx, rows);
-  const { inserted, total } = await writeListMembers(listId, members, {
+  const written = await writeListMembers(caller.tenantId, listId, members, {
     sheetId,
     range: sheetRange,
     fieldMap: map,
   });
-  return json({ success: true, parsed: members.length, inserted, total }, 200);
+  if (!written) {
+    return json({ error: "list_not_found" }, 404);
+  }
+  return json({ success: true, parsed: members.length, ...written }, 200);
 }

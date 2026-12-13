@@ -55,6 +55,8 @@ export function world(seed: number) {
     fieldMap: rnd() < 0.08 ? undefined : fieldMapFor(rnd, headers),
   };
   const rpcFails = rnd() < 0.08;
+  // Its own generator, so the worlds drawn before these tenant rows stay the same.
+  const owner = rng(seed ^ 0x5bd1e995);
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     users: { "user-token": USER, "service-key": USER },
@@ -62,9 +64,21 @@ export function world(seed: number) {
       user_active_tenant:
         rnd() < 0.85 ? [{ user_id: USER, tenant_id: TENANT }] : [],
       broadcast_lists:
-        rnd() < 0.9 ? [{ id: LIST, tenant_id: TENANT, member_count: 7 }] : [],
+        rnd() < 0.9
+          ? [
+              {
+                id: LIST,
+                tenant_id: pick(owner, [TENANT, TENANT, TENANT, OTHER]),
+                member_count: 7,
+              },
+            ]
+          : [],
+      tenant_users: [
+        { user_id: USER, tenant_id: owner() < 0.8 ? TENANT : OTHER },
+      ],
     },
     rpc: {
+      is_super_admin: () => false,
       broadcast_list_add_members: (args) =>
         Array.isArray(args.p_rows) ? args.p_rows.length - 1 : 0,
     },
