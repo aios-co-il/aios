@@ -43,7 +43,6 @@ async function callSend(options: { asCarmen: boolean; sent: Response | null }) {
     },
     notifyApproval: async () => true,
     runsAsCarmen: () => options.asCarmen,
-    peerSendNeedsProof: async () => false,
     directSend: async (_db, call) => {
       wrapped.push(call);
       await call.run();

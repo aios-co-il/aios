@@ -17,7 +17,6 @@ import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
 import { runsAsCarmen } from "./peer-caller.ts";
-import { peerSendNeedsProof } from "./peer-send-proof.ts";
 
 export type { DirectToolDependencies } from "./dependencies.ts";
 
@@ -134,16 +133,13 @@ export async function handleDirectTool(
     );
   }
 
-  const peerProof = asCarmen && name === "send_message";
-  if (
-    needsApproval(name) ||
-    (peerProof &&
-      (await (dependencies.peerSendNeedsProof ?? peerSendNeedsProof)(
-        supabase,
-        tenantId,
-        queued.args,
-      )))
-  ) {
+  // A send to a client card goes through send-green-api-message, whose guard
+  // needs the queue's proof; group and phone sends go out in David's name
+  // through claude-send-as as owner_send (David's 13.12 decision: he approves
+  // the text in the agent's chat, then the send goes out without the queue).
+  const queueForProof =
+    asCarmen && name === "send_message" && args.contact_type === "client";
+  if (needsApproval(name) || queueForProof) {
     return queue();
   }
 
