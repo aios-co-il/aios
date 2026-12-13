@@ -11626,6 +11626,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          include_transcript: boolean
           is_active: boolean
           recording_id: string
           share_token: string
@@ -11635,6 +11636,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          include_transcript?: boolean
           is_active?: boolean
           recording_id: string
           share_token?: string
@@ -11644,6 +11646,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          include_transcript?: boolean
           is_active?: boolean
           recording_id?: string
           share_token?: string
