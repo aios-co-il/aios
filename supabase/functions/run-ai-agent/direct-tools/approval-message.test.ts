@@ -193,9 +193,9 @@ Deno.test("whatsAppApprovalNotifier", async (t) => {
   );
 
   await t.step("logs no timeout after a notice that was sent", async () => {
-    const warnings: unknown[] = [];
+    const warnings: Array<unknown> = [];
     const warn = console.warn;
-    console.warn = (...args: unknown[]) => void warnings.push(args);
+    console.warn = (...args: Array<unknown>) => void warnings.push(args);
     try {
       const sent = await whatsAppApprovalNotifier(
         env,
