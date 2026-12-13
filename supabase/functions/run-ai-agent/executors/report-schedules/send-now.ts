@@ -53,6 +53,6 @@ export async function executeSendReportNow(
     schedule_id: data.id,
     channels: data.channels,
     message:
-      "הדוח יישלח בריצה הבאה של שליחת הדוחות (עד כמה דקות), ויירשם בלוג השליחות.",
+      "הדוח יישלח בריצה הבאה של שליחת הדוחות (עד 5 דקות), ויירשם בלוג השליחות.",
   };
 }
