@@ -18,7 +18,7 @@ const numericTextSchema = z
   .refine((value) => value.trim() !== "")
   .transform(Number)
   .pipe(z.number().finite());
-const toolNumberSchema = z.union([z.number(), numericTextSchema]);
+export const toolNumberSchema = z.union([z.number(), numericTextSchema]);
 export const optionalToolNumberSchema = toolNumberSchema
   .optional()
   .catch(undefined);
