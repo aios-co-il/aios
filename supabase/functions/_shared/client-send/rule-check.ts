@@ -6,7 +6,8 @@ import { approvedSendRefusal } from "./approval-proof.ts";
 import { carmenAnswersRequestInChat } from "./carmen-proof.ts";
 import { isOptedIn } from "./opt-in.ts";
 import { sendingBroadcast } from "./broadcast-proof.ts";
-import { automationTarget, reportScheduleClient } from "./proofs.ts";
+import { automationTarget } from "./proofs.ts";
+import { reportRefusal } from "./report-proof.ts";
 import {
   CLIENT_RULES,
   type ClientAutoSendKind,
@@ -51,31 +52,6 @@ export async function clientRefusal(
     case "opt_in":
       return await optInRefusal(db, request, recipient, rule.kind);
   }
-}
-
-/**
- * The schedule in send_ref is enabled here and reports on this recipient,
- * or the recipient is the sending tenant's own staff, who may get a report
- * on any of its clients.
- */
-async function reportRefusal(
-  db: ClientSendDb,
-  request: ClientSendRequest,
-  recipient: SendRecipient,
-): Promise<ClientSendRefusal | null> {
-  if (!request.sendRef) {
-    return "proof_missing";
-  }
-  const clientId = await reportScheduleClient(db, {
-    tenantId: request.tenantId,
-    scheduleId: request.sendRef,
-  });
-  if (!clientId) {
-    return "proof_invalid";
-  }
-  return recipient.clientIds.includes(clientId) || recipient.senderStaff
-    ? null
-    : "subject_mismatch";
 }
 
 /**
