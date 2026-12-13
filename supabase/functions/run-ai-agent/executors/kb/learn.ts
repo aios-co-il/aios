@@ -2,7 +2,7 @@ import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import {
   optionalToolTextSchema,
-  optionalToolNumberSchema,
+  toolNumberSchema,
   toolStringListSchema,
 } from "../../tool-input-schemas.ts";
 import type { Database } from "../../../_shared/database.types.ts";
@@ -60,13 +60,13 @@ type KbLearnArgs = {
 /** Fields consumed by kbLearn; parse once before executing the tool. */
 const kbLearnInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    topic: optionalToolTextSchema,
+    topic: z.union([z.string(), z.number().transform(String)]),
     summary: optionalToolTextSchema.pipe(
       z.string({ required_error: "summary is required" }),
     ),
     topic_tags: toolStringListSchema,
     source_table: optionalToolTextSchema,
     source_ids: toolStringListSchema,
-    importance: optionalToolNumberSchema,
+    importance: toolNumberSchema.optional(),
   }),
 );
