@@ -1,6 +1,7 @@
 // sync-maskyoo-cdr: pulls the tenant's recent Maskyoo calls (CDR) into
 // call_logs, matched to its leads and clients, for a signed-in user.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
 import { callerUserId } from "./caller.ts";
 import { queryCdr } from "./cdr-query.ts";
 import { corsHeaders, json, refusal } from "./http.ts";
@@ -15,7 +16,7 @@ export async function handleSyncMaskyooCdr(req: Request): Promise<Response> {
     return await syncCdr(req);
   } catch (error) {
     console.error("sync-maskyoo-cdr error:", error);
-    return json({ error: (error as Error).message }, 500);
+    return json({ error: "Internal error" }, 500);
   }
 }
 
@@ -32,6 +33,17 @@ async function syncCdr(req: Request): Promise<Response> {
   const { tenant_id, days = 7 } = await req.json();
   if (!tenant_id) {
     return refusal({ error: "tenant_id required" }, 400);
+  }
+  // The sync reads the tenant's Maskyoo account and writes its call logs
+  // with the service role, so only for a tenant the caller belongs to.
+  const refused = await refuseUnlessTenantMember(
+    supabase,
+    tenant_id,
+    userId,
+    corsHeaders,
+  );
+  if (refused) {
+    return refused;
   }
 
   const { data: settings } = await supabase

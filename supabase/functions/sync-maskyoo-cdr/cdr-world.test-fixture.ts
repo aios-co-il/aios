@@ -57,10 +57,16 @@ export function world(seed: number) {
     leads: phoneRows(rnd, "lead"),
     clients: phoneRows(rnd, "client"),
   };
+  // Its own generator, so the worlds drawn before these rows stay the same.
+  const own = rng(seed ^ 0x5bd1e995);
+  tables.tenant_users = [
+    { user_id: USER, tenant_id: own() < 0.85 ? TENANT : OTHER },
+  ];
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     users: { "user-token": USER },
     tables,
+    rpc: { is_super_admin: () => false },
     other: cdrAnswer(rnd),
   });
   /** The fake, with the phone ilike reads of leads and clients served here. */
