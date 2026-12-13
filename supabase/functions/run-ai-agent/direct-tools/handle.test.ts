@@ -14,15 +14,22 @@ function fixture(
   const executions: Array<
     Parameters<DirectToolDependencies["executeTool"]>[0]
   > = [];
+  const notified: Array<
+    Parameters<NonNullable<DirectToolDependencies["notifyApproval"]>>[1]
+  > = [];
   const dependencies: DirectToolDependencies = {
     executeTool: async (input) => {
       executions.push(input);
 
       return result;
     },
+    notifyApproval: async (_db, queued) => {
+      notified.push(queued);
+      return true;
+    },
   };
 
-  return { ...database, executions, dependencies };
+  return { ...database, executions, notified, dependencies };
 }
 
 Deno.test(
@@ -78,6 +85,14 @@ Deno.test(
     assertEquals((await response.json()).result.approval_id, "approval");
     assertEquals(test.executions, []);
     assertEquals(
+      test.notified.map((queued) => [
+        queued.tenantId,
+        queued.approvalId,
+        queued.name,
+      ]),
+      [["t1", "approval", "send_message"]],
+    );
+    assertEquals(
       [test.calls[0].method, new URL(test.calls[0].url).pathname],
       ["GET", "/rest/v1/ai_agents"],
     );
@@ -132,7 +147,10 @@ Deno.test(
     );
     assertEquals(response.status, 200);
     assertEquals(test.executions.length, 1);
-    assertEquals(test.executions[0].approval, { outOfBand: true });
+    assertEquals(test.executions[0].approval, {
+      outOfBand: true,
+      approvalId: "approval",
+    });
     assertEquals(
       [test.executions[0].name, test.executions[0].args],
       ["read", { id: "client" }],
