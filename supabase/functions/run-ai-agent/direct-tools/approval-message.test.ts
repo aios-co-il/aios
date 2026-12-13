@@ -191,4 +191,22 @@ Deno.test("whatsAppApprovalNotifier", async (t) => {
       assertEquals(fetched, false);
     },
   );
+
+  await t.step("logs no timeout after a notice that was sent", async () => {
+    const warnings: unknown[] = [];
+    const warn = console.warn;
+    console.warn = (...args: unknown[]) => void warnings.push(args);
+    try {
+      const sent = await whatsAppApprovalNotifier(
+        env,
+        () => Promise.resolve(new Response('{"sent":true}')),
+        30,
+      )(db(), queued);
+      assertEquals(sent, true);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+    } finally {
+      console.warn = warn;
+    }
+    assertEquals(warnings, []);
+  });
 });

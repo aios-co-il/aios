@@ -117,16 +117,16 @@ function withDeadline(
   deadline: AbortSignal,
   ms: number,
 ): Promise<boolean> {
+  let onAbort = () => {};
   const late = new Promise<boolean>((resolve) => {
-    const onAbort = () => {
+    onAbort = () => {
       console.warn(`[direct-tool] approval notify timed out after ${ms}ms`);
       resolve(false);
     };
-    if (deadline.aborted) {
-      onAbort();
-    } else {
-      deadline.addEventListener("abort", onAbort, { once: true });
-    }
+    if (deadline.aborted) onAbort();
+    else deadline.addEventListener("abort", onAbort, { once: true });
   });
-  return Promise.race([task, late]);
+  return Promise.race([task, late]).finally(() =>
+    deadline.removeEventListener("abort", onAbort),
+  );
 }
