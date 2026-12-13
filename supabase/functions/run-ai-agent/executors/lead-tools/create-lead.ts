@@ -1,8 +1,5 @@
 import { z } from "npm:zod@3.25.76";
-import {
-  toolInputObjectSchema,
-  optionalToolTextSchema,
-} from "../../tool-input-schemas.ts";
+import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import type { LeadFields } from "./lead-update-fields.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
 
@@ -50,11 +47,13 @@ export async function executeCreateLead(
   };
 }
 
+const optionalLeadNameSchema = z
+  .union([z.string(), z.number().transform(String)])
+  .optional();
+
 const createLeadInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    company_name: optionalToolTextSchema,
-    contact_name: z
-      .union([z.string(), z.number().transform(String)])
-      .optional(),
+    company_name: optionalLeadNameSchema,
+    contact_name: optionalLeadNameSchema,
   }),
 );
