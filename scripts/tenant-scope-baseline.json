@@ -467,8 +467,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/create-task-calendar-event/index.ts": {
-    "unscoped": 2,
+  "supabase/functions/create-task-calendar-event/calendar-user.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/create-task-calendar-event/handler.ts": {
+    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/create-tenant-with-owner/index.ts": {
