@@ -48,6 +48,7 @@ Deno.test("isSpokenText knows a voice note's transcript", () => {
 
 Deno.test("approvedCode reads typed and spoken approvals only", () => {
   assertStrictEquals(approvedCode("כן 0518"), "0518");
+  assertStrictEquals(approvedCode("🎤 ok 0518"), "0518");
   assertStrictEquals(approvedCode("🎤 כן ל-0518"), "0518");
   assertStrictEquals(approvedCode("כן 0518 ותשלחי גם דוח"), null);
   assertStrictEquals(approvedCode("אוטומטור, מה המצב?"), null);

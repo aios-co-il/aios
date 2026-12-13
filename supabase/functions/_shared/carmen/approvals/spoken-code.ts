@@ -8,10 +8,10 @@ const APPROVE_WORD = "(?:כן|מאשר|מאשרת|אשר|אשרי|תאשרי)";
 // "לא" anywhere refuses (even inside "לאחר": failing closed is fine); the
 // other words only as whole words, so "אל תאשר 0518" never approves.
 const REJECT_WORD_RE =
-  /(?:לא|(?:^|[\s,.!?:\-–])(?:אל|דחה|דחי|בטל|בטלי|ביטול|לבטל|עצור|אסור|stop|no)(?=$|[\s,.!?:\-–]))/iu;
+  /(?:לא|(?<![\p{L}\p{N}])(?:אל|דחה|דחי|בטל|בטלי|ביטול|לבטל|עצור|אסור|stop|no)(?![\p{L}\p{N}]))/iu;
 // The approval word starts a word: "תאשר" inside "אל תאשר" is not "אשר".
 const SPOKEN_CODE_RE = new RegExp(
-  `(?:^|[\\s,.!?:\\-–])${APPROVE_WORD}[\\s,:\\-–]*(?:ל|את|קוד)?[\\s\\-–]*#?(\\d{4}|\\d{6})(?!\\d)`,
+  `(?<![\\p{L}\\p{N}])${APPROVE_WORD}[\\s,:\\-–]*(?:ל|את|קוד)?[\\s\\-–]*#?(\\d{4}|\\d{6})(?!\\d)`,
   "gu",
 );
 
@@ -25,6 +25,7 @@ export const TYPED_APPROVE_CODE_RE =
  */
 export function approvedCode(text: unknown): string | null {
   const typed = String(text ?? "")
+    .replace(/🎤/gu, " ")
     .replace(/[\u200e\u200f\u202a-\u202e]/gu, "")
     .replace(/\s+/gu, " ")
     .trim()

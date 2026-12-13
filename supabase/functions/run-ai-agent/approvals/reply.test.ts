@@ -50,4 +50,11 @@ Deno.test("parseApprovalReply reads a voice note's spoken code", () => {
     code: "0518",
   });
   assertStrictEquals(parseApprovalReply("🎤 כן ל-0518 וכן ל-4048").code, null);
+  for (const text of [
+    "🎤 עצור; כן 0518",
+    "🎤 (stop) כן 0518",
+    "🎤 אל תאשר 0518",
+  ]) {
+    assertStrictEquals(parseApprovalReply(text).approve, false);
+  }
 });
