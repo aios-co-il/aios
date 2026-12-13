@@ -19,7 +19,6 @@ import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
 import { runsAsCarmen } from "./peer-caller.ts";
-import { peerSendNeedsProof } from "./peer-send-proof.ts";
 
 // ===========================
 // DIRECT TOOL MODE (carmen-tools-mcp)
@@ -97,14 +96,12 @@ export async function handleDirectTool(
     return json({ error: `tool_not_available: ${name}` }, 403);
   }
 
+  // A send to a client card goes through send-green-api-message, whose guard
+  // needs the queue's proof; group and phone sends go out in David's name
+  // through claude-send-as as owner_send (David's 13.12 decision: he approves
+  // the text in the agent's chat, then the send goes out without the queue).
   const queueForProof =
-    asCarmen &&
-    name === "send_message" &&
-    (await (dependencies.peerSendNeedsProof ?? peerSendNeedsProof)(
-      supabase,
-      tenantId,
-      args as Record<string, unknown>,
-    ));
+    asCarmen && name === "send_message" && args.contact_type === "client";
 
   if (needsApproval(name) || queueForProof) {
     return queueDirectToolApproval(
@@ -170,6 +167,4 @@ export interface DirectToolDependencies {
   notifyApproval?: ApprovalNotifier;
   /** Whether the caller is Carmen under another name (peer-caller.ts); tests replace it. */
   runsAsCarmen?: (caller: string) => boolean;
-  /** Whether Lilo's send must keep the queue's proof (peer-send-proof.ts); tests replace it. */
-  peerSendNeedsProof?: typeof peerSendNeedsProof;
 }

@@ -75,7 +75,7 @@ export async function sendQueued(
       : { phoneNumber: send.chat_id }),
     ...(line.approvalId
       ? { sendKind: "approved_send", sendRef: line.approvalId }
-      : { sendKind: "chat", sendRef: `claude_send_as:${send.id}` }),
+      : { sendKind: "owner_send", sendRef: `claude_send_as:${send.id}` }),
   };
 
   const ids: Array<string> = [];

@@ -8,6 +8,7 @@ import { isOptedIn } from "./opt-in.ts";
 import { sendingBroadcast } from "./broadcast-proof.ts";
 import { automationTarget } from "./proofs.ts";
 import { reportRefusal } from "./report-proof.ts";
+import { ownerSendRefusal } from "./send-as-proof.ts";
 import {
   CLIENT_RULES,
   type ClientAutoSendKind,
@@ -49,6 +50,8 @@ export async function clientRefusal(
         : rule.refusal;
     case "queue_approval":
       return await approvedSendRefusal(db, request);
+    case "send_as_log":
+      return await ownerSendRefusal(db, request);
     case "opt_in":
       return await optInRefusal(db, request, recipient, rule.kind);
   }

@@ -97,7 +97,30 @@ Deno.test(
 );
 
 Deno.test(
-  "Lilo's send to a client-side recipient keeps the queue the client-send guard needs",
+  "Lilo's send to a client card keeps the queue the client-send guard needs",
+  async () => {
+    const test = fixture(carmenResponses);
+    const response = await handleDirectTool(
+      {
+        tenant_id: "t1",
+        user_id: USER,
+        direct_tool: {
+          action: "call",
+          caller: "claude",
+          name: "send_message",
+          args: { contact_type: "client", contact_id: "c", message_text: "Hi" },
+        },
+      },
+      test.context.supabase,
+      { ...test.dependencies, runsAsCarmen: () => true },
+    );
+    assertEquals((await response.json()).result.approval_id, "approval");
+    assertEquals(test.executions, []);
+  },
+);
+
+Deno.test(
+  "Lilo's group send goes out directly, the guard checks it as owner_send",
   async () => {
     const test = fixture(carmenResponses);
     const response = await handleDirectTool(
@@ -112,13 +135,12 @@ Deno.test(
         },
       },
       test.context.supabase,
-      {
-        ...test.dependencies,
-        runsAsCarmen: () => true,
-        peerSendNeedsProof: async () => true,
-      },
+      { ...test.dependencies, runsAsCarmen: () => true },
     );
-    assertEquals((await response.json()).result.approval_id, "approval");
-    assertEquals(test.executions, []);
+    assertEquals((await response.json()).result, { success: true });
+    assertEquals(
+      test.executions.map((e) => [e.name, e.surface]),
+      [["send_message", "agent_direct"]],
+    );
   },
 );
