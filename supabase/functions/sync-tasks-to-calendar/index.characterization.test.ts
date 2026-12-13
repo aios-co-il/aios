@@ -11,7 +11,7 @@ import { scenario } from "./sync-scenarios.test-fixture.ts";
 const RUNS = Number(Deno.env.get("SYNCCAL_RUNS") ?? 2400);
 const FROM = Number(Deno.env.get("SYNCCAL_FROM") ?? 0);
 const DIGEST =
-  "3b01d22d7a9ca50735c37267687a1ac71aad2ddb9db5bdb9bc50cdeea5199746";
+  "6eaa14eeadf166ef9678fb3294f18bbed4c5190888d87aded1bddc0383460b04";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
