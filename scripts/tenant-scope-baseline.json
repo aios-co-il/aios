@@ -1235,8 +1235,12 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/summarize-recording/index.ts": {
-    "unscoped": 3,
+  "supabase/functions/summarize-recording/request-context.ts": {
+    "unscoped": 1,
+    "tenantList": 0
+  },
+  "supabase/functions/summarize-recording/summary-target.ts": {
+    "unscoped": 2,
     "tenantList": 0
   },
   "supabase/functions/sync-facebook-ecommerce/table/load.ts": {
