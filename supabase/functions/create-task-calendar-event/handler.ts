@@ -50,7 +50,7 @@ async function syncTask(
   const { data: task, error: taskErr } = await supabase
     .from("tasks")
     .select(
-      "id, title, notes, due_date, due_time, duration_minutes, campaigner_id, client_id, google_calendar_event_id",
+      "id, tenant_id, title, notes, due_date, due_time, duration_minutes, campaigner_id, client_id, google_calendar_event_id",
     )
     .eq("id", taskId)
     .single();
@@ -69,7 +69,11 @@ async function syncTask(
     });
   }
 
-  const userId = await resolveCalendarUser(supabase, task.campaigner_id);
+  const userId = await resolveCalendarUser(
+    supabase,
+    task.campaigner_id,
+    task.tenant_id,
+  );
   if (!userId) {
     return json(
       { error: "Could not resolve a user to sync calendar for" },

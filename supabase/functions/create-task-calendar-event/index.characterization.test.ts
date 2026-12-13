@@ -11,7 +11,7 @@ import { NOW, scenario } from "./event-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("CTCE_RUNS") ?? 1500);
 const DIGEST =
-  "d0fdd87686870f2ce17f9773d7445df294cffeedd6ee84da08149506d7469124";
+  "87501b5248c433d020c06fef45947ccd034292c288b7acb417e1407fd459538b";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
