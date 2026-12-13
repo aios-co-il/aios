@@ -49,6 +49,19 @@ Deno.test("routePrivateToProject", async (t) => {
     },
   );
 
+  await t.step(
+    "leaves an approval code to Carmen, even one naming a project",
+    async () => {
+      const { db, writes } = fakeDb([CTO]);
+      for (const text of ["כן 0518", "🎤 CTO, כן ל-0518, כן ל-0518"]) {
+        assertEquals(await routePrivateToProject(db, message(text)), {
+          handled: false,
+        });
+      }
+      assertEquals(writes, []);
+    },
+  );
+
   await t.step("leaves a phone the route does not list to Carmen", async () => {
     const { db, writes } = fakeDb([CTO]);
     const routed = await routePrivateToProject(

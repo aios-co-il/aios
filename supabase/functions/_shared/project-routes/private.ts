@@ -24,6 +24,7 @@ import {
 } from "./inbound.ts";
 import { sharePicture } from "./files.ts";
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
+import { approvedCode } from "../carmen/approvals/spoken-code.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
@@ -99,6 +100,11 @@ export async function routePrivateToProject(
 ): Promise<PrivateRouting> {
   const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
   if (message.outgoing && !toItself) {
+    return { handled: false };
+  }
+  // "כן 0518", typed or spoken, answers Carmen's approval queue, even when it
+  // names a project or the chat follows one.
+  if (approvedCode(message.messageText)) {
     return { handled: false };
   }
   const { data, error } = await sb
