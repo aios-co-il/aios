@@ -56,6 +56,8 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     schedule_broadcast: "external_send",
     send_message: "external_send",
     send_whatsapp_via_gateway: "external_send",
+    send_report_now: "external_send",
+    create_report_schedule: "external_send",
     publish_social_post: "external_send",
     reply_to_social_comment: "external_send",
     hide_social_comment: "external_send",

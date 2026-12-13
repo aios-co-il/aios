@@ -3,7 +3,8 @@
 // caller, fixed clock, recording fake network) and pins a SHA-256 of every
 // response and every outbound call. The digest was taken from the handler
 // before the split into probes/ (develop's index.ts) and the split gives the
-// same one; a change in behaviour changes the digest.
+// same one; a change in behaviour changes the digest. Re-measured 2026-12-13
+// for one health digest per recipient (all digests built, then sent).
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -15,7 +16,7 @@ import { scenarios } from "./characterization.test-fixture.ts";
 
 // Measured under Deno 2 on develop's pre-split index.ts (the CI runtime).
 const EXPECTED_DIGEST =
-  "35026b30840a295c16df8fe6d9ad9ec6d02e656468d958ff69e94e5dcf2c3bfc";
+  "1a6c7a45d227f9e3304b0b65b3e0163ba6fc03840b213a49ff091261050aaaff";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(

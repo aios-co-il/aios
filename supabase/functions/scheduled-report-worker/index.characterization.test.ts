@@ -1,7 +1,9 @@
 // Characterization of scheduled-report-worker: seeded worlds (due schedules,
 // shares, report lines, outside answers) go through the served handler with
 // a fixed clock and ids, and the digest of every response, outbound call and
-// console line is pinned on index.ts before the split.
+// console line is pinned on index.ts before the split, and recaptured when a
+// Manus line's report first queues its picture (report_shot): only the 26
+// seeds that send from a Manus line changed, by that insert and its warning.
 // deno-lint-ignore-file no-explicit-any
 /* eslint-disable @typescript-eslint/no-explicit-any, func-style */
 import { assertEquals } from "jsr:@std/assert@1";
@@ -13,7 +15,7 @@ import {
 
 const COUNT = Number(Deno.env.get("CHAR_COUNT") ?? 1000);
 const DIGEST =
-  "1b3a83ee97f031338a22a00a80c81183989cc7d8ebc21cd881e1d947043112e5";
+  "6be2d5c0942efbe9bc785aa1405118139d84c49a99a8054e85f0ccd01cbc6861";
 const FIXED = Date.parse("2026-12-12T06:00:00Z");
 
 type Handler = (req: Request) => Promise<Response>;

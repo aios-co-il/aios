@@ -34,6 +34,9 @@ export const DIRECT_APPROVAL_TOOLS = Object.freeze([
   "send_whatsapp_to_staff",
   "send_message_to_campaigner",
   "send_whatsapp_via_gateway",
+  // Client reports through report_schedules (scheduled-report-worker).
+  "send_report_now",
+  "create_report_schedule",
   "publish_social_post",
   "reply_to_social_comment",
   "hide_social_comment",
