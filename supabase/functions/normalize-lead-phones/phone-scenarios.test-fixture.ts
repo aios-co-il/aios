@@ -88,7 +88,7 @@ function requestBody(rnd: () => number, tenant: string): string {
 
 export function world(seed: number): World {
   const rnd = rng(seed * 7919 + 1);
-  const tenant = `tenant-${seed % 5}`;
+  const tenant = `11111111-1111-4111-8111-00000000000${seed % 5}`;
   const leads = Array.from({ length: Math.floor(rnd() * 32) }, (_, i) => ({
     id: `lead-${seed}-${i}`,
     phone: phone(rnd),
@@ -96,7 +96,11 @@ export function world(seed: number): World {
   const userAnswer =
     rnd() < 0.08
       ? new Status(401, { msg: "bad jwt" })
-      : { id: `user-${seed % 3}`, aud: "authenticated" };
+      : {
+          id: `33333333-3333-4333-8333-00000000000${seed % 3}`,
+          aud: "authenticated",
+        };
+  const access = rnd();
   const readFails = rnd() < 0.06;
   const failingId =
     leads.length && rnd() < 0.3
@@ -108,6 +112,8 @@ export function world(seed: number): World {
     body: requestBody(rnd, tenant),
     routes: [
       (call) => (call.url.includes("/auth/v1/user") ? userAnswer : undefined),
+      rest("GET", "tenant_users", access < 0.8 ? [{ user_id: "member" }] : []),
+      rest("POST", "rpc/is_super_admin", access >= 0.8 && access < 0.9),
       rest(
         "GET",
         "leads",

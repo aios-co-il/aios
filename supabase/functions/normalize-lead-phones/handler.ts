@@ -1,7 +1,8 @@
-// normalize-lead-phones: a signed-in caller asks to normalize the phones of a
+// normalize-lead-phones: a signed-in member of a tenant (or a super admin) asks to normalize the phones of a
 // tenant's leads (dry run or write); the reads and writes use the service role
 // and are filtered by that tenant.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { refuseUnlessTenantMember } from "../_shared/auth/tenant-member-gate.ts";
 import { applyPhoneUpdates, planPhoneUpdates } from "./lead-phone-updates.ts";
 
 const corsHeaders = {
@@ -44,6 +45,15 @@ async function normalizePhones(req: Request): Promise<Response> {
   const { tenantId, limit = 2000, dryRun = false } = await req.json();
   if (!tenantId) {
     return json({ error: "Missing tenantId" }, 400);
+  }
+  const refused = await refuseUnlessTenantMember(
+    supabase,
+    tenantId,
+    user.id,
+    corsHeaders,
+  );
+  if (refused) {
+    return refused;
   }
 
   // Fetch leads with a phone
