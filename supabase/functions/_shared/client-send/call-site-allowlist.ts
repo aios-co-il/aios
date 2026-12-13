@@ -48,7 +48,7 @@ export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
 
 /** User JWT only: a signed-in person picks the recipient. */
 export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
-  "add-calendar-event/index.ts": "the calendar form picks the attendees",
+  "add-calendar-event/google-event.ts": "the calendar form picks the attendees",
   "add-manychat-tag/index.ts": "a person tags one subscriber",
   "gmail-api/index.ts": "the person's own Gmail",
   "invite-user/index.ts": "an owner invites a team member",
