@@ -4,6 +4,7 @@ import { agentTasksTools } from "./tool-schemas/agent-tasks.ts";
 import { taskListTools } from "./tool-schemas/task-list.ts";
 import { clientsTools } from "./tool-schemas/clients.ts";
 import { messagingTools } from "./tool-schemas/messaging.ts";
+import { reportScheduleTools } from "./tool-schemas/report-schedules.ts";
 import { searchTools } from "./tool-schemas/search.ts";
 import { delegationTools } from "./tool-schemas/delegation.ts";
 import { facebookInspectionTools } from "./tool-schemas/facebook-inspection.ts";
@@ -65,6 +66,7 @@ export const ALL_TOOLS = [
   ...taskListTools,
   ...clientsTools,
   ...messagingTools,
+  ...reportScheduleTools,
   ...searchTools,
   ...delegationTools,
   ...facebookInspectionTools,
