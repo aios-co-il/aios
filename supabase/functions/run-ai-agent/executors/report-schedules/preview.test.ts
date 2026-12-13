@@ -4,11 +4,16 @@ import { executorClient } from "../executor-client.test-fixture.ts";
 
 const tableId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const runId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+const direct = { surface: "agent_direct" };
 
 Deno.test(
   "preview_report_picture queues a picture of the tenant's active table share",
   async () => {
-    const f = executorClient([{ share_token: "br-y51z" }, { id: runId }]);
+    const f = executorClient(
+      [{ share_token: "br-y51z" }, { id: runId }],
+      200,
+      direct,
+    );
 
     const result = await executePreviewReportPicture(
       { table_id: tableId },
@@ -34,7 +39,7 @@ Deno.test(
 Deno.test(
   "preview_report_picture never creates a share for an unshared table",
   async () => {
-    const f = executorClient([null]);
+    const f = executorClient([null], 200, direct);
 
     const result = await executePreviewReportPicture(
       { table_id: tableId },
@@ -49,15 +54,19 @@ Deno.test(
 Deno.test(
   "preview_report_picture signs a completed picture of the tenant's run",
   async () => {
-    const f = executorClient([
-      {
-        id: runId,
-        status: "completed",
-        output: { image_path: `t1/${runId}.jpg` },
-        error: null,
-      },
-      { signedURL: `/object/sign/report-shots/t1/${runId}.jpg?token=x` },
-    ]);
+    const f = executorClient(
+      [
+        {
+          id: runId,
+          status: "completed",
+          output: { image_path: `t1/${runId}.jpg` },
+          error: null,
+        },
+        { signedURL: `/object/sign/report-shots/t1/${runId}.jpg?token=x` },
+      ],
+      200,
+      direct,
+    );
 
     const result = await executePreviewReportPicture(
       { run_id: runId },
@@ -77,14 +86,18 @@ Deno.test(
 Deno.test(
   "preview_report_picture never signs a path outside the tenant's folder",
   async () => {
-    const f = executorClient([
-      {
-        id: runId,
-        status: "completed",
-        output: { image_path: `other/${runId}.jpg` },
-        error: null,
-      },
-    ]);
+    const f = executorClient(
+      [
+        {
+          id: runId,
+          status: "completed",
+          output: { image_path: `other/${runId}.jpg` },
+          error: null,
+        },
+      ],
+      200,
+      direct,
+    );
 
     const result = await executePreviewReportPicture(
       { run_id: runId },
@@ -107,16 +120,28 @@ Deno.test(
         .success,
       false,
     );
-    const missing = executorClient([null]);
+    const missing = executorClient([null], 200, direct);
     assertEquals(
       (await executePreviewReportPicture({ run_id: runId }, missing.context))
         .success,
       false,
     );
-    const bad = executorClient([]);
+    const bad = executorClient([], 200, direct);
     assertEquals(
       (await executePreviewReportPicture({ run_id: "x" }, bad.context)).success,
       false,
     );
   },
 );
+
+Deno.test("preview_report_picture runs only from the MCP tools", async () => {
+  const f = executorClient([], 200, { surface: "whatsapp" });
+
+  const result = await executePreviewReportPicture(
+    { table_id: tableId },
+    f.context,
+  );
+
+  assertEquals(result.success, false);
+  assertEquals(f.calls.length, 0);
+});

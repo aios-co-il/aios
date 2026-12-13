@@ -1,6 +1,7 @@
 import type { ToolExecutionContext } from "../../tool-context.ts";
 import { asUuidOrNull } from "../../../_shared/uuid.ts";
 import { reportShareUrl } from "../../../_shared/report-share-url.ts";
+import { MCP_ONLY_ERROR } from "./surface.ts";
 
 type PreviewArgs = { table_id?: string; run_id?: string };
 
@@ -18,6 +19,11 @@ export async function executePreviewReportPicture(
   args: PreviewArgs,
   context: ToolExecutionContext,
 ) {
+  // Like its send and schedule siblings, only the MCP tools reach it, so a
+  // member's chat never pulls the picture of a client outside their scope.
+  if (context.surface !== "agent_direct") {
+    return { success: false, error: MCP_ONLY_ERROR };
+  }
   const runId = args.run_id ? asUuidOrNull(args.run_id) : null;
   if (args.run_id && !runId) {
     return { success: false, error: "מזהה ריצה לא תקין" };
