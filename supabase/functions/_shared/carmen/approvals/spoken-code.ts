@@ -5,9 +5,13 @@
 
 const MAX_SPOKEN_LENGTH = 160;
 const APPROVE_WORD = "(?:כן|מאשר|מאשרת|אשר|אשרי|תאשרי)";
-const REJECT_WORD_RE = /(?:^|[\s,.!?])(?:לא|דחה|דחי|בטל|בטלי|אל\s+תשלח)/u;
+// "לא" anywhere refuses (even inside "לאחר": failing closed is fine); the
+// other words only as whole words, so "אל תאשר 0518" never approves.
+const REJECT_WORD_RE =
+  /(?:לא|(?:^|[\s,.!?:\-–])(?:אל|דחה|דחי|בטל|בטלי|ביטול|לבטל|עצור|אסור|stop|no)(?=$|[\s,.!?:\-–]))/iu;
+// The approval word starts a word: "תאשר" inside "אל תאשר" is not "אשר".
 const SPOKEN_CODE_RE = new RegExp(
-  `${APPROVE_WORD}[\\s,:\\-–]*(?:ל|את|קוד)?[\\s\\-–]*#?(\\d{4}|\\d{6})(?!\\d)`,
+  `(?:^|[\\s,.!?:\\-–])${APPROVE_WORD}[\\s,:\\-–]*(?:ל|את|קוד)?[\\s\\-–]*#?(\\d{4}|\\d{6})(?!\\d)`,
   "gu",
 );
 

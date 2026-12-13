@@ -26,6 +26,11 @@ Deno.test("spokenApprovalCode refuses anything but one approved code", () => {
   assertStrictEquals(spokenApprovalCode("🎤 כן ל-0518 וכן ל-4048"), null);
   assertStrictEquals(spokenApprovalCode("🎤 לא, כן ל-0518"), null);
   assertStrictEquals(spokenApprovalCode("🎤 0518"), null);
+  assertStrictEquals(spokenApprovalCode("🎤 אל תאשר 0518"), null);
+  assertStrictEquals(spokenApprovalCode("🎤 אל לאשר 0518"), null);
+  assertStrictEquals(spokenApprovalCode("🎤 תאשר 0518"), null);
+  assertStrictEquals(spokenApprovalCode("🎤 עצור, כן ל-0518"), null);
+  assertStrictEquals(spokenApprovalCode("🎤 stop כן 0518"), null);
   assertStrictEquals(spokenApprovalCode("🎤 כן ל-0518, תשלח 3 הודעות"), null);
   assertStrictEquals(spokenApprovalCode("🎤 כן 12345"), null);
   assertStrictEquals(
