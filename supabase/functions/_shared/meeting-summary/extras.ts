@@ -6,8 +6,13 @@ import { jerusalemYmd } from "../calendarTimeZone.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { openAISummaryModel } from "./openai.ts";
 import { parseSummaryExtras, type SummaryExtras } from "./extras-parse.ts";
+import {
+  EXTRAS_SCHEMA,
+  SUMMARY_EXTRAS_SYSTEM_PROMPT,
+} from "./extras-prompt.ts";
 
 export type { SummaryExtras, SummaryTask } from "./extras-parse.ts";
+export { SUMMARY_EXTRAS_SYSTEM_PROMPT } from "./extras-prompt.ts";
 
 const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
 const MAX_EXTRAS_TOKENS = 12_000;
@@ -22,50 +27,6 @@ export interface SummaryExtrasInput {
   /** The meeting's date (YYYY-MM-DD), so "next Wednesday" resolves to a date. */
   meetingDate: string | null;
 }
-
-export const SUMMARY_EXTRAS_SYSTEM_PROMPT = `אתה מקבל סיכום מלא של פגישה עסקית בעברית. החזר JSON בלבד, לפי הסכמה, עם שני שדות:
-
-short: סיכום קצר לשליחה בוואטסאפ, עד 900 תווים.
-- בלי כותרת ובלי תאריך: הם נוספים בנפרד.
-- פתח ב-3 עד 5 נקודות עיקריות, כל אחת בשורה שמתחילה ב-"• ".
-- אחר כך "*החלטות:*" ונקודות, ואחריהן "*משימות:*" ונקודות בצורה "• משימה (אחראי, מועד)". אחראי או מועד שלא נאמרו לא נכתבים.
-- סעיף בלי תוכן לא מופיע.
-- עיצוב וואטסאפ בלבד: *מודגש* לכותרות הסעיפים. בלי #, בלי טבלאות ובלי קישורים.
-- מספרים בספרות.
-
-tasks: כל משימה או התחייבות לפעולה שמופיעה בסיכום, גם של הצד השני בפגישה.
-- title: ניסוח קצר בציווי, עד 120 תווים.
-- owner: השם כפי שמופיע בסיכום, או null.
-- due_date: תאריך בפורמט YYYY-MM-DD רק כשהמועד נאמר במפורש או נגזר בוודאות מתאריך הפגישה (למשל "יום רביעי הקרוב"). אחרת null.
-- due_text: המועד כפי שנאמר, או null.
-- אל תמציא משימה, אחראי או מועד שאינם בסיכום.`;
-
-const EXTRAS_SCHEMA = {
-  name: "meeting_summary_extras",
-  strict: true,
-  schema: {
-    type: "object",
-    additionalProperties: false,
-    required: ["short", "tasks"],
-    properties: {
-      short: { type: "string" },
-      tasks: {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: ["title", "owner", "due_date", "due_text"],
-          properties: {
-            title: { type: "string" },
-            owner: { type: ["string", "null"] },
-            due_date: { type: ["string", "null"] },
-            due_text: { type: ["string", "null"] },
-          },
-        },
-      },
-    },
-  },
-};
 
 /**
  * The short version and tasks of a recording's summary, or null when they
