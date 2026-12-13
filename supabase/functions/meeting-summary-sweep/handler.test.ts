@@ -32,7 +32,8 @@ function emptyDb(): DbClient {
 Deno.test("meeting-summary-sweep", async (t) => {
   const work: Array<Promise<unknown>> = [];
   const handle = createSummarySweepHandler({
-    serviceRoleKey: "service-key",
+    isServiceCaller: (req) =>
+      req.headers.get("Authorization") === "Bearer service-key",
     createSupabase: emptyDb,
     writeSummary: () => Promise.resolve(),
     waitUntil: (job) => work.push(job),
