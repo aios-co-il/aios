@@ -1,7 +1,11 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { loadCarmenAgent } from "../../_shared/carmen/load-carmen-agent.ts";
-import type { Json } from "../../_shared/database.types.ts";
 import { executeApprovedDirectTool } from "./execute-approved.ts";
+import {
+  type ApprovalNotifier,
+  queueDirectToolApproval,
+} from "./queue-approval.ts";
+import { whatsAppApprovalNotifier } from "./approval-message.ts";
 import { json } from "./response.ts";
 import { z } from "npm:zod@3.25.76";
 import type { RunBody } from "../run/contracts.ts";
@@ -26,7 +30,10 @@ import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
 export async function handleDirectTool(
   bodyJson: DirectToolBody,
   supabase: DbClient,
-  dependencies: DirectToolDependencies = { executeTool },
+  dependencies: DirectToolDependencies = {
+    executeTool,
+    notifyApproval: whatsAppApprovalNotifier(),
+  },
 ): Promise<Response> {
   const req = bodyJson.direct_tool || {};
   const caller =
@@ -85,36 +92,19 @@ export async function handleDirectTool(
   }
 
   if (classifyDirectTool(name) === "approval") {
-    const { data: aq, error: aqErr } = await supabase
-      .from("agent_approval_queue")
-      .insert({
-        tenant_id: tenantId,
-        agent_id: agent.id,
-        requested_by: userId,
-        action_type: "agent_direct_tool",
-        title: `${caller} → ${name}`,
-        description: `${caller} ביקש להפעיל את ${name} ישירות — דורש אישור`,
-        tool_name: name,
-        tool_input: args as Json,
-        context: { caller, caller_role: scope.role },
-        status: "pending",
-        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-      })
-      .select("id")
-      .single();
-
-    if (aqErr) {
-      return json({ error: aqErr.message }, 500);
-    }
-
-    return json({
-      result: {
-        pending_approval: true,
-        approval_id: aq.id,
-        message:
-          "Queued for David's approval (AIOS approvals). Do not retry or work around it; tell David what you queued.",
+    return queueDirectToolApproval(
+      supabase,
+      {
+        tenantId,
+        agentId: agent.id,
+        userId,
+        caller,
+        callerRole: scope.role,
+        name,
+        args: args as Record<string, unknown>,
       },
-    });
+      dependencies.notifyApproval,
+    );
   }
 
   try {
@@ -161,4 +151,6 @@ export interface DirectToolBody extends Pick<RunBody, "tenant_id" | "user_id"> {
 
 export interface DirectToolDependencies {
   executeTool: ToolExecutor;
+  /** Tells David a queued call waits for him; tests leave it out. */
+  notifyApproval?: ApprovalNotifier;
 }

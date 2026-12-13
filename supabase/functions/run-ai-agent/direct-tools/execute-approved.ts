@@ -50,7 +50,7 @@ export async function executeApprovedDirectTool(
       waNotify: null,
       surface: "agent_direct",
       conversationId: null,
-      approval: { outOfBand: true },
+      approval: { outOfBand: true, approvalId: row.id },
     });
     const metadata = toolResultMetadata(result);
     failed = !!metadata?.error || !!metadata?.pending_approval;
