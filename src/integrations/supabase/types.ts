@@ -11004,14 +11004,14 @@ export type Database = {
           finished_at: string | null
           id: string
           input: Json
-          item_id: string
+          item_id: string | null
           kind: string | null
           model: string | null
           output: Json
           provider: string | null
           provider_job_id: string | null
           scene_id: string | null
-          stage_id: string
+          stage_id: string | null
           started_at: string | null
           status: string
           tenant_id: string
@@ -11029,14 +11029,14 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input?: Json
-          item_id: string
+          item_id?: string | null
           kind?: string | null
           model?: string | null
           output?: Json
           provider?: string | null
           provider_job_id?: string | null
           scene_id?: string | null
-          stage_id: string
+          stage_id?: string | null
           started_at?: string | null
           status?: string
           tenant_id: string
@@ -11054,14 +11054,14 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input?: Json
-          item_id?: string
+          item_id?: string | null
           kind?: string | null
           model?: string | null
           output?: Json
           provider?: string | null
           provider_job_id?: string | null
           scene_id?: string | null
-          stage_id?: string
+          stage_id?: string | null
           started_at?: string | null
           status?: string
           tenant_id?: string
