@@ -1,6 +1,7 @@
 // Whose calendar a task goes on and that user's live access token.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
+import { tenantOwnerUserId } from "../_shared/staff-alert/tenant-owner.ts";
 
 /** The calendar_tokens columns the refresh reads. */
 export type CalendarToken = {
@@ -9,10 +10,11 @@ export type CalendarToken = {
   expires_at: string;
 };
 
-/** The user linked to the task's campaigner, else the one owner role row; null when neither resolves. */
+/** The user linked to the task's campaigner, else the owner of the task's tenant; null when neither resolves. */
 export async function resolveCalendarUser(
   supabase: SupabaseClient,
   campaignerId: string | null,
+  tenantId: string,
 ): Promise<string | null> {
   let userId: string | null = null;
   if (campaignerId) {
@@ -24,15 +26,25 @@ export async function resolveCalendarUser(
     userId = profile?.id ?? null;
   }
   if (!userId) {
-    // Fallback: use the tenant owner's calendar
-    const { data: ownerRole } = await supabase
-      .from("user_roles")
-      .select("user_id")
-      .eq("role", "owner")
-      .maybeSingle();
-    userId = ownerRole?.user_id ?? null;
+    userId = await ownerOf(supabase, tenantId);
   }
   return userId;
+}
+
+/** The task tenant's owner; a failed lookup resolves no one, as before. */
+async function ownerOf(
+  supabase: SupabaseClient,
+  tenantId: string,
+): Promise<string | null> {
+  try {
+    return await tenantOwnerUserId(supabase, tenantId);
+  } catch (err) {
+    console.error(
+      "[create-task-calendar-event] owner lookup failed:",
+      err instanceof Error ? err.message : err,
+    );
+    return null;
+  }
 }
 
 /** The stored access token, refreshed and saved first when it has expired. */
