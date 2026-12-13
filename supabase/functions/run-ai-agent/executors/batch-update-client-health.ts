@@ -58,30 +58,30 @@ export async function executeBatchUpdateClientHealth(
     error?: unknown;
   }> = [];
   for (const update of updates) {
-    const entry = batchHealthEntrySchema.parse(update);
     const clientId = update?.client_id;
-    const requestedMood = entry.mood_status;
-    const note = entry.note?.trim() || "";
-    if (!clientId || !requestedMood || !note) {
-      results.push({
-        client_id: clientId || null,
-        success: false,
-        error: "חסר client_id, mood_status או note",
-      });
-      continue;
-    }
-    const mood = (["happy", "wavering", "churn_risk"] as const).find(
-      (option) => option === requestedMood,
-    );
-    if (!mood) {
-      results.push({
-        client_id: clientId,
-        success: false,
-        error: "mood_status לא חוקי",
-      });
-      continue;
-    }
     try {
+      const entry = batchHealthEntrySchema.parse(update);
+      const requestedMood = entry.mood_status;
+      const note = entry.note?.trim() || "";
+      if (!clientId || !requestedMood || !note) {
+        results.push({
+          client_id: clientId || null,
+          success: false,
+          error: "חסר client_id, mood_status או note",
+        });
+        continue;
+      }
+      const mood = (["happy", "wavering", "churn_risk"] as const).find(
+        (option) => option === requestedMood,
+      );
+      if (!mood) {
+        results.push({
+          client_id: clientId,
+          success: false,
+          error: "mood_status לא חוקי",
+        });
+        continue;
+      }
       await assertCallerCanAccessClient(supabase, clientId, callerScope);
       await setClientMoodStatus(supabase, {
         tenantId,
@@ -147,6 +147,8 @@ const batchHealthEntrySchema = toolInputObjectSchema.pipe(
   z.object({
     mood_status: optionalToolTextSchema,
     note: z.string().optional().catch(undefined),
-    communication_status: optionalToolTextSchema,
+    communication_status: z
+      .enum(["normal", "sensitive", "complaint"])
+      .optional(),
   }),
 );
