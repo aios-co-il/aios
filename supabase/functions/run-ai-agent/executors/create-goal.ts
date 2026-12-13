@@ -49,7 +49,9 @@ const createGoalInputSchema = toolInputObjectSchema.pipe(
       z.string({ required_error: "title is required" }),
     ),
     description: optionalToolTextSchema,
-    parent_goal_id: optionalToolTextSchema,
+    parent_goal_id: z
+      .union([z.string(), z.number().transform(String)])
+      .optional(),
     due_date: optionalToolTextSchema,
     owner_type: optionalToolTextSchema,
     owner_id: optionalToolTextSchema,
