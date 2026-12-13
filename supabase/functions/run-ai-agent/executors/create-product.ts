@@ -1,3 +1,9 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import {
+  optionalToolTextSchema,
+  toolNumberSchema,
+} from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateProductArgs = {
@@ -11,14 +17,16 @@ export async function executeCreateProduct(
   args: CreateProductArgs,
   context: ToolExecutionContext,
 ) {
+  const input = createProductInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   const { data, error } = await supabase
     .from("products")
     .insert({
-      name: args.name,
-      description: args.description || null,
-      price: args.price,
+      name: input.name,
+      description: input.description || null,
+      price: input.price,
       active: true,
       tenant_id: tenantId,
     })
@@ -29,3 +37,14 @@ export async function executeCreateProduct(
   }
   return { product_id: data.id, name: data.name, price: data.price };
 }
+
+/** Fields consumed by createProduct; parse once before executing the tool. */
+const createProductInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    name: optionalToolTextSchema.pipe(
+      z.string({ required_error: "name is required" }),
+    ),
+    description: optionalToolTextSchema,
+    price: toolNumberSchema.optional(),
+  }),
+);
