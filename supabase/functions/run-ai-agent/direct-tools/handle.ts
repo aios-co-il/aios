@@ -6,6 +6,7 @@ import {
   queueDirectToolApproval,
 } from "./queue-approval.ts";
 import { whatsAppApprovalNotifier } from "./approval-message.ts";
+import { type DirectSender, directSender } from "./direct-send.ts";
 import { json } from "./response.ts";
 import { z } from "npm:zod@3.25.76";
 import type { RunBody } from "../run/contracts.ts";
@@ -33,6 +34,7 @@ export async function handleDirectTool(
   dependencies: DirectToolDependencies = {
     executeTool,
     notifyApproval: whatsAppApprovalNotifier(),
+    directSend: directSender(),
   },
 ): Promise<Response> {
   const req = bodyJson.direct_tool || {};
@@ -91,7 +93,40 @@ export async function handleDirectTool(
     return json({ error: `tool_not_available: ${name}` }, 403);
   }
 
+  const agentId = agent.id;
+  function runTool() {
+    return dependencies.executeTool({
+      name,
+      args: args as Record<string, unknown>,
+      supabase,
+      tenantId,
+      userId,
+      callerCampaignerId: scope.campaignerId,
+      agentId,
+      callerRole: scope.role,
+      callerManagedAgencyIds: scope.managedAgencyIds,
+      callerPhone: null,
+      waNotify: null,
+      surface: "agent_direct",
+      conversationId: null,
+    });
+  }
+
   if (classifyDirectTool(name) === "approval") {
+    const sent = await dependencies.directSend?.(supabase, {
+      tenantId,
+      agentId: agent.id,
+      userId,
+      caller,
+      callerRole: scope.role,
+      name,
+      args: args as Record<string, unknown>,
+      run: runTool,
+    });
+    if (sent) {
+      return sent;
+    }
+
     return queueDirectToolApproval(
       supabase,
       {
@@ -108,21 +143,7 @@ export async function handleDirectTool(
   }
 
   try {
-    const result = await dependencies.executeTool({
-      name,
-      args: args as Record<string, unknown>,
-      supabase,
-      tenantId,
-      userId,
-      callerCampaignerId: scope.campaignerId,
-      agentId: agent.id,
-      callerRole: scope.role,
-      callerManagedAgencyIds: scope.managedAgencyIds,
-      callerPhone: null,
-      waNotify: null,
-      surface: "agent_direct",
-      conversationId: null,
-    });
+    const result = await runTool();
 
     return json({ result });
   } catch (e) {
@@ -153,4 +174,6 @@ export interface DirectToolDependencies {
   executeTool: ToolExecutor;
   /** Tells David a queued call waits for him; tests leave it out. */
   notifyApproval?: ApprovalNotifier;
+  /** Sends a send_message at once when it may skip the queue; tests leave it out. */
+  directSend?: DirectSender;
 }
