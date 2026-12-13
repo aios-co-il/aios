@@ -1,14 +1,15 @@
 // Characterization of the webhook-task-intake handler: 400 seeded requests
 // (see handler-scenarios.test-fixture.ts) go through the served handler, and
 // every response, database/API call and log line is hashed into one digest.
-// The digest was taken on the handler before it was split into topic files;
+// The digest was taken on the handler before it was split into topic files
+// (re-pinned when 500s stopped returning error details);
 // a refactor that keeps it keeps the behaviour.
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 
 const DIGEST =
-  "08732bf9d1a8464e29cc5aae560c7e51d42b4cae315818e123464118981d8b59";
+  "4c8c3e8391a5adf95c7b4711ccfbcead5ef66dc4eee6cc1e332ce2294b802655";
 
 type Handler = (req: Request) => Promise<Response>;
 

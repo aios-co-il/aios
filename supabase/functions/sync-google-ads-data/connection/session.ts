@@ -1,6 +1,7 @@
 import { isPermanentGoogleOAuthError } from "../../_shared/google-oauth/refresh-error.ts";
 import { googleConfig, type SyncDb } from "../context.ts";
 import type { AdsConnection, ConnectionSettings } from "./resolve.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 /** The connection in use and its current token; a refresh updates both. */
 export type AdsSession = {
@@ -51,17 +52,11 @@ export async function ensureFreshToken(
   }
 
   const { clientId, clientSecret } = googleConfig();
-  const refreshResp = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshTokenStr,
-      grant_type: "refresh_token",
-    }),
-  });
-  const refreshData = await refreshResp.json().catch(() => ({}));
+  const refreshResp = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    refreshTokenStr,
+  );
+  const refreshData = refreshResp.data;
   if (!refreshResp.ok || !refreshData.access_token) {
     return await recordRefreshFailure(session, refreshData);
   }

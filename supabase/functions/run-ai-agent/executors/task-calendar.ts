@@ -1,5 +1,6 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { errorMessage } from "../error-message.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 /** Auto-creates a task event; no-ops without the campaigner's connected calendar. */
 export async function tryCreateCalendarEventForTask(
@@ -37,17 +38,11 @@ export async function tryCreateCalendarEventForTask(
       if (!clientId || !clientSecret) {
         return;
       }
-      const r = await fetch("https://oauth2.googleapis.com/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          client_id: clientId,
-          client_secret: clientSecret,
-          refresh_token: tokenData.refresh_token,
-          grant_type: "refresh_token",
-        }),
-      });
-      const rd = await r.json();
+      const r = await refreshGoogleAccessToken(
+        { clientId, clientSecret },
+        tokenData.refresh_token,
+      );
+      const rd = r.data;
       if (!rd.access_token) {
         return;
       }

@@ -60,6 +60,7 @@ import {
 } from "@/components/ui/table";
 import { MAILING_ACTION_LABELS } from "@/components/automations/mailingActions";
 import { LEAD_ACTION_LABELS } from "@/components/automations/leadActions";
+import { createCarmenFlow } from "@/lib/carmenFlow";
 
 const TRIGGER_LABELS: Record<string, string> = {
   carmen_whatsapp_session: "שיחת כרמן ב-WhatsApp",
@@ -474,33 +475,7 @@ export default function Automations() {
 
   // Create new Carmen WhatsApp session automation
   const createCarmenFlowMutation = useMutation({
-    mutationFn: async () => {
-      if (!tenantId) {
-        throw new Error("No tenant");
-      }
-      const { data, error } = await supabase
-        .from("automations")
-        .insert({
-          name: "שיחת כרמן ב-WhatsApp",
-          description:
-            'שיחה אינטראקטיבית עם כרמן ב-WhatsApp - מתחילה במילת "כרמן", מסתיימת ב"סיימנו כרמן"',
-          tenant_id: tenantId,
-          trigger_type: "whatsapp_message_received",
-          action_type: "send_greenapi_message",
-          configuration: {
-            carmen_session_mode: true,
-            trigger_keyword: "כרמן",
-            end_keyword: "סיימנו כרמן",
-          },
-          is_flow: true,
-        } as any)
-        .select()
-        .single();
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
+    mutationFn: () => createCarmenFlow(tenantId),
     onSuccess: (data) => {
       navigate(buildPath(`automations/flow/${data.id}`));
     },

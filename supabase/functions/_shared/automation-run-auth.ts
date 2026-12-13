@@ -7,6 +7,7 @@
  */
 import type { DbClient } from "./supabase-clients.ts";
 import { isServiceKey } from "./timing-safe-equal.ts";
+import { isOAuthClientToken } from "./oauth-client-token.ts";
 
 /**
  * Who the request proved to be: the service role, or a signed-in user. A run a
@@ -27,7 +28,7 @@ async function callerUserId(
   supabase: AuthRpcClient,
   token: string,
 ): Promise<string | null> {
-  if (!token) {
+  if (!token || isOAuthClientToken(token)) {
     return null;
   }
   const { data, error } = await supabase.auth.getUser(token);

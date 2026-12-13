@@ -1,6 +1,5 @@
 import { MarkedCell } from "@/components/reports/PreviousPeriod/MarkedCell";
 import { compareCellsFor } from "@/components/reports/PreviousPeriod/previousCells";
-import { facebookCostPerResult } from "@/lib/facebookResultMetric";
 import { formatReportNumber, resultCellClass } from "@/lib/reportNumber";
 import {
   costPerLead,
@@ -10,6 +9,7 @@ import {
   summed,
 } from "../facebookMetrics";
 import type { FacebookReportCampaign } from "../facebookReportCampaigns";
+import { ResultCells } from "./ResultCells";
 import type { SalesColumns } from "./salesColumns";
 import { costPerPurchase, roas } from "./salesMetrics";
 
@@ -68,30 +68,14 @@ export function SalesCells({
       </MarkedCell>
       {spend.previousCell}
       {columns.results && (
-        <>
-          <td className={green}>
-            {result.count === null ? (
-              "—"
-            ) : (
-              <>
-                {formatReportNumber(result.count)}
-                {columns.resultLabelInCell && result.label && (
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    {result.label}
-                  </span>
-                )}
-              </>
-            )}
-          </td>
-          <td className={blue}>
-            {result.count
-              ? money(
-                  facebookCostPerResult(spendOf(campaigns), result.count),
-                  1,
-                )
-              : "—"}
-          </td>
-        </>
+        <ResultCells
+          result={result}
+          showLabel={columns.resultLabelInCell}
+          spend={spendOf(campaigns)}
+          countClass={green}
+          costClass={blue}
+          money={money}
+        />
       )}
       {columns.value && (
         <td className="p-2 text-center text-orange-600">

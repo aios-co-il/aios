@@ -142,9 +142,9 @@ export function EditUserPermissionsDialog({
     },
   });
 
-  const handleSave = () => {
+  function handleSave() {
     updatePermissionsMutation.mutate(permissions);
-  };
+  }
 
   // ספירת הרשאות פעילות
   const activeCount = Object.values(permissions).filter(Boolean).length;

@@ -23,7 +23,7 @@ export function FolderLinksField({
   const [newName, setNewName] = useState("");
   const [newUrl, setNewUrl] = useState("");
 
-  const handleAdd = () => {
+  function handleAdd() {
     if (!newName.trim() || !newUrl.trim()) {
       return;
     }
@@ -38,18 +38,18 @@ export function FolderLinksField({
     onChange([...links, { name: newName.trim(), url: newUrl.trim() }]);
     setNewName("");
     setNewUrl("");
-  };
+  }
 
-  const handleRemove = (index: number) => {
+  function handleRemove(index: number) {
     onChange(links.filter((_, i) => i !== index));
-  };
+  }
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter") {
       e.preventDefault();
       handleAdd();
     }
-  };
+  }
 
   return (
     <div className="space-y-3">

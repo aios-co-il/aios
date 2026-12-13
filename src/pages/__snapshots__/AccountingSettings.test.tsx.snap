@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`AccountingSettings (Sumit) > connects a new integration after the connection test 1`] = `
+exports[`AccountingSettings (Sumit) > activates a new integration without claiming Sumit accepted it 1`] = `
 [
   {
     "steps": [

@@ -1,4 +1,4 @@
-import { safeJson } from "./manychat-http.ts";
+import { safeJson } from "../_shared/manychat/http.ts";
 
 // Find subscriber by phone in ManyChat (SEQUENTIAL to avoid rate limits)
 export async function findSubscriberByPhone(

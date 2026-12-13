@@ -1,0 +1,177 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ExecutionHistoryPanel (characterization) > closed panel reads nothing 1`] = `
+{
+  "calls": [],
+  "hash": "d7ed9fcb8c08cad05b373bf9b53450f2d5d0c33874797a071ac299b3fdf0203b",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > full history, mixed results 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"דנה","company_name":"אקמה","phone":"0501234567","lead_id":"lead-1","test":true},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"step failed","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"רון"},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"step failed","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"ההרצות החוזרות הופעלו","description":"1 מתוך 2 נשלחו מחדש. בדוק את ההיסטוריה לתוצאה."}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "dd54d9da9f6da9681876f6e751104dbbeb96aa95c1cede5175c16edd068dd08f",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > full history, re-runs fail 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"דנה","company_name":"אקמה","phone":"0501234567","lead_id":"lead-1","test":true},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"step failed","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"step failed","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"רון"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"step failed","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"step failed","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"step failed","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"ההרצות החוזרות הופעלו","description":"0 מתוך 2 נשלחו מחדש. בדוק את ההיסטוריה לתוצאה."}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "dd54d9da9f6da9681876f6e751104dbbeb96aa95c1cede5175c16edd068dd08f",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > full history, re-runs succeed 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"דנה","company_name":"אקמה","phone":"0501234567","lead_id":"lead-1","test":true},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"רון"},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"ההרצות החוזרות הופעלו","description":"2 מתוך 2 נשלחו מחדש. בדוק את ההיסטוריה לתוצאה."}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "dd54d9da9f6da9681876f6e751104dbbeb96aa95c1cede5175c16edd068dd08f",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > full history, re-runs throw 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"דנה","company_name":"אקמה","phone":"0501234567","lead_id":"lead-1","test":true},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"רון"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה מחדש","description":"network","variant":"destructive"}",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"phone":"0529999999"},"_rerun":true}",
+    "toast {"title":"שגיאה בהרצה חוזרת","description":"network","variant":"destructive"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "dd54d9da9f6da9681876f6e751104dbbeb96aa95c1cede5175c16edd068dd08f",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > no automation id reads nothing 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id",""]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "d9e7b1cc276491a975f9f1e728aab8dbd141b15b582214e79b05a9736a16a640",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > no failed runs 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"contact_name":"דנה","company_name":"אקמה","phone":"0501234567","lead_id":"lead-1","test":true},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "3ea8c351dffb7621f68db25bdf3cd6180331b454f794a258adcc376d1925d662",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > no runs 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "6fabc9f8ec0b12c736b15b10c88cdb214433d1592fa7be424979f33991a86e83",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > one failed run 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"הריצה הופעלה מחדש","description":"בדוק את ההיסטוריה לתוצאה"}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "invoke trigger-automation {"automationId":"auto-1","payload":{"lead_id":"lead-2"},"_rerun":true}",
+    "toast {"title":"ההרצות החוזרות הופעלו","description":"0 מתוך 1 נשלחו מחדש. בדוק את ההיסטוריה לתוצאה."}",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "acf58ed1dfaeecd65d14795a6b839ae84fc638d1e2f1216135377424b25bd6f7",
+}
+`;
+
+exports[`ExecutionHistoryPanel (characterization) > read fails 1`] = `
+{
+  "calls": [
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "automation_logs select(["*"]).eq(["automation_id","auto-1"]).order(["triggered_at",{"ascending":false}]).limit([50])",
+    "close",
+  ],
+  "hash": "6fabc9f8ec0b12c736b15b10c88cdb214433d1592fa7be424979f33991a86e83",
+}
+`;

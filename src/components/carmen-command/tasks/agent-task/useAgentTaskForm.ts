@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { computeNextRun } from "../../../../../supabase/functions/_shared/agent-task-schedule.ts";
 import {
   DEFAULT_RECURRING,
@@ -11,9 +9,8 @@ import {
   type RecurringSchedule,
 } from "@/lib/taskSchedulePresets";
 import { useTenantAgents } from "../../useCarmenTasks";
-import { MODES, toLocalInput, type When } from "./agentTaskFields";
-
-const db = supabase as any;
+import { type When } from "./agentTaskFields";
+import { taskMode, taskStart, useStoredAgentTask } from "./storedAgentTask";
 
 export type AgentTaskFormState = ReturnType<typeof useAgentTaskForm>;
 
@@ -35,21 +32,7 @@ export function useAgentTaskForm({
   const { data: agents = [] } = useTenantAgents(tenantId);
   const carmen = agents.find((a) => /carmen|כרמן/i.test(a.name));
 
-  const { data: task, isLoading } = useQuery({
-    queryKey: ["carmen-agent-task", taskId],
-    enabled: !!taskId,
-    queryFn: async () => {
-      const full = await db
-        .from("agent_tasks")
-        .select("*")
-        .eq("id", taskId)
-        .maybeSingle();
-      if (full.error) {
-        throw full.error;
-      }
-      return full.data as Record<string, any> | null;
-    },
-  });
+  const { data: task, isLoading } = useStoredAgentTask(taskId);
 
   const template = TASK_TEMPLATES.find((t) => t.key === templateKey) ?? null;
 
@@ -71,33 +54,17 @@ export function useAgentTaskForm({
     if (task) {
       setTitle(task.title ?? "");
       setPrompt(task.description ?? "");
-      const type = String(task.schedule_type ?? "once");
-      if (["recurring", "daily", "weekly"].includes(type)) {
-        setWhen("recurring");
-        setRec(
-          scheduleFromCron(
-            task.cron_expression ||
-              (type === "daily"
-                ? "0 9 * * *"
-                : type === "weekly"
-                  ? "0 9 * * 0"
-                  : null),
-          ),
-        );
-      } else if (task.scheduled_at) {
-        setWhen("at");
-        setAt(toLocalInput(task.scheduled_at));
-      } else {
-        setWhen("now");
+      const start = taskStart(task);
+      setWhen(start.when);
+      if (start.when === "recurring") {
+        setRec(start.rec);
+      } else if (start.when === "at") {
+        setAt(start.at);
       }
       setAgentId(task.agent_id ?? "");
       setCustomEngine(Boolean(task.engine_model));
       setEngine(task.engine_model ?? "");
-      setMode(
-        task.task_mode && MODES.some((m) => m.value === task.task_mode)
-          ? task.task_mode
-          : "none",
-      );
+      setMode(taskMode(task));
       setEnabled(task.enabled !== false);
     } else if (template) {
       setTitle(template.title);

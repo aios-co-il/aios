@@ -4,12 +4,11 @@ import {
   answersFromArgs,
   answersFromMessage,
   briefAnswersOf,
-  filmFromAnswers,
-  styleFromAnswers,
   topicOf,
   unanswered,
   withBriefAnswers,
 } from "./brief-answers.ts";
+import { filmFromAnswers, styleFromAnswers } from "./brief-writeups.ts";
 import { FILM_CHOICES, STYLE_CHOICES } from "./briefing-choices.ts";
 
 Deno.test("a question counts as answered under any of its names", () => {

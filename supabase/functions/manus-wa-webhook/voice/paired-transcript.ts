@@ -5,6 +5,7 @@ import {
   isVoicePlaceholder,
   stripVoiceMarker,
 } from "../../_shared/wa-voice-resolve.ts";
+import { greenRowText } from "../green-transcript-row.ts";
 import type { ManusPayload } from "../payload/types.ts";
 import type { MediaAuth } from "./media.ts";
 import type { VoiceResolveResult } from "./types.ts";
@@ -32,16 +33,7 @@ export async function findPairedGreenTranscript(
     if (attempt > 0) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
-    const { data } = await auth.supabase
-      .from("chat_messages")
-      .select("message_text")
-      .eq("tenant_id", auth.tenantId)
-      .eq("provider", "green_api")
-      .eq("raw_provider_data->>idMessage", messageId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const raw = String(data?.message_text || "").trim();
+    const raw = await greenRowText(auth.supabase, auth.tenantId, messageId);
     const text = stripVoiceMarker(raw);
     if (text && !isVoicePlaceholder(raw) && !isVoicePlaceholder(text)) {
       if (payload && typeof payload === "object") {

@@ -1,5 +1,3 @@
-import { getSpendFromData, hasAddToCartMetric } from "@/lib/adsMetrics";
-import { adsRowOutcomes } from "@/lib/adsRowOutcomes";
 import {
   reportCampaignKey,
   type ReportCampaignGoal,
@@ -14,6 +12,8 @@ import type {
   ReportChannel,
   ReportPeriodScope,
 } from "./reportData";
+import { adsRowFigures } from "./adsRowFigures";
+import { addToDay, datedDays } from "./scopeDays";
 
 /** One scope being added up, row by row. */
 export type ScopeAccumulator = {
@@ -79,49 +79,6 @@ export function finishScope(acc: ScopeAccumulator): ReportPeriodScope {
     campaigns: [...acc.campaigns.values()].sort(
       (a, b) => b.figures.spend - a.figures.spend,
     ),
-  };
-}
-
-/** Adds the row's figures to its day. */
-function addToDay(
-  days: Map<string, ReportFigures>,
-  date: string,
-  figures: ReportFigures,
-) {
-  days.set(
-    date,
-    addAdsFigures(days.get(date) ?? emptyReportFigures(), figures),
-  );
-}
-
-/** The dated days, oldest first. */
-function datedDays(
-  days: Map<string, ReportFigures>,
-): Array<{ date: string; figures: ReportFigures }> {
-  return [...days]
-    .filter(([date]) => date !== "")
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, figures]) => ({ date, figures }));
-}
-
-/**
- * What one row adds, as summarizeDashboardGoals counts it: delivery and spend
- * always, results only those its goal is measured on (adsRowOutcomes).
- */
-function adsRowFigures(
-  data: Record<string, unknown>,
-  goal: ReportCampaignGoal,
-): ReportFigures {
-  const outcomes = adsRowOutcomes(data, goal);
-  return {
-    ...emptyReportFigures(),
-    spend: getSpendFromData(data),
-    impressions: Number(data.impressions) || 0,
-    clicks: Number(data.clicks) || 0,
-    ...outcomes,
-    // A sales row that carries the field tracks add-to-cart, even at 0;
-    // Google Ads rows never carry it.
-    addToCartTracked: goal === "ecommerce" && hasAddToCartMetric(data),
   };
 }
 

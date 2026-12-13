@@ -4,39 +4,40 @@ import type { useSumitIntegration } from "./useSumitIntegration";
 
 type SumitIntegration = ReturnType<typeof useSumitIntegration>;
 
-/** The typed credentials and the test, save and auto-sync actions of the Sumit page. */
+/** The typed credentials and the activate, save and auto-sync actions of the Sumit page. */
 export function useSumitSettingsForm({
   integration,
   updateIntegration,
 }: SumitIntegration) {
   const [apiKey, setApiKey] = useState("");
   const [companyId, setCompanyId] = useState("");
-  const [isTestingConnection, setIsTestingConnection] = useState(false);
+  const [isActivating, setIsActivating] = useState(false);
 
-  /** Requires both credentials, "tests" them, then saves them as active. */
-  async function handleTestConnection() {
+  /**
+   * Requires both credentials and saves them as active. Nothing checks them
+   * with Sumit here (no read-only Sumit endpoint is confirmed yet), so the
+   * user is told the first payment link is the real check.
+   */
+  async function handleActivate() {
     if (!apiKey || !companyId) {
       toast.error("יש למלא מפתח API ומזהה חברה");
       return;
     }
 
-    setIsTestingConnection(true);
+    setIsActivating(true);
     try {
-      // TODO: Implement actual Sumit API test
-      // For now, just simulate a test
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      toast.success("החיבור ל-Sumit הצליח!");
       await updateIntegration.mutateAsync({
         api_key: apiKey,
         company_id: companyId,
         is_active: true,
       });
+      toast.info(
+        "הפרטים נשמרו. הם ייבדקו מול Sumit ביצירת קישור התשלום הראשון",
+      );
     } catch (error) {
-      console.error("Connection test failed:", error);
-      toast.error("החיבור נכשל. אנא בדוק את הפרטים");
+      console.error("Saving Sumit credentials failed:", error);
     } finally {
-      setIsTestingConnection(false);
+      setIsActivating(false);
     }
   }
 
@@ -68,8 +69,8 @@ export function useSumitSettingsForm({
     setApiKey,
     companyId,
     setCompanyId,
-    isTestingConnection,
-    handleTestConnection,
+    isActivating,
+    handleActivate,
     handleSaveSettings,
     handleToggleAutoSync,
   };

@@ -150,6 +150,34 @@ exports[`EvalsTab characterization > runs, fails to run, and deletes evals 1`] =
     "Eval הסתיים: 3/4 עברו (avg 7.3)",
   ],
   [
+    "agent_eval_runs",
+    "select",
+    "*",
+  ],
+  [
+    "agent_eval_runs",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_eval_runs",
+    "order",
+    [
+      "started_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_eval_runs",
+    "limit",
+    20,
+  ],
+  [
     "invoke",
     "run-agent-eval",
     {

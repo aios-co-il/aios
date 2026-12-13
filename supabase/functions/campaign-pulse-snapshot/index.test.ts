@@ -1,11 +1,19 @@
 import { assertMatch, assertNotMatch } from "jsr:@std/assert@1";
 
 /**
- * The handler cannot run without a database, so its wiring is read from the
- * source. The run logic itself is tested through the modules it calls
+ * The run's wiring is read from its source; handler.characterization.test.ts
+ * runs the handler itself against a fake database. The run logic itself is tested through the modules it calls
  * (scoped-delivery.test.ts, report-digest.test.ts).
  */
-const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+const orgReportSource = await Deno.readTextFile(
+  new URL("./run/org-report.ts", import.meta.url),
+);
+const deliverySource = await Deno.readTextFile(
+  new URL("./run/delivery.ts", import.meta.url),
+);
+const scopedSource = await Deno.readTextFile(
+  new URL("./run/scoped-pulse.ts", import.meta.url),
+);
 const clientsSource = await Deno.readTextFile(
   new URL("./tenant/clients.ts", import.meta.url),
 );
@@ -23,9 +31,14 @@ Deno.test("campaign-pulse-snapshot wiring", async (t) => {
   await t.step(
     "the digest and instant alerts read the report recipients",
     () => {
-      assertMatch(source, /loadCarmenReportRecipients\(supabase, tenantId\)/);
-      assertMatch(source, /reportRecipients: report\.recipients/);
-      assertNotMatch(source, /campaign_pulse_phone/);
+      assertMatch(
+        orgReportSource,
+        /loadCarmenReportRecipients\(supabase, tenantId\)/,
+      );
+      assertMatch(orgReportSource, /reportRecipients: org\.report\.recipients/);
+      for (const source of [orgReportSource, deliverySource, scopedSource]) {
+        assertNotMatch(source, /campaign_pulse_phone/);
+      }
     },
   );
 
@@ -33,12 +46,12 @@ Deno.test("campaign-pulse-snapshot wiring", async (t) => {
     "the run flags go to the digest, and its result to the scoped step",
     () => {
       assertMatch(
-        source,
-        /deliverReportDigest\(\{\s*tenantId,\s*recipients: report\.recipients,[^}]*previewOnly: previewOnlyDelivery,\s*campaignerName: campaignerNameFilter,/,
+        deliverySource,
+        /deliverReportDigest\(\{\s*tenantId,\s*recipients: org\.report\.recipients,[^}]*previewOnly: flags\.previewOnlyDelivery,\s*campaignerName: flags\.campaignerNameFilter,/,
       );
       assertMatch(
-        source,
-        /deliverScopedPulseRecipients\(\{[^}]*previewOnly: previewOnlyDelivery,\s*reportDigest,/,
+        scopedSource,
+        /deliverScopedPulseRecipients\(\{[^]*previewOnly: flags\.previewOnlyDelivery,\s*reportDigest: input\.reportDigest,/,
       );
     },
   );
@@ -47,14 +60,17 @@ Deno.test("campaign-pulse-snapshot wiring", async (t) => {
     "the org's own lost connections reach the instant alerts, even with no client",
     () => {
       assertMatch(
-        source,
+        orgReportSource,
         /loadOpenIntegrationDisconnects\(\s*supabase,\s*tenantId,?\s*\)/,
       );
       assertMatch(
-        source,
+        orgReportSource,
         /if \(snapshots\.length \|\| openDisconnects\.disconnects\.length\) \{/,
       );
-      assertMatch(source, /disconnects: openDisconnects\.disconnects,/);
+      assertMatch(
+        orgReportSource,
+        /disconnects: openDisconnects\.disconnects,/,
+      );
     },
   );
 
@@ -99,8 +115,8 @@ Deno.test("campaign-pulse-snapshot wiring", async (t) => {
     "warns about an unreachable list only on a run that reports",
     () => {
       assertMatch(
-        source,
-        /if \(deliveryClaimed \|\| instantAlerts\.sent > 0\) \{\s*warnListUnreachable\(/,
+        deliverySource,
+        /if \(deliveryClaimed \|\| input\.instantAlertsSent > 0\) \{\s*warnListUnreachable\(/,
       );
     },
   );

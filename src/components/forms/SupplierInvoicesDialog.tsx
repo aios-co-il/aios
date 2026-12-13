@@ -94,7 +94,7 @@ export function SupplierInvoicesDialog({
     onError: () => toast.error("שגיאה במחיקת חשבונית"),
   });
 
-  const handleExtractAI = async () => {
+  async function handleExtractAI() {
     if (!file) {
       toast.error("נא לבחור קובץ תחילה");
       return;
@@ -134,9 +134,9 @@ export function SupplierInvoicesDialog({
     } finally {
       setIsExtracting(false);
     }
-  };
+  }
 
-  const handleSaveInvoice = async () => {
+  async function handleSaveInvoice() {
     if (!invoiceName || !invoiceAmount || !tenantId) {
       toast.error("נא למלא שם חשבונית וסכום");
       return;
@@ -184,7 +184,7 @@ export function SupplierInvoicesDialog({
     } finally {
       setIsUploading(false);
     }
-  };
+  }
 
   const total =
     invoices?.reduce((sum, inv) => sum + Number(inv.invoice_amount || 0), 0) ||

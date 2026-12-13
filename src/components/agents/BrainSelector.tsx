@@ -1,8 +1,4 @@
-import {
-  useAiModels,
-  useConnectedAiModels,
-  type AiModel,
-} from "@/hooks/useAiModels";
+import { useAiModels, useConnectedAiModels } from "@/hooks/useAiModels";
 import {
   Select,
   SelectContent,
@@ -12,18 +8,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Brain,
-  Sparkles,
-  Zap,
-  AlertTriangle,
-  ExternalLink,
-} from "lucide-react";
+import { Brain } from "lucide-react";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useNavigate } from "react-router-dom";
-import { legacyModelId } from "../../../supabase/functions/_shared/models.ts";
+import {
+  FAMILY_LABEL,
+  groupByFamily,
+  isProviderConnected,
+  resolveBrainValue,
+} from "./brain-selector/brainModels";
+import { ModelItem } from "./brain-selector/ModelItem";
+import {
+  NoProviders,
+  ProviderNotConnected,
+} from "./brain-selector/BrainWarnings";
 
 interface BrainSelectorProps {
   value: string | null;
@@ -35,36 +33,6 @@ interface BrainSelectorProps {
   onManageKeys?: () => void;
 }
 
-const FAMILY_LABEL: Record<string, string> = {
-  google: "🔵 Google (Gemini)",
-  openai: "🟢 OpenAI (GPT)",
-  anthropic: "🟠 Anthropic (Claude)",
-  manus: "🤖 Manus AI",
-};
-
-function ModelItem({ m }: { m: AiModel }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span>{m.label}</span>
-      {m.isLatest && (
-        <Badge variant="secondary" className="h-4 px-1 text-[10px]">
-          <Sparkles className="h-2.5 w-2.5 mr-0.5" /> חדש
-        </Badge>
-      )}
-      {m.cheap && (
-        <Badge variant="outline" className="h-4 px-1 text-[10px]">
-          <Zap className="h-2.5 w-2.5 mr-0.5" /> זול
-        </Badge>
-      )}
-      {m.recommended && (
-        <Badge className="h-4 px-1 text-[10px] bg-primary/10 text-primary border-0">
-          מומלץ
-        </Badge>
-      )}
-    </div>
-  );
-}
-
 export function BrainSelector({
   value,
   onChange,
@@ -74,51 +42,27 @@ export function BrainSelector({
 }: BrainSelectorProps) {
   const { buildPath } = useTenantPath();
   const navigate = useNavigate();
-  const manageKeys = () => {
+  function manageKeys() {
     if (onManageKeys) {
       onManageKeys();
     } else {
       navigate(buildPath("/llm-settings"));
     }
-  };
+  }
 
-  // Connected models (filtered by configured API keys)
   const {
     data: connectedModels = [],
     isLoading: connLoading,
     connected,
   } = useConnectedAiModels();
-  // Full catalog (for fallback display of current value)
   const { data: allModels = [], isLoading: allLoading } = useAiModels();
-
   const isLoading = connLoading || allLoading;
 
-  // Which list to show in the dropdown
   const displayModels = showAll ? allModels : connectedModels;
   const noProviders = !isLoading && connectedModels.length === 0;
-
-  // Group by family
-  const byFamily = displayModels.reduce<Record<string, Array<AiModel>>>(
-    (acc, m) => {
-      (acc[m.family] ||= []).push(m);
-      return acc;
-    },
-    {},
-  );
-
-  // Resolve current display value (match alias or full id from full catalog); a retired engine
-  // such as gpt-5.5-pro shows the model it now runs on.
-  const engine = (value && legacyModelId(value)) || value;
-  const current = allModels.find((m) => m.alias === engine || m.id === engine);
-  const selectedValue = current ? current.alias || current.id : value || "";
-
-  // If the current engine's provider is not connected, show a warning
-  const currentProviderConnected =
-    !current ||
-    (current.family === "google" && connected?.google) ||
-    (current.family === "openai" && connected?.openai) ||
-    (current.family === "anthropic" && connected?.anthropic) ||
-    (current.family === "manus" && connected?.manus);
+  const byFamily = groupByFamily(displayModels);
+  const { current, selectedValue } = resolveBrainValue(value, allModels);
+  const currentProviderConnected = isProviderConnected(current, connected);
 
   return (
     <div className="space-y-1.5" dir="rtl">
@@ -163,41 +107,14 @@ export function BrainSelector({
         </Select>
       </div>
 
-      {/* Warning: current engine's provider not connected */}
       {!isLoading && !currentProviderConnected && current && (
-        <div className="flex items-center gap-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-          <span>
-            ספק {FAMILY_LABEL[current.family] ?? current.family} לא מחובר —{" "}
-            <button
-              type="button"
-              className="underline hover:no-underline font-medium"
-              onClick={manageKeys}
-            >
-              חבר מפתח API
-            </button>
-          </span>
-        </div>
+        <ProviderNotConnected
+          family={current.family}
+          onManageKeys={manageKeys}
+        />
       )}
-
-      {/* Warning: no providers at all */}
       {!isLoading && noProviders && !showAll && (
-        <div className="flex items-center justify-between gap-2 rounded-md bg-muted/60 border px-3 py-2 text-xs text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            <span>לא מחובר אף ספק AI. חבר מפתח API כדי לבחור מוח.</span>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-6 text-xs gap-1"
-            onClick={manageKeys}
-          >
-            <ExternalLink className="h-3 w-3" />
-            חבר
-          </Button>
-        </div>
+        <NoProviders onManageKeys={manageKeys} />
       )}
     </div>
   );

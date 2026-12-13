@@ -1,4 +1,22 @@
 import { replaceTemplateVariables } from "../template-variables.ts";
+import { taskAgencyId, taskLinks } from "./create-task/people.ts";
+
+/** The tenant's slug, for links in the task's templates. */
+async function tenantSlugOf(supabase: any, tenantId: string): Promise<string> {
+  const { data: tenant } = await supabase
+    .from("tenants")
+    .select("slug")
+    .eq("id", tenantId)
+    .single();
+  return tenant?.slug || "";
+}
+
+/** Today plus `days`, as YYYY-MM-DD. */
+function dueDateIn(days: number | undefined): string {
+  const dueDate = new Date();
+  dueDate.setDate(dueDate.getDate() + (days || 0));
+  return dueDate.toISOString().split("T")[0];
+}
 
 // Execute create task action
 export async function executeCreateTask(
@@ -16,16 +34,7 @@ export async function executeCreateTask(
     default_agency_id,
   } = config;
 
-  // Get tenant slug for template variables
-  const { data: tenant } = await supabase
-    .from("tenants")
-    .select("slug")
-    .eq("id", tenantId)
-    .single();
-
-  const tenantSlug = tenant?.slug || "";
-
-  // Replace template variables
+  const tenantSlug = await tenantSlugOf(supabase, tenantId);
   const title = replaceTemplateVariables(
     task_title_template || "{{company_name}} - משימה חדשה",
     data,
@@ -34,98 +43,20 @@ export async function executeCreateTask(
   const notes = task_notes_template
     ? replaceTemplateVariables(task_notes_template, data, tenantSlug)
     : null;
+  const dueDateStr = dueDateIn(task_due_days);
 
-  // Calculate due date
-  const dueDate = new Date();
-  dueDate.setDate(dueDate.getDate() + (task_due_days || 0));
-  const dueDateStr = dueDate.toISOString().split("T")[0];
-
-  // Get agency - prefer from data, then from config default, then first tenant agency
-  let agencyId = data.agency_id || default_agency_id || null;
-
-  if (!agencyId) {
-    const { data: agency } = await supabase
-      .from("agencies")
-      .select("id")
-      .eq("tenant_id", tenantId)
-      .eq("status", "active")
-      .limit(1)
-      .maybeSingle();
-
-    agencyId = agency?.id;
-  }
-
-  if (!agencyId) {
-    throw new Error("לא נמצאה סוכנות בארגון");
-  }
-
-  // Get campaigner - prefer from data, then from config default
-  let campaignerId = data.campaigner_id || default_campaigner_id || null;
-
-  // If campaigner_name provided in data, try to resolve it
-  if (!campaignerId && data.campaigner_name) {
-    const { data: campaigner } = await supabase
-      .from("campaigners")
-      .select("id, full_name")
-      .eq("tenant_id", tenantId)
-      .ilike("full_name", `%${data.campaigner_name}%`)
-      .limit(1)
-      .maybeSingle();
-
-    if (campaigner) {
-      campaignerId = campaigner.id;
-    }
-  }
-
-  // Get sales person from data
-  let salesPersonId = data.sales_person_id || null;
-
-  // If sales_person_name provided in data, try to resolve it
-  if (!salesPersonId && data.sales_person_name) {
-    const { data: salesPerson } = await supabase
-      .from("sales_people")
-      .select("id, full_name")
-      .eq("tenant_id", tenantId)
-      .ilike("full_name", `%${data.sales_person_name}%`)
-      .limit(1)
-      .maybeSingle();
-
-    if (salesPerson) {
-      salesPersonId = salesPerson.id;
-    }
-  }
-
-  // Resolve client by name if needed
-  let clientId = data.client_id || null;
-  if (!clientId && data.client_name) {
-    const { data: client } = await supabase
-      .from("clients")
-      .select("id, name")
-      .eq("tenant_id", tenantId)
-      .ilike("name", `%${data.client_name}%`)
-      .limit(1)
-      .maybeSingle();
-
-    if (client) {
-      clientId = client.id;
-    }
-  }
-
-  // Resolve lead by name if needed
-  let leadId = data.lead_id || null;
-  if (!leadId && data.lead_name) {
-    const { data: lead } = await supabase
-      .from("leads")
-      .select("id, company_name")
-      .eq("tenant_id", tenantId)
-      .ilike("company_name", `%${data.lead_name}%`)
-      .limit(1)
-      .maybeSingle();
-
-    if (lead) {
-      leadId = lead.id;
-    }
-  }
+  const agencyId = await taskAgencyId(
+    supabase,
+    data,
+    default_agency_id,
+    tenantId,
+  );
+  const links = await taskLinks(
+    supabase,
+    data,
+    default_campaigner_id,
+    tenantId,
+  );
 
   const taskRecord = {
     title,
@@ -135,13 +66,12 @@ export async function executeCreateTask(
     due_date: dueDateStr,
     tenant_id: tenantId,
     agency_id: agencyId,
-    campaigner_id: campaignerId,
-    sales_person_id: salesPersonId,
-    lead_id: leadId,
-    client_id: clientId,
+    campaigner_id: links.campaignerId,
+    sales_person_id: links.salesPersonId,
+    lead_id: links.leadId,
+    client_id: links.clientId,
   };
 
-  // Insert task
   const { data: newTask, error: insertError } = await supabase
     .from("tasks")
     .insert(taskRecord)

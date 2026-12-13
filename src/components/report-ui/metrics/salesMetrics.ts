@@ -1,10 +1,8 @@
 import {
   Banknote,
-  BarChart3,
   Receipt,
   ShoppingBag,
   ShoppingCart,
-  Store,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -18,12 +16,16 @@ import type {
 } from "./reportMetricTypes";
 import {
   analyticsCarts,
-  isWoo,
   PLATFORMS_SOURCE,
   roasOf,
   salesOf,
   salesSource,
 } from "./salesFigures";
+import {
+  SALES_SCOPES,
+  STORE_SALES_METRICS,
+  type StoreSalesKey,
+} from "./storeSalesMetrics";
 import type { ReportFigures } from "./reportFigures";
 
 type SalesKey =
@@ -32,12 +34,7 @@ type SalesKey =
   | "revenue"
   | "roas"
   | "addToCart"
-  | "wooRevenue"
-  | "wooOrders"
-  | "gaRevenue"
-  | "adsRevenue";
-
-const SALES_SCOPES = ["all", "ecommerce"] as const;
+  | StoreSalesKey;
 
 /** Sales: the store's figures where the dashboard has one, else the campaigns'. */
 export const SALES_METRICS: Record<SalesKey, ReportMetric> = {
@@ -103,52 +100,7 @@ export const SALES_METRICS: Record<SalesKey, ReportMetric> = {
     available: (f) => analyticsCarts(f) > 0 || f.addToCartTracked,
     source: (f) => (analyticsCarts(f) ? "Analytics" : PLATFORMS_SOURCE),
   },
-  wooRevenue: {
-    key: "wooRevenue",
-    label: "הכנסות WooCommerce",
-    icon: Store,
-    format: "currency",
-    goodWhen: "up",
-    scopes: SALES_SCOPES,
-    compute: (f) => (isWoo(f) ? (f.store?.revenue ?? null) : null),
-    available: isWoo,
-  },
-  wooOrders: {
-    key: "wooOrders",
-    label: "הזמנות WooCommerce",
-    icon: Store,
-    format: "number",
-    goodWhen: "up",
-    scopes: SALES_SCOPES,
-    compute: (f) => (isWoo(f) ? (f.store?.purchases ?? null) : null),
-    available: isWoo,
-  },
-  gaRevenue: {
-    key: "gaRevenue",
-    label: "הכנסות לפי Analytics",
-    icon: BarChart3,
-    format: "currency",
-    goodWhen: "up",
-    scopes: SALES_SCOPES,
-    compute: (f) => f.analytics?.revenue ?? null,
-    // Only beside WooCommerce: without it Analytics already is the revenue.
-    available: (f) => isWoo(f) && (f.analytics?.revenue ?? 0) > 0,
-    source: () => "להשוואה · GA מדווח",
-  },
-  adsRevenue: {
-    key: "adsRevenue",
-    label: "הכנסות לפי הפלטפורמות",
-    icon: Banknote,
-    format: "currency",
-    goodWhen: "up",
-    scopes: SALES_SCOPES,
-    compute: (f) => (purchaseValueUnreported(f) ? null : f.revenue),
-    whyEmpty: () => "הפלטפורמות דיווחו רכישות ללא ערך",
-    // Without a store the revenue already is the platforms' figure.
-    available: (f) => f.store !== null,
-    source: () => "ערך ההמרות שדיווחו Meta ו-Google",
-    money: () => "ads",
-  },
+  ...STORE_SALES_METRICS,
 } satisfies Partial<Record<ReportMetricKey, ReportMetric>>;
 
 /** Spend over the store's sales, or over the campaigns' own without a store. */

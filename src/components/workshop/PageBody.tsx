@@ -1,8 +1,8 @@
 import { Sparkles, TriangleAlert } from "lucide-react";
 import { MagicShimmer } from "./MagicShimmer";
+import { fallbackNote } from "./clipFallbackNote";
 import {
   artifactText,
-  fallbackNote,
   pageTypeFor,
   type WorkshopArtifact,
 } from "./workshopFeedModel";

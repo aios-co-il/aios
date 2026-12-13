@@ -1,4 +1,5 @@
-import { buildOfferBoardLayers, parseOfferBullets } from "../offerBoard.ts";
+import { buildOfferBoardLayers } from "../offerBoard.ts";
+import { parseOfferBullets } from "../offer-board/modules.ts";
 import type { CreativeFormat } from "../types.ts";
 import type { CopyParts } from "./copy-labels.ts";
 import type { Palette } from "./palette.ts";

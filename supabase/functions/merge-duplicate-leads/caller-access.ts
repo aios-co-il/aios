@@ -1,4 +1,5 @@
 import type { requireAuth } from "../_shared/security.ts";
+import { isRecord } from "../_shared/is-record.ts";
 
 /** Who the request proved to be, as requireAuth reports it. */
 export type MergeAuth = Awaited<ReturnType<typeof requireAuth>>;
@@ -87,8 +88,4 @@ async function jsonObjectBody(
     return null;
   });
   return isRecord(body) ? body : null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

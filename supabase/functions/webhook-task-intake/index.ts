@@ -30,17 +30,6 @@ Deno.serve(async (req) => {
     return await createTask(supabase, payload);
   } catch (error) {
     console.error("💥 Webhook error:", error);
-    const errorMessage =
-      error instanceof Error ? error.message : "Internal server error";
-    const errorStack = error instanceof Error ? error.stack : undefined;
-
-    return json(
-      {
-        success: false,
-        error: errorMessage,
-        stack: errorStack,
-      },
-      500,
-    );
+    return json({ success: false, error: "Internal server error" }, 500);
   }
 });

@@ -18,11 +18,7 @@ import { RuntimeCard } from "./profile/RuntimeCard";
 import { SystemPromptCard } from "./profile/SystemPromptCard";
 import { VoiceCard } from "./profile/VoiceCard";
 import { cn } from "@/lib/utils";
-
-function isCarmen(name: string) {
-  const n = (name || "").toLowerCase();
-  return n.includes("carmen") || name?.includes("כרמן");
-}
+import { isCarmenAgentRow } from "../../../../supabase/functions/_shared/carmen/carmen-agent.ts";
 
 export function ProfileTab({
   agent,
@@ -34,7 +30,7 @@ export function ProfileTab({
 }) {
   const qc = useQueryClient();
   const { tenantId } = useCurrentTenant();
-  const carmen = isCarmen(agent.name);
+  const carmen = isCarmenAgentRow(agent);
 
   const [form, setForm] = useState(() => initialForm(agent));
   const [dirty, setDirty] = useState(false);

@@ -65,6 +65,7 @@ async function invoke(
         return await handle(
           new Request(SUPABASE_URL, {
             method: "POST",
+            headers: { Authorization: "Bearer service-key" },
             body: JSON.stringify({ batch_offset: batchOffset }),
           }),
         );

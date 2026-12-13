@@ -2,6 +2,7 @@ import type { WebhookContext } from "../context.ts";
 import { processFlowLeadgen } from "../flow/process-flow-leadgen.ts";
 import { processMappedLeadgen } from "../mapped/process-mapped.ts";
 import { type LeadgenIntegration, settingsOf } from "./integration.ts";
+import { recordUnmappedLeadgen } from "./unmapped.ts";
 
 /** One leadgen change from Meta. */
 export type LeadgenChange = {
@@ -12,7 +13,8 @@ export type LeadgenChange = {
 
 /**
  * Routes one new lead: to the integration whose form mappings name its
- * form, else to the active flows whose trigger names it.
+ * form, else to the active flows whose trigger names it, else records it
+ * as unmapped.
  */
 export async function processLeadgen(
   ctx: WebhookContext,
@@ -41,7 +43,14 @@ export async function processLeadgen(
   );
 
   if (!integration) {
-    await processFlowLeadgen(ctx, leadgenId, formId);
+    const flowTook = await processFlowLeadgen(ctx, leadgenId, formId);
+    if (!flowTook) {
+      await recordUnmappedLeadgen(
+        ctx,
+        (integrations as Array<LeadgenIntegration> | null) ?? [],
+        change,
+      );
+    }
     return;
   }
   await processMappedLeadgen(ctx, integration, leadgenId, formId);

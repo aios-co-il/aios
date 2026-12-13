@@ -4,8 +4,10 @@ import {
   top20DisplayPosition,
   trackedPhraseRank,
 } from "@/lib/gscPosition";
+import { matchesLanguage, type LangFilter } from "./gscLanguage";
 
-export type LangFilter = "all" | "he" | "en";
+export type { LangFilter } from "./gscLanguage";
+export { languageCounts } from "./gscLanguage";
 
 /** One query of the aggregated crm-records answer. */
 export type GscQueryRow = {
@@ -34,24 +36,6 @@ export type RankOptions = Parameters<typeof trackedPhraseRank>[2];
 
 /** The column the query table sorts by. */
 export type GscSortColumn = "position" | "clicks" | "impressions" | "ctr";
-
-const HEBREW_REGEX = /[֐-׿]/;
-const ENGLISH_REGEX = /[A-Za-z]/;
-
-/** How many queries are Hebrew, English (no Hebrew letters) and in total. */
-export function languageCounts(queries: Array<GscQueryRow>) {
-  let he = 0;
-  let en = 0;
-  for (const row of queries) {
-    const text = row.query || "";
-    if (HEBREW_REGEX.test(text)) {
-      he++;
-    } else if (ENGLISH_REGEX.test(text)) {
-      en++;
-    }
-  }
-  return { he, en, all: queries.length };
-}
 
 /**
  * The table's queries: by language, tracked-only, search text, then sorted.
@@ -143,16 +127,4 @@ export function storedAhrefsRanks(
       position: ahrefsPositions[normalizeGscQuery(keyword)] ?? null,
     }))
     .filter((row) => row.position != null);
-}
-
-/** Whether a query passes the language filter. */
-function matchesLanguage(query: string, filter: LangFilter): boolean {
-  const text = query || "";
-  if (filter === "he") {
-    return HEBREW_REGEX.test(text);
-  }
-  if (filter === "en") {
-    return ENGLISH_REGEX.test(text) && !HEBREW_REGEX.test(text);
-  }
-  return true;
 }

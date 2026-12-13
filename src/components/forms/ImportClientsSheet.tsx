@@ -75,13 +75,13 @@ export function ImportClientsSheet({
     },
   });
 
-  const extractSheetId = (url: string) => {
+  function extractSheetId(url: string) {
     // Extract sheet ID from Google Sheets URL
     const match = url.match(/\/d\/([a-zA-Z0-9-_]+)/);
     return match ? match[1] : url;
-  };
+  }
 
-  const handleImport = () => {
+  function handleImport() {
     const id = extractSheetId(sheetId);
     if (!id) {
       toast.error("נא להזין URL או ID תקין של Google Sheet");
@@ -89,7 +89,7 @@ export function ImportClientsSheet({
     }
     const finalRange = (range || "").trim() || "Sheet1!A:I";
     mutation.mutateAsync({ sheetId: id, range: finalRange });
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

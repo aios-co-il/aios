@@ -1,19 +1,8 @@
 /** Shared SEO Ahrefs sync helpers — keep cron + fetch paths aligned with the UI. */
 
-export function normalizeSeoDomain(value?: string | null): string {
-  let v = String(value || "")
-    .trim()
-    .toLowerCase();
-  if (!v) {
-    return "";
-  }
-  v = v.replace(/^sc-domain:/, "");
-  v = v.replace(/^https?:\/\//, "");
-  v = v.replace(/^www\./, "");
-  v = v.split("/")[0].split("?")[0].split("#")[0];
-  v = v.replace(/:\d+$/, "");
-  return v;
-}
+import { normalizeSeoDomain } from "./seo/domain.ts";
+
+export { normalizeSeoDomain };
 
 export function looksLikeSeoDomain(value?: string | null): boolean {
   const n = normalizeSeoDomain(value);

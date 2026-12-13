@@ -69,6 +69,7 @@ Deno.test({
       assertEquals(res.calls.length > 0, true);
       assertEquals(warnings, [
         "facebook-lead-webhook: META_APP_SECRET is not set; signature not checked",
+        "facebook-lead-webhook: unmapped form form-1 on page p-1; lead not stored",
       ]);
     } finally {
       console.warn = warn;

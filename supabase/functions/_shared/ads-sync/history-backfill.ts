@@ -11,7 +11,7 @@
  * it, so the following run retries.
  */
 import type { SyncWindow } from "../report-sync-window.ts";
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 import type { SyncOutcomeStatus } from "./outcome.ts";
 import { parseRequestedWindow } from "./requested-window.ts";
 

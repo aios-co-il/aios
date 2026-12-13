@@ -2,7 +2,7 @@ import {
   leadStatusUpdateColumns,
   resolveStatusRecordId,
   statusUpdateTable,
-} from "../../_shared/automation-status.ts";
+} from "../../_shared/automation-status/records.ts";
 import { stepDateColumns } from "../status-fanout.ts";
 
 // Execute notification action (placeholder)

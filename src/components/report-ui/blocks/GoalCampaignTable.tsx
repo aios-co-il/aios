@@ -12,11 +12,9 @@ import { PreviousValueHead } from "@/components/reports/PreviousPeriod/PreviousV
 import type { ReportScopeData } from "../data/reportData";
 import { REPORT_METRICS } from "../metrics/reportMetrics";
 import type { ReportMetricKey } from "../metrics/reportMetricTypes";
-import {
-  CELL,
-  GoalCampaignChannelRows,
-  MetricCells,
-} from "./GoalCampaignChannelRows";
+import { GoalCampaignChannelRows } from "./GoalCampaignChannelRows";
+import { MetricCells } from "./MetricCells";
+import { CELL } from "./reportCell";
 import { reportMoneyOf } from "../metrics/reportMoney";
 import { groupRowsByChannel, sumFigures } from "./groupRowsByChannel";
 

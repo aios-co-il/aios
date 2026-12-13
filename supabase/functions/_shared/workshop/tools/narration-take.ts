@@ -4,7 +4,8 @@
  * voice (narration-guide.ts). The take it makes is read by narration-take-state.ts.
  */
 
-import { withBudget, budgetOf, spendBudget } from "../budget.ts";
+import { spendBudget } from "../budget-ledger.ts";
+import { withBudget, budgetOf } from "../budget.ts";
 import type { Quote } from "../budget-types.ts";
 import {
   costSceneOf,

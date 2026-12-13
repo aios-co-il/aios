@@ -4,7 +4,7 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import type { Tables } from "../database.types.ts";
-import { isRecord } from "./is-record.ts";
+import { isRecord } from "../is-record.ts";
 
 /** Campaign-level rows; a row without `entity_level` is a campaign row. */
 export const CAMPAIGN_LEVEL_FILTER =

@@ -1,4 +1,4 @@
-import type { CompositionId } from "./compositions.ts";
+import type { CompositionId } from "./compositions-catalog.ts";
 import type { CreativeFormat, CreativeVisualStyleId } from "./types.ts";
 import { isCompositionId } from "./compositions.ts";
 

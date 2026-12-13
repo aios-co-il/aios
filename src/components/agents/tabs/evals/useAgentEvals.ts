@@ -53,7 +53,7 @@ export function useEvalActions(agentId: string, tenantId: string | null) {
       toast.success(
         `Eval הסתיים: ${d?.passed}/${d?.total} עברו (avg ${Number(d?.avg_score).toFixed(1)})`,
       );
-      qc.invalidateQueries({ queryKey: ["agent-eval-runs", tenantId] });
+      qc.invalidateQueries({ queryKey: ["agent-eval-runs", agentId] });
     },
     onError: (e: any) => toast.error(e.message),
   });

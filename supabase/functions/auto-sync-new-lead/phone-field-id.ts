@@ -1,4 +1,5 @@
-import { PHONE_CUSTOM_FIELD_NAME, safeJson } from "./manychat-http.ts";
+import { safeJson } from "../_shared/manychat/http.ts";
+import { PHONE_CUSTOM_FIELD_NAME } from "./phone-field-name.ts";
 
 // Get Custom Field ID from ManyChat API
 // This is required because findByCustomField needs field_id (numeric), not field_name

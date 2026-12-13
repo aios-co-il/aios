@@ -35,3 +35,16 @@ export function appReturnOrigin(origin: string | null): string {
     DEFAULT_APP_ORIGIN
   );
 }
+
+/**
+ * The origin for app links in emails (invites, signing requests). The caller's
+ * origin is used only when it is the AIOS app; otherwise APP_BASE_URL, then
+ * APP_URL, then Production, so an email never links to another site.
+ */
+export function appLinkOrigin(baseUrl: string | null | undefined): string {
+  return (
+    allowedAppOrigin(baseUrl) ??
+    allowedAppOrigin(Deno.env.get("APP_BASE_URL")) ??
+    appReturnOrigin(null)
+  );
+}

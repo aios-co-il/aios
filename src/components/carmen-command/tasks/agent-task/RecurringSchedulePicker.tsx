@@ -14,7 +14,21 @@ import {
   type RecurringPreset,
 } from "@/lib/taskSchedulePresets";
 import { fmt } from "./agentTaskFields";
+import { NumberChoiceSelect, type NumberChoice } from "./NumberChoiceSelect";
 import type { AgentTaskFormState } from "./useAgentTaskForm";
+
+const MINUTE_CHOICES: Array<NumberChoice> = [5, 10, 15, 20, 30].map((n) => ({
+  value: n,
+  label: `כל ${n} דקות`,
+}));
+const HOUR_CHOICES: Array<NumberChoice> = [1, 2, 3, 4, 6, 8, 12].map((n) => ({
+  value: n,
+  label: `כל ${n} שעות`,
+}));
+const WEEKDAY_CHOICES: Array<NumberChoice> = WEEKDAY_LABELS.map((d, i) => ({
+  value: i,
+  label: `יום ${d}`,
+}));
 
 /** The recurring schedule: preset, its time or interval, and the next run. */
 export function RecurringSchedulePicker({
@@ -65,57 +79,25 @@ export function RecurringSchedulePicker({
               />
             )}
             {rec.preset === "every_minutes" && (
-              <Select
-                value={String(rec.everyMinutes)}
-                onValueChange={(v) =>
-                  setRec({ ...rec, everyMinutes: Number(v) })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="z-[120]">
-                  {[5, 10, 15, 20, 30].map((n) => (
-                    <SelectItem key={n} value={String(n)}>
-                      כל {n} דקות
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <NumberChoiceSelect
+                value={rec.everyMinutes}
+                choices={MINUTE_CHOICES}
+                onChange={(everyMinutes) => setRec({ ...rec, everyMinutes })}
+              />
             )}
             {rec.preset === "every_hours" && (
-              <Select
-                value={String(rec.everyHours)}
-                onValueChange={(v) => setRec({ ...rec, everyHours: Number(v) })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="z-[120]">
-                  {[1, 2, 3, 4, 6, 8, 12].map((n) => (
-                    <SelectItem key={n} value={String(n)}>
-                      כל {n} שעות
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <NumberChoiceSelect
+                value={rec.everyHours}
+                choices={HOUR_CHOICES}
+                onChange={(everyHours) => setRec({ ...rec, everyHours })}
+              />
             )}
             {rec.preset === "weekly" && (
-              <Select
-                value={String(rec.weekday)}
-                onValueChange={(v) => setRec({ ...rec, weekday: Number(v) })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="z-[120]">
-                  {WEEKDAY_LABELS.map((d, i) => (
-                    <SelectItem key={d} value={String(i)}>
-                      יום {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <NumberChoiceSelect
+                value={rec.weekday}
+                choices={WEEKDAY_CHOICES}
+                onChange={(weekday) => setRec({ ...rec, weekday })}
+              />
             )}
             {rec.preset === "monthly" && (
               <Input

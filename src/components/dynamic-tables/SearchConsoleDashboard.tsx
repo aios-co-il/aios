@@ -10,7 +10,6 @@ import { GscKpiCards } from "./search-console/GscKpiCards";
 import { GscQueriesCard } from "./search-console/GscQueriesCard";
 import { GscEmptyState, GscLoadingState } from "./search-console/GscStates";
 import {
-  type GscSortColumn,
   type LangFilter,
   languageCounts,
   storedAhrefsRanks,
@@ -20,6 +19,8 @@ import {
 } from "./search-console/gscQueries";
 import { TrackedKeywordsCard } from "./search-console/TrackedKeywordsCard";
 import { useSearchConsoleData } from "./search-console/useSearchConsoleData";
+import { useGscSort } from "./search-console/useGscSort";
+import { useSavedLangFilter } from "./search-console/useSavedLangFilter";
 import { useTrackedKeywords } from "./search-console/useTrackedKeywords";
 
 interface SearchConsoleDashboardProps {
@@ -49,13 +50,12 @@ export function SearchConsoleDashboard({
   relevancePersistKey,
   onTop20Queries,
 }: SearchConsoleDashboardProps) {
-  // Default: sort by position ascending (best rank = lowest number = first)
-  const [sortBy, setSortBy] = useState<GscSortColumn>("position");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const { sortBy, sortOrder, handleSortColumn } = useGscSort();
   const [searchFilter, setSearchFilter] = useState("");
   const [dateFilter, setDateFilter] = useState<GscDateFilter>("last_7_days");
-  const [langFilter, setLangFilterState] = useState<LangFilter>(
-    initialLangFilter ?? "all",
+  const { langFilter, setLangFilter } = useSavedLangFilter(
+    initialLangFilter,
+    onLangFilterChange,
   );
   const tracked = useTrackedKeywords(seedTrackedKeywords);
   const { trackedKeywords } = tracked;
@@ -77,34 +77,10 @@ export function SearchConsoleDashboard({
   );
   const allQueries = aggregatedData?.queries || [];
 
-  // Sync if parent changes saved value
-  useEffect(() => {
-    if (initialLangFilter && initialLangFilter !== langFilter) {
-      setLangFilterState(initialLangFilter);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialLangFilter]);
-
   useEffect(() => {
     onTop20Queries?.(top20Rows(allQueries));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aggregatedData, onTop20Queries]);
-
-  /** Sets the language filter and tells the parent, which saves it. */
-  function setLangFilter(next: LangFilter) {
-    setLangFilterState(next);
-    onLangFilterChange?.(next);
-  }
-
-  /** Flips the order on the current column; a new one starts best-first. */
-  function handleSortColumn(column: GscSortColumn) {
-    if (sortBy === column) {
-      setSortOrder((o) => (o === "asc" ? "desc" : "asc"));
-    } else {
-      setSortBy(column);
-      setSortOrder(column === "position" ? "asc" : "desc");
-    }
-  }
 
   if (isLoading) {
     return <GscLoadingState />;

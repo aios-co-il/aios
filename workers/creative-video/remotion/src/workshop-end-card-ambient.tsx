@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { blobsAt, patternDrift, raysAt } from "./workshop-end-card-backdrop";
+import { blobsAt, patternDrift } from "./workshop-end-card-backdrop";
 import { particlesAt } from "./workshop-end-card-particles";
 
 /** The brand's two colours (brandPair): the accent and its second colour. */

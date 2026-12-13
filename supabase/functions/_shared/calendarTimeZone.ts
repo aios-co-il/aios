@@ -1,6 +1,8 @@
 /** Edge-function mirror of src/lib/calendarTimeZone.ts */
 
-export const APP_TIME_ZONE = "Asia/Jerusalem";
+import { APP_TIME_ZONE, timeZoneOffsetMs } from "./time/zoned-clock.ts";
+
+export { APP_TIME_ZONE, timeZoneOffsetMs };
 
 export function jerusalemYmd(
   date: Date = new Date(),
@@ -39,30 +41,6 @@ export function shiftYmd(dateYmd: string, days: number): string {
   const utcDate = new Date(Date.UTC(year, month - 1, day));
   utcDate.setUTCDate(utcDate.getUTCDate() + days);
   return utcDate.toISOString().slice(0, 10);
-}
-
-export function timeZoneOffsetMs(date: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  const get = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value || 0);
-  const asUtc = Date.UTC(
-    get("year"),
-    get("month") - 1,
-    get("day"),
-    get("hour"),
-    get("minute"),
-    get("second"),
-  );
-  return asUtc - date.getTime();
 }
 
 export function jerusalemDayStartIso(

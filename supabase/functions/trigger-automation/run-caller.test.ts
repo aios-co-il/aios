@@ -156,31 +156,41 @@ Deno.test("automationRunCaller", async (t) => {
 });
 
 Deno.test("trigger-automation: source guards", async (t) => {
-  const automation = readFileSync(
-    new URL("./index.ts", import.meta.url),
+  const auth = readFileSync(
+    new URL("./handler/caller-auth.ts", import.meta.url),
+    "utf8",
+  );
+  const handler = readFileSync(
+    new URL("./handler/handler.ts", import.meta.url),
     "utf8",
   );
 
   await t.step(
     "trigger-automation takes the caller from both auth checks",
     () => {
-      const declared = automation.indexOf(
-        "let runCaller: AutomationRunCaller | null = null;",
-      );
-      assert(declared > 0);
       // Both the by-id path and the generic path check the caller with it.
       assertStrictEquals(
-        automation.split("await authorizeTenantCaller(").length - 1,
+        auth.split("await authorizeTenantCaller(").length - 1,
         2,
       );
-      assert(declared < automation.indexOf("await authorizeTenantCaller("));
       assertStrictEquals(
-        automation.split(
-          "runCaller = automationRunCaller(requestBody, decision.caller);",
+        auth.split(
+          "runCaller: automationRunCaller(requestBody, decision.caller),",
         ).length - 1,
         2,
       );
-      assertStrictEquals(automation.split("runCaller = ").length - 1, 2);
+      assertStrictEquals(auth.split("runCaller: ").length - 1, 3); // type + 2 checks
+      // The handler runs with no other caller than the checks returned.
+      assertStrictEquals(handler.split("runCaller: ").length - 1, 1);
+      assert(handler.includes("runCaller: caller?.runCaller ?? null,"));
+      assertStrictEquals(
+        handler.split("await checkDirectRunCaller(").length - 1,
+        1,
+      );
+      assertStrictEquals(
+        handler.split("await checkTriggerCaller(").length - 1,
+        1,
+      );
     },
   );
 

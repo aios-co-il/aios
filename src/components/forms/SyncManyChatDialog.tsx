@@ -79,10 +79,10 @@ export function SyncManyChatDialog() {
     },
   });
 
-  const handleSync = () => {
+  function handleSync() {
     setSyncResult(null);
     syncMutation.mutate();
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

@@ -204,16 +204,17 @@ export function ImportClientsCSV({
     );
   }, [campaigners]);
 
-  const parseCSVRaw = (
-    text: string,
-  ): { headers: Array<string>; data: Array<Array<string>> } => {
+  function parseCSVRaw(text: string): {
+    headers: Array<string>;
+    data: Array<Array<string>>;
+  } {
     const lines = text.split("\n").filter((line) => line.trim());
     if (lines.length < 1) {
       return { headers: [], data: [] };
     }
 
     // Parse CSV properly handling quoted values
-    const parseLine = (line: string): Array<string> => {
+    function parseLine(line: string): Array<string> {
       const result: Array<string> = [];
       let current = "";
       let inQuotes = false;
@@ -231,7 +232,7 @@ export function ImportClientsCSV({
       }
       result.push(current.trim());
       return result;
-    };
+    }
 
     const headers = parseLine(lines[0]);
     const data: Array<Array<string>> = [];
@@ -245,11 +246,9 @@ export function ImportClientsCSV({
     }
 
     return { headers, data };
-  };
+  }
 
-  const autoDetectMappings = (
-    headers: Array<string>,
-  ): Record<string, string> => {
+  function autoDetectMappings(headers: Array<string>): Record<string, string> {
     const mappings: Record<string, string> = {};
     const usedFields = new Set<string>();
 
@@ -264,9 +263,9 @@ export function ImportClientsCSV({
     });
 
     return mappings;
-  };
+  }
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const selectedFile = e.target.files?.[0];
     if (!selectedFile) {
       return;
@@ -305,9 +304,9 @@ export function ImportClientsCSV({
       toast.error("שגיאה בקריאת הקובץ");
       console.error(error);
     }
-  };
+  }
 
-  const handleMappingChange = (headerIndex: string, fieldKey: string) => {
+  function handleMappingChange(headerIndex: string, fieldKey: string) {
     setFieldMappings((prev) => {
       const newMappings = { ...prev };
 
@@ -327,7 +326,7 @@ export function ImportClientsCSV({
       newMappings[headerIndex] = fieldKey;
       return newMappings;
     });
-  };
+  }
 
   const requiredFieldsMapped = useMemo(() => {
     const mappedFields = new Set(Object.values(fieldMappings));
@@ -624,7 +623,7 @@ export function ImportClientsCSV({
     },
   });
 
-  const handleClose = () => {
+  function handleClose() {
     setOpen(false);
     setStep("upload");
     setFile(null);
@@ -632,16 +631,16 @@ export function ImportClientsCSV({
     setCsvData([]);
     setFieldMappings({});
     setDefaultAgencyId("");
-  };
+  }
 
-  const handleImport = () => {
+  function handleImport() {
     setStep("importing");
     mutation.mutate();
-  };
+  }
 
-  const getFieldLabel = (fieldKey: string): string => {
+  function getFieldLabel(fieldKey: string): string {
     return SYSTEM_FIELDS.find((f) => f.key === fieldKey)?.label || fieldKey;
-  };
+  }
 
   return (
     <Dialog

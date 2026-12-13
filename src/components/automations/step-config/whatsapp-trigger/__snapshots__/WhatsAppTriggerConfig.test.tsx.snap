@@ -1,0 +1,423 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 0, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "a32b6af0aaa3be0da6e211c9256a1280a488b4356e442fc38ebe7bd80aea7026",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 0, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "a32b6af0aaa3be0da6e211c9256a1280a488b4356e442fc38ebe7bd80aea7026",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 0, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "connection_user_id="u-2"",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "b09a70d31717b9adf8b20cbe5efeb82fceafefa4ca79a60c9d8da4115bff065e",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "5eefa5987b430fd13116fd93124fb70e92cff3c2e06daa209998de59c622f5a6",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "56ff65f5b7f34f99e61795949626a306b7ef7a9e2d46dc6aef8216ebe3580396",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 1, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "connection_user_id="u-2"",
+    "group_id="g-2"",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "58a8e26b4569ea3f522b2cbdb240c7aea5270e7e54db773d15a36213c66a142b",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 2, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "7c62bb699bbb662d7d5dcd1199b2c68efb01cb24dc4f65605d4ef98e474d9a94",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 2, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "selected_group_ids=["g-2","g-1"]",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "1f660272521c61525ff30f56104b00942ae440d714043e861e6adfce18bb3069",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 2, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "selected_group_ids=["g-2","g-1"]",
+    "selected_group_ids=[]",
+    "connection_user_id="u-2"",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "f025ba5b834014a33e0c1436859cffc7dd0b7ad054facfbe1b40c867b35332c6",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 3, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "45b33405859f5d3b5611b5dd5633ed52dac94c9405d4c2a7b86eb17b0aaf7f7a",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 3, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "excluded_group_ids=[]",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "85a17e3128c00e413072f2ffed2282748f41919e9811c19f819ca651922ba542",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 3, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "excluded_group_ids=[]",
+    "excluded_group_ids=["g-1","g-2"]",
+    "connection_user_id="u-2"",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "1def9c7d85e2f7cb0265e6292a14dcb6f39fd513d12d3534153e5bba6592c690",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 4, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+  ],
+  "hash": "83d5d06a3a28785dc85be13d18f57583131e8ad95cdadf87ec2fc37723e3519f",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 4, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "tag_id="t-1"",
+  ],
+  "hash": "32ef5aef6dc1f47ad5adbfc6a46b6de03144b68b81d288593b539243968c7ad1",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 4, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+  ],
+  "hash": "166fc322c4cabd4783b6ee0755cbe5e7722fa9803ca069a41ee31559212f6e18",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 5, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "allowed_phones=["9725","9726"]",
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "cd6e5e6190e6789bcf6d756da09eecb1135a250724ca231312db9022e28730bd",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 5, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "allowed_phones=["9725","9726"]",
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "cd6e5e6190e6789bcf6d756da09eecb1135a250724ca231312db9022e28730bd",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 5, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "allowed_phones=["9725","9726"]",
+    "keyword=" 9725 9726 "",
+    "connection_user_id="u-2"",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "8b4112f412bd8d0f0ac328e02ccfc88c1f68be43ab73cabc2a6990b812047fa7",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 6, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "allowed_phones=["9725","9726"]",
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "2f9548a56652a52a507e5c729d06b804d32eebf1a67c50db501d6d6e726626e4",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 6, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "allowed_phones=["9725","9726"]",
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "2f9548a56652a52a507e5c729d06b804d32eebf1a67c50db501d6d6e726626e4",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 6, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "allowed_phones=["9725","9726"]",
+    "keyword=" 9725 9726 "",
+    "connection_user_id="u-2"",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "bad4e16e5b23cc32cb6a90c4a32fb32a27ebb7fc6bb2365844ed2df7013b6038",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 7, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "a794861e793db8da6636eef9bf8c272f0b346654c3df3f80fa4b4cb70c627d1d",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 7, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "selected_group_ids=["g-1"]",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "03cc7e481ff28cc18915752df85e55e0ee1da797c95d3b9b21d63ac50d9b860b",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 7, rows 2 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "selected_group_ids=["g-1"]",
+    "selected_group_ids=["g-2"]",
+    "connection_user_id="u-2"",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "91598b7bdb73f9b73fee2d3cc86a64e50cc3f6e801e6740cbc42536ca268b9a8",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 8, rows 0 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "01e5495ae6d4ff4d05ed7dc131aabab63c8c14d0c2f76bb2b53f27f6499e4b9f",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 8, rows 1 1`] = `
+{
+  "calls": [
+    "whatsapp_groups select(["id, group_name, group_chat_id"]).eq(["tenant_id","tenant-1"]).order(["group_name"])",
+    "chat_tags select(["id, name, color"]).eq(["tenant_id","tenant-1"]).order(["sort_order"])",
+    "tenant_integrations select(["id, settings, is_active, user_id, instance_id"]).eq(["tenant_id","tenant-1"]).eq(["integration_type","green_api"]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "01e5495ae6d4ff4d05ed7dc131aabab63c8c14d0c2f76bb2b53f27f6499e4b9f",
+}
+`;
+
+exports[`WhatsAppTriggerConfig (moved from StepConfigPanel) > config 8, rows 2 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "keyword=" 9725 9726 "",
+    "source_filter="tagged_contact"",
+  ],
+  "hash": "01e5495ae6d4ff4d05ed7dc131aabab63c8c14d0c2f76bb2b53f27f6499e4b9f",
+}
+`;

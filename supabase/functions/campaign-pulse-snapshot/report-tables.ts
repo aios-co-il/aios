@@ -5,7 +5,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
  * tables are read only for their recent spend (report_off_spending).
  */
 import { fetchCampaignLevelRecords } from "../_shared/ads-sync/campaign-records.ts";
-import { isRecord } from "../_shared/ads-sync/is-record.ts";
+import { isRecord } from "../_shared/is-record.ts";
 import { getSpendFromData } from "../_shared/campaign-goal/ads-metrics.ts";
 import { reportCampaignKey } from "../_shared/campaign-goal/campaign-goals.ts";
 import type { OffReportSpend } from "../_shared/pulse/report-off-spending.ts";

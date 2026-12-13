@@ -1,8 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import {
-  processAutomationOnlyLeadWebhook,
-  resolveLeadAlertAutomation,
-} from "../_shared/automation-only-lead-webhook.ts";
+import { processAutomationOnlyLeadWebhook } from "../_shared/automation-only-lead-webhook/process.ts";
+import { resolveLeadAlertAutomation } from "../_shared/automation-only-lead-webhook/resolve-automation.ts";
 import { isClientLeadAlertPayload } from "../_shared/lead-routing.ts";
 import type { LeadPayload } from "./lead-payload.ts";
 import { json } from "./respond.ts";

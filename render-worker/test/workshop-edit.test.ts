@@ -5,11 +5,8 @@ import {
 } from "../src/compose/brand.ts";
 import { buildTimeline } from "../src/compose/timeline.ts";
 import { loadFilmSettings } from "../src/jobs/film-settings.ts";
-import {
-  captionChunks,
-  wordsFromAlignment,
-  wordsToFrames,
-} from "../src/compose/captions.ts";
+import { captionChunks } from "../src/compose/caption-lines.ts";
+import { wordsFromAlignment, wordsToFrames } from "../src/compose/captions.ts";
 import {
   fitScenes,
   musicEnvelope,

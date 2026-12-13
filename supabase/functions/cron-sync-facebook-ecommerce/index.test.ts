@@ -61,6 +61,7 @@ async function invoke(tableCount: number, batchOffset: number, syncMs: number) {
         const res = await handle(
           new Request(SUPABASE_URL, {
             method: "POST",
+            headers: { Authorization: "Bearer service-key" },
             body: JSON.stringify({ batch_offset: batchOffset }),
           }),
         );

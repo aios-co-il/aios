@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  containedOAuthClient,
   bearerFromHeader,
   isAllowedReadTool,
   isPaMemoryTool,
@@ -110,3 +111,32 @@ Deno.test("jwtClaim reads a string claim and refuses junk", () => {
   assertEquals(jwtClaim("not-a-jwt", "client_id"), null);
   assertEquals(jwtClaim("h.%%%.s", "client_id"), null);
 });
+
+function jwt(claims: Record<string, string>): string {
+  const payload = btoa(JSON.stringify(claims))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  return `h.${payload}.s`;
+}
+
+Deno.test(
+  "only an OAuth token with the hook's role counts as contained",
+  () => {
+    assertEquals(
+      containedOAuthClient(
+        jwt({ client_id: "c-1", role: "claude_oauth_no_db" }),
+      ),
+      "c-1",
+    );
+    assertEquals(
+      containedOAuthClient(jwt({ client_id: "c-1", role: "authenticated" })),
+      null,
+    );
+    assertEquals(
+      containedOAuthClient(jwt({ role: "claude_oauth_no_db" })),
+      null,
+    );
+    assertEquals(containedOAuthClient(jwt({ role: "authenticated" })), null);
+  },
+);

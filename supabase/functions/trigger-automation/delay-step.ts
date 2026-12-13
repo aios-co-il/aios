@@ -26,6 +26,8 @@ export type DelayStepConfig = {
   delay_require_same_status?: unknown;
   /** Response statuses that also end the wait; read with the same-status check. */
   delay_stop_response_statuses?: unknown;
+  /** Ends the wait when the lead sends a message while the run waits. */
+  delay_stop_if_lead_replied?: unknown;
 };
 
 /** A delay step's length in milliseconds: at least one unit, minutes by default. */

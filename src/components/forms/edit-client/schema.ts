@@ -1,0 +1,69 @@
+import * as z from "zod";
+import { type ClientAdLinks, isAdAccountLink } from "@/lib/adAccountUrl";
+
+/** An optional link to that platform's ads account, as saved on the client. */
+function directLink(field: keyof ClientAdLinks) {
+  return z
+    .string()
+    .trim()
+    .refine((value) => value === "" || isAdAccountLink(field, value), {
+      message:
+        field === "google_ads_url"
+          ? "קישור צריך להיות לכתובת https://ads.google.com"
+          : "קישור צריך להיות לכתובת https של Facebook",
+    })
+    .optional();
+}
+
+export const clientFormSchema = z.object({
+  name: z.string().min(1, "שם הלקוח נדרש"),
+  contact_name: z.string().optional(),
+  agency_id: z.string().min(1, "סוכנות נדרשת"),
+  phone: z.string().optional(),
+  email: z.string().email("כתובת אימייל לא תקינה").optional().or(z.literal("")),
+  folder_link: z.string().url("קישור לא תקין").optional().or(z.literal("")),
+  retainer: z.string().optional(),
+  monthly_budget: z.string().optional(),
+  website: z.string().url("כתובת אתר לא תקינה").optional().or(z.literal("")),
+  notes: z.string().optional(),
+  status: z.enum(["active", "paused", "ended", "onboarding"]),
+  mood_status: z
+    .enum(["happy", "wavering", "churn_risk", "not_progressing"])
+    .optional(),
+  is_seo_client: z.boolean().default(false),
+  tier: z.enum(["A", "B", "C"]).optional().nullable(),
+  services: z.array(z.string()).default([]),
+  meta_ads_account_id: z.string().optional(),
+  google_ads_account_id: z.string().optional(),
+  google_ads_url: directLink("google_ads_url"),
+  meta_ads_url: directLink("meta_ads_url"),
+});
+
+export type ClientFormValues = z.infer<typeof clientFormSchema>;
+
+/** The form's starting values for a client row. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- client rows come untyped from several lists
+export function clientFormDefaults(client: any): ClientFormValues {
+  return {
+    name: client.name || "",
+    contact_name: client.contact_name || "",
+    agency_id: client.agency_id || "",
+    phone: client.phone || "",
+    email: client.email || "",
+    folder_link: client.folder_link || "",
+    retainer: "",
+    monthly_budget: "",
+    website: client.website || "",
+    notes: client.notes || "",
+    status: client.status || "active",
+    mood_status: client.mood_status || "happy",
+    is_seo_client: client.is_seo_client || false,
+    tier: client.tier || null,
+    services: client.services || [],
+    meta_ads_account_id: client.meta_ads_account_id || "",
+    google_ads_account_id: client.google_ads_account_id || "",
+    // The clients list does not carry these; the lookup below fills them.
+    google_ads_url: "",
+    meta_ads_url: "",
+  };
+}
