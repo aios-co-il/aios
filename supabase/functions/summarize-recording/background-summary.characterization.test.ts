@@ -1,11 +1,12 @@
-// Characterization of the background half of write-summary.ts before its
-// split: seeded inputs, write outcomes and failure-mark answers run through
+// Characterization of background-summary.ts, pinned on write-summary.ts before
+// the split: seeded inputs, write outcomes and failure-mark answers run through
 // writeSummaryInBackground and recordSummaryFailure, and every call, log line
 // and result is hashed into one digest.
 import { assertEquals } from "jsr:@std/assert@1";
 
 import { pick, rng } from "../_shared/testing/seeded.ts";
-import * as summary from "./write-summary.ts";
+import * as summary from "./background-summary.ts";
+import type { WriteSummaryInput, WrittenSummary } from "./write-summary.ts";
 
 const RUNS = 400;
 const DIGEST =
@@ -43,7 +44,7 @@ function admin(r: () => number, log: Array<unknown>): Admin {
   } as unknown as Admin;
 }
 
-function input(r: () => number, seed: number): summary.WriteSummaryInput {
+function input(r: () => number, seed: number): WriteSummaryInput {
   return {
     openaiKey: "k",
     tenantId: "tenant-" + (seed % 3),
@@ -69,7 +70,7 @@ async function trace(seed: number): Promise<string> {
     write: (given) => {
       log.push(["write", given === args]);
       return failure === null
-        ? Promise.resolve({} as summary.WrittenSummary)
+        ? Promise.resolve({} as WrittenSummary)
         : Promise.reject(failure);
     },
     admin: () => {

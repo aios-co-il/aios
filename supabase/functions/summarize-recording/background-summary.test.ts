@@ -4,9 +4,8 @@ import { afterEach, beforeEach, describe, it } from "jsr:@std/testing@1/bdd";
 import {
   type BackgroundDeps,
   writeSummaryInBackground,
-  type WriteSummaryInput,
-  type WrittenSummary,
-} from "./write-summary.ts";
+} from "./background-summary.ts";
+import type { WriteSummaryInput, WrittenSummary } from "./write-summary.ts";
 
 const INPUT: WriteSummaryInput = {
   openaiKey: "key",

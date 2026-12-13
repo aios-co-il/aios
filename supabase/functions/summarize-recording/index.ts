@@ -7,11 +7,8 @@ import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { cursorSummaryResponse } from "./cursor-outcome.ts";
 import { callerMayUseTenant } from "./caller-access.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import {
-  type WriteSummaryInput,
-  writeSummary,
-  writeSummaryInBackground,
-} from "./write-summary.ts";
+import { writeSummaryInBackground } from "./background-summary.ts";
+import { type WriteSummaryInput, writeSummary } from "./write-summary.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
