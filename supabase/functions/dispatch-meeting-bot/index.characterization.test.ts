@@ -12,7 +12,7 @@ import { NOW, scenario } from "./dmb-world.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("DMB_RUNS") ?? 3000);
 const DIGEST =
-  "c90d1d9904b2bec43306c4c3d73bdd0e90a4094459238f0f4ce8c349eb29ab3f";
+  "29fb6413a6eaee98af96b6f353cb08e68142efb61eae24ecacdc3c956419c2e2";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",

@@ -46,6 +46,15 @@ function world(r: () => number, seed: number): Array<Route> {
       "user_active_tenant",
       pick(r, [[], [{ tenant_id: "tenant-a" }]]),
     ),
+    rest("GET", "tenant_users", (call: Call) =>
+      own(call) && r() < 0.85
+        ? [{ tenant_id: "tenant-a", user_id: "user-u" }]
+        : [],
+    ),
+    rest("GET", "clients", (call: Call) => (own(call) ? [{ id: "c" }] : [])),
+    rest("GET", "leads", (call: Call) =>
+      own(call) && r() < 0.8 ? [{ id: "l" }] : [],
+    ),
     rest("GET", "agencies", (call: Call) =>
       call.url.includes("id=eq.agency-own") || !call.url.includes("id=eq.")
         ? own(call) && r() < 0.9
