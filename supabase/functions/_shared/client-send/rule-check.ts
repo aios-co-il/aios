@@ -2,6 +2,7 @@
 // with the proofs and card switches it asks for. Lookups throw on failure;
 // authorize.ts turns a throw into guard_error.
 import type { DbClient } from "../supabase-clients.ts";
+import { approvedSendRefusal } from "./approval-proof.ts";
 import { carmenAnswersRequestInChat } from "./carmen-proof.ts";
 import { isOptedIn } from "./opt-in.ts";
 import { sendingBroadcast } from "./broadcast-proof.ts";
@@ -45,6 +46,8 @@ export async function clientRefusal(
       return (await carmenAnswersRequestInChat(db, request, recipient))
         ? null
         : rule.refusal;
+    case "queue_approval":
+      return await approvedSendRefusal(db, request);
     case "opt_in":
       return await optInRefusal(db, request, recipient, rule.kind);
   }

@@ -18,6 +18,7 @@ export const SEND_KINDS = [
   "carmen",
   "automation",
   "staff_alert",
+  "approved_send",
 ] as const;
 
 export type SendKind = (typeof SEND_KINDS)[number];

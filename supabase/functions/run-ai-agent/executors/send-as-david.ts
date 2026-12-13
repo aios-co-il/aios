@@ -44,7 +44,10 @@ export async function executeSendAsDavid(
   const { data, error } = await call("claude_send_as_david", {
     p_recipient: target.recipient,
     p_content: args.message_text,
-    p_requested_by: "aios-mcp",
+    // An approved queue row is the guard's proof (claude-send-as/approval-stamp.ts).
+    p_requested_by: context.approval?.approvalId
+      ? `approval:${context.approval.approvalId}`
+      : "aios-mcp",
   });
   if (error) {
     console.warn("[send_message] claude_send_as_david refused", error.message);

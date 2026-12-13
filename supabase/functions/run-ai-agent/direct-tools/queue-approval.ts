@@ -1,0 +1,67 @@
+import type { DbClient } from "../../_shared/supabase-clients.ts";
+import type { Json } from "../../_shared/database.types.ts";
+import { json } from "./response.ts";
+
+/** One queued direct-tool call, as David is told about it. */
+export type QueuedApproval = {
+  tenantId: string;
+  approvalId: string;
+  caller: string;
+  name: string;
+  args: Record<string, unknown>;
+};
+
+/** Tells David a project's call waits for him; best effort, never throws. */
+export type ApprovalNotifier = (queued: QueuedApproval) => Promise<void>;
+
+/**
+ * Queues a direct-tool call for David's approval and tells him on WhatsApp,
+ * so he can answer Carmen "מאשר" instead of finding it in the app.
+ */
+export async function queueDirectToolApproval(
+  supabase: DbClient,
+  input: {
+    tenantId: string;
+    agentId: string;
+    userId: string;
+    caller: string;
+    callerRole: string | null;
+    name: string;
+    args: Record<string, unknown>;
+  },
+  notify?: ApprovalNotifier,
+): Promise<Response> {
+  const { tenantId, caller, name, args } = input;
+  const { data: aq, error: aqErr } = await supabase
+    .from("agent_approval_queue")
+    .insert({
+      tenant_id: tenantId,
+      agent_id: input.agentId,
+      requested_by: input.userId,
+      action_type: "agent_direct_tool",
+      title: `${caller} → ${name}`,
+      description: `${caller} ביקש להפעיל את ${name} ישירות — דורש אישור`,
+      tool_name: name,
+      tool_input: args as Json,
+      context: { caller, caller_role: input.callerRole },
+      status: "pending",
+      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    })
+    .select("id")
+    .single();
+
+  if (aqErr) {
+    return json({ error: aqErr.message }, 500);
+  }
+
+  await notify?.({ tenantId, approvalId: aq.id, caller, name, args });
+
+  return json({
+    result: {
+      pending_approval: true,
+      approval_id: aq.id,
+      message:
+        "Queued for David's approval (AIOS approvals). David was sent the request on WhatsApp and approves it by answering Carmen. Do not retry or work around it; tell David what you queued.",
+    },
+  });
+}
