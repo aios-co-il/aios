@@ -11,7 +11,10 @@ import {
   type WhatsAppSenderDetail,
 } from "./whatsapp-channel.ts";
 
-type ChannelResults = Record<string, { ok: boolean; error?: string }>;
+type ChannelResults = Record<
+  string,
+  { ok: boolean; error?: string; picture?: boolean }
+>;
 
 /** The text of a thrown value. */
 function errorText(value: unknown): string {
@@ -23,12 +26,14 @@ function whatsappOutcome(
   deps: WhatsAppChannelDeps,
   schedule: any,
   message: string,
+  shareUrl: string,
 ) {
-  return sendScheduledWhatsApp(deps, schedule, message).catch(
+  return sendScheduledWhatsApp(deps, schedule, message, shareUrl).catch(
     (channelError) => ({
       ok: false,
       error: errorText(channelError),
       sender: undefined as WhatsAppSenderDetail | undefined,
+      picture: false,
     }),
   );
 }
@@ -58,8 +63,12 @@ async function deliver(
   const channels: Array<string> = schedule.channels || [];
   let whatsappSender: WhatsAppSenderDetail | undefined;
   if (channels.includes("whatsapp")) {
-    const whatsapp = await whatsappOutcome(deps, schedule, message);
-    channelResults.whatsapp = { ok: whatsapp.ok, error: whatsapp.error };
+    const whatsapp = await whatsappOutcome(deps, schedule, message, shareUrl);
+    channelResults.whatsapp = {
+      ok: whatsapp.ok,
+      error: whatsapp.error,
+      ...(whatsapp.picture ? { picture: true } : {}),
+    };
     whatsappSender = whatsapp.sender;
   }
   if (channels.includes("email")) {
