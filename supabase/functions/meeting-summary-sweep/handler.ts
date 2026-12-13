@@ -1,18 +1,17 @@
 /**
  * meeting-summary-sweep (aios#1769) runs every 10 minutes from pg_cron with the service-role
- * key. It takes the oldest meeting-summary request the summary thread left unanswered for 30
+ * key Vault holds. It takes the oldest meeting-summary request the summary thread left unanswered for 30
  * minutes, claims it by setting fallback_at, and writes that summary with the platform model in
  * the background. One request per run keeps each run inside the function's time limit.
  *
  * Body: none → { claimed: request id | null }
  */
-import { bearerToken } from "../_shared/automation-run-auth.ts";
-import { isServiceKey } from "../_shared/timing-safe-equal.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { type OverdueRequest, claimOverdueRequest } from "./claim.ts";
 
 export type SummarySweepDeps = {
-  serviceRoleKey: string | null;
+  /** True when the request comes from the service role (the cron). */
+  isServiceCaller: (req: Request) => boolean;
   createSupabase: () => DbClient;
   /** Writes and saves the summary of a claimed request. */
   writeSummary: (sb: DbClient, request: OverdueRequest) => Promise<void>;
@@ -22,8 +21,7 @@ export type SummarySweepDeps = {
 /** The handler, with the secret, client and summary writer injected. */
 export function createSummarySweepHandler(deps: SummarySweepDeps) {
   return async function handle(req: Request): Promise<Response> {
-    const token = bearerToken(req.headers.get("authorization"));
-    if (!token || !isServiceKey(token, (deps.serviceRoleKey ?? "").trim())) {
+    if (!deps.isServiceCaller(req)) {
       return Response.json({ error: "unauthorized" }, { status: 401 });
     }
 
