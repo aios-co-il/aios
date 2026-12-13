@@ -19,6 +19,7 @@ import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
 import { runsAsCarmen } from "./peer-caller.ts";
+import { peerSendNeedsProof } from "./peer-send-proof.ts";
 
 // ===========================
 // DIRECT TOOL MODE (carmen-tools-mcp)
@@ -96,7 +97,16 @@ export async function handleDirectTool(
     return json({ error: `tool_not_available: ${name}` }, 403);
   }
 
-  if (needsApproval(name)) {
+  const queueForProof =
+    asCarmen &&
+    name === "send_message" &&
+    (await (dependencies.peerSendNeedsProof ?? peerSendNeedsProof)(
+      supabase,
+      tenantId,
+      args as Record<string, unknown>,
+    ));
+
+  if (needsApproval(name) || queueForProof) {
     return queueDirectToolApproval(
       supabase,
       {
@@ -160,4 +170,6 @@ export interface DirectToolDependencies {
   notifyApproval?: ApprovalNotifier;
   /** Whether the caller is Carmen under another name (peer-caller.ts); tests replace it. */
   runsAsCarmen?: (caller: string) => boolean;
+  /** Whether Lilo's send must keep the queue's proof (peer-send-proof.ts); tests replace it. */
+  peerSendNeedsProof?: typeof peerSendNeedsProof;
 }

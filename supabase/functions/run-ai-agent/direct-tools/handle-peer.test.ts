@@ -27,35 +27,42 @@ function fixture(responses: Parameters<typeof executorClient>[0]) {
   return { ...database, executions, notified, dependencies };
 }
 
+/** Carmen with send_message enabled, an owner caller, and the approval queue. */
+function carmenResponses(request: Request) {
+  const table = new URL(request.url).pathname.split("/").at(-1);
+
+  if (table === "ai_agents") {
+    return [
+      {
+        id: "agent",
+        name: "Carmen",
+        is_carmen: true,
+        active: true,
+        allowed_tools: ["join_meeting_for_client", "send_message"],
+        disabled_tools: [],
+      },
+    ];
+  }
+
+  if (table === "user_roles") {
+    return [{ role: "owner" }];
+  }
+
+  if (table === "profiles") {
+    return { campaigner_id: null };
+  }
+
+  if (table === "agent_approval_queue") {
+    return { id: "approval" };
+  }
+
+  throw new Error(`Unexpected request: ${request.url}`);
+}
+
 Deno.test(
   "Lilo (caller claude) runs a queued tool directly, as Carmen does",
   async () => {
-    const test = fixture((request) => {
-      const table = new URL(request.url).pathname.split("/").at(-1);
-
-      if (table === "ai_agents") {
-        return [
-          {
-            id: "agent",
-            name: "Carmen",
-            is_carmen: true,
-            active: true,
-            allowed_tools: ["join_meeting_for_client", "send_message"],
-            disabled_tools: [],
-          },
-        ];
-      }
-
-      if (table === "user_roles") {
-        return [{ role: "owner" }];
-      }
-
-      if (table === "profiles") {
-        return { campaigner_id: null };
-      }
-
-      throw new Error(`Unexpected request: ${request.url}`);
-    });
+    const test = fixture(carmenResponses);
     const response = await handleDirectTool(
       {
         tenant_id: "t1",
@@ -86,5 +93,32 @@ Deno.test(
       ),
       false,
     );
+  },
+);
+
+Deno.test(
+  "Lilo's send to a client-side recipient keeps the queue the client-send guard needs",
+  async () => {
+    const test = fixture(carmenResponses);
+    const response = await handleDirectTool(
+      {
+        tenant_id: "t1",
+        user_id: USER,
+        direct_tool: {
+          action: "call",
+          caller: "claude",
+          name: "send_message",
+          args: { contact_type: "group", contact_id: "g", message_text: "Hi" },
+        },
+      },
+      test.context.supabase,
+      {
+        ...test.dependencies,
+        runsAsCarmen: () => true,
+        peerSendNeedsProof: async () => true,
+      },
+    );
+    assertEquals((await response.json()).result.approval_id, "approval");
+    assertEquals(test.executions, []);
   },
 );
