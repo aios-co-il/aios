@@ -8,7 +8,7 @@ import type { ToolExecutionContext } from "../../tool-context.ts";
 
 /** Creates a lead after resolving its agency and required company name. */
 export async function executeCreateLead(
-  args: LeadFields & { contact_name: string },
+  args: LeadFields,
   context: Pick<
     ToolExecutionContext,
     "supabase" | "tenantId" | "accessibleTenantIds"
@@ -32,6 +32,7 @@ export async function executeCreateLead(
     .from("leads")
     .insert({
       ...args,
+      contact_name: input.contact_name,
       status: "new",
       agency_id: agency?.id,
       tenant_id: tenantId,
@@ -52,6 +53,8 @@ export async function executeCreateLead(
 const createLeadInputSchema = toolInputObjectSchema.pipe(
   z.object({
     company_name: optionalToolTextSchema,
-    contact_name: optionalToolTextSchema,
+    contact_name: z
+      .union([z.string(), z.number().transform(String)])
+      .optional(),
   }),
 );
