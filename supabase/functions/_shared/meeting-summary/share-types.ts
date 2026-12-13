@@ -11,13 +11,15 @@ export interface SharedMeetingTask {
   done: boolean;
 }
 
-/** GET answer: the meeting, both summaries and its tasks. */
+/** GET answer: the meeting, both summaries, the transcript if shared, and its tasks. */
 export interface SharedMeetingSummary {
   meeting_topic: string | null;
   start_time: string | null;
   client_name: string | null;
   summary_short: string | null;
   summary_md: string | null;
+  /** Only when the share link was made with the transcript turned on. */
+  transcript: string | null;
   tasks: Array<SharedMeetingTask>;
 }
 

@@ -15,6 +15,8 @@ import { isShareToken, parseTaskAction } from "./input.ts";
 export interface ShareTarget {
   tenantId: string;
   recordingId: string;
+  /** The sharer chose to show the transcript on the page. */
+  includeTranscript: boolean;
 }
 
 /** Where the page reads and writes; the tests pass a fake. */

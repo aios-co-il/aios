@@ -19,7 +19,9 @@ function toTask(row: TaskRow): SharedMeetingTask {
 async function recordingRow(db: DbClient, share: ShareTarget) {
   const { data, error } = await db
     .from("zoom_recordings")
-    .select("meeting_topic, start_time, client_id, summary_short, summary_md")
+    .select(
+      "meeting_topic, start_time, client_id, summary_short, summary_md, transcription",
+    )
     .eq("tenant_id", share.tenantId)
     .eq("id", share.recordingId)
     .single();
@@ -36,7 +38,7 @@ export function databaseShareSource(db: DbClient): ShareSource {
       // tenant-scope: the token is the credential; the row it opens supplies the tenant.
       const { data, error } = await db
         .from("meeting_summary_shares")
-        .select("tenant_id, recording_id")
+        .select("tenant_id, recording_id, include_transcript")
         .eq("share_token", token)
         .eq("is_active", true)
         .maybeSingle();
@@ -44,12 +46,21 @@ export function databaseShareSource(db: DbClient): ShareSource {
         throw new Error(`share read failed: ${error.message}`);
       }
       return data
-        ? { tenantId: data.tenant_id, recordingId: data.recording_id }
+        ? {
+            tenantId: data.tenant_id,
+            recordingId: data.recording_id,
+            includeTranscript: data.include_transcript === true,
+          }
         : null;
     },
 
     async summary(share) {
-      const { client_id, ...recording } = await recordingRow(db, share);
+      const { client_id, transcription, ...rest } = await recordingRow(
+        db,
+        share,
+      );
+      const transcript = share.includeTranscript ? transcription : null;
+      const recording = { ...rest, transcript };
       if (!client_id) {
         return { ...recording, client_name: null };
       }
