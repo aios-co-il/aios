@@ -1,25 +1,53 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { guardDb } from "../../_shared/client-send/fake-guard-db.ts";
+import { approvalShortCode } from "../approvals/codes.ts";
 import {
   approvalMessage,
+  requesterPhone,
   whatsAppApprovalNotifier,
 } from "./approval-message.ts";
 
+const TENANT = "11111111-1111-4111-8111-111111111111";
+const USER = "22222222-2222-4222-8222-222222222222";
+const CAMPAIGNER = "33333333-3333-4333-8333-333333333333";
+
 const queued = {
-  tenantId: "t1",
+  tenantId: TENANT,
   approvalId: "f662dec5-0000-4000-8000-000000000000",
+  userId: USER,
   caller: "claude",
   name: "send_message",
   args: { contact_type: "group", contact_id: "g1", message_text: "היי קרן" },
 };
 
+/** The requester's profile and campaigner rows, overridable per test. */
+const db = (campaigner: Record<string, unknown> = {}) =>
+  guardDb({
+    tables: {
+      profiles: [{ id: USER, campaigner_id: CAMPAIGNER }],
+      campaigners: [
+        {
+          id: CAMPAIGNER,
+          tenant_id: TENANT,
+          active: true,
+          phone: "050-7677613",
+          ...campaigner,
+        },
+      ],
+    },
+  }).db;
+
+const env = (name: string) =>
+  ({ SUPABASE_URL: "https://x.test", SUPABASE_SERVICE_ROLE_KEY: "k" })[name];
+
 Deno.test(
-  "approvalMessage shows the tool, target, text and how to approve",
+  "approvalMessage shows the tool, target, text and the approval code",
   () => {
     const text = approvalMessage(queued);
     assert(text.includes("send_message"));
     assert(text.includes("contact_type: group, contact_id: g1"));
     assert(text.includes("היי קרן"));
-    assert(text.includes("(בקשה f662dec5)"));
+    assert(text.includes(`"כן ${approvalShortCode(queued.approvalId)}"`));
   },
 );
 
@@ -33,28 +61,73 @@ Deno.test("approvalMessage cuts a long text", () => {
 });
 
 Deno.test(
-  "whatsAppApprovalNotifier posts to claude-notify and never throws",
+  "requesterPhone is the requester's own active campaigner in this tenant",
   async () => {
-    const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
-    const env = (name: string) =>
-      ({ SUPABASE_URL: "https://x.test", SUPABASE_SERVICE_ROLE_KEY: "k" })[
-        name
-      ];
-    await whatsAppApprovalNotifier(env, (url, init) => {
-      calls.push({ url: String(url), body: JSON.parse(String(init?.body)) });
-      return Promise.resolve(new Response("{}", { status: 200 }));
-    })(queued);
-    assertEquals(calls[0].url, "https://x.test/functions/v1/claude-notify");
-    assertEquals(calls[0].body.tenant_id, "t1");
-
-    await whatsAppApprovalNotifier(env, () =>
-      Promise.reject(new Error("down")),
-    )(queued);
-    await whatsAppApprovalNotifier(
-      () => undefined,
-      () => {
-        throw new Error("must not be called");
-      },
-    )(queued);
+    assertEquals(await requesterPhone(db(), queued), "0507677613");
+    assertEquals(await requesterPhone(db({ active: false }), queued), null);
+    assertEquals(
+      await requesterPhone(
+        db({ tenant_id: "44444444-4444-4444-8444-444444444444" }),
+        queued,
+      ),
+      null,
+    );
+    assertEquals(await requesterPhone(db({ phone: null }), queued), null);
   },
 );
+
+Deno.test("whatsAppApprovalNotifier", async (t) => {
+  await t.step(
+    "sends to the requester's number and needs sent: true",
+    async () => {
+      const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+      const notify = (body: unknown, status = 200) =>
+        whatsAppApprovalNotifier(env, (url, init) => {
+          calls.push({
+            url: String(url),
+            body: JSON.parse(String(init?.body)),
+          });
+          return Promise.resolve(
+            new Response(JSON.stringify(body), { status }),
+          );
+        });
+      assertEquals(await notify({ sent: true })(db(), queued), true);
+      assertEquals(calls[0].url, "https://x.test/functions/v1/claude-notify");
+      assertEquals(
+        [calls[0].body.tenant_id, calls[0].body.chat_id],
+        [TENANT, "0507677613"],
+      );
+      assertEquals(
+        await notify({ sent: false, status: "no_line" })(db(), queued),
+        false,
+      );
+      assertEquals(await notify({ error: "x" }, 500)(db(), queued), false);
+    },
+  );
+
+  await t.step(
+    "never throws and sends nothing without a number or config",
+    async () => {
+      const refuse = () => {
+        throw new Error("must not be called");
+      };
+      assertEquals(
+        await whatsAppApprovalNotifier(env, () =>
+          Promise.reject(new Error("down")),
+        )(db(), queued),
+        false,
+      );
+      assertEquals(
+        await whatsAppApprovalNotifier(env, refuse)(
+          db({ active: false }),
+          queued,
+        ),
+        false,
+      );
+      assertEquals(
+        await whatsAppApprovalNotifier(() => undefined, refuse)(db(), queued),
+        false,
+      );
+    },
+  );
+});

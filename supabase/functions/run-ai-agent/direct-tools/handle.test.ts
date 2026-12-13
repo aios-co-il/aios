@@ -15,7 +15,7 @@ function fixture(
     Parameters<DirectToolDependencies["executeTool"]>[0]
   > = [];
   const notified: Array<
-    Parameters<NonNullable<DirectToolDependencies["notifyApproval"]>>[0]
+    Parameters<NonNullable<DirectToolDependencies["notifyApproval"]>>[1]
   > = [];
   const dependencies: DirectToolDependencies = {
     executeTool: async (input) => {
@@ -23,8 +23,9 @@ function fixture(
 
       return result;
     },
-    notifyApproval: async (queued) => {
+    notifyApproval: async (_db, queued) => {
       notified.push(queued);
+      return true;
     },
   };
 

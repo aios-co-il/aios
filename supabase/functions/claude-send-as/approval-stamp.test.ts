@@ -45,6 +45,18 @@ const prove = (
 Deno.test("provingApproval", async (t) => {
   await t.step("names the approval of this text for this group", async () => {
     assertEquals(await prove([approval()]), APPROVAL);
+    assertEquals(
+      await prove([
+        approval({
+          tool_input: {
+            contact_type: "group",
+            contact_id: ` ${GROUP} `,
+            message_text: "שלום קרן",
+          },
+        }),
+      ]),
+      APPROVAL,
+    );
   });
 
   await t.step("gives none without an approval stamp or a group", async () => {

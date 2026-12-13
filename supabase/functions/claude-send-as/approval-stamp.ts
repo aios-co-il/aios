@@ -38,7 +38,8 @@ export async function provingApproval(
   }
   const input = (data?.tool_input ?? {}) as Record<string, unknown>;
   const sameGroup =
-    input.contact_type === "group" && input.contact_id === groupId;
+    input.contact_type === "group" &&
+    asUuidOrNull(input.contact_id) === groupId;
   const sameText =
     typeof input.message_text === "string" &&
     input.message_text.trim() === send.content.trim();

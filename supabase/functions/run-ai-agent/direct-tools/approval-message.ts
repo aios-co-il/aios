@@ -1,3 +1,5 @@
+import type { DbClient } from "../../_shared/supabase-clients.ts";
+import { approvalShortCode } from "../approvals/codes.ts";
 import type { QueuedApproval } from "./queue-approval.ts";
 
 const TEXT_KEYS = ["message_text", "message", "text", "caption", "content"];
@@ -33,23 +35,63 @@ export function approvalMessage(queued: QueuedApproval): string {
   }
   lines.push(
     "",
-    `כדי לאשר, כתוב: "כרמן, מאשר" (בקשה ${queued.approvalId.slice(0, 8)}). אפשר גם מהפעמון באפליקציה.`,
+    `כדי לאשר, כתוב לכרמן: "כן ${approvalShortCode(queued.approvalId)}". אפשר גם מהפעמון באפליקציה.`,
   );
   return lines.join("\n");
 }
 
-/** Sends the approval request to David through claude-notify (Lilo's line). */
+/** How long the WhatsApp notice may hold up the queued answer. */
+const NOTIFY_TIMEOUT_MS = 5000;
+
+/**
+ * The requester's own WhatsApp number: the active campaigner of this tenant
+ * that their profile points at. Null when there is none; never a phone a
+ * report list or a fallback picks.
+ */
+export async function requesterPhone(
+  db: DbClient,
+  queued: Pick<QueuedApproval, "tenantId" | "userId">,
+): Promise<string | null> {
+  const profile = await db
+    .from("profiles")
+    .select("campaigner_id")
+    .eq("id", queued.userId)
+    .maybeSingle();
+  const campaignerId = profile.data?.campaigner_id;
+  if (profile.error || !campaignerId) {
+    return null;
+  }
+  const campaigner = await db
+    .from("campaigners")
+    .select("phone")
+    .eq("id", campaignerId)
+    .eq("tenant_id", queued.tenantId)
+    .eq("active", true)
+    .maybeSingle();
+  const phone = campaigner.data?.phone?.replace(/\D/g, "") ?? "";
+  return campaigner.error || !phone ? null : phone;
+}
+
+/**
+ * Sends the approval request to the requester through claude-notify (Lilo's
+ * line), addressed to their own number. True only when claude-notify says sent.
+ */
 export function whatsAppApprovalNotifier(
   env: (name: string) => string | undefined = (name) => Deno.env.get(name),
   fetchImpl: typeof fetch = fetch,
 ) {
-  return async (queued: QueuedApproval): Promise<void> => {
+  return async (db: DbClient, queued: QueuedApproval): Promise<boolean> => {
     const url = env("SUPABASE_URL") || "";
     const key = env("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!url || !key) {
-      return;
+      return false;
     }
     try {
+      const chatId = await requesterPhone(db, queued);
+      if (!chatId) {
+        console.warn("[direct-tool] approval notify: requester has no phone");
+        return false;
+      }
       const res = await fetchImpl(`${url}/functions/v1/claude-notify`, {
         method: "POST",
         headers: {
@@ -58,14 +100,22 @@ export function whatsAppApprovalNotifier(
         },
         body: JSON.stringify({
           tenant_id: queued.tenantId,
+          chat_id: chatId,
           message: approvalMessage(queued),
         }),
+        signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
       });
-      if (!res.ok) {
-        console.warn(`[direct-tool] approval notify ${res.status}`);
+      const body = await res.json().catch(() => null);
+      if (!res.ok || body?.sent !== true) {
+        console.warn(
+          `[direct-tool] approval notify not sent (${res.status}, ${body?.status ?? "?"})`,
+        );
+        return false;
       }
+      return true;
     } catch (e) {
       console.warn(`[direct-tool] approval notify failed: ${String(e)}`);
+      return false;
     }
   };
 }

@@ -6,13 +6,21 @@ import { json } from "./response.ts";
 export type QueuedApproval = {
   tenantId: string;
   approvalId: string;
+  /** Who asked: the user whose key or session made the call. */
+  userId: string;
   caller: string;
   name: string;
   args: Record<string, unknown>;
 };
 
-/** Tells David a project's call waits for him; best effort, never throws. */
-export type ApprovalNotifier = (queued: QueuedApproval) => Promise<void>;
+/**
+ * Tells the requester a call waits for them; best effort, never throws.
+ * True only when the WhatsApp was sent.
+ */
+export type ApprovalNotifier = (
+  db: DbClient,
+  queued: QueuedApproval,
+) => Promise<boolean>;
 
 /**
  * Queues a direct-tool call for David's approval and tells him on WhatsApp,
@@ -54,14 +62,25 @@ export async function queueDirectToolApproval(
     return json({ error: aqErr.message }, 500);
   }
 
-  await notify?.({ tenantId, approvalId: aq.id, caller, name, args });
+  const notified = notify
+    ? await notify(supabase, {
+        tenantId,
+        approvalId: aq.id,
+        userId: input.userId,
+        caller,
+        name,
+        args,
+      })
+    : false;
 
   return json({
     result: {
       pending_approval: true,
       approval_id: aq.id,
-      message:
-        "Queued for David's approval (AIOS approvals). David was sent the request on WhatsApp and approves it by answering Carmen. Do not retry or work around it; tell David what you queued.",
+      notified_on_whatsapp: notified,
+      message: notified
+        ? "Queued for David's approval (AIOS approvals). David was sent the request on WhatsApp and approves it by answering Carmen with its code. Do not retry or work around it; tell David what you queued."
+        : "Queued for David's approval in the AIOS approvals bell. The WhatsApp notice was not sent, so tell David what you queued. Do not retry or work around it.",
     },
   });
 }

@@ -61,7 +61,13 @@ Deno.test("approvedSendRefusal", async (t) => {
   await t.step("passes an approval of this group that just ran", async () => {
     assertEquals(await refusal([approval()]), null);
     assertEquals(
-      await refusal([approval({ status: "executing", executed_at: null })]),
+      await refusal([
+        approval({
+          status: "executing",
+          executed_at: null,
+          approved_at: new Date(NOW - 60_000).toISOString(),
+        }),
+      ]),
       null,
     );
   });
@@ -89,6 +95,27 @@ Deno.test("approvedSendRefusal", async (t) => {
       ]) {
         assertEquals(await refusal([approval(fields)]), "proof_invalid");
       }
+    },
+  );
+
+  await t.step(
+    "refuses an approval with no time to start the window",
+    async () => {
+      assertEquals(
+        await refusal([approval({ status: "executing", executed_at: null })]),
+        "proof_invalid",
+      );
+      const old = new Date(NOW - APPROVED_SEND_WINDOW_MS - 1000).toISOString();
+      assertEquals(
+        await refusal([
+          approval({
+            status: "executing",
+            executed_at: null,
+            approved_at: old,
+          }),
+        ]),
+        "proof_invalid",
+      );
     },
   );
 

@@ -24,7 +24,7 @@ export async function approvedSendRefusal(
   }
   const { data, error } = await db
     .from("agent_approval_queue")
-    .select("tool_input, executed_at")
+    .select("tool_input, approved_at, executed_at")
     .eq("id", approvalId)
     .eq("tenant_id", request.tenantId)
     .eq("action_type", "agent_direct_tool")
@@ -37,8 +37,9 @@ export async function approvedSendRefusal(
   if (!data) {
     return "proof_invalid";
   }
-  const ranAt = data.executed_at ? Date.parse(data.executed_at) : null;
-  if (ranAt !== null && now() - ranAt > APPROVED_SEND_WINDOW_MS) {
+  // A row still executing has no executed_at; its approval starts the window.
+  const ranAt = Date.parse(data.executed_at ?? data.approved_at ?? "");
+  if (!Number.isFinite(ranAt) || now() - ranAt > APPROVED_SEND_WINDOW_MS) {
     return "proof_invalid";
   }
   const input = (data.tool_input ?? {}) as Record<string, unknown>;
