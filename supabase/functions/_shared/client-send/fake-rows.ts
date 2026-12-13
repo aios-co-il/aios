@@ -32,8 +32,12 @@ function passes(cell: unknown, filter: string): boolean {
   if (filter.startsWith("eq.")) {
     return String(cell) === filter.slice(3);
   }
+  // A fixture row without the column passes, as older fixtures leave it out.
   if (filter.startsWith("in.(") && filter.endsWith(")")) {
-    return filter.slice(4, -1).split(",").includes(String(cell));
+    return (
+      cell === undefined ||
+      filter.slice(4, -1).split(",").includes(String(cell))
+    );
   }
   if (filter.startsWith("gte.")) {
     return String(cell) >= filter.slice(4);
