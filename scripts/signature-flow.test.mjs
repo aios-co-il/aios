@@ -154,7 +154,6 @@ test("service helper refuses a document outside the authorized tenant before any
 });
 
 test("submission validation failure is returned without retrying a legacy bypass", async () => {
-  let handler;
   let calls = 0;
   const supabase = {
     rpc: async () => {
@@ -162,23 +161,18 @@ test("submission validation failure is returned without retrying a legacy bypass
       return { error: { message: "missing_required_field" } };
     },
   };
-  moduleFrom(
-    "supabase/functions/submit-signature/index.ts",
-    {
-      Deno: {
-        env: { get: () => "" },
-        serve: (callback) => {
-          handler = callback;
-        },
-      },
-      Response,
-    },
+  const handler = moduleFrom(
+    "supabase/functions/submit-signature/handler.ts",
+    { Deno: { env: { get: () => "" } }, Response },
     {
       "https://esm.sh/@supabase/supabase-js@2.75.0": {
         createClient: () => supabase,
       },
+      "./request.ts": moduleFrom(
+        "supabase/functions/submit-signature/request.ts",
+      ),
     },
-  );
+  ).handleSubmitSignature;
   const response = await handler(
     new Request("https://example.invalid", {
       method: "POST",
