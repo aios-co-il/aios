@@ -53,6 +53,9 @@ async function trace(seed: number): Promise<string> {
   const log: Array<unknown> = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = (url, init) => {
+    if (String(url).includes("/rest/v1/ai_usage_log")) {
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     log.push([String(url), init?.headers, init?.body]);
     return Promise.resolve(answer(r, log.length));
   };
@@ -85,7 +88,33 @@ async function trace(seed: number): Promise<string> {
   }
 }
 
+/** Env keys the summary models read; cleared for the test and put back after it. */
+const MODEL_ENV = [
+  "OPENAI_API_KEY",
+  "MEETING_SUMMARY_MODEL",
+  "MEETING_SUMMARY_OPENAI_MODEL",
+];
+
+function isolateEnv(): Map<string, string | undefined> {
+  const saved = new Map(MODEL_ENV.map((k) => [k, Deno.env.get(k)]));
+  for (const key of MODEL_ENV) {
+    Deno.env.delete(key);
+  }
+  return saved;
+}
+
+function restoreEnv(saved: Map<string, string | undefined>): void {
+  for (const [key, value] of saved) {
+    if (value === undefined) {
+      Deno.env.delete(key);
+    } else {
+      Deno.env.set(key, value);
+    }
+  }
+}
+
 Deno.test("generateMeetingSummary keeps its behaviour", async () => {
+  const savedEnv = isolateEnv();
   const quiet = [console.error, console.warn, console.log];
   console.error = console.warn = console.log = () => {};
   try {
@@ -95,6 +124,7 @@ Deno.test("generateMeetingSummary keeps its behaviour", async () => {
     }
     assertEquals(await sha(traces.join("\n")), DIGEST);
   } finally {
+    restoreEnv(savedEnv);
     [console.error, console.warn, console.log] = quiet;
   }
 });

@@ -20,6 +20,20 @@ const ENV: Record<string, string> = {
   OPENAI_API_KEY: "platform-key",
 };
 
+/** Env the summary path reads that another test file may have left set. */
+const CLEARED = [
+  "MEETING_SUMMARY_MODEL",
+  "MEETING_SUMMARY_OPENAI_MODEL",
+  "CLAUDE_SESSION_WORKER",
+  "CLAUDE_SESSION_IDLE_HOURS",
+  "CURSOR_MCP_BEARER",
+  "ELEVENLABS_API_KEY",
+  "VITE_APP_ENV",
+  "APP_ENV",
+  "ENVIRONMENT",
+  "APP_URL",
+];
+
 type Handler = (req: Request) => Promise<Response>;
 
 async function sha(text: string): Promise<string> {
@@ -100,8 +114,11 @@ async function run(handler: Handler, seed: number): Promise<string> {
 
 Deno.test("summarize-recording keeps its behaviour", async () => {
   const before = Object.fromEntries(
-    Object.keys(ENV).map((k) => [k, Deno.env.get(k)]),
+    [...Object.keys(ENV), ...CLEARED].map((k) => [k, Deno.env.get(k)]),
   );
+  for (const k of CLEARED) {
+    Deno.env.delete(k);
+  }
   for (const [k, v] of Object.entries(ENV)) {
     Deno.env.set(k, v);
   }
