@@ -19771,6 +19771,14 @@ export type Database = {
             }
             Returns: Json
           }
+      claude_queue_group_send_as_david: {
+        Args: {
+          p_group_chat_id: string
+          p_message: string
+          p_requested_by?: string
+        }
+        Returns: Json
+      }
       claude_routine_fire: {
         Args: { p_link_id: string; p_source?: string; p_text: string }
         Returns: string

@@ -1,15 +1,13 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { loadCarmenAgent } from "../../_shared/carmen/load-carmen-agent.ts";
 import { executeApprovedDirectTool } from "./execute-approved.ts";
-import {
-  type ApprovalNotifier,
-  queueDirectToolApproval,
-} from "./queue-approval.ts";
+import { queueDirectToolApproval } from "./queue-approval.ts";
 import { whatsAppApprovalNotifier } from "./approval-message.ts";
+import { directSender, isDirectSendTool } from "./direct-send.ts";
 import { json } from "./response.ts";
+import type { DirectToolDependencies } from "./dependencies.ts";
 import { z } from "npm:zod@3.25.76";
 import type { RunBody } from "../run/contracts.ts";
-import type { ToolExecutor } from "../tool-execution/route.ts";
 import { resolveDirectCaller } from "./caller.ts";
 import { executeTool } from "../tool-execution/execute.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
@@ -20,6 +18,8 @@ import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
 import { runsAsCarmen } from "./peer-caller.ts";
 import { peerSendNeedsProof } from "./peer-send-proof.ts";
+
+export type { DirectToolDependencies } from "./dependencies.ts";
 
 // ===========================
 // DIRECT TOOL MODE (carmen-tools-mcp)
@@ -35,6 +35,7 @@ export async function handleDirectTool(
   dependencies: DirectToolDependencies = {
     executeTool,
     notifyApproval: whatsAppApprovalNotifier(),
+    directSend: directSender(),
   },
 ): Promise<Response> {
   const req = bodyJson.direct_tool || {};
@@ -97,40 +98,16 @@ export async function handleDirectTool(
     return json({ error: `tool_not_available: ${name}` }, 403);
   }
 
-  const queueForProof =
-    asCarmen &&
-    name === "send_message" &&
-    (await (dependencies.peerSendNeedsProof ?? peerSendNeedsProof)(
-      supabase,
-      tenantId,
-      args as Record<string, unknown>,
-    ));
-
-  if (needsApproval(name) || queueForProof) {
-    return queueDirectToolApproval(
-      supabase,
-      {
-        tenantId,
-        agentId: agent.id,
-        userId,
-        caller,
-        callerRole: scope.role,
-        name,
-        args: args as Record<string, unknown>,
-      },
-      dependencies.notifyApproval,
-    );
-  }
-
-  try {
-    const result = await dependencies.executeTool({
+  const agentId = agent.id;
+  function runTool() {
+    return dependencies.executeTool({
       name,
       args: args as Record<string, unknown>,
       supabase,
       tenantId,
       userId,
       callerCampaignerId: scope.campaignerId,
-      agentId: agent.id,
+      agentId,
       callerRole: scope.role,
       callerManagedAgencyIds: scope.managedAgencyIds,
       callerPhone: null,
@@ -138,6 +115,47 @@ export async function handleDirectTool(
       surface: "agent_direct",
       conversationId: null,
     });
+  }
+
+  const queued = {
+    tenantId,
+    agentId,
+    userId,
+    caller,
+    callerRole: scope.role,
+    name,
+    args: args as Record<string, unknown>,
+  };
+  function queue() {
+    return queueDirectToolApproval(
+      supabase,
+      queued,
+      dependencies.notifyApproval,
+    );
+  }
+
+  const peerProof = asCarmen && name === "send_message";
+  if (
+    needsApproval(name) ||
+    (peerProof &&
+      (await (dependencies.peerSendNeedsProof ?? peerSendNeedsProof)(
+        supabase,
+        tenantId,
+        queued.args,
+      )))
+  ) {
+    return queue();
+  }
+
+  // A send in the requester's name that runs without the queue gets a log
+  // row, the hourly limit and a copy to the requester (direct-send.ts).
+  if (dependencies.directSend && isDirectSendTool(name)) {
+    const call = { ...queued, run: runTool };
+    return (await dependencies.directSend(supabase, call)) ?? queue();
+  }
+
+  try {
+    const result = await runTool();
 
     return json({ result });
   } catch (e) {
@@ -162,14 +180,4 @@ export type DirectToolRequest = Partial<z.infer<typeof directToolSchema>>;
 
 export interface DirectToolBody extends Pick<RunBody, "tenant_id" | "user_id"> {
   direct_tool?: DirectToolRequest | null;
-}
-
-export interface DirectToolDependencies {
-  executeTool: ToolExecutor;
-  /** Tells David a queued call waits for him; tests leave it out. */
-  notifyApproval?: ApprovalNotifier;
-  /** Whether the caller is Carmen under another name (peer-caller.ts); tests replace it. */
-  runsAsCarmen?: (caller: string) => boolean;
-  /** Whether Lilo's send must keep the queue's proof (peer-send-proof.ts); tests replace it. */
-  peerSendNeedsProof?: typeof peerSendNeedsProof;
 }

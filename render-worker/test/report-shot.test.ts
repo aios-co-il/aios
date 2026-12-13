@@ -18,11 +18,21 @@ describe("snapshotUrl", () => {
     ).toBe("https://aios.co.il/shared/dashboard/abcdefgh12?snapshot=1");
   });
 
+  test("opens short custom share slugs", () => {
+    expect(snapshotUrl("https://aios.co.il/shared/table/br-y51z", PROD)).toBe(
+      "https://aios.co.il/shared/table/br-y51z?snapshot=1",
+    );
+    expect(snapshotUrl("https://aios.co.il/shared/dashboard/abc", PROD)).toBe(
+      "https://aios.co.il/shared/dashboard/abc?snapshot=1",
+    );
+  });
+
   test.each([
     "http://aios.co.il/shared/table/abcdefgh12",
     "https://evil.example/shared/table/abcdefgh12",
     "https://aios.co.il/t/x/settings",
     "https://aios.co.il/shared/table/../../admin",
+    "https://aios.co.il/shared/table/ab",
     "not a url",
     null,
   ])("refuses %s", (raw) => {
