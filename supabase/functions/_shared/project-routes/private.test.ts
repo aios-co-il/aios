@@ -189,6 +189,20 @@ Deno.test("a private chat stays with its project (focus)", async (t) => {
     });
   });
 
+  await t.step(
+    "an approval code goes to Carmen while the chat follows a project",
+    async () => {
+      const { db, focus } = fakeDb([CTO]);
+      await routePrivateToProject(db, message("CTO תבדוק"));
+      assertEquals(focus.get("whatsapp:972521234567")?.route_id, CTO.id);
+      for (const text of ["כן 0518", "🎤 כן ל-0518, כן ל-0518", "🎤 ok 0518"]) {
+        assertEquals(await routePrivateToProject(db, message(text)), {
+          handled: false,
+        });
+      }
+    },
+  );
+
   await t.step("after 30 quiet minutes Carmen answers again", async () => {
     const { db, focus } = fakeDb([CTO]);
     focus.set("whatsapp:972521234567", {
