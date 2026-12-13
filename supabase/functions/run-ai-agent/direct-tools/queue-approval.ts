@@ -80,7 +80,7 @@ export async function queueDirectToolApproval(
       notified_on_whatsapp: notified,
       message: notified
         ? "Queued for approval (AIOS approvals). The requester, who may approve it, was sent the request on WhatsApp and approves it by answering Carmen with its code. Do not retry or work around it; tell them what you queued."
-        : "Queued for approval in the AIOS approvals bell. No WhatsApp notice was sent, so tell the approver what you queued. Do not retry or work around it.",
+        : "Queued for approval in the AIOS approvals bell. No WhatsApp notice was confirmed sent (it may have failed or timed out), so tell the approver what you queued. Do not retry or work around it.",
     },
   });
 }
