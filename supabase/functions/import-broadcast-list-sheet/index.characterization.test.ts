@@ -3,7 +3,8 @@
  * seeded worlds (list-world.test-fixture.ts): both modes, every caller, every
  * cell shape, mapped and unmapped columns, failing Google and RPC answers, and
  * every refusal. The digest was taken on the single-file index.ts before it
- * was split.
+ * was split, and re-pinned when imports became limited to the caller's own
+ * tenant and lists (tenant-gate.test.ts, list-scope.test.ts).
  */
 import { assertEquals } from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
@@ -14,7 +15,7 @@ import {
 import { SUPABASE_URL, world } from "./list-world.test-fixture.ts";
 
 const DIGEST =
-  "5b842c07ac6692f2b678758fd870f30093fcbab8860b3f93fb31c7b95917e117";
+  "680a3dab3e65727cc2112f2545142274273670d624dac3607297fdc8d8f5f874";
 const RUNS = 600;
 
 async function sha256(text: string): Promise<string> {
