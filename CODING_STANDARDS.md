@@ -46,3 +46,7 @@ Each rule applies to the lines your change adds or edits. Rules for one area liv
 ### Agent docs
 
 14. **One home per rule**: a rule in `AGENTS.md`, a skill or `docs/agents/*` points to its source instead of restating config values or another doc, uses the same definitions as the docs it touches, states the target behaviour positively, and drops exposition. When behaviour changes, update the doc agents read for that area in the same PR.
+
+### Tenant isolation and access
+
+15. **Tenant isolation and access never weaken.** AIOS is multi-tenant (`TENANT_ISOLATION.md`). Every read or write of tenant data filters by a trusted `tenant_id` (the caller's membership, never a request body); every path keeps its authentication, tenant membership, role, approval and outbound-guard checks, and a moved or extracted query or helper keeps them in the same order, so no new caller reaches it without them. `node scripts/check-tenant-scope.ts` shows no new finding, and its baseline only goes down. A change to RLS, grants, roles, permission personas or secrets is its own PR that names it in the body; a refactor or cleanup leaves access exactly as it was.
