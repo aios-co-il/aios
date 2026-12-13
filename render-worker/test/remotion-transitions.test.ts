@@ -17,7 +17,7 @@ import {
 
 const JOB = readFileSync(
   new URL(
-    "../../workers/creative-video/remotion/render-job.mjs",
+    "../../workers/creative-video/remotion/job/vocabulary.mjs",
     import.meta.url,
   ),
   "utf8",

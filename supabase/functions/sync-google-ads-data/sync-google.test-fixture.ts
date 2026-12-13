@@ -6,6 +6,7 @@ export function google(
   url: URL,
   body: unknown,
   login: string | null,
+  auth: string | null = null,
 ): Response {
   if (url.hostname === "oauth2.googleapis.com") {
     return String(body).includes("refresh_token=bad")
@@ -20,7 +21,7 @@ export function google(
   }
   const customer = url.pathname.split("/")[3];
   const query = String((body as { query?: string })?.query ?? "");
-  if (customer === "5556667777") {
+  if (customer === "5556667777" || auth === "Bearer token-int-newcomer") {
     return Response.json(
       { error: { message: "unauthenticated" } },
       { status: 401 },

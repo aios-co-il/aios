@@ -691,9 +691,9 @@ export default function AddTaskForm({
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
+  function onSubmit(values: z.infer<typeof formSchema>) {
     mutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -796,10 +796,7 @@ export default function AddTaskForm({
                     control={form.control}
                     name="priority"
                     render={({ field }) => {
-                      const getPriorityColor = (priority: number) =>
-                        priorityBarColor(priority);
-
-                      const getPriorityText = (priority: number) => {
+                      function getPriorityText(priority: number) {
                         if (priority >= 8) {
                           return "דחיפות גבוהה";
                         }
@@ -807,7 +804,7 @@ export default function AddTaskForm({
                           return "דחיפות בינונית";
                         }
                         return "דחיפות נמוכה";
-                      };
+                      }
 
                       return (
                         <FormItem>
@@ -819,14 +816,14 @@ export default function AddTaskForm({
                               </span>
                               <span
                                 className="text-sm font-medium"
-                                style={{ color: getPriorityColor(field.value) }}
+                                style={{ color: priorityBarColor(field.value) }}
                               >
                                 {field.value}/10
                               </span>
                             </div>
                             <div
                               style={{
-                                ["--slider-color" as any]: getPriorityColor(
+                                ["--slider-color" as any]: priorityBarColor(
                                   field.value,
                                 ),
                               }}
@@ -841,7 +838,7 @@ export default function AddTaskForm({
                                 step={1}
                                 className="cursor-pointer [&_[role=slider]]:border-[var(--slider-color)] [&_.bg-primary]:bg-[var(--slider-color)]"
                                 style={{
-                                  ["--slider-color" as any]: getPriorityColor(
+                                  ["--slider-color" as any]: priorityBarColor(
                                     field.value,
                                   ),
                                 }}
@@ -934,10 +931,7 @@ export default function AddTaskForm({
                     control={form.control}
                     name="priority"
                     render={({ field }) => {
-                      const getPriorityColor = (priority: number) =>
-                        priorityBarColor(priority);
-
-                      const getPriorityText = (priority: number) => {
+                      function getPriorityText(priority: number) {
                         if (priority >= 8) {
                           return "דחיפות גבוהה";
                         }
@@ -945,7 +939,7 @@ export default function AddTaskForm({
                           return "דחיפות בינונית";
                         }
                         return "דחיפות נמוכה";
-                      };
+                      }
 
                       return (
                         <FormItem>
@@ -957,14 +951,14 @@ export default function AddTaskForm({
                               </span>
                               <span
                                 className="text-sm font-medium"
-                                style={{ color: getPriorityColor(field.value) }}
+                                style={{ color: priorityBarColor(field.value) }}
                               >
                                 {field.value}/10
                               </span>
                             </div>
                             <div
                               style={{
-                                ["--slider-color" as any]: getPriorityColor(
+                                ["--slider-color" as any]: priorityBarColor(
                                   field.value,
                                 ),
                               }}
@@ -979,7 +973,7 @@ export default function AddTaskForm({
                                 step={1}
                                 className="cursor-pointer [&_[role=slider]]:border-[var(--slider-color)] [&_.bg-primary]:bg-[var(--slider-color)]"
                                 style={{
-                                  ["--slider-color" as any]: getPriorityColor(
+                                  ["--slider-color" as any]: priorityBarColor(
                                     field.value,
                                   ),
                                 }}

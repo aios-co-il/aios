@@ -44,7 +44,7 @@ describe("scene overlays", () => {
   test("render-job passes every overlay but none to the film", () => {
     const job = readFileSync(
       new URL(
-        "../../workers/creative-video/remotion/render-job.mjs",
+        "../../workers/creative-video/remotion/job/vocabulary.mjs",
         import.meta.url,
       ),
       "utf8",

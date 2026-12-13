@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../database.types.ts";
-import { asksForVideo } from "./roles.ts";
+import { asksForVideo } from "./role-words.ts";
 
 type ArtifactRow = Database["public"]["Tables"]["workshop_artifacts"]["Row"];
 

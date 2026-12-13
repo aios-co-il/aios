@@ -10,7 +10,8 @@ import {
   higgsfieldClipSeconds,
   higgsfieldProvider,
 } from "../src/providers/higgsfield.ts";
-import { musicBody, speechBody } from "../src/providers/elevenlabsSound.ts";
+import { musicBody } from "../src/providers/elevenlabsMusic.ts";
+import { speechBody } from "../src/providers/elevenlabsSound.ts";
 import { getVideoProvider } from "../src/providers/index.ts";
 import { fakeFetch, headerOf, jsonBodyOf } from "./fakes.ts";
 

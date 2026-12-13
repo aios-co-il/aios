@@ -5,14 +5,13 @@ import {
   type PaidTool,
   type Quote,
 } from "./budget-types.ts";
+import { checkBudget, requestFresh } from "./budget-check.ts";
+import { refundBudget } from "./budget-ledger.ts";
 import {
   budgetOf,
   budgetPrompt,
-  checkBudget,
-  refundBudget,
   remainingUsd,
   requestBudget,
-  requestFresh,
   suggestCap,
 } from "./budget.ts";
 import { type Db } from "./db.ts";
@@ -127,7 +126,8 @@ export async function gatePaid(
     request = asked.request;
   }
   const reason: BudgetRefusal = check.reason;
-  const { message: _offerText, ...offerDetails } = offer;
+  const offerDetails = { ...offer };
+  delete offerDetails.message;
   return {
     stop: {
       ...offerDetails,

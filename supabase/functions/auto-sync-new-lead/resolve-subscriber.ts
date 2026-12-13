@@ -1,5 +1,8 @@
 // deno-lint-ignore-file no-explicit-any
-import { formatPhoneForManyChat, getPhoneLookupCandidates } from "./phone.ts";
+import {
+  formatPhoneForManyChat,
+  getPhoneLookupCandidates,
+} from "../_shared/manychat/phone.ts";
 import { getPhoneNumberFieldId } from "./phone-field-id.ts";
 import { createManyChatSubscriber } from "./subscriber-create.ts";
 import {

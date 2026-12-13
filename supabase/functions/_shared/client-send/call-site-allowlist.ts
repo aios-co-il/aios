@@ -48,12 +48,13 @@ export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
 
 /** User JWT only: a signed-in person picks the recipient. */
 export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
-  "add-calendar-event/index.ts": "the calendar form picks the attendees",
+  "add-calendar-event/google-event.ts": "the calendar form picks the attendees",
   "add-manychat-tag/index.ts": "a person tags one subscriber",
   "gmail-api/index.ts": "the person's own Gmail",
   "invite-user/index.ts": "an owner invites a team member",
   "send-chat-message/manychat/send-text.ts": "the chat screen",
-  "send-meeting-notification/index.ts": "a person triggers one ManyChat flow",
+  "send-meeting-notification/manychat-flow.ts":
+    "a person triggers one ManyChat flow",
 };
 
 export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
@@ -65,7 +66,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "send-manus-wa-voice/index.ts": "AIO-246 no caller or tenant check yet",
   "send-resend-email/index.ts": "AIO-246 no caller or tenant check yet",
   "telegram-send/index.ts": "AIO-246 no caller or tenant check yet",
-  "_shared/calendar-conference.mjs": "AIO-248 Carmen's calendar invites",
+  "_shared/calendar-conference/google-event.mjs":
+    "AIO-248 Carmen's calendar invites, moved from _shared/calendar-conference.mjs",
   "_shared/calendar-conference.ts":
     "AIO-248 Carmen's calendar notification parameters",
   "_shared/signature/resend.ts": "AIO-267 signature emails, automations",

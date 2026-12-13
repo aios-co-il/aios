@@ -6,6 +6,7 @@ import { memoryRoutes } from "./routes/memory.ts";
 import { taskMutationsRoutes } from "./routes/task-mutations.ts";
 import { clientListRoutes } from "./routes/client-list.ts";
 import { messagingRoutes } from "./routes/messaging.ts";
+import { reportScheduleRoutes } from "./routes/report-schedule.ts";
 import { delegationRoutes } from "./routes/delegation.ts";
 import { metaCampaignRoutes } from "./routes/meta-campaign.ts";
 import { campaignAlertRoutes } from "./routes/campaign-alert.ts";
@@ -46,6 +47,7 @@ export const TOOL_ROUTES: Record<string, ToolRoute> = {
   ...taskMutationsRoutes,
   ...clientListRoutes,
   ...messagingRoutes,
+  ...reportScheduleRoutes,
   ...delegationRoutes,
   ...metaCampaignRoutes,
   ...campaignAlertRoutes,

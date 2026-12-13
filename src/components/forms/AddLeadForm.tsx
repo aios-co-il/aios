@@ -375,7 +375,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     const missingFields = getMissingRequiredLeadCustomFields(
       customFields,
       customFieldValues,
@@ -389,7 +389,7 @@ export function AddLeadForm({ trigger }: { trigger?: ReactElement } = {}) {
       return;
     }
     createMutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

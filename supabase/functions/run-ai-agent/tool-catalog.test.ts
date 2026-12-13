@@ -9,7 +9,7 @@ import { siteTools } from "./tool-schemas/site.ts";
 Deno.test(
   "catalog preserves every schema and its develop ordering",
   async () => {
-    assertEquals(ALL_TOOLS.length, 268);
+    assertEquals(ALL_TOOLS.length, 271);
     // Captured from the original develop catalog before extraction (2fe5ef954), then recaptured
     // when the landing page kind added its two tools and its kind to workshop_start_project
     // (AIO-607), then workshop_import_landing_page, when workshop_import_file let a direct
@@ -22,8 +22,9 @@ Deno.test(
     // campaigner_name for one campaigner's pulse, and when list_leads hid not-relevant leads,
     // get_whatsapp_media_link joined after save_media_from_chat and list_supplier_invoices
     // after list_invoice_uploads, and when send_message learned the group and phone
-    // contact types, and when get_client_card_gaps followed the pulse-target tools, and when the pulse status filter took
-    // "inactive" (every campaign paused).
+    // contact types, and when get_client_card_gaps followed the pulse-target tools, and when
+    // the three report-schedule tools followed the messaging tools, and when the pulse status
+    // filter took "inactive" (every campaign paused).
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -34,7 +35,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "7a73bc9b02753123ef1caf56be520f7ff7fb6778e087a982d0514d1a994c28b2",
+      "9c0215d3c31691a1a05204902eeddab6890b8ffcd86a6661888ed4a9e9fafe62",
     );
   },
 );

@@ -41,9 +41,9 @@ export function useProjectCosts(
   const costRows = useMemo(() => {
     const runsByItem = new Map<string, typeof runCosts>();
     for (const run of runCosts) {
-      const list = runsByItem.get(run.item_id) ?? [];
+      const list = runsByItem.get(run.item_id ?? "") ?? [];
       list.push(run);
-      runsByItem.set(run.item_id, list);
+      runsByItem.set(run.item_id ?? "", list);
     }
     return items.map((item) => {
       const isVideo = getProjectType(item.payload) === "video";

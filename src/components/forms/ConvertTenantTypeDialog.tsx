@@ -89,7 +89,7 @@ export function ConvertTenantTypeDialog({
     },
   });
 
-  const handleConvert = () => {
+  function handleConvert() {
     if (!tenant) {
       return;
     }
@@ -104,9 +104,9 @@ export function ConvertTenantTypeDialog({
     }
 
     convertMutation.mutate(data);
-  };
+  }
 
-  const getOrgTypeLabel = (type: string) => {
+  function getOrgTypeLabel(type: string) {
     switch (type) {
       case "root":
         return "ארגון שורש";
@@ -117,7 +117,7 @@ export function ConvertTenantTypeDialog({
       default:
         return type;
     }
-  };
+  }
 
   const filteredParents = availableParents.filter(
     (p) => p.id !== tenant?.id && p.org_type !== "sub_organization",

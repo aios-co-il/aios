@@ -23,16 +23,21 @@ export type GatedRun = {
   calls: Array<HttpCall>;
 };
 
-/** The handler's answer to `body` from this caller, with the requests it made. */
+/**
+ * The handler's answer to `body` from this caller, with the requests it made.
+ * `tables` seeds more rows the handler may read.
+ */
 export async function runGated(
   entry: URL,
   body: Record<string, unknown>,
   caller: Caller,
+  tables: Record<string, Array<Record<string, unknown>>> = {},
 ): Promise<GatedRun> {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     users: { "user-token": USER },
     tables: {
+      ...tables,
       tenant_users: [
         {
           tenant_id: caller === "member" ? TENANT : OTHER_TENANT,

@@ -1627,6 +1627,73 @@
         "method": "POST",
         "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
         "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "3334445555",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=bad&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-bad",
+        "body": {
+          "is_active": false,
+          "settings": {
+            "refresh_token": "bad",
+            "expires_at": "2026-01-01T00:00:00Z",
+            "needs_reauth": true,
+            "last_auth_error": "invalid_grant: revoked",
+            "last_auth_error_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "3334445555",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "3334445555",
+        "auth": "Bearer token-int-reauth"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/3334445555/googleAds:searchStream",
+        "body": {
           "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
         },
         "login": "3334445555",
@@ -2306,6 +2373,73 @@
         "method": "POST",
         "url": "googleads.googleapis.com/v23/customers/4445556666/googleAds:searchStream",
         "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "4445556666",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=bad&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-bad",
+        "body": {
+          "is_active": false,
+          "settings": {
+            "refresh_token": "bad",
+            "expires_at": "2026-01-01T00:00:00Z",
+            "needs_reauth": true,
+            "last_auth_error": "invalid_grant: revoked",
+            "last_auth_error_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/4445556666/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "4445556666",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/4445556666/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "4445556666",
+        "auth": "Bearer token-int-reauth"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/4445556666/googleAds:searchStream",
+        "body": {
           "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
         },
         "login": "4445556666",
@@ -2412,6 +2546,119 @@
         "method": "POST",
         "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
         "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "5556667777",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "5556667777",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=bad&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-bad",
+        "body": {
+          "is_active": false,
+          "settings": {
+            "refresh_token": "bad",
+            "expires_at": "2026-01-01T00:00:00Z",
+            "needs_reauth": true,
+            "last_auth_error": "invalid_grant: revoked",
+            "last_auth_error_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "5556667777",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "5556667777",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "5556667777",
+        "auth": "Bearer token-int-reauth"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "5556667777",
+        "auth": "Bearer token-int-reauth"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/5556667777/googleAds:searchStream",
+        "body": {
           "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
         },
         "login": "5556667777",
@@ -2489,6 +2736,693 @@
       }
     ]
   },
+  "skipsRejectedConnection": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "records_synced": 8,
+      "by_level": {
+        "campaign": 6,
+        "adset": 1,
+        "ad": 1
+      },
+      "verified_against": "https://client.example",
+      "outcome": {
+        "status": "ok",
+        "rows": 8,
+        "at": "2026-11-25T10:00:00.000Z",
+        "levels_ok": ["campaign", "adset", "ad"],
+        "source": "sync-google-ads-data"
+      },
+      "last_sync_at": "2026-11-25T10:00:00.000Z"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=*&id=eq.t-hijack",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-3",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-3%29&integration_type=eq.google_ads&is_active=eq.true&order=updated_at.desc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["int-newcomer", "int-agency"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-newcomer"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-newcomer"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-agency"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-hijack",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-hijack",
+        "body": {
+          "integration_settings": {
+            "date_range": "yesterday",
+            "customer_id": "9990001111",
+            "integrationId": "int-agency"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        campaign.advertising_channel_type,\n        campaign.bidding_strategy_type,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM campaign\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-agency"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-hijack",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-hijack",
+        "body": {
+          "integration_settings": {
+            "date_range": "yesterday",
+            "customer_id": "9990001111",
+            "last_sync_diag": {
+              "at": "2026-11-25T10:00:00.000Z",
+              "http_status": 200,
+              "dev_token_present": true,
+              "client_id_present": true,
+              "login_customer_id": "9990001111",
+              "customer_id": "9990001111",
+              "body": "[{\"results\":[{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\",\"advertisingChannelType\":\"SEARCH\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-23\"},\"campaign\":{\"id\":\"c2\",\"name\":\"Promo\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c3\",\"name\":\"Exact\"},\"metrics\":{}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c4\",\"name\":\"Spring sale now\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-24\"},\"campaign\":{\"id\":\"c5\",\"name\":\"!\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicros\":\"5000000\",\"conversions\":\"2\",\"conversionsValue\":\"40\",\"allConversions\":\"3\",\"allConversionsValue\":\"50\",\"costPerConversion\":\"2500000\"}},{\"segments\":{\"date\":\"2026-11-01\"},\"campaign\":{\"id\":\"c1\",\"name\":\"Form campaign\"},\"metrics\":{\"impressions\":\"100\",\"clicks\":\"10\",\"ctr\":\"0.1\",\"averageCpc\":\"500000\",\"costMicro"
+            }
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-agency"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        segments.date,\n        campaign.id,\n        campaign.name,\n        ad_group.id,\n        ad_group.name,\n        ad_group_ad.ad.id,\n        ad_group_ad.ad.name,\n        ad_group_ad.ad.type,\n        ad_group_ad.ad.final_urls,\n        ad_group_ad.ad.responsive_search_ad.headlines,\n        ad_group_ad.ad.responsive_search_ad.descriptions,\n        ad_group_ad.ad.responsive_search_ad.path1,\n        ad_group_ad.ad.responsive_search_ad.path2,\n        ad_group_ad.ad.expanded_text_ad.headline_part1,\n        ad_group_ad.ad.expanded_text_ad.headline_part2,\n        ad_group_ad.ad.expanded_text_ad.headline_part3,\n        ad_group_ad.ad.expanded_text_ad.description,\n        ad_group_ad.ad.expanded_text_ad.description2,\n        ad_group_ad.ad.expanded_text_ad.path1,\n        ad_group_ad.ad.expanded_text_ad.path2,\n        ad_group_ad.ad.responsive_display_ad.headlines,\n        ad_group_ad.ad.responsive_display_ad.descriptions,\n        ad_group_ad.ad.video_responsive_ad.headlines,\n        ad_group_ad.ad.video_responsive_ad.descriptions,\n        \n        metrics.impressions,\n        metrics.clicks,\n        metrics.ctr,\n        metrics.average_cpc,\n        metrics.cost_micros,\n        metrics.conversions,\n        metrics.conversions_value,\n        metrics.all_conversions,\n        metrics.all_conversions_value,\n        metrics.cost_per_conversion\n      FROM ad_group_ad\n      WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n      ORDER BY segments.date DESC\n    "
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-agency"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      segments.date,\n      campaign.id,\n      segments.conversion_action_category,\n      metrics.conversions,\n      metrics.all_conversions\n    FROM campaign\n    WHERE segments.date BETWEEN '2026-07-28' AND '2026-11-25'\n  "
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-agency"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "\n      SELECT\n        campaign.id,\n        campaign_conversion_goal.category,\n        campaign_conversion_goal.biddable\n      FROM campaign_conversion_goal\n    "
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-agency"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/9990001111/googleAds:searchStream",
+        "body": {
+          "query": "\n    SELECT\n      conversion_action.resource_name,\n      conversion_action.type,\n      conversion_action.category\n    FROM conversion_action\n  "
+        },
+        "login": "9990001111",
+        "auth": "Bearer token-int-agency"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/social_media_wordpress_sites?select=id%2Csite_url%2Ccampaign_url_mapping%2Ccampaign_form_mapping&client_id=eq.client-1&is_active=eq.true&limit=1",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/functions/v1/fetch-elementor-submissions",
+        "body": {
+          "site_id": "site-1",
+          "days": 90
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.date",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "date",
+          "name": "תאריך",
+          "type": "date",
+          "position": 0
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.campaign_name",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "campaign_name",
+          "name": "שם הקמפיין",
+          "type": "text",
+          "position": 1
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.campaign_id",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "campaign_id",
+          "name": "מזהה קמפיין",
+          "type": "text",
+          "position": 2
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.impressions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "impressions",
+          "name": "חשיפות",
+          "type": "number",
+          "position": 3
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.clicks",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "clicks",
+          "name": "קליקים",
+          "type": "number",
+          "position": 4
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.ctr",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "ctr",
+          "name": "אחוז קליקים",
+          "type": "number",
+          "position": 5
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.cpc",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "cpc",
+          "name": "עלות לקליק",
+          "type": "number",
+          "position": 6
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.cost",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "cost",
+          "name": "הוצאה",
+          "type": "number",
+          "position": 7
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "conversions",
+          "name": "המרות",
+          "type": "number",
+          "position": 8
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "conversions_value",
+          "name": "ערך המרות",
+          "type": "number",
+          "position": 9
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.all_conversions",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "all_conversions",
+          "name": "כל ההמרות",
+          "type": "number",
+          "position": 10
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.all_conversions_value",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "all_conversions_value",
+          "name": "ערך כל ההמרות",
+          "type": "number",
+          "position": 11
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.cost_per_conversion",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "cost_per_conversion",
+          "name": "עלות להמרה",
+          "type": "number",
+          "position": 12
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.roas",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "roas",
+          "name": "ROAS",
+          "type": "number",
+          "position": 13
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.add_to_cart",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "add_to_cart",
+          "name": "הוספות לעגלה",
+          "type": "number",
+          "position": 14
+        }
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields?select=id&table_id=eq.t-hijack&key=eq.verified_leads",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_fields",
+        "body": {
+          "table_id": "t-hijack",
+          "key": "verified_leads",
+          "name": "לידים באתר",
+          "type": "number",
+          "position": 15
+        }
+      },
+      {
+        "method": "DELETE",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?table_id=eq.t-hijack&or=%28and%28data-%3E%3Edate.gte.2026-07-28%2Cdata-%3E%3Edate.lte.2026-11-25%29%2Cdata-%3E%3Edate.is.null%2Cdata-%3E%3Edate.lt.1900-01-01%29",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "ads-test.supabase.co/rest/v1/crm_records?columns=%22table_id%22%2C%22tenant_id%22%2C%22created_by%22%2C%22data%22",
+        "body": [
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "campaign_channel_type": "SEARCH",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 1,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-23",
+              "campaign_id": "c2",
+              "campaign_name": "Promo",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example (slug: promo)"
+            }
+          },
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c3",
+              "campaign_name": "Exact",
+              "impressions": 0,
+              "clicks": 0,
+              "ctr": 0,
+              "cpc": 0,
+              "cost": 0,
+              "conversions": 0,
+              "conversions_value": 0,
+              "all_conversions": 0,
+              "all_conversions_value": 0,
+              "cost_per_conversion": 0,
+              "roas": 0,
+              "verified_leads": 1,
+              "verified_source": "https://client.example"
+            }
+          },
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c4",
+              "campaign_name": "Spring sale now",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 1,
+              "verified_source": "https://client.example/spring-sale (fuzzy)"
+            }
+          },
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-24",
+              "campaign_id": "c5",
+              "campaign_name": "!",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "verified_leads": 0
+            }
+          },
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "campaign",
+              "date": "2026-11-01",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads",
+              "verified_leads": 0,
+              "verified_source": "https://client.example (טופס: Contact)"
+            }
+          },
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "adset",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "conversion_goal": "leads"
+            }
+          },
+          {
+            "table_id": "t-hijack",
+            "tenant_id": "tenant-3",
+            "created_by": null,
+            "data": {
+              "entity_level": "ad",
+              "date": "2026-11-24",
+              "campaign_id": "c1",
+              "campaign_name": "Form campaign",
+              "adset_id": "g1",
+              "adset_name": "Group",
+              "ad_id": "a1",
+              "ad_name": "Ad",
+              "impressions": 100,
+              "clicks": 10,
+              "ctr": 10,
+              "cpc": 0.5,
+              "cost": 5,
+              "conversions": 2,
+              "conversions_value": 40,
+              "all_conversions": 3,
+              "all_conversions_value": 50,
+              "cost_per_conversion": 2.5,
+              "roas": 8,
+              "ad_headlines": ["Buy"],
+              "ad_descriptions": ["Now"],
+              "ad_final_url": "https://client.example/promo",
+              "conversion_goal": "leads"
+            }
+          }
+        ]
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-hijack&tenant_id=eq.tenant-3",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-hijack&tenant_id=eq.tenant-3",
+        "body": {
+          "integration_settings": {
+            "date_range": "yesterday",
+            "customer_id": "9990001111",
+            "last_sync_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+            "last_sync_outcome": {
+              "status": "ok",
+              "rows": 8,
+              "at": "2026-11-25T10:00:00.000Z",
+              "levels_ok": ["campaign", "adset", "ad"],
+              "source": "sync-google-ads-data"
+            },
+            "sync_failed_streak": 0
+          },
+          "last_sync_at": "2026-11-25T10:00:00.000Z"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-hijack&tenant_id=eq.tenant-3",
+        "body": {
+          "last_sync_attempt_at": "2026-11-25T10:00:00.000Z",
+          "last_sync_outcome": {
+            "status": "ok",
+            "rows": 8,
+            "at": "2026-11-25T10:00:00.000Z",
+            "levels_ok": ["campaign", "adset", "ad"],
+            "source": "sync-google-ads-data"
+          }
+        }
+      }
+    ]
+  },
   "allFail": {
     "status": 400,
     "body": {
@@ -2523,6 +3457,73 @@
             "int-reauth"
           ]
         }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "6667778888",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=bad&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-bad",
+        "body": {
+          "is_active": false,
+          "settings": {
+            "refresh_token": "bad",
+            "expires_at": "2026-01-01T00:00:00Z",
+            "needs_reauth": true,
+            "last_auth_error": "invalid_grant: revoked",
+            "last_auth_error_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-pinned&grant_type=refresh_token",
+        "login": null,
+        "auth": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/tenant_integrations?id=eq.int-pinned",
+        "body": {
+          "api_key": "fresh-token",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-pinned",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "6667778888",
+        "auth": "Bearer fresh-token"
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/6667778888/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "6667778888",
+        "auth": "Bearer token-int-reauth"
       },
       {
         "method": "POST",
@@ -2709,6 +3710,32 @@
             "int-bad",
             "int-reauth"
           ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/2223334444/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-lower",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-lower",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "2223334444",
+            "manager_id": "7778889999",
+            "integrationId": "int-other"
+          }
         }
       },
       {
@@ -3336,6 +4363,32 @@
             "int-bad",
             "int-reauth"
           ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/8889990000/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "7778889999",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-known",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-known",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "8889990000",
+            "manager_id": "7778889999",
+            "integrationId": "int-other"
+          }
         }
       },
       {
@@ -4099,6 +5152,31 @@
             "int-bad",
             "int-reauth"
           ]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/1112223333/googleAds:searchStream",
+        "body": {
+          "query": "SELECT customer.id FROM customer LIMIT 1"
+        },
+        "login": "1112223333",
+        "auth": "Bearer token-int-other"
+      },
+      {
+        "method": "GET",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?select=integration_settings&id=eq.t-off",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "ads-test.supabase.co/rest/v1/crm_tables?id=eq.t-off",
+        "body": {
+          "integration_settings": {
+            "date_range": "last_7_days",
+            "customer_id": "1112223333",
+            "integrationId": "int-other"
+          }
         }
       }
     ]

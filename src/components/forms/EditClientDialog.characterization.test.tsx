@@ -144,7 +144,12 @@ async function digestOf(seed: number): Promise<string> {
   shots.push(html());
   errSpy.mockRestore();
   vi.useRealTimers();
-  const state = { shots, log: ec.log };
+  // A Radix tab panel keeps `animation-duration: 0s` until a render after an
+  // animation frame, which a slow runner may or may not reach before a shot.
+  const stable = shots.map((s) =>
+    s.replace(/ style="animation-duration: 0s;"/g, ""),
+  );
+  const state = { shots: stable, log: ec.log };
   return createHash("sha256").update(JSON.stringify(state)).digest("hex");
 }
 

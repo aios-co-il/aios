@@ -7,68 +7,18 @@ import {
   connectionEdge,
   flowEdge,
 } from "./flowEdges";
-import { appendedStep, blankTrigger, insertedStep } from "./newNodes";
+import { appendedStep, blankTrigger } from "./newNodes";
+import { useInsertBetween } from "./useInsertBetween";
 import type { FlowGraph } from "./useFlowGraph";
 
 type StepType = FlowNodeData["step_type"];
 
 /** Edits on the graph: insert between, append, extra trigger, update, connect. */
 export function useFlowEditing(graph: FlowGraph) {
-  const { insertBetween, setInsertBetween, nodeDataMap, setNodeDataMap } =
-    graph;
-  const { rfEdges, setRfEdges, syncRFNodes, handleInsertBetween } = graph;
-  const { setSelectedNodeId } = graph;
+  const { nodeDataMap, setNodeDataMap, setSelectedNodeId } = graph;
+  const { setRfEdges, syncRFNodes, handleInsertBetween } = graph;
 
-  const doInsertBetween = useCallback(
-    (stepType: StepType) => {
-      if (!insertBetween) {
-        return;
-      }
-      const { sourceId, targetId } = insertBetween;
-      const sourceNode = nodeDataMap[sourceId];
-      const targetNode = nodeDataMap[targetId];
-      if (!sourceNode || !targetNode) {
-        setInsertBetween(null);
-        return;
-      }
-      const newId = crypto.randomUUID();
-      // Find the edge to get sourceHandle info
-      const oldEdge = rfEdges.find(
-        (e) => e.source === sourceId && e.target === targetId,
-      );
-      const sourceHandle = oldEdge?.sourceHandle || "output";
-      const newDataMap = {
-        ...nodeDataMap,
-        [newId]: insertedStep(newId, stepType, sourceNode, targetNode),
-        [targetId]: {
-          ...targetNode,
-          parent_step_id: newId,
-          condition_branch: null,
-        },
-      };
-      setNodeDataMap(newDataMap);
-      syncRFNodes(newDataMap);
-      // Replace old edge with two new edges
-      setRfEdges((eds) => [
-        ...eds.filter((e) => !(e.source === sourceId && e.target === targetId)),
-        flowEdge(sourceId, newId, sourceHandle, handleInsertBetween),
-        flowEdge(newId, targetId, "output", handleInsertBetween),
-      ]);
-      setSelectedNodeId(newId);
-      setInsertBetween(null);
-    },
-    [
-      insertBetween,
-      nodeDataMap,
-      rfEdges,
-      syncRFNodes,
-      setRfEdges,
-      handleInsertBetween,
-      setInsertBetween,
-      setNodeDataMap,
-      setSelectedNodeId,
-    ],
-  );
+  const doInsertBetween = useInsertBetween(graph);
 
   const addStep = useCallback(
     (stepType: StepType) => {

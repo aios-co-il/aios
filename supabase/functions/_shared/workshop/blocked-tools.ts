@@ -23,6 +23,8 @@ const OUTSIDE_TOOLS = [
   "send_whatsapp_to_staff",
   "send_message_to_campaigner",
   "send_whatsapp_via_gateway",
+  "send_report_now",
+  "create_report_schedule",
   "create_broadcast",
   "send_broadcast_now",
   "schedule_broadcast",

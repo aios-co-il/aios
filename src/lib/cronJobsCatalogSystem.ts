@@ -117,4 +117,12 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "📝",
     sends: "dashboard",
   },
+  "scheduled-report-worker": {
+    label: "דוחות מתוזמנים ללקוחות",
+    description:
+      "כל 5 דקות: שולח דוחות טבלה ודשבורד שמועד השליחה שלהם הגיע (report_schedules), לוואטסאפ או למייל.",
+    category: "system",
+    icon: "📊",
+    sends: "whatsapp_email",
+  },
 };

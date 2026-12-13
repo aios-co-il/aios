@@ -1,4 +1,7 @@
-// ElevenLabs sound: per-scene voiceover with word timestamps, and one music bed.
+// ElevenLabs sound: per-scene voiceover with word timestamps, and sound effects (the music bed
+// is elevenlabsMusic.ts).
+import { elevenLabsBase, elevenLabsHeaders } from "./elevenlabsApi.ts";
+import type { Keyed } from "./elevenlabsApi.ts";
 import { providerJson } from "./json.ts";
 import type {
   ElevenLabsSpeechResponse,
@@ -6,37 +9,13 @@ import type {
 } from "./responses.ts";
 import type { FetchImpl } from "./types.ts";
 
-const BASE = () =>
-  (process.env.ELEVENLABS_API_BASE || "https://api.elevenlabs.io").replace(
-    /\/$/,
-    "",
-  );
 export const SPEECH_MODEL = () =>
   process.env.ELEVENLABS_TTS_MODEL || "eleven_v4";
-export const MUSIC_MODEL = () =>
-  process.env.ELEVENLABS_MUSIC_MODEL || "music_v2_5";
 
 export const speechBody = (text: string, model = SPEECH_MODEL()) => ({
   text,
   model_id: model,
 });
-
-export const musicBody = ({
-  prompt,
-  musicLengthMs,
-  model = MUSIC_MODEL(),
-}: MusicRequest) => ({
-  prompt,
-  music_length_ms: musicLengthMs,
-  model_id: model,
-});
-
-const headers = (apiKey: string | null | undefined) => {
-  if (!apiKey) {
-    throw new Error("ELEVENLABS_API_KEY is required");
-  }
-  return { "xi-api-key": apiKey, "Content-Type": "application/json" };
-};
 
 /** ELEVENLABS_VOICE_ID, else the account's first premade voice, for a run that names none. */
 export async function defaultVoiceId(
@@ -46,8 +25,8 @@ export async function defaultVoiceId(
   if (process.env.ELEVENLABS_VOICE_ID) {
     return process.env.ELEVENLABS_VOICE_ID;
   }
-  const response = await fetchImpl(`${BASE()}/v1/voices`, {
-    headers: headers(apiKey),
+  const response = await fetchImpl(`${elevenLabsBase()}/v1/voices`, {
+    headers: elevenLabsHeaders(apiKey),
   });
   const data = await providerJson<ElevenLabsVoicesResponse>(response);
   if (!response.ok) {
@@ -70,10 +49,10 @@ export async function synthesizeSpeech({
 }: Keyed & { voiceId?: string | null; text: string }) {
   const id = voiceId || (await defaultVoiceId(apiKey, fetchImpl));
   const response = await fetchImpl(
-    `${BASE()}/v1/text-to-speech/${encodeURIComponent(id)}/with-timestamps`,
+    `${elevenLabsBase()}/v1/text-to-speech/${encodeURIComponent(id)}/with-timestamps`,
     {
       method: "POST",
-      headers: { ...headers(apiKey), Accept: "application/json" },
+      headers: { ...elevenLabsHeaders(apiKey), Accept: "application/json" },
       body: JSON.stringify(speechBody(text)),
     },
   );
@@ -96,26 +75,6 @@ function characterCost(response: Response): number | null {
   const header = response.headers?.get?.("character-cost");
   const cost = header == null || header.trim() === "" ? NaN : Number(header);
   return Number.isFinite(cost) && cost >= 0 ? cost : null;
-}
-
-export async function composeMusic({
-  apiKey,
-  prompt,
-  musicLengthMs,
-  fetchImpl = fetch,
-}: Keyed & MusicRequest): Promise<Uint8Array> {
-  const response = await fetchImpl(`${BASE()}/v1/music`, {
-    method: "POST",
-    headers: headers(apiKey),
-    body: JSON.stringify(musicBody({ prompt, musicLengthMs })),
-  });
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(
-      `elevenlabs music ${response.status}: ${detail.slice(0, 300)}`,
-    );
-  }
-  return new Uint8Array(await response.arrayBuffer());
 }
 
 export const SOUND_EFFECT_MODEL = () =>
@@ -143,10 +102,10 @@ export async function generateSoundEffect({
   fetchImpl = fetch,
 }: Keyed & SoundEffectRequest): Promise<Uint8Array> {
   const response = await fetchImpl(
-    `${BASE()}/v1/sound-generation?output_format=mp3_44100_128`,
+    `${elevenLabsBase()}/v1/sound-generation?output_format=mp3_44100_128`,
     {
       method: "POST",
-      headers: { ...headers(apiKey), Accept: "audio/mpeg" },
+      headers: { ...elevenLabsHeaders(apiKey), Accept: "audio/mpeg" },
       body: JSON.stringify(
         soundEffectBody({ text, durationS, promptInfluence }),
       ),
@@ -164,11 +123,6 @@ export async function generateSoundEffect({
   }
   return bytes;
 }
-
-/** The tenant's ElevenLabs key, and the fetch to call ElevenLabs with. */
-type Keyed = { apiKey: string | null | undefined; fetchImpl?: FetchImpl };
-
-type MusicRequest = { prompt: string; musicLengthMs: number; model?: string };
 
 type SoundEffectRequest = {
   text: string;
