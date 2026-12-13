@@ -54,7 +54,7 @@ export async function executeVerifyReportVsMeta(
 /** Fields consumed by verifyReportVsMeta; parse once before executing the tool. */
 const verifyReportVsMetaInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: optionalToolTextSchema,
+    client_id: z.union([z.string(), z.number().transform(String)]).optional(),
     agency_name: optionalToolTextSchema,
   }),
 );
