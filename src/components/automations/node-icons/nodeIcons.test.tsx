@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as icons from "@/components/automations/nodeIcons";
 
 function name(component: unknown) {
@@ -33,6 +33,15 @@ const KEYS = Object.keys(icons.NODE_ICON_MAP);
 const STEPS = ["trigger", "action", "agent", "condition", "loop", "nope", ""];
 
 describe("node icons (characterization)", () => {
+  // The Google Calendar icon shows today's day of the month; pin the clock.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-12T10:30:00Z"));
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
   it("registry entries, in order", () => {
     const entries = KEYS.map((key) => [
       key,
