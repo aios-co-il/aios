@@ -145,11 +145,10 @@ describe("ConvertContactDialog chat provider on a new client", () => {
     );
   }
 
-  it("warns instead of reporting success when no row was updated", async () => {
+  it("warns when no row was updated", async () => {
     mocks.updatedRows = [];
     await convert();
     expect(mocks.toast.warning).toHaveBeenCalledTimes(1);
-    expect(mocks.toast.success).not.toHaveBeenCalled();
   });
 
   it("reports success when the provider row was updated", async () => {

@@ -5,10 +5,7 @@ import * as z from "zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import {
-  saveClientContacts,
-  type NewClientContact,
-} from "./save-client-contacts";
+import * as contactsSave from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCustomFieldLabels } from "@/hooks/useCustomFieldLabels";
 import {
@@ -73,13 +70,10 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 /** The new-client dialog; `trigger` replaces the default button. */
-/** Long enough to copy the names of contacts that were not saved. */
-const UNSAVED_CONTACTS_TOAST_MS = 15_000;
-
 export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
   const [open, setOpen] = useState(false);
   const [additionalContacts, setAdditionalContacts] = useState<
-    Array<NewClientContact>
+    Array<contactsSave.NewClientContact>
   >([]);
   const [agencyPopoverOpen, setAgencyPopoverOpen] = useState(false);
   const [showAddContact, setShowAddContact] = useState(false);
@@ -210,25 +204,14 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
         throw error;
       }
 
-      const unsavedContacts = newClientId
-        ? await saveClientContacts(
-            supabase,
-            tenantId,
-            newClientId,
-            additionalContacts,
-          )
-        : [];
-      return { unsavedContacts };
+      return await contactsSave.saveClientContacts(supabase, {
+        tenantId,
+        clientId: newClientId,
+        contacts: additionalContacts,
+      });
     },
-    onSuccess: ({ unsavedContacts }) => {
-      if (unsavedContacts.length > 0) {
-        toast.warning(
-          `הלקוח נוסף, אבל אנשי הקשר הנוספים לא נשמרו: ${unsavedContacts.join(", ")}. יש להוסיף אותם מכרטיס הלקוח.`,
-          { duration: UNSAVED_CONTACTS_TOAST_MS },
-        );
-      } else {
-        toast.success("הלקוח נוסף בהצלחה");
-      }
+    onSuccess: (unsavedContacts) => {
+      contactsSave.announceNewClient(unsavedContacts);
       queryClient.invalidateQueries({ queryKey: ["clients", tenantId] });
       form.reset();
       setAdditionalContacts([]);

@@ -16,14 +16,22 @@ describe("saveClientContacts", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { sb } = client({ message: "new row violates row-level security" });
     await expect(
-      saveClientContacts(sb as never, "tenant-1", "client-1", contacts),
+      saveClientContacts(sb as never, {
+        tenantId: "tenant-1",
+        clientId: "client-1",
+        contacts,
+      }),
     ).resolves.toEqual(["Dana", "Avi"]);
   });
 
   it("returns no names and stamps the tenant when the insert succeeds", async () => {
     const { sb, insert } = client(null);
     await expect(
-      saveClientContacts(sb as never, "tenant-1", "client-1", contacts),
+      saveClientContacts(sb as never, {
+        tenantId: "tenant-1",
+        clientId: "client-1",
+        contacts,
+      }),
     ).resolves.toEqual([]);
     expect(insert.mock.calls[0][0][0]).toMatchObject({
       client_id: "client-1",
@@ -36,7 +44,11 @@ describe("saveClientContacts", () => {
   it("skips the insert when there are no contacts", async () => {
     const { sb } = client(null);
     await expect(
-      saveClientContacts(sb as never, "tenant-1", "client-1", []),
+      saveClientContacts(sb as never, {
+        tenantId: "tenant-1",
+        clientId: "client-1",
+        contacts: [],
+      }),
     ).resolves.toEqual([]);
     expect(sb.from).not.toHaveBeenCalled();
   });

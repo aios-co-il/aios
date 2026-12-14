@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTerminology } from "@/hooks/useTerminology";
 import { toast } from "sonner";
+import { setNewClientChatProvider } from "./set-new-client-chat-provider";
 import {
   Dialog,
   DialogContent,
@@ -173,30 +174,15 @@ export function ConvertContactDialog({
           throw error;
         }
 
-        let providerSaved = true;
         if (activeChatProvider && newClientId) {
-          // RLS hides a row the caller may not update (e.g. an SEO-only
-          // member's non-SEO client) without an error, so check the row count.
-          const { data: updatedRows, error: providerError } = await supabase
-            .from("clients")
-            .update({ active_chat_provider: activeChatProvider })
-            .eq("id", newClientId)
-            .eq("tenant_id", tenantId)
-            .select("id");
-          providerSaved = !providerError && !!updatedRows?.length;
-          if (!providerSaved) {
-            console.error("Chat provider not saved on new client", {
-              clientId: newClientId,
-              error: providerError ?? "no row updated",
-            });
-          }
+          await setNewClientChatProvider(supabase, {
+            tenantId,
+            clientId: newClientId,
+            provider: activeChatProvider,
+          });
         }
 
-        return {
-          id: newClientId as string,
-          type: "client" as const,
-          providerSaved,
-        };
+        return { id: newClientId as string, type: "client" as const };
       } else {
         const leadData = values as LeadFormValues;
         const { data, error } = await supabase
@@ -240,10 +226,6 @@ export function ConvertContactDialog({
       if (error) {
         console.error("Failed to update messages:", error);
         toast.error("נוצר איש קשר אבל ההודעות לא עודכנו");
-      } else if ("providerSaved" in result && !result.providerSaved) {
-        toast.warning(
-          "הלקוח נוצר, אבל ספק הצ'אט לא נשמר. יש לבחור אותו בכרטיס הלקוח.",
-        );
       } else {
         toast.success(
           type === "client"
