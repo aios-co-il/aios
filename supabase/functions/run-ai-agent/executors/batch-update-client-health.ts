@@ -18,7 +18,6 @@ type BatchUpdateClientHealthArgs = {
   }>;
 };
 
-/** Preserves the existing batch_update_client_health executor and side-effect order. */
 export async function executeBatchUpdateClientHealth(
   args: BatchUpdateClientHealthArgs,
   context: ToolExecutionContext,

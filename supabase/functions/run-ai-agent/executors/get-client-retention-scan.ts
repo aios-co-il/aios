@@ -10,7 +10,6 @@ type GetClientRetentionScanArgs = {
   client_name?: string;
 };
 
-/** Preserves the existing get_client_retention_scan executor and side-effect order. */
 export async function executeGetClientRetentionScan(
   args: GetClientRetentionScanArgs,
   context: ToolExecutionContext,

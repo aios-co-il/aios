@@ -14,7 +14,6 @@ type UpdateClientHealthArgs = {
   note: string;
 };
 
-/** Preserves the existing update_client_health executor and side-effect order. */
 export async function executeUpdateClientHealth(
   args: UpdateClientHealthArgs,
   context: ToolExecutionContext,

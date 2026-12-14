@@ -9,7 +9,6 @@ type REFRESHPULSETOOLNAMEArgs = {
   campaigner_name?: string;
 };
 
-/** Preserves the existing refresh_campaign_pulse executor and side-effect order. */
 export async function executeRefreshCampaignPulseTool(
   args: REFRESHPULSETOOLNAMEArgs,
   context: ToolExecutionContext,
