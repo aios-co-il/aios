@@ -48,7 +48,6 @@ export async function executeCreateSkill(
   };
 }
 
-/** Fields consumed by createSkill; parse once before executing the tool. */
 const createSkillInputSchema = toolInputObjectSchema.pipe(
   z.object({
     name: optionalToolTextSchema.pipe(

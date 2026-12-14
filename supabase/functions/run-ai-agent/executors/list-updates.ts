@@ -35,7 +35,6 @@ export async function executeListUpdates(
   });
 }
 
-/** Fields consumed by listUpdates; parse once before executing the tool. */
 const listUpdatesInputSchema = toolInputObjectSchema.pipe(
   z.object({
     entity_id: optionalToolTextSchema.pipe(

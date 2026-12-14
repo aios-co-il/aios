@@ -88,7 +88,6 @@ export async function executeCreateExecutionGoal(
   return { goal, criteria, possible_duplicates: duplicates.slice(0, 5) };
 }
 
-/** Fields consumed by createExecutionGoal; parse once before executing the tool. */
 const createExecutionGoalInputSchema = toolInputObjectSchema.pipe(
   z.object({
     description: optionalToolTextSchema,

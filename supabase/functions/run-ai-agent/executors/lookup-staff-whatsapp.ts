@@ -55,7 +55,6 @@ type LookupStaffWhatsappArgs = {
   limit?: number;
 };
 
-/** Fields consumed by lookupStaffWhatsapp; parse once before executing the tool. */
 const lookupStaffWhatsappInputSchema = toolInputObjectSchema.pipe(
   z.object({
     entity_type: optionalToolTextSchema,

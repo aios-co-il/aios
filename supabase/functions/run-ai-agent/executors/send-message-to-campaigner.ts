@@ -111,7 +111,6 @@ type SendMessageToCampaignerArgs = {
   name?: string;
 };
 
-/** Fields consumed by sendMessageToCampaigner; parse once before executing the tool. */
 const sendMessageToCampaignerInputSchema = toolInputObjectSchema.pipe(
   z.object({
     entity_type: optionalToolTextSchema,

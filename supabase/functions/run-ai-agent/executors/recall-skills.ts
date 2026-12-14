@@ -53,7 +53,6 @@ export async function executeRecallSkills(
   return { count: data?.length || 0, skills: data || [] };
 }
 
-/** Fields consumed by recallSkills; parse once before executing the tool. */
 const recallSkillsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

@@ -29,7 +29,6 @@ export async function executeAddGoalBlocker(
   return { blocker };
 }
 
-/** Fields consumed by addGoalBlocker; parse once before executing the tool. */
 const addGoalBlockerInputSchema = toolInputObjectSchema.pipe(
   z.object({
     description: optionalToolTextSchema,

@@ -92,7 +92,6 @@ export async function executeCreateDevTask(
   return { task, possible_duplicates: duplicates.slice(0, 5) };
 }
 
-/** Fields consumed by createDevTask; parse once before executing the tool. */
 const createDevTaskInputSchema = toolInputObjectSchema.pipe(
   z.object({
     problem: optionalToolTextSchema,

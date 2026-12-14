@@ -31,7 +31,6 @@ export async function executeListWaGroups(
 
 type ListWaGroupsArgs = { name_search?: string; limit?: number };
 
-/** Fields consumed by listWaGroups; parse once before executing the tool. */
 const listWaGroupsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

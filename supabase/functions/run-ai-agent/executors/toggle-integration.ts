@@ -32,7 +32,6 @@ export async function executeToggleIntegration(
   return data;
 }
 
-/** Fields consumed by toggleIntegration; parse once before executing the tool. */
 const toggleIntegrationInputSchema = toolInputObjectSchema.pipe(
   z.object({
     is_active: toolBooleanSchema,

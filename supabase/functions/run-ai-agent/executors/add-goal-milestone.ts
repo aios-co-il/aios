@@ -31,7 +31,6 @@ export async function executeAddGoalMilestone(
   return { milestone };
 }
 
-/** Fields consumed by addGoalMilestone; parse once before executing the tool. */
 const addGoalMilestoneInputSchema = toolInputObjectSchema.pipe(
   z.object({
     description: optionalToolTextSchema,

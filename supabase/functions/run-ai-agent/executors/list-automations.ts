@@ -36,7 +36,6 @@ export async function executeListAutomations(
   return { count: data.length, automations: data };
 }
 
-/** Fields consumed by listAutomations; parse once before executing the tool. */
 const listAutomationsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

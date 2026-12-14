@@ -32,7 +32,6 @@ export async function executeListGoals(
   return { count: data.length, goals: data };
 }
 
-/** Fields consumed by listGoals; parse once before executing the tool. */
 const listGoalsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

@@ -41,7 +41,6 @@ export async function executeListIntegrations(
   };
 }
 
-/** Fields consumed by listIntegrations; parse once before executing the tool. */
 const listIntegrationsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     type: optionalToolTextSchema.pipe(

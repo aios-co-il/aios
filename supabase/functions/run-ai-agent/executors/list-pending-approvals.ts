@@ -53,7 +53,6 @@ export async function executeListPendingApprovals(
   };
 }
 
-/** Fields consumed by listPendingApprovals; parse once before executing the tool. */
 const listPendingApprovalsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

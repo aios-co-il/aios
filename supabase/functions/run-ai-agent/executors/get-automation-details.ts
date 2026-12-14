@@ -83,7 +83,6 @@ export async function executeGetAutomationDetails(
   };
 }
 
-/** Fields consumed by getAutomationDetails; parse once before executing the tool. */
 const getAutomationDetailsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     automation_id: optionalToolTextSchema,

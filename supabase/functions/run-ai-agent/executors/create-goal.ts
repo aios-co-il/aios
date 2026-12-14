@@ -42,7 +42,6 @@ export async function executeCreateGoal(
   return { goal_id: data.id, title: data.title, status: data.status };
 }
 
-/** Fields consumed by createGoal; parse once before executing the tool. */
 const createGoalInputSchema = toolInputObjectSchema.pipe(
   z.object({
     title: optionalToolTextSchema.pipe(

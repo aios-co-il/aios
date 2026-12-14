@@ -47,7 +47,6 @@ export async function executeListClientMedia(
   return { count: data.length, media: data };
 }
 
-/** Fields consumed by listClientMedia; parse once before executing the tool. */
 const listClientMediaInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

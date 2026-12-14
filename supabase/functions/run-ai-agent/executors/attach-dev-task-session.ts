@@ -29,7 +29,6 @@ export async function executeAttachDevTaskSession(
   return { task };
 }
 
-/** Fields consumed by attachDevTaskSession; parse once before executing the tool. */
 const attachDevTaskSessionInputSchema = toolInputObjectSchema.pipe(
   z.object({
     cursor_session_url: optionalToolTextSchema,

@@ -54,7 +54,6 @@ export async function executeUpdateAgent(
   return data;
 }
 
-/** Fields consumed by updateAgent; parse once before executing the tool. */
 const updateAgentInputSchema = toolInputObjectSchema.pipe(
   z.object({
     talent: nullableToolTextSchema,

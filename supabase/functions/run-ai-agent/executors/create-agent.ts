@@ -42,7 +42,6 @@ export async function executeCreateAgent(
   };
 }
 
-/** Fields consumed by createAgent; parse once before executing the tool. */
 const createAgentInputSchema = toolInputObjectSchema.pipe(
   z.object({
     name: optionalToolTextSchema.pipe(

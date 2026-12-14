@@ -51,7 +51,6 @@ export async function executeDelegateToSubagent(
   });
 }
 
-/** Fields consumed by delegateToSubagent; parse once before executing the tool. */
 const delegateToSubagentInputSchema = toolInputObjectSchema.pipe(
   z.object({
     task_mode: optionalToolTextSchema,

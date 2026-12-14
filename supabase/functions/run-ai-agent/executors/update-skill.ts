@@ -60,7 +60,6 @@ export async function executeUpdateSkill(
   };
 }
 
-/** Fields consumed by updateSkill; parse once before executing the tool. */
 const updateSkillInputSchema = toolInputObjectSchema.pipe(
   z.object({
     skill_id: optionalToolTextSchema.pipe(
