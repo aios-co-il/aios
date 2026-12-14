@@ -97,9 +97,9 @@ export function CRMSettingsSection({
     queryKey: ["seo-history", client.id],
     queryFn: async () => {
       try {
-        const { data, error } = await (supabase as any)
+        const { data, error } = await supabase
           .from("seo_monthly_updates")
-          .select("month, status, notes, updated_at")
+          .select("month, status, notes")
           .eq("client_id", client.id)
           .order("month", { ascending: false })
           .limit(3);
