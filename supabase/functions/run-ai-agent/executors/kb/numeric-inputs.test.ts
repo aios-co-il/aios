@@ -1,15 +1,14 @@
-import { executeKbSearch } from "./kb/search.ts";
-import { executeKbLearn } from "./kb/learn.ts";
+import { executeKbSearch } from "./search.ts";
+import { executeKbLearn } from "./learn.ts";
 import { stub } from "jsr:@std/testing@1/mock";
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { bindToolRoute, type ToolRoute } from "../tool-execution/route.ts";
+import { bindToolRoute, type ToolRoute } from "../../tool-execution/route.ts";
 import {
   executorClient,
   MANAGER_SCOPE,
-} from "./executor-client.test-fixture.ts";
-import { executeKbListFolder } from "./kb/list-folder.ts";
-import { executeKbRecallConversation } from "./kb/recall-conversation.ts";
-import { executeRecallMemoryFts } from "./recall-memory-fts.ts";
+} from "../executor-client.test-fixture.ts";
+import { executeKbListFolder } from "./list-folder.ts";
+import { executeKbRecallConversation } from "./recall-conversation.ts";
 const cases: Array<{
   name: string;
   execute: ToolRoute;
@@ -27,12 +26,6 @@ const cases: Array<{
     execute: bindToolRoute(executeKbRecallConversation),
     fallback: 10,
     multiplier: 1,
-  },
-  {
-    name: "recall-memory-fts",
-    execute: bindToolRoute(executeRecallMemoryFts),
-    fallback: 5,
-    multiplier: 3,
   },
 ];
 

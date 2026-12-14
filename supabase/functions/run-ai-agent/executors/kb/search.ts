@@ -18,7 +18,7 @@ export async function executeKbSearch(
 
   // Try semantic via embedding; fall back to text ILIKE on title/summary
   try {
-    const vec = await embed(input.query ?? "");
+    const vec = await embed(input.query);
     if (vec) {
       const { data, error } = await supabase.rpc("kb_match_pointers", {
         p_tenant_id: tenantId,
@@ -41,16 +41,14 @@ export async function executeKbSearch(
     );
   }
   // Fallback text search
-  // tenant-scope: text retrieval retains the caller-resolved tenant set used by the existing KB fallback (AIO-95).
+  // tenant-scope: text retrieval retains the caller-resolved tenant set used by the existing KB fallback.
   let q = supabase
     .from("carmen_memory_pointers")
     .select(
       "id, category, subcategory, path, entity_type, entity_id, title, summary, ref_date",
     )
     .in("tenant_id", accessibleTenantIds)
-    .or(
-      `title.ilike.%${input.query ?? ""}%,summary.ilike.%${input.query ?? ""}%`,
-    );
+    .or(`title.ilike.%${input.query}%,summary.ilike.%${input.query}%`);
   if (input.category) {
     q = q.eq("category", input.category ?? "");
   }
@@ -78,7 +76,9 @@ type KbSearchArgs = {
 
 const kbSearchInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    query: optionalToolTextSchema,
+    query: optionalToolTextSchema.pipe(
+      z.string({ required_error: "query is required" }),
+    ),
     category: optionalToolTextSchema,
     since_days: optionalToolNumberSchema,
     limit: optionalToolNumberSchema,

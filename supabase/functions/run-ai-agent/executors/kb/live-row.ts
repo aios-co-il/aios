@@ -13,7 +13,7 @@ export async function loadKbLiveRow(
 ): Promise<unknown> {
   switch (table) {
     case "clients":
-      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set (AIO-95).
+      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set.
       return (
         await supabase
           .from("clients")
@@ -24,7 +24,7 @@ export async function loadKbLiveRow(
           .maybeSingle()
       ).data;
     case "campaigners":
-      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set (AIO-95).
+      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set.
       return (
         await supabase
           .from("campaigners")
@@ -35,7 +35,7 @@ export async function loadKbLiveRow(
           .maybeSingle()
       ).data;
     case "tasks":
-      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set (AIO-95).
+      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set.
       return (
         await supabase
           .from("tasks")
@@ -46,7 +46,7 @@ export async function loadKbLiveRow(
           .maybeSingle()
       ).data;
     case "chat_messages":
-      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set (AIO-95).
+      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set.
       return (
         await supabase
           .from("chat_messages")
@@ -57,7 +57,7 @@ export async function loadKbLiveRow(
           .maybeSingle()
       ).data;
     case "leads":
-      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set (AIO-95).
+      // tenant-scope: memory pointer reads retain the source row ID and caller-resolved tenant set.
       return (
         await supabase
           .from("leads")
