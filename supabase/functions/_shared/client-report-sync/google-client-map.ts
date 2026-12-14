@@ -11,7 +11,7 @@ export async function buildGoogleCustomerClientMap(
 ) {
   const map = new Map<string, { id: string; name: string }>();
 
-  // tenant-scope: account mapping retains the caller-resolved tenant set (AIO-95).
+  // tenant-scope: account mapping retains the caller-resolved tenant set.
   const { data: linkedClients, error: linkedClientsError } = await supabase
     .from("clients")
     .select("id, name, google_ads_account_id")
@@ -29,7 +29,7 @@ export async function buildGoogleCustomerClientMap(
     }
   }
 
-  // tenant-scope: report rows enter the map only through the tenant-filtered clientById lookup below (AIO-95).
+  // tenant-scope: report rows enter the map only through the tenant-filtered clientById lookup below.
   const { data: gTables, error: tablesError } = await supabase
     .from("crm_tables")
     .select("client_id, integration_settings")
@@ -51,7 +51,7 @@ export async function buildGoogleCustomerClientMap(
     return map;
   }
 
-  // tenant-scope: report client IDs must also belong to the caller-resolved tenant set (AIO-95).
+  // tenant-scope: report client IDs must also belong to the caller-resolved tenant set.
   const { data: tableClients, error: clientsError } = await supabase
     .from("clients")
     .select("id, name, tenant_id")

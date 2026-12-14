@@ -14,25 +14,21 @@ export async function executeListFacebookAds(
 
   const { supabase, tenantId, callerScope } = context;
 
-  await assertCallerCanAccessClient(
-    supabase,
-    input.client_id ?? "",
-    callerScope,
-  );
-  if (!args.campaign_id) {
+  await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
+  if (!input.campaign_id) {
     return { error: "campaign_id_required" };
   }
   const analysis = await fbAnalyzeCampaignInline(
     supabase,
     tenantId,
-    input.client_id ?? "",
-    args.campaign_id,
+    input.client_id,
+    input.campaign_id,
   );
   if (analysis?.error) {
     return analysis;
   }
   return {
-    campaign_id: args.campaign_id,
+    campaign_id: input.campaign_id,
     campaign_name: analysis.campaign?.name || null,
     count: (analysis.ads || []).length,
     ads: analysis.ads || [],
@@ -43,6 +39,7 @@ export async function executeListFacebookAds(
 
 const listFacebookAdsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: z.string().optional(),
+    client_id: z.string(),
+    campaign_id: z.string(),
   }),
 );

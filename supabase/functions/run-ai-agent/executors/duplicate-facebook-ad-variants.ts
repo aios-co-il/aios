@@ -26,12 +26,8 @@ export async function executeDuplicateFacebookAdVariants(
     callerScope,
   } = context;
 
-  await assertCallerCanAccessClient(
-    supabase,
-    input.client_id ?? "",
-    callerScope,
-  );
-  if (!args.source_ad_id) {
+  await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
+  if (!input.source_ad_id) {
     return { error: "source_ad_id_required" };
   }
   let variants: Array<NormalizedAdVariant>;
@@ -47,8 +43,8 @@ export async function executeDuplicateFacebookAdVariants(
   }
   const { source } = sourceResult;
   const toolInput = {
-    client_id: input.client_id ?? "",
-    source_ad_id: args.source_ad_id,
+    client_id: input.client_id,
+    source_ad_id: input.source_ad_id,
     count: variants.length,
     variants,
     daily_budget:
@@ -60,7 +56,7 @@ export async function executeDuplicateFacebookAdVariants(
     toolInput.daily_budget != null
       ? ` + תקציב ₪${toolInput.daily_budget}/יום ברמת ${toolInput.budget_level}`
       : "";
-  const title = `שכפול מודעה FB ×${variants.length}: ${source.ad_name || args.source_ad_id}${budgetNote}`;
+  const title = `שכפול מודעה FB ×${variants.length}: ${source.ad_name || input.source_ad_id}${budgetNote}`;
   const variant_previews = variants.map((v, i: number) => ({
     i: i + 1,
     name: v.name || `${source.ad_name || "Ad"} · v${i + 1}`,
@@ -71,7 +67,7 @@ export async function executeDuplicateFacebookAdVariants(
   const reused = await findPendingAdDuplicate(
     supabase,
     tenantId,
-    args.source_ad_id,
+    input.source_ad_id,
   );
   if (reused) {
     return {
@@ -105,7 +101,7 @@ export async function executeDuplicateFacebookAdVariants(
       context: {
         caller_role: callerRole,
         caller_phone: callerPhone,
-        client_id: input.client_id ?? "",
+        client_id: input.client_id,
         source,
         variant_previews,
       },
@@ -140,6 +136,7 @@ export async function executeDuplicateFacebookAdVariants(
 
 const duplicateFacebookAdVariantsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: z.string().optional(),
+    client_id: z.string(),
+    source_ad_id: z.string(),
   }),
 );

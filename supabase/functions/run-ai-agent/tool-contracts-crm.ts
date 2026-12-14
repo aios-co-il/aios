@@ -57,14 +57,6 @@ export type RetentionPulseRow = Pick<
   last_client_call_at?: string | null;
 };
 
-const crmRecordDaySchema = z.object({ date: z.string().min(1) });
-
-/** Day string of a synced insight row; non-string dates never match a day window. */
-export function crmRecordDay(data: unknown): string | null {
-  const parsed = crmRecordDaySchema.safeParse(data);
-  return parsed.success ? parsed.data.date : null;
-}
-
 /** `name` of an embedded relation (`clients(name)`) whose select type is unresolved. */
 const relationNameSchema = z.object({ name: z.unknown() }).catch({});
 

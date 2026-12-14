@@ -35,27 +35,24 @@ export async function executeFacebookCampaignMutation(
     name,
   } = context;
 
-  await assertCallerCanAccessClient(
-    supabase,
-    input.client_id as string,
-    callerScope,
-  );
-  if (!args.campaign_id) {
+  await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
+  if (!input.campaign_id) {
     return { error: "campaign_id נדרש" };
   }
   if (
     name === "duplicate_facebook_campaign" &&
     !(await campaignBelongsToClient(
       context,
-      args.campaign_id,
-      input.client_id ?? "",
+      input.campaign_id,
+      input.client_id,
     ))
   ) {
     return { error: "הקמפיין לא שייך ללקוח הזה — אי אפשר לשכפל אותו" };
   }
   if (
     name === "toggle_facebook_campaign" &&
-    !["ACTIVE", "PAUSED"].includes(input.status as string)
+    input.status !== "ACTIVE" &&
+    input.status !== "PAUSED"
   ) {
     return { error: "status חייב להיות ACTIVE או PAUSED" };
   }
@@ -75,10 +72,10 @@ export async function executeFacebookCampaignMutation(
   const legacyTitles: Record<string, string> = {
     toggle_facebook_campaign:
       input.status === "PAUSED"
-        ? `כיבוי ${toggleLevel} FB ${args.campaign_id}`
-        : `הדלקת ${toggleLevel} FB ${args.campaign_id}`,
-    update_facebook_budget: `שינוי תקציב FB ${args.campaign_id} → ${args.daily_budget ?? args.lifetime_budget}`,
-    duplicate_facebook_campaign: `שכפול קמפיין FB ${args.campaign_id}`,
+        ? `כיבוי ${toggleLevel} FB ${input.campaign_id}`
+        : `הדלקת ${toggleLevel} FB ${input.campaign_id}`,
+    update_facebook_budget: `שינוי תקציב FB ${input.campaign_id} → ${args.daily_budget ?? args.lifetime_budget}`,
+    duplicate_facebook_campaign: `שכפול קמפיין FB ${input.campaign_id}`,
   };
   const { data: aqRow, error: aqErr } = await supabase
     .from("agent_approval_queue")

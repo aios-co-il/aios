@@ -18,17 +18,13 @@ export async function executeInspectFacebookAd(
 
   const { supabase, tenantId, callerScope } = context;
 
-  await assertCallerCanAccessClient(
-    supabase,
-    input.client_id ?? "",
-    callerScope,
-  );
-  if (!args.ad_id) {
+  await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
+  if (!input.ad_id) {
     return { error: "ad_id_required" };
   }
   const tokenTenant = await resolveClientTenantId(
     supabase,
-    input.client_id ?? "",
+    input.client_id,
     tenantId,
   );
   let token = await fbGetToken(supabase, tokenTenant);
@@ -39,23 +35,23 @@ export async function executeInspectFacebookAd(
     return { error: "fb_not_connected" };
   }
   const adRes = await fetch(
-    `https://graph.facebook.com/${FB_GRAPH_VERSION}/${args.ad_id}?fields=id,name,adset_id,campaign_id,account_id,status,effective_status,creative{id,name,object_story_spec,asset_feed_spec,effective_object_story_id,thumbnail_url}&access_token=${token}`,
+    `https://graph.facebook.com/${FB_GRAPH_VERSION}/${input.ad_id}?fields=id,name,adset_id,campaign_id,account_id,status,effective_status,creative{id,name,object_story_spec,asset_feed_spec,effective_object_story_id,thumbnail_url}&access_token=${token}`,
   );
   const ad = await adRes.json();
   if (!adRes.ok || ad?.error) {
     return {
       error: "source_ad_unavailable",
       details: ad?.error || ad,
-      ad_id: args.ad_id,
+      ad_id: input.ad_id,
     };
   }
   if (!ad?.creative?.id) {
-    return { error: "source_creative_unavailable", ad_id: args.ad_id };
+    return { error: "source_creative_unavailable", ad_id: input.ad_id };
   }
   if (!ad.creative.object_story_spec && !ad.creative.asset_feed_spec) {
     return {
       error: "source_creative_unsupported",
-      ad_id: args.ad_id,
+      ad_id: input.ad_id,
       creative_id: ad.creative.id,
     };
   }
@@ -71,7 +67,7 @@ export async function executeInspectFacebookAd(
       console.warn("Campaign metadata lookup failed", error);
       return null;
     });
-    campaign = parsed?.ok ? parsed.value : null;
+    campaign = parsed?.ok && !parsed.value.error ? parsed.value : null;
   }
   if (ad.adset_id) {
     const ar = await fetch(
@@ -81,7 +77,7 @@ export async function executeInspectFacebookAd(
       console.warn("Ad set metadata lookup failed", error);
       return null;
     });
-    adset = parsed?.ok ? parsed.value : null;
+    adset = parsed?.ok && !parsed.value.error ? parsed.value : null;
   }
   return {
     ...summary,
@@ -120,6 +116,7 @@ export async function executeInspectFacebookAd(
 
 const inspectFacebookAdInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: z.string().optional(),
+    client_id: z.string(),
+    ad_id: z.string(),
   }),
 );

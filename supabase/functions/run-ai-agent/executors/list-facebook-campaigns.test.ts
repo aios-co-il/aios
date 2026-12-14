@@ -1,5 +1,5 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
-import { crmRecordDay } from "./tool-contracts-crm.ts";
+import { crmRecordDay } from "./list-facebook-campaigns.ts";
 
 Deno.test("crmRecordDay keeps string dates and drops non-string ones", () => {
   assertStrictEquals(

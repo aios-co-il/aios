@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { crmRecordDay } from "../tool-contracts-crm.ts";
 type StoredCampaignStatus = {
   campaign_id?: string | number | null;
   campaign_name?: string | number | null;
@@ -138,3 +137,11 @@ const listFacebookCampaignsInputSchema = toolInputObjectSchema.pipe(
     client_id: z.string().optional(),
   }),
 );
+
+const crmRecordDaySchema = z.object({ date: z.string().min(1) });
+
+/** Day string of a synced insight row; non-string dates never match a day window. */
+export function crmRecordDay(data: unknown): string | null {
+  const parsed = crmRecordDaySchema.safeParse(data);
+  return parsed.success ? parsed.data.date : null;
+}

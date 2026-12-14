@@ -17,7 +17,7 @@ export async function executeSyncFacebookInsights(
 
   const { supabase, accessibleTenantIds, callerScope, name } = context;
 
-  let tableId = input.table_id as string | undefined;
+  let tableId = input.table_id;
   const integType =
     name === "sync_google_ads_report" ? "google_ads" : "facebook_insights";
   if (!tableId && (input.client_id ?? "")) {
@@ -68,10 +68,14 @@ export async function executeSyncFacebookInsights(
     name === "sync_google_ads_report"
       ? "sync-google-ads-data"
       : "sync-facebook-insights";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is required");
+  }
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-    apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") as string,
+    Authorization: `Bearer ${serviceKey}`,
+    apikey: serviceKey,
     "x-internal-cron": "true",
   };
   const res = await fetch(

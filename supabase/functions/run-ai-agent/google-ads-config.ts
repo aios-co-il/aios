@@ -10,8 +10,9 @@ const googleAdsConfigSchema = z
   .catch({});
 
 /** Reads the refresh token without coercing malformed settings. */
-export function googleAdsRefreshToken(settings: unknown): unknown {
-  return googleAdsConfigSchema.parse(settings).refresh_token;
+export function googleAdsRefreshToken(settings: unknown): string | undefined {
+  const { refresh_token } = googleAdsConfigSchema.parse(settings);
+  return typeof refresh_token === "string" ? refresh_token : undefined;
 }
 
 const googleAdsIntegrationSchema = z
@@ -24,14 +25,23 @@ const googleAdsIntegrationSchema = z
 
 /** Google Ads credentials from a tenant integration; `settings` wins over `additional_config`. */
 export function googleAdsCredentials(integration: unknown): {
-  refreshToken: unknown;
-  loginCustomerId: unknown;
+  refreshToken: string | undefined;
+  loginCustomerId: string | number | undefined;
 } {
   const { additional_config, settings, api_key } =
     googleAdsIntegrationSchema.parse(integration);
   const cfg = { ...additional_config, ...settings };
-  return {
-    refreshToken: cfg.refresh_token || api_key,
-    loginCustomerId: cfg.login_customer_id || cfg.mcc_id || cfg.manager_id,
-  };
+  const refreshToken = [cfg.refresh_token, api_key].find(
+    (value): value is string => typeof value === "string" && value.length > 0,
+  );
+  const loginCustomerId = [
+    cfg.login_customer_id,
+    cfg.mcc_id,
+    cfg.manager_id,
+  ].find(
+    (value): value is string | number =>
+      (typeof value === "string" || typeof value === "number") &&
+      Boolean(value),
+  );
+  return { refreshToken, loginCustomerId };
 }
