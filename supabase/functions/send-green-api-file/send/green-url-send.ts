@@ -28,9 +28,23 @@ export async function sendGreenFileByUrl(
     }),
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
   });
-  const answer = await response.json().catch(() => ({}));
+  // A body cut off by the timeout is unconfirmed, not refused: rethrow it.
+  const answer = await response.json().catch((error: unknown) => {
+    if (isTimeout(error)) {
+      throw error;
+    }
+    return {};
+  });
   if (!response.ok || !answer.idMessage) {
     throw new Error(`Green API error: ${JSON.stringify(answer)}`);
   }
   return answer;
+}
+
+/** The fetch, or its body, was aborted by the send timeout. */
+export function isTimeout(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === "TimeoutError" || error.name === "AbortError")
+  );
 }

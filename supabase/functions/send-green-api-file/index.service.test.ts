@@ -112,6 +112,34 @@ Deno.test("send-green-api-file service-role send", async (t) => {
     },
   );
 
+  await t.step(
+    "answers 202 when Green API's answer is cut off by the timeout",
+    async () => {
+      const cutOff = new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(
+              Object.assign(new Error("body timed out"), {
+                name: "TimeoutError",
+              }),
+            );
+          },
+        }),
+        { status: 200 },
+      );
+      const run = await serviceSend(
+        [
+          ...ROUTES.filter((route) => route !== GREEN_OK),
+          (call) =>
+            call.url.includes("api.green-api.com") ? cutOff : undefined,
+        ],
+        BODY,
+      );
+
+      assertEquals(run.status, 202);
+    },
+  );
+
   await t.step("refuses a file URL that is not https", async () => {
     const run = await serviceSend(ROUTES, {
       ...BODY,
