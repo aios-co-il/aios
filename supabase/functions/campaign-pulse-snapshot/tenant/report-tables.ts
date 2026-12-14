@@ -27,7 +27,7 @@ export async function loadClientReportTables(
     ? await supabase
         .from("crm_tables")
         .select(
-          "id, client_id, name, integration_type, category, integration_settings, campaign_active, last_sync_at",
+          "id, client_id, name, integration_type, category, integration_settings, campaign_active, campaign_active_changed_at, campaign_active_changed_by, campaign_active_changed_via, last_sync_at",
         )
         .in("client_id", clientIds)
         .in("integration_type", [...CAMPAIGN_TABLE_TYPES])

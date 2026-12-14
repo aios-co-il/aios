@@ -1,13 +1,18 @@
-import type { ToolExecutionContext } from "../tool-context.ts";
-import type { AgentRow } from "../database-contracts.ts";
+import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
+import type { AgentRow } from "../../database-contracts.ts";
 
-/** Preserves the existing kb_recall_conversation executor and side-effect order. */
 export async function executeKbRecallConversation(
   args: KbRecallConversationArgs,
   context: ToolExecutionContext,
 ) {
+  const input = kbRecallConversationInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
+  // tenant-scope: conversation recall retains the caller-resolved tenant set for accessible episodes.
   let q = supabase
     .from("carmen_memory_episodes")
     .select(
@@ -28,7 +33,7 @@ export async function executeKbRecallConversation(
   }
   const { data, error } = await q
     .order("ref_date", { ascending: false, nullsFirst: false })
-    .limit(args.limit || 10);
+    .limit(input.limit ?? 10);
   if (error) {
     throw error;
   }
@@ -52,3 +57,9 @@ type KbRecallConversationArgs = {
   since_days?: number;
   limit?: number;
 };
+
+const kbRecallConversationInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);

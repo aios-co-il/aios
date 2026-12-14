@@ -113,20 +113,38 @@ Deno.test("sendQueued", async (t) => {
   );
 
   await t.step(
-    "refuses files on a Green API line without calling a sender",
+    "sends files from a Green API line through send-green-api-file",
     async () => {
-      const stub = senders([]);
+      const stub = senders([
+        { status: 200, body: { success: true, idMessage: "g1" } },
+        { status: 200, body: { success: true, messageId: "gf1" } },
+      ]);
 
       const outcome = await sendQueued(
-        { ...queued, files: ["https://example.com/a.pdf"] },
+        { ...queued, files: ["https://example.com/deck.pdf"] },
         { ...gatewayLine, integrationType: "green_api" },
         stub.call,
       );
 
-      assertEquals(outcome.status, "failed");
-      assertEquals(stub.calls.length, 0);
+      assertEquals(outcome.status, "sent");
+      assertEquals(stub.calls[1].name, "send-green-api-file");
+      assertEquals(stub.calls[1].body.fileUrl, "https://example.com/deck.pdf");
+      assertEquals(stub.calls[1].body.sendKind, "owner_send");
     },
   );
+
+  await t.step("refuses files on a line type with no file sender", async () => {
+    const stub = senders([]);
+
+    const outcome = await sendQueued(
+      { ...queued, files: ["https://example.com/a.pdf"] },
+      { ...gatewayLine, integrationType: "evolution" },
+      stub.call,
+    );
+
+    assertEquals(outcome.status, "failed");
+    assertEquals(stub.calls.length, 0);
+  });
 
   await t.step("refuses a group the line's tenant does not have", async () => {
     const stub = senders([]);

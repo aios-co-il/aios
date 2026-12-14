@@ -44,6 +44,9 @@ export const GUARDED_SENDERS: CallSiteLists["guarded"] = {
   "send-green-api-file/send/green-upload.ts": {
     proof: "send-green-api-file/send/prepare.test.ts",
   },
+  "send-green-api-file/send/green-url-send.ts": {
+    proof: "send-green-api-file/send/prepare.test.ts",
+  },
 };
 
 /** User JWT only: a signed-in person picks the recipient. */
