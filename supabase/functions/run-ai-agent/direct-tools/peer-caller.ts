@@ -20,3 +20,18 @@ export function runsAsCarmen(
 
   return CARMEN_PEER_CALLERS.has(caller);
 }
+
+/**
+ * The answer to a peer's send_message to a client card. That path only works
+ * through the approval queue (send-green-api-message's guard needs its proof),
+ * and David decided on 13.12 that agents never use the queue for sends: he
+ * approves the draft in the agent's chat, then the agent sends directly to the
+ * client's group or phone, which claude-send-as checks as owner_send.
+ */
+export function clientCardSendRefusal(): Record<string, string> {
+  return {
+    error: "client_card_send_not_direct",
+    message:
+      'Nothing was sent or queued. Send to the client\'s WhatsApp group (contact_type: "group") or to a phone instead, after David approves the draft in your chat.',
+  };
+}
