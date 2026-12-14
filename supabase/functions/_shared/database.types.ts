@@ -1230,6 +1230,86 @@ export type Database = {
         }
         Relationships: []
       }
+      agent_url_file_hosts: {
+        Row: {
+          added_for: string
+          created_at: string
+          host: string
+        }
+        Insert: {
+          added_for: string
+          created_at?: string
+          host: string
+        }
+        Update: {
+          added_for?: string
+          created_at?: string
+          host?: string
+        }
+        Relationships: []
+      }
+      agent_url_files: {
+        Row: {
+          bucket_path: string | null
+          created_at: string
+          error: string | null
+          expires_at: string
+          file_name: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          request_id: number | null
+          requested_by: string | null
+          source_url: string
+          status: string
+          tenant_id: string
+          token_hash: string
+          updated_at: string
+        }
+        Insert: {
+          bucket_path?: string | null
+          created_at?: string
+          error?: string | null
+          expires_at: string
+          file_name: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          request_id?: number | null
+          requested_by?: string | null
+          source_url: string
+          status?: string
+          tenant_id: string
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          bucket_path?: string | null
+          created_at?: string
+          error?: string | null
+          expires_at?: string
+          file_name?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          request_id?: number | null
+          requested_by?: string | null
+          source_url?: string
+          status?: string
+          tenant_id?: string
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_url_files_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_user_profiles: {
         Row: {
           agent_id: string | null
@@ -19011,6 +19091,20 @@ export type Database = {
         Returns: boolean
       }
       advance_video_production: { Args: { p_item_id: string }; Returns: string }
+      agent_url_file_link: {
+        Args: {
+          p_file_name?: string
+          p_requested_by?: string
+          p_tenant_id: string
+          p_url: string
+          p_valid_days?: number
+        }
+        Returns: Json
+      }
+      agent_url_file_status: {
+        Args: { p_file_id: string; p_tenant_id: string }
+        Returns: Json
+      }
       archive_leads: { Args: { p_lead_ids: string[] }; Returns: number }
       assign_role_by_email: {
         Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] }
