@@ -27,14 +27,14 @@ export async function executeDelegateToSubagent(
 
   const { supabase, tenantId, actorUserId, agentId, waNotify } = context;
 
-  if (!args.title || !args.prompt) {
+  if (!input.title || !input.prompt) {
     throw new Error("title and prompt are required");
   }
   return await spawnSubagent(supabase, {
     parentAgentId: agentId || null,
     tenantId,
-    title: args.title,
-    prompt: args.prompt,
+    title: input.title,
+    prompt: input.prompt,
     taskMode: input.task_mode || "background",
     taskSkills: Array.isArray(input.task_skills)
       ? input.task_skills
@@ -50,6 +50,8 @@ export async function executeDelegateToSubagent(
 
 const delegateToSubagentInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    title: z.string(),
+    prompt: z.string(),
     task_mode: z.string().optional(),
     task_skills: toolStringListSchema,
   }),

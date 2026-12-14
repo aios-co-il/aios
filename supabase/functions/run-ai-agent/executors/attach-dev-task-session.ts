@@ -19,8 +19,8 @@ export async function executeAttachDevTaskSession(
 
   const task = await attachDevTaskSession(supabase, {
     tenantId,
-    taskId: String(args.dev_task_id),
-    cursorSessionId: String(args.cursor_session_id),
+    taskId: input.dev_task_id,
+    cursorSessionId: input.cursor_session_id,
     cursorSessionUrl: input.cursor_session_url,
     actorUserId,
   });
@@ -29,6 +29,8 @@ export async function executeAttachDevTaskSession(
 
 const attachDevTaskSessionInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    dev_task_id: z.string(),
+    cursor_session_id: z.string(),
     cursor_session_url: z.string().optional(),
   }),
 );

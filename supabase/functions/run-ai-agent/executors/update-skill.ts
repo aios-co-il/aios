@@ -35,8 +35,8 @@ export async function executeUpdateSkill(
     version: (current.version || 1) + 1,
     updated_at: new Date().toISOString(),
   };
-  if (args.description) {
-    updates.description = args.description;
+  if (input.description) {
+    updates.description = input.description;
   }
   const { data, error } = await supabase
     .from("ai_skills")
@@ -49,7 +49,7 @@ export async function executeUpdateSkill(
     throw error;
   }
   console.log(
-    `[Hermes] Skill updated: ${data.name} v${data.version} - ${args.change_note || ""}`,
+    `[Hermes] Skill updated: ${data.name} v${data.version} - ${input.change_note || ""}`,
   );
   return {
     skill_id: data.id,
@@ -62,6 +62,8 @@ export async function executeUpdateSkill(
 const updateSkillInputSchema = toolInputObjectSchema.pipe(
   z.object({
     skill_id: z.string({ required_error: "skill_id is required" }),
-    body: z.string().optional(),
+    body: z.string(),
+    description: z.string().optional(),
+    change_note: z.string().optional(),
   }),
 );

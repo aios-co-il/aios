@@ -41,11 +41,15 @@ export async function executeCreateExecutionGoal(
 
   const { name, supabase, tenantId, actorUserId } = context;
 
-  const title = String(args.title || "").trim();
+  const title = input.title.trim();
   if (!title) {
     throw new Error("title required");
   }
   const autonomous = name === "create_autonomous_goal" || !!args.autonomous;
+  const milestones =
+    !autonomous && Array.isArray(args.milestones)
+      ? z.array(goalMilestoneInputSchema).parse(args.milestones)
+      : [];
   const duplicates = await findDuplicateGoals(supabase, tenantId, title);
   const { goal, criteria } = await createUnifiedGoal(supabase, {
     tenantId,
@@ -64,20 +68,17 @@ export async function executeCreateExecutionGoal(
     riskLevel: input.risk_level,
     successCriteria: successCriterionArgs(args.success_criteria),
   });
-  if (!autonomous && Array.isArray(args.milestones)) {
-    for (const [i, entry] of args.milestones.entries()) {
-      const m = goalMilestoneInputSchema.parse(entry);
-      if (m.title) {
-        await addGoalMilestone(supabase, {
-          tenantId,
-          goalId: goal.id,
-          title: String(m.title),
-          description: m.description,
-          dueDate: m.due_date,
-          sortOrder: i,
-          actorUserId,
-        });
-      }
+  for (const [i, milestone] of milestones.entries()) {
+    if (milestone.title) {
+      await addGoalMilestone(supabase, {
+        tenantId,
+        goalId: goal.id,
+        title: milestone.title,
+        description: milestone.description,
+        dueDate: milestone.due_date,
+        sortOrder: i,
+        actorUserId,
+      });
     }
   }
   return { goal, criteria, possible_duplicates: duplicates.slice(0, 5) };
@@ -85,21 +86,22 @@ export async function executeCreateExecutionGoal(
 
 const createExecutionGoalInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    title: z.string(),
     description: z.string().optional(),
     due_date: z.string().optional(),
     priority: z.string().optional(),
     completion_criteria: z.string().optional(),
     next_action: z.string().optional(),
     objective: z.string().optional(),
-    constraints: z.record(jsonPayloadSchema).optional().catch(undefined),
-    scope: z.record(jsonPayloadSchema).optional().catch(undefined),
+    constraints: z.record(jsonPayloadSchema).optional(),
+    scope: z.record(jsonPayloadSchema).optional(),
     risk_level: z.string().optional(),
   }),
 );
 
 const goalMilestoneInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    title: z.unknown().optional(),
+    title: z.string(),
     description: z.string().optional(),
     due_date: z.string().optional(),
   }),

@@ -19,8 +19,8 @@ export async function executeAddGoalBlocker(
 
   const blocker = await addGoalBlocker(supabase, {
     tenantId,
-    goalId: String(args.goal_id),
-    title: String(args.title),
+    goalId: input.goal_id,
+    title: input.title,
     description: input.description,
     actorUserId,
   });
@@ -29,6 +29,8 @@ export async function executeAddGoalBlocker(
 
 const addGoalBlockerInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    goal_id: z.string(),
+    title: z.string(),
     description: z.string().optional(),
   }),
 );

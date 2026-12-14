@@ -31,7 +31,7 @@ export async function executeToggleIntegration(
 
 const toggleIntegrationInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    is_active: toolBooleanSchema,
+    is_active: toolBooleanSchema.unwrap(),
     integration_id: z.string({ required_error: "integration_id is required" }),
   }),
 );
