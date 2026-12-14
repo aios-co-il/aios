@@ -61,10 +61,14 @@ export async function prepareGreenFileSend(
   ) {
     return refuse(403, { error: "Forbidden", code: "forbidden" });
   }
-  // This function serves only signed-in users.
+  // A service call (claude-send-as) names a line the tenant owns or shares.
   const sender = await resolveSenderLine(
     deps.store,
-    { ...input, caller: "user", type: "green_api" },
+    {
+      ...input,
+      caller: input.isServiceRole ? "service" : "user",
+      type: "green_api",
+    },
     () => deps.legacyLine(input.tenantId, input.userId),
   );
   if ("error" in sender) {
