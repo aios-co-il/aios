@@ -8,15 +8,15 @@
 -- What changes (a permission change for the SEO role):
 -- 1. The role check also accepts 'seo' in the active organization (has_role
 --    checks the active tenant).
--- 2. When SEO is the creator's only role there that may open clients, the
---    new client is SEO-tagged (is_seo_client, "seo" in services). An
---    SEO-only member reads only SEO-tagged clients, so an untagged client
---    would vanish for its creator right after the success toast, and the
---    form's follow-up writes (contacts, chat provider) would fail on RLS.
--- 3. Grants follow the migration rules: no PUBLIC or anon execute.
+-- 2. Grants follow the migration rules: no PUBLIC or anon execute.
 -- Everything else is as in the baseline: same tenant, an agency of that
 -- tenant or shared with it, and the creator's campaigner card joins
 -- client_team when there is one.
+--
+-- The creator picks the client's services and SEO flag like any user (David,
+-- 14.12); nothing is tagged for them. An SEO-only member reads only
+-- SEO-tagged clients, so a client they open without SEO stays out of their
+-- own list afterwards.
 --
 -- Unchanged: who sees which clients (RLS on clients), and no other write
 -- right for the SEO role. No rows change and nothing is sent.
@@ -32,9 +32,6 @@ DECLARE
   v_client_id uuid;
   v_campaigner_id uuid;
   v_allowed boolean;
-  v_seo_only boolean;
-  v_is_seo_client boolean := p_is_seo_client;
-  v_services text[] := COALESCE(p_services, ARRAY[]::text[]);
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Not authenticated';
@@ -55,19 +52,6 @@ BEGIN
 
   IF NOT v_allowed THEN
     RAISE EXCEPTION 'Not authorized to create clients in this tenant';
-  END IF;
-
-  v_seo_only :=
-    NOT public.is_super_admin(v_user_id)
-    AND NOT public.has_role(v_user_id, 'owner'::app_role)
-    AND NOT public.has_role(v_user_id, 'team_manager'::app_role)
-    AND NOT public.has_role(v_user_id, 'sales_person'::app_role)
-    AND NOT public.has_role(v_user_id, 'campaigner'::app_role);
-  IF v_seo_only THEN
-    v_is_seo_client := true;
-    IF NOT ('seo' = ANY(v_services)) THEN
-      v_services := array_append(v_services, 'seo');
-    END IF;
   END IF;
 
   IF NOT EXISTS (
@@ -91,7 +75,7 @@ BEGIN
     meta_ads_account_id, google_ads_account_id
   ) VALUES (
     p_name, p_contact_name, p_agency_id, p_tenant_id, p_phone, p_email, p_folder_link,
-    p_retainer, p_monthly_budget, p_website, p_notes, v_is_seo_client, to_jsonb(v_services),
+    p_retainer, p_monthly_budget, p_website, p_notes, p_is_seo_client, to_jsonb(p_services),
     p_meta_ads_account_id, p_google_ads_account_id
   ) RETURNING id INTO v_client_id;
 

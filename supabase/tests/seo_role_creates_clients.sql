@@ -1,6 +1,6 @@
 -- SEO role creates clients (20261214160000_seo_role_creates_clients): an SEO
 -- member opens a client in their active organization, as a campaigner does,
--- and can read it back (an SEO-only creator's client is SEO-tagged); a plain
+-- with the flags they chose, and reads back an SEO-tagged one; a plain
 -- member is still refused, an SEO member cannot open one in another
 -- organization, and anon cannot execute the function. Synthetic users and tenants inside one transaction that is
 -- rolled back.
@@ -46,25 +46,35 @@ BEGIN
     (v_seo, v_own),
     (v_member, v_own);
 
-  -- The SEO user opens a client in their organization without ticking SEO
-  -- (refused before), and reads it back.
+  -- The SEO user opens an SEO client in their organization (refused before)
+  -- and reads it back.
   PERFORM pg_temp.qa_sign_in(v_seo);
   SET LOCAL ROLE authenticated;
   v_client := public.create_client_with_assignment(
     p_tenant_id => v_own, p_agency_id => v_agency, p_name => 'QA ROLLBACK seo client',
-    p_services => ARRAY['ppc_meta']);
+    p_is_seo_client => true, p_services => ARRAY['seo']);
   SELECT EXISTS (SELECT 1 FROM public.clients WHERE id = v_client) INTO v_read;
+  RESET ROLE;
+
+  IF NOT EXISTS (SELECT 1 FROM public.clients WHERE id = v_client AND tenant_id = v_own AND is_seo_client) THEN
+    RAISE EXCEPTION 'seo: the new client must be stored in their organization';
+  END IF;
+  IF NOT v_read THEN
+    RAISE EXCEPTION 'seo: the creator must be able to read their new SEO client';
+  END IF;
+
+  -- They may also open a client that is not SEO; it is stored as chosen.
+  SET LOCAL ROLE authenticated;
+  v_client := public.create_client_with_assignment(
+    p_tenant_id => v_own, p_agency_id => v_agency, p_name => 'QA ROLLBACK ads client',
+    p_services => ARRAY['ppc_meta']);
   RESET ROLE;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.clients
-    WHERE id = v_client AND tenant_id = v_own AND is_seo_client
-      AND services @> '["seo", "ppc_meta"]'::jsonb
+    WHERE id = v_client AND NOT is_seo_client AND services = '["ppc_meta"]'::jsonb
   ) THEN
-    RAISE EXCEPTION 'seo: the new client must be stored SEO-tagged in their organization';
-  END IF;
-  IF NOT v_read THEN
-    RAISE EXCEPTION 'seo: the creator must be able to read their new client';
+    RAISE EXCEPTION 'seo: a non-SEO client must be stored with the flags they chose';
   END IF;
 
   -- Another organization stays closed to them.
@@ -103,5 +113,5 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '', true);
 END
 $test$;
-SELECT 'SEO role creates clients: own organization (SEO-tagged, readable), foreign organization, plain member and anon passed' AS result;
+SELECT 'SEO role creates clients: own organization (SEO and non-SEO), foreign organization, plain member and anon passed' AS result;
 ROLLBACK;
