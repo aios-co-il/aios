@@ -1,6 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { toolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { recallAgentMemoryFTS } from "../../_shared/agent-memory.ts";
 
@@ -32,7 +32,7 @@ type RecallMemoryFtsArgs = {
 const recallMemoryFtsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     query: z.string().optional(),
-    limit: optionalToolNumberSchema,
-    min_importance: optionalToolNumberSchema,
+    limit: toolNumberSchema.optional(),
+    min_importance: toolNumberSchema.optional(),
   }),
 );
