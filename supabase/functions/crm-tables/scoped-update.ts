@@ -62,7 +62,7 @@ export async function updateInScope(
 
   const { data: linkedTable, error: linkErr } = await admin
     .from("crm_tables")
-    .update(updateData)
+    .update(withSwitchAuthor(updateData, call.userId))
     .eq("id", patch.table_id)
     .select()
     .single();
@@ -84,4 +84,24 @@ function campaignerCanTouch(
     (tableRow.agency_id && scope.agencyIds.has(tableRow.agency_id)) ||
     (!tableRow.client_id && !tableRow.agency_id),
   );
+}
+
+/**
+ * Names the caller on a campaign-state change: the service role has no
+ * auth.uid(), so trigger_record_campaign_active_change takes the user and
+ * 'app' from the update, with a fresh changed_at (it stamps its own time).
+ */
+function withSwitchAuthor(
+  updateData: Record<string, unknown>,
+  userId: string,
+): Record<string, unknown> {
+  if (updateData.campaign_active === undefined) {
+    return updateData;
+  }
+  return {
+    ...updateData,
+    campaign_active_changed_at: new Date().toISOString(),
+    campaign_active_changed_by: userId,
+    campaign_active_changed_via: "app",
+  };
 }

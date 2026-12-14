@@ -6944,6 +6944,9 @@ export type Database = {
         Row: {
           agency_id: string | null
           campaign_active: boolean
+          campaign_active_changed_at: string | null
+          campaign_active_changed_by: string | null
+          campaign_active_changed_via: string | null
           category: string | null
           client_id: string | null
           created_at: string
@@ -6966,6 +6969,9 @@ export type Database = {
         Insert: {
           agency_id?: string | null
           campaign_active?: boolean
+          campaign_active_changed_at?: string | null
+          campaign_active_changed_by?: string | null
+          campaign_active_changed_via?: string | null
           category?: string | null
           client_id?: string | null
           created_at?: string
@@ -6988,6 +6994,9 @@ export type Database = {
         Update: {
           agency_id?: string | null
           campaign_active?: boolean
+          campaign_active_changed_at?: string | null
+          campaign_active_changed_by?: string | null
+          campaign_active_changed_via?: string | null
           category?: string | null
           client_id?: string | null
           created_at?: string
