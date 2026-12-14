@@ -16,7 +16,6 @@ type UpdateMarketingWorkItemArgs = {
   payload_patch?: Json;
 };
 
-/** Preserves the existing update_marketing_work_item executor and side-effect order. */
 export async function executeUpdateMarketingWorkItem(
   args: UpdateMarketingWorkItemArgs,
   context: ToolExecutionContext,

@@ -9,7 +9,6 @@ import type { MarketingStageSummary } from "../tool-contracts-marketing.ts";
 
 type GetMarketingWorkItemArgs = { item_id: string };
 
-/** Preserves the existing get_marketing_work_item executor and side-effect order. */
 export async function executeGetMarketingWorkItem(
   args: GetMarketingWorkItemArgs,
   context: ToolExecutionContext,

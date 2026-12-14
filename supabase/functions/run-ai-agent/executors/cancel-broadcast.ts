@@ -3,7 +3,6 @@ import { z } from "npm:zod@3.25.76";
 import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
-/** Preserves the existing cancel_broadcast executor and side-effect order. */
 export async function executeCancelBroadcast(
   args: CancelBroadcastArgs,
   context: ToolExecutionContext,

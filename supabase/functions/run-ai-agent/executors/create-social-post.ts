@@ -13,7 +13,6 @@ type CreateSocialPostArgs = {
   media_urls?: Array<string>;
 };
 
-/** Preserves the existing create_social_post executor and side-effect order. */
 export async function executeCreateSocialPost(
   args: CreateSocialPostArgs,
   context: ToolExecutionContext,

@@ -9,7 +9,6 @@ type GetClientRetainerArgs = {
   client_name?: string;
 };
 
-/** Preserves the existing get_client_retainer executor and side-effect order. */
 export async function executeGetClientRetainer(
   args: GetClientRetainerArgs,
   context: ToolExecutionContext,

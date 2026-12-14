@@ -16,7 +16,6 @@ type ListFinanceArgs = {
   limit?: number;
 };
 
-/** Preserves the existing list_finance executor and side-effect order. */
 export async function executeListFinance(
   args: ListFinanceArgs,
   context: ToolExecutionContext,

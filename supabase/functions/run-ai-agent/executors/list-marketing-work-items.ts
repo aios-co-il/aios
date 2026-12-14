@@ -14,7 +14,6 @@ type ListMarketingWorkItemsArgs = {
   limit?: number;
 };
 
-/** Preserves the existing list_marketing_work_items executor and side-effect order. */
 export async function executeListMarketingWorkItems(
   args: ListMarketingWorkItemsArgs,
   context: ToolExecutionContext,

@@ -5,7 +5,6 @@ import type { AgentRow } from "../database-contracts.ts";
 
 type GetFinanceSummaryArgs = { month?: string };
 
-/** Preserves the existing get_finance_summary executor and side-effect order. */
 export async function executeGetFinanceSummary(
   args: GetFinanceSummaryArgs,
   context: ToolExecutionContext,

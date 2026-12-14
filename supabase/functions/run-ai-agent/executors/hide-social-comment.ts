@@ -10,7 +10,6 @@ type HideSocialCommentArgs = {
   confirmed: boolean;
 };
 
-/** Preserves the existing hide_social_comment executor and side-effect order. */
 export async function executeHideSocialComment(
   args: HideSocialCommentArgs & { message?: string },
   context: ToolExecutionContext,

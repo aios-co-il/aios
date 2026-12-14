@@ -8,7 +8,6 @@ import type { Json } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { TablesInsert } from "../../_shared/database.types.ts";
 
-/** Preserves the existing create_broadcast executor and side-effect order. */
 export async function executeCreateBroadcast(
   args: CreateBroadcastArgs,
   context: ToolExecutionContext,

@@ -19,7 +19,6 @@ type HandoffMarketingWorkItemArgs = {
     | "measurement";
 };
 
-/** Preserves the existing handoff_marketing_work_item executor and side-effect order. */
 export async function executeHandoffMarketingWorkItem(
   args: HandoffMarketingWorkItemArgs,
   context: ToolExecutionContext,

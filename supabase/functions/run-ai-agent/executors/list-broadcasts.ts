@@ -3,7 +3,6 @@ import { z } from "npm:zod@3.25.76";
 import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
-/** Preserves the existing list_broadcasts executor and side-effect order. */
 export async function executeListBroadcasts(
   args: ListBroadcastsArgs,
   context: ToolExecutionContext,

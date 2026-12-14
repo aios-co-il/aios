@@ -14,7 +14,6 @@ type PublishSocialPostArgs = {
   confirmed: boolean;
 };
 
-/** Preserves the existing publish_social_post executor and side-effect order. */
 export async function executePublishSocialPost(
   args: PublishSocialPostArgs,
   context: ToolExecutionContext,

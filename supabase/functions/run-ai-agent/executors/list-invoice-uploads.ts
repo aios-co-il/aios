@@ -8,7 +8,6 @@ type ListInvoiceUploadsArgs = {
   limit?: number;
 };
 
-/** Preserves the existing list_invoice_uploads executor and side-effect order. */
 export async function executeListInvoiceUploads(
   args: ListInvoiceUploadsArgs,
   context: ToolExecutionContext,
