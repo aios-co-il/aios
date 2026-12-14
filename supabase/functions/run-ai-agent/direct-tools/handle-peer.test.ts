@@ -96,28 +96,27 @@ Deno.test(
   },
 );
 
-Deno.test(
-  "Lilo's send to a client card keeps the queue the client-send guard needs",
-  async () => {
-    const test = fixture(carmenResponses);
-    const response = await handleDirectTool(
-      {
-        tenant_id: "t1",
-        user_id: USER,
-        direct_tool: {
-          action: "call",
-          caller: "claude",
-          name: "send_message",
-          args: { contact_type: "client", contact_id: "c", message_text: "Hi" },
-        },
+Deno.test("Lilo's send to a client card is refused, never queued", async () => {
+  const test = fixture(carmenResponses);
+  const response = await handleDirectTool(
+    {
+      tenant_id: "t1",
+      user_id: USER,
+      direct_tool: {
+        action: "call",
+        caller: "claude",
+        name: "send_message",
+        args: { contact_type: "client", contact_id: "c", message_text: "Hi" },
       },
-      test.context.supabase,
-      { ...test.dependencies, runsAsCarmen: () => true },
-    );
-    assertEquals((await response.json()).result.approval_id, "approval");
-    assertEquals(test.executions, []);
-  },
-);
+    },
+    test.context.supabase,
+    { ...test.dependencies, runsAsCarmen: () => true },
+  );
+  const { result } = await response.json();
+  assertEquals(result.error, "client_card_send_not_direct");
+  assertEquals(result.approval_id, undefined);
+  assertEquals(test.executions, []);
+});
 
 Deno.test(
   "Lilo's group send goes out directly, the guard checks it as owner_send",
