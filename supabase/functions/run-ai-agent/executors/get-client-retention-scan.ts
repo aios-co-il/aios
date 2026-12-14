@@ -1,5 +1,5 @@
 import { retentionPulseRows } from "../pulse-rows.ts";
-import type { RetentionPulseRow } from "../tool-contracts-crm.ts";
+import type { RetentionPulseRow } from "../pulse-rows.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { buildRetentionScan } from "../../_shared/client-retention.ts";

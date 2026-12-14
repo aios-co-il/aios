@@ -1,8 +1,61 @@
 import { z } from "npm:zod@3.25.76";
 import type {
-  PulseSnapshotRow,
-  RetentionPulseRow,
-} from "./tool-contracts-crm.ts";
+  CampaignGoalMode,
+  PulseCampaignBreakdownRow,
+  PulseStatus,
+} from "../_shared/campaign-pulse.ts";
+import type { AgentRow } from "./database-contracts.ts";
+
+type PulseSnapshotColumns = AgentRow<"campaign_pulse_snapshots">;
+
+/**
+ * Snapshot row as written by the campaign-pulse job. The generated types expose
+ * the enum-like text and jsonb columns loosely; the pulse helpers rely on these.
+ */
+export type PulseSnapshotRow = Pick<
+  PulseSnapshotColumns,
+  | "tenant_id"
+  | "calculated_at"
+  | "data_fresh_through"
+  | "is_ecommerce"
+  | "spend_7d"
+  | "lead_spend_7d"
+  | "ecommerce_spend_7d"
+  | "leads_7d"
+  | "cpl_7d"
+  | "cpl_change_pct"
+  | "purchases_7d"
+  | "revenue_7d"
+  | "roas_7d"
+  | "roas_change_pct"
+  | "source"
+  | "last_meta_change_at"
+  | "last_meta_change_type"
+  | "last_meta_change_actor"
+  | "last_meta_change_object"
+  | "meta_change_availability"
+  | "client_id"
+  | "agency_id"
+> & {
+  status: PulseStatus;
+  campaign_goal_mode: CampaignGoalMode;
+  lead_goal_status: PulseStatus | null;
+  ecommerce_goal_status: PulseStatus | null;
+  flags: Array<string> | null;
+  last_client_call_at?: string | null;
+  last_client_call_by?: string | null;
+  campaign_breakdown?: Array<PulseCampaignBreakdownRow> | null;
+  clients: { name: string } | null;
+  agencies: { name: string } | null;
+};
+
+export type RetentionPulseRow = Pick<
+  PulseSnapshotColumns,
+  "client_id" | "status" | "calculated_at"
+> & {
+  flags: Array<string> | null;
+  last_client_call_at?: string | null;
+};
 
 const pulseStatus = z.enum(["healthy", "warning", "critical", "no_data"]);
 const flags = z.array(z.string()).nullable();
