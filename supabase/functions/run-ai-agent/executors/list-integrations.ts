@@ -42,6 +42,6 @@ export async function executeListIntegrations(
 
 const listIntegrationsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    type: z.string({ required_error: "type is required" }),
+    type: z.string().optional(),
   }),
 );
