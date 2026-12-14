@@ -44,7 +44,6 @@ type KbListFolderArgs = {
   limit?: number;
 };
 
-/** Fields consumed by kbListFolder; parse once before executing the tool. */
 const kbListFolderInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

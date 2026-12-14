@@ -59,7 +59,6 @@ type KbRecallConversationArgs = {
   limit?: number;
 };
 
-/** Fields consumed by kbRecallConversation; parse once before executing the tool. */
 const kbRecallConversationInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

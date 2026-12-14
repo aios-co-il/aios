@@ -65,7 +65,6 @@ export async function executeKbOpen(
 
 type KbOpenArgs = { pointer_id: string };
 
-/** Fields consumed by kbOpen; parse once before executing the tool. */
 const kbOpenInputSchema = toolInputObjectSchema.pipe(
   z.object({
     pointer_id: optionalToolTextSchema.pipe(

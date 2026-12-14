@@ -25,7 +25,6 @@ export async function executeDeleteMemory(
 
 type DeleteMemoryArgs = { key: string };
 
-/** Fields consumed by deleteMemory; parse once before executing the tool. */
 const deleteMemoryInputSchema = toolInputObjectSchema.pipe(
   z.object({
     key: optionalToolTextSchema.pipe(

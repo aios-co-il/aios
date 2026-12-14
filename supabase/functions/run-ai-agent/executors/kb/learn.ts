@@ -57,7 +57,6 @@ type KbLearnArgs = {
   source_ids?: Array<string>;
 };
 
-/** Fields consumed by kbLearn; parse once before executing the tool. */
 const kbLearnInputSchema = toolInputObjectSchema.pipe(
   z.object({
     topic: z.union([z.string(), z.number().transform(String)]),

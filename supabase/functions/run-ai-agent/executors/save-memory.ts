@@ -76,7 +76,6 @@ type SaveMemoryArgs = {
     | "instructions";
 };
 
-/** Fields consumed by saveMemory; parse once before executing the tool. */
 const saveMemoryInputSchema = toolInputObjectSchema.pipe(
   z.object({
     category: optionalToolTextSchema,

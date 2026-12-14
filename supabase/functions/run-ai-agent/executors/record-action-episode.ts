@@ -52,7 +52,6 @@ type RecordActionEpisodeArgs = {
   importance?: number;
 };
 
-/** Fields consumed by recordActionEpisode; parse once before executing the tool. */
 const recordActionEpisodeInputSchema = toolInputObjectSchema.pipe(
   z.object({
     topic_tags: toolStringListSchema,

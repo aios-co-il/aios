@@ -33,7 +33,6 @@ type RecallMemoryFtsArgs = {
   min_importance?: number;
 };
 
-/** Fields consumed by recallMemoryFts; parse once before executing the tool. */
 const recallMemoryFtsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     query: optionalToolTextSchema,

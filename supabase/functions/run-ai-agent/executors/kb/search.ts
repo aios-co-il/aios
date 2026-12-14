@@ -77,7 +77,6 @@ type KbSearchArgs = {
   limit?: number;
 };
 
-/** Fields consumed by kbSearch; parse once before executing the tool. */
 const kbSearchInputSchema = toolInputObjectSchema.pipe(
   z.object({
     query: optionalToolTextSchema,
