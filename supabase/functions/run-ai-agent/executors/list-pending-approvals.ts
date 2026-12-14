@@ -1,6 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { toolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { loadApprovalPick } from "../approvals/pick.ts";
 import { approvalDisplayCode } from "../approvals/codes.ts";
@@ -55,6 +55,6 @@ export async function executeListPendingApprovals(
 
 const listPendingApprovalsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    limit: optionalToolNumberSchema,
+    limit: toolNumberSchema.optional(),
   }),
 );

@@ -1,4 +1,3 @@
-import { nullableToolTextSchema } from "../tool-input-schemas.ts";
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import { toolBooleanSchema } from "../tool-input-schemas.ts";
@@ -57,9 +56,9 @@ export async function executeUpdateAgent(
 
 const updateAgentInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    talent: nullableToolTextSchema,
-    personality: nullableToolTextSchema,
-    soul: nullableToolTextSchema,
+    talent: z.string().nullable().optional(),
+    personality: z.string().nullable().optional(),
+    soul: z.string().nullable().optional(),
     name: z.string().optional(),
     engine: z.string().optional(),
     active: toolBooleanSchema.nullable(),
