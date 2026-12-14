@@ -171,14 +171,20 @@ export function ConvertContactDialog({
         }
 
         if (activeChatProvider && newClientId) {
-          const { error: providerError } = await supabase
+          // RLS hides a row the caller may not update (e.g. an SEO-only
+          // member's non-SEO client) without an error, so check the row count.
+          const { data: updated, error: providerError } = await supabase
             .from("clients")
             .update({ active_chat_provider: activeChatProvider })
-            .eq("id", newClientId);
-          if (providerError) {
+            .eq("id", newClientId)
+            .select("id");
+          if (providerError || !updated?.length) {
             console.error(
               "Failed to set chat provider on new client:",
               providerError,
+            );
+            toast.warning(
+              "הלקוח נוצר, אבל ספק הצ'אט לא נשמר. יש לבחור אותו בכרטיס הלקוח.",
             );
           }
         }

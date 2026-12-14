@@ -218,11 +218,24 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
           .insert(contactsToInsert);
         if (contactsError) {
           console.error("Error saving contacts:", contactsError);
+          // The client exists; only the extra contacts are missing (e.g. an
+          // SEO-only creator cannot add contacts to a non-SEO client).
+          return {
+            unsavedContacts: additionalContacts.map((c) => c.contact_name),
+          };
         }
       }
+      return { unsavedContacts: [] as Array<string> };
     },
-    onSuccess: () => {
-      toast.success("הלקוח נוסף בהצלחה");
+    onSuccess: ({ unsavedContacts }) => {
+      if (unsavedContacts.length > 0) {
+        toast.warning(
+          `הלקוח נוסף, אבל אנשי הקשר הנוספים לא נשמרו: ${unsavedContacts.join(", ")}. יש להוסיף אותם מכרטיס הלקוח.`,
+          { duration: 15000 },
+        );
+      } else {
+        toast.success("הלקוח נוסף בהצלחה");
+      }
       queryClient.invalidateQueries({ queryKey: ["clients", tenantId] });
       form.reset();
       setAdditionalContacts([]);
