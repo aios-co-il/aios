@@ -30,7 +30,6 @@ type ListFacebookCampaignsArgs = {
   name_search?: string;
 };
 
-/** Preserves the existing list_facebook_campaigns executor and side-effect order. */
 export async function executeListFacebookCampaigns(
   args: ListFacebookCampaignsArgs,
   context: ToolExecutionContext,

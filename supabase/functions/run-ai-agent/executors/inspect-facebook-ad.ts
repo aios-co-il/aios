@@ -11,7 +11,6 @@ import { summarizeSourceAd } from "../../_shared/fb-ad-duplicate.ts";
 
 type InspectFacebookAdArgs = { client_id: string; ad_id: string };
 
-/** Preserves the existing inspect_facebook_ad executor and side-effect order. */
 export async function executeInspectFacebookAd(
   args: InspectFacebookAdArgs,
   context: ToolExecutionContext,

@@ -5,7 +5,6 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CancelCampaignScheduleArgs = { schedule_id: string };
 
-/** Preserves the existing cancel_campaign_schedule executor and side-effect order. */
 export async function executeCancelCampaignSchedule(
   args: CancelCampaignScheduleArgs,
   context: ToolExecutionContext,

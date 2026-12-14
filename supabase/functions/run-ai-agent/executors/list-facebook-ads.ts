@@ -7,7 +7,6 @@ import { fbAnalyzeCampaignInline } from "./campaign-analysis.ts";
 
 type ListFacebookAdsArgs = { client_id: string; campaign_id: string };
 
-/** Preserves the existing list_facebook_ads executor and side-effect order. */
 export async function executeListFacebookAds(
   args: ListFacebookAdsArgs,
   context: ToolExecutionContext,

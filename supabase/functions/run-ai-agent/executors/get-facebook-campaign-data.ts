@@ -14,7 +14,6 @@ import { storedCampaignRows } from "../campaign-rows.ts";
 
 type GetFacebookCampaignDataArgs = { client_id?: string; days?: number };
 
-/** Preserves the existing get_facebook_campaign_data executor and side-effect order. */
 export async function executeGetFacebookCampaignData(
   args: GetFacebookCampaignDataArgs,
   context: ToolExecutionContext,

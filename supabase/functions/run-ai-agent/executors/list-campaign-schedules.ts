@@ -9,7 +9,6 @@ type ListCampaignSchedulesArgs = {
   limit?: number;
 };
 
-/** Preserves the existing list_campaign_schedules executor and side-effect order. */
 export async function executeListCampaignSchedules(
   args: ListCampaignSchedulesArgs,
   context: ToolExecutionContext,

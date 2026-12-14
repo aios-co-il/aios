@@ -12,7 +12,6 @@ type VerifyReportVsMetaArgs = {
   days?: number;
 };
 
-/** Preserves the existing verify_report_vs_meta executor and side-effect order. */
 export async function executeVerifyReportVsMeta(
   args: VerifyReportVsMetaArgs,
   context: ToolExecutionContext,

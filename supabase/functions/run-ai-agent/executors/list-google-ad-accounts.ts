@@ -9,7 +9,6 @@ import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-acc
 
 type ListGoogleAdAccountsArgs = { client_id?: string };
 
-/** Preserves the existing list_google_ad_accounts executor and side-effect order. */
 export async function executeListGoogleAdAccounts(
   args: ListGoogleAdAccountsArgs,
   context: ToolExecutionContext,

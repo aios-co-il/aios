@@ -5,7 +5,6 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ResolveCampaignAlertArgs = { alert_id: string };
 
-/** Preserves the existing resolve_campaign_alert executor and side-effect order. */
 export async function executeResolveCampaignAlert(
   args: ResolveCampaignAlertArgs,
   context: ToolExecutionContext,

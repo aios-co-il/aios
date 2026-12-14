@@ -11,7 +11,6 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { normalizeAdCopyVariants } from "../../_shared/fb-ad-duplicate.ts";
 
-/** Preserves the existing duplicate_facebook_ad_variants executor and side-effect order. */
 export async function executeDuplicateFacebookAdVariants(
   args: DuplicateFacebookAdVariantsArgs,
   context: ToolExecutionContext,
