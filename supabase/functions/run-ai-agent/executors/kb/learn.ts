@@ -1,7 +1,6 @@
 import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import {
-  optionalToolTextSchema,
   toolNumberSchema,
   toolStringListSchema,
 } from "../../tool-input-schemas.ts";
@@ -59,11 +58,9 @@ type KbLearnArgs = {
 const kbLearnInputSchema = toolInputObjectSchema.pipe(
   z.object({
     topic: z.union([z.string(), z.number().transform(String)]),
-    summary: optionalToolTextSchema.pipe(
-      z.string({ required_error: "summary is required" }),
-    ),
+    summary: z.string({ required_error: "summary is required" }),
     topic_tags: toolStringListSchema,
-    source_table: optionalToolTextSchema,
+    source_table: z.string().optional(),
     source_ids: toolStringListSchema,
     importance: toolNumberSchema.optional(),
   }),

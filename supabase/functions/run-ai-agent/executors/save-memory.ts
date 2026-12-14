@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { saveAgentMemory } from "../../_shared/agent-memory.ts";
 
@@ -77,12 +76,8 @@ type SaveMemoryArgs = {
 
 const saveMemoryInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    category: optionalToolTextSchema,
-    key: optionalToolTextSchema.pipe(
-      z.string({ required_error: "key is required" }),
-    ),
-    content: optionalToolTextSchema.pipe(
-      z.string({ required_error: "content is required" }),
-    ),
+    category: z.string().optional(),
+    key: z.string({ required_error: "key is required" }),
+    content: z.string({ required_error: "content is required" }),
   }),
 );

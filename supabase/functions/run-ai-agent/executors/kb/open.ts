@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../../tool-input-schemas.ts";
 import { loadKbLiveRow } from "./live-row.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
 
@@ -66,8 +65,6 @@ type KbOpenArgs = { pointer_id: string };
 
 const kbOpenInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    pointer_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "pointer_id is required" }),
-    ),
+    pointer_id: z.string({ required_error: "pointer_id is required" }),
   }),
 );

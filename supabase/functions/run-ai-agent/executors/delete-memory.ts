@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 export async function executeDeleteMemory(
@@ -26,8 +25,6 @@ type DeleteMemoryArgs = { key: string };
 
 const deleteMemoryInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    key: optionalToolTextSchema.pipe(
-      z.string({ required_error: "key is required" }),
-    ),
+    key: z.string({ required_error: "key is required" }),
   }),
 );
