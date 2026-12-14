@@ -1,6 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { toolNumberSchema } from "../tool-input-schemas.ts";
 import { financeEntries } from "../tool-contracts-crm.ts";
 import { Constants } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -50,7 +50,7 @@ export async function executeListFinance(
 
 const listFinanceInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    limit: optionalToolNumberSchema,
+    limit: toolNumberSchema.optional(),
     type: z.preprocess(
       (value) => value || undefined,
       z.enum(Constants.public.Enums.finance_type).optional(),

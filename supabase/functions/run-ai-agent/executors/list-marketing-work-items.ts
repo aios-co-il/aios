@@ -1,6 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import { toolNumberSchema } from "../tool-input-schemas.ts";
 import { Constants } from "../../_shared/database.types.ts";
 import { jsonPayloadSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -73,7 +73,7 @@ export async function executeListMarketingWorkItems(
 
 const listMarketingWorkItemsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    limit: optionalToolNumberSchema,
+    limit: toolNumberSchema.optional(),
     status: z.preprocess(
       (value) => value || undefined,
       z.enum(Constants.public.Enums.marketing_item_status).optional(),
