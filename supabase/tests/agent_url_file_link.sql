@@ -74,6 +74,40 @@ BEGIN
 
   -- Its own statement: rows the RPC inserts are not visible to the statement that calls it.
   PERFORM public.agent_url_file_link(tenant, 'https://cdn.example.test/x', '..');
+  -- A project file already in carmen-media: linked in place, only under the tenant's own folder.
+  INSERT INTO storage.buckets (id, name, public) VALUES ('carmen-media', 'carmen-media', false)
+    ON CONFLICT (id) DO NOTHING;
+  INSERT INTO storage.objects (bucket_id, name, metadata) VALUES
+    ('carmen-media', 'project-files/' || tenant || '/clip.mp4', '{"mimetype": "video/mp4", "size": 1234}'),
+    ('carmen-media', 'project-files/' || gen_random_uuid() || '/other.mp4', '{"mimetype": "video/mp4", "size": 1}');
+  result := public.agent_storage_file_link(tenant, 'project-files/' || tenant || '/clip.mp4', 'qa');
+  INSERT INTO agent_url_file_results VALUES
+    ('a project file gets a stored link on the public domain',
+      result->>'status' = 'stored'
+      AND result->>'link' LIKE 'https://api.example.test/functions/v1/agent-url-file?tenant=' || tenant || '&t=%');
+  INSERT INTO agent_url_file_results VALUES
+    ('the link row points at carmen-media in place',
+      EXISTS (SELECT 1 FROM public.agent_url_files
+              WHERE id = (result->>'file_id')::uuid AND bucket_id = 'carmen-media'
+                AND bucket_path = 'project-files/' || tenant || '/clip.mp4' AND file_size = 1234));
+
+  FOREACH bad IN ARRAY ARRAY[
+    'project-files/' || gen_random_uuid() || '/other.mp4',
+    'project-files/' || tenant || '/../x.mp4',
+    'project-files/' || tenant || '/missing.mp4'
+  ] LOOP
+    BEGIN
+      PERFORM public.agent_storage_file_link(tenant, bad);
+      failure := 'no error';
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS failure = MESSAGE_TEXT;
+    END;
+    INSERT INTO agent_url_file_results VALUES
+      ('project file refused: ' || bad, failure LIKE 'agent_storage_file_link: %');
+  END LOOP;
+
+  result := public.agent_url_file_link(tenant, 'https://cdn.example.test/again.mp4');
+
   INSERT INTO agent_url_file_results VALUES
     ('status reports the pending file',
       public.agent_url_file_status(tenant, (result->>'file_id')::uuid)->>'status' = 'pending'),
@@ -81,8 +115,8 @@ BEGIN
       public.agent_url_file_status(gen_random_uuid(), (result->>'file_id')::uuid) IS NULL),
     ('a dot-only name is replaced',
       EXISTS (SELECT 1 FROM public.agent_url_files WHERE tenant_id = tenant AND file_name = 'file')),
-    ('only the three accepted files were recorded',
-      (SELECT count(*) FROM public.agent_url_files WHERE tenant_id = tenant) = 3);
+    ('only the five accepted files were recorded',
+      (SELECT count(*) FROM public.agent_url_files WHERE tenant_id = tenant) = 5);
 END;
 $test$;
 
@@ -95,6 +129,8 @@ INSERT INTO agent_url_file_results VALUES
     has_function_privilege('service_role', 'public.agent_url_file_link(uuid,text,text,text,integer)', 'EXECUTE')),
   ('members may not read status',
     NOT has_function_privilege('authenticated', 'public.agent_url_file_status(uuid,uuid)', 'EXECUTE')),
+  ('members may not link project files',
+    NOT has_function_privilege('authenticated', 'public.agent_storage_file_link(uuid,text,text,integer)', 'EXECUTE')),
   ('members cannot read the files table',
     NOT has_table_privilege('authenticated', 'public.agent_url_files', 'SELECT')),
   ('members cannot change the host list',

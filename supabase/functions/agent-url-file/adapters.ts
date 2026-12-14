@@ -1,15 +1,14 @@
 // The database rows and bucket agent-url-file uses, on the service client.
 import { onPublicApi } from "../_shared/public-api/url.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { AGENT_URL_FILES_BUCKET } from "./download.ts";
 import type { FileBucket, FileRows, KeptFile } from "./ports.ts";
-
-export const AGENT_URL_FILES_BUCKET = "agent-url-files";
 
 /** How long the signed storage URL a link redirects to stays valid, in seconds. */
 const SIGNED_URL_SECONDS = 300;
 
 const COLUMNS =
-  "id, tenant_id, source_url, file_name, status, bucket_path, updated_at";
+  "id, tenant_id, source_url, bucket_id, file_name, status, bucket_path, updated_at";
 
 /** agent_url_files on the service client. */
 export function fileRows(sb: DbClient): FileRows {
@@ -117,9 +116,9 @@ export function fileBucket(
       }
       await response.body?.cancel();
     },
-    async signedUrl(path) {
+    async signedUrl(bucketId, path) {
       const { data, error } = await sb.storage
-        .from(AGENT_URL_FILES_BUCKET)
+        .from(bucketId)
         .createSignedUrl(path, SIGNED_URL_SECONDS);
       if (error || !data?.signedUrl) {
         throw new Error(`signing failed: ${error?.message ?? "no url"}`);

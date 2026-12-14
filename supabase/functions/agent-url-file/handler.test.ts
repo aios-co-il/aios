@@ -41,7 +41,7 @@ Deno.test(
     assertEquals(link.status, 302);
     assertEquals(
       link.headers.get("location"),
-      `https://api.example.com/signed/${TENANT}/${FILE_ID}/render.mp4`,
+      `https://api.example.com/signed/agent-url-files/${TENANT}/${FILE_ID}/render.mp4`,
     );
   },
 );
@@ -208,5 +208,32 @@ Deno.test(
     const res = await handle(linkRequest());
 
     assertEquals(res.status, 404);
+  },
+);
+
+Deno.test(
+  "a project file linked in place is signed in its own bucket and never deleted",
+  async () => {
+    const f = await fakes("stored");
+    f.row.bucket_id = "carmen-media";
+    f.row.bucket_path = `project-files/${TENANT}/a.mp4`;
+    const handle = createAgentUrlFileHandler({
+      rows: f.rows,
+      bucket: f.bucket,
+      serviceRoleKey: "svc",
+      bearerSecret: BEARER,
+    });
+
+    const link = await handle(linkRequest());
+    f.row.expired = true;
+    const cleaned = await handle(post({ cleanup: true }));
+
+    assertEquals(
+      link.headers.get("location"),
+      `https://api.example.com/signed/carmen-media/project-files/${TENANT}/a.mp4`,
+    );
+    assertEquals(await cleaned.json(), { deleted: 1 });
+    assertEquals(f.removed, []);
+    assertEquals(f.row.status, "expired");
   },
 );

@@ -4,6 +4,9 @@
 // the way, so a file longer than it declared is cut off and never kept.
 import type { Fetcher, FileBucket, KeptFile } from "./ports.ts";
 
+/** The bucket downloaded files are kept in. */
+export const AGENT_URL_FILES_BUCKET = "agent-url-files";
+
 /** The largest file kept, in bytes (the bucket's own limit). */
 export const MAX_FILE_BYTES = 200 * 1024 * 1024;
 

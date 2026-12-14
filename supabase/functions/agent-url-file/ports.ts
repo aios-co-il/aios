@@ -6,6 +6,8 @@ export type KeptFile = {
   id: string;
   tenant_id: string;
   source_url: string;
+  /** agent-url-files for downloaded files; carmen-media for a project file linked in place. */
+  bucket_id: string;
   file_name: string;
   status: "pending" | "fetching" | "stored" | "failed" | "expired";
   bucket_path: string | null;
@@ -33,7 +35,7 @@ export interface FileRows {
   markExpired(fileIds: Array<string>): Promise<void>;
 }
 
-/** The private agent-url-files bucket. */
+/** The private agent-url-files bucket (uploads, deletes) and signing in the buckets links point to. */
 export interface FileBucket {
   /** Streams `body` into `path`; `size` is the declared length. */
   upload(
@@ -42,8 +44,8 @@ export interface FileBucket {
     mime: string,
     size: number,
   ): Promise<void>;
-  /** A short signed URL of `path`, on the public API domain. */
-  signedUrl(path: string): Promise<string>;
+  /** A short signed URL of `path` in `bucketId`, on the public API domain. */
+  signedUrl(bucketId: string, path: string): Promise<string>;
   /** Deletes the objects at `paths`. */
   remove(paths: Array<string>): Promise<void>;
 }

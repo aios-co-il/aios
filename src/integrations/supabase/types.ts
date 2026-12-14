@@ -1250,6 +1250,7 @@ export type Database = {
       }
       agent_url_files: {
         Row: {
+          bucket_id: string
           bucket_path: string | null
           created_at: string
           error: string | null
@@ -1267,6 +1268,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          bucket_id?: string
           bucket_path?: string | null
           created_at?: string
           error?: string | null
@@ -1284,6 +1286,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          bucket_id?: string
           bucket_path?: string | null
           created_at?: string
           error?: string | null
@@ -19091,6 +19094,15 @@ export type Database = {
         Returns: boolean
       }
       advance_video_production: { Args: { p_item_id: string }; Returns: string }
+      agent_storage_file_link: {
+        Args: {
+          p_path: string
+          p_requested_by?: string
+          p_tenant_id: string
+          p_valid_days?: number
+        }
+        Returns: Json
+      }
       agent_url_file_link: {
         Args: {
           p_file_name?: string

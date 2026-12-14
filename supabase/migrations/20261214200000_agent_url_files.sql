@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS public.agent_url_files (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES public.tenants (id) ON DELETE CASCADE,
   source_url text NOT NULL,
+  bucket_id text NOT NULL DEFAULT 'agent-url-files'
+    CHECK (bucket_id IN ('agent-url-files', 'carmen-media')),
   file_name text NOT NULL,
   requested_by text,
   status text NOT NULL DEFAULT 'pending'
@@ -215,6 +217,77 @@ $$;
 
 REVOKE ALL ON FUNCTION public.agent_url_file_status(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.agent_url_file_status(uuid, uuid) TO service_role;
+
+-- A link, valid p_valid_days, to a file the tenant already keeps in carmen-media under
+-- project-files/<tenant>/ (files projects saved there). Nothing is copied or downloaded; the
+-- daily cleanup never deletes these files, it only ends the link.
+CREATE OR REPLACE FUNCTION public.agent_storage_file_link(
+  p_tenant_id uuid,
+  p_path text,
+  p_requested_by text DEFAULT NULL,
+  p_valid_days integer DEFAULT 14
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $$
+DECLARE
+  v_path text := btrim(coalesce(p_path, ''));
+  v_object storage.objects%ROWTYPE;
+  v_base text;
+  v_token text;
+  v_id uuid;
+  v_expires timestamptz;
+BEGIN
+  IF p_valid_days IS NULL OR p_valid_days < 1 OR p_valid_days > 14 THEN
+    RAISE EXCEPTION 'agent_storage_file_link: p_valid_days must be between 1 and 14';
+  END IF;
+
+  -- Only the tenant's own project files, and no path tricks.
+  IF left(v_path, length('project-files/' || p_tenant_id || '/')) <> 'project-files/' || p_tenant_id || '/'
+     OR v_path ~ '(^|/)\.\.?(/|$)' THEN
+    RAISE EXCEPTION 'agent_storage_file_link: the path must be project-files/<tenant>/...';
+  END IF;
+
+  SELECT * INTO v_object
+  FROM storage.objects
+  WHERE bucket_id = 'carmen-media' AND name = v_path;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'agent_storage_file_link: no file % in carmen-media', v_path;
+  END IF;
+
+  SELECT decrypted_secret INTO v_base
+  FROM vault.decrypted_secrets WHERE name = 'public_api_url' LIMIT 1;
+  IF coalesce(v_base, '') = '' THEN
+    RAISE EXCEPTION 'agent_storage_file_link: vault secret public_api_url is missing';
+  END IF;
+
+  v_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_expires := now() + make_interval(days => p_valid_days);
+
+  INSERT INTO public.agent_url_files (
+    tenant_id, source_url, bucket_id, file_name, requested_by, status,
+    mime_type, file_size, bucket_path, token_hash, expires_at
+  ) VALUES (
+    p_tenant_id, 'storage://carmen-media/' || v_path, 'carmen-media',
+    left(regexp_replace(substring(v_path FROM '[^/]+$'), '[^A-Za-z0-9._-]+', '_', 'g'), 120),
+    p_requested_by, 'stored',
+    v_object.metadata->>'mimetype', (v_object.metadata->>'size')::bigint, v_path,
+    encode(sha256(convert_to(v_token, 'UTF8')), 'hex'), v_expires
+  ) RETURNING id INTO v_id;
+
+  RETURN jsonb_build_object(
+    'file_id', v_id,
+    'status', 'stored',
+    'link', rtrim(v_base, '/') || '/functions/v1/agent-url-file?tenant=' || p_tenant_id || '&t=' || v_token,
+    'expires_at', v_expires
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.agent_storage_file_link(uuid, text, text, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.agent_storage_file_link(uuid, text, text, integer) TO service_role;
 
 -- Daily at 03:30 UTC: agent-url-file deletes the files whose links expired.
 DO $$

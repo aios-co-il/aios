@@ -12,7 +12,7 @@
  * the link itself is the credential for a GET.
  */
 import { authorizeNotifyRequest } from "../claude-notify/auth.ts";
-import { keepFile } from "./download.ts";
+import { AGENT_URL_FILES_BUCKET, keepFile } from "./download.ts";
 import type { Fetcher, FileBucket, FileRows } from "./ports.ts";
 
 export type AgentUrlFileDeps = {
@@ -95,7 +95,12 @@ async function fetchPending(
 /** Deletes the bytes of expired files and marks them expired; returns how many. */
 async function cleanup(deps: AgentUrlFileDeps): Promise<number> {
   const files = await deps.rows.expired(CLEANUP_BATCH);
-  const paths = files.flatMap((f) => (f.bucket_path ? [f.bucket_path] : []));
+  // Only downloaded copies are deleted; a project file linked in place stays where it is.
+  const paths = files.flatMap((f) =>
+    f.bucket_path && f.bucket_id === AGENT_URL_FILES_BUCKET
+      ? [f.bucket_path]
+      : [],
+  );
   if (paths.length > 0) {
     await deps.bucket.remove(paths);
   }
@@ -120,7 +125,9 @@ async function serveLink(deps: AgentUrlFileDeps, url: URL): Promise<Response> {
     console.log(
       `[agent-url-file] ${file.id} opened (tenant ${file.tenant_id})`,
     );
-    return redirect(await deps.bucket.signedUrl(file.bucket_path));
+    return redirect(
+      await deps.bucket.signedUrl(file.bucket_id, file.bucket_path),
+    );
   }
   const downloading = file.status === "pending" || file.status === "fetching";
   const stale = Date.now() - Date.parse(file.updated_at) > STALE_DOWNLOAD_MS;

@@ -21,6 +21,7 @@ export async function fakes(status: KeptFile["status"] = "pending") {
     id: FILE_ID,
     tenant_id: TENANT,
     source_url: "https://cdn.example.com/render.mp4",
+    bucket_id: "agent-url-files",
     file_name: "render.mp4",
     status,
     bucket_path: status === "stored" ? `${TENANT}/${FILE_ID}/render.mp4` : null,
@@ -76,8 +77,8 @@ export async function fakes(status: KeptFile["status"] = "pending") {
       const bytes = (await new Response(body).arrayBuffer()).byteLength;
       uploads.push({ path, bytes, mime });
     },
-    signedUrl: (path) =>
-      Promise.resolve(`https://api.example.com/signed/${path}`),
+    signedUrl: (bucketId, path) =>
+      Promise.resolve(`https://api.example.com/signed/${bucketId}/${path}`),
     remove: (paths) => {
       removed.push(...paths);
       return Promise.resolve();
