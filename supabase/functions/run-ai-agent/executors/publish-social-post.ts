@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { invokeExecutorFunction } from "./invoke-executor-function.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessEntityClient } from "../../_shared/auth-helpers.ts";
@@ -47,6 +46,6 @@ export async function executePublishSocialPost(
 
 const publishSocialPostInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    page_id: optionalToolTextSchema,
+    page_id: z.string().optional(),
   }),
 );

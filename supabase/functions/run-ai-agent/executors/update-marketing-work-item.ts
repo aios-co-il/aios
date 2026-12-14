@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  jsonPayloadSchema,
-} from "../tool-input-schemas.ts";
+import { jsonPayloadSchema } from "../tool-input-schemas.ts";
 import type { Json } from "../../_shared/database.types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -65,11 +62,9 @@ export async function executeUpdateMarketingWorkItem(
 const updateMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
   z.object({
     payload_patch: z.record(jsonPayloadSchema).optional().catch(undefined),
-    item_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "item_id is required" }),
-    ),
-    title: optionalToolTextSchema,
-    status: optionalToolTextSchema,
+    item_id: z.string({ required_error: "item_id is required" }),
+    title: z.string().optional(),
+    status: z.string().optional(),
   }),
 );
 

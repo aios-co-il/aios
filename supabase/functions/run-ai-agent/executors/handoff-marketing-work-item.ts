@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { Database } from "../../_shared/database.types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -96,8 +95,6 @@ export async function executeHandoffMarketingWorkItem(
 
 const handoffMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    item_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "item_id is required" }),
-    ),
+    item_id: z.string({ required_error: "item_id is required" }),
   }),
 );

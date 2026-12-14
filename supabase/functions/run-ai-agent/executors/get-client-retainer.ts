@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 
@@ -62,6 +61,6 @@ export async function executeGetClientRetainer(
 
 const getClientRetainerInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: optionalToolTextSchema,
+    client_id: z.string().optional(),
   }),
 );

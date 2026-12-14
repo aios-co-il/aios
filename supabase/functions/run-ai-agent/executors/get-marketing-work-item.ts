@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { relationName } from "../tool-contracts-crm.ts";
 import type { MarketingWorkItemListRow } from "../tool-contracts-marketing.ts";
 
@@ -62,8 +61,6 @@ export async function executeGetMarketingWorkItem(
 
 const getMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    item_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "item_id is required" }),
-    ),
+    item_id: z.string({ required_error: "item_id is required" }),
   }),
 );

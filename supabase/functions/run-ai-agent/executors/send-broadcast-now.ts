@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 export async function executeSendBroadcastNow(
@@ -55,8 +54,6 @@ type SendBroadcastNowArgs = { broadcast_id: string };
 
 const sendBroadcastNowInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    broadcast_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "broadcast_id is required" }),
-    ),
+    broadcast_id: z.string({ required_error: "broadcast_id is required" }),
   }),
 );

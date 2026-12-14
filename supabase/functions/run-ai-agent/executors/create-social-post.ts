@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  toolStringListSchema,
-} from "../tool-input-schemas.ts";
+import { toolStringListSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateSocialPostArgs = {
@@ -67,13 +64,9 @@ export async function executeCreateSocialPost(
 
 const createSocialPostInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    title: optionalToolTextSchema.pipe(
-      z.string({ required_error: "title is required" }),
-    ),
-    content: optionalToolTextSchema.pipe(
-      z.string({ required_error: "content is required" }),
-    ),
-    post_type: optionalToolTextSchema,
+    title: z.string({ required_error: "title is required" }),
+    content: z.string({ required_error: "content is required" }),
+    post_type: z.string().optional(),
     media_urls: toolStringListSchema,
   }),
 );

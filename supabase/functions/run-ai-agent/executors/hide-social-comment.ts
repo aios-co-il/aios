@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { invokeExecutorFunction } from "./invoke-executor-function.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessEntityClient } from "../../_shared/auth-helpers.ts";
@@ -40,6 +39,6 @@ export async function executeHideSocialComment(
 
 const hideSocialCommentInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    comment_row_id: optionalToolTextSchema,
+    comment_row_id: z.string().optional(),
   }),
 );

@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  jsonPayloadSchema,
-} from "../tool-input-schemas.ts";
+import { jsonPayloadSchema } from "../tool-input-schemas.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { TablesInsert } from "../../_shared/database.types.ts";
@@ -106,7 +103,7 @@ const createBroadcastInputSchema = toolInputObjectSchema.pipe(
     integration_id: z
       .union([z.string(), z.number().transform(String)])
       .optional(),
-    name: optionalToolTextSchema,
-    body_text: optionalToolTextSchema,
+    name: z.string().optional(),
+    body_text: z.string().optional(),
   }),
 );
