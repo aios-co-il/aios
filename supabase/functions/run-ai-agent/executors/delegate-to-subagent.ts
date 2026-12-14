@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { toolStringListSchema } from "../tool-input-schemas.ts";
 import { subagentNotify } from "./subagent-notify.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { spawnSubagent } from "../../_shared/subagent.ts";
@@ -20,7 +23,9 @@ export async function executeDelegateToSubagent(
   args: DelegateToSubagentArgs,
   context: ToolExecutionContext,
 ) {
-  const { supabase, tenantId, userId, agentId, waNotify } = context;
+  const input = delegateToSubagentInputSchema.parse(args);
+
+  const { supabase, tenantId, actorUserId, agentId, waNotify } = context;
 
   if (!args.title || !args.prompt) {
     throw new Error("title and prompt are required");
@@ -30,13 +35,22 @@ export async function executeDelegateToSubagent(
     tenantId,
     title: args.title,
     prompt: args.prompt,
-    taskMode: args.task_mode || "background",
-    taskSkills: Array.isArray(args.task_skills) ? args.task_skills : undefined,
+    taskMode: input.task_mode || "background",
+    taskSkills: Array.isArray(input.task_skills)
+      ? input.task_skills
+      : undefined,
     priority: typeof args.priority === "number" ? args.priority : undefined,
-    createdBy: userId !== "system" ? userId : null,
+    createdBy: actorUserId,
     // When the caller is on WhatsApp, propagate the chat target so the
     // subagent can deliver its final result back to the same WA chat
     // instead of dying silently.
     notify: subagentNotify(waNotify),
   });
 }
+
+const delegateToSubagentInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    task_mode: z.string().optional(),
+    task_skills: toolStringListSchema,
+  }),
+);
