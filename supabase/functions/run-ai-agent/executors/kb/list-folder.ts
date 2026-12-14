@@ -1,12 +1,17 @@
-import type { ToolExecutionContext } from "../tool-context.ts";
+import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { optionalToolNumberSchema } from "../../tool-input-schemas.ts";
+import type { ToolExecutionContext } from "../../tool-context.ts";
 
-/** Preserves the existing kb_list_folder executor and side-effect order. */
 export async function executeKbListFolder(
   args: KbListFolderArgs,
   context: ToolExecutionContext,
 ) {
+  const input = kbListFolderInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
+  // tenant-scope: KB pointer listing retains the caller-resolved tenant set for accessible memory metadata.
   let q = supabase
     .from("carmen_memory_pointers")
     .select(
@@ -24,7 +29,7 @@ export async function executeKbListFolder(
   }
   const { data, error } = await q
     .order("ref_date", { ascending: false, nullsFirst: false })
-    .limit(args.limit || 50);
+    .limit(input.limit ?? 50);
   if (error) {
     throw error;
   }
@@ -37,3 +42,9 @@ type KbListFolderArgs = {
   path_prefix?: string;
   limit?: number;
 };
+
+const kbListFolderInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: optionalToolNumberSchema,
+  }),
+);
