@@ -1,6 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { relationName } from "../tool-contracts-crm.ts";
+import { relationName } from "./marketing-client-relation.ts";
 import type { MarketingWorkItemListRow } from "../tool-contracts-marketing.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";

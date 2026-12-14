@@ -8,7 +8,7 @@ type CreateFinanceEntryArgs = {
   date?: string;
 };
 
-/** Keeps legacy creation disabled until AIO-703 repairs its database contract. */
+/** Keeps legacy creation disabled while its database contract is unresolved. */
 export async function executeCreateFinanceEntry(
   args: CreateFinanceEntryArgs,
   context: ToolExecutionContext,

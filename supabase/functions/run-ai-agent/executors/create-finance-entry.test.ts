@@ -3,7 +3,7 @@ import { executeCreateFinanceEntry } from "./create-finance-entry.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
 
 Deno.test(
-  "finance creation stays disabled without a database write (AIO-703)",
+  "finance creation stays disabled without a database write",
   async () => {
     const fixture = executorClient([]);
     await assertRejects(

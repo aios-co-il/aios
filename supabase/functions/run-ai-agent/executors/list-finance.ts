@@ -1,7 +1,7 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
 import { toolNumberSchema } from "../tool-input-schemas.ts";
-import { financeEntries } from "../tool-contracts-crm.ts";
+import { relationName } from "./marketing-client-relation.ts";
 import { Constants } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
@@ -57,3 +57,16 @@ const listFinanceInputSchema = toolInputObjectSchema.pipe(
     ),
   }),
 );
+
+/** Legacy finance row; the embedded client name is read from `clients`. */
+const financeEntrySchema = z.object({ clients: z.unknown() }).passthrough();
+
+/** Projects valid finance rows while preserving their original fields. */
+export function financeEntries(rows: Array<unknown>) {
+  return rows.flatMap((row) => {
+    const entry = financeEntrySchema.safeParse(row);
+    return entry.success
+      ? [{ ...entry.data, client_name: relationName(entry.data.clients) }]
+      : [];
+  });
+}

@@ -10,7 +10,7 @@ import { requireUpdateEntityScope } from "./database-contracts.ts";
 import { marketingWorkItemListRows } from "./executors/list-marketing-work-items.ts";
 import { pulseSnapshotRows, retentionPulseRows } from "./pulse-rows.ts";
 import { automationStepArg } from "./tool-contracts-admin.ts";
-import { crmRecordDay } from "./tool-contracts-crm.ts";
+import { crmRecordDay } from "./executors/list-facebook-campaigns.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { isMetaNode, readMetaResponse } from "./meta-response.ts";

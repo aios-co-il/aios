@@ -1,5 +1,6 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import { financeEntries, relationName } from "./tool-contracts-crm.ts";
+import { financeEntries } from "./list-finance.ts";
+import { relationName } from "./marketing-client-relation.ts";
 
 Deno.test("embedded relation names and finance entries", () => {
   assertStrictEquals(relationName({ name: "Acme" }), "Acme");
