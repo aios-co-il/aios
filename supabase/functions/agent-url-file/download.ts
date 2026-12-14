@@ -91,6 +91,7 @@ async function fetchAllowed(
       address.protocol !== "https:" ||
       address.port !== "" ||
       address.username !== "" ||
+      address.password !== "" ||
       !hostAllowed(address.hostname, allowedHosts)
     ) {
       return { reason: `host ${address.hostname} is not allowed` };
