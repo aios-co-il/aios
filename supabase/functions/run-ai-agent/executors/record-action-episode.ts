@@ -17,10 +17,7 @@ export async function executeRecordActionEpisode(
   if (!topic) {
     throw new Error("action_type required");
   }
-  const summary = String(args.summary || "").slice(0, 4000);
-  if (!summary) {
-    throw new Error("summary required");
-  }
+  const summary = input.summary.slice(0, 4000);
   const topicTags = input.topic_tags;
   const tags = topicTags && topicTags.length ? topicTags : [topic];
   const importance = Math.max(1, Math.min(100, Number(args.importance) || 50));
@@ -53,6 +50,9 @@ type RecordActionEpisodeArgs = {
 
 const recordActionEpisodeInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    summary: z
+      .string({ required_error: "summary required" })
+      .min(1, "summary required"),
     topic_tags: toolStringListSchema,
   }),
 );
