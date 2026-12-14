@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { Constants } from "../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
@@ -98,16 +97,12 @@ export async function executeUpdateClientHealth(
 
 const updateClientHealthInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "client_id is required" }),
-    ),
+    client_id: z.string({ required_error: "client_id is required" }),
     mood_status: z.preprocess(
       (value) => value || undefined,
       z.enum(Constants.public.Enums.client_mood_status).optional(),
     ),
-    communication_status: optionalToolTextSchema,
-    note: optionalToolTextSchema.pipe(
-      z.string({ required_error: "note is required" }),
-    ),
+    communication_status: z.string().optional(),
+    note: z.string({ required_error: "note is required" }),
   }),
 );

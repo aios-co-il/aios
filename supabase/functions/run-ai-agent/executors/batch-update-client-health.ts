@@ -1,8 +1,5 @@
 import { z } from "npm:zod@3.25.76";
-import {
-  toolInputObjectSchema,
-  optionalToolTextSchema,
-} from "../tool-input-schemas.ts";
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { RETENTION_BATCH_LIMIT } from "../../_shared/client-retention.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
@@ -144,7 +141,7 @@ export async function executeBatchUpdateClientHealth(
 
 const batchHealthEntrySchema = toolInputObjectSchema.pipe(
   z.object({
-    mood_status: optionalToolTextSchema,
+    mood_status: z.string().optional(),
     note: z.string().optional().catch(undefined),
     communication_status: z
       .enum(["normal", "sensitive", "complaint"])
