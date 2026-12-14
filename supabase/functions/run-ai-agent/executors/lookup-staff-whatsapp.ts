@@ -14,7 +14,6 @@ export async function executeLookupStaffWhatsapp(
 
   const { supabase, tenantId, accessibleTenantIds } = context;
 
-  const entityType = input.entity_type || "auto";
   const onlyWithPhone = args.only_with_phone !== false;
   const limit = Math.min(Math.max(Number(args.limit) || 40, 1), 100);
   const search = String(args.search || "").trim();
@@ -22,7 +21,7 @@ export async function executeLookupStaffWhatsapp(
     supabase,
     accessibleTenantIds,
     tenantId,
-    entityType,
+    input.entity_type,
   );
   let rows = roster
     .map(formatStaffContact)
@@ -56,6 +55,8 @@ type LookupStaffWhatsappArgs = {
 
 const lookupStaffWhatsappInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    entity_type: optionalToolTextSchema,
+    entity_type: z
+      .preprocess((value) => value || undefined, optionalToolTextSchema)
+      .pipe(z.string().default("auto")),
   }),
 );

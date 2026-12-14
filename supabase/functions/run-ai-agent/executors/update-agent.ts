@@ -33,10 +33,14 @@ export async function executeUpdateAgent(
   if (args.engine !== undefined) {
     updates.engine = input.engine;
   }
-  for (const key of ["talent", "personality", "soul"] as const) {
-    if (args[key] !== undefined) {
-      updates[key] = input[key];
-    }
+  if (args.talent !== undefined) {
+    updates.talent = input.talent;
+  }
+  if (args.personality !== undefined) {
+    updates.personality = input.personality;
+  }
+  if (args.soul !== undefined) {
+    updates.soul = input.soul;
   }
   if (args.active !== undefined) {
     updates.active = args.active === null ? null : input.active;

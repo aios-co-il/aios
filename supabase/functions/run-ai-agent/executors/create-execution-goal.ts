@@ -4,7 +4,6 @@ import {
   optionalToolTextSchema,
   jsonPayloadSchema,
 } from "../tool-input-schemas.ts";
-import { successCriterionArgs } from "../goal-args.ts";
 import type { UnifiedGoalCreateArgs } from "../../_shared/goal-execution.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -108,3 +107,28 @@ const goalMilestoneInputSchema = toolInputObjectSchema.pipe(
     due_date: optionalToolTextSchema,
   }),
 );
+
+/** LLM-supplied success criterion; extra fields (e.g. verification_config) are kept as sent. */
+const successCriterionArgSchema = z
+  .object({
+    key: z.string().optional(),
+    description: z.string(),
+    required: z.boolean().optional(),
+    verification_type: z.string().optional(),
+    evidence_required: z.string().optional(),
+  })
+  .passthrough();
+
+type SuccessCriterionArg = z.infer<typeof successCriterionArgSchema>;
+
+const argListSchema = z.array(z.unknown()).optional().catch(undefined);
+
+/** Valid criteria of an LLM-supplied list; a missing or non-array value stays undefined. */
+export function successCriterionArgs(
+  value: unknown,
+): Array<SuccessCriterionArg> | undefined {
+  return argListSchema.parse(value)?.flatMap((entry) => {
+    const criterion = successCriterionArgSchema.safeParse(entry);
+    return criterion.success ? [criterion.data] : [];
+  });
+}

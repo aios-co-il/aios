@@ -1,5 +1,5 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import { successCriterionArgs } from "./goal-args.ts";
+import { successCriterionArgs } from "./create-execution-goal.ts";
 
 Deno.test("success criteria keep valid entries with their extra fields", () => {
   assertEquals<unknown>(
