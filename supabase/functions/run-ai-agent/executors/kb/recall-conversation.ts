@@ -12,7 +12,7 @@ export async function executeKbRecallConversation(
 
   const { supabase, accessibleTenantIds } = context;
 
-  // tenant-scope: conversation recall retains the caller-resolved tenant set for accessible episodes (AIO-95).
+  // tenant-scope: conversation recall retains the caller-resolved tenant set for accessible episodes.
   let q = supabase
     .from("carmen_memory_episodes")
     .select(
