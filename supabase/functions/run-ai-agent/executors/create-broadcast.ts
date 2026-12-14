@@ -101,7 +101,6 @@ type CreateBroadcastArgs = {
   integration_id?: string;
 };
 
-/** Fields consumed by createBroadcast; parse once before executing the tool. */
 const createBroadcastInputSchema = toolInputObjectSchema.pipe(
   z.object({
     audience_filter: z.record(jsonPayloadSchema).optional().catch(undefined),

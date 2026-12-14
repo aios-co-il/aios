@@ -61,7 +61,6 @@ export async function executeGetMarketingWorkItem(
   };
 }
 
-/** Fields consumed by getMarketingWorkItem; parse once before executing the tool. */
 const getMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
   z.object({
     item_id: optionalToolTextSchema.pipe(

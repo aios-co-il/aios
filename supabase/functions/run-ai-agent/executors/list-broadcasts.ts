@@ -42,7 +42,6 @@ type ListBroadcastsArgs = {
   limit?: number;
 };
 
-/** Fields consumed by listBroadcasts; parse once before executing the tool. */
 const listBroadcastsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

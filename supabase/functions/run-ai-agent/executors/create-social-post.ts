@@ -66,7 +66,6 @@ export async function executeCreateSocialPost(
   };
 }
 
-/** Fields consumed by createSocialPost; parse once before executing the tool. */
 const createSocialPostInputSchema = toolInputObjectSchema.pipe(
   z.object({
     title: optionalToolTextSchema.pipe(

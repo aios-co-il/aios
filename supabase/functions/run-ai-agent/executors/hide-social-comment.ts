@@ -39,7 +39,6 @@ export async function executeHideSocialComment(
   return result.data;
 }
 
-/** Fields consumed by hideSocialComment; parse once before executing the tool. */
 const hideSocialCommentInputSchema = toolInputObjectSchema.pipe(
   z.object({
     comment_row_id: optionalToolTextSchema,

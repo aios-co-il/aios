@@ -51,7 +51,6 @@ export async function executeCancelBroadcast(
 
 type CancelBroadcastArgs = { broadcast_id: string };
 
-/** Fields consumed by cancelBroadcast; parse once before executing the tool. */
 const cancelBroadcastInputSchema = toolInputObjectSchema.pipe(
   z.object({
     broadcast_id: optionalToolTextSchema.pipe(

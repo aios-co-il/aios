@@ -95,7 +95,6 @@ export async function executeHandoffMarketingWorkItem(
   };
 }
 
-/** Fields consumed by handoffMarketingWorkItem; parse once before executing the tool. */
 const handoffMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
   z.object({
     item_id: optionalToolTextSchema.pipe(

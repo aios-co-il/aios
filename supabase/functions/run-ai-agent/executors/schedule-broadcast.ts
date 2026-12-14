@@ -54,7 +54,6 @@ type ScheduleBroadcastArgs = {
   scheduled_at: string;
 };
 
-/** Fields consumed by scheduleBroadcast; parse once before executing the tool. */
 const scheduleBroadcastInputSchema = toolInputObjectSchema.pipe(
   z.object({
     broadcast_id: optionalToolTextSchema.pipe(

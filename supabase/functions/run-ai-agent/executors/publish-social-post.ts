@@ -46,7 +46,6 @@ export async function executePublishSocialPost(
   return result.data;
 }
 
-/** Fields consumed by publishSocialPost; parse once before executing the tool. */
 const publishSocialPostInputSchema = toolInputObjectSchema.pipe(
   z.object({
     page_id: optionalToolTextSchema,

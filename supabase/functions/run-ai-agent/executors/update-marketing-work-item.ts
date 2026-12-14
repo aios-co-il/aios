@@ -63,7 +63,6 @@ export async function executeUpdateMarketingWorkItem(
   };
 }
 
-/** Fields consumed by updateMarketingWorkItem; parse once before executing the tool. */
 const updateMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
   z.object({
     payload_patch: z.record(jsonPayloadSchema).optional().catch(undefined),

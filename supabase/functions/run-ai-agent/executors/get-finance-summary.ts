@@ -50,7 +50,6 @@ export async function executeGetFinanceSummary(
   };
 }
 
-/** Fields consumed by getFinanceSummary; parse once before executing the tool. */
 const getFinanceSummaryInputSchema = toolInputObjectSchema.pipe(
   z.object({
     month: z.union([z.string(), z.number().transform(String)]).optional(),

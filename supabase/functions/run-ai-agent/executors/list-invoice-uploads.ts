@@ -35,7 +35,6 @@ export async function executeListInvoiceUploads(
   return { count: data?.length || 0, invoices: data || [] };
 }
 
-/** Fields consumed by listInvoiceUploads; parse once before executing the tool. */
 const listInvoiceUploadsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

@@ -72,7 +72,6 @@ export async function executeListMarketingWorkItems(
   };
 }
 
-/** Fields consumed by listMarketingWorkItems; parse once before executing the tool. */
 const listMarketingWorkItemsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

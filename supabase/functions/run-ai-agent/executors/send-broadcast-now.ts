@@ -54,7 +54,6 @@ export async function executeSendBroadcastNow(
 
 type SendBroadcastNowArgs = { broadcast_id: string };
 
-/** Fields consumed by sendBroadcastNow; parse once before executing the tool. */
 const sendBroadcastNowInputSchema = toolInputObjectSchema.pipe(
   z.object({
     broadcast_id: optionalToolTextSchema.pipe(

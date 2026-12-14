@@ -49,7 +49,6 @@ export async function executeListFinance(
   };
 }
 
-/** Fields consumed by listFinance; parse once before executing the tool. */
 const listFinanceInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

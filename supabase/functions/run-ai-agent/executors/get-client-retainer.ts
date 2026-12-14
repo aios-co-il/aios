@@ -61,7 +61,6 @@ export async function executeGetClientRetainer(
   };
 }
 
-/** Fields consumed by getClientRetainer; parse once before executing the tool. */
 const getClientRetainerInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,
