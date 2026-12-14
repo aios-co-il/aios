@@ -7,7 +7,7 @@ import {
   assertThrows,
 } from "jsr:@std/assert@1";
 import { requireUpdateEntityScope } from "./database-contracts.ts";
-import { marketingWorkItemListRows } from "./marketing-rows.ts";
+import { marketingWorkItemListRows } from "./executors/list-marketing-work-items.ts";
 import { pulseSnapshotRows, retentionPulseRows } from "./pulse-rows.ts";
 import { automationStepArg } from "./tool-contracts-admin.ts";
 import { crmRecordDay } from "./tool-contracts-crm.ts";
