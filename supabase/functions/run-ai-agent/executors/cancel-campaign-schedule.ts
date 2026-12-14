@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CancelCampaignScheduleArgs = { schedule_id: string };
@@ -30,8 +29,6 @@ export async function executeCancelCampaignSchedule(
 
 const cancelCampaignScheduleInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    schedule_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "schedule_id is required" }),
-    ),
+    schedule_id: z.string({ required_error: "schedule_id is required" }),
   }),
 );

@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { listVerifyTables } from "../verify-tables.ts";
@@ -53,6 +52,6 @@ export async function executeVerifyReportVsMeta(
 const verifyReportVsMetaInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: z.union([z.string(), z.number().transform(String)]).optional(),
-    agency_name: optionalToolTextSchema,
+    agency_name: z.string().optional(),
   }),
 );

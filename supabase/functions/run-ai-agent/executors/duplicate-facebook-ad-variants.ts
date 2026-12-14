@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { loadDuplicateAdSource } from "./duplicate-ad-source.ts";
 import {
   findPendingAdDuplicate,
@@ -141,6 +140,6 @@ export async function executeDuplicateFacebookAdVariants(
 
 const duplicateFacebookAdVariantsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: optionalToolTextSchema,
+    client_id: z.string().optional(),
   }),
 );

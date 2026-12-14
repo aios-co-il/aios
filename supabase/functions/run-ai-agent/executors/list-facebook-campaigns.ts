@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { crmRecordDay } from "../tool-contracts-crm.ts";
 type StoredCampaignStatus = {
   campaign_id?: string | number | null;
@@ -136,6 +135,6 @@ export async function executeListFacebookCampaigns(
 
 const listFacebookCampaignsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: optionalToolTextSchema,
+    client_id: z.string().optional(),
   }),
 );

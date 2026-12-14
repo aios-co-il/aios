@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ResolveCampaignAlertArgs = { alert_id: string };
@@ -33,8 +32,6 @@ export async function executeResolveCampaignAlert(
 
 const resolveCampaignAlertInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    alert_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "alert_id is required" }),
-    ),
+    alert_id: z.string({ required_error: "alert_id is required" }),
   }),
 );

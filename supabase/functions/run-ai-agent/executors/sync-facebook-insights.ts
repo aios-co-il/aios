@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 
@@ -97,7 +96,7 @@ export async function executeSyncFacebookInsights(
 
 const syncFacebookInsightsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    table_id: optionalToolTextSchema,
-    client_id: optionalToolTextSchema,
+    table_id: z.string().optional(),
+    client_id: z.string().optional(),
   }),
 );

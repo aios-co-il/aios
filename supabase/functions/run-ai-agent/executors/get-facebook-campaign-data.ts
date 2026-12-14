@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  optionalToolNumberSchema,
-} from "../tool-input-schemas.ts";
+import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { resolveClientTenantId } from "./client-tenant.ts";
@@ -103,7 +100,7 @@ export async function executeGetFacebookCampaignData(
 
 const getFacebookCampaignDataInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    client_id: optionalToolTextSchema,
+    client_id: z.string().optional(),
     days: optionalToolNumberSchema,
   }),
 );
