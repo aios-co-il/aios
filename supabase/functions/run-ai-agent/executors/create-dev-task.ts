@@ -26,7 +26,6 @@ type CreateDevTaskArgs = {
   source_message?: string;
 };
 
-/** Preserves the existing create_dev_task executor and side-effect order. */
 export async function executeCreateDevTask(
   args: CreateDevTaskArgs,
   context: ToolExecutionContext,

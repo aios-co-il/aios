@@ -7,7 +7,6 @@ import { selectStaffMatch } from "../../_shared/staff-whatsapp.ts";
 import { formatStaffContact } from "../../_shared/staff-whatsapp.ts";
 import { sendStaffWhatsappMessage } from "../staff-alert-tool.ts";
 
-/** Preserves the existing send_message_to_campaigner executor and side-effect order. */
 export async function executeSendMessageToCampaigner(
   args: SendMessageToCampaignerArgs & {
     message?: string;

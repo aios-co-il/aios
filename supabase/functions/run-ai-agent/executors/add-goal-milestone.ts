@@ -11,7 +11,6 @@ type AddGoalMilestoneArgs = {
   due_date?: string;
 };
 
-/** Preserves the existing add_goal_milestone executor and side-effect order. */
 export async function executeAddGoalMilestone(
   args: AddGoalMilestoneArgs,
   context: ToolExecutionContext,

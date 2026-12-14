@@ -6,7 +6,6 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 import { formatStaffContact } from "../../_shared/staff-whatsapp.ts";
 import { scoreNameMatchSafe } from "../executors/name-match.ts";
 
-/** Preserves the existing lookup_staff_whatsapp executor and side-effect order. */
 export async function executeLookupStaffWhatsapp(
   args: LookupStaffWhatsappArgs,
   context: ToolExecutionContext,

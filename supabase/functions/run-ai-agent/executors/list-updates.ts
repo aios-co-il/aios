@@ -14,7 +14,6 @@ type ListUpdatesArgs = {
   limit?: number;
 };
 
-/** Preserves the existing list_updates executor and side-effect order. */
 export async function executeListUpdates(
   args: ListUpdatesArgs,
   context: ToolExecutionContext,

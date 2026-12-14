@@ -10,7 +10,6 @@ type AddGoalBlockerArgs = {
   description?: string;
 };
 
-/** Preserves the existing add_goal_blocker executor and side-effect order. */
 export async function executeAddGoalBlocker(
   args: AddGoalBlockerArgs,
   context: ToolExecutionContext,

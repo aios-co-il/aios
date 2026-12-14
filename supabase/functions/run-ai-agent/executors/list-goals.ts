@@ -5,7 +5,6 @@ import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ListGoalsArgs = { status?: string; limit?: number };
 
-/** Preserves the existing list_goals executor and side-effect order. */
 export async function executeListGoals(
   args: ListGoalsArgs,
   context: ToolExecutionContext,

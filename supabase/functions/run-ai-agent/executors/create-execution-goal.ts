@@ -37,7 +37,6 @@ type CreateExecutionGoalArgs = {
   }>;
 };
 
-/** Preserves the existing create_execution_goal executor and side-effect order. */
 export async function executeCreateExecutionGoal(
   args: CreateExecutionGoalArgs,
   context: ToolExecutionContext,

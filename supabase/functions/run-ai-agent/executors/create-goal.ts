@@ -12,7 +12,6 @@ type CreateGoalArgs = {
   owner_id?: string;
 };
 
-/** Preserves the existing create_goal executor and side-effect order. */
 export async function executeCreateGoal(
   args: CreateGoalArgs,
   context: ToolExecutionContext,

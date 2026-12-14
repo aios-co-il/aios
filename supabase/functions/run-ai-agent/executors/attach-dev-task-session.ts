@@ -10,7 +10,6 @@ type AttachDevTaskSessionArgs = {
   cursor_session_url?: string;
 };
 
-/** Preserves the existing attach_dev_task_session executor and side-effect order. */
 export async function executeAttachDevTaskSession(
   args: AttachDevTaskSessionArgs,
   context: ToolExecutionContext,

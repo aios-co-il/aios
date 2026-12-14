@@ -11,7 +11,6 @@ type ListClientMediaArgs = {
   limit?: number;
 };
 
-/** Preserves the existing list_client_media executor and side-effect order. */
 export async function executeListClientMedia(
   args: ListClientMediaArgs,
   context: ToolExecutionContext,
