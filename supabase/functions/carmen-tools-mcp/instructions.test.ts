@@ -31,10 +31,6 @@ Deno.test("the instructions name the report tools that exist", async () => {
 });
 
 Deno.test("the instructions keep Lilo's client sends out of the queue", () => {
-  assertStringIncludes(SERVER_INSTRUCTIONS, "לא עוברת לעולם בתור האישור");
   assertStringIncludes(SERVER_INSTRUCTIONS, "client_card_send_not_direct");
-  assertStringIncludes(
-    SERVER_INSTRUCTIONS,
-    "claude_queue_group_send_as_david בוטל",
-  );
+  assertStringIncludes(SERVER_INSTRUCTIONS, "contact_type group");
 });
