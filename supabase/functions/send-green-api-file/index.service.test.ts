@@ -31,6 +31,16 @@ const BODY = {
   sendRef: "claude_send_as:log-1",
 };
 
+/** Green API's call rejects, as a fetch aborted by its timeout does. */
+function throwing(error: Error): Route {
+  return (call) => {
+    if (call.url.includes("api.green-api.com")) {
+      throw error;
+    }
+    return undefined;
+  };
+}
+
 const ROUTES = [
   MEMBER,
   superAdmin(false),
@@ -66,6 +76,38 @@ Deno.test("send-green-api-file service-role send", async (t) => {
       assertEquals(
         (row?.body as { message_text?: string })?.message_text,
         "[מסמך: מצגת.pdf]",
+      );
+    },
+  );
+
+  await t.step("keeps a malformed encoded name as sent", async () => {
+    const run = await serviceSend(ROUTES, {
+      ...BODY,
+      fileUrl: "https://files.example.com/100%.pdf",
+    });
+
+    assertEquals(run.status, 200);
+    const green = run.calls.find((call) =>
+      call.url.includes("api.green-api.com"),
+    );
+    assertEquals((green?.body as { fileName?: string })?.fileName, "100%.pdf");
+  });
+
+  await t.step(
+    "answers 202 when Green API does not confirm in time",
+    async () => {
+      const timeout = Object.assign(new Error("timed out"), {
+        name: "TimeoutError",
+      });
+      const run = await serviceSend(
+        [...ROUTES.filter((route) => route !== GREEN_OK), throwing(timeout)],
+        BODY,
+      );
+
+      assertEquals(run.status, 202);
+      assertEquals(
+        run.calls.some((call) => call.url.includes("chat_messages")),
+        false,
       );
     },
   );

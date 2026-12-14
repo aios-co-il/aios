@@ -41,8 +41,7 @@ export async function readUrlSend(
     return { error: "fileUrl must be an https URL" };
   }
   const name =
-    field("filename") ||
-    decodeURIComponent(url.pathname.split("/").pop() || "") ||
+    readableName(field("filename") || url.pathname.split("/").pop() || "") ||
     "file";
   return {
     senderUserId,
@@ -72,6 +71,15 @@ function httpsUrl(value: string | null): URL | null {
     return url.protocol === "https:" ? url : null;
   } catch {
     return null;
+  }
+}
+
+/** A percent-encoded file name decoded; a malformed one stays as sent. */
+function readableName(name: string): string {
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
   }
 }
 

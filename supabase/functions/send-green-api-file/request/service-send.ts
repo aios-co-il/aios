@@ -8,6 +8,7 @@ import { sendKindColumns } from "../../_shared/client-card/send-kind.ts";
 import { authorizeClientSend } from "../../_shared/client-send/authorize.ts";
 import { serviceClient } from "../../_shared/supabase-clients.ts";
 import { reply } from "../respond.ts";
+import type { GreenAnswer } from "../send/green-upload.ts";
 import { sendGreenFileByUrl } from "../send/green-url-send.ts";
 import { prepareGreenFileSend } from "../send/prepare.ts";
 import { saveSentFile } from "../send/save-sent-file.ts";
@@ -53,12 +54,25 @@ export async function sendFileForService(req: Request): Promise<Response> {
   if ("refusal" in send) {
     return reply(send.refusal.body, send.refusal.status);
   }
-  const answer = await sendGreenFileByUrl(
-    send.line,
-    send.chatId,
-    body.file,
-    body.fields.caption,
-  );
+  let answer: GreenAnswer;
+  try {
+    answer = await sendGreenFileByUrl(
+      send.line,
+      send.chatId,
+      body.file,
+      body.fields.caption,
+    );
+  } catch (error) {
+    if (!(error instanceof Error && error.name === "TimeoutError")) {
+      throw error;
+    }
+    // Green API may have sent it: 202 tells claude-send-as never to repeat it.
+    console.error("[send-green-api-file] service send timed out:", error);
+    return reply(
+      { success: false, error: "Green API did not confirm the send" },
+      202,
+    );
+  }
   await saveSentFile(admin, {
     ...send,
     fields: body.fields,
