@@ -97,7 +97,6 @@ export async function executeUpdateClientHealth(
   };
 }
 
-/** Fields consumed by updateClientHealth; parse once before executing the tool. */
 const updateClientHealthInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema.pipe(
