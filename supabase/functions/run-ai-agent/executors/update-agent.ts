@@ -1,10 +1,7 @@
 import { nullableToolTextSchema } from "../tool-input-schemas.ts";
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  toolBooleanSchema,
-} from "../tool-input-schemas.ts";
+import { toolBooleanSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 
@@ -63,11 +60,9 @@ const updateAgentInputSchema = toolInputObjectSchema.pipe(
     talent: nullableToolTextSchema,
     personality: nullableToolTextSchema,
     soul: nullableToolTextSchema,
-    name: optionalToolTextSchema,
-    engine: optionalToolTextSchema,
+    name: z.string().optional(),
+    engine: z.string().optional(),
     active: toolBooleanSchema.nullable(),
-    agent_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "agent_id is required" }),
-    ),
+    agent_id: z.string({ required_error: "agent_id is required" }),
   }),
 );

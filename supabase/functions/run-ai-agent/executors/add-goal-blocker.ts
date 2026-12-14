@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { addGoalBlocker } from "../../_shared/goal-execution.ts";
 
@@ -30,6 +29,6 @@ export async function executeAddGoalBlocker(
 
 const addGoalBlockerInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    description: optionalToolTextSchema,
+    description: z.string().optional(),
   }),
 );

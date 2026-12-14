@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 
@@ -62,9 +61,7 @@ export async function executeUpdateSkill(
 
 const updateSkillInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    skill_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "skill_id is required" }),
-    ),
-    body: optionalToolTextSchema,
+    skill_id: z.string({ required_error: "skill_id is required" }),
+    body: z.string().optional(),
   }),
 );

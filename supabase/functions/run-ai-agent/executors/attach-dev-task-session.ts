@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { attachDevTaskSession } from "../../_shared/dev-tasks.ts";
 
@@ -30,6 +29,6 @@ export async function executeAttachDevTaskSession(
 
 const attachDevTaskSessionInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    cursor_session_url: optionalToolTextSchema,
+    cursor_session_url: z.string().optional(),
   }),
 );

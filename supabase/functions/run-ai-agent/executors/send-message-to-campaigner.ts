@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { loadStaffWhatsappRoster } from "./staff-whatsapp-roster.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { selectStaffMatch } from "../../_shared/staff-whatsapp.ts";
@@ -112,9 +111,9 @@ type SendMessageToCampaignerArgs = {
 
 const sendMessageToCampaignerInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    entity_type: optionalToolTextSchema,
-    staff_id: optionalToolTextSchema,
-    campaigner_id: optionalToolTextSchema,
-    name: optionalToolTextSchema,
+    entity_type: z.string().optional(),
+    staff_id: z.string().optional(),
+    campaigner_id: z.string().optional(),
+    name: z.string().optional(),
   }),
 );

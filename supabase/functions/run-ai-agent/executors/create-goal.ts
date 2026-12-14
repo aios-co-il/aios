@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateGoalArgs = {
@@ -43,15 +42,13 @@ export async function executeCreateGoal(
 
 const createGoalInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    title: optionalToolTextSchema.pipe(
-      z.string({ required_error: "title is required" }),
-    ),
-    description: optionalToolTextSchema,
+    title: z.string({ required_error: "title is required" }),
+    description: z.string().optional(),
     parent_goal_id: z
       .union([z.string(), z.number().transform(String)])
       .optional(),
-    due_date: optionalToolTextSchema,
-    owner_type: optionalToolTextSchema,
-    owner_id: optionalToolTextSchema,
+    due_date: z.string().optional(),
+    owner_type: z.string().optional(),
+    owner_id: z.string().optional(),
   }),
 );

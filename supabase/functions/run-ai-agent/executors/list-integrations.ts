@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { integrationTypesFor } from "../whatsapp-lines.ts";
 
@@ -43,8 +42,6 @@ export async function executeListIntegrations(
 
 const listIntegrationsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    type: optionalToolTextSchema.pipe(
-      z.string({ required_error: "type is required" }),
-    ),
+    type: z.string({ required_error: "type is required" }),
   }),
 );

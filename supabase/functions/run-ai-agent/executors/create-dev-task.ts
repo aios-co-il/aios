@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { resolveDevTaskActorUserId } from "../../_shared/dev-escalation-auth.ts";
 import { findDuplicateDevTasks } from "../../_shared/dev-tasks.ts";
@@ -93,21 +92,21 @@ export async function executeCreateDevTask(
 
 const createDevTaskInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    problem: optionalToolTextSchema,
-    expected_behavior: optionalToolTextSchema,
-    current_behavior: optionalToolTextSchema,
-    scope: optionalToolTextSchema,
-    affected_areas: optionalToolTextSchema,
-    constraints: optionalToolTextSchema,
-    acceptance_criteria: optionalToolTextSchema,
-    base_branch: optionalToolTextSchema,
-    environment: optionalToolTextSchema,
-    requested_by: optionalToolTextSchema,
-    priority: optionalToolTextSchema,
-    assigned_agent: optionalToolTextSchema,
-    source_conversation_id: optionalToolTextSchema,
-    source_message: optionalToolTextSchema,
-    dedup_of: optionalToolTextSchema,
-    goal_id: optionalToolTextSchema,
+    problem: z.string().optional(),
+    expected_behavior: z.string().optional(),
+    current_behavior: z.string().optional(),
+    scope: z.string().optional(),
+    affected_areas: z.string().optional(),
+    constraints: z.string().optional(),
+    acceptance_criteria: z.string().optional(),
+    base_branch: z.string().optional(),
+    environment: z.string().optional(),
+    requested_by: z.string().optional(),
+    priority: z.string().optional(),
+    assigned_agent: z.string().optional(),
+    source_conversation_id: z.string().optional(),
+    source_message: z.string().optional(),
+    dedup_of: z.string().optional(),
+    goal_id: z.string().optional(),
   }),
 );

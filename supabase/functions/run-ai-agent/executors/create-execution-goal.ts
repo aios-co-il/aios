@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  jsonPayloadSchema,
-} from "../tool-input-schemas.ts";
+import { jsonPayloadSchema } from "../tool-input-schemas.ts";
 import type { UnifiedGoalCreateArgs } from "../../_shared/goal-execution.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -88,23 +85,23 @@ export async function executeCreateExecutionGoal(
 
 const createExecutionGoalInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    description: optionalToolTextSchema,
-    due_date: optionalToolTextSchema,
-    priority: optionalToolTextSchema,
-    completion_criteria: optionalToolTextSchema,
-    next_action: optionalToolTextSchema,
-    objective: optionalToolTextSchema,
+    description: z.string().optional(),
+    due_date: z.string().optional(),
+    priority: z.string().optional(),
+    completion_criteria: z.string().optional(),
+    next_action: z.string().optional(),
+    objective: z.string().optional(),
     constraints: z.record(jsonPayloadSchema).optional().catch(undefined),
     scope: z.record(jsonPayloadSchema).optional().catch(undefined),
-    risk_level: optionalToolTextSchema,
+    risk_level: z.string().optional(),
   }),
 );
 
 const goalMilestoneInputSchema = toolInputObjectSchema.pipe(
   z.object({
     title: z.unknown().optional(),
-    description: optionalToolTextSchema,
-    due_date: optionalToolTextSchema,
+    description: z.string().optional(),
+    due_date: z.string().optional(),
   }),
 );
 

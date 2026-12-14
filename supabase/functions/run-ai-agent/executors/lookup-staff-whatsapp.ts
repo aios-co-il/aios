@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import { loadStaffWhatsappRoster } from "./staff-whatsapp-roster.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { formatStaffContact } from "../../_shared/staff-whatsapp.ts";
@@ -55,8 +54,9 @@ type LookupStaffWhatsappArgs = {
 
 const lookupStaffWhatsappInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    entity_type: z
-      .preprocess((value) => value || undefined, optionalToolTextSchema)
-      .pipe(z.string().default("auto")),
+    entity_type: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().default("auto"),
+    ),
   }),
 );

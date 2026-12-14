@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  toolStringListSchema,
-} from "../tool-input-schemas.ts";
+import { toolStringListSchema } from "../tool-input-schemas.ts";
 import { subagentNotify } from "./subagent-notify.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { spawnSubagent } from "../../_shared/subagent.ts";
@@ -53,7 +50,7 @@ export async function executeDelegateToSubagent(
 
 const delegateToSubagentInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    task_mode: optionalToolTextSchema,
+    task_mode: z.string().optional(),
     task_skills: toolStringListSchema,
   }),
 );

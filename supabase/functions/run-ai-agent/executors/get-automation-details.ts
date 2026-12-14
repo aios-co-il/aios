@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { AutomationFlowStepRow } from "../tool-contracts-marketing.ts";
 import { readAutomationStepSummary } from "../tool-storage-contracts.ts";
@@ -85,6 +84,6 @@ export async function executeGetAutomationDetails(
 
 const getAutomationDetailsInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    automation_id: optionalToolTextSchema,
+    automation_id: z.string().optional(),
   }),
 );

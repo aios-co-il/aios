@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  toolBooleanSchema,
-} from "../tool-input-schemas.ts";
+import { toolBooleanSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ToggleIntegrationArgs = {
@@ -35,8 +32,6 @@ export async function executeToggleIntegration(
 const toggleIntegrationInputSchema = toolInputObjectSchema.pipe(
   z.object({
     is_active: toolBooleanSchema,
-    integration_id: optionalToolTextSchema.pipe(
-      z.string({ required_error: "integration_id is required" }),
-    ),
+    integration_id: z.string({ required_error: "integration_id is required" }),
   }),
 );

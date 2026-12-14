@@ -1,9 +1,6 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  toolStringListSchema,
-} from "../tool-input-schemas.ts";
+import { toolStringListSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateSkillArgs = {
@@ -50,15 +47,9 @@ export async function executeCreateSkill(
 
 const createSkillInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    name: optionalToolTextSchema.pipe(
-      z.string({ required_error: "name is required" }),
-    ),
-    description: optionalToolTextSchema.pipe(
-      z.string({ required_error: "description is required" }),
-    ),
-    body: optionalToolTextSchema.pipe(
-      z.string({ required_error: "body is required" }),
-    ),
+    name: z.string({ required_error: "name is required" }),
+    description: z.string({ required_error: "description is required" }),
+    body: z.string({ required_error: "body is required" }),
     trigger_phrases: toolStringListSchema,
   }),
 );

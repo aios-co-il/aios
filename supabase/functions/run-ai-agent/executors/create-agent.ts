@@ -1,6 +1,5 @@
 import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type CreateAgentArgs = {
@@ -44,12 +43,10 @@ export async function executeCreateAgent(
 
 const createAgentInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    name: optionalToolTextSchema.pipe(
-      z.string({ required_error: "name is required" }),
-    ),
-    talent: optionalToolTextSchema,
-    personality: optionalToolTextSchema,
-    soul: optionalToolTextSchema,
-    engine: optionalToolTextSchema,
+    name: z.string({ required_error: "name is required" }),
+    talent: z.string().optional(),
+    personality: z.string().optional(),
+    soul: z.string().optional(),
+    engine: z.string().optional(),
   }),
 );
