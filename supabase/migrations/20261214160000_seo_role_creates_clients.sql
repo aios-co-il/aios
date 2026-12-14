@@ -92,3 +92,6 @@ $$;
 
 REVOKE ALL ON FUNCTION public.create_client_with_assignment(uuid, uuid, text, text, text, text, text, numeric, numeric, text, text, boolean, text[], text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_client_with_assignment(uuid, uuid, text, text, text, text, text, numeric, numeric, text, text, boolean, text[], text, text) TO authenticated, service_role;
+
+COMMENT ON FUNCTION public.create_client_with_assignment(uuid, uuid, text, text, text, text, text, numeric, numeric, text, text, boolean, text[], text, text) IS
+  'Creates a client in the caller''s active tenant. Allowed roles there: owner, team_manager, sales_person, campaigner, seo. The caller picks the services (SEO or any other); nothing is tagged automatically.';
