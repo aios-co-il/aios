@@ -140,7 +140,6 @@ export async function executeDuplicateFacebookAdVariants(
   };
 }
 
-/** Fields consumed by duplicateFacebookAdVariants; parse once before executing the tool. */
 const duplicateFacebookAdVariantsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,

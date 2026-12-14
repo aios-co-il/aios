@@ -102,7 +102,6 @@ export async function executeGetFacebookCampaignData(
   };
 }
 
-/** Fields consumed by getFacebookCampaignData; parse once before executing the tool. */
 const getFacebookCampaignDataInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,

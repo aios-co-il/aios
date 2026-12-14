@@ -25,7 +25,6 @@ export async function executeAcknowledgeCampaignAlert(
   return { success: true, alert_id: input.alert_id };
 }
 
-/** Fields consumed by acknowledgeCampaignAlert; parse once before executing the tool. */
 const acknowledgeCampaignAlertInputSchema = toolInputObjectSchema.pipe(
   z.object({
     alert_id: optionalToolTextSchema.pipe(

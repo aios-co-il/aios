@@ -135,7 +135,6 @@ export async function executeListFacebookCampaigns(
   return { count: campaigns.length, campaigns };
 }
 
-/** Fields consumed by listFacebookCampaigns; parse once before executing the tool. */
 const listFacebookCampaignsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,

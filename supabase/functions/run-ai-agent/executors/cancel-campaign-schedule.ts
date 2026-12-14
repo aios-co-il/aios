@@ -29,7 +29,6 @@ export async function executeCancelCampaignSchedule(
   };
 }
 
-/** Fields consumed by cancelCampaignSchedule; parse once before executing the tool. */
 const cancelCampaignScheduleInputSchema = toolInputObjectSchema.pipe(
   z.object({
     schedule_id: optionalToolTextSchema.pipe(

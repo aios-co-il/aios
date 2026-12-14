@@ -32,7 +32,6 @@ export async function executeResolveCampaignAlert(
   };
 }
 
-/** Fields consumed by resolveCampaignAlert; parse once before executing the tool. */
 const resolveCampaignAlertInputSchema = toolInputObjectSchema.pipe(
   z.object({
     alert_id: optionalToolTextSchema.pipe(

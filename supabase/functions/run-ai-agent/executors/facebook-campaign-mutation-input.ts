@@ -4,7 +4,6 @@ import {
   optionalToolTextSchema,
 } from "../tool-input-schemas.ts";
 
-/** Fields consumed by facebookCampaignMutation; parse once before executing the tool. */
 export const facebookCampaignMutationInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,

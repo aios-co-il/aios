@@ -120,7 +120,6 @@ export async function executeInspectFacebookAd(
   };
 }
 
-/** Fields consumed by inspectFacebookAd; parse once before executing the tool. */
 const inspectFacebookAdInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,

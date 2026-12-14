@@ -88,7 +88,6 @@ export async function executeAnalyzeFacebookCampaign(
     : { error: "analyze_failed", details: json };
 }
 
-/** Fields consumed by analyzeFacebookCampaign; parse once before executing the tool. */
 const analyzeFacebookCampaignInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,

@@ -39,7 +39,6 @@ export async function executeListCampaignSchedules(
   return { count: data.length, schedules: data };
 }
 
-/** Fields consumed by listCampaignSchedules; parse once before executing the tool. */
 const listCampaignSchedulesInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,

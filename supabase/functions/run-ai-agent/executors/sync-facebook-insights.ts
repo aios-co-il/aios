@@ -95,7 +95,6 @@ export async function executeSyncFacebookInsights(
   };
 }
 
-/** Fields consumed by syncFacebookInsights; parse once before executing the tool. */
 const syncFacebookInsightsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     table_id: optionalToolTextSchema,

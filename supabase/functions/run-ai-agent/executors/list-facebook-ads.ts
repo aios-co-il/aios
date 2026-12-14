@@ -43,7 +43,6 @@ export async function executeListFacebookAds(
   };
 }
 
-/** Fields consumed by listFacebookAds; parse once before executing the tool. */
 const listFacebookAdsInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,

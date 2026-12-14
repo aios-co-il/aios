@@ -120,7 +120,6 @@ export async function executeCreateGoogleAdsReportTable(
   };
 }
 
-/** Fields consumed by createGoogleAdsReportTable; parse once before executing the tool. */
 const createGoogleAdsReportTableInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,
