@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { MicrosoftSignInButton } from "@/components/auth/MicrosoftSignInButton";
+import { signInWithMicrosoft } from "@/lib/microsoftSignIn";
+import { useOAuthReturnError } from "@/hooks/useOAuthReturnError";
+import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -187,6 +191,18 @@ export default function ChatInvite() {
     }
   };
 
+  // The current origin, so Staging and Preview builds return to themselves.
+  const microsoftLogin = useMutation({
+    mutationFn: () =>
+      signInWithMicrosoft(`${window.location.origin}/chat-invite/${token}`),
+    onError: (err) => {
+      console.error("Microsoft sign-in failed", err);
+      toast.error(err.message || "שגיאה בהתחברות עם Microsoft");
+    },
+    retry: false,
+  });
+  useOAuthReturnError(toast.error);
+
   const handleGoogleLogin = async () => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -305,6 +321,12 @@ export default function ChatInvite() {
             </svg>
             המשך עם Google
           </Button>
+
+          <MicrosoftSignInButton
+            loading={microsoftLogin.isPending || microsoftLogin.isSuccess}
+            onClick={() => microsoftLogin.mutate()}
+            label="המשך עם Microsoft"
+          />
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">

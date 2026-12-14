@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import type { Dispatch, SetStateAction } from "react";
 import { useSignIn } from "./useSignIn";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { MicrosoftSignInButton } from "@/components/auth/MicrosoftSignInButton";
 
 import type { NavigateToApp, PasswordSignInAttempt } from "../types";
 
@@ -29,6 +30,7 @@ export function SignInForm({
     setPassword,
     handleSignIn,
     handleGoogleSignIn,
+    handleMicrosoftSignIn,
     credentialError,
     clearCredentialError,
   } = useSignIn({ email, navigateToApp, onPasswordSignInStart });
@@ -80,6 +82,11 @@ export function SignInForm({
       </Button>
 
       <GoogleSignInButton loading={loading} onClick={handleGoogleSignIn} />
+
+      <MicrosoftSignInButton
+        loading={loading}
+        onClick={handleMicrosoftSignIn}
+      />
 
       <Button
         type="button"
