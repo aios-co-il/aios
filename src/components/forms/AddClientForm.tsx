@@ -5,6 +5,10 @@ import * as z from "zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import {
+  saveClientContacts,
+  type NewClientContact,
+} from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCustomFieldLabels } from "@/hooks/useCustomFieldLabels";
 import {
@@ -69,10 +73,13 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 /** The new-client dialog; `trigger` replaces the default button. */
+/** Long enough to copy the names of contacts that were not saved. */
+const UNSAVED_CONTACTS_TOAST_MS = 15_000;
+
 export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
   const [open, setOpen] = useState(false);
   const [additionalContacts, setAdditionalContacts] = useState<
-    Array<{ contact_name: string; phone: string; email: string; role: string }>
+    Array<NewClientContact>
   >([]);
   const [agencyPopoverOpen, setAgencyPopoverOpen] = useState(false);
   const [showAddContact, setShowAddContact] = useState(false);
@@ -203,35 +210,21 @@ export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
         throw error;
       }
 
-      // Save additional contacts
-      if (additionalContacts.length > 0 && newClientId) {
-        const contactsToInsert = additionalContacts.map((c) => ({
-          client_id: newClientId as string,
-          tenant_id: tenantId,
-          contact_name: c.contact_name,
-          phone: c.phone || null,
-          email: c.email || null,
-          role: c.role || null,
-        }));
-        const { error: contactsError } = await supabase
-          .from("client_contacts")
-          .insert(contactsToInsert);
-        if (contactsError) {
-          console.error("Error saving contacts:", contactsError);
-          // The client exists; only the extra contacts are missing (e.g. an
-          // SEO-only creator cannot add contacts to a non-SEO client).
-          return {
-            unsavedContacts: additionalContacts.map((c) => c.contact_name),
-          };
-        }
-      }
-      return { unsavedContacts: [] as Array<string> };
+      const unsavedContacts = newClientId
+        ? await saveClientContacts(
+            supabase,
+            tenantId,
+            newClientId,
+            additionalContacts,
+          )
+        : [];
+      return { unsavedContacts };
     },
     onSuccess: ({ unsavedContacts }) => {
       if (unsavedContacts.length > 0) {
         toast.warning(
           `הלקוח נוסף, אבל אנשי הקשר הנוספים לא נשמרו: ${unsavedContacts.join(", ")}. יש להוסיף אותם מכרטיס הלקוח.`,
-          { duration: 15000 },
+          { duration: UNSAVED_CONTACTS_TOAST_MS },
         );
       } else {
         toast.success("הלקוח נוסף בהצלחה");
