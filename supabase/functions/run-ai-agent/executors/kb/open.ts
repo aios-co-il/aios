@@ -4,7 +4,6 @@ import { optionalToolTextSchema } from "../../tool-input-schemas.ts";
 import { loadKbLiveRow } from "./live-row.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
 
-/** Preserves the existing kb_open executor and side-effect order. */
 export async function executeKbOpen(
   args: KbOpenArgs,
   context: ToolExecutionContext,

@@ -3,7 +3,6 @@ import { z } from "npm:zod@3.25.76";
 import { optionalToolNumberSchema } from "../../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
 
-/** Preserves the existing kb_list_folder executor and side-effect order. */
 export async function executeKbListFolder(
   args: KbListFolderArgs,
   context: ToolExecutionContext,

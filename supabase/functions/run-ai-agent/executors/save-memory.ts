@@ -4,7 +4,6 @@ import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { saveAgentMemory } from "../../_shared/agent-memory.ts";
 
-/** Preserves the existing save_memory executor and side-effect order. */
 export async function executeSaveMemory(
   args: SaveMemoryArgs,
   context: ToolExecutionContext,

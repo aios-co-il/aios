@@ -7,7 +7,6 @@ import {
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { recallAgentMemoryFTS } from "../../_shared/agent-memory.ts";
 
-/** Preserves the existing recall_memory_fts executor and side-effect order. */
 export async function executeRecallMemoryFts(
   args: RecallMemoryFtsArgs,
   context: ToolExecutionContext,

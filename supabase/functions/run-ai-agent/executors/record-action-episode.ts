@@ -3,7 +3,6 @@ import { z } from "npm:zod@3.25.76";
 import { toolStringListSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
-/** Preserves the existing record_action_episode executor and side-effect order. */
 export async function executeRecordActionEpisode(
   args: RecordActionEpisodeArgs & { topic?: string },
   context: ToolExecutionContext,

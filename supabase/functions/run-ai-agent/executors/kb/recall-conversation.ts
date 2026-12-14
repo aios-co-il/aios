@@ -4,7 +4,6 @@ import { optionalToolNumberSchema } from "../../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
 import type { AgentRow } from "../../database-contracts.ts";
 
-/** Preserves the existing kb_recall_conversation executor and side-effect order. */
 export async function executeKbRecallConversation(
   args: KbRecallConversationArgs,
   context: ToolExecutionContext,

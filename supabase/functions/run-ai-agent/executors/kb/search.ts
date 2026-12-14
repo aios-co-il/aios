@@ -7,7 +7,6 @@ import {
 import type { ToolExecutionContext } from "../../tool-context.ts";
 import { aiEmbed } from "../../../_shared/ai.ts";
 
-/** Preserves the existing kb_search executor and side-effect order. */
 export async function executeKbSearch(
   args: KbSearchArgs,
   context: ToolExecutionContext,

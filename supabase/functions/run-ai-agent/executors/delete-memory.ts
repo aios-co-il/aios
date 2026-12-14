@@ -3,7 +3,6 @@ import { z } from "npm:zod@3.25.76";
 import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
-/** Preserves the existing delete_memory executor and side-effect order. */
 export async function executeDeleteMemory(
   args: DeleteMemoryArgs,
   context: ToolExecutionContext,

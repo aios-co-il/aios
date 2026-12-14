@@ -9,7 +9,6 @@ import type { Database } from "../../../_shared/database.types.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
 import { aiEmbed } from "../../../_shared/ai.ts";
 
-/** Preserves the existing kb_learn executor and side-effect order. */
 export async function executeKbLearn(
   args: KbLearnArgs,
   context: ToolExecutionContext,
