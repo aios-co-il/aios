@@ -16,10 +16,11 @@ BEGIN
   BEGIN
     PERFORM public.claude_queue_group_send_as_david('120363000000000000@g.us', 'test', 'sql-test');
   EXCEPTION WHEN raise_exception THEN
-    v_raised := true;
+    -- The old body also raised for an unknown group; only the retired one says so.
+    v_raised := SQLERRM LIKE '%is retired%';
   END;
   IF NOT v_raised THEN
-    RAISE EXCEPTION 'retired RPC must raise';
+    RAISE EXCEPTION 'retired RPC must raise its retired message';
   END IF;
   IF (SELECT count(*) FROM public.agent_approval_queue) <> v_before THEN
     RAISE EXCEPTION 'retired RPC must not queue anything';

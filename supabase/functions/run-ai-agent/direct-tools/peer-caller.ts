@@ -21,6 +21,12 @@ export function runsAsCarmen(
   return CARMEN_PEER_CALLERS.has(caller);
 }
 
+/** What a peer gets back for a send_message to a client card. */
+export type ClientCardSendRefusal = {
+  error: "client_card_send_not_direct";
+  message: string;
+};
+
 /**
  * The answer to a peer's send_message to a client card. That path only works
  * through the approval queue (send-green-api-message's guard needs its proof),
@@ -28,7 +34,7 @@ export function runsAsCarmen(
  * approves the draft in the agent's chat, then the agent sends directly to the
  * client's group or phone, which claude-send-as checks as owner_send.
  */
-export function clientCardSendRefusal(): Record<string, string> {
+export function clientCardSendRefusal(): ClientCardSendRefusal {
   return {
     error: "client_card_send_not_direct",
     message:
