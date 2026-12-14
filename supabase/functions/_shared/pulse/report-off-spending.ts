@@ -9,6 +9,7 @@
  * connection_lost rule matches them by text).
  */
 import type { PulseInstantAlertCandidate } from "../pulse-instant-alerts.ts";
+import { jerusalemToday } from "../report-sync-window.ts";
 
 /** One switched-off report table's spend in the last 3 full days. */
 export type OffReportSpend = {
@@ -19,6 +20,12 @@ export type OffReportSpend = {
   /** First and last Israel day of the window (last 3 full days). */
   window_start: string;
   window_end: string;
+  /** When the table was switched off (crm_tables.campaign_active_changed_at), if recorded. */
+  switched_off_at?: string | null;
+  /** The name of the person who switched it off, if recorded. */
+  switched_off_by?: string | null;
+  /** crm_tables.campaign_active_changed_via, if recorded. */
+  switched_off_via?: string | null;
 };
 
 /** The snapshot fields the rule reads. */
@@ -71,19 +78,54 @@ export function reportOffSpendingCandidates(
         spend_3d: item.spend_3d,
         window_start: item.window_start,
         window_end: item.window_end,
+        switched_off_at: item.switched_off_at ?? null,
+        switched_off_by: item.switched_off_by ?? null,
+        switched_off_via: item.switched_off_via ?? null,
       },
       line: `${clientName} — ${offReportSpendText(item)}`,
     }));
 }
 
 /**
- * The alert line after the client name, "דוח "X" כבוי אבל הוציא ₪283 ב-3
- * הימים האחרונים". The table name is typed by people: line breaks and runs of
- * spaces collapse and a double quote becomes ״, so it cannot break the line or
- * its quoting.
+ * The alert line after the client name, "דוח "X" כבוי (כובה ב-30.11 על ידי
+ * אביעד) אבל הוציא ₪283 ב-3 הימים האחרונים". The table name is typed by
+ * people: line breaks and runs of spaces collapse and a double quote becomes
+ * ״, so it cannot break the line or its quoting.
  */
 function offReportSpendText(item: OffReportSpend): string {
   const spend = Math.round(Number(item.spend_3d)).toLocaleString("he-IL");
-  const name = item.table_name.replace(/\s+/g, " ").trim().replace(/"/g, "״");
-  return `דוח "${name}" כבוי אבל הוציא ₪${spend} ב-3 הימים האחרונים`;
+  const name = oneLine(item.table_name).replace(/"/g, "״");
+  const who = switchedOffText(item);
+  return `דוח "${name}" כבוי${who ? ` (${who})` : ""} אבל הוציא ₪${spend} ב-3 הימים האחרונים`;
+}
+
+/**
+ * "כובה ב-30.11 על ידי אביעד דרך כרמן", from the recorded switch-off, or ""
+ * when it was not recorded (tables switched off before the record existed).
+ */
+function switchedOffText(item: OffReportSpend): string {
+  const at = item.switched_off_at ? new Date(item.switched_off_at) : null;
+  if (!at || Number.isNaN(at.getTime())) {
+    return "";
+  }
+  const day = jerusalemToday(at);
+  const parts = [`כובה ב-${day.slice(8, 10)}.${day.slice(5, 7)}`];
+  if (item.switched_off_via === "client_status") {
+    parts.push("כשהלקוח הפסיק להיות פעיל");
+  } else {
+    if (item.switched_off_by) {
+      parts.push(
+        `על ידי ${oneLine(item.switched_off_by).replace(/[()]/g, "")}`,
+      );
+    }
+    if (item.switched_off_via === "carmen") {
+      parts.push("דרך כרמן");
+    }
+  }
+  return parts.join(" ");
+}
+
+/** Collapses line breaks and runs of spaces. */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
 }
