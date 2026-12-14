@@ -72,14 +72,15 @@ BEGIN
   INSERT INTO agent_url_file_results VALUES
     ('an unknown tenant is refused', failure LIKE 'agent_url_file_link: tenant % not found');
 
+  -- Its own statement: rows the RPC inserts are not visible to the statement that calls it.
+  PERFORM public.agent_url_file_link(tenant, 'https://cdn.example.test/x', '..');
   INSERT INTO agent_url_file_results VALUES
     ('status reports the pending file',
       public.agent_url_file_status(tenant, (result->>'file_id')::uuid)->>'status' = 'pending'),
     ('status of another tenant''s file is empty',
       public.agent_url_file_status(gen_random_uuid(), (result->>'file_id')::uuid) IS NULL),
     ('a dot-only name is replaced',
-      (public.agent_url_file_link(tenant, 'https://cdn.example.test/x', '..')->>'file_id') IS NOT NULL
-      AND EXISTS (SELECT 1 FROM public.agent_url_files WHERE tenant_id = tenant AND file_name = 'file')),
+      EXISTS (SELECT 1 FROM public.agent_url_files WHERE tenant_id = tenant AND file_name = 'file')),
     ('only the three accepted files were recorded',
       (SELECT count(*) FROM public.agent_url_files WHERE tenant_id = tenant) = 3);
 END;
