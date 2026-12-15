@@ -1,5 +1,5 @@
 // Pure helpers for WhatsApp → direct channel routing (unit-tested under node).
-export type WhatsAppDirectProvider = "claude" | "cursor";
+export type WhatsAppDirectProvider = "claude" | "cursor" | "grok";
 
 export type WhatsAppReplyTarget = {
   integration_id: string;
@@ -16,12 +16,17 @@ const TRIGGERS: Array<{ provider: WhatsAppDirectProvider; pattern: RegExp }> = [
     provider: "cursor",
     pattern: /^\s*(?:קרסר|cursor)(?=$|[\s,:.!?\-–—])[\s,:.!?\-–—]*/i,
   },
+  {
+    provider: "grok",
+    pattern: /^\s*(?:גרוק|grok)(?=$|[\s,:.!?\-–—])[\s,:.!?\-–—]*/i,
+  },
 ];
 
 const OWNER_ROLES = new Set(["owner", "super_admin"]);
 export const LABEL: Record<WhatsAppDirectProvider, string> = {
   claude: "Claude",
   cursor: "Cursor",
+  grok: "Grok",
 };
 
 export function parseWhatsAppDirectCommand(

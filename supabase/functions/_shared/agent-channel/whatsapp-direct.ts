@@ -23,18 +23,39 @@ import {
 
 export { parseWhatsAppDirectCommand } from "./whatsapp-direct-logic.ts";
 
-export async function routeWhatsAppDirect(args: {
+/** A private WhatsApp message on the line, as the webhook resolved it. */
+type DirectMessage = {
   tenantId: string;
   integrationId: string;
   connectionUserId: string | null;
   senderPhone: string;
   messageText: string;
-}): Promise<
+};
+
+type DirectRouting =
   | { handled: false }
-  | { handled: true; provider: WhatsAppDirectProvider; ack: string }
-> {
+  | { handled: true; provider: WhatsAppDirectProvider; ack: string };
+
+/** "קלוד …" / "קרסר …" / "גרוק …" from the owner goes straight to that agent. */
+export function routeWhatsAppDirect(
+  args: DirectMessage,
+): Promise<DirectRouting> {
   const command = parseWhatsAppDirectCommand(args.messageText);
-  if (!command || !args.connectionUserId) {
+  if (!command) {
+    return Promise.resolve({ handled: false });
+  }
+  return sendWhatsAppDirect(args, command);
+}
+
+/**
+ * Sends the owner's text to one direct agent; its answer comes back to the chat. Also the
+ * fallback when a Claude project could not take a message (project-routes/private.ts).
+ */
+export async function sendWhatsAppDirect(
+  args: DirectMessage,
+  command: { provider: WhatsAppDirectProvider; content: string },
+): Promise<DirectRouting> {
+  if (!args.connectionUserId) {
     return { handled: false };
   }
 
@@ -155,7 +176,7 @@ export async function routeWhatsAppDirect(args: {
     const result =
       command.provider === "claude"
         ? await launchClaude(ctx, undefined, { sessionMetadata })
-        : await launchCloudDirect(ctx, "cursor", undefined, undefined, {
+        : await launchCloudDirect(ctx, command.provider, undefined, undefined, {
             sessionMetadata,
           });
     await setConversationStatus(sb, conversationId!, result.status);

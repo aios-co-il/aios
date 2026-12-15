@@ -67,31 +67,49 @@ Deno.test("the owner's default project (aios#1736)", async (t) => {
   );
 
   await t.step(
-    "still parks a refused message for a named project",
+    "still parks a refused message for a named project when the Grok fallback is off",
     async () => {
-      const { db } = fakeDb([CTO, LILO]);
-      const calls: Array<string> = [];
-      const spied = Object.assign(Object.create(db), {
-        rpc: (name: string) => {
-          calls.push(name);
-          return Promise.resolve({ data: false, error: null });
-        },
-      });
-      Deno.env.set("CLAUDE_SESSION_WORKER", "1");
-      let routed;
-      try {
-        routed = await routePrivateToProject(
-          spied,
-          message("CTO תבדוק את ה-CI"),
-        );
-      } finally {
-        Deno.env.delete("CLAUDE_SESSION_WORKER");
-      }
-
-      assert(routed.handled);
+      const calls = await refusedNamedMessage("off");
       assert(calls.includes("carmen_project_park_request"));
     },
   );
+
+  await t.step(
+    "does not park a refused named message while Grok can take it",
+    async () => {
+      const calls = await refusedNamedMessage(undefined);
+      assert(!calls.includes("carmen_project_park_request"));
+    },
+  );
+
+  /** Sends "CTO …" into a session that refuses it; returns the RPCs called. */
+  async function refusedNamedMessage(
+    fallback: string | undefined,
+  ): Promise<Array<string>> {
+    const { db } = fakeDb([CTO, LILO]);
+    const calls: Array<string> = [];
+    const spied = Object.assign(Object.create(db), {
+      rpc: (name: string) => {
+        calls.push(name);
+        return Promise.resolve({ data: false, error: null });
+      },
+    });
+    Deno.env.set("CLAUDE_SESSION_WORKER", "1");
+    if (fallback) {
+      Deno.env.set("WA_GROK_FALLBACK", fallback);
+    }
+    try {
+      const routed = await routePrivateToProject(
+        spied,
+        message("CTO תבדוק את ה-CI"),
+      );
+      assert(routed.handled);
+    } finally {
+      Deno.env.delete("CLAUDE_SESSION_WORKER");
+      Deno.env.delete("WA_GROK_FALLBACK");
+    }
+    return calls;
+  }
 
   await t.step("never on a line where Carmen does not answer", async () => {
     const { db, writes } = fakeDb([CTO, LILO], { workerSends: true });
