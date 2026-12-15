@@ -30,31 +30,24 @@ const TENANT_B_CTX: TeamMemoryContext = {
 Deno.test(
   "tenant scoping: writes and reads use trusted ctx and ignore caller args",
   async () => {
-    const { db, rows } = createFakeMemoryDb();
+    const { db, rows } = createFakeMemoryDb([], NOW);
 
-    await writeTeamMemory(
-      db,
-      TENANT_A_CTX,
-      {
-        scope: "long",
-        key: "rule.no-prod-push",
-        content: "Never push directly to main",
-        tenant_id: "tenant-b",
-        user_id: "user-999",
-      },
-      NOW,
-    );
+    await writeTeamMemory(db, TENANT_A_CTX, {
+      scope: "long",
+      key: "rule.no-prod-push",
+      content: "Never push directly to main",
+      tenant_id: "tenant-b",
+      user_id: "user-999",
+    });
 
     assertEquals(rows.length, 1);
     assertEquals(rows[0].tenant_id, "tenant-a");
     assertEquals(rows[0].user_id, "user-1");
 
-    const tenantBRead = await readTeamMemory(
-      db,
-      TENANT_B_CTX,
-      { tenant_id: "tenant-a", user_id: "user-1" },
-      NOW,
-    );
+    const tenantBRead = await readTeamMemory(db, TENANT_B_CTX, {
+      tenant_id: "tenant-a",
+      user_id: "user-1",
+    });
     assertEquals(tenantBRead.count, 0);
 
     const tenantABrief = await buildTeamBrief(db, TENANT_A_CTX, NOW);
@@ -83,38 +76,33 @@ Deno.test(
         updated_at: "2026-12-15T10:00:00.000Z",
       });
     }
-    const { db, rows } = createFakeMemoryDb(initial);
+    const { db, rows } = createFakeMemoryDb(initial, NOW);
 
     await assertRejects(
       () =>
-        writeTeamMemory(
-          db,
-          TENANT_A_CTX,
-          { scope: "short", key: "item.overflow", content: "Too many" },
-          NOW,
-        ),
+        writeTeamMemory(db, TENANT_A_CTX, {
+          scope: "short",
+          key: "item.overflow",
+          content: "Too many",
+        }),
       Error,
       `already has ${MAX_ITEMS_PER_OWNER} items`,
     );
 
-    // Updating an existing key still succeeds at the cap.
-    const updated = await writeTeamMemory(
-      db,
-      TENANT_A_CTX,
-      { scope: "long", key: "item.0", content: "Updated content 0" },
-      NOW,
-    );
+    const updated = await writeTeamMemory(db, TENANT_A_CTX, {
+      scope: "long",
+      key: "item.0",
+      content: "Updated content 0",
+    });
     assertEquals(updated.saved, true);
     assertEquals(rows.length, MAX_ITEMS_PER_OWNER);
 
-    // Expiring one row frees a slot so a new key can be written.
     rows[1].expires_at = "2026-12-15T11:00:00.000Z";
-    const inserted = await writeTeamMemory(
-      db,
-      TENANT_A_CTX,
-      { scope: "short", key: "item.new", content: "Fresh item" },
-      NOW,
-    );
+    const inserted = await writeTeamMemory(db, TENANT_A_CTX, {
+      scope: "short",
+      key: "item.new",
+      content: "Fresh item",
+    });
     assertEquals(inserted.saved, true);
     assertEquals(rows.length, MAX_ITEMS_PER_OWNER);
   },
@@ -130,7 +118,7 @@ Deno.test(
     assertEquals(resolveSourceTag("marketing"), "marketing");
     assertEquals(resolveSourceTag("cursor"), "cursor");
 
-    const { db, rows } = createFakeMemoryDb();
+    const { db, rows } = createFakeMemoryDb([], NOW);
     const sources = [
       "lilo",
       "cto",
@@ -144,7 +132,6 @@ Deno.test(
         db,
         { ...TENANT_A_CTX, caller: source },
         { scope: "medium", key: `note.${source}`, content: `From ${source}` },
-        NOW,
       );
       assertEquals(res.source, source);
     }
@@ -159,7 +146,7 @@ Deno.test(
 Deno.test(
   "team_memory_read filters by scope, key, and query; team_brief groups by scope",
   async () => {
-    const { db } = createFakeMemoryDb();
+    const { db } = createFakeMemoryDb([], NOW);
 
     await executeTeamMemoryTool(
       db,
@@ -183,21 +170,13 @@ Deno.test(
       NOW,
     );
 
-    const byScope = await readTeamMemory(
-      db,
-      TENANT_A_CTX,
-      { scope: "long" },
-      NOW,
-    );
+    const byScope = await readTeamMemory(db, TENANT_A_CTX, { scope: "long" });
     assertEquals(byScope.count, 1);
     assertEquals(byScope.items[0].key, "rule.lang");
 
-    const byQuery = await readTeamMemory(
-      db,
-      TENANT_A_CTX,
-      { query: "memory mcp" },
-      NOW,
-    );
+    const byQuery = await readTeamMemory(db, TENANT_A_CTX, {
+      query: "memory mcp",
+    });
     assertEquals(byQuery.count, 1);
     assertEquals(byQuery.items[0].source, "cto");
 

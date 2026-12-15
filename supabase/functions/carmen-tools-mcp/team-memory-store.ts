@@ -1,48 +1,87 @@
-import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   isTeamMemoryScope,
-  MAX_ITEMS_PER_OWNER,
   type TeamMemoryContext,
   type TeamMemoryItem,
   type TeamMemoryScope,
+  type TeamMemorySource,
+  type TeamMemoryWriteResult,
 } from "./team-memory-schema.ts";
 
-/** Fetches live items from carmen_shared_memory scoped to the trusted tenant and user. */
-export async function fetchLiveItems(
-  db: DbClient,
+export type TeamMemoryRpcClient = {
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+};
+
+/** Calls the service-role team_memory_read SQL RPC scoped to the trusted tenant and user. */
+export async function rpcReadTeamMemory(
+  db: TeamMemoryRpcClient,
   ctx: TeamMemoryContext,
-  now: Date,
   filters: { scope?: TeamMemoryScope; key?: string },
 ): Promise<Array<TeamMemoryItem>> {
-  let req = db
-    .from("carmen_shared_memory")
-    .select("scope, key, content, source_label, updated_at, expires_at")
-    .eq("tenant_id", ctx.tenantId)
-    .eq("user_id", ctx.userId)
-    .or(`expires_at.is.null,expires_at.gt.${now.toISOString()}`)
-    .order("updated_at", { ascending: false })
-    .limit(MAX_ITEMS_PER_OWNER);
-
-  if (filters.scope) {
-    req = req.eq("scope", filters.scope);
-  }
-  if (filters.key) {
-    req = req.eq("key", filters.key);
-  }
-
-  const { data, error } = await req;
+  const { data, error } = await db.rpc("team_memory_read", {
+    p_tenant_id: ctx.tenantId,
+    p_user_id: ctx.userId,
+    p_scope: filters.scope ?? null,
+    p_key: filters.key ?? null,
+  });
   if (error) {
     throw new Error(`team_memory_read failed: ${error.message}`);
   }
+  if (!Array.isArray(data)) {
+    return [];
+  }
 
-  return (data ?? [])
-    .filter((row) => isTeamMemoryScope(row.scope))
-    .map((row) => ({
-      scope: row.scope as TeamMemoryScope,
-      key: row.key,
-      content: row.content,
-      source: row.source_label,
-      updated_at: row.updated_at,
-      expires_at: row.expires_at,
-    }));
+  const items: Array<TeamMemoryItem> = [];
+  for (const row of data) {
+    if (
+      typeof row === "object" &&
+      row !== null &&
+      isTeamMemoryScope((row as Record<string, unknown>).scope)
+    ) {
+      const r = row as Record<string, unknown>;
+      items.push({
+        scope: r.scope as TeamMemoryScope,
+        key: String(r.key ?? ""),
+        content: String(r.content ?? ""),
+        source: String(r.source ?? ""),
+        updated_at: String(r.updated_at ?? ""),
+        expires_at: typeof r.expires_at === "string" ? r.expires_at : null,
+      });
+    }
+  }
+  return items;
+}
+
+/** Calls the service-role team_memory_write SQL RPC scoped to the trusted tenant and user. */
+export async function rpcWriteTeamMemory(
+  db: TeamMemoryRpcClient,
+  ctx: TeamMemoryContext,
+  input: {
+    scope: TeamMemoryScope;
+    key: string;
+    content: string;
+    source: TeamMemorySource;
+  },
+): Promise<TeamMemoryWriteResult> {
+  const { data, error } = await db.rpc("team_memory_write", {
+    p_tenant_id: ctx.tenantId,
+    p_user_id: ctx.userId,
+    p_scope: input.scope,
+    p_key: input.key,
+    p_content: input.content,
+    p_source_label: input.source,
+  });
+  if (error) {
+    throw new Error(`team_memory_write failed: ${error.message}`);
+  }
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    saved: true,
+    scope: input.scope,
+    key: input.key,
+    source: input.source,
+    expires_at: typeof row.expires_at === "string" ? row.expires_at : null,
+  };
 }

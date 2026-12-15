@@ -1,4 +1,5 @@
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import { MAX_ITEMS_PER_OWNER } from "./team-memory-schema.ts";
+import type { TeamMemoryRpcClient } from "./team-memory-store.ts";
 
 export type StoredMemoryRow = {
   id: string;
@@ -13,128 +14,121 @@ export type StoredMemoryRow = {
   updated_at: string;
 };
 
-/** In-memory carmen_shared_memory table fake for testing tenant scoping, limits, and source tags. */
-export function createFakeMemoryDb(initialRows: Array<StoredMemoryRow> = []): {
-  db: DbClient;
-  rows: Array<StoredMemoryRow>;
-} {
+const SHORT_TTL_MS = 36 * 60 * 60 * 1000;
+const MEDIUM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** In-memory fake of the team_memory_read and team_memory_write SQL RPCs. */
+export function createFakeMemoryDb(
+  initialRows: Array<StoredMemoryRow> = [],
+  now: Date = new Date("2026-12-15T12:00:00.000Z"),
+): { db: TeamMemoryRpcClient; rows: Array<StoredMemoryRow> } {
   const rows: Array<StoredMemoryRow> = [...initialRows];
 
-  const db = {
-    from(table: string) {
-      if (table !== "carmen_shared_memory") {
-        throw new Error(`Unexpected table: ${table}`);
+  const db: TeamMemoryRpcClient = {
+    async rpc(fn: string, args: Record<string, unknown>) {
+      const nowIso = now.toISOString();
+
+      if (fn === "team_memory_read") {
+        const tenantId = String(args.p_tenant_id ?? "");
+        const userId = String(args.p_user_id ?? "");
+        const scope = args.p_scope ? String(args.p_scope) : null;
+        const key = args.p_key ? String(args.p_key) : null;
+
+        const data = rows
+          .filter(
+            (r) =>
+              r.tenant_id === tenantId &&
+              r.user_id === userId &&
+              (r.expires_at === null || r.expires_at > nowIso) &&
+              (scope === null || r.scope === scope) &&
+              (key === null || r.key === key),
+          )
+          .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+          .slice(0, MAX_ITEMS_PER_OWNER)
+          .map((r) => ({
+            scope: r.scope,
+            key: r.key,
+            content: r.content,
+            source: r.source_label,
+            updated_at: r.updated_at,
+            expires_at: r.expires_at,
+          }));
+        return { data, error: null };
       }
 
-      return {
-        select(_columns: string, options?: { count?: string; head?: boolean }) {
-          const filters: Array<(row: StoredMemoryRow) => boolean> = [];
-          let limitCount = Infinity;
+      if (fn === "team_memory_write") {
+        const tenantId = String(args.p_tenant_id ?? "");
+        const userId = String(args.p_user_id ?? "");
+        const scope = String(args.p_scope ?? "");
+        const key = String(args.p_key ?? "");
+        const content = String(args.p_content ?? "").trim();
+        const source = String(args.p_source_label ?? "");
 
-          const builder = {
-            eq(col: keyof StoredMemoryRow, val: unknown) {
-              filters.push((row) => row[col] === val);
-              return builder;
-            },
-            neq(col: keyof StoredMemoryRow, val: unknown) {
-              filters.push((row) => row[col] !== val);
-              return builder;
-            },
-            or(expr: string) {
-              const gtMatch = expr.match(/expires_at\.gt\.(.+)$/);
-              if (gtMatch) {
-                const cutoff = gtMatch[1];
-                filters.push(
-                  (row) => row.expires_at === null || row.expires_at > cutoff,
-                );
-              }
-              return builder;
-            },
-            order() {
-              return builder;
-            },
-            limit(n: number) {
-              limitCount = n;
-              return builder;
-            },
-            then(
-              resolve: (val: {
-                data: Array<StoredMemoryRow> | null;
-                count?: number;
-                error: null;
-              }) => unknown,
-            ) {
-              const matched = rows
-                .filter((row) => filters.every((fn) => fn(row)))
-                .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-              if (options?.head) {
-                return Promise.resolve(
-                  resolve({ data: null, count: matched.length, error: null }),
-                );
-              }
-              return Promise.resolve(
-                resolve({
-                  data: matched.slice(0, limitCount),
-                  count: matched.length,
-                  error: null,
-                }),
-              );
-            },
-          };
-
-          return builder;
-        },
-
-        delete() {
-          const filters: Array<(row: StoredMemoryRow) => boolean> = [];
-
-          const builder = {
-            eq(col: keyof StoredMemoryRow, val: unknown) {
-              filters.push((row) => row[col] === val);
-              return builder;
-            },
-            lte(col: keyof StoredMemoryRow, val: string) {
-              filters.push((row) => {
-                const cell = row[col];
-                return typeof cell === "string" && cell <= val;
-              });
-              return builder;
-            },
-            then(resolve: (val: { error: null }) => unknown) {
-              for (let i = rows.length - 1; i >= 0; i--) {
-                if (filters.every((fn) => fn(rows[i]))) {
-                  rows.splice(i, 1);
-                }
-              }
-              return Promise.resolve(resolve({ error: null }));
-            },
-          };
-
-          return builder;
-        },
-
-        upsert(payload: Omit<StoredMemoryRow, "id" | "updated_at">) {
-          const existingIdx = rows.findIndex(
-            (r) =>
-              r.tenant_id === payload.tenant_id &&
-              r.user_id === payload.user_id &&
-              r.key === payload.key,
-          );
-          const next: StoredMemoryRow = {
-            ...payload,
-            id: existingIdx >= 0 ? rows[existingIdx].id : crypto.randomUUID(),
-            updated_at: new Date().toISOString(),
-          };
-          if (existingIdx >= 0) {
-            rows[existingIdx] = next;
-          } else {
-            rows.push(next);
+        for (let i = rows.length - 1; i >= 0; i--) {
+          const r = rows[i];
+          if (
+            r.tenant_id === tenantId &&
+            r.user_id === userId &&
+            r.expires_at !== null &&
+            r.expires_at <= nowIso
+          ) {
+            rows.splice(i, 1);
           }
-          return Promise.resolve({ error: null });
-        },
-      };
+        }
+
+        const otherLive = rows.filter(
+          (r) =>
+            r.tenant_id === tenantId &&
+            r.user_id === userId &&
+            r.key !== key &&
+            (r.expires_at === null || r.expires_at > nowIso),
+        ).length;
+        if (otherLive >= MAX_ITEMS_PER_OWNER) {
+          return {
+            data: null,
+            error: {
+              message: `team_memory_write: owner already has ${MAX_ITEMS_PER_OWNER} items; forget some first`,
+            },
+          };
+        }
+
+        const expiresAt =
+          scope === "short"
+            ? new Date(now.getTime() + SHORT_TTL_MS).toISOString()
+            : scope === "medium"
+              ? new Date(now.getTime() + MEDIUM_TTL_MS).toISOString()
+              : null;
+
+        const idx = rows.findIndex(
+          (r) =>
+            r.tenant_id === tenantId && r.user_id === userId && r.key === key,
+        );
+        const next: StoredMemoryRow = {
+          id: idx >= 0 ? rows[idx].id : crypto.randomUUID(),
+          tenant_id: tenantId,
+          user_id: userId,
+          scope,
+          key,
+          content,
+          source_label: source,
+          source_route_id: null,
+          expires_at: expiresAt,
+          updated_at: nowIso,
+        };
+        if (idx >= 0) {
+          rows[idx] = next;
+        } else {
+          rows.push(next);
+        }
+        return {
+          data: { saved: true, scope, key, source, expires_at: expiresAt },
+          error: null,
+        };
+      }
+
+      return { data: null, error: { message: `Unknown RPC: ${fn}` } };
     },
   };
 
-  return { db: db as unknown as DbClient, rows };
+  return { db, rows };
 }
