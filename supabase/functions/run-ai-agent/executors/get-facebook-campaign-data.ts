@@ -26,14 +26,17 @@ export async function executeGetFacebookCampaignData(
       callerScope,
     );
   }
-  const daysBack = input.days ?? 30;
-  const sinceDate = new Date();
-  sinceDate.setDate(sinceDate.getDate() - daysBack);
-  const sinceDateStr = sinceDate.toISOString().split("T")[0];
-
   if (!(input.client_id ?? "")) {
     return { error: "client_id_required", message: "יש להעביר client_id" };
   }
+
+  const daysBack = input.days ?? 30;
+  if (daysBack === 0) {
+    return { count: 0, campaigns: [], period: "0 days" };
+  }
+  const sinceDate = new Date();
+  sinceDate.setDate(sinceDate.getDate() - daysBack);
+  const sinceDateStr = sinceDate.toISOString().split("T")[0];
 
   // LIVE first: pull campaign-level insights straight from Meta (synced tables can lag days/weeks).
   const clientTenantId = await resolveClientTenantId(
