@@ -30,7 +30,7 @@ export async function rpcReadTeamMemory(
     throw new Error(`team_memory_read failed: ${error.message}`);
   }
   if (!Array.isArray(data)) {
-    return [];
+    throw new Error("team_memory_read returned no list");
   }
 
   const items: Array<TeamMemoryItem> = [];

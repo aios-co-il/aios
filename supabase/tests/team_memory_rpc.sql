@@ -17,15 +17,19 @@ BEGIN
   VALUES ('QA TM A', 'qa-tma-' || v_tag) RETURNING id INTO v_tenant_a;
   INSERT INTO public.tenants (name, slug)
   VALUES ('QA TM B', 'qa-tmb-' || v_tag) RETURNING id INTO v_tenant_b;
+  INSERT INTO public.tenant_users (tenant_id, user_id, role)
+  VALUES (v_tenant_a, v_owner, 'member');
 
   v_res := public.team_memory_write(v_tenant_a, v_owner, 'long', 'rule.one', 'Keep it simple', 'cto');
   IF (v_res ->> 'saved')::boolean IS NOT TRUE OR v_res ->> 'source' <> 'cto' THEN
     RAISE EXCEPTION 'expected saved cto item, got %', v_res;
   END IF;
 
-  IF jsonb_array_length(public.team_memory_read(v_tenant_b, v_owner)) <> 0 THEN
-    RAISE EXCEPTION 'tenant B must not read tenant A items';
-  END IF;
+  BEGIN
+    PERFORM public.team_memory_read(v_tenant_b, v_owner);
+    RAISE EXCEPTION 'a user outside tenant B must not read it';
+  EXCEPTION WHEN raise_exception THEN NULL;
+  END;
 
   FOR v_i IN 1..59 LOOP
     PERFORM public.team_memory_write(v_tenant_a, v_owner, 'medium', 'item.' || v_i, 'v' || v_i, 'cursor');

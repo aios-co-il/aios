@@ -33,7 +33,6 @@ export function isTeamMemoryTool(name: string): boolean {
   );
 }
 
-/** Dispatches one of the team memory MCP tools using the trusted caller context. */
 const MAX_TEXT = 60_000;
 
 /** The tool's result as the text an MCP client receives, using the service client. */
@@ -46,6 +45,7 @@ export async function teamMemoryText(
   return JSON.stringify(result).slice(0, MAX_TEXT);
 }
 
+/** Dispatches one of the team memory MCP tools using the trusted caller context. */
 export async function executeTeamMemoryTool(
   db: TeamMemoryRpcClient,
   ctx: TeamMemoryContext,

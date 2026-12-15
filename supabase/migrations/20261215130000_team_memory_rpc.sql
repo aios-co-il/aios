@@ -26,6 +26,12 @@ begin
   if p_tenant_id is null or p_user_id is null then
     raise exception 'team_memory_write: tenant_id and user_id are required';
   end if;
+  if not exists (
+    select 1 from public.tenant_users tu
+    where tu.tenant_id = p_tenant_id and tu.user_id = p_user_id
+  ) then
+    raise exception 'team_memory_write: user is not a member of the tenant';
+  end if;
   if p_scope is null or p_scope not in ('short', 'medium', 'long') then
     raise exception 'team_memory_write: scope must be short, medium or long, got %', p_scope;
   end if;
@@ -103,6 +109,12 @@ AS $function$
 begin
   if p_tenant_id is null or p_user_id is null then
     raise exception 'team_memory_read: tenant_id and user_id are required';
+  end if;
+  if not exists (
+    select 1 from public.tenant_users tu
+    where tu.tenant_id = p_tenant_id and tu.user_id = p_user_id
+  ) then
+    raise exception 'team_memory_read: user is not a member of the tenant';
   end if;
   if p_scope is not null and p_scope not in ('short', 'medium', 'long') then
     raise exception 'team_memory_read: scope must be short, medium or long, got %', p_scope;
