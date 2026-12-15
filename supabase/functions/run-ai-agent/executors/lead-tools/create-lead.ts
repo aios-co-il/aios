@@ -54,6 +54,6 @@ const optionalLeadNameSchema = z
 const createLeadInputSchema = toolInputObjectSchema.pipe(
   z.object({
     company_name: optionalLeadNameSchema,
-    contact_name: optionalLeadNameSchema,
+    contact_name: optionalLeadNameSchema.nullable(),
   }),
 );
