@@ -4,7 +4,7 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 export function automationCloneFields(
   source: Tables<"automations">,
 ): TablesInsert<"automations"> {
-  /* eslint-disable @typescript-eslint/no-unused-vars -- AIO-26: these bindings intentionally omit identity and source metadata from the clone. */
+  /* eslint-disable @typescript-eslint/no-unused-vars -- These bindings intentionally omit identity and source metadata from the clone. */
   const {
     id,
     created_at,
