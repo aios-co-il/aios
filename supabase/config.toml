@@ -275,6 +275,11 @@ verify_jwt = false
 entrypoint = "./functions/meeting-summary-sweep/entry.ts"
 verify_jwt = true
 
+# Called from pg_cron with the service-role key; the handler checks it.
+[functions.cursor-handoff-sweep]
+entrypoint = "./functions/cursor-handoff-sweep/entry.ts"
+verify_jwt = true
+
 # Called from Postgres (carmen_send_activation) with the CLAUDE_MCP_BEARER
 # shared secret, not a Supabase JWT. Must stay false.
 [functions.carmen-activate-phone]
