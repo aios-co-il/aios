@@ -1,4 +1,5 @@
-import { facebookCampaignMutationInputSchema } from "./facebook-campaign-mutation-input.ts";
+import { z } from "npm:zod@3.25.76";
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 import { metaAccountLinksToClient } from "./client-ad-links.ts";
@@ -148,9 +149,14 @@ async function campaignBelongsToClient(
       "campaign_ownership_verification_failed: invalid Meta response",
     );
   }
-  return metaAccountLinksToClient(
-    supabase,
-    campaign.value?.account_id,
-    clientId,
-  );
+  const accountId = campaign.value.account_id;
+  return metaAccountLinksToClient(supabase, accountId, clientId);
 }
+
+const facebookCampaignMutationInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: z.string(),
+    campaign_id: z.string(),
+    status: z.string().optional(),
+  }),
+);
