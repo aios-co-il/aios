@@ -5,6 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
+  fetchMakeSettingsStatus,
+  listGoogleAdsMakeConnections,
+} from "@/components/integration-settings/make/googleAdsMakeClient";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -87,11 +91,6 @@ interface MakeConnection {
   valid?: boolean;
 }
 
-type MakeConnectionsResult = {
-  connections: Array<MakeConnection>;
-  error?: string | null;
-};
-
 export default function GoogleAdsSettings() {
   const { tenant: currentTenant } = useCurrentTenant();
   const { user } = useCurrentUser();
@@ -140,23 +139,14 @@ export default function GoogleAdsSettings() {
       enabled: !!currentTenant?.id,
     });
 
-  // Fetch Make API integration (to get credentials)
+  // Fetch Make API integration status (token-free)
   const { data: makeApiIntegration } = useQuery({
-    queryKey: ["make-api-integration", currentTenant?.id],
+    queryKey: ["make-settings-status", currentTenant?.id],
     queryFn: async () => {
       if (!currentTenant?.id) {
         return null;
       }
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select("*")
-        .eq("tenant_id", currentTenant.id)
-        .eq("integration_type", "make_api")
-        .maybeSingle();
-      if (error) {
-        throw error;
-      }
-      return data;
+      return fetchMakeSettingsStatus(currentTenant.id);
     },
     enabled: !!currentTenant?.id,
   });
@@ -206,14 +196,11 @@ export default function GoogleAdsSettings() {
     enabled: !!currentTenant?.id,
   });
 
-  const makeApiSettings = makeApiIntegration?.settings as {
-    api_token?: string;
-    team_id?: string;
-    region?: string;
-  } | null;
+  const makeApiSettings = makeApiIntegration?.settings ?? null;
 
-  const isMakeApiConnected =
-    makeApiIntegration?.is_active && makeApiSettings?.api_token;
+  const isMakeApiConnected = Boolean(
+    makeApiIntegration?.is_active && makeApiIntegration?.has_token,
+  );
 
   // Fetch Google Ads connections from Make.com
   const {
@@ -222,59 +209,9 @@ export default function GoogleAdsSettings() {
     refetch: refetchConnections,
   } = useQuery({
     queryKey: ["make-google-ads-connections", currentTenant?.id],
-    queryFn: async () => {
-      if (!makeApiSettings?.api_token || !makeApiSettings?.team_id) {
-        return { connections: [], error: null } satisfies MakeConnectionsResult;
-      }
-
-      try {
-        const { data, error } = await supabase.functions.invoke("make-api", {
-          body: {
-            action: "list_google_ads_connections",
-            api_token: makeApiSettings.api_token,
-            team_id: makeApiSettings.team_id,
-            region: makeApiSettings.region || "eu1",
-          },
-        });
-
-        if (error) {
-          const msg = error.message || "שגיאה לא ידועה";
-          const is403 =
-            msg.includes("403") ||
-            msg.includes("SC403") ||
-            msg.toLowerCase().includes("permission");
-          return {
-            connections: [],
-            error: is403
-              ? "אין הרשאה לקרוא Connections ב‑Make.com. ודא שה‑API Token כולל הרשאות connections:read ושאתה משתמש ב‑Team ID הנכון."
-              : msg,
-          } satisfies MakeConnectionsResult;
-        }
-
-        if (data?.error) {
-          const msg = String(data.error);
-          const is403 =
-            msg.includes("403") ||
-            msg.includes("SC403") ||
-            msg.toLowerCase().includes("permission");
-          return {
-            connections: [],
-            error: is403
-              ? "אין הרשאה לקרוא Connections ב‑Make.com. ודא שה‑API Token כולל הרשאות connections:read ושאתה משתמש ב‑Team ID הנכון."
-              : msg,
-          } satisfies MakeConnectionsResult;
-        }
-
-        return {
-          connections: data?.connections || [],
-          error: null,
-        } satisfies MakeConnectionsResult;
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        return { connections: [], error: msg } satisfies MakeConnectionsResult;
-      }
-    },
-    enabled: !!isMakeApiConnected,
+    queryFn: () =>
+      listGoogleAdsMakeConnections(currentTenant?.id, makeApiIntegration),
+    enabled: isMakeApiConnected,
   });
 
   const googleAdsConnections =
