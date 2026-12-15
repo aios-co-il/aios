@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { automationCloneFields } from "@/components/automations/automationCloneFields";
 import {
   Card,
   CardContent,
@@ -267,12 +268,7 @@ export default function Automations() {
       }
 
       // 2. Insert clone
-      const rest = { ...(src as any) };
-      delete rest.id;
-      delete rest.created_at;
-      delete rest.updated_at;
-      delete rest.source_automation_id;
-      delete rest.source_tenant_id;
+      const rest = automationCloneFields(src);
       const { data: clone, error: insErr } = await supabase
         .from("automations")
         .insert({
