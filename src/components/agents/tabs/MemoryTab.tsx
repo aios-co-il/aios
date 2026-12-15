@@ -1,3 +1,4 @@
+import { CATEGORY_META } from "./memory-library/categoryMeta";
 import { useState, useMemo } from "react";
 import {
   useAgentMemory,
@@ -27,35 +28,14 @@ import {
   ChevronDown,
   Search,
   Trash2,
-  Users,
-  MessageSquare,
-  UserCog,
-  Map,
-  FileText,
-  BookOpen,
   Brain,
   Crown,
-  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow, format } from "date-fns";
 import { isCarmenAgentRow } from "../../../../supabase/functions/_shared/carmen/carmen-agent.ts";
 import { he } from "date-fns/locale";
 import { MemoryLayersPanel } from "../MemoryLayersPanel";
-
-const CATEGORY_META: Record<string, { icon: LucideIcon; label: string }> = {
-  clients: { icon: Users, label: "לקוחות" },
-  conversations: { icon: MessageSquare, label: "שיחות" },
-  team: { icon: UserCog, label: "צוות" },
-  system_map: { icon: Map, label: "מפת מערכת" },
-  episodes: { icon: BookOpen, label: "אפיזודים" },
-  conversation: { icon: MessageSquare, label: "שיחה" },
-  instruction: { icon: FileText, label: "הנחיה" },
-  fact: { icon: FileText, label: "עובדה" },
-  task: { icon: FileText, label: "משימה" },
-  preference: { icon: FileText, label: "העדפה" },
-  other: { icon: Folder, label: "אחר" },
-};
 
 const SUBCATEGORY_LABELS: Record<string, string> = {
   updates: "עדכונים",
