@@ -10,6 +10,7 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
+import { grokTakesOver } from "./grok-fallback.ts";
 import { chatTarget } from "./focus.ts";
 import { whatsAppChatKey } from "./focus-store.ts";
 import { isVoiceNoteText } from "./match.ts";
@@ -161,6 +162,16 @@ export async function routePrivateToProject(
   });
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };
+  }
+  const grok = await grokTakesOver(
+    { ...message, hasPicture: Boolean(message.picture) },
+    trigger.route,
+    trigger.content,
+    outcome,
+  );
+  if (grok) {
+    await settleReaction(inbound, REACTION.done);
+    return { handled: true, provider: "grok", ack: grok };
   }
   const reacted = await settleReaction(inbound, handOffEmoji(outcome.status));
   // ✅ on the message says it all; a failure is always told in words too.
