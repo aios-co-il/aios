@@ -7,6 +7,7 @@
  * A failed read or write is logged and the message is routed as if the chat had no project.
  */
 import type { DbClient } from "../supabase-clients.ts";
+import { parseWhatsAppDirectCommand } from "../agent-channel/whatsapp-direct-logic.ts";
 import { addressesCarmen, parseProjectTrigger } from "./match.ts";
 import { quotedRoute } from "./prefix.ts";
 import {
@@ -103,6 +104,10 @@ export async function chatTarget(
     return args.useDefault
       ? defaultTarget(args.message, args.routes, sendable)
       : null;
+  }
+  // "קלוד …" / "קרסר …" go to their direct channel; the chat keeps its project for later.
+  if (!named && parseWhatsAppDirectCommand(args.message)) {
+    return null;
   }
   if (!args.chatKey) {
     return named ?? fallback();

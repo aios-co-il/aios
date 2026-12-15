@@ -940,6 +940,10 @@ verify_jwt = true
 entrypoint = "./functions/carmen-reconcile-worker/entry.ts"
 verify_jwt = true
 
+[functions.agent-url-file]
+entrypoint = "./functions/agent-url-file/entry.ts"
+verify_jwt = false
+
 [functions.wa-media]
 entrypoint = "./functions/wa-media/entry.ts"
 verify_jwt = false
