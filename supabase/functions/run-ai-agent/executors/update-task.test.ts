@@ -1,4 +1,5 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { describe, it } from "jsr:@std/testing/bdd";
 import { executeUpdateTask } from "./update-task.ts";
 import { bindToolRoute } from "../tool-execution/route.ts";
 import {
@@ -43,3 +44,59 @@ Deno.test(
     );
   },
 );
+
+describe("executeUpdateTask linked id tenant checks", () => {
+  const beforeTask = {
+    id: "task",
+    title: "Task",
+    due_date: null,
+    due_time: null,
+    duration_minutes: null,
+    campaigner_id: null,
+    google_calendar_event_id: null,
+  };
+
+  for (const testCase of [
+    {
+      field: "client_id",
+      table: "/rest/v1/clients",
+      error: "Client not found in accessible tenants",
+    },
+    {
+      field: "lead_id",
+      table: "/rest/v1/leads",
+      error: "Lead not found in accessible tenants",
+    },
+    {
+      field: "campaigner_id",
+      table: "/rest/v1/campaigners",
+      error: "Campaigner not found in accessible tenants",
+    },
+  ] as const) {
+    it(`rejects ${testCase.field} from another tenant before updating`, async () => {
+      const fixture = executorClient([beforeTask, null], 200, MANAGER_SCOPE);
+
+      await assertRejects(
+        () =>
+          executeUpdateTask(
+            { task_id: "task", [testCase.field]: "other-tenant-id" },
+            fixture.context,
+          ),
+        Error,
+        testCase.error,
+      );
+
+      assertEquals(
+        fixture.calls.map((call) => [call.method, new URL(call.url).pathname]),
+        [
+          ["GET", "/rest/v1/tasks"],
+          ["GET", testCase.table],
+        ],
+      );
+      assertEquals(
+        new URL(fixture.calls[1].url).searchParams.get("tenant_id"),
+        "in.(t1,shared)",
+      );
+    });
+  }
+});
