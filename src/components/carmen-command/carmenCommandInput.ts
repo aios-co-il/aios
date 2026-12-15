@@ -60,6 +60,25 @@ export function shouldResumeLegacyListen(_args: {
   return false;
 }
 
+/** Cut the next speakable sentence off the front of the buffer, if one is complete. */
+export function extractSentence(
+  buf: string,
+  minLen: number,
+): [string, string] | null {
+  if (buf.length < minLen) {
+    return null;
+  }
+  const re = /[.!?…]["']?(?=\s|$)|\n/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(buf))) {
+    const end = m.index + m[0].length;
+    if (end >= minLen) {
+      return [buf.slice(0, end), buf.slice(end)];
+    }
+  }
+  return null;
+}
+
 /** Live speech stays spoken. Typed chat stays typed. Do not mix STT into the thread. */
 export function shouldLogRealtimeTranscript(): boolean {
   return false;

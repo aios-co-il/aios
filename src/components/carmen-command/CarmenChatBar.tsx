@@ -105,6 +105,7 @@ import type {
 } from "@/lib/agentChannelRouting";
 import {
   CarmenInputMode,
+  extractSentence,
   onRealtimeUnavailable,
   shouldLogRealtimeTranscript,
   shouldResumeLegacyListen,
@@ -492,25 +493,6 @@ export const CarmenChatBar = forwardRef<
     },
     [pumpTts],
   );
-
-  /** Cut the next speakable sentence off the front of the buffer, if one is complete. */
-  const extractSentence = (
-    buf: string,
-    minLen: number,
-  ): [string, string] | null => {
-    if (buf.length < minLen) {
-      return null;
-    }
-    const re = /[.!?…]["']?(?=\s|$)|\n/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(buf))) {
-      const end = m.index + m[0].length;
-      if (end >= minLen) {
-        return [buf.slice(0, end), buf.slice(end)];
-      }
-    }
-    return null;
-  };
 
   const rememberConv = (id: string | null | undefined, seatSlug?: string) => {
     if (!id) {
