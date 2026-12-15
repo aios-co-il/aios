@@ -18,18 +18,21 @@ export async function executeCreateTask(
     accessibleTenantIds,
   } = context;
 
-  let campaignerId: string | null | undefined = args.campaigner_id;
+  let campaignerId: string | null | undefined = input.campaigner_id;
   let agencyId = null;
   // Priority: 1) explicit arg, 2) caller identity (from WhatsApp phone), 3) user profile, 4) tenant owner
   if (!campaignerId && callerCampaignerId) {
     campaignerId = callerCampaignerId;
   }
   if (!campaignerId && actorUserId) {
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("campaigner_id")
       .eq("id", actorUserId)
       .single();
+    if (profileError) {
+      throw profileError;
+    }
     campaignerId = profile?.campaigner_id;
   }
   // Fallback for system/WhatsApp without phone match: assign to tenant owner
@@ -52,11 +55,14 @@ export async function executeCreateTask(
   // A task for a client belongs to that client's agency — the campaigner's
   // own agency would file it under the wrong one on the tasks board.
   if (input.client_id) {
-    const { data: taskClient } = await supabase
+    const { data: taskClient, error: taskClientError } = await supabase
       .from("clients")
       .select("agency_id")
-      .eq("id", String(input.client_id))
+      .eq("id", input.client_id)
       .maybeSingle();
+    if (taskClientError) {
+      throw taskClientError;
+    }
     agencyId = taskClient?.agency_id || null;
   }
   // Without a client: the organization's default agency when the campaigner

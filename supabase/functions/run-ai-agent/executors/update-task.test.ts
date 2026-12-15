@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { executeUpdateTask } from "./update-task.ts";
 import { bindToolRoute } from "../tool-execution/route.ts";
 import {
@@ -40,6 +40,48 @@ Deno.test(
     assertEquals(
       new URL(fixture.calls[1].url).searchParams.get("tenant_id"),
       "in.(t1,shared)",
+    );
+  },
+);
+
+Deno.test("update_task throws when the before row lookup fails", async () => {
+  const fixture = executorClient(
+    [
+      new Response(JSON.stringify({ message: "before lookup failed" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ],
+    200,
+    MANAGER_SCOPE,
+  );
+
+  await assertRejects(() =>
+    executeUpdateTask({ task_id: "task", title: "Updated" }, fixture.context),
+  );
+});
+
+Deno.test(
+  "update_task throws when the movedClient agency lookup fails",
+  async () => {
+    const task = { id: "task", title: "Task", status: "open", due_date: null };
+    const fixture = executorClient(
+      [
+        task,
+        new Response(JSON.stringify({ message: "client lookup failed" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ],
+      200,
+      MANAGER_SCOPE,
+    );
+
+    await assertRejects(() =>
+      executeUpdateTask(
+        { task_id: "task", client_id: "client-2" },
+        fixture.context,
+      ),
     );
   },
 );

@@ -25,8 +25,8 @@ export async function executeCreateAgentTask(
   // inject explicit reminder-delivery instructions so when the dispatcher
   // fires the task, the agent knows where to send the reminder.
   const skillsArr = input.task_skills ?? [];
-  const titleStr = String(input.title || "");
-  const descStr = String(args.description || "");
+  const titleStr = input.title;
+  const descStr = input.description ?? "";
   const looksLikeReminder =
     skillsArr.includes("reminder") ||
     /תזכור|reminder|להזכיר|תזכר/i.test(titleStr + " " + descStr);
@@ -39,7 +39,7 @@ export async function executeCreateAgentTask(
     const instruction = `\n\n[הוראת ביצוע אוטומטית לזמן ההפעלה]\nכשמשימה זו רצה, חובה לשלוח עכשיו הודעת WhatsApp תזכורת לטלפון ${callerPhone} עם הטקסט בעברית, בקצרה ובחום:\n"${reminderText}"\nהשתמשי בכלי send_whatsapp_via_gateway (אם יש integrationId זמין) או send_message (אם phone=${callerPhone} שייך ל-lead/client). אם אף כלי לא זמין — השתמשי בכל כלי WhatsApp אחר שיש לך. אסור לסיים את המשימה בלי לשלוח בפועל. אל תיצרי משימת agent חדשה.`;
     finalDescription = (descStr ? descStr : titleStr) + instruction;
   }
-  const recurring = recurringScheduleFor(args, new Date());
+  const recurring = recurringScheduleFor(input, new Date());
   const resolvedAgentId = agentId || input.agent_id;
   if (resolvedAgentId == null) {
     throw new Error("agent_tasks.agent_id is required");
@@ -129,9 +129,13 @@ const createAgentTaskInputSchema = toolInputObjectSchema.pipe(
     title: optionalToolTextSchema.pipe(
       z.string({ required_error: "title is required" }),
     ),
+    description: optionalToolTextSchema,
     agent_id: optionalToolTextSchema,
     priority: optionalToolNumberSchema,
-    schedule_type: optionalToolTextSchema,
+    schedule_type: z
+      .enum(["once", "daily", "weekly"])
+      .optional()
+      .catch(undefined),
     scheduled_at: optionalToolTextSchema,
     cron_expression: optionalToolTextSchema,
   }),

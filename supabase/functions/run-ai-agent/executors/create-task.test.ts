@@ -146,6 +146,46 @@ Deno.test(
   },
 );
 
+Deno.test("create_task throws when the profile lookup fails", async () => {
+  const fixture = executorClient(
+    [
+      new Response(JSON.stringify({ message: "profile lookup failed" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ],
+    200,
+    { userId: USER, actorUserId: USER },
+  );
+
+  await assertRejects(() =>
+    executeCreateTask({ title: "Task" }, fixture.context),
+  );
+});
+
+Deno.test(
+  "create_task throws when the client agency lookup fails",
+  async () => {
+    const fixture = executorClient(
+      [
+        new Response(JSON.stringify({ message: "client lookup failed" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ],
+      200,
+      { callerCampaignerId: "campaigner" },
+    );
+
+    await assertRejects(() =>
+      executeCreateTask(
+        { title: "Task", client_id: "client" },
+        fixture.context,
+      ),
+    );
+  },
+);
+
 describe("task numeric defaults", () => {
   for (const priority of [undefined, "0", 0]) {
     it(`preserves ${JSON.stringify(priority)} through the creation route`, async () => {
