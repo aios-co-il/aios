@@ -77,7 +77,16 @@ function ActionIcon({ type }: { type: string | undefined }) {
   return <XCircle className="h-3 w-3 text-red-500 shrink-0" />;
 }
 
-const text = z.string().optional().catch(undefined);
+const text = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined)
+  .catch((ctx) => {
+    console.warn("Rejected heartbeat action field", {
+      paths: ctx.error.issues.map((issue) => issue.path),
+    });
+    return undefined;
+  });
 
 const heartbeatAction = z.object({ type: z.string(), task_title: text });
 
@@ -85,11 +94,26 @@ const heartbeatAction = z.object({ type: z.string(), task_title: text });
 function readHeartbeatActions(value: unknown) {
   return z
     .array(z.unknown())
-    .catch([])
+    .catch((ctx) => {
+      if (ctx.input != null) {
+        console.warn("Rejected heartbeat action list", {
+          paths: ctx.error.issues.map((issue) => issue.path),
+        });
+      }
+      return [];
+    })
     .parse(value)
-    .flatMap((raw) => {
+    .flatMap((raw, index) => {
       const p = heartbeatAction.safeParse(raw);
 
-      return p.success ? [p.data] : [];
+      if (!p.success) {
+        console.warn("Rejected heartbeat action", {
+          index,
+          paths: p.error.issues.map((issue) => issue.path),
+        });
+        return [];
+      }
+
+      return [p.data];
     });
 }

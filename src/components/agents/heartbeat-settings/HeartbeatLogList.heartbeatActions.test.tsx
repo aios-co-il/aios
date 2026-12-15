@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { HeartbeatLogList } from "./HeartbeatLogList";
 
 it("renders valid actions and skips malformed siblings", () => {
+  const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   render(
     <HeartbeatLogList
       logs={[
@@ -32,4 +33,7 @@ it("renders valid actions and skips malformed siblings", () => {
 
   expect(screen.getByText("Valid task")).toBeVisible();
   expect(screen.queryByText("Invalid task")).not.toBeInTheDocument();
+  expect(warning).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(warning.mock.calls)).not.toContain("Invalid task");
+  warning.mockRestore();
 });

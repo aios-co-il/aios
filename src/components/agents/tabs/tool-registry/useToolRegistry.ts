@@ -69,7 +69,24 @@ async function listTools(tenantId: string | undefined) {
     throw error;
   }
 
-  return (data ?? []).map(readAgentTool);
+  const tools: Array<AgentTool> = [];
+  const invalidTools: Array<
+    Pick<NonNullable<typeof data>[number], "id" | "name" | "tenant_id">
+  > = [];
+  for (const row of data ?? []) {
+    try {
+      tools.push(readAgentTool(row));
+    } catch {
+      console.warn("Invalid stored tool definition", { id: row.id });
+      invalidTools.push({
+        id: row.id,
+        name: row.name,
+        tenant_id: row.tenant_id,
+      });
+    }
+  }
+
+  return { tools, invalidTools };
 }
 
 /** Update the row with `id`, or insert a new one. */

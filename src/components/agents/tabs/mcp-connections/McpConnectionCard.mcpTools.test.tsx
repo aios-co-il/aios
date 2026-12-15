@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { McpConnectionCard } from "./McpConnectionCard";
 
 it("shows valid tool names and excludes invalid siblings from the count", () => {
+  const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
   render(
     <McpConnectionCard
       connection={{
@@ -30,4 +31,7 @@ it("shows valid tool names and excludes invalid siblings from the count", () => 
   expect(screen.getByText("valid")).toBeVisible();
   expect(screen.getByText("1")).toBeVisible();
   expect(screen.queryByText("42")).not.toBeInTheDocument();
+  expect(warning).toHaveBeenCalledOnce();
+  expect(JSON.stringify(warning.mock.calls)).not.toContain("Invalid task");
+  warning.mockRestore();
 });

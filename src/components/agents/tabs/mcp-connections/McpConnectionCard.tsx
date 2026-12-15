@@ -85,7 +85,16 @@ export function McpConnectionCard({
   );
 }
 
-const text = z.string().optional().catch(undefined);
+const text = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined)
+  .catch((ctx) => {
+    console.warn("Rejected MCP tool field", {
+      paths: ctx.error.issues.map((issue) => issue.path),
+    });
+    return undefined;
+  });
 
 const mcpTool = z.object({ name: z.string(), description: text });
 
@@ -93,11 +102,26 @@ const mcpTool = z.object({ name: z.string(), description: text });
 function readMcpTools(value: unknown) {
   return z
     .array(z.unknown())
-    .catch([])
+    .catch((ctx) => {
+      if (ctx.input != null) {
+        console.warn("Rejected MCP tool list", {
+          paths: ctx.error.issues.map((issue) => issue.path),
+        });
+      }
+      return [];
+    })
     .parse(value)
-    .flatMap((raw) => {
+    .flatMap((raw, index) => {
       const p = mcpTool.safeParse(raw);
 
-      return p.success ? [p.data] : [];
+      if (!p.success) {
+        console.warn("Rejected MCP tool", {
+          index,
+          paths: p.error.issues.map((issue) => issue.path),
+        });
+        return [];
+      }
+
+      return [p.data];
     });
 }

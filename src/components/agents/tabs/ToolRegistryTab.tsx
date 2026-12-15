@@ -24,7 +24,8 @@ export function ToolRegistryTab() {
     tenantId,
     () => setEditing(null),
   );
-  const tools = toolsQuery.data ?? [];
+  const tools = toolsQuery.data?.tools ?? [];
+  const invalidTools = toolsQuery.data?.invalidTools ?? [];
 
   /** Open the editor on a copy of `tool`, or on a new empty tool. */
   function openEditor(tool?: AgentTool) {
@@ -34,7 +35,7 @@ export function ToolRegistryTab() {
   }
 
   /** Delete a tool after the user confirms. */
-  function confirmDelete(tool: AgentTool) {
+  function confirmDelete(tool: Pick<AgentTool, "id" | "name">) {
     if (tool.id && confirm(`למחוק "${tool.name}"?`)) {
       remove.mutate(tool.id);
     }
@@ -45,7 +46,7 @@ export function ToolRegistryTab() {
       <div className="flex items-center gap-2">
         <Library className="h-5 w-5 text-primary" />
         <h3 className="font-semibold">מאגר כלים (Tool Registry)</h3>
-        <Badge variant="outline">{tools.length}</Badge>
+        <Badge variant="outline">{tools.length + invalidTools.length}</Badge>
         <div className="flex-1" />
         <Button size="sm" onClick={() => openEditor()}>
           <Plus className="h-4 w-4 ml-1" />
@@ -59,9 +60,28 @@ export function ToolRegistryTab() {
         ה-<code>handler_ref</code> מציין איזה Edge Function יקבל את הקריאה.
       </p>
 
+      {invalidTools.map((tool) => (
+        <Card
+          key={tool.id}
+          className="p-3 flex items-center justify-between gap-2"
+        >
+          <div role="alert">הגדרת כלי לא תקינה: {tool.name}</div>
+          <Button
+            variant="destructive"
+            disabled={tool.tenant_id !== tenantId}
+            onClick={() => confirmDelete(tool)}
+          >
+            מחיקת כלי לא תקין
+          </Button>
+        </Card>
+      ))}
+      {toolsQuery.isError && <div role="alert">טעינת מאגר הכלים נכשלה</div>}
+
       {toolsQuery.isLoading ? (
         <div className="text-sm text-muted-foreground">טוען...</div>
-      ) : tools.length === 0 ? (
+      ) : tools.length === 0 &&
+        invalidTools.length === 0 &&
+        !toolsQuery.isError ? (
         <Card className="p-6 text-center text-sm text-muted-foreground">
           עדיין אין כלים. לחץ "כלי חדש" כדי להתחיל.
         </Card>

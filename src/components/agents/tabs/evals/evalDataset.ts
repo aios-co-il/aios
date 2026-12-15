@@ -2,12 +2,9 @@ import { z } from "zod";
 
 const evalCase = z.object({ input: z.string(), expected: z.string() });
 
-/** Rows shown by the evaluation editor and case counter. */
-export function readEvalDataset(value: unknown) {
-  return z
-    .array(evalCase.partial({ expected: true }))
-    .catch([])
-    .parse(value);
+/** Count stored cases independently of the editor's stricter field validation. */
+export function countEvalCases(value: unknown) {
+  return Array.isArray(value) ? value.length : 0;
 }
 
 /** Invalid edited evaluation cases fail before saving. */

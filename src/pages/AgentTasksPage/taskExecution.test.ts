@@ -68,3 +68,50 @@ describe("task execution validation", () => {
     expect(calls.update.mock.calls[1][0].status).toBe("completed");
   });
 });
+
+it("waits for all parallel effects before recording a failed task with partial outcomes", async () => {
+  const sibling: { finish: () => void } = {
+    finish: () => {
+      throw new Error("Sibling not started");
+    },
+  };
+  calls.invoke.mockResolvedValueOnce({
+    data: null,
+    error: new Error("Dispatch failed"),
+  });
+  calls.invoke.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        sibling.finish = () =>
+          resolve({
+            data: { success: true, output: "Sibling finished" },
+            error: null,
+          });
+      }),
+  );
+  const execution = executeAgentTask(
+    { ...task, parallel_subtasks: [{ title: "Failed" }, { title: "Sibling" }] },
+    "tenant",
+    "Parent",
+  );
+  const rejection = expect(execution).rejects.toThrow(
+    "One or more parallel subtasks failed",
+  );
+  await vi.waitFor(() => expect(calls.invoke).toHaveBeenCalledTimes(2));
+  expect(calls.update).toHaveBeenCalledTimes(1);
+
+  sibling.finish();
+  await rejection;
+
+  const failure = calls.update.mock.calls[1][0];
+  expect(failure.status).toBe("failed");
+  expect(failure.result.error).toBeTruthy();
+  expect(failure.result.parallel_results).toEqual([
+    { subtask: "Failed", error: "Dispatch failed" },
+    {
+      subtask: "Sibling",
+      result: { success: true, output: "Sibling finished" },
+    },
+  ]);
+  expect(calls.eq).toHaveBeenCalledWith("tenant_id", "tenant");
+});

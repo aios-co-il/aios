@@ -1,4 +1,4 @@
-import { readEvalDataset } from "./evalDataset";
+import { countEvalCases } from "./evalDataset";
 import type { Tables } from "../../../../integrations/supabase/types";
 import { Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export function EvalList({
           <div className="flex-1">
             <div className="font-medium">{e.name}</div>
             <div className="text-xs text-muted-foreground">
-              {readEvalDataset(e.dataset).length} מקרים • סף {e.pass_threshold}
+              {countEvalCases(e.dataset)} מקרים • סף {e.pass_threshold}
             </div>
           </div>
           <Button

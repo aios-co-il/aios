@@ -84,6 +84,7 @@ function callsOf(op: string) {
 describe("ToolRegistryTab", () => {
   beforeEach(() => {
     calls.length = 0;
+    rows.splice(2);
     toastError.mockReset();
   });
 
@@ -184,4 +185,38 @@ describe("ToolRegistryTab", () => {
     await waitFor(() => expect(callsOf("delete")).toHaveLength(1));
     expect(callsOf("eq")).toContainEqual(["id", "t1"]);
   });
+});
+
+it("keeps valid tools visible and offers deletion for an invalid stored definition", async () => {
+  calls.length = 0;
+  rows.splice(2);
+  rows.push({
+    id: "bad",
+    tenant_id: "tenant-1",
+    name: "broken",
+    display_name: "Broken tool",
+    category: "comms",
+    description: "",
+    handler_kind: "edge",
+    handler_ref: "broken",
+    requires_approval: false,
+    enabled: true,
+    input_schema: {
+      type: "not-a-type",
+      properties: { to: { type: "string" } },
+    },
+  });
+  const confirmation = vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(withTestQuery(<ToolRegistryTab />));
+
+  expect(await screen.findByText("הגדרת כלי לא תקינה: broken")).toBeVisible();
+  expect(screen.getByText("global_tool")).toBeVisible();
+  expect(screen.getByText("send_email")).toBeVisible();
+  await userEvent.click(
+    screen.getByRole("button", { name: "מחיקת כלי לא תקין" }),
+  );
+
+  await waitFor(() => expect(callsOf("delete")).toHaveLength(1));
+  expect(callsOf("eq")).toContainEqual(["id", "bad"]);
+  confirmation.mockRestore();
 });

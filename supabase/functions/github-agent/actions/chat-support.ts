@@ -1,9 +1,11 @@
+import { requiresApproval } from "./approval-decision.ts";
 import { AI_GATEWAY_URL, type AgentRequest, corsHeaders } from "../config.ts";
 import { getUserContext } from "../user-context.ts";
 
 // ==========================================
 // Chat Support - understands user requests
 // ==========================================
+/** Analyze a support request and queue actions only after normalizing approval. */
 export async function handleChatSupport(
   supabase: any,
   request: AgentRequest,
@@ -80,6 +82,8 @@ ${JSON.stringify(userContext, null, 2)}
   } catch {
     parsed = { response: content, action_needed: null };
   }
+
+  parsed.requires_approval = requiresApproval(parsed.requires_approval);
 
   // If action needed and requires approval, add to queue
   if (parsed.action_needed && parsed.requires_approval) {
