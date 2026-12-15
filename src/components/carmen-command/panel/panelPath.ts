@@ -1,3 +1,4 @@
+import { DEFAULT_ASSISTANT_NAME } from "../../../../supabase/functions/_shared/carmen/assistant-name.ts";
 import type { SettingsSection } from "./settingsSectionList";
 import { SETTINGS_SECTIONS } from "./settingsSectionList";
 
@@ -35,13 +36,16 @@ export function settingsSectionOf(path: string): SettingsSection | null {
 }
 
 /** The panel header for a path. */
-export function panelTitle(path: string): string {
+export function panelTitle(
+  path: string,
+  assistantName = DEFAULT_ASSISTANT_NAME,
+): string {
   const { head, parts } = parsePath(path);
   const sectionMeta = SETTINGS_SECTIONS.find(
     (s) => s.value === settingsSectionOf(path),
   );
   if (head.startsWith("tasks")) {
-    return "משימות כרמן";
+    return `משימות ${assistantName}`;
   }
   if (head === "task") {
     return parts[1] === "heartbeat" ? "דופק ובדיקות דופק" : "עריכת משימה";
@@ -52,5 +56,5 @@ export function panelTitle(path: string): string {
   if (sectionMeta) {
     return sectionMeta.label;
   }
-  return "כרמן";
+  return assistantName;
 }

@@ -6,6 +6,8 @@
  * fell back to transcribe-voice.
  */
 
+import { DEFAULT_ASSISTANT_NAME } from "../../../supabase/functions/_shared/carmen/assistant-name.ts";
+
 export type CarmenInputMode =
   "typed" | "realtime_voice" | "transcribe_only" | "external_channel_callback";
 export type CarmenDeliveryMode = "text" | "realtime";
@@ -38,7 +40,7 @@ export function volumeControlsLiveSession(mode: CarmenInputMode): boolean {
   return mode === "realtime_voice";
 }
 
-export function onRealtimeUnavailable(): {
+export function onRealtimeUnavailable(assistantName = DEFAULT_ASSISTANT_NAME): {
   fallbackToLegacyListen: false;
   title: string;
   description: string;
@@ -46,8 +48,7 @@ export function onRealtimeUnavailable(): {
   return {
     fallbackToLegacyListen: false,
     title: "שיחה חיה לא זמינה",
-    description:
-      "לא הצלחתי לפתוח שיחת OpenAI Realtime. אפשר לכתוב לכרמן במקלדת — בלי תמלול ובלי הקראה אוטומטית.",
+    description: `לא הצלחתי לפתוח שיחת OpenAI Realtime. אפשר לכתוב ל${assistantName} במקלדת — בלי תמלול ובלי הקראה אוטומטית.`,
   };
 }
 

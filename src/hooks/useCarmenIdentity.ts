@@ -6,7 +6,10 @@ import { useCurrentTenant } from "./useCurrentTenant";
 import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import { useSessionSkin } from "@/lib/carmenSessionSkin";
 import { readSkinAvatars, signProfileImage } from "@/lib/profileAvatars";
-import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
+import {
+  useActivePersona,
+  usePersonalDisplayName,
+} from "@/components/carmen/personas/useActivePersona";
 import { fetchCarmenAgent } from "@/lib/carmenAgent";
 import { readAgentIdentity } from "../../supabase/functions/_shared/carmen/agent-identity.ts";
 import {
@@ -24,6 +27,7 @@ export function useCarmenIdentity() {
     queryFn: tenantId ? () => loadIdentity(tenantId) : skipToken,
   });
   const persona = useActivePersona();
+  const customDisplayName = usePersonalDisplayName();
   const orgName = query.data?.orgName ?? DEFAULT_ASSISTANT_NAME;
   // The session's skin (this browser only) picks which avatar to show.
   const activeSkin = useSessionSkin(tenantId);
@@ -45,8 +49,12 @@ export function useCarmenIdentity() {
     defaultPortrait ||
     query.data?.avatarUrl;
   return {
-    // The character the user picked names the assistant for them; else the org's name (AIO-592).
-    name: personalAssistantName(persona?.displayName, orgName),
+    // The user's custom display name or picked character names the assistant for them; else the org's name (AIO-592).
+    name: personalAssistantName(
+      persona?.displayName,
+      orgName,
+      customDisplayName,
+    ),
     orgName,
     image: image || CARMEN_CHARACTER,
     custom: !!image && image !== defaultPortrait,

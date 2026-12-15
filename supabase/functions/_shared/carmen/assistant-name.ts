@@ -3,9 +3,10 @@
  *
  * Org surfaces (the main WhatsApp line, the phone line, the AI's self-introduction) use the org's
  * name: the display name the owner sets on the Carmen agent, else the agent's own name, else
- * "כרמן". A Carmen variant in either field counts as unset, because the profile saves the agent's
- * name as its display name by default. Personal surfaces (a user's own line, a meeting a user
- * sends the bot to) use the user's picked character, falling back to the org's name.
+ * `DEFAULT_ASSISTANT_NAME` (`ASSISTANT_DEFAULT_NAME` env or "לילו"). A Carmen variant in either
+ * field counts as unset, because the profile saves the agent's name as its display name by
+ * default. Personal surfaces (a user's own line, a meeting a user sends the bot to, Command
+ * Center) use the user's custom display name or picked character, falling back to the org's name.
  *
  * Pure (it imports only pure sibling modules), so the frontend imports it too.
  */
@@ -14,8 +15,45 @@ import { readAgentIdentity } from "./agent-identity.ts";
 import { isCarmenName } from "./brain-access.ts";
 import type { CarmenAgentRef } from "./carmen-agent.ts";
 
-/** The product default, used only when the org set no name. */
-export const DEFAULT_ASSISTANT_NAME = "כרמן";
+/** Hardcoded fallback when `ASSISTANT_DEFAULT_NAME` is not configured. */
+export const FALLBACK_ASSISTANT_NAME = "לילו";
+
+/** Resolves the default assistant name from an optional env/config value. */
+export function defaultAssistantName(envValue?: string | null): string {
+  return envValue?.trim() || FALLBACK_ASSISTANT_NAME;
+}
+
+/** Reads `ASSISTANT_DEFAULT_NAME` across Deno, Vite, and Node runtimes. */
+function readEnvDefaultAssistantName(): string | undefined {
+  const globalObj = globalThis as {
+    Deno?: { env?: { get?: (key: string) => string | undefined } };
+    process?: { env?: Record<string, string | undefined> };
+  };
+  const fromDeno = globalObj.Deno?.env?.get?.("ASSISTANT_DEFAULT_NAME")?.trim();
+  if (fromDeno) {
+    return fromDeno;
+  }
+
+  const metaEnv = (import.meta as { env?: Record<string, string | undefined> })
+    .env;
+  const fromMeta = (
+    metaEnv?.VITE_ASSISTANT_DEFAULT_NAME ?? metaEnv?.ASSISTANT_DEFAULT_NAME
+  )?.trim();
+  if (fromMeta) {
+    return fromMeta;
+  }
+
+  const fromNode = (
+    globalObj.process?.env?.ASSISTANT_DEFAULT_NAME ??
+    globalObj.process?.env?.VITE_ASSISTANT_DEFAULT_NAME
+  )?.trim();
+  return fromNode || undefined;
+}
+
+/** The product default, used only when the org set no custom name. */
+export const DEFAULT_ASSISTANT_NAME = defaultAssistantName(
+  readEnvDefaultAssistantName(),
+);
 
 /** The org's name for its assistant, from its Carmen agent row. */
 export function orgAssistantName(agent: CarmenAgentRef | null): string {
@@ -27,10 +65,14 @@ export function orgAssistantName(agent: CarmenAgentRef | null): string {
   return name && !isCarmenName(name) ? name : DEFAULT_ASSISTANT_NAME;
 }
 
-/** The name a personal surface shows: the user's character, else the org's name. */
+/**
+ * The name a personal surface shows: the user's custom display name, else
+ * their picked character's name, else the org's name.
+ */
 export function personalAssistantName(
   personaName: string | null | undefined,
   orgName: string,
+  customDisplayName?: string | null,
 ): string {
-  return personaName?.trim() || orgName;
+  return customDisplayName?.trim() || personaName?.trim() || orgName;
 }
