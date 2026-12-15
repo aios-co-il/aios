@@ -12,6 +12,13 @@ DECLARE
   active_lead_count bigint;
 BEGIN
   IF TG_OP = 'DELETE' THEN
+    -- Allow ON DELETE CASCADE from tenants (parent row is already gone) or nested trigger cascades.
+    IF pg_trigger_depth() > 1
+      OR NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant_id)
+    THEN
+      RETURN OLD;
+    END IF;
+
     SELECT COUNT(*)
     INTO active_lead_count
     FROM public.leads l
