@@ -52,6 +52,7 @@ export async function resolveTenantClientAgency(
   clientId: string,
   accessibleTenantIds: ReadonlyArray<string>,
 ): Promise<string | null> {
+  // tenant-scope: the caller's accessible tenants; an id outside them is rejected.
   const { data, error } = await supabase
     .from("clients")
     .select("agency_id")
@@ -78,6 +79,7 @@ export async function assertLinkedRecordInTenants(
   tenantIds: ReadonlyArray<string>,
   label: string,
 ): Promise<void> {
+  // tenant-scope: the caller's accessible tenants; an id outside them is rejected.
   const { data, error } = await supabase
     .from(table)
     .select("id")
