@@ -1,4 +1,4 @@
--- 20261215110000_grok_handoff: grok_handoff and grok_handoff_reply are service-role only;
+-- 20261215113000_grok_handoff: grok_handoff and grok_handoff_reply are service-role only;
 -- grok_handoff refuses an empty task, a session that is no active route's, and missing Vault
 -- secrets; grok_handoff_reply queues Grok's answer into the hand-off's own session and marks it
 -- answered. The transaction is rolled back.
