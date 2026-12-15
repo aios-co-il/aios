@@ -9,14 +9,14 @@ const message = {
 };
 const route = { label: "CTO" };
 
-Deno.test("the fallback is on unless the kill switch says off", () => {
-  assertStrictEquals(grokFallbackOn({}), true);
-  assertStrictEquals(grokFallbackOn({ WA_GROK_FALLBACK: "on" }), true);
-  assertStrictEquals(grokFallbackOn({ WA_GROK_FALLBACK: " OFF " }), false);
+Deno.test("the fallback is off unless WA_GROK_FALLBACK is on", () => {
+  assertStrictEquals(grokFallbackOn({}), false);
+  assertStrictEquals(grokFallbackOn({ WA_GROK_FALLBACK: "off" }), false);
+  assertStrictEquals(grokFallbackOn({ WA_GROK_FALLBACK: " ON " }), true);
 });
 
 Deno.test("a message the project took never goes to Grok", async () => {
-  for (const status of ["sent", "unconfirmed", "parked"] as const) {
+  for (const status of ["sent", "unconfirmed"] as const) {
     assertStrictEquals(
       await grokTakesOver(message, route, "מה קורה", { status, reply: "x" }),
       null,
@@ -28,4 +28,14 @@ Deno.test("the chat is told the project is away and Grok has it", () => {
   const line = grokLine("CTO", "נשלח ל-Grok ✅ התשובה תגיע לכאן.");
   assertStrictEquals(line.startsWith("⚠️ CTO לא זמין כרגע"), true);
   assertStrictEquals(line.includes("Grok"), true);
+});
+
+Deno.test("with the switch off, nothing goes to Grok", async () => {
+  Deno.env.delete("WA_GROK_FALLBACK");
+  for (const status of ["failed", "parked"] as const) {
+    assertStrictEquals(
+      await grokTakesOver(message, route, "מה קורה", { status, reply: "x" }),
+      null,
+    );
+  }
 });

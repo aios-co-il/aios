@@ -1,7 +1,8 @@
 /**
  * When a Claude project cannot take the owner's private WhatsApp message (its session was
  * replaced, or the claude-session worker is signed out), the message goes to Grok instead,
- * so David still gets an answer on the same chat. WA_GROK_FALLBACK=off turns it off.
+ * so David still gets an answer on the same chat. A refused message is still parked, so the
+ * project gets it once it is back. Off unless WA_GROK_FALLBACK=on.
  */
 import { sendWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import type { HandOffOutcome } from "./hand-off.ts";
@@ -15,11 +16,16 @@ type FallbackMessage = {
   senderPhone: string;
 };
 
-/** True unless the kill switch is off. */
+/** True only when WA_GROK_FALLBACK is "on". */
 export function grokFallbackOn(
   env: Record<string, string | undefined> = Deno.env.toObject(),
 ): boolean {
-  return (env.WA_GROK_FALLBACK ?? "").trim().toLowerCase() !== "off";
+  return (env.WA_GROK_FALLBACK ?? "").trim().toLowerCase() === "on";
+}
+
+/** A hand-off the project did not take now: failed, or parked for later. */
+function notTaken(outcome: HandOffOutcome): boolean {
+  return outcome.status === "failed" || outcome.status === "parked";
 }
 
 /**
@@ -33,7 +39,7 @@ export async function grokTakesOver(
   content: string,
   outcome: HandOffOutcome,
 ): Promise<string | null> {
-  if (outcome.status !== "failed" || !grokFallbackOn()) {
+  if (!notTaken(outcome) || !grokFallbackOn()) {
     return null;
   }
   try {

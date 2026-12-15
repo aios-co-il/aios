@@ -10,7 +10,7 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
-import { grokFallbackOn, grokTakesOver } from "./grok-fallback.ts";
+import { grokTakesOver } from "./grok-fallback.ts";
 import { chatTarget } from "./focus.ts";
 import { whatsAppChatKey } from "./focus-store.ts";
 import { isVoiceNoteText } from "./match.ts";
@@ -158,8 +158,7 @@ export async function routePrivateToProject(
     },
     voiceNote: isVoiceNoteText(message.messageText),
     files: await sharePicture(sb, message.tenantId, message.picture),
-    // Grok answers a refused message now, so it is not also kept for the project.
-    park: !trigger.byDefault && !grokFallbackOn(),
+    park: !trigger.byDefault,
   });
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };
