@@ -64,6 +64,7 @@ async function triggerAutomations(req: Request): Promise<Response> {
   const payloadData = await enrichLeadPayloadData(
     supabase,
     matched.payloadData || {},
+    tenantId,
   );
   const context = {
     supabase,
