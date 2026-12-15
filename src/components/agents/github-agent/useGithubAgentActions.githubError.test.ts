@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { thrownMessage } from "./githubError";
+import { thrownMessage } from "./useGithubAgentActions";
 
 describe("githubError", () => {
   it("thrownMessage reads message from error-like values", () => {

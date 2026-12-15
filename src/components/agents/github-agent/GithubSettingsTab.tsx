@@ -1,4 +1,4 @@
-import { readCredentialMetadata } from "./credentialMetadata";
+import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,4 +124,13 @@ export function GithubSettingsTab({
       </Card>
     </TabsContent>
   );
+}
+
+const text = z.string().optional().catch(undefined);
+
+const credential = z.object({ repo: text }).catch({});
+
+/** Metadata fields consumed by the GitHub credential panel. */
+function readCredentialMetadata(value: unknown) {
+  return credential.parse(value);
 }

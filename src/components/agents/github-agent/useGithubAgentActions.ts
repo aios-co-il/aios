@@ -1,8 +1,4 @@
-import {
-  parseChatSupportResponse,
-  type ChatSupportResponse,
-} from "./githubChatResponse";
-import { thrownMessage } from "./githubError";
+import { z } from "zod";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,4 +127,45 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
     sendChat,
     handleApproval,
   };
+}
+
+const text = z
+  .union([z.string(), z.number()])
+  .transform(String)
+  .optional()
+  .catch(undefined);
+
+const chatSupportResponseSchema = z.object({
+  response: text,
+  action_needed: text,
+  requires_approval: z
+    .union([
+      z.boolean(),
+      z.enum(["true", "false"]).transform((value) => value === "true"),
+    ])
+    .catch(false),
+  severity: text,
+});
+
+export type ChatSupportResponse = z.infer<typeof chatSupportResponseSchema>;
+
+/** github-agent chat_support reply; null when the body is not an object. */
+export function parseChatSupportResponse(
+  data: unknown,
+): ChatSupportResponse | null {
+  const parsed = chatSupportResponseSchema.safeParse(data);
+
+  return parsed.success ? parsed.data : null;
+}
+
+const thrownSchema = z.object({ message: z.string().optional() });
+
+/** The `message` of a thrown value as a string, or undefined when it has none. */
+export function thrownMessage(e: unknown): string | undefined {
+  const parsed = thrownSchema.safeParse(e);
+  if (!parsed.success || parsed.data.message == null) {
+    return undefined;
+  }
+
+  return parsed.data.message;
 }

@@ -1,4 +1,4 @@
-import { readHeartbeatActions } from "./heartbeatActions";
+import { z } from "zod";
 import { format } from "date-fns";
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -75,4 +75,21 @@ function ActionIcon({ type }: { type: string | undefined }) {
   }
 
   return <XCircle className="h-3 w-3 text-red-500 shrink-0" />;
+}
+
+const text = z.string().optional().catch(undefined);
+
+const heartbeatAction = z.object({ type: z.string(), task_title: text });
+
+/** The heartbeat panel displays known action and task labels only. */
+function readHeartbeatActions(value: unknown) {
+  return z
+    .array(z.unknown())
+    .catch([])
+    .parse(value)
+    .flatMap((raw) => {
+      const p = heartbeatAction.safeParse(raw);
+
+      return p.success ? [p.data] : [];
+    });
 }

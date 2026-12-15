@@ -1,4 +1,4 @@
-import { readMcpTools } from "./mcpTools";
+import { z } from "zod";
 import { CheckCircle2, RefreshCw, Trash2, Wrench, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,4 +83,21 @@ export function McpConnectionCard({
       )}
     </Card>
   );
+}
+
+const text = z.string().optional().catch(undefined);
+
+const mcpTool = z.object({ name: z.string(), description: text });
+
+/** A named MCP tool is the unit displayed by the connection panel. */
+function readMcpTools(value: unknown) {
+  return z
+    .array(z.unknown())
+    .catch([])
+    .parse(value)
+    .flatMap((raw) => {
+      const p = mcpTool.safeParse(raw);
+
+      return p.success ? [p.data] : [];
+    });
 }

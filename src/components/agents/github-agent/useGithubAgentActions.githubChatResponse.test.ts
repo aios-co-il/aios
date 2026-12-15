@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseChatSupportResponse } from "./githubChatResponse";
+import { parseChatSupportResponse } from "./useGithubAgentActions";
 
 describe("parseChatSupportResponse", () => {
   it("reads the reply fields", () => {

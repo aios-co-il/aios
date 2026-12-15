@@ -1,4 +1,4 @@
-import { readEvalResults } from "./evalResults";
+import { z } from "zod";
 import type { Tables } from "../../../../integrations/supabase/types";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -76,4 +76,28 @@ function EvalCaseResult({
       {res.reasoning && <div className="italic mt-1">{res.reasoning}</div>}
     </Card>
   );
+}
+
+const text = z.string().optional().catch(undefined);
+
+const evalResult = z.object({
+  input: text,
+  expected: text,
+  actual: text,
+  reasoning: text,
+  score: z.number().optional().catch(undefined),
+  passed: z.boolean().catch(false),
+});
+
+/** Evaluation report rows expose concrete score, verdict and text fields. */
+function readEvalResults(value: unknown) {
+  return z
+    .array(z.unknown())
+    .catch([])
+    .parse(value)
+    .flatMap((raw) => {
+      const p = evalResult.safeParse(raw);
+
+      return p.success ? [p.data] : [];
+    });
 }
