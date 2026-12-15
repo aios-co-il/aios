@@ -23,6 +23,7 @@ export const TENANT_TABLES: Record<
   agent_supervisors: { agencyId: false, clientId: false },
   agent_tasks: { agencyId: false, clientId: false },
   agent_tools: { agencyId: false, clientId: false },
+  agent_url_files: { agencyId: false, clientId: false },
   agent_user_profiles: { agencyId: false, clientId: false },
   ahrefs_reports: { agencyId: true, clientId: true },
   ai_agents: { agencyId: false, clientId: false },
