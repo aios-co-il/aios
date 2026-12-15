@@ -20,45 +20,45 @@ export const AI_CHAT_MODEL = "gpt-4o-mini";
 // 1536 dims — matches the carmen_memory_pointers.summary_embedding / agent_memory vector columns.
 export const AI_EMBED_MODEL = "text-embedding-3-small";
 
-// Cached resolved key; only populated once a non-empty key is found so a
-// transient DB error never locks the isolate out of transcription.
-let _resolvedKey: string | null = null;
+// Cached resolved key: `undefined` = uncached, `null` = confirmed absent, string = key.
+// Transient DB/network errors leave it `undefined` so the next call retries.
+let _resolvedKey: string | null | undefined = undefined;
 
 /**
  * Resolve the OpenAI API key: env secret first, then the tenant `llm`
  * integration's stored `openai_api_key`.
  */
 export async function resolveOpenAIKey(): Promise<string | null> {
-  if (OPENAI_API_KEY || _resolvedKey) {
-    return OPENAI_API_KEY || _resolvedKey;
+  if (OPENAI_API_KEY || _resolvedKey !== undefined) {
+    return OPENAI_API_KEY || _resolvedKey || null;
   }
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     return null;
   }
   try {
-    const url = `${SUPABASE_URL}/rest/v1/tenant_integrations?integration_type=eq.llm&is_active=eq.true&select=settings`;
-    const r = await fetch(url, {
-      headers: {
-        apikey: SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+    const r = await fetch(
+      `${SUPABASE_URL}/rest/v1/tenant_integrations?integration_type=eq.llm&is_active=eq.true&select=settings`,
+      {
+        headers: {
+          apikey: SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
+        },
       },
-    });
+    );
     if (!r.ok) {
       console.error("[ai] OpenAI key lookup failed", { status: r.status });
       return null;
     }
     const rows = await r.json();
-    for (const row of Array.isArray(rows) ? rows : []) {
-      const k = row?.settings?.openai_api_key;
-      if (typeof k === "string" && k.trim()) {
-        _resolvedKey = k.trim();
-        return _resolvedKey;
-      }
-    }
+    const key = Array.isArray(rows)
+      ? rows
+          .map((row) => row?.settings?.openai_api_key)
+          .find((k) => typeof k === "string" && k.trim())
+      : null;
+    _resolvedKey = key ? key.trim() : null;
+    return _resolvedKey;
   } catch (e) {
-    console.error("[ai] OpenAI key lookup error", {
-      error: e instanceof Error ? e.message : String(e),
-    });
+    console.error("[ai] OpenAI key lookup error", e);
   }
   return null;
 }
