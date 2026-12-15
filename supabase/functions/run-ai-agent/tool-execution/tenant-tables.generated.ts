@@ -115,6 +115,7 @@ export const TENANT_TABLES: Record<
   crm_records: { agencyId: true, clientId: true },
   crm_tables: { agencyId: true, clientId: true },
   cursor_dispatches: { agencyId: false, clientId: false },
+  cursor_handoffs: { agencyId: false, clientId: false },
   cursor_sticky_agents: { agencyId: false, clientId: false },
   cursor_task_sessions: { agencyId: false, clientId: false },
   custom_fields: { agencyId: false, clientId: false },

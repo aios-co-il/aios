@@ -133,4 +133,12 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🧹",
     sends: "none",
   },
+  "cursor-handoff-sweep": {
+    label: "מעקב סוכני Cursor שהופעלו מ-Claude",
+    description:
+      "כל 5 דקות: בודק handoffs של Cursor שנשלחו לפני יותר מ-10 דקות ולא נענו, ומדווח סטטוס סופי (FINISHED/ERROR) לטרד.",
+    category: "system",
+    icon: "🔄",
+    sends: "none",
+  },
 };

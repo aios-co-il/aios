@@ -7176,6 +7176,79 @@ export type Database = {
           },
         ]
       }
+      cursor_handoffs: {
+        Row: {
+          agent_name: string
+          answered_at: string | null
+          conversation_id: string
+          created_at: string
+          cursor_agent_id: string
+          id: string
+          last_checked_at: string | null
+          pr_url: string | null
+          reply_session: string
+          route_id: string
+          run_id: string | null
+          status: string
+          task: string
+          tenant_id: string
+        }
+        Insert: {
+          agent_name?: string
+          answered_at?: string | null
+          conversation_id: string
+          created_at?: string
+          cursor_agent_id: string
+          id?: string
+          last_checked_at?: string | null
+          pr_url?: string | null
+          reply_session: string
+          route_id: string
+          run_id?: string | null
+          status?: string
+          task: string
+          tenant_id: string
+        }
+        Update: {
+          agent_name?: string
+          answered_at?: string | null
+          conversation_id?: string
+          created_at?: string
+          cursor_agent_id?: string
+          id?: string
+          last_checked_at?: string | null
+          pr_url?: string | null
+          reply_session?: string
+          route_id?: string
+          run_id?: string | null
+          status?: string
+          task?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cursor_handoffs_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cursor_handoffs_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cursor_handoffs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cursor_sticky_agents: {
         Row: {
           cursor_agent_id: string
@@ -20057,12 +20130,32 @@ export type Database = {
         }
         Returns: string
       }
+      cursor_handoff_reply: {
+        Args: {
+          p_handoff_id: string
+          p_pr_url?: string
+          p_target_status?: string
+          p_tenant_id: string
+          p_text: string
+        }
+        Returns: Json
+      }
       decline_signature_by_token:
         | { Args: { _token: string }; Returns: Json }
         | { Args: { _ip: string; _token: string }; Returns: Json }
       decoded_integration_settings: {
         Args: { p_settings: Json }
         Returns: Json
+      }
+      deliver_route_session_message: {
+        Args: {
+          p_conversation_id: string
+          p_prompt: string
+          p_reply_session: string
+          p_route_id: string
+          p_tenant_id: string
+        }
+        Returns: string
       }
       enqueue_job: {
         Args: {
