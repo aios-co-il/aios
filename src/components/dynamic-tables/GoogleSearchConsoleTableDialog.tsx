@@ -140,7 +140,7 @@ export function GoogleSearchConsoleTableDialog({
       )
     : rawClients;
 
-  const handleCreate = async () => {
+  async function handleCreate() {
     if (!tableName.trim() || !selectedSite || !integration) {
       toast({ title: "נא למלא את כל השדות הנדרשים", variant: "destructive" });
       return;
@@ -198,15 +198,15 @@ export function GoogleSearchConsoleTableDialog({
     } finally {
       setIsCreating(false);
     }
-  };
+  }
 
-  const resetForm = () => {
+  function resetForm() {
     setTableName("");
     setCategory("seo");
     setSelectedSite("");
     setSelectedAgency("");
     setSelectedClient("");
-  };
+  }
 
   const isLoading = integrationLoading || sitesLoading;
 

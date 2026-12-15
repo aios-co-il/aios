@@ -4,18 +4,22 @@ import type { DashboardCombinedSales } from "@/lib/dashboardCombinedFigures";
 import { CombinedRoasCard } from "./CombinedRoasCard";
 
 /** Combined sales with these fields changed. */
-const sales = (
+function sales(
   fields: Partial<DashboardCombinedSales>,
-): DashboardCombinedSales => ({
-  purchases: 10,
-  revenue: 3500,
-  addToCart: 0,
-  roas: 3.5,
-  costPerPurchase: 100,
-  ...fields,
-});
+): DashboardCombinedSales {
+  return {
+    purchases: 10,
+    revenue: 3500,
+    addToCart: 0,
+    roas: 3.5,
+    costPerPurchase: 100,
+    ...fields,
+  };
+}
 
-const formatCurrency = (value: number) => `₪${value.toFixed(1)}`;
+function formatCurrency(value: number) {
+  return `₪${value.toFixed(1)}`;
+}
 
 describe("CombinedRoasCard", () => {
   it("shows the ROAS to two decimals", () => {

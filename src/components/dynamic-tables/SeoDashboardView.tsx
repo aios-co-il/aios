@@ -189,7 +189,7 @@ export function SeoDashboardView({
   // Live Search Console rows plus top-20 queries reported by the GSC tab.
   const keywordGscRows = useMemo(() => {
     const byKey = new Map<string, GscKeywordData>();
-    const add = (row: GscKeywordData) => {
+    function add(row: GscKeywordData) {
       const key = String(row?.keyword || "")
         .toLowerCase()
         .trim();
@@ -219,7 +219,7 @@ export function SeoDashboardView({
         ctr: prev.ctr || row.ctr || 0,
         position,
       });
-    };
+    }
     for (const row of gscData) {
       add(row);
     }

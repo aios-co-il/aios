@@ -232,7 +232,7 @@ export function GoogleAdsTableDialog({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!tableName.trim()) {
       toast.error("יש להזין שם לטבלה");
@@ -255,9 +255,9 @@ export function GoogleAdsTableDialog({
     }
 
     createMutation.mutate();
-  };
+  }
 
-  const handleClose = () => {
+  function handleClose() {
     setTableName("");
     setSelectedAccount("");
     setDateRange("last_30_days");
@@ -267,7 +267,7 @@ export function GoogleAdsTableDialog({
     setClientId("");
     setCampaignType("leads");
     onOpenChange(false);
-  };
+  }
 
   const isDirectApiConnected = googleAdsStatus?.is_connected;
 

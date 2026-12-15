@@ -72,7 +72,7 @@ export function AhrefsProjectPicker({
     );
   });
 
-  const handleSync = async (project: AhrefsProject) => {
+  async function handleSync(project: AhrefsProject) {
     setSyncingId(project.project_id);
     try {
       const { data, error } = await supabase.functions.invoke(
@@ -106,7 +106,7 @@ export function AhrefsProjectPicker({
     } finally {
       setSyncingId(null);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
