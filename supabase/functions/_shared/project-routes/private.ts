@@ -88,7 +88,9 @@ async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
   });
   if (!senderAccepted(outcome)) {
     console.error(
-      `[project-routes] private ack failed: ${outcome.httpStatus ?? "-"} ${outcome.error ?? ""}`,
+      "[project-routes] private ack failed:",
+      outcome.httpStatus ?? "-",
+      outcome.error ?? "",
     );
   }
 }
@@ -116,12 +118,13 @@ export async function routePrivateToProject(
     .order("created_at");
   if (error) {
     console.error(
-      `[project-routes] private route lookup failed: ${error.message}`,
+      "[project-routes] private route lookup failed:",
+      error.message,
     );
     return { handled: false };
   }
-  const routes = (data ?? []).filter((route) =>
-    phoneListed(message.senderPhone, route.allowed_phones),
+  const routes = (data ?? []).filter((r) =>
+    phoneListed(message.senderPhone, r.allowed_phones),
   );
   if (routes.length === 0) {
     return { handled: false };
