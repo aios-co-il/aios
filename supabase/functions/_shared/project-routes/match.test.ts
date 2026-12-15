@@ -23,6 +23,7 @@ function route(
     allowed_phones: [],
     emoji: null,
     is_default: false,
+    engine: "claude",
   };
 }
 

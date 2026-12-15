@@ -38,6 +38,7 @@ Deno.test(
       allowed_phones: [],
       emoji: null,
       is_default: false,
+      engine: "claude",
     };
     const text = projectRoutesInstructions([route]);
     const sent = text.match(/נשלח כ-"([^"]+)"/)?.[1] ?? "";
