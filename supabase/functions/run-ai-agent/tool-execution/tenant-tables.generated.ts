@@ -146,6 +146,7 @@ export const TENANT_TABLES: Record<
   goal_success_criteria: { agencyId: false, clientId: false },
   goals: { agencyId: false, clientId: false },
   grok_dispatches: { agencyId: false, clientId: false },
+  grok_handoffs: { agencyId: false, clientId: false },
   grok_sticky_agents: { agencyId: false, clientId: false },
   gsc_keyword_snapshots: { agencyId: false, clientId: true },
   heartbeat_logs: { agencyId: false, clientId: false },
