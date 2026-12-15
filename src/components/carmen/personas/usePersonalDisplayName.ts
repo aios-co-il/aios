@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useOptionalTenant } from "@/contexts/TenantContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { customNameQueryKey, loadCustomDisplayName } from "./personaQueries";
@@ -9,11 +9,9 @@ export function usePersonalDisplayName() {
   const { userId } = useCurrentUser();
   const customName = useQuery({
     queryKey: customNameQueryKey(tenantId, userId),
+    enabled: Boolean(tenantId && userId),
     staleTime: 30 * 60 * 1000,
-    queryFn:
-      tenantId && userId
-        ? () => loadCustomDisplayName(tenantId, userId)
-        : skipToken,
+    queryFn: () => loadCustomDisplayName(tenantId!, userId!),
   });
   return customName.data ?? null;
 }
