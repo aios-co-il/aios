@@ -99,12 +99,11 @@ export async function routePrivateToProject(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
-  if (message.outgoing && !toItself) {
-    return { handled: false };
-  }
-  // A failed voice note ("[הודעת קול · …]") belongs to Carmen's resend prompt,
-  // never a project route's default or active focus.
-  if (isVoiceTranscriptionFailure(message.messageText)) {
+  // Failed voice notes ("[הודעת קול · …]") fall through to Carmen's resend prompt.
+  if (
+    (message.outgoing && !toItself) ||
+    isVoiceTranscriptionFailure(message.messageText)
+  ) {
     return { handled: false };
   }
   const { data, error } = await sb
