@@ -4933,6 +4933,7 @@ export type Database = {
           created_at: string
           description: string | null
           emoji: string | null
+          engine: string
           id: string
           is_default: boolean
           label: string
@@ -4953,6 +4954,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           emoji?: string | null
+          engine?: string
           id?: string
           is_default?: boolean
           label: string
@@ -4973,6 +4975,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           emoji?: string | null
+          engine?: string
           id?: string
           is_default?: boolean
           label?: string
