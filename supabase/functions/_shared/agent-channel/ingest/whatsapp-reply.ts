@@ -1,6 +1,6 @@
 import type { ChannelProvider, ChannelSessionRow } from "../types.ts";
 import { insertMessage, logChannelAction, serviceClient } from "../store.ts";
-import { deliverWhatsAppReply } from "../whatsapp-direct.ts";
+import { deliverWhatsAppReply } from "../whatsapp-direct-reply.ts";
 
 export interface ReplyTarget {
   tenantId: string;
