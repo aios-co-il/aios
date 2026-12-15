@@ -39,11 +39,15 @@ export async function handleOutgoingStatus(
   }
 
   // Check if we already have this message (prevent duplicates from multiple status updates)
-  const { data: existingMessage } = await supabaseClient
+  const existingQuery = supabaseClient
     .from("chat_messages")
     .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("connection_user_id", connectionUserId)
+    .eq("tenant_id", tenantId);
+  const scopedExistingQuery =
+    connectionUserId === null
+      ? existingQuery.is("connection_user_id", null)
+      : existingQuery.eq("connection_user_id", connectionUserId);
+  const { data: existingMessage } = await scopedExistingQuery
     .eq("raw_provider_data->>idMessage", idMessage)
     .maybeSingle();
 
