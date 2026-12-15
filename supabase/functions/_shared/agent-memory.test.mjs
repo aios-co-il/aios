@@ -7,18 +7,22 @@ function jsonResponse(body) {
 }
 
 let chatContent = null;
+
 let embeddingOk = true;
 
 Deno.env.set("OPENAI_API_KEY", "test-key");
+
 globalThis.fetch = async (url) => {
   if (String(url).endsWith("/embeddings")) {
     return embeddingOk
       ? jsonResponse({ data: [{ embedding: EMBEDDING }] })
       : new Response("{}", { status: 500 });
   }
+
   if (String(url).endsWith("/chat/completions")) {
     return jsonResponse({ choices: [{ message: { content: chatContent } }] });
   }
+
   throw new Error(`unexpected fetch ${url}`);
 };
 
@@ -33,27 +37,33 @@ function fakeClient() {
     maybeSingle: () => Promise.resolve({ data: null, error: null }),
     insert: (row) => {
       calls.inserts.push(row);
+
       return Promise.resolve({ error: null });
     },
   };
+
   return {
     calls,
     from: () => builder,
     rpc: (name, args) => {
       calls.rpcs.push({ name, args });
+
       return Promise.resolve({ data: [{ title: "t" }], error: null });
     },
   };
 }
 
-const storeOpts = (supabase) => ({
-  supabase,
-  tenant_id: "tenant",
-  agent_id: "agent",
-  user_message: "question",
-  assistant_output: "answer",
-  tools_used: ["search"],
-});
+/** Build the memory writer input around the recording client. */
+function storeOpts(supabase) {
+  return {
+    supabase,
+    tenant_id: "tenant",
+    agent_id: "agent",
+    user_message: "question",
+    assistant_output: "answer",
+    tools_used: ["search"],
+  };
+}
 
 Deno.test(
   "summarizeAndStoreAgentMemory stores the embedding as JSON text",

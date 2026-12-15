@@ -1,6 +1,9 @@
 import { z } from "npm:zod@3.25.76";
+
 const text = z.string().nullish().catch(undefined);
+
 const identity = { id: z.string() };
+
 export const clientMemorySchema = z.object({
   ...identity,
   name: text,
@@ -11,6 +14,7 @@ export const clientMemorySchema = z.object({
   contact_name: text,
   agency_id: text,
 });
+
 export const campaignerMemorySchema = z.object({
   ...identity,
   full_name: text,
@@ -21,6 +25,7 @@ export const campaignerMemorySchema = z.object({
   phone: text,
   active: z.boolean().nullish().catch(undefined),
 });
+
 export const taskMemorySchema = z.object({
   ...identity,
   title: text,
@@ -33,6 +38,7 @@ export const taskMemorySchema = z.object({
   campaigner_id: text,
   assigned_to_campaigner_id: text,
 });
+
 export const chatMemorySchema = z.object({
   ...identity,
   message: text,
@@ -48,16 +54,20 @@ export const chatMemorySchema = z.object({
   group_id: text,
   created_at: text,
 });
+
 const messageSchema = z.object({ role: z.string(), content: z.string() });
+
 const messagesSchema = z
   .array(z.unknown())
   .catch([])
   .transform((entries) =>
     entries.flatMap((entry) => {
       const parsed = messageSchema.safeParse(entry);
+
       return parsed.success ? [parsed.data] : [];
     }),
   );
+
 export const conversationMemorySchema = z.object({
   ...identity,
   title: text,
@@ -66,11 +76,17 @@ export const conversationMemorySchema = z.object({
   updated_at: text,
   user_id: text,
 });
+
 export type ClientMemory = z.infer<typeof clientMemorySchema>;
+
 export type CampaignerMemory = z.infer<typeof campaignerMemorySchema>;
+
 export type TaskMemory = z.infer<typeof taskMemorySchema>;
+
 export type ChatMemory = z.infer<typeof chatMemorySchema>;
+
 export type ConversationMemory = z.infer<typeof conversationMemorySchema>;
+
 /** Read stored conversation messages without exposing arbitrary JSON keys. */
 export function readMemoryMessages(value: unknown) {
   return messagesSchema.parse(value);

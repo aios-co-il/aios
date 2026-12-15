@@ -25,12 +25,14 @@ const corsHeaders = {
 };
 
 const BATCH = 100;
+
 const MAX_RETRIES = 5;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+
   const supabase = svc();
 
   // Pull a batch of unprocessed outbox rows
@@ -98,6 +100,7 @@ async function processEvent(
       .eq("entity_type", entity_type)
       .eq("entity_id", entity_id)
       .is("valid_until", null);
+
     return;
   }
 
@@ -217,6 +220,7 @@ async function indexTask(supabase: DbClient, tenant_id: string, t: TaskMemory) {
   if (!assignee) {
     return;
   }
+
   await upsertPointer(supabase, {
     tenant_id,
     category: "team",
@@ -254,9 +258,10 @@ async function indexChatMessage(
   m: ChatMemory,
 ) {
   // Skip noise: very short or empty messages
-  const body =
-    m.message_text ?? m.message ?? m.body ?? m.text ?? "";
-  if (!body || body.trim().length < 2) return;
+  const body = m.message_text ?? m.message ?? m.body ?? m.text ?? "";
+  if (!body || body.trim().length < 2) {
+    return;
+  }
 
   const date = (m.created_at ?? new Date().toISOString()).slice(0, 10);
   const channel = m.provider ?? "unknown";
@@ -318,6 +323,7 @@ async function indexAiConversation(
     .slice(-4)
     .map((raw) => {
       const m = raw;
+
       return `${m.role}: ${shortText(m.content, 80)}`;
     })
     .join("\n");

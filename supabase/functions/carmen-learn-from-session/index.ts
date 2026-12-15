@@ -65,6 +65,7 @@ function normalizeTaskType(raw?: string | null): string {
     "council",
     "other",
   ]);
+
   return allowed.has(t) ? t : t || "other";
 }
 
@@ -163,12 +164,15 @@ async function analyze(
     console.error(
       "[carmen-learn] no OpenAI key: project key and caller key both missing",
     );
+
     return null;
   }
+
   const trimmed = history.slice(-40);
   const transcript = trimmed
     .map((raw) => {
       const m = readHistoryEntry(raw);
+
       return `[${m.role || m.direction || "?"}] ${shortText(m.content || m.message || m.text, 500)}`;
     })
     .join("\n");
@@ -201,18 +205,23 @@ async function analyze(
 
   if (!r.ok) {
     console.error("[carmen-learn] AI error", r.status, await r.text());
+
     return null;
   }
+
   const j = await r.json();
   const args = j?.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
   if (!args) {
     console.error("[carmen-learn] AI returned no insights call");
+
     return null;
   }
+
   try {
     return JSON.parse(args) as Insight;
   } catch {
     console.error("[carmen-learn] AI insights were not valid JSON");
+
     return null;
   }
 }
@@ -254,6 +263,7 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+
       session = data;
     } else {
       const { data, error: cErr } = await supabase
@@ -270,6 +280,7 @@ Deno.serve(async (req) => {
           },
         );
       }
+
       sourceTable = "ai_conversations";
       topicPrefix = "Command Center";
       session = {
@@ -353,12 +364,15 @@ Deno.serve(async (req) => {
     if (insight.what_worked.length) {
       tags.push("worked");
     }
+
     if (insight.what_failed.length) {
       tags.push("failed");
     }
+
     if (insight.explicit_instructions.length) {
       tags.push("instructions");
     }
+
     if (insight.style_preferences.length) {
       tags.push("style");
     }
@@ -517,6 +531,7 @@ Deno.serve(async (req) => {
     );
   } catch (e) {
     console.error("[carmen-learn-from-session]", e);
+
     return new Response(JSON.stringify({ error: String(e) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -6,6 +6,7 @@ import {
   chatMemorySchema,
   conversationMemorySchema,
 } from "./memory-event.ts";
+
 Deno.test("memory events require a string identifier for every entity", () => {
   for (const schema of [
     clientMemorySchema,
@@ -17,6 +18,7 @@ Deno.test("memory events require a string identifier for every entity", () => {
     assertThrows(() => schema.parse({ id: {} }));
   }
 });
+
 Deno.test(
   "conversation events reject object content without losing valid messages",
   () => {

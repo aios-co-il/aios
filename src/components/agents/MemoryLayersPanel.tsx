@@ -52,6 +52,7 @@ export function MemoryLayersPanel({ agentId }: { agentId: string }) {
           .eq("memory_type", layer);
         out[layer] = count ?? 0;
       }
+
       return out;
     },
   });
@@ -60,7 +61,10 @@ export function MemoryLayersPanel({ agentId }: { agentId: string }) {
     queryKey: ["memory-layer-items", agentId, active, search, contact],
     enabled: !!active,
     queryFn: async () => {
-      if (!active) return [];
+      if (!active) {
+        return [];
+      }
+
       let q = supabase
         .from("agent_memory")
         .select(
@@ -73,16 +77,19 @@ export function MemoryLayersPanel({ agentId }: { agentId: string }) {
       if (contact.trim()) {
         q = q.ilike("contact_phone", `%${contact.trim()}%`);
       }
+
       if (search.trim()) {
         q = q.textSearch("fts", search.trim(), {
           type: "websearch",
           config: "simple",
         });
       }
+
       const { data, error } = await q;
       if (error) {
         throw error;
       }
+
       return data ?? [];
     },
   });

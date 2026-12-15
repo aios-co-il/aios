@@ -153,6 +153,7 @@ export function KnowledgeTab({ agentId }: { agentId: string }) {
         <div className="space-y-2">
           {itemsInFolder.map((item) => {
             const Icon = KIND_ICON[item.kind] || StickyNote;
+
             return (
               <Card key={item.id} className="p-3">
                 <div className="flex items-start gap-3">

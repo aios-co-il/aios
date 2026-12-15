@@ -7,8 +7,10 @@ import type { DbClient } from "./supabase-clients.ts";
 
 const embed = aiEmbed;
 
-const embeddingText = (emb: number[] | null) =>
-  emb ? JSON.stringify(emb) : null;
+/** Serialize the vector for the database vector column. */
+function embeddingText(emb: Array<number> | null) {
+  return emb ? JSON.stringify(emb) : null;
+}
 
 const memorySummarySchema = z.object({
   title: z.string().optional().catch(undefined),
@@ -20,6 +22,7 @@ const memorySummarySchema = z.object({
 /** Validate the model-generated memory title and summary. */
 function readMemorySummary(raw: unknown) {
   const parsed = memorySummarySchema.safeParse(raw);
+
   return parsed.success ? parsed.data : null;
 }
 
@@ -36,6 +39,7 @@ export async function summarizeAndStoreAgentMemory(opts: {
     if (!(await hasAiKey())) {
       return;
     }
+
     const {
       supabase,
       tenant_id,
@@ -54,7 +58,9 @@ export async function summarizeAndStoreAgentMemory(opts: {
 כלים: ${tools_used.join(", ") || "ללא"}`;
 
     const parsed = readMemorySummary(await aiChatJSON<unknown>(prompt));
-    if (!parsed || !parsed.title || !parsed.summary) return;
+    if (!parsed || !parsed.title || !parsed.summary) {
+      return;
+    }
 
     const emb = await embed(`${parsed.title}\n${parsed.summary}`);
 
@@ -85,11 +91,13 @@ export async function recallAgentMemory(
     if (!emb) {
       return [];
     }
+
     const { data } = await supabase.rpc("match_agent_memory", {
       p_agent_id: agent_id,
       p_query_embedding: JSON.stringify(emb),
       p_limit: limit,
     });
+
     return Array.isArray(data) ? data : [];
   } catch {
     return [];
@@ -141,13 +149,17 @@ export async function recallAgentMemoryFTS(
     if (opts.agent_id) {
       query = query.eq("agent_id", opts.agent_id);
     }
+
     if (tokens.length > 0) {
       const tsQuery = tokens.map((t: string) => `${t}:*`).join(" | ");
       query = query.textSearch("fts", tsQuery, { config: "simple" });
     }
 
     const { data, error } = await query;
-    if (error || !data) return [];
+    if (error || !data) {
+      return [];
+    }
+
     return data.slice(0, limit).map((m) => ({
       id: m.id,
       title: m.title,
@@ -158,6 +170,7 @@ export async function recallAgentMemoryFTS(
     }));
   } catch (e) {
     console.error("[agent-memory] FTS recall error:", errorMessage(e));
+
     return [];
   }
 }
@@ -179,6 +192,7 @@ export async function saveAgentMemory(opts: {
     if (!opts.summary?.trim() || !opts.agent_id) {
       return;
     }
+
     const category = opts.category || "fact";
     const title = String(opts.title || opts.category).slice(0, 200);
     const summary = String(opts.summary).slice(0, 2000);
@@ -219,8 +233,10 @@ export async function saveAgentMemory(opts: {
           throw error;
         }
       }
+
       return;
     }
+
     await opts.supabase.from("agent_memory").insert(row);
   } catch (e) {
     console.error("[agent-memory] save error:", errorMessage(e));

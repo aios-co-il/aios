@@ -84,6 +84,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
       } else {
         next.add(c);
       }
+
       return next;
     });
   };
@@ -95,6 +96,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
       </div>
     );
   }
+
   if (tree.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground" dir="rtl">
@@ -126,6 +128,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
           const meta = CATEGORY_META[node.category] ?? CATEGORY_META.other;
           const Icon = meta.icon;
           const expanded = expandedCats.has(node.category);
+
           return (
             <div key={node.category}>
               <button
@@ -284,12 +287,13 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
 export function AgentLearningTab({
   agent,
 }: {
-  agent: { id: string; name: string; is_carmen?: boolean|null };
+  agent: { id: string; name: string; is_carmen?: boolean | null };
 }) {
   if (isCarmenAgentRow(agent)) {
     // Rendered inside an agent-settings tab — never as a standalone page.
     return <CarmenInsights embedded />;
   }
+
   return (
     <div className="space-y-3" dir="rtl">
       <div className="text-right">

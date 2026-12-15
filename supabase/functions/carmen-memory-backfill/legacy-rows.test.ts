@@ -1,5 +1,6 @@
-import { assertEquals, assertThrows } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1";
 import { readLegacyMessageRow, readLegacyTaskRow } from "./legacy-rows.ts";
+
 Deno.test(
   "memory rows reject malformed identities before constructing pointers",
   () => {
@@ -8,6 +9,7 @@ Deno.test(
     }
   },
 );
+
 Deno.test("task payload validates fields independently", () => {
   const task = readLegacyTaskRow({
     id: "t",
@@ -19,6 +21,7 @@ Deno.test("task payload validates fields independently", () => {
   assertEquals(task?.status, "open");
   assertEquals(task?.assigned_to_campaigner_id, "u");
 });
+
 Deno.test("message payload keeps supported legacy text fields", () => {
   const message = readLegacyMessageRow({
     id: "m",

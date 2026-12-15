@@ -31,13 +31,16 @@ export function useAgentKnowledge(agentId: string | null) {
   const folders = useQuery({
     queryKey: ["agent-knowledge-folders", agentId],
     enabled: !!agentId,
-    queryFn: async (): Promise<KnowledgeFolder[]> => {
+    queryFn: async (): Promise<Array<KnowledgeFolder>> => {
       const { data, error } = await supabase
         .from("agent_knowledge_folders")
         .select("*")
         .eq("agent_id", agentId!)
         .order("position");
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       return data ?? [];
     },
   });
@@ -45,7 +48,7 @@ export function useAgentKnowledge(agentId: string | null) {
   const items = useQuery({
     queryKey: ["agent-knowledge-items", agentId],
     enabled: !!agentId,
-    queryFn: async (): Promise<KnowledgeItem[]> => {
+    queryFn: async (): Promise<Array<KnowledgeItem>> => {
       const { data, error } = await supabase
         .from("agent_knowledge_items")
         .select(
@@ -53,7 +56,10 @@ export function useAgentKnowledge(agentId: string | null) {
         )
         .eq("agent_id", agentId!)
         .order("updated_at", { ascending: false });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       return data ?? [];
     },
   });
@@ -78,15 +84,14 @@ export function useAgentKnowledgeMutations(agentId: string | null) {
       if (!agentId || !tenantId) {
         throw new Error("missing agent/tenant");
       }
-      const { error } = await supabase
-        .from("agent_knowledge_folders")
-        .insert({
-          agent_id: agentId,
-          tenant_id: tenantId,
-          name: input.name,
-          parent_folder_id: input.parent_folder_id ?? null,
-          icon: input.icon ?? null,
-        });
+
+      const { error } = await supabase.from("agent_knowledge_folders").insert({
+        agent_id: agentId,
+        tenant_id: tenantId,
+        name: input.name,
+        parent_folder_id: input.parent_folder_id ?? null,
+        icon: input.icon ?? null,
+      });
       if (error) {
         throw error;
       }
@@ -120,18 +125,17 @@ export function useAgentKnowledgeMutations(agentId: string | null) {
       if (!agentId || !tenantId) {
         throw new Error("missing agent/tenant");
       }
-      const { error } = await supabase
-        .from("agent_knowledge_items")
-        .insert({
-          agent_id: agentId,
-          tenant_id: tenantId,
-          folder_id: input.folder_id ?? null,
-          title: input.title ?? "ללא כותרת",
-          content: input.content ?? null,
-          kind: input.kind ?? "note",
-          url: input.url ?? null,
-          tags: input.tags ?? [],
-        });
+
+      const { error } = await supabase.from("agent_knowledge_items").insert({
+        agent_id: agentId,
+        tenant_id: tenantId,
+        folder_id: input.folder_id ?? null,
+        title: input.title ?? "ללא כותרת",
+        content: input.content ?? null,
+        kind: input.kind ?? "note",
+        url: input.url ?? null,
+        tags: input.tags ?? [],
+      });
       if (error) {
         throw error;
       }

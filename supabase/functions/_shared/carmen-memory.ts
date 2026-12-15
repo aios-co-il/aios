@@ -57,8 +57,11 @@ export async function upsertPointer(
   };
   if (p.withEmbedding && p.summary) {
     const e = await embed(`${p.title}\n${p.summary}`);
-    if (e) row.summary_embedding = JSON.stringify(e);
+    if (e) {
+      row.summary_embedding = JSON.stringify(e);
+    }
   }
+
   await supabase.from("carmen_memory_pointers").upsert(row, {
     onConflict: "tenant_id,path,entity_type,entity_id,subcategory",
   });
@@ -66,7 +69,11 @@ export async function upsertPointer(
 
 /** Bound the text retained in a memory pointer. */
 export function shortText(s: unknown, n = 240): string {
-  if (!s) return "";
+  if (!s) {
+    return "";
+  }
+
   const t = String(s).replace(/\s+/g, " ").trim();
+
   return t.length > n ? t.slice(0, n - 1) + "…" : t;
 }

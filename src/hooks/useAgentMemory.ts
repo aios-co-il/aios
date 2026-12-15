@@ -51,13 +51,18 @@ export function useAgentMemory(
       if (category) {
         q = q.eq("category", category);
       }
+
       if (subcategory === null) {
         q = q.is("subcategory", null);
       } else if (subcategory) {
         q = q.eq("subcategory", subcategory);
       }
+
       const { data, error } = await q;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       return data ?? [];
     },
   });
@@ -73,7 +78,10 @@ export function useAgentMemoryTree(agentId: string | null) {
         .select("category, subcategory")
         .eq("agent_id", agentId!)
         .limit(5000);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       return buildTree(data ?? []);
     },
   });
@@ -81,6 +89,7 @@ export function useAgentMemoryTree(agentId: string | null) {
 
 export function useDeleteAgentMemory(agentId: string | null) {
   const qc = useQueryClient();
+
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -115,8 +124,12 @@ export function useCarmenMemoryTree() {
           .from("carmen_memory_episodes")
           .select("id", { count: "exact", head: true }),
       ]);
-      if (pointers.error) throw pointers.error;
+      if (pointers.error) {
+        throw pointers.error;
+      }
+
       const tree = buildTree(pointers.data ?? []);
+
       return { tree, episodesCount: episodes.count ?? 0 };
     },
   });
@@ -145,13 +158,18 @@ export function useCarmenMemoryPointers(
       if (category) {
         q = q.eq("category", category);
       }
+
       if (subcategory === null) {
         q = q.is("subcategory", null);
       } else if (subcategory) {
         q = q.eq("subcategory", subcategory);
       }
+
       const { data, error } = await q;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       return data ?? [];
     },
   });
@@ -170,7 +188,10 @@ export function useCarmenMemoryEpisodes(enabled = false) {
         .order("ref_date", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
         .limit(300);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
+
       return data ?? [];
     },
   });
@@ -187,10 +208,12 @@ function buildTree(
     if (!byCat.has(cat)) {
       byCat.set(cat, new Map());
     }
+
     const subMap = byCat.get(cat)!;
     const subKey = r.subcategory || "__root__";
     subMap.set(subKey, (subMap.get(subKey) ?? 0) + 1);
   }
+
   return Array.from(byCat.entries())
     .map(([category, subMap]) => {
       const total = Array.from(subMap.values()).reduce((a, b) => a + b, 0);
@@ -198,6 +221,7 @@ function buildTree(
         .filter(([k]) => k !== "__root__")
         .map(([name, count]) => ({ name, count }))
         .sort((a, b) => (a.name < b.name ? 1 : -1)); // desc (months/newest first)
+
       return { category, count: total, subcategories };
     })
     .sort((a, b) => b.count - a.count);

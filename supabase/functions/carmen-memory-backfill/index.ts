@@ -19,6 +19,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+
   const supabase = svc();
   const url = new URL(req.url);
   const tenantParam = url.searchParams.get("tenant_id");
@@ -39,15 +40,19 @@ Deno.serve(async (req) => {
     if (module === "all" || module === "system_map") {
       stats[tenant_id].system_map = await seedSystemMap(supabase, tenant_id);
     }
+
     if (module === "all" || module === "clients") {
       stats[tenant_id].clients = await seedClients(supabase, tenant_id);
     }
+
     if (module === "all" || module === "team") {
       stats[tenant_id].team = await seedTeam(supabase, tenant_id);
     }
+
     if (module === "all" || module === "tasks") {
       stats[tenant_id].tasks = await seedTasks(supabase, tenant_id);
     }
+
     if (module === "all" || module === "messages") {
       stats[tenant_id].messages = await seedMessages(
         supabase,
@@ -55,6 +60,7 @@ Deno.serve(async (req) => {
         messagesDays,
       );
     }
+
     if (module === "all" || module === "conversations") {
       stats[tenant_id].conversations = await seedConversations(
         supabase,
@@ -116,6 +122,7 @@ async function seedSystemMap(supabase: DbClient, tenant_id: string) {
     });
     n++;
   }
+
   return n;
 }
 
@@ -152,6 +159,7 @@ async function seedClients(supabase: DbClient, tenant_id: string) {
     });
     n++;
   }
+
   return n;
 }
 
@@ -182,6 +190,7 @@ async function seedTeam(supabase: DbClient, tenant_id: string) {
     });
     n++;
   }
+
   // assigned clients
   const { data: links } = await supabase
     .from("client_team")
@@ -200,6 +209,7 @@ async function seedTeam(supabase: DbClient, tenant_id: string) {
       metadata: { campaigner_id: l.campaigner_id },
     });
   }
+
   return n;
 }
 
@@ -210,7 +220,7 @@ async function seedTasks(supabase: DbClient, tenant_id: string) {
     .select("id,title,notes,status,due_date,created_at,client_id,campaigner_id")
     .eq("tenant_id", tenant_id)
     .limit(2000);
-  const rows: unknown[] = data ?? [];
+  const rows: Array<unknown> = data ?? [];
   let n = 0;
   for (const raw of rows) {
     const t = readLegacyTaskRow(raw);
@@ -218,10 +228,12 @@ async function seedTasks(supabase: DbClient, tenant_id: string) {
       console.warn("[memory-backfill] invalid task row skipped");
       continue;
     }
+
     const assignee = t.assigned_to_campaigner_id ?? t.campaigner_id;
     if (!assignee) {
       continue;
     }
+
     await upsertPointer(supabase, {
       tenant_id,
       category: "team",
@@ -240,6 +252,7 @@ async function seedTasks(supabase: DbClient, tenant_id: string) {
     });
     n++;
   }
+
   return n;
 }
 
@@ -259,7 +272,7 @@ async function seedMessages(
     .gte("created_at", since)
     .order("created_at", { ascending: false })
     .limit(5000);
-  const rows: unknown[] = data ?? [];
+  const rows: Array<unknown> = data ?? [];
   let n = 0;
   for (const raw of rows) {
     const m = readLegacyMessageRow(raw);
@@ -267,8 +280,12 @@ async function seedMessages(
       console.warn("[memory-backfill] invalid message row skipped");
       continue;
     }
+
     const body = m.message_text ?? "";
-    if (!body || body.trim().length < 2) continue;
+    if (!body || body.trim().length < 2) {
+      continue;
+    }
+
     const date = (m.created_at ?? "").slice(0, 10);
     const channel = m.provider ?? "unknown";
     await upsertPointer(supabase, {
@@ -292,6 +309,7 @@ async function seedMessages(
     });
     n++;
   }
+
   return n;
 }
 
@@ -309,6 +327,7 @@ async function seedConversations(supabase: DbClient, tenant_id: string) {
       .slice(-4)
       .map((raw) => {
         const m = raw;
+
         return `${m.role}: ${shortText(m.content, 80)}`;
       })
       .join("\n");
@@ -329,5 +348,6 @@ async function seedConversations(supabase: DbClient, tenant_id: string) {
     });
     n++;
   }
+
   return n;
 }

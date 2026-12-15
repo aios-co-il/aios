@@ -64,7 +64,11 @@ const SUBCATEGORY_LABELS: Record<string, string> = {
 };
 
 /** Render memory tab from its typed view data. */
-export function MemoryTab({ agent }: { agent: { id: string; name: string; is_carmen?: boolean|null } }) {
+export function MemoryTab({
+  agent,
+}: {
+  agent: { id: string; name: string; is_carmen?: boolean | null };
+}) {
   return (
     <div className="space-y-3">
       <MemoryLayersPanel agentId={agent.id} />
@@ -114,7 +118,7 @@ function useCarmenItems(cat: string | null, sub: string | null | undefined) {
   const episodes = useCarmenMemoryEpisodes(cat === "episodes");
   const pointers = useCarmenMemoryPointers(cat ?? undefined, sub);
   if (cat === "episodes") {
-    const items: MemoryItem[] = (episodes.data ?? []).map((e) => ({
+    const items: Array<MemoryItem> = (episodes.data ?? []).map((e) => ({
       id: e.id,
       category: "episodes",
       subcategory: e.source_table,
@@ -130,8 +134,10 @@ function useCarmenItems(cat: string | null, sub: string | null | undefined) {
         access_count: e.access_count,
       },
     }));
+
     return { data: items, isLoading: episodes.isLoading };
   }
+
   return { data: pointers.data ?? [], isLoading: pointers.isLoading };
 }
 
@@ -144,6 +150,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
 
   const useItems = (cat: string | null, sub: string | null | undefined) => {
     const q = useAgentMemory(agentId, cat ?? undefined, sub);
+
     return { data: q.data ?? [], isLoading: q.isLoading };
   };
 
@@ -250,6 +257,7 @@ function Library({
                 const isSelectedHere =
                   selected.category === node.category &&
                   selected.subcategory === undefined;
+
                 return (
                   <div key={node.category}>
                     <div className="flex items-center group">
@@ -299,6 +307,7 @@ function Library({
                           selected.subcategory === sub.name;
                         const subLabel =
                           SUBCATEGORY_LABELS[sub.name] ?? sub.name;
+
                         return (
                           <button
                             key={sub.name}
@@ -392,6 +401,7 @@ function OverviewPanel({
         {tree.map((n) => {
           const meta = CATEGORY_META[n.category] ?? CATEGORY_META.other;
           const Icon = meta.icon;
+
           return (
             <div
               key={n.category}
