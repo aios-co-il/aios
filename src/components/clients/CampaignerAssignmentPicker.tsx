@@ -49,7 +49,7 @@ export function CampaignerAssignmentPicker({
     );
   }, [campaigners, assignedIds, search]);
 
-  const handleAssign = async (campaignerId: string) => {
+  async function handleAssign(campaignerId: string) {
     setAssigningId(campaignerId);
     try {
       await onAssign(campaignerId);
@@ -58,7 +58,7 @@ export function CampaignerAssignmentPicker({
     } finally {
       setAssigningId(null);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

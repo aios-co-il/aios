@@ -107,7 +107,7 @@ export function PulseClientCallDialog({
     return null;
   }
 
-  const handleSave = async () => {
+  async function handleSave(target: PulseClientCallTarget) {
     if (!tenantId || !user?.id) {
       toast.error("חסר טננט או משתמש מחובר");
       return;
@@ -153,7 +153,7 @@ export function PulseClientCallDialog({
     } finally {
       setSaving(false);
     }
-  };
+  }
 
   const pulseCallLabel = target.pulse
     ? formatLastClientCall(target.pulse)
@@ -244,7 +244,7 @@ export function PulseClientCallDialog({
           </Button>
           <Button
             type="button"
-            onClick={handleSave}
+            onClick={() => handleSave(target)}
             disabled={saving || !content.trim()}
           >
             {saving ? (
