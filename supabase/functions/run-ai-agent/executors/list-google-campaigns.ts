@@ -1,3 +1,4 @@
+import { googleAdsCredentials } from "../google-ads-config.ts";
 import type { GoogleAdsIntegrationProjection } from "./google-ads-auth-types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -67,11 +68,7 @@ export async function executeListGoogleCampaigns(
     return { error: "כישלון בקריאת חיבור Google Ads" };
   }
   const gadsInteg = await withGoogleToken(supabase, storedGadsInteg);
-  const cfg = {
-    ...(gadsInteg?.additional_config || {}),
-    ...(gadsInteg?.settings || {}),
-  };
-  const refreshToken = cfg.refresh_token || gadsInteg?.api_key;
+  const { refreshToken, loginCustomerId } = googleAdsCredentials(gadsInteg);
   if (!refreshToken) {
     return { error: "אין חיבור Google Ads פעיל לטננט" };
   }
@@ -99,7 +96,6 @@ export async function executeListGoogleCampaigns(
     "developer-token": gDevToken,
     "Content-Type": "application/json",
   };
-  const loginCustomerId = cfg.login_customer_id || cfg.mcc_id || cfg.manager_id;
   if (loginCustomerId) {
     gadsHeaders["login-customer-id"] = String(loginCustomerId).replace(
       /-/g,

@@ -1,3 +1,5 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 
@@ -11,18 +13,24 @@ export async function executeSyncFacebookInsights(
   args: SyncFacebookInsightsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = syncFacebookInsightsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds, callerScope, name } = context;
 
-  let tableId = args.table_id as string | undefined;
+  let tableId = input.table_id;
   const integType =
     name === "sync_google_ads_report" ? "google_ads" : "facebook_insights";
-  if (!tableId && args.client_id) {
-    await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+  if (!tableId && (input.client_id ?? "")) {
+    await assertCallerCanAccessClient(
+      supabase,
+      input.client_id ?? "",
+      callerScope,
+    );
     const { data: tbl } = await supabase
       .from("crm_tables")
       .select("id, name")
       .in("tenant_id", accessibleTenantIds)
-      .eq("client_id", args.client_id)
+      .eq("client_id", input.client_id ?? "")
       .eq("integration_type", integType)
       .maybeSingle();
     if (!tbl) {
@@ -60,10 +68,14 @@ export async function executeSyncFacebookInsights(
     name === "sync_google_ads_report"
       ? "sync-google-ads-data"
       : "sync-facebook-insights";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!serviceKey) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is required");
+  }
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-    apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") as string,
+    Authorization: `Bearer ${serviceKey}`,
+    apikey: serviceKey,
     "x-internal-cron": "true",
   };
   const res = await fetch(
@@ -85,3 +97,10 @@ export async function executeSyncFacebookInsights(
     sync: json,
   };
 }
+
+const syncFacebookInsightsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    table_id: z.string().optional(),
+    client_id: z.string().optional(),
+  }),
+);
