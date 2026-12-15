@@ -21456,6 +21456,26 @@ export type Database = {
         Args: { p_lead_id: string }
         Returns: undefined
       }
+      team_memory_read: {
+        Args: {
+          p_key?: string
+          p_scope?: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      team_memory_write: {
+        Args: {
+          p_content: string
+          p_key: string
+          p_scope: string
+          p_source_label: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       telegram_bot_state_source_tenant: {
         Args: { _state_id: string }
         Returns: string
