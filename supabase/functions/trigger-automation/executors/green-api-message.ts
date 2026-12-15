@@ -38,6 +38,7 @@ export async function executeGreenApiMessage(
     supabase,
     config,
     data,
+    tenantId,
   );
   const sender = await resolveSingleSender(supabase, config, tenantId);
   const vars = { ...data, ...contactRecord };

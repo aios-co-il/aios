@@ -1,14 +1,19 @@
 /** The lead the step links to ManyChat (`data.id`, else `data.lead_id`). */
-export async function readSubscriberLead(supabase: any, data: any) {
+export async function readSubscriberLead(
+  supabase: any,
+  data: any,
+  tenantId: string,
+) {
   let leadRecord: any = null;
   const leadId = data.id || data.lead_id;
-  if (leadId) {
+  if (leadId && tenantId) {
     const { data: lead } = await supabase
       .from("leads")
       .select(
         "id, manychat_subscriber_id, contact_name, company_name, phone, email",
       )
       .eq("id", leadId)
+      .eq("tenant_id", tenantId)
       .single();
     leadRecord = lead;
   }
@@ -23,11 +28,13 @@ export async function saveLeadSubscriberId(
   supabase: any,
   leadId: string,
   value: string,
+  tenantId: string,
 ): Promise<void> {
   await supabase
     .from("leads")
     .update({ manychat_subscriber_id: value })
-    .eq("id", leadId);
+    .eq("id", leadId)
+    .eq("tenant_id", tenantId);
 }
 
 export function leadPhoneCandidates(contactPhone: string): Array<string> {
