@@ -18,15 +18,22 @@ Deno.test("focusedRoute", async (t) => {
     assertEquals(focusedRoute("ומה עם זה?", [CTO], focus(5), NOW)?.id, CTO.id);
   });
 
-  await t.step("Carmen's name, by text or voice, takes the message", () => {
-    for (const text of [
-      "כרמן, מה המצב",
-      "היי כרמן מה יש לי",
-      "🎤 מיני מי תזכירי לי",
-    ]) {
-      assertEquals(focusedRoute(text, [CTO], focus(5), NOW), null);
-    }
-  });
+  await t.step(
+    "Carmen's or Lilo's name, by text or voice, takes the message",
+    () => {
+      for (const text of [
+        "כרמן, מה המצב",
+        "קרמן, מה המצב",
+        "היי כרמן מה יש לי",
+        "לילו, מה המצב",
+        "היי לילו מה יש לי",
+        "🎤 לילו תזכירי לי",
+        "🎤 מיני מי תזכירי לי",
+      ]) {
+        assertEquals(focusedRoute(text, [CTO], focus(5), NOW), null);
+      }
+    },
+  );
 
   await t.step("30 quiet minutes, a removed route or no project end it", () => {
     assertEquals(focusedRoute("ומה עם זה?", [CTO], focus(31), NOW), null);
