@@ -19,8 +19,8 @@ export function leadUpdateFields(args: LeadFields): TablesUpdate<"leads"> {
   const input = leadUpdateFieldsInputSchema.parse(args);
 
   const updates: TablesUpdate<"leads"> = {};
-  if (args.company_name) {
-    updates.company_name = String(args.company_name);
+  if (input.company_name) {
+    updates.company_name = input.company_name;
   }
   if (args.contact_name !== undefined) {
     updates.contact_name = input.contact_name;
@@ -43,9 +43,14 @@ export function leadUpdateFields(args: LeadFields): TablesUpdate<"leads"> {
   return updates;
 }
 
+const optionalLeadCompanyNameSchema = z
+  .union([z.string(), z.number().transform(String)])
+  .optional();
+
 /** Fields consumed by leadUpdateFields; parse once before executing the tool. */
 const leadUpdateFieldsInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    company_name: optionalLeadCompanyNameSchema,
     contact_name: nullableToolTextSchema,
     phone: nullableToolTextSchema,
     email: nullableToolTextSchema,
