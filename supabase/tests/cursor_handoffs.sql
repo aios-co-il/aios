@@ -1,4 +1,4 @@
--- 20261215120000_cursor_handoffs: table and RPCs are service-role only; cursor_handoff_reply
+-- 20261215122000_cursor_handoffs: table and RPCs are service-role only; cursor_handoff_reply
 -- refuses tenant mismatches and inactive routes, prefixes messages with [Cursor agent <name>],
 -- and is idempotent (exactly one queued message per handoff). Rolled back cleanly.
 BEGIN;

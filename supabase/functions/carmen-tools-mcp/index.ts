@@ -1,6 +1,22 @@
-// carmen-tools-mcp — Carmen's own tools as an MCP server, plus Cursor two-way pipe tools.
+// carmen-tools-mcp — Carmen's own tools (clients, leads, tasks, campaigns, automations,
+// finance, memory, …) as an MCP server, WITHOUT Carmen's LLM. For coding agents
+// (Claude Direct routine, Cursor Direct) so they can operate AIOS like Carmen does
+// without burning tokens on her brain.
+//
 // URL: …/functions/v1/carmen-tools-mcp/mcp   (Streamable HTTP; plain JSON-RPC on the root)
-// Auth: Authorization: Bearer <CARMEN_TOOLS_MCP_BEARER>, or ?key=<same>
+// Auth: Authorization: Bearer <CARMEN_TOOLS_MCP_BEARER>, or ?key=<same> for clients
+//       that cannot send headers (claude.ai custom connectors).
+// Optional ?agent=claude|cursor labels calls and approval requests.
+//
+// Each tools/call runs run-ai-agent's executeTool (direct_tool mode) as the configured
+// user, with the same role scoping and approval gates as Carmen. Agent spawning,
+// dev-escalation and self-approval tools are not exposed; external sends, deletions,
+// access and money changes are queued in agent_approval_queue for David.
+// See _shared/carmen-direct-tools.mjs.
+// Also exposes local cursor_* handoff tools (cursor_launch, cursor_status, cursor_message) scoped to the key's tenant.
+//
+// Required secrets: CARMEN_TOOLS_MCP_BEARER.
+// Optional: CARMEN_MCP_TENANT_ID (falls back to CLAUDE_DEFAULT_TENANT_ID), CARMEN_MCP_USER_ID.
 import {
   handleStreamableMcpRequest,
   isStreamableMcpPath,
