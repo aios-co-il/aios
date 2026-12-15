@@ -27,7 +27,7 @@ export default function SalesDashboard() {
   const { selectedAgency } = useAgency();
   const { tenantId } = useCurrentTenant();
 
-  const { data: leadsStats, isLoading: leadsLoading } = useQuery({
+  const { data: leadsStats } = useQuery({
     queryKey: ["leads-stats", tenantId, selectedAgency],
     queryFn: async () => {
       if (!tenantId) {

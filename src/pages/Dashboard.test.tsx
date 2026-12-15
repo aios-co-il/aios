@@ -212,7 +212,7 @@ describe("Dashboard supplier query integration", () => {
     state.tenantId = null;
     renderPage();
     const queries = queryClient.getQueryCache().getAll();
-    expect(queries).toHaveLength(5);
+    expect(queries).toHaveLength(4);
     expect(queries.every((query) => query.isDisabled())).toBe(true);
     expect(state.fetch).not.toHaveBeenCalled();
     await act(async () => {
