@@ -43,7 +43,7 @@ export async function executeCreateDevTask(
   } = context;
 
   const brief = {
-    title: String(args.title || "").trim(),
+    title: input.title.trim(),
     problem: input.problem,
     expected_behavior: input.expected_behavior,
     current_behavior: input.current_behavior,
@@ -92,6 +92,7 @@ export async function executeCreateDevTask(
 
 const createDevTaskInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    title: z.string(),
     problem: z.string().optional(),
     expected_behavior: z.string().optional(),
     current_behavior: z.string().optional(),
