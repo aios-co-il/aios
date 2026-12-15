@@ -116,7 +116,7 @@ export function CRMSettingsSection({
 
   // Optimistically patch one field of this client across all cached ["clients", ...] lists,
   // so toggles feel instant and we avoid refetching the whole (heavy) clients list per click.
-  const patchClientInCache = (patch: Record<string, any>) => {
+  function patchClientInCache(patch: Record<string, any>) {
     const snapshot = queryClient.getQueriesData({ queryKey: ["clients"] });
     queryClient.setQueriesData({ queryKey: ["clients"] }, (old: any) =>
       Array.isArray(old)
@@ -124,12 +124,12 @@ export function CRMSettingsSection({
         : old,
     );
     return snapshot;
-  };
-  const restoreClientsCache = (
+  }
+  function restoreClientsCache(
     snapshot: Array<[ReadonlyArray<unknown>, unknown]> | undefined,
-  ) => {
+  ) {
     snapshot?.forEach(([key, data]) => queryClient.setQueryData(key, data));
-  };
+  }
 
   // ── Mutation: update tier ───────────────────────────────────────────────────
   const updateTierMutation = useMutation({

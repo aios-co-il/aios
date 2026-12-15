@@ -7,19 +7,21 @@ import {
 import { scenesToFrames } from "./videoScenes.ts";
 import type { StoryboardFrame } from "./types.ts";
 
-const frame = (overrides: Partial<StoryboardFrame>): StoryboardFrame => ({
-  id: "a",
-  order: 1,
-  title: "סצנה",
-  shot: "Medium shot",
-  visualPrompt: "",
-  overlayText: "",
-  voiceover: "",
-  duration: 3,
-  x: 0,
-  y: 100,
-  ...overrides,
-});
+function frame(overrides: Partial<StoryboardFrame>): StoryboardFrame {
+  return {
+    id: "a",
+    order: 1,
+    title: "סצנה",
+    shot: "Medium shot",
+    visualPrompt: "",
+    overlayText: "",
+    voiceover: "",
+    duration: 3,
+    x: 0,
+    y: 100,
+    ...overrides,
+  };
+}
 
 test("the estimate bills 5 s blocks: up to 5 s is one clip, longer scenes two", () => {
   expect(

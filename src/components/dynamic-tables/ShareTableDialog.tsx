@@ -255,25 +255,25 @@ export function ShareTableDialog({
     },
   });
 
-  const getShareUrl = (token: string) => {
+  function getShareUrl(token: string) {
     return `https://aios.co.il/shared/table/${token}`;
-  };
+  }
 
-  const copyLink = (token: string) => {
+  function copyLink(token: string) {
     void copyToClipboard(getShareUrl(token), "הקישור הועתק ללוח");
-  };
+  }
 
-  const startEditing = (shareId: string, currentToken: string) => {
+  function startEditing(shareId: string, currentToken: string) {
     setEditingId(shareId);
     setEditingValue(currentToken);
-  };
+  }
 
-  const cancelEditing = () => {
+  function cancelEditing() {
     setEditingId(null);
     setEditingValue("");
-  };
+  }
 
-  const saveSlug = (shareId: string) => {
+  function saveSlug(shareId: string) {
     const trimmed = editingValue.trim();
     if (!SLUG_REGEX.test(trimmed)) {
       toast.error(
@@ -282,7 +282,7 @@ export function ShareTableDialog({
       return;
     }
     updateSlugMutation.mutate({ shareId, slug: trimmed });
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

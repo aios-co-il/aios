@@ -10,16 +10,18 @@ const table = {
   integration_type: "google_ads",
   integration_settings: { campaign_type: "leads" },
 };
-const record = (campaign: string, goal?: GoogleCampaignGoal) => ({
-  data: {
-    date: "2026-10-20",
-    campaign_id: campaign,
-    campaign_name: campaign,
-    cost: 100,
-    conversions: 2,
-    ...(goal ? { conversion_goal: goal } : {}),
-  },
-});
+function record(campaign: string, goal?: GoogleCampaignGoal) {
+  return {
+    data: {
+      date: "2026-10-20",
+      campaign_id: campaign,
+      campaign_name: campaign,
+      cost: 100,
+      conversions: 2,
+      ...(goal ? { conversion_goal: goal } : {}),
+    },
+  };
+}
 
 describe("googleLeadCampaignRecords", () => {
   it("leaves sales campaigns out of lead-only figures", () => {
