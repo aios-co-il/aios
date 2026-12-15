@@ -1,7 +1,9 @@
-import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { nullableToolTextSchema } from "../../tool-input-schemas.ts";
-import { Constants } from "../../../_shared/database.types.ts";
+import {
+  nullableToolTextSchema,
+  optionalToolTextSchema,
+  toolInputObjectSchema,
+} from "../../tool-input-schemas.ts";
 import type { TablesUpdate } from "../../../_shared/database.types.ts";
 
 export interface LeadFields {
@@ -49,10 +51,7 @@ const leadUpdateFieldsInputSchema = toolInputObjectSchema.pipe(
     contact_name: nullableToolTextSchema,
     phone: nullableToolTextSchema,
     email: nullableToolTextSchema,
-    source: z.preprocess(
-      (value) => value || undefined,
-      z.enum(Constants.public.Enums.lead_source).optional(),
-    ),
+    source: optionalToolTextSchema,
     notes: nullableToolTextSchema,
     follow_up_date: nullableToolTextSchema,
   }),
