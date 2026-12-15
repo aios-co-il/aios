@@ -65,7 +65,11 @@ export function isOwnerSender(args: {
 }
 
 export function whatsAppReplyText(provider: string, content: string): string {
-  const label = LABEL[provider as WhatsAppDirectProvider] || provider;
+  // Grok's replies keep the raw "grok" label they always had.
+  const label =
+    provider === "grok"
+      ? provider
+      : LABEL[provider as WhatsAppDirectProvider] || provider;
   const body = content.length > 3500 ? `${content.slice(0, 3500)}…` : content;
   return `🤖 ${label}:\n${body}`;
 }
