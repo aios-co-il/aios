@@ -143,6 +143,9 @@ begin
   if v_handoff.id is null then
     raise exception 'grok_handoff_reply: request % not found', p_request_id;
   end if;
+  if v_handoff.status = 'answered' then
+    raise exception 'grok_handoff_reply: request % was already answered', p_request_id;
+  end if;
 
   insert into public.claude_session_messages
     (tenant_id, conversation_id, cloud_session_id, via, status, prompt)

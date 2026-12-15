@@ -94,6 +94,19 @@ BEGIN
     RAISE EXCEPTION 'the hand-off must be marked answered';
   END IF;
 
+  BEGIN
+    PERFORM public.grok_handoff_reply(v_handoff, 'again');
+    RAISE EXCEPTION 'a second answer to the same request must be refused';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%already answered%' THEN
+      RAISE;
+    END IF;
+  END;
+  IF (SELECT count(*) FROM public.claude_session_messages
+       WHERE tenant_id = v_tenant AND cloud_session_id = v_session) <> 1 THEN
+    RAISE EXCEPTION 'a refused second answer must queue nothing';
+  END IF;
+
   RAISE NOTICE 'grok_handoff: all checks passed';
 END
 $test$;
