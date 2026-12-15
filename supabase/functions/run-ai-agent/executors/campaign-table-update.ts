@@ -69,7 +69,15 @@ export async function updateCampaignTables(
   }
   const { data, error } = await supabase
     .from("crm_tables")
-    .update({ campaign_active: !!args.active })
+    .update({
+      campaign_active: !!args.active,
+      // Names the author for trigger_record_campaign_active_change, which
+      // takes them only with a fresh changed_at and stamps its own time; a
+      // signed-in caller is recorded as themselves.
+      campaign_active_changed_at: new Date().toISOString(),
+      campaign_active_changed_by: context.humanRequesterUserId ?? null,
+      campaign_active_changed_via: "carmen",
+    })
     .in("tenant_id", accessibleTenantIds)
     .in(
       "id",

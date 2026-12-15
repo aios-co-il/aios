@@ -125,4 +125,12 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "📊",
     sends: "whatsapp_email",
   },
+  "agent-url-file-cleanup": {
+    label: "ניקוי קבצים שסוכנים שמרו מקישור",
+    description:
+      "כל יום ב-03:30 UTC: מוחק מהדלי agent-url-files את הקבצים שתוקף הקישור שלהם פג (agent_url_file_link).",
+    category: "system",
+    icon: "🧹",
+    sends: "none",
+  },
 };

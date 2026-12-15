@@ -19,6 +19,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
+import { sendAddress } from "./send-address.ts";
 import {
   anonRefusal,
   integrationLookupFailure,
@@ -43,22 +44,6 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 const gatewayAdmin = gatewayAdminClient(GATEWAY_BASE, GATEWAY_WORKER_SECRET);
-
-// ── Phone normalizer ──────────────────────────────────────────────────────────
-
-function normalizePhone(input: string, defaultCc = "972"): string {
-  let d = (input || "").replace(/[^0-9]/g, "");
-  if (d.startsWith("00")) {
-    d = d.slice(2);
-  }
-  if (d.startsWith(defaultCc)) {
-    return d;
-  }
-  if (d.startsWith("0")) {
-    return defaultCc + d.slice(1);
-  }
-  return defaultCc + d;
-}
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
@@ -374,7 +359,7 @@ Deno.serve(async (req) => {
           ?.country_code as string) ||
         countryCode ||
         "972";
-      const normalizedPhone = normalizePhone(phone, cc);
+      const normalizedPhone = sendAddress(phone, cc);
 
       const blocked = stagingBlockResponse(normalizedPhone, corsHeaders);
       if (blocked) {

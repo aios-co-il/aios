@@ -164,7 +164,7 @@ export function EditTableDialog({
   });
   const { data: clients = [] } = useAgencyClients(agencyId || null);
 
-  const handleSave = async () => {
+  async function handleSave() {
     if (!name.trim()) {
       toast.error("נא למלא שם טבלה");
       return;
@@ -239,7 +239,7 @@ export function EditTableDialog({
     } finally {
       setIsSaving(false);
     }
-  };
+  }
 
   if (!table) {
     return null;

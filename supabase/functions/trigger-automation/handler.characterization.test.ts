@@ -7,6 +7,7 @@
 // sorted list, since those automations run concurrently.
 // Updated once on purpose: a paused delay now also stores reply_guard (null
 // unless the step stops on a lead reply), which changes the recorded insert.
+// Updated for AIO-708 (#1591): lead lookups by payload lead_id now filter by tenant_id.
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { servedHandler } from "../_shared/testing/served-handler.ts";
@@ -17,7 +18,7 @@ const SEEDS = 3000;
 /** The clock every run reads, so dates in the output don't follow the wall clock. */
 const CLOCK = Date.UTC(2026, 11, 12, 10, 30);
 const DIGEST =
-  "3fbe226bf34f0cf8b4e2d52cd23d0c3b4c8c00140ec450083f77dd286e497cf5";
+  "911f235e2dff565d0618b1dea925c4cd562d809c56271097faa522a6c04a4868";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

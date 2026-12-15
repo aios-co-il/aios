@@ -121,7 +121,7 @@ export function SimpleTableDialog({
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!tableName.trim()) {
       toast.error("נא למלא את שם הטבלה");
@@ -132,15 +132,15 @@ export function SimpleTableDialog({
       return;
     }
     createMutation.mutate(tableName);
-  };
+  }
 
-  const handleClose = () => {
+  function handleClose() {
     setTableName("");
     setCategory("");
     setAgencyId("");
     setClientId("");
     onOpenChange(false);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>

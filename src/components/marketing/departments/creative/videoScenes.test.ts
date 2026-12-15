@@ -7,22 +7,26 @@ import {
   type VideoSceneRecord,
 } from "./videoScenes.ts";
 
-const defaultX = (order: number) => (1 - order) * 300;
+function defaultX(order: number) {
+  return (1 - order) * 300;
+}
 
-const row = (overrides: Partial<VideoSceneRecord>): VideoSceneRecord => ({
-  id: "a",
-  item_id: "item",
-  position: 1,
-  title: "סצנה",
-  shot: "Medium shot",
-  visual_prompt: "",
-  overlay_text: "",
-  voiceover_text: "",
-  duration_s: 3,
-  still_asset_id: null,
-  meta: {},
-  ...overrides,
-});
+function row(overrides: Partial<VideoSceneRecord>): VideoSceneRecord {
+  return {
+    id: "a",
+    item_id: "item",
+    position: 1,
+    title: "סצנה",
+    shot: "Medium shot",
+    visual_prompt: "",
+    overlay_text: "",
+    voiceover_text: "",
+    duration_s: 3,
+    still_asset_id: null,
+    meta: {},
+    ...overrides,
+  };
+}
 
 test("scenes become frames ordered by position, with the current still and its cost", () => {
   const frames = scenesToFrames(

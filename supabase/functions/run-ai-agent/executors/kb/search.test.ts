@@ -1,6 +1,7 @@
-import { assertEquals } from "jsr:@std/assert@1";
-import { executeKbSearch } from "./kb-search.ts";
-import { executorClient } from "./executor-client.test-fixture.ts";
+import { bindToolRoute } from "../../tool-execution/route.ts";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import { executeKbSearch } from "./search.ts";
+import { executorClient } from "../executor-client.test-fixture.ts";
 
 Deno.test(
   "knowledge search sends a vector string and omits absent SQL-default arguments",
@@ -49,5 +50,26 @@ Deno.test(
     const url = new URL(f.calls[0].url);
     assertEquals(url.pathname, "/rest/v1/carmen_memory_pointers");
     assertEquals(url.searchParams.get("tenant_id"), "in.(t1,shared)");
+  },
+);
+
+Deno.test(
+  "KB search rejects a missing query before embedding or reading",
+  async () => {
+    const fixture = executorClient([[]]);
+    const route = bindToolRoute(
+      (args: Parameters<typeof executeKbSearch>[0], context) =>
+        executeKbSearch(args, context, () => {
+          throw new Error("Unexpected embedding request");
+        }),
+    );
+    await assertRejects(
+      async () => {
+        await route({}, fixture.context, async () => undefined);
+      },
+      Error,
+      "query",
+    );
+    assertEquals(fixture.calls, []);
   },
 );

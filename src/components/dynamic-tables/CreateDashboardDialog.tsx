@@ -238,29 +238,29 @@ export function CreateDashboardDialog({
     },
   });
 
-  const resetForm = () => {
+  function resetForm() {
     setDashboardType("client");
     setName("");
     setAgencyId("");
     setClientId("");
-  };
+  }
 
-  const handleAgencyChange = (value: string) => {
+  function handleAgencyChange(value: string) {
     setAgencyId(value);
     setClientId(""); // Reset client when agency changes
-  };
+  }
 
-  const handleDashboardTypeChange = (
+  function handleDashboardTypeChange(
     value: "client" | "agency" | "organization",
-  ) => {
+  ) {
     setDashboardType(value);
     setClientId(""); // Reset client when type changes
     if (value === "organization") {
       setAgencyId("");
     }
-  };
+  }
 
-  const getIntegrationIcon = (type: string | null) => {
+  function getIntegrationIcon(type: string | null) {
     switch (type) {
       case "facebook_insights":
         return <Facebook className="h-4 w-4 text-blue-600" />;
@@ -278,7 +278,7 @@ export function CreateDashboardDialog({
       default:
         return <FileSpreadsheet className="h-4 w-4" />;
     }
-  };
+  }
 
   const orgClientsCount = useMemo(() => {
     if (dashboardType !== "organization") {

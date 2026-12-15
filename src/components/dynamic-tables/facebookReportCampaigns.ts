@@ -75,8 +75,9 @@ export function groupFacebookReportCampaigns(
     (data) => getEntityGroupKey(data, level),
     options,
   );
-  const withGoal = (goal: ReportCampaignGoal) =>
-    entries.filter(([key]) => goals.get(key) === goal);
+  function withGoal(goal: ReportCampaignGoal) {
+    return entries.filter(([key]) => goals.get(key) === goal);
+  }
   return {
     ecommerce: withGoal("ecommerce"),
     leads: withGoal("leads"),

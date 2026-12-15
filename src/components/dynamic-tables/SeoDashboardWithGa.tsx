@@ -132,7 +132,7 @@ export function SeoDashboardWithGa({
   const savedLangFilter = ((seoTable?.integration_settings as any)
     ?.linkedGscLangFilter || "all") as "all" | "he" | "en";
 
-  const persistGscSiteUrl = async (siteUrl: string) => {
+  async function persistGscSiteUrl(siteUrl: string) {
     if (!seoTable?.id || !siteUrl || siteUrl === savedGscSiteUrl) {
       return;
     }
@@ -151,9 +151,9 @@ export function SeoDashboardWithGa({
         err,
       );
     }
-  };
+  }
 
-  const persistLangFilter = async (lang: "all" | "he" | "en") => {
+  async function persistLangFilter(lang: "all" | "he" | "en") {
     if (!seoTable?.id || lang === savedLangFilter) {
       return;
     }
@@ -172,7 +172,7 @@ export function SeoDashboardWithGa({
         err,
       );
     }
-  };
+  }
 
   return (
     <SeoDashboardView

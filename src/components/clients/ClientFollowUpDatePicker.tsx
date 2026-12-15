@@ -110,14 +110,14 @@ export function ClientFollowUpDatePicker({
     },
   });
 
-  const handleSave = () => {
+  function handleSave() {
     updateFollowUpDate.mutate(selectedDate || null);
-  };
+  }
 
-  const handleClear = () => {
+  function handleClear() {
     setSelectedDate(undefined);
     updateFollowUpDate.mutate(null);
-  };
+  }
 
   if (variant === "full") {
     return (

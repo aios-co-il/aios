@@ -228,7 +228,7 @@ export function PublicSeoMonthlyWorkView({
     work.articles.length > 0 ||
     work.links.length > 0;
 
-  const handleExportPdf = async () => {
+  async function handleExportPdf() {
     setExporting(true);
     try {
       await new Promise((r) => setTimeout(r, 80));
@@ -249,7 +249,7 @@ export function PublicSeoMonthlyWorkView({
     } finally {
       setExporting(false);
     }
-  };
+  }
 
   const backButton = onBack ? (
     <Button

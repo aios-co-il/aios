@@ -76,13 +76,13 @@ export function ManualHealthEditDialog({
   const [mood, setMood] = useState(currentMood || "happy");
   const [saving, setSaving] = useState(false);
 
-  const toggleFlag = (flag: FlagKey) => {
+  function toggleFlag(flag: FlagKey) {
     setFlags((prev) =>
       prev.includes(flag) ? prev.filter((f) => f !== flag) : [...prev, flag],
     );
-  };
+  }
 
-  const computeStatus = (s: number): OverallStatus => {
+  function computeStatus(s: number): OverallStatus {
     if (s >= 80) {
       return "green";
     }
@@ -90,9 +90,9 @@ export function ManualHealthEditDialog({
       return "yellow";
     }
     return "red";
-  };
+  }
 
-  const handleSave = async () => {
+  async function handleSave() {
     setSaving(true);
     try {
       const overall = computeStatus(score);
@@ -116,7 +116,7 @@ export function ManualHealthEditDialog({
     } finally {
       setSaving(false);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
