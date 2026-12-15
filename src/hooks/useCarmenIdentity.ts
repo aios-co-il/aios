@@ -6,10 +6,8 @@ import { useCurrentTenant } from "./useCurrentTenant";
 import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import { useSessionSkin } from "@/lib/carmenSessionSkin";
 import { readSkinAvatars, signProfileImage } from "@/lib/profileAvatars";
-import {
-  useActivePersona,
-  usePersonalDisplayName,
-} from "@/components/carmen/personas/useActivePersona";
+import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
+import { usePersonalDisplayName } from "@/components/carmen/personas/usePersonalDisplayName";
 import { fetchCarmenAgent } from "@/lib/carmenAgent";
 import { readAgentIdentity } from "../../supabase/functions/_shared/carmen/agent-identity.ts";
 import {

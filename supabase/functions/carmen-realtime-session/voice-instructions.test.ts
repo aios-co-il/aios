@@ -4,6 +4,7 @@ import {
   buildV1Identity,
   carmenHelpsAnyone,
 } from "../_shared/carmen-prompt-v2.ts";
+import { DEFAULT_ASSISTANT_NAME } from "../_shared/carmen/assistant-name.ts";
 import { userAddressLine } from "../_shared/carmen/user-address.ts";
 import {
   buildVoiceInstructions,
@@ -63,7 +64,7 @@ Deno.test(
     );
     assertStringIncludes(
       buildVoiceInstructions(null, ""),
-      carmenHelpsAnyone("כרמן"),
+      carmenHelpsAnyone(DEFAULT_ASSISTANT_NAME),
     );
   },
 );

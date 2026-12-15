@@ -154,9 +154,6 @@ import {
 } from "@/lib/commandCenterAttachments";
 import type { TurnPictureAttachment } from "../../../supabase/functions/run-ai-agent/attachments/contract.ts";
 
-/** Shown while a browser step waits for the extension's panel (AIO-656). */
-const BROWSER_STEP_LABEL = "עובדת בדפדפן שלך…";
-
 interface ChatMessage extends ListedMessage {
   input_mode?: CarmenInputMode;
   delivery_mode?: "text" | "realtime";
@@ -2122,8 +2119,6 @@ export const CarmenChatBar = forwardRef<
   const visibleMessages = filterMessagesForRoute(messages, brain.selected);
   const lastAnswerIndex = answerableIndex(visibleMessages);
   const streamSeatKey = seatKeyFromRoute(brain.selected);
-  const streamSprite =
-    AGENT_SPRITES[streamSeatKey === "shared" ? "carmen" : streamSeatKey];
   const isShared = brain.selected.route_type === "parliament";
   const activeTopic = pastConversations?.find((c) => c.id === conversationId);
   const thisChatBusy = composerLockedForChat({
@@ -2171,7 +2166,6 @@ export const CarmenChatBar = forwardRef<
   // The side column is narrow: there the microphone mode and voice live in the "+" menu.
   const narrowColumn = isSidecar && !wide;
   const inlineVoiceSelects = narrowColumn ? "hidden" : "hidden sm:flex";
-  const optionsMenuVisibility = narrowColumn ? "" : "sm:hidden";
   const composerPlaceholder = isSidecar
     ? (sidecarPlaceholder ?? "תיאור תיקון / בקשה למסך הנוכחי…")
     : isTranscribing
@@ -2224,7 +2218,11 @@ export const CarmenChatBar = forwardRef<
               answerRef={answerRef}
               lastAnswerIndex={lastAnswerIndex}
               streamingText={streamingText}
-              streamSprite={streamSprite}
+              streamSprite={
+                AGENT_SPRITES[
+                  streamSeatKey === "shared" ? "carmen" : streamSeatKey
+                ]
+              }
               onQuickReply={
                 thisChatBusy ? undefined : (answer) => void sendText(answer)
               }
@@ -2237,7 +2235,7 @@ export const CarmenChatBar = forwardRef<
                     className="text-xs text-[var(--cc-text-dim)]"
                     aria-live="polite"
                   >
-                    {BROWSER_STEP_LABEL}
+                    עובדת בדפדפן שלך…
                   </span>
                 )}
               </div>
@@ -2308,7 +2306,7 @@ export const CarmenChatBar = forwardRef<
               type="button"
               title="עוד אפשרויות"
               disabled={composerBusy && !isSidecar}
-              className={`order-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--cc-line)] text-[var(--cc-text-dim)] transition-colors hover:border-[var(--cc-line-strong)] hover:text-[var(--cc-accent)] disabled:opacity-40 ${optionsMenuVisibility}`}
+              className={`order-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--cc-line)] text-[var(--cc-text-dim)] transition-colors hover:border-[var(--cc-line-strong)] hover:text-[var(--cc-accent)] disabled:opacity-40 ${narrowColumn ? "" : "sm:hidden"}`}
             >
               <Plus className="h-5 w-5" />
             </button>
@@ -2371,7 +2369,7 @@ export const CarmenChatBar = forwardRef<
                     title="קול"
                     className="h-10 min-w-0 flex-1 rounded-md border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.6)] px-2 text-sm text-[var(--cc-text)] outline-none"
                   >
-                    <CarmenVoiceOptions />
+                    <CarmenVoiceOptions assistantName={assistantName} />
                   </select>
                   <button
                     type="button"
@@ -2439,7 +2437,7 @@ export const CarmenChatBar = forwardRef<
             title="קול"
             className="max-w-[130px] bg-transparent text-xs text-[var(--cc-text)] outline-none"
           >
-            <CarmenVoiceOptions />
+            <CarmenVoiceOptions assistantName={assistantName} />
           </select>
           <button
             onClick={previewVoice}

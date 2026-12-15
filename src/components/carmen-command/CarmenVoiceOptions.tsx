@@ -1,12 +1,14 @@
-import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { carmenVoiceGroups, defaultVoiceLabel } from "./carmenVoices";
 
 /** The voice picker's options: the assistant's default, then voices under one heading per provider. */
-export function CarmenVoiceOptions() {
-  const { name } = useCarmenIdentity();
+export function CarmenVoiceOptions({
+  assistantName,
+}: {
+  assistantName?: string;
+} = {}) {
   return (
     <>
-      <option value="">{defaultVoiceLabel(name)}</option>
+      <option value="">{defaultVoiceLabel(assistantName)}</option>
       {carmenVoiceGroups().map((group) => (
         <optgroup key={group.provider} label={group.label}>
           {group.voices.map((voice) => (
