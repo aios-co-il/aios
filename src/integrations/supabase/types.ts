@@ -9022,6 +9022,70 @@ export type Database = {
         }
         Relationships: []
       }
+      grok_handoffs: {
+        Row: {
+          answered_at: string | null
+          conversation_id: string
+          created_at: string
+          from_label: string
+          http_request_id: number | null
+          id: string
+          reply_session: string
+          route_id: string
+          status: string
+          task: string
+          tenant_id: string
+        }
+        Insert: {
+          answered_at?: string | null
+          conversation_id: string
+          created_at?: string
+          from_label: string
+          http_request_id?: number | null
+          id?: string
+          reply_session: string
+          route_id: string
+          status?: string
+          task: string
+          tenant_id: string
+        }
+        Update: {
+          answered_at?: string | null
+          conversation_id?: string
+          created_at?: string
+          from_label?: string
+          http_request_id?: number | null
+          id?: string
+          reply_session?: string
+          route_id?: string
+          status?: string
+          task?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grok_handoffs_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grok_handoffs_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "carmen_project_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grok_handoffs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grok_sticky_agents: {
         Row: {
           cursor_agent_id: string
@@ -20441,6 +20505,19 @@ export type Database = {
           previous_token: string
           set_at: string
         }[]
+      }
+      grok_handoff: {
+        Args: {
+          p_context?: string
+          p_from: string
+          p_reply_session?: string
+          p_task: string
+        }
+        Returns: Json
+      }
+      grok_handoff_reply: {
+        Args: { p_answer: string; p_request_id: string }
+        Returns: Json
       }
       has_finance_permission: { Args: { _user_id: string }; Returns: boolean }
       has_finance_write_permission: {
