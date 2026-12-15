@@ -32,7 +32,13 @@ type DirectMessage = {
 
 type DirectRouting =
   | { handled: false }
-  | { handled: true; provider: WhatsAppDirectProvider; ack: string };
+  | {
+      handled: true;
+      provider: WhatsAppDirectProvider;
+      ack: string;
+      /** The agent took the message; false when its launch failed. */
+      accepted: boolean;
+    };
 
 /** "קלוד …" / "קרסר …" / "גרוק …" from the owner goes straight to that agent. */
 export function routeWhatsAppDirect(
@@ -183,6 +189,7 @@ export async function sendWhatsAppDirect(
     const reason = String((e as Error)?.message ?? e).slice(0, 300);
     return {
       handled: true,
+      accepted: false,
       provider: command.provider,
       ack: `לא הצלחתי לשלוח ל-${label}: ${reason}`,
     };
@@ -190,6 +197,7 @@ export async function sendWhatsAppDirect(
 
   return {
     handled: true,
+    accepted: true,
     provider: command.provider,
     ack: `נשלח ל-${label} ✅ התשובה תגיע לכאן.`,
   };

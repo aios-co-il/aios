@@ -14,6 +14,8 @@ type FallbackMessage = {
   integrationId: string;
   connectionUserId: string | null;
   senderPhone: string;
+  /** The message came with a picture, which Grok does not get. */
+  hasPicture?: boolean;
 };
 
 /** True only when WA_GROK_FALLBACK is "on". */
@@ -29,9 +31,9 @@ function notTaken(outcome: HandOffOutcome): boolean {
 }
 
 /**
- * Sends a message the project did not take to Grok. Returns the line for the chat, or null
- * when the hand-off went through or Grok could not take it either (the project's own failure
- * line then stands).
+ * Sends a message the project did not take to Grok. Returns the line for the chat (the
+ * project's own line first), or null when the hand-off went through or Grok could not take it
+ * either (the project's own line then stands alone).
  */
 export async function grokTakesOver(
   message: FallbackMessage,
@@ -43,15 +45,16 @@ export async function grokTakesOver(
     return null;
   }
   try {
+    const { hasPicture, ...direct } = message;
     const routed = await sendWhatsAppDirect(
-      { ...message, messageText: content },
+      { ...direct, messageText: content },
       { provider: "grok", content },
     );
-    if (!routed.handled) {
+    if (!routed.handled || !routed.accepted) {
       return null;
     }
     console.warn(`[project-routes] ${route.label} unavailable; sent to Grok`);
-    return grokLine(route.label, routed.ack);
+    return grokLine(outcome.reply, routed.ack, hasPicture === true);
   } catch (error) {
     console.error(
       "[project-routes] Grok fallback failed:",
@@ -61,7 +64,12 @@ export async function grokTakesOver(
   }
 }
 
-/** What the chat is told: the project is away, and where the message went instead. */
-export function grokLine(label: string, grokAck: string): string {
-  return `⚠️ ${label} לא זמין כרגע, אז העברתי ל-Grok.\n${grokAck}`;
+/** What the chat is told: the project's own line, then that Grok has the message too. */
+export function grokLine(
+  projectLine: string,
+  grokAck: string,
+  pictureLeftOut = false,
+): string {
+  const picture = pictureLeftOut ? "\nהתמונה לא הועברה ל-Grok, רק הטקסט." : "";
+  return `${projectLine}\n↪️ העברתי גם ל-Grok.\n${grokAck}${picture}`;
 }

@@ -24,10 +24,15 @@ Deno.test("a message the project took never goes to Grok", async () => {
   }
 });
 
-Deno.test("the chat is told the project is away and Grok has it", () => {
-  const line = grokLine("CTO", "נשלח ל-Grok ✅ התשובה תגיע לכאן.");
-  assertStrictEquals(line.startsWith("⚠️ CTO לא זמין כרגע"), true);
+Deno.test("the chat keeps the project's line and learns Grok has it", () => {
+  const line = grokLine("⏳ CTO לא קיבל עדיין", "נשלח ל-Grok ✅");
+  assertStrictEquals(line.startsWith("⏳ CTO לא קיבל עדיין\n"), true);
   assertStrictEquals(line.includes("Grok"), true);
+  assertStrictEquals(line.includes("התמונה"), false);
+  assertStrictEquals(
+    grokLine("x", "y", true).endsWith("התמונה לא הועברה ל-Grok, רק הטקסט."),
+    true,
+  );
 });
 
 Deno.test("with the switch off, nothing goes to Grok", async () => {

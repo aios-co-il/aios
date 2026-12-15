@@ -164,7 +164,7 @@ export async function routePrivateToProject(
     return { handled: false };
   }
   const grok = await grokTakesOver(
-    message,
+    { ...message, hasPicture: Boolean(message.picture) },
     trigger.route,
     trigger.content,
     outcome,
