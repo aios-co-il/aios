@@ -46,7 +46,7 @@ Deno.test(
           name: "x",
           body_text: "hello",
           audience_source: "clients",
-          integration_id: "foreign",
+          integration_id: "853810ce-382c-46e0-894d-91c58906fd5a",
         },
         f.context,
       ),

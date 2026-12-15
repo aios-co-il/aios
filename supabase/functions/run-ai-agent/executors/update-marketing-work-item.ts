@@ -61,14 +61,11 @@ export async function executeUpdateMarketingWorkItem(
 
 const updateMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    payload_patch: z.record(jsonPayloadSchema).optional().catch(undefined),
+    payload_patch: z.record(jsonPayloadSchema).optional(),
     item_id: z.string({ required_error: "item_id is required" }),
     title: z.string().optional(),
     status: z.string().optional(),
   }),
 );
 
-const workshopPayloadPatchSchema = z
-  .record(jsonPayloadSchema)
-  .optional()
-  .catch(undefined);
+const workshopPayloadPatchSchema = z.record(jsonPayloadSchema).optional();

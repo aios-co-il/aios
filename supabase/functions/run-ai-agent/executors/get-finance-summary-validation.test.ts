@@ -11,13 +11,15 @@ Deno.test(
       actorUserId: "actor",
     });
     const route = bindToolRoute(executeGetFinanceSummary);
-    await assertRejects(
-      async () => {
-        await route({ month: {} }, fixture.context, async () => undefined);
-      },
-      Error,
-      "month",
-    );
+    for (const month of [{}, "2026-13", "2026-02-15"]) {
+      await assertRejects(
+        async () => {
+          await route({ month }, fixture.context, async () => undefined);
+        },
+        Error,
+        "month",
+      );
+    }
     assertEquals(fixture.calls, []);
   },
 );

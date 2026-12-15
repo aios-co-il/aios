@@ -11,17 +11,30 @@ Deno.test(
       actorUserId: "actor",
     });
     const route = bindToolRoute(executeCreateBroadcast);
-    await assertRejects(
-      async () => {
-        await route(
-          { name: "Draft", body_text: "Hello", integration_id: {} },
-          fixture.context,
-          async () => undefined,
-        );
-      },
-      Error,
-      "integration_id",
-    );
+    for (const [args, field] of [
+      [
+        { name: "Draft", body_text: "Hello", integration_id: {} },
+        "integration_id",
+      ],
+      [
+        { name: "Draft", body_text: "Hello", integration_id: "not-a-uuid" },
+        "integration_id",
+      ],
+      [
+        { name: "Draft", body_text: "Hello", integration_id: 123 },
+        "integration_id",
+      ],
+      [{ body_text: "Hello", audience_source: "clients" }, "name"],
+      [{ name: "Draft", audience_source: "clients" }, "body_text"],
+    ] as const) {
+      await assertRejects(
+        async () => {
+          await route(args, fixture.context, async () => undefined);
+        },
+        Error,
+        field,
+      );
+    }
     assertEquals(fixture.calls, []);
   },
 );

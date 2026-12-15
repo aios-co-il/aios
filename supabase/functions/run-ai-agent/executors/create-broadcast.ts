@@ -100,10 +100,8 @@ type CreateBroadcastArgs = {
 const createBroadcastInputSchema = toolInputObjectSchema.pipe(
   z.object({
     audience_filter: z.record(jsonPayloadSchema).optional().catch(undefined),
-    integration_id: z
-      .union([z.string(), z.number().transform(String)])
-      .optional(),
-    name: z.string().optional(),
-    body_text: z.string().optional(),
+    integration_id: z.string().uuid().optional(),
+    name: z.string(),
+    body_text: z.string(),
   }),
 );

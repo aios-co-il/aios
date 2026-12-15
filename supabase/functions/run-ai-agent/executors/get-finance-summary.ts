@@ -51,6 +51,9 @@ export async function executeGetFinanceSummary(
 
 const getFinanceSummaryInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    month: z.union([z.string(), z.number().transform(String)]).optional(),
+    month: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .optional(),
   }),
 );

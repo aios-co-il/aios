@@ -109,6 +109,20 @@ export function marketingWorkItemListRows(
 ): Array<MarketingWorkItemListRow> {
   return rows.flatMap((row) => {
     const parsed = marketingWorkItemListRowSchema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
+    if (parsed.success) {
+      return [parsed.data];
+    }
+    const itemId =
+      row &&
+      typeof row === "object" &&
+      "id" in row &&
+      typeof row.id === "string"
+        ? row.id
+        : undefined;
+    console.warn("Skipping invalid marketing work item", {
+      itemId,
+      fields: parsed.error.issues.map(({ path }) => path.join(".")),
+    });
+    return [];
   });
 }
