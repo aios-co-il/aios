@@ -13,6 +13,8 @@ import { runCarmenAI } from "../run-ai.ts";
 import { buildGroupNotes, isolationNote } from "../turn/brain-notes.ts";
 import type { CallerFacts, RoutedTurn } from "../turn/contracts.ts";
 import { touchSession } from "../turn/session-touch.ts";
+import { settleUnaddressedTurn } from "../../voice-retry.ts";
+import { isVoiceTranscriptionFailure } from "../../../wa-voice-resolve.ts";
 import { settleWithoutReply } from "./guards.ts";
 import { deliverSessionReply } from "./deliver-reply.ts";
 
@@ -26,6 +28,19 @@ export async function continueSession(
   const settled = await settleWithoutReply(turn, session, history);
   if (settled) {
     return settled;
+  }
+
+  // Ask for a resend directly rather than calling the brain (which also fails
+  // silently if OpenAI credit ran out).
+  if (
+    turn.ctx.isIncoming &&
+    !turn.ctx.isGroup &&
+    isVoiceTranscriptionFailure(turn.ctx.messageText)
+  ) {
+    await touchSession(turn.supabase, session.id);
+    return settleUnaddressedTurn(turn.ctx, (reply) =>
+      turn.routedSend(turn.chatId, reply),
+    );
   }
 
   const updatedHistory: Array<SessionTurn> = [

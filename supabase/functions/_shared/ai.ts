@@ -20,31 +20,23 @@ export const AI_CHAT_MODEL = "gpt-4o-mini";
 // 1536 dims — matches the carmen_memory_pointers.summary_embedding / agent_memory vector columns.
 export const AI_EMBED_MODEL = "text-embedding-3-small";
 
-// Cached resolved key. `undefined` = not resolved yet; `null` = resolved to "none".
-let _resolvedKey: string | null | undefined = undefined;
+// Cached resolved key; only populated once a non-empty key is found so a
+// transient DB error never locks the isolate out of transcription.
+let _resolvedKey: string | null = null;
 
 /**
  * Resolve the OpenAI API key: env secret first, then the tenant `llm`
- * integration's stored `openai_api_key`. Cached for the lifetime of the
- * isolate so the DB is hit at most once.
+ * integration's stored `openai_api_key`.
  */
 export async function resolveOpenAIKey(): Promise<string | null> {
-  if (OPENAI_API_KEY) {
-    return OPENAI_API_KEY;
+  if (OPENAI_API_KEY || _resolvedKey) {
+    return OPENAI_API_KEY || _resolvedKey;
   }
-  if (_resolvedKey !== undefined) {
-    return _resolvedKey;
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    return null;
   }
-  _resolvedKey = null;
   try {
-    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-      return _resolvedKey;
-    }
-    // Pull the active llm integration(s) and use the first one that carries an
-    // openai key. Single-org deployment: the key is shared across the project.
-    const url =
-      `${SUPABASE_URL}/rest/v1/tenant_integrations` +
-      `?integration_type=eq.llm&is_active=eq.true&select=settings`;
+    const url = `${SUPABASE_URL}/rest/v1/tenant_integrations?integration_type=eq.llm&is_active=eq.true&select=settings`;
     const r = await fetch(url, {
       headers: {
         apikey: SERVICE_ROLE_KEY,
@@ -52,22 +44,23 @@ export async function resolveOpenAIKey(): Promise<string | null> {
       },
     });
     if (!r.ok) {
-      return _resolvedKey;
+      console.error("[ai] OpenAI key lookup failed", { status: r.status });
+      return null;
     }
     const rows = await r.json();
-    if (Array.isArray(rows)) {
-      for (const row of rows) {
-        const k = row?.settings?.openai_api_key;
-        if (typeof k === "string" && k.trim()) {
-          _resolvedKey = k.trim();
-          break;
-        }
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const k = row?.settings?.openai_api_key;
+      if (typeof k === "string" && k.trim()) {
+        _resolvedKey = k.trim();
+        return _resolvedKey;
       }
     }
-  } catch {
-    _resolvedKey = null;
+  } catch (e) {
+    console.error("[ai] OpenAI key lookup error", {
+      error: e instanceof Error ? e.message : String(e),
+    });
   }
-  return _resolvedKey;
+  return null;
 }
 
 /** True when an OpenAI key is available (env secret or tenant fallback). */
@@ -387,6 +380,7 @@ export async function aiTranscribeVerbose(
 } | null> {
   const key = await resolveOpenAIKey();
   if (!key) {
+    console.error("[aiTranscribeVerbose] no OpenAI key");
     return null;
   }
   const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
