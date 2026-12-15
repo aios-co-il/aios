@@ -51,7 +51,7 @@ async function listLeadUpdates(
     .select("id, content, created_at")
     .eq("lead_id", input.entityId)
     .order("created_at", { ascending: false })
-    .limit(input.limit || 10);
+    .limit(input.limit ?? 10);
   if (error) {
     throw error;
   }

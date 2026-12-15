@@ -20,8 +20,8 @@ export async function executeAddGoalMilestone(
 
   const milestone = await addGoalMilestone(supabase, {
     tenantId,
-    goalId: String(args.goal_id),
-    title: String(args.title),
+    goalId: input.goal_id,
+    title: input.title,
     description: input.description,
     dueDate: input.due_date,
     actorUserId,
@@ -31,6 +31,8 @@ export async function executeAddGoalMilestone(
 
 const addGoalMilestoneInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    goal_id: z.string(),
+    title: z.string(),
     description: z.string().optional(),
     due_date: z.string().optional(),
   }),
