@@ -179,6 +179,11 @@ verify_jwt = false
 entrypoint = "./functions/grok-mcp/entry.ts"
 verify_jwt = false
 
+# Teammate collaboration MCP — custom bearer (COLLABORATION_MCP_BEARER, falls back to CURSOR/GROK/CARMEN), not a JWT.
+[functions.collaboration-mcp]
+entrypoint = "./functions/collaboration-mcp/entry.ts"
+verify_jwt = false
+
 # Channel gateway — Command Center Direct / Parliament. JWT is checked in-function.
 [functions.agent-channel-send]
 entrypoint = "./functions/agent-channel-send/entry.ts"
@@ -939,6 +944,10 @@ verify_jwt = true
 [functions.carmen-reconcile-worker]
 entrypoint = "./functions/carmen-reconcile-worker/entry.ts"
 verify_jwt = true
+
+[functions.agent-url-file]
+entrypoint = "./functions/agent-url-file/entry.ts"
+verify_jwt = false
 
 [functions.wa-media]
 entrypoint = "./functions/wa-media/entry.ts"

@@ -143,3 +143,33 @@ Deno.test(
     assertEquals(row, null);
   },
 );
+
+Deno.test(
+  "chatTarget leaves a direct command to its channel and keeps the chat's project",
+  async () => {
+    const writes: Array<string> = [];
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      update: () => (writes.push("update"), chain),
+      delete: () => (writes.push("delete"), chain),
+      upsert: () => (writes.push("upsert"), Promise.resolve({ error: null })),
+      maybeSingle: () => Promise.resolve({ data: focus(5), error: null }),
+    };
+    const sb = { from: () => chain } as unknown as Parameters<
+      typeof chatTarget
+    >[0];
+
+    for (const message of ["קרסר שומע?", "claude: מה המצב", "קלוד תבדוק"]) {
+      const target = await chatTarget(sb, {
+        tenantId: "tenant",
+        chatKey: "whatsapp:972521234567",
+        message,
+        routes: [CTO, LILO],
+        useDefault: true,
+      });
+      assertEquals(target, null);
+    }
+    assertEquals(writes, []);
+  },
+);

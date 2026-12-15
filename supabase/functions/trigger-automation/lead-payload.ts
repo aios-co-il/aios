@@ -2,9 +2,10 @@
 export async function enrichLeadPayloadData(
   supabase: any,
   data: Record<string, any>,
+  tenantId: string,
 ): Promise<Record<string, any>> {
   const leadId = data?.lead_id || data?.id;
-  if (!leadId) {
+  if (!leadId || !tenantId) {
     return data;
   }
 
@@ -32,6 +33,7 @@ export async function enrichLeadPayloadData(
       "id, notes, email, contact_name, phone, company_name, source, status, campaign_name, agency_id",
     )
     .eq("id", leadId)
+    .eq("tenant_id", tenantId)
     .maybeSingle();
 
   if (!lead) {

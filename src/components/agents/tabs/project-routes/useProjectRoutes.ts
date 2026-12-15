@@ -95,6 +95,23 @@ export function useProjectRouteMutations(tenantId: string | null) {
     },
     onSuccess: refresh,
   });
+  // Every chat route of the signed-in owner: RLS keeps the update to their own rows.
+  const setEngine = useMutation({
+    mutationFn: async (engine: string) => {
+      if (!tenantId) {
+        throw new Error("לא נבחר ארגון");
+      }
+      const { error } = await supabase
+        .from("carmen_project_routes")
+        .update({ engine })
+        .eq("tenant_id", tenantId)
+        .eq("purpose", "chat");
+      if (error) {
+        throw error;
+      }
+    },
+    onSuccess: refresh,
+  });
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -107,5 +124,5 @@ export function useProjectRouteMutations(tenantId: string | null) {
     },
     onSuccess: refresh,
   });
-  return { save, setActive, remove };
+  return { save, setActive, setEngine, remove };
 }
