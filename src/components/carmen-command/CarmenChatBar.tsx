@@ -2099,7 +2099,6 @@ export const CarmenChatBar = forwardRef<
   );
 
   const visibleMessages = filterMessagesForRoute(messages, brain.selected);
-  const lastAnswerIndex = answerableIndex(visibleMessages);
   const streamSeatKey = seatKeyFromRoute(brain.selected);
   const isShared = brain.selected.route_type === "parliament";
   const activeTopic = pastConversations?.find((c) => c.id === conversationId);
@@ -2113,8 +2112,6 @@ export const CarmenChatBar = forwardRef<
         ? "streaming"
         : brain.status),
   });
-  const canSend = !!input.trim() || attachments.length > 0;
-
   /** The stop button: Carmen stops at her next step and says what she already did. */
   function stopRun() {
     const stopped = run.stop();
@@ -2198,7 +2195,7 @@ export const CarmenChatBar = forwardRef<
             <ChatMessageList
               messages={visibleMessages}
               answerRef={answerRef}
-              lastAnswerIndex={lastAnswerIndex}
+              lastAnswerIndex={answerableIndex(visibleMessages)}
               streamingText={streamingText}
               streamSprite={
                 AGENT_SPRITES[
@@ -2518,7 +2515,7 @@ export const CarmenChatBar = forwardRef<
         />
         <SendOrStopButton
           busy={thisChatBusy}
-          canSend={canSend}
+          canSend={!!input.trim() || attachments.length > 0}
           disabled={composerBusy && !thisChatBusy}
           stopping={run.stopping}
           queued={run.queue.length}
