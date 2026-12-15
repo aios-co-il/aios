@@ -1,6 +1,6 @@
-import { syncClientAssets } from "../assets.ts";
+import { syncClientAssets } from "../client-assets.ts";
 import { withBriefAnswers } from "../brief-answers.ts";
-import { type StartProjectPlan, planProject } from "../defaults.ts";
+import { type StartProjectPlan, planProject } from "../project-plan.ts";
 import { projectBrief } from "../project-brief.ts";
 import { publicUrlOf } from "../project-io.ts";
 import { openProjectRefusal } from "./open-project.ts";
@@ -13,7 +13,9 @@ import { VIEW_CLIENT_DENIED, startProjectClient } from "../view-client.ts";
 export async function workshopStartProject(ctx: ToolContext) {
   const { supabase, tenantId, args, assertClientAccess, userId, deps } = ctx;
   const brief = String(args.brief ?? "").trim();
-  if (!brief) return { error: "brief נדרש" };
+  if (!brief) {
+    return { error: "brief נדרש" };
+  }
   const refusal = openProjectRefusal(deps.openItemId, deps.userText);
   if (refusal) {
     return refusal;
@@ -25,10 +27,11 @@ export async function workshopStartProject(ctx: ToolContext) {
     try {
       await assertClientAccess(clientId);
     } catch (error) {
-      if (!start.fromView)
+      if (!start.fromView) {
         return {
           error: error instanceof Error ? error.message : "אין הרשאה ללקוח הזה",
         };
+      }
       clientId = null;
       clientNote = VIEW_CLIENT_DENIED;
     }
@@ -36,11 +39,9 @@ export async function workshopStartProject(ctx: ToolContext) {
   const plan = planProject({
     brief,
     title: typeof args.title === "string" ? args.title : undefined,
-    kind: ["video", "static", "campaign"].includes(String(args.kind))
-      ? (args.kind as StartProjectPlan["kind"])
-      : undefined,
+    kind: namedKind(args.kind),
     formats: Array.isArray(args.formats)
-      ? (args.formats as unknown[]).map(String)
+      ? (args.formats as Array<unknown>).map(String)
       : undefined,
     duration_s:
       typeof args.duration_s === "number" ? args.duration_s : undefined,
@@ -77,13 +78,15 @@ export async function workshopStartProject(ctx: ToolContext) {
       current_stage_id: stageId,
       title: plan.title,
       status: "draft",
-      target_channel: plan.projectType === "video" ? "video" : "creative",
+      target_channel: targetChannel(plan),
       payload,
       created_by: userId,
     })
     .select("id")
     .single();
-  if (created.error) return { error: created.error.message };
+  if (created.error) {
+    return { error: created.error.message };
+  }
   const itemId = created.data.id as string;
   const artifact = await recordArtifact(supabase, {
     tenantId,
@@ -120,4 +123,21 @@ export async function workshopStartProject(ctx: ToolContext) {
     artifact,
     workshop: { event: "project", item_id: itemId, artifact_id: artifact.id },
   };
+}
+
+/** The project's channel: a film, a landing page, or creative for everything else. */
+function targetChannel(plan: StartProjectPlan): string {
+  return plan.projectType === "static" ? "creative" : plan.projectType;
+}
+
+const KINDS: ReadonlyArray<StartProjectPlan["kind"]> = [
+  "video",
+  "static",
+  "campaign",
+  "landing",
+];
+
+/** The kind the caller named outright, or undefined to infer it from the brief. */
+function namedKind(value: unknown): StartProjectPlan["kind"] | undefined {
+  return KINDS.find((kind) => kind === value);
 }

@@ -3,17 +3,21 @@
  * Groups, other numbers and unparseable bodies are always blocked.
  */
 
+import { allowedGatewayHosts } from "./wa-gateway/line-gateway-url.ts";
+
 type FetchInput = string | URL | Request;
 
 /** Digits-only numbers from a comma/space separated list. */
-export function parseTestNumbers(raw: string | undefined | null): string[] {
+export function parseTestNumbers(
+  raw: string | undefined | null,
+): Array<string> {
   return (raw || "")
     .split(/[\s,]+/)
     .map((item) => item.replace(/\D/g, ""))
     .filter((item) => item.length >= 8);
 }
 
-export function envTestNumbers(): string[] {
+export function envTestNumbers(): Array<string> {
   const deno = (
     globalThis as { Deno?: { env: { get(key: string): string | undefined } } }
   ).Deno;
@@ -49,7 +53,7 @@ export function whatsappSendRecipientField(
     return "chatId";
   }
   if (
-    target.hostname === "whatsappgw-pzpyrrww.manus.space" &&
+    allowedGatewayHosts().has(target.hostname) &&
     /^\/api\/v1\/instances\/[^/]+\/send\/(text|image|file)$/.test(
       target.pathname,
     )
@@ -62,13 +66,20 @@ export function whatsappSendRecipientField(
   ) {
     return "to";
   }
+  // Kapso's Graph-compatible proxy for lines connected through Kapso.
+  if (
+    target.hostname === "api.kapso.ai" &&
+    /^\/meta\/whatsapp\/v\d+(\.\d+)?\/\d+\/messages$/.test(target.pathname)
+  ) {
+    return "to";
+  }
   return null;
 }
 
 /** Exact direct-chat match only: no groups, no suffix matching. */
 export function isTestRecipient(
   value: unknown,
-  testNumbers: string[],
+  testNumbers: Array<string>,
 ): boolean {
   if (typeof value !== "string") {
     return false;
@@ -110,7 +121,7 @@ async function readRecipient(
 export async function whatsappTestSendAllowed(
   input: FetchInput,
   init: RequestInit | undefined,
-  testNumbers: string[],
+  testNumbers: Array<string>,
 ): Promise<boolean> {
   if (testNumbers.length === 0) {
     return false;

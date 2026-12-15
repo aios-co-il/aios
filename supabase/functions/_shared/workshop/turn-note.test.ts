@@ -1,18 +1,7 @@
-import {
-  assert,
-  assertEquals,
-  assertMatch,
-  assertStrictEquals,
-} from "jsr:@std/assert@1";
-import { approveFromMessage } from "./budget-approve.ts";
-import { budgetOf, requestBudget } from "./budget.ts";
+import { assert, assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
 import { APPROVE_SCRIPT, SCRIPT_CHOICE } from "./script-approval.ts";
-import {
-  ANY_KIND,
-  DO_THE_STEP,
-  nextFilmStep,
-  workshopTurnNote,
-} from "./turn-note.ts";
+import { ANY_KIND, DO_THE_STEP, nextFilmStep } from "./film-step.ts";
+import { workshopTurnNote } from "./turn-note.ts";
 
 Deno.test(
   "the next film step follows the project, so the storyboard is not rewritten",
@@ -50,98 +39,6 @@ Deno.test(
 );
 
 Deno.test(
-  "the user's code approves the waiting budget at the start of the turn",
-  () => {
-    const asked = requestBudget(
-      {},
-      4,
-      "turn-1",
-      "tok-22b8",
-      new Date("2026-10-25T14:00:00Z"),
-      "workshop_make_stills",
-    );
-    const code = asked.request.code;
-    const at = new Date("2026-10-25T14:05:00Z");
-    assertStrictEquals(approveFromMessage(asked.payload, "יעל", at), null);
-    const approved = approveFromMessage(
-      asked.payload,
-      `מאשר תקציב ${code}`,
-      at,
-    );
-    assert(approved);
-    assertStrictEquals(approved.tool, "workshop_make_stills");
-    assertStrictEquals(budgetOf(approved.payload).cap_usd, 4);
-    assertStrictEquals(budgetOf(approved.payload).request, undefined);
-    assertStrictEquals(
-      approveFromMessage(
-        asked.payload,
-        `מאשר תקציב ${code}`,
-        new Date("2026-10-25T14:40:00Z"),
-      ),
-      null,
-    );
-  },
-);
-
-Deno.test(
-  "a message that only contains the code approves nothing at the start of the turn",
-  () => {
-    const at = new Date("2026-10-25T14:05:00Z");
-    const asked = requestBudget(
-      {},
-      4,
-      "turn-1",
-      "tok-2026",
-      new Date("2026-10-25T14:00:00Z"),
-    );
-    assertStrictEquals(asked.request.code, "2026");
-    assertStrictEquals(
-      approveFromMessage(asked.payload, "סרטון לקמפיין 2026", at),
-      null,
-    );
-    assert(approveFromMessage(asked.payload, "מאשר תקציב 2026", at));
-  },
-);
-
-Deno.test(
-  "pictures a cut-off request left pending turn into failed pages",
-  async () => {
-    const { failStalePictures } = await import("./turn-note.ts");
-    const calls: [string, ...unknown[]][] = [];
-    const chain: Record<string, (...a: unknown[]) => unknown> = {};
-    for (const name of ["update", "eq", "in", "lt"])
-      chain[name] = (...a: unknown[]) => {
-        calls.push([name, ...a]);
-        return chain;
-      };
-    const db = {
-      from: (table: string) => (calls.push(["from", table]), chain),
-    };
-    await failStalePictures(
-      db,
-      "t1",
-      "item-1",
-      Date.parse("2026-10-25T14:30:00Z"),
-    );
-    assertEquals(calls[0], ["from", "workshop_artifacts"]);
-    assertStrictEquals((calls[1][1] as { status: string }).status, "failed");
-    assertEquals(
-      calls.find((c) => c[0] === "in"),
-      ["in", "kind", ["image", "scene_still"]],
-    );
-    assertEquals(
-      calls.find((c) => c[0] === "lt"),
-      ["lt", "created_at", "2026-10-25T14:25:00.000Z"],
-    );
-    assert(
-      calls.some(
-        (c) => c[0] === "eq" && c[1] === "status" && c[2] === "pending",
-      ),
-    );
-  },
-);
-
-Deno.test(
   "the turn note carries the brief answers and stops re-saving concepts",
   async () => {
     const { workshopTurnNote } = await import("./turn-note.ts");
@@ -149,7 +46,7 @@ Deno.test(
       project_type: "static",
       workshop_brief: { answers: { "טקסט על התמונה": "כותרת וקריאה לפעולה" } },
     };
-    const rows: Record<string, unknown[]> = {
+    const rows: Record<string, Array<unknown>> = {
       workshop_artifacts: [
         { kind: "concept" },
         { kind: "concept" },
@@ -158,8 +55,9 @@ Deno.test(
     };
     const query = (table: string) => {
       const chain: Record<string, unknown> = {};
-      for (const name of ["select", "eq", "in", "lt", "update"])
+      for (const name of ["select", "eq", "in", "lt", "update"]) {
         chain[name] = () => chain;
+      }
       chain.maybeSingle = async () => ({ data: { payload } });
       chain.then = (resolve: (value: unknown) => void) =>
         resolve({ data: rows[table] ?? [], error: null });
@@ -186,8 +84,9 @@ Deno.test(
     };
     const query = () => {
       const chain: Record<string, unknown> = {};
-      for (const name of ["select", "eq", "in", "lt", "order", "update"])
+      for (const name of ["select", "eq", "in", "lt", "order", "update"]) {
         chain[name] = () => chain;
+      }
       chain.maybeSingle = async () => ({ data: { payload } });
       chain.then = (resolve: (value: unknown) => void) =>
         resolve({ data: [], error: null });
@@ -206,11 +105,12 @@ Deno.test(
   "a tapped answer is saved to the brief at the start of the turn",
   async () => {
     const { workshopTurnNote } = await import("./turn-note.ts");
-    const updates: Record<string, unknown>[] = [];
+    const updates: Array<Record<string, unknown>> = [];
     const query = () => {
       const chain: Record<string, unknown> = {};
-      for (const name of ["select", "eq", "in", "lt"])
+      for (const name of ["select", "eq", "in", "lt"]) {
         chain[name] = () => chain;
+      }
       chain.update = (value: Record<string, unknown>) => {
         updates.push(value);
         return chain;

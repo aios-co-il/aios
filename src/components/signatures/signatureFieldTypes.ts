@@ -9,6 +9,8 @@ export type SignatureFieldType =
   | "full_name"
   | "company_name"
   | "phone"
+  | "email"
+  | "number"
   | "address"
   | "date"
   | "id_number";
@@ -38,6 +40,8 @@ export const SIGNATURE_FIELD_OPTIONS: Array<{
   { type: "full_name", label: "שם מלא", width: 24, height: 5 },
   { type: "company_name", label: "שם החברה", width: 26, height: 5 },
   { type: "phone", label: "טלפון", width: 20, height: 5 },
+  { type: "email", label: "מייל", width: 26, height: 5 },
+  { type: "number", label: "מספר", width: 18, height: 5 },
   { type: "address", label: "כתובת", width: 30, height: 6 },
   { type: "date", label: "תאריך", width: 14, height: 5 },
   { type: "id_number", label: "ח.פ / ת.ז", width: 18, height: 5 },
@@ -57,7 +61,9 @@ export function getFieldLabel(type: SignatureFieldType): string {
 
 /** Placement UI label — generic fields stay untitled on the signed PDF form. */
 export function getFieldPlacerLabel(type: SignatureFieldType): string {
-  if (type === "text") return "מילוי";
+  if (type === "text") {
+    return "מילוי";
+  }
   return getFieldLabel(type);
 }
 
@@ -88,7 +94,7 @@ export function createDocumentField(
     // Generic fields have no title — the PDF already shows what to fill.
     label: type === "text" ? "" : getFieldLabel(type),
     position,
-    required: type === "text" ? false : true,
+    required: type !== "text",
     autofill:
       type === "company_name"
         ? "company_name"
@@ -99,9 +105,11 @@ export function createDocumentField(
   };
 }
 
-export function parseDocumentFields(raw: unknown): DocumentField[] {
-  if (!Array.isArray(raw)) return [];
+export function parseDocumentFields(raw: unknown): Array<DocumentField> {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
   return raw.filter(
     (f) => f && typeof f === "object" && f.type && f.position,
-  ) as DocumentField[];
+  ) as Array<DocumentField>;
 }

@@ -7,13 +7,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ensurePipelineForClient } from "@/components/marketing/lib/ensurePipeline";
 import { generateCreativeImage } from "@/components/marketing/lib/generateCreativeImage";
-import { CreativeDirectDock } from "@/components/marketing/departments/creative/CreativeDirectDock";
 import { CreativeJobReferences } from "@/components/marketing/departments/creative/CreativeJobReferences";
 import { CREATIVE_DIRECT_LABEL_HE } from "@/components/marketing/departments/creative/creativeDirect";
 import {
   dispatchCursorCreative,
   ensureCreativeDirect,
-  getCreativeDirectStatus,
   isCursorCreativeUnavailable,
   waitForCursorCreative,
 } from "@/components/marketing/lib/dispatchCursorCreative";
@@ -36,17 +34,11 @@ import {
 } from "@/components/marketing/departments/creative/brandKit";
 import {
   ALL_CLIENTS_FILTER,
-  applyClientFilter,
   resolveCreativeListFilter,
   type MarketingClientFilter,
 } from "@/components/marketing/clientFilter";
-import { ClientSelector } from "@/components/marketing/ClientSelector";
-import {
-  CreativeCostDialog,
-  buildNextGenerateEstimate,
-} from "@/components/marketing/departments/creative/CreativeCostDialog";
+import { CreativeCostDialog } from "@/components/marketing/departments/creative/CreativeCostDialog";
 import { CreativeBriefEditor } from "@/components/marketing/departments/creative/CreativeBriefEditor";
-import { CreativeImage } from "@/components/marketing/departments/creative/CreativeImage";
 import { CreativeLayerEditor } from "@/components/marketing/departments/creative/CreativeLayerEditor";
 import { CreativeStoryboardEditor } from "@/components/marketing/departments/creative/CreativeStoryboardEditor";
 import {
@@ -65,18 +57,11 @@ import {
   type EraseJob,
 } from "@/components/marketing/departments/creative/CreativeEraseDialog";
 import { CreativeVariationGrid } from "@/components/marketing/departments/creative/CreativeVariationGrid";
-import {
-  conceptCopyJobsForGeneration,
-  copyBlockLabel,
-  copyBlocksForGeneration,
-} from "@/components/marketing/departments/creative/copyVariations";
+import { copyBlockLabel } from "@/components/marketing/departments/creative/copyVariations";
 import type {
-  CreativeAssetRow,
   CreativeComment,
   CreativeItem,
   CreativeProjectDraft,
-  ManualCreativePayload,
-  CreativeProjectType,
   CreativeVariation,
   StoryboardFrame,
 } from "@/components/marketing/departments/creative/types";
@@ -91,7 +76,6 @@ import {
   getStoryboardStyle,
   getVariations,
   isVariationLiveText,
-  makeStoryboardFrame,
   makeVariation,
   projectTypeLabel,
   pickStoryboardReferences,
@@ -99,27 +83,19 @@ import {
 } from "@/components/marketing/departments/creative/utils";
 import { mergeCreativeVariations } from "@/components/marketing/departments/creative/mergeVariations";
 import {
-  approveSceneClip,
-  approveSceneStill,
   fetchLatestReferenceRun,
   fetchLatestRenderRun,
-  queueVideoRender,
   fetchSceneStillVersions,
-  fetchVideoStoryboards,
   persistedStillsOf,
   queueReferenceAnalysis,
   queueSceneClips,
-  queueSceneSound,
   produceVideo,
   fetchVideoProduction,
   saveVideoStoryboard,
   selectSceneStill,
   signCreativeVideoPaths,
 } from "@/components/marketing/departments/creative/videoScenesStore";
-import {
-  formatUsd,
-  summarizeStoredImageCosts,
-} from "@/components/marketing/departments/creative/imageCost";
+import { formatUsd } from "@/components/marketing/departments/creative/imageCost";
 import { mergeServerScenes } from "@/components/marketing/departments/creative/videoClip";
 import {
   getProduction,
@@ -131,15 +107,11 @@ import {
   getSceneEngine,
   getSoundEngine,
   getVoiceId,
-  musicEstimate,
   sceneEstimate,
   soundRunsSeparately,
-  framesToVoice,
-  voiceEstimate,
   type SceneEngine,
   type SoundEngine,
 } from "@/components/marketing/departments/creative/videoEngines";
-import { VisualStyleSelect } from "@/components/marketing/departments/creative/VisualStyleSelect";
 import { pickVariationComposition } from "@/components/marketing/departments/creative/compositions";
 import { isOptionalCostume } from "@/components/marketing/departments/creative/adaptiveTreatment";
 import { assembleStaticCreativePrompt } from "@/components/marketing/departments/creative/creativeGenerationPrompt";
@@ -160,13 +132,8 @@ import {
   getVisualStyleId,
   imageSizeForFormat,
   visualStyleById,
-  DEFAULT_VISUAL_STYLE_ID,
   type CreativeVisualStyleId,
 } from "@/components/marketing/departments/creative/visualStyles";
-import {
-  filterCreativeDepartmentItems,
-  isLinkableCopyItem,
-} from "@/components/marketing/departmentFilters";
 import {
   resolveVisualPrompt,
   findCopyConcept,
@@ -178,12 +145,6 @@ import {
 } from "@/components/marketing/copyHandoff";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -193,31 +154,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sheet,
   SheetContent,
@@ -240,23 +182,38 @@ import { cn } from "@/lib/utils";
 import { CreativeStudioChat } from "./creative/CreativeStudioChat";
 import { studioContextAddon, type StudioUiAction } from "./creative/studioChat";
 import { toast } from "sonner";
+import { useAssetVersions } from "./creative-department/data/useAssetVersions";
+import { useClipUrls } from "./creative-department/data/useClipUrls";
+import { useSceneWatch } from "./creative-department/data/useSceneWatch";
+import { useCreativeDirect } from "./creative-department/data/useCreativeDirect";
+import { useLinkableCopy } from "./creative-department/data/useLinkableCopy";
+import { useSelectedClient } from "./creative-department/data/useSelectedClient";
+import { useCreativeContext } from "./creative-department/data/useCreativeContext";
+import { useProjectCosts } from "./creative-department/data/useProjectCosts";
 import {
-  Archive,
-  Check,
-  ChevronDown,
+  NO_FRAMES,
+  useStoryboards,
+} from "./creative-department/data/useStoryboards";
+import { useProjectVariations } from "./creative-department/data/useProjectVariations";
+import { useCreativeClients } from "./creative-department/data/useCreativeClients";
+import { useCreativeItems } from "./creative-department/data/useCreativeItems";
+
+import { StudioTitle } from "./creative-department/workspace/StudioTitle";
+import { StaticGenerateMenu } from "./creative-department/workspace/StaticGenerateMenu";
+import { VersionsPanel } from "./creative-department/workspace/VersionsPanel";
+import { NewCreativeProjectDialog } from "./creative-department/new-project/NewCreativeProjectDialog";
+import { StatusDot } from "./creative-department/StatusDot";
+import { errorMessage } from "./creative-department/creativeErrors";
+import {
   Coins,
-  Clock3,
   Clapperboard,
   FolderOpen,
   History,
   Image as ImageIcon,
   Layers,
-  Link2,
   Loader2,
   MessageSquare,
-  MoreHorizontal,
   Palette,
-  PenLine,
   Plus,
   Send,
   Settings,
@@ -264,7 +221,6 @@ import {
   Square,
   ThumbsDown,
   Trash2,
-  WandSparkles,
 } from "lucide-react";
 
 interface Props {
@@ -273,18 +229,12 @@ interface Props {
   onClientChange?: (id: string | null) => void;
 }
 
-const NO_STORYBOARDS: Record<string, StoryboardFrame[]> = {};
-const NO_FRAMES: StoryboardFrame[] = [];
-
 const resolveCharacterRef = async (
   payload: Record<string, unknown> | null,
 ): Promise<string | undefined> => {
   const url = getCharacterRefUrl(payload);
   return url ? ((await resolveCreativeImageUrl(url)) ?? url) : undefined;
 };
-
-const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback;
 
 const ensureCreativeStageReady = (
   context:
@@ -323,7 +273,9 @@ const syncCreativePipelineStage = async ({
     })
     .eq("id", itemId)
     .eq("tenant_id", tenantId);
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
 };
 
 export function CreativeDepartment({
@@ -348,7 +300,9 @@ export function CreativeDepartment({
   const [workspacePanel, setWorkspacePanel] = useState<
     "projects" | "project" | "scene" | "versions" | "edit" | null
   >(null);
-  const [storyboardDraft, setStoryboardDraft] = useState<StoryboardFrame[]>([]);
+  const [storyboardDraft, setStoryboardDraft] = useState<
+    Array<StoryboardFrame>
+  >([]);
   const [chatOpen, setChatOpen] = useState(true);
   const [sceneFocus, setSceneFocus] = useState<{
     id: string;
@@ -360,12 +314,12 @@ export function CreativeDepartment({
     null,
   );
   const [rejectNote, setRejectNote] = useState("");
-  const [rejectRefs, setRejectRefs] = useState<StyleReference[]>([]);
+  const [rejectRefs, setRejectRefs] = useState<Array<StyleReference>>([]);
   const [reviseTarget, setReviseTarget] = useState<CreativeVariation | null>(
     null,
   );
   const [reviseNote, setReviseNote] = useState("");
-  const [reviseRefs, setReviseRefs] = useState<StyleReference[]>([]);
+  const [reviseRefs, setReviseRefs] = useState<Array<StyleReference>>([]);
   const [eraseTarget, setEraseTarget] = useState<CreativeVariation | null>(
     null,
   );
@@ -381,7 +335,7 @@ export function CreativeDepartment({
   const [deleting, setDeleting] = useState(false);
   const generateAbortRef = useRef(false);
   const generateAbortControllerRef = useRef<AbortController | null>(null);
-  const abortControllersRef = useRef<AbortController[]>([]);
+  const abortControllersRef = useRef<Array<AbortController>>([]);
   const cursorJobIdsRef = useRef<Set<string>>(new Set());
   const persistChainRef = useRef(Promise.resolve());
   /** Scene id → stored still URL, as last loaded from or saved to marketing_video_scenes. */
@@ -389,7 +343,7 @@ export function CreativeDepartment({
     Map<string, Map<string, string | undefined>>
   >(new Map());
   const [activeJobs, setActiveJobs] = useState(0);
-  const [busyIds, setBusyIds] = useState<string[]>([]);
+  const [busyIds, setBusyIds] = useState<Array<string>>([]);
 
   const beginGeneration = () => {
     generateAbortRef.current = false;
@@ -401,10 +355,11 @@ export function CreativeDepartment({
   const startWork = (label: string, variationId?: string) => {
     const controller = new AbortController();
     abortControllersRef.current.push(controller);
-    if (variationId)
+    if (variationId) {
       setBusyIds((ids) =>
         ids.includes(variationId) ? ids : [...ids, variationId],
       );
+    }
     setActiveJobs((count) => {
       const next = count + 1;
       setGenerateProgress(
@@ -422,14 +377,19 @@ export function CreativeDepartment({
     abortControllersRef.current = abortControllersRef.current.filter(
       (controller) => controller.signal !== signal,
     );
-    if (variationId)
+    if (variationId) {
       setBusyIds((ids) => ids.filter((id) => id !== variationId));
-    if (!had) return;
+    }
+    if (!had) {
+      return;
+    }
     setActiveJobs((count) => {
       const next = Math.max(0, count - 1);
-      if (next === 0) setGenerateProgress(null);
-      else
+      if (next === 0) {
+        setGenerateProgress(null);
+      } else {
         setGenerateProgress(`${next} משימות אצל ${CREATIVE_DIRECT_LABEL_HE}`);
+      }
       return next;
     });
   };
@@ -439,120 +399,18 @@ export function CreativeDepartment({
   const listFilter = resolveCreativeListFilter(clientFilter);
   const clientScoped = listFilter !== ALL_CLIENTS_FILTER;
 
-  const { data: items = [], isLoading: loadingItems } = useQuery({
-    queryKey: ["creative-department-items", listFilter, tenantId],
-    queryFn: async () => {
-      let query = supabase
-        .from("marketing_work_items")
-        .select(
-          "id,title,status,client_id,payload,current_stage_id,pipeline_id,target_channel,created_at,updated_at",
-        )
-        .eq("tenant_id", tenantId)
-        .order("updated_at", { ascending: false });
-      query = applyClientFilter(query, listFilter);
-      // Social pipelines: their untagged items are social work, never listed here (AIO-235).
-      const [
-        { data, error },
-        { data: creativeStages, error: stageError },
-        { data: socialPipelines, error: pipelineError },
-      ] = await Promise.all([
-        query,
-        supabase
-          .from("marketing_pipeline_stages")
-          .select("id")
-          .eq("tenant_id", tenantId)
-          .eq("stage_type", "creative"),
-        supabase
-          .from("marketing_pipelines")
-          .select("id")
-          .eq("tenant_id", tenantId)
-          .eq("track", "social_organic"),
-      ]);
-      if (error) throw error;
-      if (stageError) throw stageError;
-      if (pipelineError) throw pipelineError;
-      return filterCreativeDepartmentItems(
-        (data ?? []) as CreativeItem[],
-        (creativeStages ?? []).map((stage) => stage.id),
-        (socialPipelines ?? []).map((pipeline) => pipeline.id),
-      );
-    },
-  });
+  const { items, loadingItems } = useCreativeItems(tenantId, listFilter);
 
-  const { data: clients = [] } = useQuery({
-    queryKey: ["creative-department-clients", tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("clients")
-        .select("id,name")
-        .eq("tenant_id", tenantId)
-        .eq("status", "active")
-        .order("name");
-      if (error) throw error;
-      return (data ?? []) as { id: string; name: string }[];
-    },
-  });
+  const clients = useCreativeClients(tenantId);
 
   const selected = items.find((item) => item.id === selectedId) ?? null;
   const projectType = getProjectType(selected?.payload ?? null);
-  const variations = useMemo(() => {
-    const raw = getVariations(selected?.payload ?? null);
-    const kit = getBrandKit(selected?.payload);
-    const copyText = getLinkedCopyText(selected);
-    const styleId = getVisualStyleId(selected?.payload);
-    return raw.map((variation) =>
-      hydrateVariationLayers(
-        variation,
-        variation.copyText || copyText,
-        selected?.title ?? undefined,
-        variation.visualStyle ?? styleId,
-        kit.logoUrl,
-        kit.brandBook?.colors,
-      ),
-    );
-  }, [selected]);
-  const copyBlocks = useMemo(() => {
-    try {
-      return copyBlocksForGeneration(
-        (selected?.payload ?? null) as Record<string, unknown> | null,
-      );
-    } catch {
-      return [];
-    }
-  }, [selected]);
-  const copyJobs = useMemo(() => {
-    try {
-      return conceptCopyJobsForGeneration(
-        (selected?.payload ?? null) as Record<string, unknown> | null,
-      );
-    } catch {
-      return [];
-    }
-  }, [selected]);
-  const generateFromConcepts = copyJobs.some((job) => job.concept);
-  const generateAllLabel = generateFromConcepts
-    ? "צור לכל הקונספטים"
-    : "צור לכל הקופי";
-  // Sorted so a save (which reorders items by updated_at) keeps the same query key.
-  const videoItemIds = useMemo(
-    () =>
-      items
-        .filter((item) => getProjectType(item.payload) === "video")
-        .map((item) => item.id)
-        .sort(),
-    [items],
-  );
-  const { data: storyboards = NO_STORYBOARDS, isPending: loadingScenes } =
-    useQuery({
-      queryKey: ["creative-video-scenes", tenantId, videoItemIds.join(",")],
-      enabled: videoItemIds.length > 0,
-      queryFn: () => fetchVideoStoryboards(tenantId, videoItemIds),
-      // A new project changes the key; keep showing the loaded storyboards meanwhile.
-      placeholderData: (previous) => previous,
-    });
-  const storyboard = useMemo(
-    () => (selectedId ? storyboards[selectedId] : undefined) ?? NO_FRAMES,
-    [storyboards, selectedId],
+  const { variations, copyBlocks, copyJobs, generateFromConcepts } =
+    useProjectVariations(selected);
+  const { storyboards, loadingScenes, storyboard } = useStoryboards(
+    tenantId,
+    items,
+    selectedId,
   );
   const selectedVariation =
     variations.find((variation) => variation.id === selectedVariationId) ??
@@ -561,158 +419,33 @@ export function CreativeDepartment({
   const selectedVariationLiveText = selectedVariation
     ? isVariationLiveText(selectedVariation)
     : false;
-  const itemIds = items.map((item) => item.id);
+  const costRows = useProjectCosts(tenantId, items, storyboards);
 
-  const { data: runCosts = [] } = useQuery({
-    queryKey: ["creative-project-runs", tenantId, itemIds.join(",")],
-    enabled: itemIds.length > 0,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("marketing_runs")
-        .select("item_id, tokens_in, tokens_out, cost_usd, model")
-        .eq("tenant_id", tenantId)
-        .in("item_id", itemIds);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
-  const costRows = useMemo(() => {
-    const runsByItem = new Map<string, typeof runCosts>();
-    for (const run of runCosts) {
-      const list = runsByItem.get(run.item_id) ?? [];
-      list.push(run);
-      runsByItem.set(run.item_id, list);
-    }
-    return items.map((item) => {
-      const isVideo = getProjectType(item.payload) === "video";
-      const format = defaultFormat(item.payload);
-      const frames = storyboards[item.id] ?? NO_FRAMES;
-      const images = isVideo
-        ? frames.map((frame) => ({
-            generationCost: frame.generationCost,
-            imageUrl: frame.imageUrl,
-            format,
-          }))
-        : getVariations(item.payload).map((variation) => ({
-            generationCost: variation.generationCost,
-            imageUrl: variation.imageUrl,
-            source: variation.source,
-            format: variation.format,
-          }));
-      const next = buildNextGenerateEstimate(item, frames);
-      return {
-        item,
-        spent: summarizeStoredImageCosts(
-          images,
-          isVideo ? "medium" : "high",
-          runsByItem.get(item.id) ?? [],
-        ),
-        next: next.cost,
-        nextCount: next.count,
-      };
-    });
-  }, [items, runCosts, storyboards]);
-
-  const { data: context, isLoading: loadingContext } = useQuery({
-    queryKey: ["creative-department-context", selected?.client_id, tenantId],
-    queryFn: async () => {
-      if (!selected?.client_id) return null;
-      const pipeline = await ensurePipelineForClient({
-        clientId: selected.client_id,
-        tenantId,
-        track: "campaigns",
-      });
-      if (!pipeline) throw new Error("לא ניתן לפתוח פייפליין קמפיינים ללקוח");
-      const { data: stages, error } = await supabase
-        .from("marketing_pipeline_stages")
-        .select("id, stage_type, sort_order")
-        .eq("pipeline_id", pipeline.id)
-        .order("sort_order");
-      if (error) throw error;
-      const creativeStage =
-        stages?.find((stage) => stage.stage_type === "creative") ?? null;
-      if (!creativeStage) throw new Error("שלב הקריאייטיב לא נמצא בפייפליין");
-      return {
-        pipeline,
-        creativeStage,
-        copyStage: stages?.find((stage) => stage.stage_type === "copy") ?? null,
-        campaignStage:
-          stages?.find((stage) => stage.stage_type === "target_paid") ?? null,
-      };
-    },
-    enabled: !!selected?.client_id,
-  });
+  const { context, loadingContext } = useCreativeContext(selected, tenantId);
 
   const linkCopyClientFilter =
     selected?.client_id ??
     (clientFilter !== ALL_CLIENTS_FILTER ? clientFilter : null);
 
-  const { data: selectedClient } = useQuery({
-    queryKey: ["creative-client", selected?.client_id, tenantId],
-    enabled: !!selected?.client_id,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("clients")
-        .select("id,name,website,industry,notes,attachments")
-        .eq("id", selected!.client_id!)
-        .eq("tenant_id", tenantId)
-        .maybeSingle();
-      if (error) throw error;
-      return data as {
-        id: string;
-        name: string;
-        website: string | null;
-        industry: string | null;
-        notes: string | null;
-        attachments: unknown;
-      } | null;
-    },
-  });
+  const selectedClient = useSelectedClient(selected, tenantId);
 
-  const { data: copyItems = [] } = useQuery({
-    queryKey: ["creative-linkable-copy", linkCopyClientFilter, tenantId],
-    enabled:
-      (linkCopyOpen || workspacePanel === "project") && !!linkCopyClientFilter,
-    queryFn: async () => {
-      let query = supabase
-        .from("marketing_work_items")
-        .select("id,title,payload,updated_at")
-        .eq("tenant_id", tenantId)
-        .order("updated_at", { ascending: false });
-      query = applyClientFilter(query, linkCopyClientFilter);
-      const { data, error } = await query;
-      if (error) throw error;
-      return ((data ?? []) as CreativeItem[]).filter((item) =>
-        isLinkableCopyItem(item),
-      );
-    },
-  });
-
-  const pullableCopyItems = useMemo(
-    () => copyItems.filter((item) => copyPullSummary(item.payload).pullable),
-    [copyItems],
+  const { copyItems, pullableCopyItems } = useLinkableCopy(
+    tenantId,
+    linkCopyClientFilter,
+    linkCopyOpen || workspacePanel === "project",
   );
 
-  const { data: creativeDirect } = useQuery({
-    queryKey: ["creative-direct-chat", tenantId],
-    queryFn: async () => {
-      try {
-        return await getCreativeDirectStatus({ supabase, tenantId });
-      } catch {
-        return { agentUrl: "", agentId: "", reused: false, open: false };
-      }
-    },
-    staleTime: 30_000,
-    retry: false,
-  });
+  const creativeDirect = useCreativeDirect(tenantId);
   const creativeDirectUrl =
     creativeAgentUrl || creativeDirect?.agentUrl || null;
 
   useEffect(() => {
-    if (!selectedId && items[0]?.id) setSelectedId(items[0].id);
-    if (selectedId && !items.some((item) => item.id === selectedId))
+    if (!selectedId && items[0]?.id) {
+      setSelectedId(items[0].id);
+    }
+    if (selectedId && !items.some((item) => item.id === selectedId)) {
       setSelectedId(items[0]?.id ?? null);
+    }
   }, [items, selectedId]);
 
   useEffect(() => {
@@ -729,7 +462,7 @@ export function CreativeDepartment({
   // Live updates (clip jobs finishing) keep unsaved edits; see mergeServerScenes.
   const lastServerStoryboardRef = useRef<{
     itemId: string | null;
-    frames: StoryboardFrame[];
+    frames: Array<StoryboardFrame>;
   }>({ itemId: null, frames: NO_FRAMES });
   useEffect(() => {
     const last = lastServerStoryboardRef.current;
@@ -742,64 +475,19 @@ export function CreativeDepartment({
       itemId: selectedId,
       frames: storyboard,
     };
-    if (selectedId)
+    if (selectedId) {
       persistedStillsRef.current.set(selectedId, persistedStillsOf(storyboard));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- storyboardSignature stands in for storyboard
   }, [storyboardSignature, selectedId]);
 
-  // Scene status and clips change from the render worker; refetch when they do.
-  const watchScenes = !!selectedId && projectType === "video";
-  useEffect(() => {
-    if (!watchScenes || !selectedId) return;
-    const channel = supabase
-      .channel(`creative-video-scenes-${selectedId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "marketing_video_scenes",
-          filter: `item_id=eq.${selectedId}`,
-        },
-        () => {
-          void queryClient.invalidateQueries({
-            queryKey: ["creative-video-scenes", tenantId],
-          });
-        },
-      )
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [watchScenes, selectedId, tenantId, queryClient]);
+  useSceneWatch(tenantId, selectedId, projectType);
 
-  const clipPaths = useMemo(
-    () =>
-      storyboardDraft
-        .map((frame) => frame.clipPath)
-        .filter((path): path is string => !!path)
-        .sort(),
-    [storyboardDraft],
-  );
-  const { data: signedClips = {} } = useQuery({
-    queryKey: ["creative-video-clip-urls", clipPaths.join(",")],
-    enabled: clipPaths.length > 0,
-    queryFn: () => signCreativeVideoPaths(clipPaths),
-    staleTime: 30 * 60_000,
-  });
-  const clipUrls = useMemo(
-    () =>
-      Object.fromEntries(
-        storyboardDraft
-          .filter((frame) => frame.clipPath && signedClips[frame.clipPath])
-          .map((frame) => [frame.id, signedClips[frame.clipPath!]]),
-      ),
-    [storyboardDraft, signedClips],
-  );
-
+  const clipUrls = useClipUrls(storyboardDraft);
   useEffect(() => {
-    if (!selectedVariationId && variations[0]?.id)
+    if (!selectedVariationId && variations[0]?.id) {
       setSelectedVariationId(variations[0].id);
+    }
     if (
       selectedVariationId &&
       !variations.some((variation) => variation.id === selectedVariationId)
@@ -825,21 +513,7 @@ export function CreativeDepartment({
     );
   }, [selectedVariation, selected]);
 
-  const { data: assetVersions = [] } = useQuery({
-    queryKey: ["creative-department-assets", selectedId, tenantId],
-    enabled: !!selectedId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("marketing_assets")
-        .select("id,type,url,content,meta,created_at,run_id")
-        .eq("tenant_id", tenantId)
-        .eq("item_id", selectedId!)
-        .in("type", ["image", "data"])
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as CreativeAssetRow[];
-    },
-  });
+  const assetVersions = useAssetVersions(selectedId, tenantId);
 
   const refresh = async () => {
     await Promise.all([
@@ -859,7 +533,9 @@ export function CreativeDepartment({
   };
 
   const saveProject = async (draft: CreativeProjectDraft) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     setSaving(true);
     try {
       const nextPayload = {
@@ -884,7 +560,9 @@ export function CreativeDepartment({
         })
         .eq("id", selected.id)
         .eq("tenant_id", tenantId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       toast.success("הפרויקט נשמר");
       await refresh();
     } catch (error: unknown) {
@@ -898,7 +576,9 @@ export function CreativeDepartment({
     nextClientId: string | null,
     draft: CreativeProjectDraft,
   ) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     let pipelineId: string | null = null;
     let stageId: string | null = null;
     let website: string | null = null;
@@ -917,7 +597,9 @@ export function CreativeDepartment({
           .from("marketing_pipeline_stages")
           .select("id,stage_type")
           .eq("pipeline_id", pipeline.id);
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
         pipelineId = pipeline.id;
         stageId =
           stages?.find((stage) => stage.stage_type === "creative")?.id ?? null;
@@ -928,7 +610,9 @@ export function CreativeDepartment({
         .eq("id", nextClientId)
         .eq("tenant_id", tenantId)
         .maybeSingle();
-      if (clientError) throw clientError;
+      if (clientError) {
+        throw clientError;
+      }
       website = client?.website ?? null;
       attachments = client?.attachments ?? [];
       clientName = client?.name ?? undefined;
@@ -991,7 +675,9 @@ export function CreativeDepartment({
       })
       .eq("id", selected.id)
       .eq("tenant_id", tenantId);
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
     await Promise.all([
       refresh(),
       queryClient.invalidateQueries({
@@ -1006,7 +692,10 @@ export function CreativeDepartment({
     );
   };
 
-  const saveScenes = async (itemId: string, nextFrames: StoryboardFrame[]) => {
+  const saveScenes = async (
+    itemId: string,
+    nextFrames: Array<StoryboardFrame>,
+  ) => {
     await saveVideoStoryboard({
       tenantId,
       itemId,
@@ -1017,10 +706,12 @@ export function CreativeDepartment({
   };
 
   const persistStoryboard = async (
-    nextFrames: StoryboardFrame[],
+    nextFrames: Array<StoryboardFrame>,
     message = "ה-storyboard נשמר",
   ) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     await saveScenes(selected.id, nextFrames);
     const existingStyle = getStoryboardStyle(selected.payload);
     const firstImage = [...nextFrames]
@@ -1041,7 +732,9 @@ export function CreativeDepartment({
       .update({ payload: nextPayload })
       .eq("id", selected.id)
       .eq("tenant_id", tenantId);
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
     await supabase.from("marketing_assets").insert({
       tenant_id: tenantId,
       item_id: selected.id,
@@ -1054,17 +747,21 @@ export function CreativeDepartment({
         frame_count: nextFrames.length,
       },
     });
-    if (message) toast.success(message);
+    if (message) {
+      toast.success(message);
+    }
     await refresh();
   };
 
   const generateStoryboardFrame = async (
     frame: StoryboardFrame,
-    framesOverride?: StoryboardFrame[],
+    framesOverride?: Array<StoryboardFrame>,
     options?: { lock?: boolean },
-  ): Promise<StoryboardFrame[]> => {
+  ): Promise<Array<StoryboardFrame>> => {
     const fallback = framesOverride ?? storyboardDraft;
-    if (!selected) return fallback;
+    if (!selected) {
+      return fallback;
+    }
     if (!selected.client_id) {
       toast.error("יש לשייך לקוח לפרויקט לפני יצירת פריימים");
       return fallback;
@@ -1207,20 +904,28 @@ export function CreativeDepartment({
       return next;
     } catch (error: unknown) {
       if (isGenerationAborted(error)) {
-        if (!shouldLock) throw error;
+        if (!shouldLock) {
+          throw error;
+        }
         toast.message("היצירה נעצרה");
         return fallback;
       }
       toast.error(errorMessage(error, "יצירת הפריים נכשלה"));
-      if (!shouldLock) throw error;
+      if (!shouldLock) {
+        throw error;
+      }
       return fallback;
     } finally {
-      if (shouldLock) setGenerating(false);
+      if (shouldLock) {
+        setGenerating(false);
+      }
     }
   };
 
   const updateVideoSettings = async (patch: Partial<CreativeVideoSettings>) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const { error } = await supabase
       .from("marketing_work_items")
       .update({
@@ -1228,13 +933,17 @@ export function CreativeDepartment({
       })
       .eq("id", selected.id)
       .eq("tenant_id", tenantId);
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
     await refresh();
   };
 
   const [characterUploading, setCharacterUploading] = useState(false);
   const uploadCharacter = async (file: File) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     setCharacterUploading(true);
     try {
       const asset = await uploadCreativeAsset({
@@ -1272,7 +981,9 @@ export function CreativeDepartment({
     frame: StoryboardFrame,
     instruction: string,
   ) => {
-    if (!selected || !frame.imageUrl) return;
+    if (!selected || !frame.imageUrl) {
+      return;
+    }
     const readyContext = ensureCreativeStageReady(context);
     setGenerating(true);
     try {
@@ -1317,28 +1028,17 @@ export function CreativeDepartment({
     }
   };
 
-  const approveFrame = async (frame: StoryboardFrame, approved: boolean) => {
-    try {
-      await approveSceneStill(tenantId, frame.id, approved);
-      toast.success(approved ? "הפריים אושר" : "האישור בוטל");
-      await refresh();
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "עדכון האישור נכשל"));
-    }
-  };
+  const [clipConfirm, setClipConfirm] = useState<Array<StoryboardFrame> | null>(
+    null,
+  );
 
-  const [clipConfirm, setClipConfirm] = useState<StoryboardFrame[] | null>(
-    null,
-  );
-  const [soundConfirm, setSoundConfirm] = useState<"voice" | "music" | null>(
-    null,
-  );
-  const [renderConfirm, setRenderConfirm] = useState(false);
   const [queueingClips, setQueueingClips] = useState(false);
 
   /** Opens the budget confirmation; frames from the scene sheet may carry unsaved edits. */
-  const requestAnimate = (frames: StoryboardFrame[]) => {
-    if (frames.length === 0) return;
+  const requestAnimate = (frames: Array<StoryboardFrame>) => {
+    if (frames.length === 0) {
+      return;
+    }
     const edited = new Map(frames.map((frame) => [frame.id, frame]));
     setStoryboardDraft((draft) =>
       draft.map((frame) => edited.get(frame.id) ?? frame),
@@ -1347,7 +1047,9 @@ export function CreativeDepartment({
   };
 
   const confirmAnimate = async () => {
-    if (!selected || !clipConfirm) return;
+    if (!selected || !clipConfirm) {
+      return;
+    }
     setQueueingClips(true);
     try {
       const edited = new Map(clipConfirm.map((frame) => [frame.id, frame]));
@@ -1388,77 +1090,6 @@ export function CreativeDepartment({
     }
   };
 
-  const confirmSound = async () => {
-    if (!selected || !soundConfirm) return;
-    const kind = soundConfirm;
-    setQueueingClips(true);
-    try {
-      await saveScenes(selected.id, storyboardDraft);
-      const estimate =
-        kind === "voice"
-          ? voiceEstimate(storyboardDraft)
-          : musicEstimate(storyboardDraft);
-      const queued = await queueSceneSound({
-        itemId: selected.id,
-        stageId: ensureCreativeStageReady(context).creativeStage.id,
-        kind,
-        sceneIds:
-          kind === "voice"
-            ? framesToVoice(storyboardDraft).map((frame) => frame.id)
-            : [],
-        estimate: { usd: estimate.usd, credits: estimate.credits },
-        prompt:
-          kind === "music"
-            ? "Instrumental commercial bed matching the storyboard, no vocals and no lyrics."
-            : undefined,
-        voiceId: getVoiceId(selected.payload),
-      });
-      setSoundConfirm(null);
-      toast.success(
-        queued > 0
-          ? kind === "voice"
-            ? "הקריינות נשלחה"
-            : "המוזיקה נשלחה"
-          : "הסאונד כבר בעבודה",
-      );
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "שליחת הסאונד נכשלה"));
-    } finally {
-      setQueueingClips(false);
-    }
-  };
-
-  const confirmRender = async () => {
-    if (!selected) return;
-    setQueueingClips(true);
-    try {
-      const queued = await queueVideoRender({
-        itemId: selected.id,
-        stageId: ensureCreativeStageReady(context).creativeStage.id,
-        aspect: defaultFormat(selected.payload),
-      });
-      setRenderConfirm(false);
-      toast.success(queued > 0 ? "הסרט נשלח להרכבה" : "הסרט כבר בהרכבה");
-      await queryClient.invalidateQueries({
-        queryKey: ["creative-render-run", tenantId, selected.id],
-      });
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "שליחת הסרט להרכבה נכשלה"));
-    } finally {
-      setQueueingClips(false);
-    }
-  };
-
-  const approveClip = async (frame: StoryboardFrame, approved: boolean) => {
-    try {
-      await approveSceneClip(tenantId, frame.id, approved);
-      toast.success(approved ? "הקליפ אושר" : "אישור הקליפ בוטל");
-      await refresh();
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "עדכון אישור הקליפ נכשל"));
-    }
-  };
-
   const selectFrameVersion = async (
     frame: StoryboardFrame,
     assetId: string,
@@ -1489,8 +1120,9 @@ export function CreativeDepartment({
   // When a production finishes, load the new film right away.
   const productionStatus = production?.status;
   useEffect(() => {
-    if (!selectedId || !productionStatus || productionStatus === "running")
+    if (!selectedId || !productionStatus || productionStatus === "running") {
       return;
+    }
     void queryClient.invalidateQueries({
       queryKey: ["creative-render-run", tenantId, selectedId],
     });
@@ -1498,7 +1130,9 @@ export function CreativeDepartment({
 
   const confirmProduce = async (approvedPlan?: ProductionPlan) => {
     const plan = approvedPlan ?? produceConfirm;
-    if (!selected || !plan) return;
+    if (!selected || !plan) {
+      return;
+    }
     setProduceConfirm(null);
     beginGeneration();
     setGenerating(true);
@@ -1554,9 +1188,11 @@ export function CreativeDepartment({
         refresh(),
       ]);
     } catch (error: unknown) {
-      if (isGenerationAborted(error))
+      if (isGenerationAborted(error)) {
         toast.message("ההפקה נעצרה — מה שכבר נוצר נשמר");
-      else toast.error(errorMessage(error, "הפקת הסרט נכשלה"));
+      } else {
+        toast.error(errorMessage(error, "הפקת הסרט נכשלה"));
+      }
     } finally {
       setGenerating(false);
       setGenerateProgress(null);
@@ -1565,7 +1201,9 @@ export function CreativeDepartment({
   };
 
   const requestProduce = () => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     if (!selected.client_id) {
       toast.error("יש לשייך לקוח לפרויקט לפני הפקת סרט");
       return;
@@ -1577,8 +1215,11 @@ export function CreativeDepartment({
       hasMusic: productionInfo?.hasMusic ?? false,
     });
     // Only the free assembly is left: nothing to approve.
-    if (plan.assembleOnly) void confirmProduce(plan);
-    else setProduceConfirm(plan);
+    if (plan.assembleOnly) {
+      void confirmProduce(plan);
+    } else {
+      setProduceConfirm(plan);
+    }
   };
 
   const { data: renderRun } = useQuery({
@@ -1625,7 +1266,9 @@ export function CreativeDepartment({
   });
 
   const uploadReference = async (file: File) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     if (!file.type.startsWith("video/")) {
       toast.error("בחרו קובץ וידאו (mp4, mov או webm)");
       return;
@@ -1656,7 +1299,9 @@ export function CreativeDepartment({
   };
 
   const applyReferenceProposal = async () => {
-    if (!selected || proposalFrames.length === 0) return;
+    if (!selected || proposalFrames.length === 0) {
+      return;
+    }
     const next = proposalToFrames(proposalFrames, storyboardFrameX);
     setStoryboardDraft(next);
     await persistStoryboard(next, "הסטוריבורד הוחלף בהצעה מהרפרנס");
@@ -1668,55 +1313,23 @@ export function CreativeDepartment({
     [tenantId],
   );
 
-  const generateAllStoryboardFrames = async () => {
-    if (!selected?.client_id) {
-      toast.error("יש לשייך לקוח לפרויקט לפני יצירת פריימים");
-      return;
-    }
-    const queued = [...storyboardDraft]
-      .sort((a, b) => a.order - b.order)
-      .filter((frame) => !frame.locked)
-      .filter((frame) => frame.visualPrompt?.trim() || frame.voiceover?.trim());
-    if (queued.length === 0) {
-      toast.error("מלא/י הנחיות לפריימים לפני יצירה לפי סדר");
-      return;
-    }
-    beginGeneration();
-    setGenerating(true);
-    try {
-      let current = [...storyboardDraft].sort((a, b) => a.order - b.order);
-      for (const frame of queued) {
-        throwIfGenerationAborted(generateAbortRef.current);
-        const latest = current.find((value) => value.id === frame.id) ?? frame;
-        current = await generateStoryboardFrame(latest, current, {
-          lock: false,
-        });
-      }
-      toast.success("הפריימים נוצרו לפי סדר, עם אותו סגנון");
-    } catch (error: unknown) {
-      if (isGenerationAborted(error)) {
-        toast.message("היצירה נעצרה — הפריימים שכבר נוצרו נשמרו");
-      }
-      // Per-frame toast already shown; stop the sequence so later frames do not drift.
-    } finally {
-      setGenerating(false);
-      setGenerateProgress(null);
-    }
-  };
-
   const persistVariations = async (
-    nextVariations: CreativeVariation[],
+    nextVariations: Array<CreativeVariation>,
     message = "הגרסה נשמרה",
   ) => {
     const run = async () => {
-      if (!selected) return;
+      if (!selected) {
+        return;
+      }
       const { data: latestRow, error: readError } = await supabase
         .from("marketing_work_items")
         .select("payload")
         .eq("id", selected.id)
         .eq("tenant_id", tenantId)
         .maybeSingle();
-      if (readError) throw readError;
+      if (readError) {
+        throw readError;
+      }
       const latestPayload = (latestRow?.payload ??
         selected.payload ??
         {}) as StoredCreativePayload;
@@ -1751,7 +1364,9 @@ export function CreativeDepartment({
         .update({ payload: nextPayload })
         .eq("id", selected.id)
         .eq("tenant_id", tenantId);
-      if (itemError) throw itemError;
+      if (itemError) {
+        throw itemError;
+      }
 
       if (active) {
         const { error: assetError } = await supabase
@@ -1768,7 +1383,9 @@ export function CreativeDepartment({
             }),
             meta: serializeCreativeAssetMeta(active),
           });
-        if (assetError) throw assetError;
+        if (assetError) {
+          throw assetError;
+        }
       }
 
       toast.success(message);
@@ -1784,34 +1401,13 @@ export function CreativeDepartment({
 
   const selectedStyleId = pendingStyleId ?? getVisualStyleId(selected?.payload);
 
-  const persistVisualStyle = async (visualStyle: CreativeVisualStyleId) => {
-    if (!selected) return;
-    setPendingStyleId(visualStyle);
-    const { error } = await supabase
-      .from("marketing_work_items")
-      .update({
-        payload: {
-          ...(selected.payload ?? {}),
-          visual_style: visualStyle,
-          department: "creative",
-        },
-      })
-      .eq("id", selected.id)
-      .eq("tenant_id", tenantId);
-    if (error) {
-      setPendingStyleId(null);
-      toast.error(errorMessage(error, "שמירת הסגנון נכשלה"));
-      return;
-    }
-    await refresh();
-    setPendingStyleId(null);
-  };
-
   const persistVariationLiveText = async (
     variation: CreativeVariation,
     enabled: boolean,
   ) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const nextVariations = variations.map((row) =>
       row.id === variation.id ? { ...row, liveTextLayers: enabled } : row,
     );
@@ -1827,9 +1423,12 @@ export function CreativeDepartment({
   };
 
   const prepareCreativeStage = async () => {
-    if (!selected) throw new Error("לא נבחר פרויקט");
-    if (!selected.client_id)
+    if (!selected) {
+      throw new Error("לא נבחר פרויקט");
+    }
+    if (!selected.client_id) {
       throw new Error("יש לשייך לקוח לפרויקט לפני יצירת קריאייטיב");
+    }
     const readyContext = ensureCreativeStageReady(context);
     await syncCreativePipelineStage({
       itemId: selected.id,
@@ -1894,15 +1493,17 @@ export function CreativeDepartment({
     replaceId?: string;
     name?: string;
     styleSource?: CreativeVariation;
-    existing?: CreativeVariation[];
+    existing?: Array<CreativeVariation>;
     regenerate?: boolean;
     editTargetUrl?: string;
-    directorRefUrls?: string[];
+    directorRefUrls?: Array<string>;
     conceptId?: string;
     liveTextLayers?: boolean;
     signal?: AbortSignal;
   }): Promise<CreativeVariation> => {
-    if (!selected) throw new Error("לא נבחר פרויקט");
+    if (!selected) {
+      throw new Error("לא נבחר פרויקט");
+    }
     const jobSignal = signal ?? generationSignal();
     throwIfGenerationAborted(!!jobSignal?.aborted);
     const readyContext = ensureCreativeStageReady(context);
@@ -2098,7 +1699,9 @@ export function CreativeDepartment({
         cursorJobIdsRef.current.delete(dispatched.jobId);
       }
     } catch (error: unknown) {
-      if (isGenerationAborted(error)) throw error;
+      if (isGenerationAborted(error)) {
+        throw error;
+      }
       if (isCursorCreativeSpendError(error)) {
         toast.warning(CURSOR_CREATIVE_SPEND_MESSAGE);
       } else if (isCursorCreativeUnavailable(error)) {
@@ -2156,7 +1759,9 @@ export function CreativeDepartment({
     conceptId?: string,
     liveTextLayers?: boolean,
   ) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const approved = getApprovedCopyConcepts(selected);
     const chosenConcept =
       findCopyConcept(approved, conceptId ?? target?.conceptId) ??
@@ -2238,10 +1843,15 @@ export function CreativeDepartment({
           : `נוצר קריאייטיב ל${nextVariation.copyLabel || "קופי"}${nextVariation.conceptName ? ` · ${nextVariation.conceptName}` : ""} בסגנון ${style.label}`,
       );
       setSelectedVariationId(nextVariation.id);
-      if (mode !== "replace") setWorkspacePanel(null);
+      if (mode !== "replace") {
+        setWorkspacePanel(null);
+      }
     } catch (error: unknown) {
-      if (isGenerationAborted(error)) toast.message("היצירה נעצרה");
-      else toast.error(errorMessage(error, "יצירת הקריאייטיב נכשלה"));
+      if (isGenerationAborted(error)) {
+        toast.message("היצירה נעצרה");
+      } else {
+        toast.error(errorMessage(error, "יצירת הקריאייטיב נכשלה"));
+      }
     } finally {
       finishWork(signal, replaceTarget?.id);
     }
@@ -2251,7 +1861,9 @@ export function CreativeDepartment({
     conceptId?: string,
     liveTextLayers?: boolean,
   ) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const approved = getApprovedCopyConcepts(selected);
     const textMode = liveTextLayers ?? nextLiveTextLayers;
     if (!conceptId && approved.length > 1) {
@@ -2267,7 +1879,9 @@ export function CreativeDepartment({
     styleMode: "same" | "mixed",
     liveTextLayers?: boolean,
   ) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const approved = getApprovedCopyConcepts(selected);
     const visualPrompt = resolveVisualPrompt(selected.payload, approved);
     if (cameFromCopy(selected) && !visualPrompt) {
@@ -2338,16 +1952,20 @@ export function CreativeDepartment({
           : "נוצר קריאייטיב לכל וריאציית קופי",
       );
     } catch (error: unknown) {
-      if (isGenerationAborted(error))
+      if (isGenerationAborted(error)) {
         toast.message("היצירה נעצרה — מה שכבר נוצר נשמר");
-      else toast.error(errorMessage(error, "יצירת הגריד נכשלה"));
+      } else {
+        toast.error(errorMessage(error, "יצירת הגריד נכשלה"));
+      }
     } finally {
       finishWork(signal);
     }
   };
 
   const generateSiblingsInStyle = async (source: CreativeVariation) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const missing = missingCopyBlocks(copyBlocks, variations, source);
     if (missing.length === 0) {
       toast.message("אין וריאציות קופי נוספות — כל הקופי כבר בגריד");
@@ -2388,10 +2006,11 @@ export function CreativeDepartment({
         `נוצרו ${missing.length} וריאציות באותו סגנון, מותאמות לקופי`,
       );
     } catch (error: unknown) {
-      if (isGenerationAborted(error))
+      if (isGenerationAborted(error)) {
         toast.message("היצירה נעצרה — מה שכבר נוצר נשמר");
-      else
+      } else {
         toast.error(errorMessage(error, "יצירת הווריאציות בסגנון הזה נכשלה"));
+      }
     } finally {
       finishWork(signal, source.id);
     }
@@ -2400,7 +2019,9 @@ export function CreativeDepartment({
   const stopGeneration = () => {
     generateAbortRef.current = true;
     generateAbortControllerRef.current?.abort();
-    for (const controller of abortControllersRef.current) controller.abort();
+    for (const controller of abortControllersRef.current) {
+      controller.abort();
+    }
     const jobIds = [...cursorJobIdsRef.current];
     if (selected) {
       for (const jobId of jobIds) {
@@ -2432,19 +2053,22 @@ export function CreativeDepartment({
           : `נפתח ${CREATIVE_DIRECT_LABEL_HE} — כרמן ומחלקת קריאייטיב שולחות לכאן`,
       );
     } catch (error: unknown) {
-      if (isCursorCreativeSpendError(error))
+      if (isCursorCreativeSpendError(error)) {
         toast.warning(CURSOR_CREATIVE_SPEND_MESSAGE);
-      else
+      } else {
         toast.error(
           errorMessage(error, `פתיחת ${CREATIVE_DIRECT_LABEL_HE} נכשלה`),
         );
+      }
     } finally {
       setOpeningCreativeDirect(false);
     }
   };
 
   const rejectVariation = async () => {
-    if (!selected || !rejectTarget || !rejectNote.trim()) return;
+    if (!selected || !rejectTarget || !rejectNote.trim()) {
+      return;
+    }
     const target = rejectTarget;
     const note = rejectNote.trim();
     const directorRefUrls = rejectRefs.map((reference) => reference.url);
@@ -2499,15 +2123,20 @@ export function CreativeDepartment({
       );
       setSelectedVariationId(created.id);
     } catch (error: unknown) {
-      if (isGenerationAborted(error)) toast.message("היצירה נעצרה");
-      else toast.error(errorMessage(error, "יצירת וריאציית הרג׳קט נכשלה"));
+      if (isGenerationAborted(error)) {
+        toast.message("היצירה נעצרה");
+      } else {
+        toast.error(errorMessage(error, "יצירת וריאציית הרג׳קט נכשלה"));
+      }
     } finally {
       finishWork(signal, target.id);
     }
   };
 
   const eraseVariation = async (job: EraseJob) => {
-    if (!selected || !eraseTarget) return;
+    if (!selected || !eraseTarget) {
+      return;
+    }
     const target = eraseTarget;
     setEraseTarget(null);
     const signal = startWork(
@@ -2567,15 +2196,20 @@ export function CreativeDepartment({
       );
       setSelectedVariationId(created.id);
     } catch (error: unknown) {
-      if (isGenerationAborted(error)) toast.message("המחיקה נעצרה");
-      else toast.error(errorMessage(error, "מחיקת האזור נכשלה"));
+      if (isGenerationAborted(error)) {
+        toast.message("המחיקה נעצרה");
+      } else {
+        toast.error(errorMessage(error, "מחיקת האזור נכשלה"));
+      }
     } finally {
       finishWork(signal, target.id);
     }
   };
 
   const reviseVariation = async () => {
-    if (!selected || !reviseTarget || !reviseNote.trim()) return;
+    if (!selected || !reviseTarget || !reviseNote.trim()) {
+      return;
+    }
     const target = reviseTarget;
     const note = reviseNote.trim();
     const directorRefUrls = reviseRefs.map((reference) => reference.url);
@@ -2617,8 +2251,11 @@ export function CreativeDepartment({
       );
       setSelectedVariationId(created.id);
     } catch (error: unknown) {
-      if (isGenerationAborted(error)) toast.message("היצירה נעצרה");
-      else toast.error(errorMessage(error, "יצירת וריאציית התיקון נכשלה"));
+      if (isGenerationAborted(error)) {
+        toast.message("היצירה נעצרה");
+      } else {
+        toast.error(errorMessage(error, "יצירת וריאציית התיקון נכשלה"));
+      }
     } finally {
       finishWork(signal, target.id);
     }
@@ -2642,7 +2279,9 @@ export function CreativeDepartment({
   };
 
   const deleteProject = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget) {
+      return;
+    }
     setDeleting(true);
     try {
       await supabase
@@ -2655,7 +2294,9 @@ export function CreativeDepartment({
         .delete()
         .eq("id", deleteTarget.id)
         .eq("tenant_id", tenantId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       if (selectedId === deleteTarget.id) {
         setSelectedId(null);
         setSelectedVariationId(null);
@@ -2672,7 +2313,9 @@ export function CreativeDepartment({
   };
 
   const saveVariation = async () => {
-    if (!variationDraft) return;
+    if (!variationDraft) {
+      return;
+    }
     setSaving(true);
     try {
       const nextVariations = variations.map((variation) =>
@@ -2689,7 +2332,9 @@ export function CreativeDepartment({
   };
 
   const addComment = async () => {
-    if (!variationDraft || !commentDraft.trim()) return;
+    if (!variationDraft || !commentDraft.trim()) {
+      return;
+    }
     const comment: CreativeComment = {
       id: crypto.randomUUID(),
       text: commentDraft.trim(),
@@ -2712,7 +2357,9 @@ export function CreativeDepartment({
   };
 
   const linkCopyFromItem = async (copyItem: CreativeItem) => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const summary = copyPullSummary(copyItem.payload);
     const at = new Date().toISOString();
     const nextPayload = overlayCopyHandoffPayload({
@@ -2728,7 +2375,9 @@ export function CreativeDepartment({
       .update({ payload: nextPayload })
       .eq("id", selected.id)
       .eq("tenant_id", tenantId);
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
     const { error: stampError } = await supabase
       .from("marketing_work_items")
       .update({
@@ -2740,7 +2389,9 @@ export function CreativeDepartment({
       })
       .eq("id", copyItem.id)
       .eq("tenant_id", tenantId);
-    if (stampError) throw stampError;
+    if (stampError) {
+      throw stampError;
+    }
     toast.success(
       summary.approvedCount > 0
         ? `הקופי והקונספטים שויכו (${summary.approvedCount} מאושרים)`
@@ -2764,7 +2415,9 @@ export function CreativeDepartment({
   };
 
   const refreshFromLinkedCopy = async () => {
-    if (!selected) return;
+    if (!selected) {
+      return;
+    }
     const linkedId =
       typeof selected.payload?.linked_copy_item_id === "string"
         ? selected.payload.linked_copy_item_id
@@ -2784,7 +2437,9 @@ export function CreativeDepartment({
           .eq("id", linkedId)
           .eq("tenant_id", tenantId)
           .maybeSingle();
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
         copyItem = (data as CreativeItem | null) ?? null;
       }
       if (!copyItem) {
@@ -2802,10 +2457,12 @@ export function CreativeDepartment({
 
   const handoff = useMutation({
     mutationFn: async () => {
-      if (!selected || !context?.campaignStage)
+      if (!selected || !context?.campaignStage) {
         throw new Error("שלב הקמפיינים לא נמצא");
-      if (projectType === "video")
+      }
+      if (projectType === "video") {
         await saveScenes(selected.id, storyboardDraft);
+      }
       const { error } = await supabase
         .from("marketing_work_items")
         .update({
@@ -2820,7 +2477,9 @@ export function CreativeDepartment({
         })
         .eq("id", selected.id)
         .eq("tenant_id", tenantId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: async () => {
       toast.success("הקריאייטיב אושר והועבר למחלקת הקמפיינים");
@@ -2955,335 +2614,40 @@ export function CreativeDepartment({
   );
 
   const versionsPanel = (
-    <>
-      <ScrollArea className="flex-1">
-        <div className="space-y-3 p-3">
-          {(getBriefText(selected) ||
-            getLinkedCopyText(selected) ||
-            getConceptBrief(selected)) && (
-            <Collapsible defaultOpen={false}>
-              <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-xs font-semibold hover:bg-muted/50">
-                <span>בריף, קופי וקונספטים</span>
-                <ChevronDown className="h-4 w-4 shrink-0 opacity-60 transition-transform [[data-state=open]_&]:rotate-180" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-2 space-y-2">
-                {getBriefText(selected) && (
-                  <Card className="p-3">
-                    <Badge variant="secondary" className="mb-2">
-                      בריף מקור
-                    </Badge>
-                    <p className="text-xs leading-relaxed whitespace-pre-wrap">
-                      {getBriefText(selected)}
-                    </p>
-                  </Card>
-                )}
-                {getLinkedCopyText(selected) && (
-                  <Card className="p-3">
-                    <Badge variant="outline" className="mb-2 gap-1">
-                      <PenLine className="h-3 w-3" />
-                      קופי משויך
-                    </Badge>
-                    <p className="text-xs leading-relaxed whitespace-pre-wrap">
-                      {getLinkedCopyText(selected)}
-                    </p>
-                    {Boolean(selected?.payload?.linked_copy_title) && (
-                      <p className="mt-2 text-[10px] text-muted-foreground">
-                        מקור: {String(selected?.payload?.linked_copy_title)}
-                      </p>
-                    )}
-                  </Card>
-                )}
-                {getApprovedCopyConcepts(selected).map((concept) => {
-                  const linked = copyJobs.find(
-                    (job) => job.concept?.id === concept.id,
-                  )?.copy;
-                  return (
-                    <Card key={concept.id} className="p-3">
-                      <Badge className="mb-2 bg-emerald-600 hover:bg-emerald-600">
-                        קונספט מאושר
-                      </Badge>
-                      <div className="text-xs font-semibold">
-                        {concept.name}
-                      </div>
-                      {concept.bigIdea && (
-                        <p className="mt-1 text-xs leading-relaxed">
-                          {concept.bigIdea}
-                        </p>
-                      )}
-                      {concept.visualLanguage && (
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          ויזואל: {concept.visualLanguage}
-                        </p>
-                      )}
-                      {concept.hook && (
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          הוק: {concept.hook}
-                        </p>
-                      )}
-                      {linked && (
-                        <p
-                          className="mt-1 text-[11px] text-violet-700 [unicode-bidi:plaintext]"
-                          dir="auto"
-                        >
-                          קופי: {copyBlockLabel(linked)}
-                          {linked.parts?.headline
-                            ? ` · ${linked.parts.headline}`
-                            : ""}
-                        </p>
-                      )}
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="mt-2 h-7 w-full gap-1 text-[11px]"
-                            disabled={loadingContext || !selected?.client_id}
-                          >
-                            <WandSparkles className="h-3 w-3" />
-                            צור וריאציה מהקונספט
-                            <ChevronDown className="h-3 w-3" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                          align="end"
-                          className="min-w-[12rem]"
-                        >
-                          <DropdownMenuItem
-                            onClick={() =>
-                              requestSingleVariation(concept.id, false)
-                            }
-                          >
-                            עם טקסט (סופי)
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              requestSingleVariation(concept.id, true)
-                            }
-                          >
-                            בלי טקסט (שכבות)
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </Card>
-                  );
-                })}
-              </CollapsibleContent>
-            </Collapsible>
-          )}
-
-          {selectedVariation && (
-            <Card className="overflow-hidden p-0 ring-2 ring-pink-400">
-              {selectedVariation.imageUrl && (
-                <CreativeImage
-                  src={selectedVariation.imageUrl}
-                  alt={selectedVariation.name}
-                  className="aspect-video w-full object-cover"
-                />
-              )}
-              <div className="p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <Badge>גרסה נוכחית</Badge>
-                  <span className="text-[10px] text-muted-foreground">
-                    {new Date(selectedVariation.createdAt).toLocaleString(
-                      "he-IL",
-                    )}
-                  </span>
-                </div>
-                <div className="text-xs font-semibold">
-                  {selectedVariation.name}
-                </div>
-                {selectedVariation.conceptName && (
-                  <div className="mt-1 text-[11px] text-emerald-700">
-                    {selectedVariation.conceptName}
-                  </div>
-                )}
-                {selectedVariation.comments.length > 0 && (
-                  <div className="mt-2 space-y-1">
-                    {selectedVariation.comments.slice(-3).map((comment) => (
-                      <div
-                        key={comment.id}
-                        className="rounded-md bg-muted/60 px-2 py-1 text-[10px] leading-relaxed"
-                      >
-                        {comment.text}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </Card>
-          )}
-
-          {(variations.filter((v) => v.id !== selectedVariationId).length > 0 ||
-            (assetVersions as CreativeAssetRow[]).length > 0) && (
-            <Collapsible defaultOpen={false}>
-              <CollapsibleTrigger className="flex w-full items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-xs font-semibold hover:bg-muted/50">
-                <span>
-                  גרסאות ישנות (
-                  {variations.filter((v) => v.id !== selectedVariationId)
-                    .length + (assetVersions as CreativeAssetRow[]).length}
-                  )
-                </span>
-                <ChevronDown className="h-4 w-4 shrink-0 opacity-60 transition-transform [[data-state=open]_&]:rotate-180" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-2 space-y-2">
-                {variations
-                  .filter((variation) => variation.id !== selectedVariationId)
-                  .map((variation, index) => (
-                    <Card
-                      key={variation.id}
-                      className="cursor-pointer overflow-hidden p-0 hover:bg-muted/20"
-                      onClick={() => setSelectedVariationId(variation.id)}
-                    >
-                      {variation.imageUrl && (
-                        <CreativeImage
-                          src={variation.imageUrl}
-                          alt={variation.name}
-                          className="aspect-video w-full object-cover"
-                        />
-                      )}
-                      <div className="p-3">
-                        <div className="mb-2 flex items-center justify-between">
-                          <Badge variant="outline">גרסה {index + 1}</Badge>
-                          <span className="text-[10px] text-muted-foreground">
-                            {new Date(variation.createdAt).toLocaleString(
-                              "he-IL",
-                            )}
-                          </span>
-                        </div>
-                        <div className="text-xs font-semibold">
-                          {variation.name}
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-                {(assetVersions as CreativeAssetRow[]).map((asset, index) => (
-                  <Card key={asset.id} className="p-3">
-                    <div className="mb-2 flex items-center justify-between">
-                      <Badge variant="outline">
-                        שמירה{" "}
-                        {(assetVersions as CreativeAssetRow[]).length - index}
-                      </Badge>
-                      <span className="text-[10px] text-muted-foreground">
-                        {new Date(asset.created_at).toLocaleString("he-IL")}
-                      </span>
-                    </div>
-                    {asset.meta?.source === "manual_edit" && (
-                      <div className="text-[10px] text-muted-foreground">
-                        עריכה ידנית
-                      </div>
-                    )}
-                  </Card>
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
-          )}
-
-          {selected && variations.length === 0 && projectType === "static" && (
-            <div className="py-8 text-center text-xs text-muted-foreground">
-              הגרסה הראשונה תופיע כאן
-            </div>
-          )}
-        </div>
-      </ScrollArea>
-
-      {variationDraft && (
-        <div className="border-t p-3">
-          <Label className="flex items-center gap-1 text-xs">
-            <MessageSquare className="h-3.5 w-3.5" />
-            הערה לגרסה הנוכחית
-          </Label>
-          <Textarea
-            className="mt-2 min-h-16 text-xs"
-            value={commentDraft}
-            onChange={(event) => setCommentDraft(event.target.value)}
-            placeholder="פידבק ללקוח, לצוות או לכרמן..."
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            className="mt-2 w-full"
-            onClick={addComment}
-            disabled={!commentDraft.trim()}
-          >
-            שמור הערה
-          </Button>
-        </div>
-      )}
-    </>
+    <VersionsPanel
+      selected={selected}
+      copyJobs={copyJobs}
+      generateDisabled={loadingContext || !selected?.client_id}
+      onGenerateFromConcept={requestSingleVariation}
+      selectedVariation={selectedVariation}
+      variations={variations}
+      assetVersions={assetVersions}
+      selectedVariationId={selectedVariationId}
+      onSelectVariation={setSelectedVariationId}
+      projectType={projectType}
+      canComment={!!variationDraft}
+      commentDraft={commentDraft}
+      setCommentDraft={setCommentDraft}
+      addComment={addComment}
+    />
   );
 
   // Studio top bar: who/what on one side, the one primary action on the other.
   // Everything else lives in the side rail drawers or the ⋯ menu.
-  const studioModeLabel = selected
-    ? `${isVideoWorkspace ? "סרטון" : projectTypeLabel(projectType)} · ${defaultFormat(selected.payload)}`
-    : "";
   const studioTitle = selected ? (
-    <div className="flex min-w-0 items-center gap-2">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 to-violet-600 text-white">
-        {isVideoWorkspace ? (
-          <Clapperboard className="h-4 w-4" />
-        ) : (
-          <Palette className="h-4 w-4" />
-        )}
-      </div>
-      <div className="min-w-0">
-        <h2 className="max-w-[16rem] truncate text-sm font-bold">
-          {selected.title}
-        </h2>
-        <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Badge variant="secondary" className="h-5 px-2 text-[10px]">
-            {studioModeLabel}
-          </Badge>
-          {!isVideoWorkspace && (
-            <span className="truncate">
-              {getVisualStyle(selected.payload).label}
-            </span>
-          )}
-        </div>
-      </div>
-      <DropdownMenu dir="rtl">
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 shrink-0"
-            aria-label="עוד פעולות"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="min-w-[15rem]">
-          <DropdownMenuItem onClick={() => setLinkCopyOpen(true)}>
-            <Link2 className="me-2 h-3.5 w-3.5" />
-            משוך קופי וקונספטים
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setCostOpen(true)}>
-            <Coins className="me-2 h-3.5 w-3.5" />
-            עלויות ·{" "}
-            {formatUsd(
-              costRows.find((row) => row.item.id === selected.id)?.spent
-                .costUsd ?? 0,
-            )}
-          </DropdownMenuItem>
-          {!isVideoWorkspace && (
-            <DropdownMenuCheckboxItem
-              checked={nextLiveTextLayers}
-              onCheckedChange={(checked) => setNextLiveTextLayers(!!checked)}
-            >
-              טקסט כשכבות עריכות כברירת מחדל
-            </DropdownMenuCheckboxItem>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            className="text-destructive focus:text-destructive"
-            onClick={() => setDeleteTarget(selected)}
-          >
-            <Trash2 className="me-2 h-3.5 w-3.5" />
-            מחק פרויקט
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+    <StudioTitle
+      selected={selected}
+      isVideoWorkspace={isVideoWorkspace}
+      projectType={projectType}
+      spentUsd={
+        costRows.find((row) => row.item.id === selected.id)?.spent.costUsd ?? 0
+      }
+      liveTextDefault={nextLiveTextLayers}
+      onLiveTextDefaultChange={setNextLiveTextLayers}
+      onLinkCopy={() => setLinkCopyOpen(true)}
+      onOpenCosts={() => setCostOpen(true)}
+      onDelete={() => setDeleteTarget(selected)}
+    />
   ) : null;
 
   const approveButton = selected ? (
@@ -3301,62 +2665,17 @@ export function CreativeDepartment({
 
   const staticGenerateMenu =
     selected && !isVideoWorkspace ? (
-      <DropdownMenu dir="rtl">
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="sm"
-            className="gap-1.5 bg-gradient-to-r from-pink-600 to-violet-600 text-white"
-            disabled={loadingContext || !selected?.client_id}
-          >
-            {workInFlight ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <WandSparkles className="h-3.5 w-3.5" />
-            )}
-            צור וריאציות
-            <ChevronDown className="h-3.5 w-3.5" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[17rem]">
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            {generateFromConcepts ? "לכל הקונספטים" : "לכל הקופי"}
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("same", false)}
-          >
-            עם טקסט על התמונה
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("same", true)}
-          >
-            טקסט כשכבות עריכות
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("mixed", false)}
-          >
-            מבנה שונה לכל אחד · עם טקסט
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => void generateAllFromCopy("mixed", true)}
-          >
-            מבנה שונה לכל אחד · שכבות
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
-            וריאציה אחת
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => requestSingleVariation(undefined, false)}
-          >
-            עם טקסט על התמונה
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => requestSingleVariation(undefined, true)}
-          >
-            טקסט כשכבות עריכות
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <StaticGenerateMenu
+        disabled={loadingContext || !selected?.client_id}
+        busy={workInFlight}
+        fromConcepts={generateFromConcepts}
+        onGenerateAll={(styleMode, liveTextLayers) =>
+          void generateAllFromCopy(styleMode, liveTextLayers)
+        }
+        onGenerateOne={(liveTextLayers) =>
+          requestSingleVariation(undefined, liveTextLayers)
+        }
+      />
     ) : null;
 
   // The video studio puts this same title and approve button into its own toolbar,
@@ -3385,7 +2704,9 @@ export function CreativeDepartment({
 
   /** Carmen's studio_ui_action runs here, through the same handlers as the buttons. */
   const runStudioAction = (action: StudioUiAction) => {
-    if (!selected || action.item_id !== selected.id) return;
+    if (!selected || action.item_id !== selected.id) {
+      return;
+    }
     const frame = action.scene_id
       ? storyboardDraft.find((value) => value.id === action.scene_id)
       : undefined;
@@ -3397,7 +2718,9 @@ export function CreativeDepartment({
         requestProduce();
         break;
       case "animate_scene":
-        if (frame) requestAnimate([frame]);
+        if (frame) {
+          requestAnimate([frame]);
+        }
         break;
       case "regenerate_frame":
         if (frame) {
@@ -3422,16 +2745,24 @@ export function CreativeDepartment({
         }
         break;
       case "approve_to_campaigns":
-        if (canHandoff) handoff.mutate();
+        if (canHandoff) {
+          handoff.mutate();
+        }
         break;
       case "focus_scene":
-        if (frame) setSceneFocus({ id: frame.id, n: Date.now() });
+        if (frame) {
+          setSceneFocus({ id: frame.id, n: Date.now() });
+        }
         break;
       case "focus_variation":
-        if (variation) setSelectedVariationId(variation.id);
+        if (variation) {
+          setSelectedVariationId(variation.id);
+        }
         break;
       case "open_drawer":
-        if (action.drawer) setWorkspacePanel(action.drawer);
+        if (action.drawer) {
+          setWorkspacePanel(action.drawer);
+        }
         break;
     }
   };
@@ -3451,14 +2782,14 @@ export function CreativeDepartment({
     });
   };
 
-  const railItems: {
+  const railItems: Array<{
     key: string;
     label: string;
     icon: typeof Settings;
     active: boolean;
     disabled?: boolean;
     onClick: () => void;
-  }[] = selected
+  }> = selected
     ? [
         {
           key: "projects",
@@ -3871,19 +3202,19 @@ export function CreativeDepartment({
         </SheetContent>
       </Sheet>
 
-      <ManualCreativeDialog
+      <NewCreativeProjectDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         tenantId={tenantId}
         clientFilter={listFilter}
         defaultClientId={listFilter !== ALL_CLIENTS_FILTER ? listFilter : null}
-        onClientChange={onClientChange}
         onCreated={async (id, createdClientId) => {
           if (onClientChange && createdClientId !== undefined) {
             const filterClient =
               listFilter !== ALL_CLIENTS_FILTER ? listFilter : null;
-            if (createdClientId !== filterClient)
+            if (createdClientId !== filterClient) {
               onClientChange(createdClientId);
+            }
           }
           setSelectedId(id);
           setWorkspacePanel(null);
@@ -4389,441 +3720,5 @@ export function CreativeDepartment({
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-function ManualCreativeDialog({
-  open,
-  onClose,
-  tenantId,
-  clientFilter,
-  defaultClientId,
-  onClientChange,
-  onCreated,
-}: {
-  open: boolean;
-  onClose: () => void;
-  tenantId: string;
-  clientFilter: MarketingClientFilter;
-  defaultClientId?: string | null;
-  onClientChange?: (id: string | null) => void;
-  onCreated: (id: string, createdClientId: string | null) => void;
-}) {
-  const [mode, setMode] = useState<"manual" | "from_copy">("manual");
-  const [title, setTitle] = useState("");
-  const [brief, setBrief] = useState("");
-  const [format, setFormat] = useState("1:1");
-  const [projectType, setProjectType] = useState<CreativeProjectType>("static");
-  const [visualStyle, setVisualStyle] = useState<CreativeVisualStyleId>(
-    DEFAULT_VISUAL_STYLE_ID,
-  );
-  const [copyText, setCopyText] = useState("");
-  const [selectedCopyId, setSelectedCopyId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [assignedClientId, setAssignedClientId] = useState<string | null>(
-    defaultClientId ?? null,
-  );
-  const clientLocked = !!clientFilter && clientFilter !== ALL_CLIENTS_FILTER;
-
-  const { data: copyItems = [] } = useQuery({
-    queryKey: ["creative-create-copy-items", assignedClientId, tenantId],
-    enabled: open && mode === "from_copy" && !!assignedClientId,
-    queryFn: async () => {
-      let query = supabase
-        .from("marketing_work_items")
-        .select("id,title,payload,updated_at")
-        .eq("tenant_id", tenantId)
-        .order("updated_at", { ascending: false });
-      query = applyClientFilter(query, assignedClientId);
-      const { data, error } = await query;
-      if (error) throw error;
-      return ((data ?? []) as CreativeItem[]).filter((item) =>
-        isLinkableCopyItem(item),
-      );
-    },
-  });
-
-  const selectedCopyItem =
-    copyItems.find((item) => item.id === selectedCopyId) ?? null;
-  const pullableCopyItems = useMemo(
-    () => copyItems.filter((item) => copyPullSummary(item.payload).pullable),
-    [copyItems],
-  );
-
-  useEffect(() => {
-    if (open) {
-      setAssignedClientId(defaultClientId ?? null);
-      setProjectType("static");
-      setFormat("1:1");
-      setVisualStyle(DEFAULT_VISUAL_STYLE_ID);
-      setMode("manual");
-      setSelectedCopyId(null);
-      setTitle("");
-      setBrief("");
-      setCopyText("");
-    }
-  }, [defaultClientId, open]);
-
-  useEffect(() => {
-    if (mode !== "from_copy" || !selectedCopyItem) return;
-    setTitle(selectedCopyItem.title?.trim() || "קריאייטיב מקופי");
-    setBrief(String(selectedCopyItem.payload?.brief_text ?? ""));
-    setCopyText(String(selectedCopyItem.payload?.copy_text ?? ""));
-  }, [mode, selectedCopyItem]);
-
-  useEffect(() => {
-    if (projectType === "video" && format === "1:1") setFormat("9:16");
-  }, [projectType, format]);
-
-  const canCreate =
-    mode === "manual"
-      ? !!title.trim()
-      : !!assignedClientId && !!selectedCopyId && !!title.trim();
-
-  const createHint =
-    !canCreate && !saving
-      ? mode === "from_copy" && !assignedClientId
-        ? "בחר לקוח (לא תוכן כללי) כדי לשייך פרויקט קופי"
-        : mode === "from_copy" && !selectedCopyId
-          ? "בחר פרויקט קופי מהרשימה"
-          : !title.trim()
-            ? "הזן שם לפרויקט"
-            : null
-      : null;
-
-  const create = async () => {
-    if (!canCreate) return;
-    setSaving(true);
-    try {
-      let pipelineId: string | null = null;
-      let stageId: string | null = null;
-      if (assignedClientId) {
-        const pipeline = await ensurePipelineForClient({
-          clientId: assignedClientId,
-          tenantId,
-          track: "campaigns",
-        });
-        if (!pipeline) throw new Error("לא ניתן לפתוח פייפליין קמפיינים ללקוח");
-        const { data: stages, error: stageError } = await supabase
-          .from("marketing_pipeline_stages")
-          .select("id,stage_type")
-          .eq("pipeline_id", pipeline.id);
-        if (stageError) throw stageError;
-        pipelineId = pipeline.id;
-        stageId =
-          stages?.find((stage) => stage.stage_type === "creative")?.id ?? null;
-        if (!stageId) throw new Error("שלב הקריאייטיב לא נמצא");
-      }
-      const linkedCopy = mode === "from_copy" ? selectedCopyItem : null;
-      const at = new Date().toISOString();
-      let payload: ManualCreativePayload = {
-        brief_text: brief.trim() || undefined,
-        copy_text: copyText.trim() || undefined,
-        format,
-        project_type: projectType,
-        visual_style: visualStyle,
-        department: "creative",
-        intake_source: "manual",
-      };
-      if (linkedCopy) {
-        const summary = copyPullSummary(linkedCopy.payload);
-        payload = overlayCopyHandoffPayload({
-          existingPayload: {
-            department: "creative",
-            project_type: projectType,
-            format,
-            visual_style: visualStyle,
-            intake_source: "copy_link",
-          },
-          copyPayload: {
-            ...(linkedCopy.payload ?? {}),
-            copy_text: copyText.trim() || summary.copyText,
-            brief_text: brief.trim() || summary.briefText,
-          },
-          copyItem: { id: linkedCopy.id, title: linkedCopy.title },
-          concepts: summary.concepts,
-          approved: summary.approved,
-          at,
-        });
-      }
-
-      const { data, error } = await supabase
-        .from("marketing_work_items")
-        .insert({
-          tenant_id: tenantId,
-          client_id: assignedClientId,
-          pipeline_id: pipelineId,
-          current_stage_id: stageId,
-          title: title.trim(),
-          status: "draft",
-          target_channel: projectType === "video" ? "video" : "creative",
-          payload,
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-      if (projectType === "video") {
-        await saveVideoStoryboard({
-          tenantId,
-          itemId: data.id,
-          frames: [makeStoryboardFrame(1)],
-          persistedStills: new Map(),
-        });
-      }
-      if (linkedCopy) {
-        const { error: stampError } = await supabase
-          .from("marketing_work_items")
-          .update({
-            payload: stampCopyPayloadAfterHandoff(
-              linkedCopy.payload,
-              data.id,
-              at,
-            ),
-          })
-          .eq("id", linkedCopy.id)
-          .eq("tenant_id", tenantId);
-        if (stampError) throw stampError;
-      }
-      toast.success(
-        mode === "from_copy"
-          ? "פרויקט קריאייטיב נוצר ושויך לקופי הקיים"
-          : "הפרויקט נכנס למחלקת הקריאייטיב",
-      );
-      onCreated(data.id, assignedClientId);
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "יצירת הפרויקט נכשלה"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
-      <DialogContent
-        className="flex max-h-[min(90vh,760px)] max-w-2xl flex-col gap-0 overflow-hidden p-0"
-        dir="rtl"
-      >
-        <DialogHeader className="shrink-0 border-b px-6 py-4">
-          <DialogTitle>פרויקט קריאייטיב חדש</DialogTitle>
-        </DialogHeader>
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="grid gap-4 px-6 py-4">
-            <Tabs
-              value={mode}
-              onValueChange={(value) =>
-                setMode(value as "manual" | "from_copy")
-              }
-            >
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="manual">בריף ידני</TabsTrigger>
-                <TabsTrigger value="from_copy">מפרויקט קיים בקופי</TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <div>
-              <Label>שיוך לקוח</Label>
-              <div className="mt-1">
-                {clientLocked ? (
-                  <ClientSelector
-                    tenantId={tenantId}
-                    value={assignedClientId}
-                    onChange={() => undefined}
-                    disabled
-                  />
-                ) : (
-                  <ClientSelector
-                    tenantId={tenantId}
-                    value={assignedClientId}
-                    onChange={(id) => {
-                      setAssignedClientId(id);
-                      setSelectedCopyId(null);
-                    }}
-                    allowGeneral={mode === "manual"}
-                    generalLabel="תוכן כללי — ללא לקוח"
-                  />
-                )}
-              </div>
-              {clientLocked && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  הפרויקט ייווצר עבור הלקוח שנבחר במסנן ההדר
-                </p>
-              )}
-              {mode === "from_copy" && !assignedClientId && (
-                <p className="mt-2 text-xs text-amber-600">
-                  מצב שיוך לקופי דורש בחירת לקוח ספציפי
-                </p>
-              )}
-            </div>
-            {mode === "from_copy" ? (
-              <div>
-                <Label>פרויקט קופי לשיוך</Label>
-                <ScrollArea className="mt-2 max-h-40 rounded-xl border">
-                  <div className="space-y-2 p-2">
-                    {!assignedClientId ? (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        בחר לקוח קודם
-                      </p>
-                    ) : pullableCopyItems.length === 0 ? (
-                      <p className="py-6 text-center text-sm text-muted-foreground">
-                        אין פרויקטי קופי עם טקסט או קונספטים ללקוח הזה
-                      </p>
-                    ) : (
-                      pullableCopyItems.map((item) => {
-                        const summary = copyPullSummary(item.payload);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setSelectedCopyId(item.id)}
-                            className={cn(
-                              "w-full rounded-xl border p-3 text-right transition-colors",
-                              selectedCopyId === item.id
-                                ? "border-pink-400 bg-pink-50 dark:bg-pink-950/20"
-                                : "hover:bg-muted/50",
-                            )}
-                          >
-                            <div className="text-sm font-semibold">
-                              {item.title || "ללא כותרת"}
-                            </div>
-                            {summary.copyText && (
-                              <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                                {summary.copyText}
-                              </p>
-                            )}
-                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                              {summary.conceptCount > 0 && (
-                                <Badge
-                                  variant="secondary"
-                                  className="h-5 font-normal"
-                                >
-                                  {summary.conceptCount} קונספטים
-                                </Badge>
-                              )}
-                              {summary.approvedCount > 0 && (
-                                <Badge className="h-5 bg-emerald-600 hover:bg-emerald-600">
-                                  {summary.approvedCount} מאושרים
-                                </Badge>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </ScrollArea>
-              </div>
-            ) : null}
-            <div>
-              <Label>שם הפרויקט</Label>
-              <Input
-                className="mt-1"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="לדוגמה: מודעת השקה לפייסבוק"
-              />
-            </div>
-            <div>
-              <Label>סוג פרויקט</Label>
-              <Select
-                value={projectType}
-                onValueChange={(value: CreativeProjectType) =>
-                  setProjectType(value)
-                }
-              >
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="בחר סוג פרויקט" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="static">מודעה / גרפיקה סטטית</SelectItem>
-                  <SelectItem value="video">וידאו / storyboard</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>פורמט</Label>
-              <Select value={format} onValueChange={setFormat}>
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="9:16">סטורי / רילס 9:16</SelectItem>
-                  <SelectItem value="1:1">פוסט מרובע 1:1</SelectItem>
-                  <SelectItem value="4:5">פיד 4:5</SelectItem>
-                  <SelectItem value="16:9">וידאו רחב 16:9</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <VisualStyleSelect value={visualStyle} onChange={setVisualStyle} />
-            {mode === "manual" ? (
-              <>
-                <div>
-                  <Label>בריף / חומר גלם (אופציונלי)</Label>
-                  <Textarea
-                    className="mt-1 min-h-24"
-                    value={brief}
-                    onChange={(event) => setBrief(event.target.value)}
-                    placeholder="מטרה, קהל, סגנון, רפרנסים, מגבלות"
-                  />
-                </div>
-                <div>
-                  <Label>קופי משויך (אופציונלי)</Label>
-                  <Textarea
-                    className="mt-1 min-h-20"
-                    value={copyText}
-                    onChange={(event) => setCopyText(event.target.value)}
-                    placeholder="אפשר להדביק קופי ידנית או לשייך אחר כך ממחלקת הקופי"
-                  />
-                </div>
-              </>
-            ) : selectedCopyItem ? (
-              <div className="max-h-32 overflow-y-auto rounded-xl border bg-muted/20 p-3 text-sm">
-                <div className="font-semibold">קופי שיושב לפרויקט</div>
-                <p className="mt-2 whitespace-pre-wrap text-muted-foreground">
-                  {copyText || "אין טקסט קופי"}
-                </p>
-                {brief ? (
-                  <p className="mt-3 whitespace-pre-wrap text-xs text-muted-foreground">
-                    {brief}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        </ScrollArea>
-        <div className="shrink-0 border-t bg-background px-6 py-4">
-          {createHint ? (
-            <p className="mb-2 text-xs text-amber-600">{createHint}</p>
-          ) : null}
-          <Button
-            onClick={create}
-            disabled={saving || !canCreate}
-            className="w-full gap-1.5 bg-pink-600 hover:bg-pink-700"
-          >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            {mode === "from_copy"
-              ? "צור קריאייטיב מקופי קיים"
-              : "הכנס למחלקת קריאייטיב"}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function StatusDot({ status }: { status: string }) {
-  const config =
-    status === "waiting_approval"
-      ? { icon: Clock3, className: "text-amber-500" }
-      : status === "approved" || status === "published"
-        ? { icon: Check, className: "text-emerald-500" }
-        : status === "archived"
-          ? { icon: Archive, className: "text-gray-400" }
-          : { icon: Sparkles, className: "text-pink-500" };
-  const Icon = config.icon;
-  return (
-    <Icon className={cn("mt-0.5 h-3.5 w-3.5 shrink-0", config.className)} />
   );
 }

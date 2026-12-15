@@ -17,11 +17,35 @@ export type InstantPulseAlertsGate =
         | "instant_wa_disabled";
     };
 
+/** Why a run that passed the gate still sent nothing: another run held the tenant. */
+type InstantPulseAlertsSuppressed =
+  Exclude<InstantPulseAlertsGate["reason"], null> | "concurrent_run";
+
+/**
+ * One instant-alert run per tenant at a time. Concurrent snapshot refreshes
+ * each read the alert log before any of them wrote it, and sent the same alert.
+ */
+export type InstantAlertsRunLock = {
+  claim: (tenantId: string) => Promise<boolean>;
+  release: (tenantId: string) => Promise<void>;
+};
+
+/** The part of the Supabase client the run lock calls. */
+type RpcClient = {
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+};
+
+/** How long a run may hold the tenant before the next run may take it. */
+const RUN_LOCK_SECONDS = 180;
+
 type InstantPulseAlertResult = Awaited<
   ReturnType<typeof deliverInstantPulseAlerts>
 > & {
-  /** Why the run sent nothing at all, when the gate stopped it. */
-  suppressed?: Exclude<InstantPulseAlertsGate["reason"], null>;
+  /** Why the run sent nothing at all, when the gate or the run lock stopped it. */
+  suppressed?: InstantPulseAlertsSuppressed;
 };
 
 /** The tenant_heartbeat_settings fields the gate reads. */
@@ -41,12 +65,58 @@ export async function gatedInstantAlerts(
   setting: PulseAlertSetting,
   body: SnapshotRequest,
   input: InstantPulseAlertsInput,
+  lock: InstantAlertsRunLock = databaseRunLock(input.supabase),
 ): Promise<InstantPulseAlertResult> {
   const gate = instantPulseAlertsGate(setting, body);
   if (!gate.run) {
     return { ...noInstantAlerts(), suppressed: gate.reason };
   }
-  return await deliverInstantPulseAlerts(input);
+
+  if (!(await lock.claim(input.tenantId))) {
+    return { ...noInstantAlerts(), suppressed: "concurrent_run" };
+  }
+  try {
+    return await deliverInstantPulseAlerts(input);
+  } finally {
+    await lock.release(input.tenantId);
+  }
+}
+
+/**
+ * The run lock on tenant_heartbeat_settings (claim_instant_pulse_alerts_run).
+ * A failed claim is logged and the run goes ahead, as before the lock existed,
+ * so a missing function during a rolling deploy cannot silence alerts.
+ */
+export function databaseRunLock(supabase: RpcClient): InstantAlertsRunLock {
+  return {
+    claim: async (tenantId) => {
+      const { data, error } = await supabase.rpc(
+        "claim_instant_pulse_alerts_run",
+        { p_tenant_id: tenantId, p_seconds: RUN_LOCK_SECONDS },
+      );
+      if (error) {
+        console.error(
+          "[campaign-pulse] instant alert run lock failed; sending unlocked",
+          tenantId,
+          error.message,
+        );
+        return true;
+      }
+      return data === true;
+    },
+    release: async (tenantId) => {
+      const { error } = await supabase.rpc("release_instant_pulse_alerts_run", {
+        p_tenant_id: tenantId,
+      });
+      if (error) {
+        console.error(
+          "[campaign-pulse] instant alert run lock release failed; it expires on its own",
+          tenantId,
+          error.message,
+        );
+      }
+    },
+  };
 }
 
 /** The result when no instant alert ran (no snapshots, or delivery threw). */

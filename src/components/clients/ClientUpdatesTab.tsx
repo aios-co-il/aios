@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -36,7 +35,7 @@ import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import { toast } from "sonner";
 import AddTaskForm from "@/components/forms/AddTaskForm";
-import { TaskDetailDialog } from "@/components/tasks/TaskDetailDialog";
+import { TaskDetailDialog } from "@/components/tasks/detail/TaskDetailDialog";
 import { EntityTaskCard } from "@/components/tasks/EntityTaskCard";
 import { withTaskCreatorNames } from "@/lib/taskCreators";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
@@ -55,6 +54,8 @@ import {
 import { useUserRole } from "@/hooks/useUserRole";
 import { ClientUpdateBadges } from "@/components/clients/ClientUpdateBadges";
 import { ClientUpdateSourceFilterSelect } from "@/components/clients/ClientUpdateSourceFilterSelect";
+import { ClientUpdatesEmptyState } from "@/components/clients/ClientUpdatesEmptyState";
+import { ClientUpdatesDateRange } from "@/components/clients/ClientUpdatesDateRange";
 import {
   DISPLAY_UPDATE_TYPES,
   INTERACTION_TYPES,
@@ -64,6 +65,10 @@ import {
   type ClientMoodStatus,
 } from "@/lib/clientMoodHistory";
 import { SeoUpdateModal } from "@/components/clients/SeoUpdateModal";
+import { CLIENT_UPDATE_ATTACHMENT_COLUMNS } from "@/components/clients/updateAttachments/attachmentRules";
+import { uploadClientUpdateAttachments } from "@/components/clients/updateAttachments/clientUpdateAttachments";
+import { ClientUpdateAttachmentPicker } from "@/components/clients/updateAttachments/ClientUpdateAttachmentPicker";
+import { ClientUpdateAttachmentList } from "@/components/clients/updateAttachments/ClientUpdateAttachmentList";
 
 interface ClientUpdatesTabProps {
   clientId: string;
@@ -80,26 +85,26 @@ const MOOD_STATUS_OPTIONS = [
   {
     value: "happy",
     label: "😊 מבסוט / תקין",
-    color: "text-green-700",
-    bg: "bg-green-50 border-green-200",
+    color: "text-brand-accent-700 dark:text-brand-accent-400",
+    bg: "bg-surface-status-green border-brand-accent/30",
   },
   {
     value: "wavering",
     label: "😐 מתנדנד / רגיש",
-    color: "text-yellow-700",
-    bg: "bg-yellow-50 border-yellow-200",
+    color: "text-foreground",
+    bg: "bg-status-progress-surface border-brand-highlight/60",
   },
   {
     value: "churn_risk",
     label: "😟 סכנת נטישה / תלונה",
-    color: "text-red-700",
-    bg: "bg-red-50 border-red-200",
+    color: "text-destructive",
+    bg: "bg-surface-status-red border-destructive",
   },
   {
     value: "not_progressing",
     label: "😔 לא מתקדם",
-    color: "text-orange-700",
-    bg: "bg-orange-50 border-orange-200",
+    color: "text-muted-foreground",
+    bg: "bg-surface-status-yellow border-brand-highlight/60",
   },
 ];
 
@@ -117,6 +122,7 @@ export function ClientUpdatesTab({
   const [editingTask, setEditingTask] = useState<any>(null);
   const [newUpdate, setNewUpdate] = useState("");
   const [newUpdateType, setNewUpdateType] = useState<string>("weekly_update");
+  const [newFiles, setNewFiles] = useState<Array<File>>([]);
   const [seoUpdateOpen, setSeoUpdateOpen] = useState(false);
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
@@ -137,7 +143,9 @@ export function ClientUpdatesTab({
 
   // Sync local state with the actual client mood_status whenever it changes
   useEffect(() => {
-    if (currentMoodStatus) setCommStatus(currentMoodStatus);
+    if (currentMoodStatus) {
+      setCommStatus(currentMoodStatus);
+    }
   }, [currentMoodStatus]);
 
   // Fetch latest communication log for this client
@@ -152,7 +160,9 @@ export function ClientUpdatesTab({
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
-        if (error) return null;
+        if (error) {
+          return null;
+        }
         return data;
       } catch {
         return null;
@@ -164,14 +174,18 @@ export function ClientUpdatesTab({
   // Save communication log mutation
   const saveCommMutation = useMutation({
     mutationFn: async (statusOverride?: string) => {
-      if (!tenantId || !user?.id) throw new Error("Missing tenant or user");
+      if (!tenantId || !user?.id) {
+        throw new Error("Missing tenant or user");
+      }
       const statusToSave = statusOverride ?? commStatus;
       // 1) Update mood_status FIRST so the main badge syncs even if log insert fails
       const { error: clientError } = await supabase
         .from("clients")
         .update({ mood_status: statusToSave } as any)
         .eq("id", clientId);
-      if (clientError) throw clientError;
+      if (clientError) {
+        throw clientError;
+      }
       // 2) Then insert into communication_logs (best-effort)
       const { error: logError } = await (supabase as any)
         .from("communication_logs")
@@ -182,7 +196,9 @@ export function ClientUpdatesTab({
           interaction_type: commInteraction,
           updated_by: user.id,
         });
-      if (logError) console.warn("communication_logs insert failed:", logError);
+      if (logError) {
+        console.warn("communication_logs insert failed:", logError);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -233,7 +249,9 @@ export function ClientUpdatesTab({
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return withTaskCreatorNames(data || []);
     },
     enabled: !!clientId,
@@ -245,7 +263,9 @@ export function ClientUpdatesTab({
     queryFn: async () => {
       let query = supabase
         .from("client_updates")
-        .select("*")
+        .select(
+          `*, client_update_attachments (${CLIENT_UPDATE_ATTACHMENT_COLUMNS})`,
+        )
         .eq("client_id", clientId)
         .order("created_at", { ascending: false });
 
@@ -260,7 +280,9 @@ export function ClientUpdatesTab({
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!clientId,
@@ -278,7 +300,9 @@ export function ClientUpdatesTab({
           .select("id, status, interaction_type, note, created_at")
           .eq("client_id", clientId)
           .order("created_at", { ascending: true });
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
         return data ?? [];
       },
       enabled: !!clientId,
@@ -292,23 +316,41 @@ export function ClientUpdatesTab({
     mutationFn: async ({
       content,
       updateType,
+      files,
     }: {
       content: string;
       updateType: string;
+      files: Array<File>;
     }) => {
-      if (!tenantId || !user?.id) throw new Error("Missing tenant or user");
-      const { error } = await supabase.from("client_updates").insert({
-        client_id: clientId,
-        tenant_id: tenantId,
-        user_id: user.id,
-        content,
-        update_type: updateType,
-      } as any);
-      if (error) throw error;
+      if (!tenantId || !user?.id) {
+        throw new Error("Missing tenant or user");
+      }
+      const { data: entry, error } = await supabase
+        .from("client_updates")
+        .insert({
+          client_id: clientId,
+          tenant_id: tenantId,
+          user_id: user.id,
+          content,
+          update_type: updateType,
+        })
+        .select("id, tenant_id, client_id")
+        .single();
+      if (error) {
+        throw error;
+      }
+      return uploadClientUpdateAttachments(entry, files);
     },
-    onSuccess: () => {
+    onSuccess: (failedFiles) => {
       queryClient.invalidateQueries({ queryKey: ["client-updates", clientId] });
       setNewUpdate("");
+      setNewFiles([]);
+      if (failedFiles.length) {
+        toast.error(
+          `העדכון נשמר, אך לא הצלחנו לצרף: ${failedFiles.join(", ")}`,
+        );
+        return;
+      }
       toast.success("העדכון נוסף בהצלחה");
     },
     onError: (error) => {
@@ -335,7 +377,13 @@ export function ClientUpdatesTab({
 
   // Delete update mutation
   const deleteUpdateMutation = useMutation({
-    mutationFn: deleteClientUpdate,
+    mutationFn: ({
+      id,
+      attachmentPaths,
+    }: {
+      id: string;
+      attachmentPaths: Array<string>;
+    }) => deleteClientUpdate(id, attachmentPaths),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["client-updates", clientId] });
       toast.success("העדכון נמחק בהצלחה");
@@ -358,7 +406,9 @@ export function ClientUpdatesTab({
         .from("tasks")
         .update({ status })
         .eq("id", taskId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["client-tasks", clientId] });
@@ -375,11 +425,14 @@ export function ClientUpdatesTab({
       setSeoUpdateOpen(true);
       return;
     }
-    if (!newUpdate.trim()) return;
+    if (!newUpdate.trim()) {
+      return;
+    }
     saveCommMutation.mutate(commStatus);
     addUpdateMutation.mutate({
       content: newUpdate.trim(),
       updateType: newUpdateType,
+      files: newFiles,
     });
   };
 
@@ -391,8 +444,12 @@ export function ClientUpdatesTab({
   const historyEvents = useMemo(() => {
     const moodChanges = getClientMoodChanges(communicationLogs || []);
     const cutoff = new Date();
-    if (dateFilter === "week") cutoff.setDate(cutoff.getDate() - 7);
-    if (dateFilter === "month") cutoff.setDate(cutoff.getDate() - 30);
+    if (dateFilter === "week") {
+      cutoff.setDate(cutoff.getDate() - 7);
+    }
+    if (dateFilter === "month") {
+      cutoff.setDate(cutoff.getDate() - 30);
+    }
     const isInDateRange = (createdAt?: string | null) =>
       dateFilter === "all" || new Date(createdAt ?? 0) >= cutoff;
 
@@ -451,7 +508,7 @@ export function ClientUpdatesTab({
   return (
     <div className="space-y-4 overflow-x-hidden w-full" dir="rtl">
       {/* Composer (right 25%) + history filtered by סוג עדכון (left 75%), one white frame */}
-      <Card className="bg-card border-border/60 shadow-sm">
+      <Card className="bg-card border-border/60 shadow-elevation-1">
         <CardContent className="p-3 sm:p-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="md:col-span-1 space-y-3 min-w-0">
@@ -508,7 +565,9 @@ export function ClientUpdatesTab({
                   value={newUpdateType}
                   onValueChange={(value) => {
                     setNewUpdateType(value);
-                    if (value === "seo_update") setSeoUpdateOpen(true);
+                    if (value === "seo_update") {
+                      setSeoUpdateOpen(true);
+                    }
                   }}
                 >
                   <SelectTrigger className="h-8 text-sm bg-card">
@@ -553,6 +612,11 @@ export function ClientUpdatesTab({
                   )}
                 </Button>
               </div>
+              <ClientUpdateAttachmentPicker
+                files={newFiles}
+                onChange={setNewFiles}
+                disabled={addUpdateMutation.isPending}
+              />
             </div>
 
             <div className="md:col-span-3 min-w-0 space-y-3 md:border-s md:ps-4 border-border/60">
@@ -573,7 +637,9 @@ export function ClientUpdatesTab({
                       value={updateTypeFilter}
                       onValueChange={(value) => {
                         setUpdateTypeFilter(value);
-                        if (value !== "mood_change") setMoodFilter("all");
+                        if (value !== "mood_change") {
+                          setMoodFilter("all");
+                        }
                       }}
                     >
                       <SelectTrigger className="h-8 text-sm bg-card">
@@ -604,7 +670,9 @@ export function ClientUpdatesTab({
                       value={moodFilter}
                       onValueChange={(value) => {
                         setMoodFilter(value as MoodFilter);
-                        if (value !== "all") setUpdateTypeFilter("mood_change");
+                        if (value !== "all") {
+                          setUpdateTypeFilter("mood_change");
+                        }
                       }}
                     >
                       <SelectTrigger className="h-8 text-sm bg-card">
@@ -620,40 +688,29 @@ export function ClientUpdatesTab({
                       </SelectContent>
                     </Select>
                   </div>
-                  <RadioGroup
+                  <ClientUpdatesDateRange
                     value={dateFilter}
-                    onValueChange={(value) =>
-                      setDateFilter(value as DateFilter)
-                    }
-                    className="flex gap-3 flex-wrap pb-1"
-                  >
-                    <div className="flex items-center space-x-2 space-x-reverse">
-                      <RadioGroupItem value="week" id="week" />
-                      <Label htmlFor="week" className="cursor-pointer text-sm">
-                        שבוע
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2 space-x-reverse">
-                      <RadioGroupItem value="month" id="month" />
-                      <Label htmlFor="month" className="cursor-pointer text-sm">
-                        חודש
-                      </Label>
-                    </div>
-                    <div className="flex items-center space-x-2 space-x-reverse">
-                      <RadioGroupItem value="all" id="all" />
-                      <Label htmlFor="all" className="cursor-pointer text-sm">
-                        הכל
-                      </Label>
-                    </div>
-                  </RadioGroup>
+                    onChange={setDateFilter}
+                  />
                 </div>
               </div>
 
               <div className="space-y-2 max-h-[420px] overflow-y-auto">
                 {historyEvents.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border/70 bg-card p-4 text-center text-sm text-muted-foreground">
-                    אין עדכונים התואמים לסינון
-                  </div>
+                  <ClientUpdatesEmptyState
+                    dateFilter={dateFilter}
+                    filtersActive={
+                      updateTypeFilter !== "all" ||
+                      moodFilter !== "all" ||
+                      sourceFilter !== "all"
+                    }
+                    onShowAll={() => {
+                      setDateFilter("all");
+                      setUpdateTypeFilter("all");
+                      setMoodFilter("all");
+                      setSourceFilter("all");
+                    }}
+                  />
                 ) : (
                   historyEvents.map((event) => {
                     if (event.kind === "mood") {
@@ -775,6 +832,9 @@ export function ClientUpdatesTab({
                               <p className="text-sm whitespace-pre-wrap">
                                 {update.content}
                               </p>
+                              <ClientUpdateAttachmentList
+                                attachments={update.client_update_attachments}
+                              />
                               <div className="flex items-center justify-between mt-2">
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                                   <User className="h-3 w-3 shrink-0" />
@@ -812,7 +872,13 @@ export function ClientUpdatesTab({
                                       variant="ghost"
                                       className="h-6 w-6 text-destructive hover:text-destructive"
                                       onClick={() =>
-                                        deleteUpdateMutation.mutate(update.id)
+                                        deleteUpdateMutation.mutate({
+                                          id: update.id,
+                                          attachmentPaths:
+                                            update.client_update_attachments.map(
+                                              (file) => file.storage_path,
+                                            ),
+                                        })
                                       }
                                       disabled={deleteUpdateMutation.isPending}
                                     >
@@ -859,7 +925,7 @@ export function ClientUpdatesTab({
         {/* In Progress */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-blue-600" />
+            <Clock className="h-4 w-4 text-status-progress" />
             <h3 className="font-semibold text-sm">
               בביצוע
               <Badge variant="secondary" className="mr-2 text-xs">
@@ -901,7 +967,7 @@ export function ClientUpdatesTab({
         {/* Completed */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <CheckCheck className="h-4 w-4 text-green-600" />
+            <CheckCheck className="h-4 w-4 text-status-active" />
             <h3 className="font-semibold text-sm">
               הושלמו
               <Badge variant="secondary" className="mr-2 text-xs">
@@ -954,7 +1020,9 @@ export function ClientUpdatesTab({
         open={seoUpdateOpen}
         onOpenChange={(open) => {
           setSeoUpdateOpen(open);
-          if (!open) setNewUpdateType("weekly_update");
+          if (!open) {
+            setNewUpdateType("weekly_update");
+          }
         }}
       />
     </div>

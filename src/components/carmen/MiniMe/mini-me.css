@@ -1,0 +1,55 @@
+/* The Mini Me floats and reacts to Carmen's state. */
+.mini-me {
+  display: block;
+  aspect-ratio: 1;
+}
+.mini-me-figure {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The renders sit on white; the circle keeps only the frosted disc. */
+  border-radius: 9999px;
+  object-fit: cover;
+  animation: mini-me-float 3.4s ease-in-out infinite;
+}
+.mini-me[data-state="speaking"] .mini-me-figure {
+  animation: mini-me-talk 0.5s ease-in-out infinite alternate;
+}
+.mini-me[data-state="listening"] .mini-me-figure {
+  animation: mini-me-tilt 2.6s ease-in-out infinite alternate;
+}
+.mini-me[data-state="working"] .mini-me-figure {
+  animation: mini-me-tilt 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes mini-me-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes mini-me-talk {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+@keyframes mini-me-tilt {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-me-figure {
+    animation: none !important;
+  }
+}

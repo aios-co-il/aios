@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`taskFilters characterization > keeps every filter, preset and query result 1`] = `"227639985f37fcfde8a781af231c6b54f35cb94ca81d0b4f09b58b9e00ce2650"`;

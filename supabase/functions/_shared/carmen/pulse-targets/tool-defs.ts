@@ -5,11 +5,15 @@ import {
 } from "../../pulse/targets/kinds.ts";
 import { MARKET_RANGE_TEXT } from "./market-range.ts";
 
-/** Carmen's pulse-target tools: read, her market estimate, and a queued approved target. */
+/**
+ * Carmen's pulse-target tools: read, her market estimate, a queued approved
+ * target, and the client card fields (target included) still missing.
+ */
 export const PULSE_TARGET_TOOL_NAMES = [
   "get_pulse_targets",
   "set_market_target",
   "set_pulse_target",
+  "get_client_card_gaps",
 ] as const;
 
 /** One of the pulse-target tool names. */
@@ -88,6 +92,17 @@ export const PULSE_TARGET_TOOLS = [
         note: { type: "string", description: "הערה לאישור (לא חובה)" },
       },
       required: ["client_id", "platform", "goal", "value"],
+    },
+  },
+  {
+    name: "get_client_card_gaps",
+    description:
+      "דוח חוסרים בכרטיסי לקוח: לכל לקוח פעיל או בקליטה, מה חסר מתוך תקציב חודשי, יעד עלות לליד או ROAS, קמפיינר אחראי, קבוצת וואטסאפ ויום פגישה. בלי client_id — כל הלקוחות בהרשאה שלך, הכי חסרים קודם.",
+    parameters: {
+      type: "object",
+      properties: {
+        client_id: { type: "string", description: "מזהה לקוח (לא חובה)" },
+      },
     },
   },
 ];

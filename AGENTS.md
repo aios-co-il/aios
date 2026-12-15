@@ -10,6 +10,7 @@ This is the canonical instruction file for all coding agents; `CLAUDE.md` is a r
 
 - Development exists: each feature branch's Vercel Preview talks to AIOS Staging; `develop` is Staging and `main` is Production.
 - Follow **Feature → Preview → develop → verify on Staging → main**; name branches per `docs/git-conventions.md`.
+- **Multi-tenant, always:** every agent that writes code keeps tenant isolation and access checks intact (`CODING_STANDARDS.md` rule 15).
 - **Never modify Production directly:** no direct commits to `main`, ad-hoc Production SQL, or Production migrations without Staging verification. A merge to `main` is the Production approval, and branch protection limits who can perform it. Database fixes go to Staging first, including schema and data.
 - **Every database change is a migration** in `supabase/migrations/`, including data fixes and `ai_skills` rows that ship with a code change; the deploy workflow applies it per environment. `supabase/ops/` holds only Staging-only environment installers and read-only verification queries.
 - **Do not replay old WhatsApp notifications** while fixing delivery. Backfill or resend only after David explicitly approves that send. A fix landing on Production is not approval to deliver the missed messages.
@@ -25,8 +26,8 @@ This is the canonical instruction file for all coding agents; `CLAUDE.md` is a r
 
 - Target `develop` for feature PRs, including through `create-pr`; draft status is optional.
 - Every PR has a Linear issue; follow the PR title format in `docs/git-conventions.md` and set the issue to **In Review** when the PR is open.
-- A human merges every PR; hand off with the PR link and stop. In interactive sessions the next step starts when David writes, never on a scheduled check-in or poll; Routines follow `docs/agents/autonomic-issues.md`. Creating a PR, passing checks, or completing a task is not merge approval.
-- `develop` merges through its merge queue: a human adding a PR to the queue is the merge approval. Agents never add a PR to the queue, enable auto-merge, or set merge-triggering labels.
+- A human merges every PR to `main`; hand off with the PR link and stop. In interactive sessions the next step starts when David writes, never on a scheduled check-in or poll; Routines follow `docs/agents/autonomic-issues.md`. Creating a PR, passing checks, or completing a task is not merge approval.
+- `develop` merges through its merge queue. A human adding a PR to the queue is the merge approval; so is the `agent-merge` label, which an agent adds to its own PR to `develop` only after `CODING_STANDARDS.md` step 3 passes on the current head, under `docs/agents/releases.md`. Agents never enable auto-merge or add a PR to the queue any other way.
 
 ## Read before the relevant task
 
@@ -39,4 +40,5 @@ This is the canonical instruction file for all coding agents; `CLAUDE.md` is a r
 - **Creating or updating issues:** use Linear team **AIO** and read `docs/agents/issue-tracker.md`.
 - **Triaging issues:** read `docs/agents/triage-labels.md` for the five labels in AIO's **Triage** group.
 - **Exploring domain concepts or recording decisions:** read `docs/agents/domain.md` for the single-context glossary and ADR conventions.
-- **Autonomic issue pipeline (daily triage sweep and fix worker routines):** read `docs/agents/autonomic-issues.md` and `docs/agents/autonomic-issues-local.md`.
+- **QA runs (after a Production deploy or the daily module round):** read `docs/agents/qa.md`.
+- **Autonomic issue pipeline (bug-fix worker routine):** read `docs/agents/autonomic-issues.md` and `docs/agents/autonomic-issues-local.md`.

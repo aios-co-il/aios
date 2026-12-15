@@ -6,6 +6,7 @@ import {
   upsertPointer,
   shortText,
 } from "../_shared/carmen-memory.ts";
+import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { analysisKey } from "./analysis-key.ts";
 
 const corsHeaders = {
@@ -14,15 +15,18 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const MODEL = "gpt-4o-mini";
 
 type Insight = {
-  what_worked: { observation: string; example?: string }[];
-  what_failed: { observation: string; example?: string; reason?: string }[];
-  facts: { entity_type?: string; entity_id?: string; fact: string }[];
-  explicit_instructions: { instruction: string }[];
-  style_preferences: { preference: string }[];
+  what_worked: Array<{ observation: string; example?: string }>;
+  what_failed: Array<{
+    observation: string;
+    example?: string;
+    reason?: string;
+  }>;
+  facts: Array<{ entity_type?: string; entity_id?: string; fact: string }>;
+  explicit_instructions: Array<{ instruction: string }>;
+  style_preferences: Array<{ preference: string }>;
   session_summary: string;
   quality_score: number; // 1-5
   task_type?: string;
@@ -136,10 +140,15 @@ function buildSchema() {
 }
 
 async function analyze(
-  history: any[],
+  history: Array<any>,
   apiKey: string | null,
 ): Promise<Insight | null> {
-  if (!apiKey) return null;
+  if (!apiKey) {
+    console.error(
+      "[carmen-learn] no OpenAI key: project key and caller key both missing",
+    );
+    return null;
+  }
   const trimmed = history.slice(-40);
   const transcript = trimmed
     .map(
@@ -180,17 +189,22 @@ async function analyze(
   }
   const j = await r.json();
   const args = j?.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
-  if (!args) return null;
+  if (!args) {
+    console.error("[carmen-learn] AI returned no insights call");
+    return null;
+  }
   try {
     return JSON.parse(args) as Insight;
   } catch {
+    console.error("[carmen-learn] AI insights were not valid JSON");
     return null;
   }
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
 
   try {
     const { session_id, ai_conversation_id, force } = await req.json();
@@ -289,7 +303,9 @@ Deno.serve(async (req) => {
       await analysisKey(
         req.headers.get("Authorization") ?? "",
         session.user_id ?? null,
-        OPENAI_API_KEY ?? null,
+        // The project key, else the org's AI integration key: Production keeps it there, so
+        // reading only OPENAI_API_KEY failed every analysis (AIO-505).
+        await resolveOpenAIKey(),
       ),
     );
     if (!insight) {
@@ -317,11 +333,19 @@ Deno.serve(async (req) => {
       .join("\n");
 
     const emb = await embed(summaryFull);
-    const tags: string[] = [];
-    if (insight.what_worked.length) tags.push("worked");
-    if (insight.what_failed.length) tags.push("failed");
-    if (insight.explicit_instructions.length) tags.push("instructions");
-    if (insight.style_preferences.length) tags.push("style");
+    const tags: Array<string> = [];
+    if (insight.what_worked.length) {
+      tags.push("worked");
+    }
+    if (insight.what_failed.length) {
+      tags.push("failed");
+    }
+    if (insight.explicit_instructions.length) {
+      tags.push("instructions");
+    }
+    if (insight.style_preferences.length) {
+      tags.push("style");
+    }
 
     if (existing && force) {
       await supabase

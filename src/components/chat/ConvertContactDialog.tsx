@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTerminology } from "@/hooks/useTerminology";
 import { toast } from "sonner";
+import { setNewClientChatProvider } from "./set-new-client-chat-provider";
 import {
   Dialog,
   DialogContent,
@@ -85,7 +86,9 @@ export function ConvertContactDialog({
   const { data: agencies = [] } = useQuery({
     queryKey: ["agencies", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data } = await supabase
         .from("agencies")
         .select("id, name")
@@ -100,7 +103,9 @@ export function ConvertContactDialog({
   const { data: activeChatProvider } = useQuery({
     queryKey: ["active-chat-provider-for-convert", tenantId],
     queryFn: async () => {
-      if (!tenantId) return null;
+      if (!tenantId) {
+        return null;
+      }
       const { data, error } = await supabase
         .from("tenant_integrations")
         .select("integration_type")
@@ -142,10 +147,15 @@ export function ConvertContactDialog({
           .select()
           .single();
 
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
         return { data, type: "group" as const };
       } else if (type === "client") {
         const clientData = values as ClientFormValues;
+        if (!tenantId) {
+          throw new Error("לא נמצא tenant_id למשתמש");
+        }
         // Use the RPC so a campaigner who converts a contact is auto-assigned to
         // client_team — otherwise the new client is invisible to them (and to
         // anyone filtering clients by that campaigner).
@@ -160,18 +170,16 @@ export function ConvertContactDialog({
             p_notes: clientData.notes || undefined,
           },
         );
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
 
         if (activeChatProvider && newClientId) {
-          const { error: providerError } = await supabase
-            .from("clients")
-            .update({ active_chat_provider: activeChatProvider })
-            .eq("id", newClientId);
-          if (providerError)
-            console.error(
-              "Failed to set chat provider on new client:",
-              providerError,
-            );
+          await setNewClientChatProvider(supabase, {
+            tenantId,
+            clientId: newClientId,
+            provider: activeChatProvider,
+          });
         }
 
         return { id: newClientId as string, type: "client" as const };
@@ -190,7 +198,9 @@ export function ConvertContactDialog({
           })
           .select()
           .single();
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
 
         return { id: data.id, type: "lead" as const };
       }

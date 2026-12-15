@@ -21,6 +21,9 @@ type AutomationTrigger = Database["public"]["Enums"]["automation_trigger"];
  * prove what asked for it (proofs.ts). `carmen_request`: someone Carmen
  * may answer there asked her in that same chat moments ago (carmen-proof.ts).
  * `opt_in`: the client card's switch for that kind and target.
+ * `queue_approval`: an approved send_message row of agent_approval_queue.
+ * `send_as_log`: the claude_send_as_log row of a send in a person's own name
+ * that is going out now (send-as-proof.ts).
  */
 export type ClientRule =
   | { proof: "never"; refusal: ClientSendRefusal }
@@ -29,6 +32,8 @@ export type ClientRule =
   | { proof: "broadcast_sending" }
   | { proof: "automation" }
   | { proof: "carmen_request"; refusal: ClientSendRefusal }
+  | { proof: "queue_approval" }
+  | { proof: "send_as_log" }
   | { proof: "opt_in"; kind: ClientAutoSendKind };
 
 export const CLIENT_RULES: Record<SendKind, ClientRule> = {
@@ -45,6 +50,13 @@ export const CLIENT_RULES: Record<SendKind, ClientRule> = {
   // that group's client, asked her in that chat (AIO-349).
   // An approved send from the queue is AIO-350.
   carmen: { proof: "carmen_request", refusal: "carmen_unverified" },
+  // A send in a person's name (claude-send-as) that he approved in the
+  // queue for this group moments ago (approval-proof.ts).
+  approved_send: { proof: "queue_approval" },
+  // A send in the line owner's own name that he asked his agent for
+  // (claude_send_as, service role only, rate-limited and logged): David's
+  // decision of 13.12, the agent sends when he asks, without the queue.
+  owner_send: { proof: "send_as_log" },
 };
 
 /** The rule of a service-role send that names no kind. */
@@ -92,13 +104,13 @@ export function isClientSide(recipient: SendRecipient): boolean {
   );
 }
 
-const LEAD_ALERT_TRIGGERS: readonly AutomationTrigger[] = [
+const LEAD_ALERT_TRIGGERS: ReadonlyArray<AutomationTrigger> = [
   "lead_created",
   "lead_status_changed",
   "inbound_webhook_lead",
 ];
 
-const CAMPAIGN_ALERT_TRIGGERS: readonly AutomationTrigger[] = [
+const CAMPAIGN_ALERT_TRIGGERS: ReadonlyArray<AutomationTrigger> = [
   "ad_account_blocked",
   "ad_account_billing_issue",
   "account_stopped_spending",

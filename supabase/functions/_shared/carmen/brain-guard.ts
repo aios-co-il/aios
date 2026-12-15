@@ -10,25 +10,34 @@ import {
   BRAIN,
   brainLevel,
   carmenEnabledFor,
-  isCarmenName,
   toAccessRow,
   type BrainAccessRow,
 } from "./brain-access.ts";
+import { isCarmenAgentRow } from "./carmen-agent.ts";
 
-/** A user's permissions row for one Carmen agent, or null (unrestricted). */
+/**
+ * A user's permissions row for one Carmen agent, or null (unrestricted). A
+ * failed read also reads as null, unless `strict`: then it throws, for a
+ * caller that must not take "could not read" for "unrestricted".
+ */
 export async function loadCarmenAccessRow(
   sb: Pick<SupabaseClient, "from">,
   tenantId: string,
   carmenAgentId: string,
   userId: string,
+  { strict = false }: { strict?: boolean } = {},
 ): Promise<BrainAccessRow> {
-  const { data } = await sb
+  const { data, error } = await sb
     .from("carmen_command_center_access")
     .select("enabled, brain_access")
     .eq("tenant_id", tenantId)
     .eq("agent_id", carmenAgentId)
     .eq("user_id", userId)
     .maybeSingle();
+  if (error && strict) {
+    throw new Error(`Carmen permissions read failed: ${error.message}`);
+  }
+
   return toAccessRow(data);
 }
 
@@ -71,10 +80,15 @@ export function channelActionDenied(
   action: string,
   row: BrainAccessRow,
 ): Response | null {
-  if (OPEN_ACTIONS.has(action)) return null;
-  if (!carmenEnabledFor(row)) return brainDenied("carmen");
-  if (PARLIAMENT_ACTIONS.has(action) && !brainLevel(row, BRAIN.parliament))
+  if (OPEN_ACTIONS.has(action)) {
+    return null;
+  }
+  if (!carmenEnabledFor(row)) {
+    return brainDenied("carmen");
+  }
+  if (PARLIAMENT_ACTIONS.has(action) && !brainLevel(row, BRAIN.parliament)) {
     return brainDenied("parliament");
+  }
   return null;
 }
 
@@ -93,16 +107,22 @@ export async function internalBrainAllowed(
   if (typeof args.agentId === "string" && args.agentId) {
     const { data: agent } = await sb
       .from("ai_agents")
-      .select("id, name, tenant_id")
+      .select("id, name, tenant_id, is_carmen")
       .eq("id", args.agentId)
       .maybeSingle();
     // Unknown agent: run-ai-agent rejects it on its own.
-    if (!agent || !isCarmenName(agent.name)) return true;
+    if (!agent || !isCarmenAgentRow(agent)) {
+      return true;
+    }
     tenantId = agent.tenant_id;
   }
-  if (!tenantId) return true; // run-ai-agent rejects a request with neither.
+  if (!tenantId) {
+    return true;
+  } // run-ai-agent rejects a request with neither.
   const carmenId = (await resolveCarmenAgent(sb, tenantId))?.id;
-  if (!carmenId) return true; // no active Carmen to protect.
+  if (!carmenId) {
+    return true;
+  } // no active Carmen to protect.
   const row = await loadCarmenAccessRow(sb, tenantId, carmenId, args.userId);
   return brainLevel(row, BRAIN.internal) !== null;
 }

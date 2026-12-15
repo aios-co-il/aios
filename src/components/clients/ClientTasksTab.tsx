@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { CheckCircle2, Circle, Plus, Clock, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import AddTaskForm from "@/components/forms/AddTaskForm";
-import { TaskDetailDialog } from "@/components/tasks/TaskDetailDialog";
+import { TaskDetailDialog } from "@/components/tasks/detail/TaskDetailDialog";
 import { EntityTaskCard } from "@/components/tasks/EntityTaskCard";
 import { withTaskCreatorNames } from "@/lib/taskCreators";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
@@ -55,7 +55,9 @@ export function ClientTasksTab({ clientId, clientName }: ClientTasksTabProps) {
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return withTaskCreatorNames(data || []);
     },
     enabled: !!clientId,
@@ -73,7 +75,9 @@ export function ClientTasksTab({ clientId, clientName }: ClientTasksTabProps) {
         .from("tasks")
         .update({ status })
         .eq("id", taskId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["client-tasks", clientId] });
@@ -143,7 +147,7 @@ export function ClientTasksTab({ clientId, clientName }: ClientTasksTabProps) {
         {/* In Progress Column */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-blue-600" />
+            <Clock className="h-5 w-5 text-status-progress" />
             <h3 className="text-lg font-semibold">
               בביצוע
               <Badge variant="secondary" className="mr-2">
@@ -184,7 +188,7 @@ export function ClientTasksTab({ clientId, clientName }: ClientTasksTabProps) {
         {/* Completed Column */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <CheckCheck className="h-5 w-5 text-green-600" />
+            <CheckCheck className="h-5 w-5 text-status-active" />
             <h3 className="text-lg font-semibold">
               הושלמו
               <Badge variant="secondary" className="mr-2">

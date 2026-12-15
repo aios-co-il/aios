@@ -126,19 +126,23 @@ test("service helper refuses a document outside the authorized tenant before any
       return query;
     },
   };
-  const helpers = moduleFrom(
-    "supabase/functions/_shared/signature-automation.ts",
+  const prepare = moduleFrom(
+    "supabase/functions/_shared/signature/prepare-signing.ts",
+    { Deno: { env: { get: () => undefined } } },
+  );
+  const clone = moduleFrom(
+    "supabase/functions/_shared/signature/clone-template.ts",
     { Deno: { env: { get: () => undefined } } },
   );
   await expect(
-    helpers.prepareSignatureDocumentForSigning(client, {
+    prepare.prepareSignatureDocumentForSigning(client, {
       documentId: "doc",
       tenantId: "tenant-a",
       createdBy: "user",
     }),
   ).rejects.toThrow();
   await expect(
-    helpers.cloneSignatureFromTemplate(client, {
+    clone.cloneSignatureFromTemplate(client, {
       templateDocumentId: "doc",
       tenantId: "tenant-a",
       createdBy: "user",
@@ -150,7 +154,6 @@ test("service helper refuses a document outside the authorized tenant before any
 });
 
 test("submission validation failure is returned without retrying a legacy bypass", async () => {
-  let handler;
   let calls = 0;
   const supabase = {
     rpc: async () => {
@@ -158,23 +161,18 @@ test("submission validation failure is returned without retrying a legacy bypass
       return { error: { message: "missing_required_field" } };
     },
   };
-  moduleFrom(
-    "supabase/functions/submit-signature/index.ts",
-    {
-      Deno: {
-        env: { get: () => "" },
-        serve: (callback) => {
-          handler = callback;
-        },
-      },
-      Response,
-    },
+  const handler = moduleFrom(
+    "supabase/functions/submit-signature/handler.ts",
+    { Deno: { env: { get: () => "" } }, Response },
     {
       "https://esm.sh/@supabase/supabase-js@2.75.0": {
         createClient: () => supabase,
       },
+      "./request.ts": moduleFrom(
+        "supabase/functions/submit-signature/request.ts",
+      ),
     },
-  );
+  ).handleSubmitSignature;
   const response = await handler(
     new Request("https://example.invalid", {
       method: "POST",
@@ -196,23 +194,19 @@ test("the real Functions client receives a signing-link object immediately after
   const require = createRequire(import.meta.url);
   const sdkRequire = createRequire(require.resolve("@supabase/supabase-js"));
   const { FunctionsClient } = sdkRequire("@supabase/functions-js");
-  let handler;
   const link = {
     name: "QA",
     email: "qa@example.invalid",
     url: "https://example.invalid/sign/qa",
   };
-  moduleFrom(
-    "supabase/functions/send-signature-request/index.ts",
-    {
-      Deno: {
-        env: { get: () => "" },
-        serve: (callback) => {
-          handler = callback;
-        },
-      },
-      Response,
-    },
+  const http = moduleFrom(
+    "supabase/functions/send-signature-request/http.ts",
+    { Response },
+    { "../_shared/cors.ts": moduleFrom("supabase/functions/_shared/cors.ts") },
+  );
+  const handler = moduleFrom(
+    "supabase/functions/send-signature-request/handler.ts",
+    { Deno: { env: { get: () => "" } }, Response },
     {
       "https://esm.sh/@supabase/supabase-js@2.75.0": {
         createClient: () => ({
@@ -222,14 +216,15 @@ test("the real Functions client receives a signing-link object immediately after
       "../_shared/signature-access.ts": {
         requireSignatureAccess: async () => "tenant",
       },
-      "../_shared/signature-automation.ts": {
+      "../_shared/signature/prepare-signing.ts": {
         prepareSignatureDocumentForSigning: async () => ({
           documentId: "doc",
           signingLinks: [link],
         }),
       },
+      "./http.ts": http,
     },
-  );
+  ).handleSendSignatureRequest;
   const client = new FunctionsClient("https://example.invalid", {
     headers: { Authorization: "Bearer test-only" },
     customFetch: (url, init) => handler(new Request(url, init)),

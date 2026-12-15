@@ -33,7 +33,7 @@ import { Loader2, AlertCircle, Music2 } from "lucide-react";
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  assignedClientIds?: string[];
+  assignedClientIds?: Array<string>;
 }
 
 const MAX_VIDEOS_OPTIONS = [
@@ -62,7 +62,9 @@ export function TikTokTableDialog({
   const { data: integration, isLoading: checking } = useQuery({
     queryKey: ["tiktok-integration-status", tenantId],
     queryFn: async () => {
-      if (!tenantId) return null;
+      if (!tenantId) {
+        return null;
+      }
       const { data } = await supabase
         .from("tenant_integrations")
         .select("id, is_active, settings")
@@ -122,7 +124,9 @@ export function TikTokTableDialog({
           client_id: clientId || null,
         },
       });
-      if (res.error) throw res.error;
+      if (res.error) {
+        throw res.error;
+      }
       return res.data;
     },
     onSuccess: async (data) => {
@@ -145,7 +149,7 @@ export function TikTokTableDialog({
     onError: (e: any) => toast.error("שגיאה ביצירת הטבלה: " + e?.message),
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!tableName.trim()) {
       toast.error("יש להזין שם לטבלה");
@@ -156,16 +160,16 @@ export function TikTokTableDialog({
       return;
     }
     createMutation.mutate();
-  };
+  }
 
-  const handleClose = () => {
+  function handleClose() {
     setTableName("");
     setMaxVideos("50");
     setAgencyId("");
     setClientId("");
     setClientSearch("");
     onOpenChange(false);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>

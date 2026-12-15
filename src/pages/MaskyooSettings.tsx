@@ -1,3 +1,4 @@
+import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,15 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  Phone,
-  Settings,
-  Save,
-  Loader2,
-  ArrowRight,
-  RefreshCw,
-  Copy,
-} from "lucide-react";
+import { Phone, Settings, Save, Loader2, ArrowRight, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
@@ -42,7 +35,9 @@ export default function MaskyooSettings() {
         .select("*")
         .eq("tenant_id", tenantId!)
         .maybeSingle();
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data as any;
     },
     enabled: !!tenantId,
@@ -68,7 +63,9 @@ export default function MaskyooSettings() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (!tenantId) throw new Error("Missing tenant");
+      if (!tenantId) {
+        throw new Error("Missing tenant");
+      }
       const { error } = await supabase.from("maskyoo_settings" as any).upsert(
         {
           tenant_id: tenantId,
@@ -81,7 +78,9 @@ export default function MaskyooSettings() {
         },
         { onConflict: "tenant_id" },
       );
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       toast.success("הגדרות Maskyoo נשמרו");
@@ -214,8 +213,7 @@ export default function MaskyooSettings() {
                   variant="outline"
                   size="icon"
                   onClick={() => {
-                    navigator.clipboard.writeText(webhookUrl);
-                    toast.success("הועתק");
+                    void copyToClipboard(webhookUrl, "הועתק");
                   }}
                 >
                   <Copy className="h-4 w-4" />

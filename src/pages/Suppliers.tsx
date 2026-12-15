@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CarmenLoadingScreen } from "@/components/shared/CarmenLoadingScreen";
 import { isQueryResolving } from "@/lib/queryUi";
 import { Badge } from "@/components/ui/badge";
-import { Truck, Phone, Mail, Coins, Pencil, Trash2 } from "lucide-react";
+import { Truck, Phone, Mail, Pencil, Trash2 } from "lucide-react";
 import { AddSupplierForm } from "@/components/forms/AddSupplierForm";
 import { EditSupplierDialog } from "@/components/forms/EditSupplierDialog";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTerminology } from "@/hooks/useTerminology";
+import { SUPPLIER_TYPE_LABELS } from "@/lib/supplierTypes";
 
 export default function Suppliers() {
   const [editingSupplier, setEditingSupplier] = useState<any>(null);
@@ -27,7 +28,9 @@ export default function Suppliers() {
   } = useQuery({
     queryKey: ["suppliers", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("suppliers")
         .select(
@@ -40,7 +43,9 @@ export default function Suppliers() {
         )
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!tenantId,
@@ -55,7 +60,9 @@ export default function Suppliers() {
         .from("suppliers")
         .delete()
         .eq("id", supplierId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["suppliers", tenantId] });
@@ -85,12 +92,8 @@ export default function Suppliers() {
 
   const getTypeText = (type: string) => {
     const types: Record<string, string> = {
+      ...SUPPLIER_TYPE_LABELS,
       campaigner: t("role_campaigner"),
-      media: "מדיה",
-      design: "עיצוב",
-      creative: "קריאייטיב",
-      dev: "פיתוח",
-      other: "אחר",
     };
     return types[type] || type;
   };
@@ -107,7 +110,7 @@ export default function Suppliers() {
       {suppliersResolving && (
         <CarmenLoadingScreen
           variant="card"
-          messages={["כרמן אוספת את הספקים…"]}
+          messages={["{name} {אוספת|אוסף} את הספקים…"]}
         />
       )}
 

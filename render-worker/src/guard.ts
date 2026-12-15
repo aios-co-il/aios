@@ -1,6 +1,6 @@
 // Run input is written by tenant members (marketing_runs allows their inserts), so the
 // worker never trusts a path or URL from it: storage paths must stay inside the run's
-// tenant folder, and remote files may only come from known media hosts.
+// tenant folder, and remote files may only come from known media hosts (media-source.ts).
 import { rowsOf } from "./jobs/rows.ts";
 import type { RunItem, VideoRun, WorkItemRow } from "./jobs/types.ts";
 import type { SupabaseRest } from "./supabaseRest.ts";
@@ -16,10 +16,11 @@ export function assertTenantPath(tenantId: string, path: unknown) {
       (segment) => !segment || segment === "." || segment === "..",
     ) ||
     /[\\\0]/.test(value)
-  )
+  ) {
     throw new Error(
       `storage path outside the tenant folder: ${value.slice(0, 120)}`,
     );
+  }
   return value;
 }
 
@@ -27,97 +28,6 @@ export function assertTenantPath(tenantId: string, path: unknown) {
 export function safeSegment(value: unknown, fallback = "general") {
   const text = String(value ?? "").trim();
   return /^[A-Za-z0-9_-]{1,80}$/.test(text) ? text : fallback;
-}
-
-const defaultHosts = () =>
-  [
-    process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).host : "",
-    ...String(process.env.MEDIA_URL_HOSTS ?? "")
-      .split(",")
-      .map((host) => host.trim())
-      .filter(Boolean),
-  ].filter(Boolean);
-
-/**
- * The bucket and path behind a link to this project's private entity-attachments bucket, or null.
- * The app keeps uploads as entity-attachments links that nobody can fetch as they are, and
- * signs them when it reads them (src/components/marketing/lib/resolveCreativeImageUrl.ts).
- * The worker downloads them with its own key instead.
- */
-export function privateStorageObject(
-  url: unknown,
-  projectUrl = process.env.SUPABASE_URL,
-): StoredObject | null {
-  let link: URL;
-  let project: URL;
-  try {
-    link = new URL(String(url));
-    project = new URL(String(projectUrl));
-  } catch {
-    return null;
-  }
-  if (link.host !== project.host) return null;
-  const match = link.pathname.match(
-    /^\/storage\/v1\/object\/(?:public|sign)\/entity-attachments\/(.+)$/,
-  );
-  if (!match) return null;
-  try {
-    return { bucket: "entity-attachments", path: decodeURIComponent(match[1]) };
-  } catch {
-    return null;
-  }
-}
-
-/** https only, on the Supabase project, *.supabase.co, or MEDIA_URL_HOSTS. */
-export function assertMediaUrl(url: unknown, hosts = defaultHosts()) {
-  let parsed: URL;
-  try {
-    parsed = new URL(String(url));
-  } catch {
-    throw new Error("media url is not a valid URL");
-  }
-  const allowed =
-    parsed.protocol === "https:" &&
-    (hosts.includes(parsed.host) || parsed.hostname.endsWith(".supabase.co"));
-  if (!allowed) throw new Error(`media host not allowed: ${parsed.host}`);
-  return parsed.toString();
-}
-
-/**
- * The storage object behind a file a job reads: a `bucket` path, or a link to the project's
- * private entity-attachments bucket (a user's upload). null: another https link.
- */
-export function storedObject(
-  pathOrUrl: unknown,
-  bucket: string,
-): StoredObject | null {
-  const value = String(pathOrUrl ?? "");
-  return /^https?:\/\//.test(value)
-    ? privateStorageObject(value)
-    : { bucket, path: value };
-}
-
-/**
- * The bytes of a file a job reads: a `bucket` path in the run's tenant folder, a link to the
- * project's private entity-attachments bucket (a user's upload, read with the worker's key and
- * only from the tenant folder), or an https link on an allowed media host.
- */
-export async function readMedia(
-  db: Pick<SupabaseRest, "download">,
-  tenantId: string,
-  pathOrUrl: unknown,
-  bucket: string,
-) {
-  const value = String(pathOrUrl ?? "");
-  const stored = storedObject(value, bucket);
-  if (stored)
-    return db.download(stored.bucket, assertTenantPath(tenantId, stored.path));
-  const response = await fetch(assertMediaUrl(value));
-  if (!response.ok)
-    throw new Error(
-      `media download ${response.status}: ${value.slice(0, 200)}`,
-    );
-  return new Uint8Array(await response.arrayBuffer());
 }
 
 /**
@@ -134,8 +44,9 @@ export async function loadRunItem(
       `id=eq.${encodeURIComponent(String(run.item_id))}&tenant_id=eq.${encodeURIComponent(run.tenant_id)}&select=id,tenant_id,client_id`,
     ),
   );
-  if (!item)
+  if (!item) {
     throw new Error("run item is not in the run's tenant (is required)");
+  }
   return {
     ...item,
     folder: `${run.tenant_id}/${safeSegment(item.client_id)}/${item.id}`,
@@ -154,8 +65,9 @@ export async function loadRunScene<Scene>(
       `id=eq.${encodeURIComponent(String(run.scene_id))}&item_id=eq.${encodeURIComponent(String(run.item_id))}&tenant_id=eq.${encodeURIComponent(run.tenant_id)}&select=${columns}`,
     ),
   );
-  if (!scene)
+  if (!scene) {
     throw new Error("run scene is not in the run's item (is required)");
+  }
   return scene;
 }
 
@@ -164,21 +76,19 @@ export const finalError = (message: string) =>
   Object.assign(new Error(message), { final: true });
 
 /**
- * Whether `error` carries `flag`: finalError's `final` (a retry would pay again) or a provider
- * job's `submitted` (the provider holds a job, so the run must not switch engines).
+ * Whether `error` carries `flag`: finalError's `final` (a retry would pay again), a provider
+ * job's `submitted` (the provider holds a job, so the run must not switch engines) or
+ * `modelUnavailable` (the provider no longer serves the model, before any job was accepted).
  */
-export function flagged(error: unknown, flag: "final" | "submitted"): boolean {
+export function flagged(
+  error: unknown,
+  flag: "final" | "submitted" | "modelUnavailable",
+): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
     Boolean(Reflect.get(error, flag))
   );
-}
-
-/** A file in a storage bucket. */
-export interface StoredObject {
-  bucket: string;
-  path: string;
 }
 
 /** The run columns that place a job's rows: its tenant and work item. */

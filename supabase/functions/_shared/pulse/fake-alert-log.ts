@@ -5,23 +5,24 @@
  */
 import type { CarmenReportRecipient } from "../carmen-report-recipients/resolve.ts";
 import {
-  DEFAULT_PULSE_ALERT_RULES,
   deliverInstantPulseAlerts,
   type InstantPulseAlertsInput,
   type PulseSnapshotAlertInput,
 } from "../pulse-instant-alerts.ts";
+import { ALL_FINDINGS } from "./test-fixtures.ts";
 
 type Row = Record<string, unknown>;
 
 type Result =
-  { data: Row[]; error: null } | { data: null; error: { message: string } };
+  | { data: Array<Row>; error: null }
+  | { data: null; error: { message: string } };
 
 /** The builder calls deliverInstantPulseAlerts makes. */
 type FakeQuery = {
   select: () => FakeQuery;
   eq: (col: string, val: unknown) => FakeQuery;
   is: (col: string, val: null) => FakeQuery;
-  in: (col: string, vals: unknown[]) => FakeQuery;
+  in: (col: string, vals: Array<unknown>) => FakeQuery;
   or: (filter: string) => FakeQuery;
   gte: (col: string, val: string) => FakeQuery;
   order: (col: string, opts?: { ascending?: boolean }) => FakeQuery;
@@ -51,13 +52,12 @@ export const OWNER_RECIPIENT: CarmenReportRecipient = {
 };
 
 /** Pulse rules without no_contact, so a run checks the other rules alone. */
-export const NO_CONTACT_OFF = {
-  ...DEFAULT_PULSE_ALERT_RULES,
-  no_contact_enabled: false,
-};
+export const NO_CONTACT_OFF = { ...ALL_FINDINGS, no_contact_enabled: false };
 
 /** Client c1, contacted on WEDNESDAY, with these snapshot flags. */
-export const healthy = (flags: string[] = []): PulseSnapshotAlertInput => ({
+export const healthy = (
+  flags: Array<string> = [],
+): PulseSnapshotAlertInput => ({
   client_id: "c1",
   client_name: "Acme",
   status: "warning",
@@ -72,17 +72,17 @@ export const healthy = (flags: string[] = []): PulseSnapshotAlertInput => ({
  * and every insert into a `failingInserts` table returns an error.
  */
 export function fakeSupabase(
-  log: Row[] = [],
+  log: Array<Row> = [],
   options: {
-    grants?: Row[];
-    roles?: Row[];
-    managedAgencies?: Row[];
-    profiles?: Row[];
-    failing?: string[];
-    failingInserts?: string[];
+    grants?: Array<Row>;
+    roles?: Array<Row>;
+    managedAgencies?: Array<Row>;
+    profiles?: Array<Row>;
+    failing?: Array<string>;
+    failingInserts?: Array<string>;
   } = {},
 ) {
-  const db: Record<string, Row[]> = {
+  const db: Record<string, Array<Row>> = {
     pulse_instant_alert_log: log,
     agency_tenant_access: options.grants ?? [],
     user_roles: options.roles ?? [],
@@ -155,7 +155,7 @@ export function fakeSupabase(
 export async function run(
   supabase: ReturnType<typeof fakeSupabase>,
   now: Date,
-  snapshots: PulseSnapshotAlertInput[] = [ACME],
+  snapshots: Array<PulseSnapshotAlertInput> = [ACME],
   extra: Partial<InstantPulseAlertsInput> = {},
 ) {
   supabase.clock = now.toISOString();
@@ -168,7 +168,7 @@ export async function run(
     reportRecipients: [OWNER_RECIPIENT],
     snapshots,
     criticalIssues: [],
-    rules: DEFAULT_PULSE_ALERT_RULES,
+    rules: ALL_FINDINGS,
     queueWhatsApp: async (message, phone) => (
       sends.push({ message, phone }),
       true

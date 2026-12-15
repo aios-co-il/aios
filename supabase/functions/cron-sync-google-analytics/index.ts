@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   const supabase = createClient(supabaseUrl, serviceKey);
 
   const startedAt = new Date().toISOString();
-  const results: any[] = [];
+  const results: Array<any> = [];
 
   // Process tables in batches and self-invoke the next batch, so a large number
   // of GA tables completes across chained invocations instead of timing out in
@@ -42,9 +42,13 @@ Deno.serve(async (req) => {
       .from("crm_tables")
       .select("id, tenant_id, name, integration_settings, integration_type")
       .eq("integration_type", "google_analytics")
+      // A switched-off report (an inactive client's) pulls no data.
+      .not("campaign_active", "is", false)
       .order("id");
 
-    if (tablesError) throw tablesError;
+    if (tablesError) {
+      throw tablesError;
+    }
 
     const tables = (allTables || []).slice(
       batchOffset,

@@ -35,7 +35,9 @@ export function DeleteTenantDialog({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("לא מחובר למערכת");
+      if (!session) {
+        throw new Error("לא מחובר למערכת");
+      }
 
       const response = await supabase.functions.invoke("delete-tenant", {
         body: { tenant_id: tenantId },
@@ -44,8 +46,12 @@ export function DeleteTenantDialog({
         },
       });
 
-      if (response.error) throw response.error;
-      if (response.data?.error) throw new Error(response.data.error);
+      if (response.error) {
+        throw response.error;
+      }
+      if (response.data?.error) {
+        throw new Error(response.data.error);
+      }
 
       return response.data;
     },
@@ -67,11 +73,11 @@ export function DeleteTenantDialog({
     },
   });
 
-  const handleDelete = () => {
+  function handleDelete() {
     if (tenant && confirmText === tenant.name) {
       deleteMutation.mutate(tenant.id);
     }
-  };
+  }
 
   const isConfirmed = confirmText === tenant?.name;
 

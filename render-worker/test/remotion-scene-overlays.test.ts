@@ -19,7 +19,8 @@ import {
 import { SCENE_OVERLAYS as CARMEN_OVERLAYS } from "../../supabase/functions/_shared/workshop/scene-overlays.ts";
 import { buildTimeline } from "../src/compose/timeline.ts";
 import { buildWorkshopManifest } from "../src/compose/workshop-manifest.ts";
-import { loadFilmSettings, loadFilmSources } from "../src/jobs/render.ts";
+import { loadFilmSources } from "../src/jobs/film-sources.ts";
+import { loadFilmSettings } from "../src/jobs/film-settings.ts";
 
 const FRAMES = {
   "9:16": { width: 1080, height: 1920, fps: 25 },
@@ -43,7 +44,7 @@ describe("scene overlays", () => {
   test("render-job passes every overlay but none to the film", () => {
     const job = readFileSync(
       new URL(
-        "../../workers/creative-video/remotion/render-job.mjs",
+        "../../workers/creative-video/remotion/job/vocabulary.mjs",
         import.meta.url,
       ),
       "utf8",
@@ -108,7 +109,9 @@ describe("scene overlays", () => {
       );
     }
     expect(nearTop.length).toBeGreaterThan(0);
-    for (const piece of nearTop) expect(piece.opacity).toBeLessThan(0.2);
+    for (const piece of nearTop) {
+      expect(piece.opacity).toBeLessThan(0.2);
+    }
   });
 
   test("confetti bursts at the scene's start, fills the frame, then falls out of it", () => {

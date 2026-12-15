@@ -69,13 +69,13 @@ export function AddTenantForm({
 
   // Use controlled or internal state
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const setOpen = (value: boolean) => {
+  function setOpen(value: boolean) {
     if (onOpenChange) {
       onOpenChange(value);
     } else {
       setInternalOpen(value);
     }
-  };
+  }
 
   const { data: tenants } = useQuery({
     queryKey: ["tenants"],
@@ -84,7 +84,9 @@ export function AddTenantForm({
         .from("tenants")
         .select("id, name")
         .order("name");
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
   });
@@ -97,7 +99,9 @@ export function AddTenantForm({
         .from("tenant_templates")
         .select("id, name, description, source_tenant_id, is_public")
         .order("name");
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
   });
@@ -110,13 +114,15 @@ export function AddTenantForm({
         .from("terminology_presets" as any)
         .select("id, name, description, is_public")
         .order("name");
-      if (error) throw error;
-      return data as unknown as {
+      if (error) {
+        throw error;
+      }
+      return data as unknown as Array<{
         id: string;
         name: string;
         description: string | null;
         is_public: boolean;
-      }[];
+      }>;
     },
   });
 
@@ -149,7 +155,9 @@ export function AddTenantForm({
         },
       );
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return result;
     },
     onSuccess: (result) => {
@@ -206,8 +214,10 @@ export function AddTenantForm({
     },
   });
 
-  const handleSwitchToNewTenant = async () => {
-    if (!newTenantId || !userId) return;
+  async function handleSwitchToNewTenant() {
+    if (!newTenantId || !userId) {
+      return;
+    }
 
     try {
       await supabase.from("user_active_tenant").upsert(
@@ -225,9 +235,9 @@ export function AddTenantForm({
       console.error("Error switching to new tenant:", error);
       toast.error("שגיאה במעבר לארגון החדש");
     }
-  };
+  }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     // Use parentTenantId prop if provided, otherwise use selectedParentTenant (if not empty)
     const finalParentId =
@@ -256,7 +266,7 @@ export function AddTenantForm({
       template_id: template?.source_tenant_id || undefined,
       terminology_preset_id: terminologyPresetId,
     });
-  };
+  }
 
   const formContent = (
     <form onSubmit={handleSubmit} className="space-y-4" dir="rtl">

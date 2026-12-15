@@ -2,24 +2,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   buildAllLevelInsightRecords,
   buildCampaignOptimizationGoalMap,
-  buildResultLeadTypeMap,
+  buildResultLeadTypeMaps,
   buildResultMetricMaps,
   type CampaignStatus,
   type InsightRecord,
   FB_INSIGHTS_FIELD_KEYS,
   FB_INSIGHTS_FIELD_NAMES,
   FB_INSIGHTS_FIELD_TYPES,
-  fetchLastMetaCampaignActivity,
   latestCampaignUpdatedTime,
 } from "../_shared/fbInsights.ts";
+import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import {
   buildDestinationTypeMaps,
   fetchAdsets,
 } from "../_shared/fb-insights/adsets.ts";
-import {
-  resolveAdsSyncWindow,
-  toDateString,
-} from "../_shared/report-sync-window.ts";
+import { toDateString } from "../_shared/report-sync-window.ts";
+import { resolveManualSyncWindow } from "../_shared/ads-sync/requested-window.ts";
 import { isWriteSuccess } from "../_shared/ads-sync/outcome.ts";
 import { redactSyncError } from "../_shared/ads-sync/redact.ts";
 import { syncRunBody } from "../_shared/ads-sync/run-response.ts";
@@ -28,6 +26,7 @@ import {
   saveSyncRun,
 } from "../_shared/ads-sync/save-run.ts";
 import { syncAdsWindow } from "../_shared/ads-sync/write-window.ts";
+import { resolveFacebookToken } from "../_shared/fb-insights/table-token.ts";
 
 const SOURCE = "sync-facebook-insights";
 
@@ -87,7 +86,8 @@ Deno.serve(async (req) => {
       user = authedUser;
     }
 
-    const { table_id } = await req.json();
+    const requestBody = await req.json();
+    const { table_id } = requestBody;
 
     if (!table_id) {
       return new Response(JSON.stringify({ error: "table_id required" }), {
@@ -158,67 +158,14 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Prefer the connection stored on the table (Anna/Yuval/David), then org-visible, then any active FB token.
-    const storedIntegrationId =
-      settings.integration_id || settings.integrationId || null;
-    let integration: {
-      api_key?: string | null;
-      shared_from_integration_id?: string | null;
-    } | null = null;
-
-    if (storedIntegrationId) {
-      const { data: stored } = await supabase
-        .from("tenant_integrations")
-        .select("api_key, shared_from_integration_id")
-        .eq("id", storedIntegrationId)
-        .in("integration_type", ["facebook", "facebook_lead_ads"])
-        .eq("is_active", true)
-        .maybeSingle();
-      integration = stored;
-    }
-
-    if (!integration?.api_key) {
-      const { data: orgIntegration } = await supabase
-        .from("tenant_integrations")
-        .select("api_key, shared_from_integration_id")
-        .eq("tenant_id", tableTenantId)
-        .in("integration_type", ["facebook", "facebook_lead_ads"])
-        .eq("is_active", true)
-        .in("connection_visibility", ["org", "private"])
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      integration = orgIntegration;
-    }
-
-    if (!integration?.api_key) {
-      const { data: fallback } = await supabase
-        .from("tenant_integrations")
-        .select("api_key, shared_from_integration_id")
-        .eq("tenant_id", tableTenantId)
-        .in("integration_type", ["facebook", "facebook_lead_ads"])
-        .eq("is_active", true)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      integration = fallback;
-    }
-
-    // If this is a shared integration, fetch the source integration's token
-    if (integration?.shared_from_integration_id && !integration?.api_key) {
-      const { data: sourceIntegration } = await supabase
-        .from("tenant_integrations")
-        .select("api_key")
-        .eq("id", integration.shared_from_integration_id)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (sourceIntegration?.api_key) {
-        integration = { ...integration, api_key: sourceIntegration.api_key };
-      }
-    }
-
-    if (!integration?.api_key) {
+    // The table's stored connection only when its tenant may use it (_shared/fb-insights/table-token.ts).
+    const accessToken = await resolveFacebookToken(
+      supabase,
+      tableTenantId,
+      settings,
+      SOURCE,
+    );
+    if (!accessToken) {
       return new Response(
         JSON.stringify({ error: "Facebook not configured" }),
         {
@@ -228,7 +175,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    const accessToken = integration.api_key;
     const run = { tableId: table_id, tenantId: tableTenantId };
     recordFailure = failedRunRecorder(supabase, {
       ...run,
@@ -324,12 +270,26 @@ Deno.serve(async (req) => {
         until = today;
     }
 
-    // `date_range` is the table's display default; reports can look back further than
-    // that, so always pull (and keep) at least the deepest report window.
-    const syncWindow = resolveAdsSyncWindow(
-      { startDate: toDateString(since), endDate: toDateString(until) },
-      toDateString(now),
-    );
+    // A body window (the report screen's range, 30 days per request) is fetched as
+    // given; without one, `date_range` is widened to the legacy 120-day pull.
+    const resolvedWindow = resolveManualSyncWindow(requestBody, {
+      configured: {
+        startDate: toDateString(since),
+        endDate: toDateString(until),
+      },
+      internal: isInternalCron && hasServiceRole,
+      now,
+    });
+    if (!resolvedWindow.ok) {
+      console.warn(
+        `[sync-facebook-insights] rejected window for ${table_id}: ${resolvedWindow.error}`,
+      );
+      return new Response(JSON.stringify({ error: resolvedWindow.error }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const syncWindow = resolvedWindow.window;
     const sinceStr = syncWindow.startDate;
     const untilStr = syncWindow.endDate;
 
@@ -361,9 +321,10 @@ Deno.serve(async (req) => {
       "sync-facebook-insights",
     );
     const campaignObjectives: Record<string, string | null | undefined> = {};
-    for (const c of Object.values(campaignStatuses))
+    for (const c of Object.values(campaignStatuses)) {
       campaignObjectives[c.id] = c.objective;
-    const resultLeadTypes = buildResultLeadTypeMap(adsets, campaignObjectives);
+    }
+    const resultLeadTypes = buildResultLeadTypeMaps(adsets, campaignObjectives);
     const optimizationGoals = buildCampaignOptimizationGoalMap(adsets);
     const resultMetrics = buildResultMetricMaps(adsets);
     const destinationTypes = buildDestinationTypeMaps(adsets);
@@ -473,10 +434,11 @@ Deno.serve(async (req) => {
     // Account status always; last_sync_at only after a successful write (saveSyncRun).
     const { lastSyncAt } = await saveSyncRun(supabase, run, {
       outcome,
+      catchup: !resolvedWindow.stampsLastSync,
       fallbackSettings: settings,
       settingsPatch: {
         ...(isWriteSuccess(outcome.status)
-          ? { last_insights_until: untilStr }
+          ? { last_insights_until: latestInsightsUntil(settings, untilStr) }
           : {}),
         last_campaign_updated_at: lastCampaignUpdatedAt,
         last_meta_activity: lastMetaActivity,
@@ -508,3 +470,17 @@ Deno.serve(async (req) => {
     );
   }
 });
+
+/**
+ * An explicit window can end in the past (an older 30-day piece), so the
+ * marker only moves forward.
+ */
+function latestInsightsUntil(
+  settings: { last_insights_until?: unknown },
+  untilStr: string,
+): string {
+  const previous = settings.last_insights_until;
+  return typeof previous === "string" && previous > untilStr
+    ? previous
+    : untilStr;
+}

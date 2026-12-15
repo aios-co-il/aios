@@ -28,6 +28,13 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     private lateinit var account: AiosAccount
     private var engine: WakeWordEngine? = null
     private var conversation: LiveConversation? = null
+    private var cue: ActivationCue? = null
+
+    /** The stored voice this activation speaks in, read once so the cue and the call agree. */
+    private var callVoice: VoicePreference.Choice? = null
+
+    /** The project this activation's questions go to ("היי לילו"), null for Carmen herself. */
+    private var callProject: String? = null
     private var talkWhenReady = false
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -103,38 +110,40 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         }
     }
 
-    override fun onWakeWord(words: List<RecognizedWord>) {
-        activate(words.joinToString(" ") { "${it.word}:${"%.2f".format(it.confidence)}" })
+    override fun onWakeWord(words: List<RecognizedWord>, wake: WakeName) {
+        activate(words.joinToString(" ") { "${it.word}:${"%.2f".format(it.confidence)}" }, wake.projectWord)
     }
 
-    private fun activate(detail: String) {
+    private fun activate(detail: String, projectWord: String? = null) {
         if (!gate.tryActivate(System.currentTimeMillis())) {
             log.record(EventLog.Event.WAKE_IGNORED, detail)
             return
         }
+        callProject = projectWord
         engine?.setPaused(true)
         status = Status.ACTIVE
         log.record(EventLog.Event.WAKE_DETECTED, detail)
         CarmenSession.begin()
         showCarmen()
         val activatedAt = System.currentTimeMillis()
-        if (account.isSignedIn) {
-            // Carmen says "כן, אני מקשיבה" herself, in her own voice, once the call connects.
-            startConversation(activatedAt)
-        } else {
-            voice.acknowledge(
-                onStart = { ms -> log.record(EventLog.Event.VOICE_STARTED, "latency_ms=$ms") },
-                onDone = { handler.post { startConversation(activatedAt) } },
-            )
+        // Typing and "אני כבר איתך" at once; once connected Carmen greets herself (AIO-543).
+        cue?.release()
+        val voices = VoicePreference(this, account)
+        callVoice = voices.selected
+        // A pick made elsewhere meanwhile reaches the phone here and applies from the next call.
+        voices.refresh()
+        cue = ActivationCue(this, callVoice?.id).also { activationCue ->
+            activationCue.play { if (!account.isSignedIn) startConversation(activatedAt) }
         }
+        if (account.isSignedIn) startConversation(activatedAt)
         handler.postDelayed(endSessionOnTimeout, ActivationGate.DEFAULT_MAX_SESSION_MS)
     }
 
-    /** After "כן, אני מקשיבה", opens the live conversation with Carmen's brain. */
+    /** Opens the live conversation with Carmen's brain while the activation cue plays. */
     private fun startConversation(activatedAt: Long) {
         if (gate.state != ActivationGate.State.ACTIVE || conversation != null) return
         if (!account.isSignedIn) {
-            CarmenSession.notice(getString(R.string.sign_in_to_talk))
+            CarmenSession.notice(CarmenLook.voice(this).line(getString(R.string.sign_in_to_talk)))
             handler.removeCallbacks(endSessionOnTimeout)
             handler.postDelayed(endSessionOnTimeout, SIGNED_OUT_SESSION_MS)
             return
@@ -142,18 +151,21 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         conversation = newConversation(activatedAt).also { it.start() }
     }
 
-    /** The provider the voice picker chose; ElevenLabs hands over to OpenAI when unavailable. */
+    /**
+     * The provider of the stored voice, OpenAI when nothing is picked; ElevenLabs hands over to
+     * OpenAI in Carmen's configured voice when unavailable.
+     */
     private fun newConversation(activatedAt: Long): LiveConversation {
-        val preference = VoicePreference(this)
-        if (preference.usesOpenAi) return openAiConversation(activatedAt)
+        val pick = callVoice
+        if (pick == null || !pick.usesElevenLabs) return openAiConversation(activatedAt, pick?.id)
         lateinit var elevenLabs: ElevenLabsConversation
         elevenLabs = ElevenLabsConversation(
-            this, account, log, conversationListener, activatedAt, preference.selected?.id,
+            this, account, log, conversationListener, activatedAt, pick.id, callProject,
             onUnavailable = {
                 handler.post {
                     // Only if this activation is still waiting on that conversation.
                     if (gate.state == ActivationGate.State.ACTIVE && conversation === elevenLabs) {
-                        conversation = openAiConversation(activatedAt).also { it.start() }
+                        conversation = openAiConversation(activatedAt, voice = null).also { it.start() }
                     }
                 }
             },
@@ -161,15 +173,21 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
         return elevenLabs
     }
 
-    private fun openAiConversation(activatedAt: Long) =
-        RealtimeConversation(this, account, log, conversationListener, activatedAt)
+    private fun openAiConversation(activatedAt: Long, voice: String?) =
+        RealtimeConversation(this, account, log, conversationListener, activatedAt, voice, callProject)
 
     private val conversationListener = object : LiveConversation.Listener {
-        override fun onState(state: CarmenSession.State) = CarmenSession.setState(state)
+        override fun onState(state: CarmenSession.State) {
+            // Her live voice takes over from the activation cue.
+            if (state == CarmenSession.State.SPEAKING) handler.post { cue?.silence() }
+            CarmenSession.setState(state)
+        }
         override fun onTranscript(line: String) = CarmenSession.addLine(line)
         override fun onEnded(reason: String) {
             if (reason.startsWith("error")) {
-                CarmenSession.notice(getString(R.string.conversation_failed, reason))
+                // The name goes in before the reason, so nothing in the reason reads as a slot.
+                val failed = CarmenLook.voice(this@WakeWordService).line(getString(R.string.conversation_failed))
+                CarmenSession.notice(failed.format(reason))
                 voice.say(getString(R.string.conversation_failed_spoken))
             }
             handler.post {
@@ -191,6 +209,8 @@ class WakeWordService : Service(), WakeWordEngine.Listener {
     private fun endSession(reason: String) {
         // A running conversation always stops, even if the session state already moved on.
         conversation?.also { conversation = null }?.stop(reason)
+        cue?.release()
+        cue = null
         if (gate.state != ActivationGate.State.ACTIVE) return
         handler.removeCallbacks(endSessionOnTimeout)
         CarmenSession.setState(CarmenSession.State.ENDED)

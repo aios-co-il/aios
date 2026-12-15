@@ -20,11 +20,10 @@ export const META_TEMPLATE_HEADER_FORMAT_BY_MIME: Record<
 
 export async function uploadMetaTemplateMediaHandle(
   appId: string,
-  accessToken: string,
+  graph: { baseUrl: string; headers: Record<string, string> },
   fileName: string,
   mimeType: string,
   fileBytes: Uint8Array,
-  graphVersion = DEFAULT_META_GRAPH_VERSION,
 ): Promise<string> {
   const fileType = mimeType.trim().toLowerCase();
   const limit = META_TEMPLATE_MEDIA_LIMITS_BYTES[fileType];
@@ -37,13 +36,11 @@ export async function uploadMetaTemplateMediaHandle(
     );
   }
 
-  const sessionUrl = new URL(
-    `https://graph.facebook.com/${graphVersion}/${appId}/uploads`,
-  );
+  const sessionUrl = new URL(`${graph.baseUrl}/${appId}/uploads`);
   const sessionResponse = await fetch(sessionUrl, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...graph.headers,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -62,15 +59,15 @@ export async function uploadMetaTemplateMediaHandle(
   }
 
   const sessionId = String(sessionPayload.id ?? "").replace(/^upload:/, "");
-  if (!sessionId) throw new Error("Meta upload session id missing");
+  if (!sessionId) {
+    throw new Error("Meta upload session id missing");
+  }
 
-  const uploadUrl = new URL(
-    `https://graph.facebook.com/${graphVersion}/upload:${sessionId}`,
-  );
+  const uploadUrl = new URL(`${graph.baseUrl}/upload:${sessionId}`);
   const uploadResponse = await fetch(uploadUrl, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${accessToken}`,
+      ...graph.headers,
       file_offset: "0",
       "Content-Type": fileType,
     },
@@ -86,13 +83,15 @@ export async function uploadMetaTemplateMediaHandle(
   }
 
   const handle = String(uploadPayload.h ?? "").trim();
-  if (!handle) throw new Error("Meta media handle missing");
+  if (!handle) {
+    throw new Error("Meta media handle missing");
+  }
   return handle;
 }
 
 export type MetaWhatsAppSessionInfo = {
   waba_id?: string;
-  waba_ids?: string[];
+  waba_ids?: Array<string>;
   phone_number_id?: string;
   business_id?: string;
 };
@@ -109,13 +108,21 @@ export function digitsOnly(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "");
 }
 
-export function normalizedPhoneCandidates(value: unknown): string[] {
+export function normalizedPhoneCandidates(value: unknown): Array<string> {
   const digits = digitsOnly(value).replace(/^00/, "");
-  if (!digits) return [];
+  if (!digits) {
+    return [];
+  }
   const candidates = new Set([digits]);
-  if (digits.startsWith("972")) candidates.add(`0${digits.slice(3)}`);
-  if (digits.startsWith("0")) candidates.add(`972${digits.slice(1)}`);
-  if (digits.length >= 9) candidates.add(digits.slice(-9));
+  if (digits.startsWith("972")) {
+    candidates.add(`0${digits.slice(3)}`);
+  }
+  if (digits.startsWith("0")) {
+    candidates.add(`972${digits.slice(1)}`);
+  }
+  if (digits.length >= 9) {
+    candidates.add(digits.slice(-9));
+  }
   return [...candidates].filter(Boolean);
 }
 
@@ -126,13 +133,17 @@ export function inboundButtonPayload(
   const type = String(message.type ?? "");
   if (type === "button") {
     const payload = String(message.button?.payload ?? "").trim();
-    if (payload) return payload;
+    if (payload) {
+      return payload;
+    }
     const text = String(message.button?.text ?? "").trim();
     return text || null;
   }
   if (type === "interactive") {
     const id = String(message.interactive?.button_reply?.id ?? "").trim();
-    if (id) return id;
+    if (id) {
+      return id;
+    }
     const title = String(message.interactive?.button_reply?.title ?? "").trim();
     return title || null;
   }
@@ -149,8 +160,12 @@ export const DEFAULT_LEAD_THANKS_TEXT =
 
 export function messageText(message: MetaWhatsAppMessage): string {
   const type = String(message.type ?? "unknown");
-  if (type === "text") return String(message.text?.body ?? "");
-  if (type === "button") return String(message.button?.text ?? "");
+  if (type === "text") {
+    return String(message.text?.body ?? "");
+  }
+  if (type === "button") {
+    return String(message.button?.text ?? "");
+  }
   if (type === "interactive") {
     return String(
       message.interactive?.button_reply?.title ??
@@ -159,7 +174,9 @@ export function messageText(message: MetaWhatsAppMessage): string {
     );
   }
   const caption = message[type]?.caption;
-  if (caption) return String(caption);
+  if (caption) {
+    return String(caption);
+  }
   const labels: Record<string, string> = {
     audio: "[הודעת קול]",
     image: "[תמונה]",
@@ -274,8 +291,12 @@ export function sanitizeTemplateParameter(value: unknown): string {
     .replace(/^\s*•\s*/, "")
     .replace(/\s*•\s*$/, "")
     .trim();
-  if (!cleaned) return EMPTY_TEMPLATE_PARAMETER_PLACEHOLDER;
-  if (cleaned.length <= TEMPLATE_PARAMETER_MAX_LENGTH) return cleaned;
+  if (!cleaned) {
+    return EMPTY_TEMPLATE_PARAMETER_PLACEHOLDER;
+  }
+  if (cleaned.length <= TEMPLATE_PARAMETER_MAX_LENGTH) {
+    return cleaned;
+  }
   return `${cleaned.slice(0, TEMPLATE_PARAMETER_MAX_LENGTH - 1)}…`;
 }
 
@@ -287,31 +308,30 @@ export async function renderTemplateText(
   wabaId: string,
   templateName: string,
   language: string,
-  parameters: string[],
-  accessToken: string,
-  graphVersion: string,
+  parameters: Array<string>,
+  graph: { baseUrl: string; headers: Record<string, string> },
 ): Promise<string | null> {
-  if (!wabaId || !templateName) return null;
+  if (!wabaId || !templateName) {
+    return null;
+  }
   try {
-    const url = new URL(
-      `https://graph.facebook.com/${graphVersion}/${wabaId}/message_templates`,
-    );
+    const url = new URL(`${graph.baseUrl}/${wabaId}/message_templates`);
     url.searchParams.set("name", templateName);
     url.searchParams.set("fields", "name,language,components");
     url.searchParams.set("limit", "20");
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (!response.ok) return null;
+    const response = await fetch(url, { headers: graph.headers });
+    if (!response.ok) {
+      return null;
+    }
     const payload = await response.json();
-    const templates: MetaWhatsAppMessage[] = Array.isArray(payload?.data)
+    const templates: Array<MetaWhatsAppMessage> = Array.isArray(payload?.data)
       ? payload.data
       : [];
     const template =
       templates.find(
         (item) => item.name === templateName && item.language === language,
       ) ?? templates.find((item) => item.name === templateName);
-    const components: MetaWhatsAppMessage[] = Array.isArray(
+    const components: Array<MetaWhatsAppMessage> = Array.isArray(
       template?.components,
     )
       ? template.components
@@ -354,7 +374,9 @@ export function shouldApplyDeliveryStatus(
   next: unknown,
 ): boolean {
   const nextRank = DELIVERY_STATUS_RANK[String(next ?? "")] ?? 0;
-  if (!nextRank) return false;
+  if (!nextRank) {
+    return false;
+  }
   return nextRank > (DELIVERY_STATUS_RANK[String(previous ?? "")] ?? 0);
 }
 

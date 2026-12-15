@@ -3,7 +3,6 @@ import {
   applyLeadStageQuery,
   applyResponseStatusFilter,
   includedStageIds,
-  kanbanResponseStatuses,
   leadMatchesResponseStatusFilter,
   leadMatchesStageFilter,
   leadStageIdsFromPreset,
@@ -105,17 +104,12 @@ test("hide stage ids become the complement, and an empty complement matches noth
   expect(stagesForKanbanQuery(all, all, "hide")).toStrictEqual([
     NO_MATCHING_STAGE_ID,
   ]);
-  expect(kanbanResponseStatuses(["not_relevant"], "show")).toStrictEqual([
-    "not_relevant",
-  ]);
-  expect(kanbanResponseStatuses(["not_relevant"], "hide")).toBe(null);
-  expect(kanbanResponseStatuses(["none"], "show")).toBe(null);
 });
 
 test("stage and response queries encode show and hide", () => {
-  const calls: Array<[string, ...unknown[]]> = [];
+  const calls: Array<[string, ...Array<unknown>]> = [];
   const query = {
-    in(column: string, values: string[]) {
+    in(column: string, values: Array<string>) {
       calls.push(["in", column, values]);
       return query;
     },

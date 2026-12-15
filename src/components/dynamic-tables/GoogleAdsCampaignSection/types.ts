@@ -11,6 +11,8 @@ export type GoogleAdsCampaignSummaryRow = {
   spend: number;
   conversions: number;
   conversions_value: number;
+  /** A sales campaign's leads (calls, forms), apart from its purchases. */
+  leads?: number;
 };
 
 export type GoogleAdsTotals = Omit<
@@ -19,7 +21,7 @@ export type GoogleAdsTotals = Omit<
 >;
 
 export type GoogleAdsCampaignSummary = {
-  campaigns: GoogleAdsCampaignSummaryRow[];
+  campaigns: Array<GoogleAdsCampaignSummaryRow>;
   totals: GoogleAdsTotals;
   ecommerce: GoogleAdsTotals;
   leads: GoogleAdsTotals;

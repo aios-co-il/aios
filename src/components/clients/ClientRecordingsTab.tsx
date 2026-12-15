@@ -31,6 +31,8 @@ import {
   finishExternalOpen,
   resolveExternalRecordingUrl,
 } from "@/lib/refreshRecordingPlayback";
+import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
+import { recordingSourceLabel } from "@/components/recordings/recordingSourceLabel";
 
 interface ClientRecordingsTabProps {
   clientId: string;
@@ -52,7 +54,7 @@ interface RecordingRow {
   summary_file_url: string | null;
   summary_md: string | null;
   client_id: string | null;
-  _ids?: string[];
+  _ids?: Array<string>;
 }
 
 interface WorkItemRow {
@@ -62,28 +64,8 @@ interface WorkItemRow {
   payload: { source_recording_id?: string | null } | null;
 }
 
-const sourceLabel = (source: string | null) => {
-  switch (source) {
-    case "zoom":
-      return "Zoom";
-    case "manual":
-      return "העלאה ידנית";
-    case "chrome_extension":
-      return "הקלטת מסך";
-    case "google_meet":
-      return "Google Meet";
-    case "meeting_bot":
-      return "כרמן";
-    case "microsoft_teams":
-    case "teams":
-      return "Teams";
-    default:
-      return source || "Zoom";
-  }
-};
-
-function groupClientRecordings(rows: RecordingRow[]): RecordingRow[] {
-  const groups = new Map<string, RecordingRow[]>();
+function groupClientRecordings(rows: Array<RecordingRow>): Array<RecordingRow> {
+  const groups = new Map<string, Array<RecordingRow>>();
   for (const rec of rows) {
     const key = rec.meeting_id || rec.id;
     const list = groups.get(key) ?? [];
@@ -123,6 +105,7 @@ export function ClientRecordingsTab({
 }: ClientRecordingsTabProps) {
   const navigate = useNavigate();
   const { buildPath } = useTenantPath();
+  const { orgName } = useCarmenIdentity();
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [playbackUrl, setPlaybackUrl] = useState<string | null>(null);
   const [transcriptRecording, setTranscriptRecording] =
@@ -144,8 +127,10 @@ export function ClientRecordingsTab({
         .eq("tenant_id", tenantId!)
         .eq("client_id", clientId)
         .order("start_time", { ascending: false, nullsFirst: false });
-      if (error) throw error;
-      return (data ?? []) as RecordingRow[];
+      if (error) {
+        throw error;
+      }
+      return (data ?? []) as Array<RecordingRow>;
     },
     enabled: !!tenantId && !!clientId,
     refetchInterval: (query) =>
@@ -170,24 +155,26 @@ export function ClientRecordingsTab({
         .select("id, title, status, payload")
         .eq("tenant_id", tenantId!)
         .eq("client_id", clientId);
-      if (error) throw error;
-      return ((data ?? []) as WorkItemRow[]).filter(
+      if (error) {
+        throw error;
+      }
+      return ((data ?? []) as Array<WorkItemRow>).filter(
         (wi) => wi.payload?.source_recording_id,
       );
     },
     enabled: !!tenantId && !!clientId,
   });
 
-  const workItemForRecording = (recording: RecordingRow) => {
+  function workItemForRecording(recording: RecordingRow) {
     const ids = new Set(recording._ids || [recording.id]);
     return workItems.find(
       (wi) =>
         wi.payload?.source_recording_id &&
         ids.has(wi.payload.source_recording_id),
     );
-  };
+  }
 
-  const handlePlay = async (rec: RecordingRow) => {
+  async function handlePlay(rec: RecordingRow) {
     if (!rec.file_path) {
       const pending = recordingNeedsRecallRefresh(rec)
         ? beginExternalOpen()
@@ -196,7 +183,9 @@ export function ClientRecordingsTab({
         const url = recordingNeedsRecallRefresh(rec)
           ? await resolveExternalRecordingUrl(rec)
           : rec.recording_url;
-        if (!url) throw new Error("אין קובץ זמין להפעלה");
+        if (!url) {
+          throw new Error("אין קובץ זמין להפעלה");
+        }
         finishExternalOpen(url, pending);
       } catch (error) {
         cancelExternalOpen(pending);
@@ -222,9 +211,9 @@ export function ClientRecordingsTab({
     }
     setPlayingId(rec.id);
     setPlaybackUrl(data.signedUrl);
-  };
+  }
 
-  const handleDownload = async (rec: RecordingRow) => {
+  async function handleDownload(rec: RecordingRow) {
     if (rec.file_path) {
       const { data, error } = await supabase.storage
         .from("recordings")
@@ -243,7 +232,9 @@ export function ClientRecordingsTab({
     const pending = beginExternalOpen();
     try {
       const url = await resolveExternalRecordingUrl(rec);
-      if (!url) throw new Error("אין קובץ זמין להורדה");
+      if (!url) {
+        throw new Error("אין קובץ זמין להורדה");
+      }
       finishExternalOpen(url, pending);
     } catch (error) {
       cancelExternalOpen(pending);
@@ -251,12 +242,15 @@ export function ClientRecordingsTab({
         error instanceof Error ? error.message : "שגיאה בהורדת ההקלטה",
       );
     }
-  };
+  }
 
-  const transcriptionBadge = (rec: RecordingRow) => {
+  function transcriptionBadge(rec: RecordingRow) {
     if (rec.transcription) {
       return (
-        <Badge variant="outline" className="text-green-600 border-green-600">
+        <Badge
+          variant="outline"
+          className="bg-status-active-surface text-status-foreground border-transparent"
+        >
           <CheckCircle2 className="h-3 w-3 ml-1" />
           תומלל
         </Badge>
@@ -264,7 +258,10 @@ export function ClientRecordingsTab({
     }
     if (rec.transcription_status === "processing") {
       return (
-        <Badge variant="outline" className="text-blue-600 border-blue-600">
+        <Badge
+          variant="outline"
+          className="bg-status-progress-surface text-status-foreground border-brand-highlight/60"
+        >
           <Loader2 className="h-3 w-3 ml-1 animate-spin" />
           מתמלל...
         </Badge>
@@ -272,14 +269,17 @@ export function ClientRecordingsTab({
     }
     if (rec.transcription_status === "failed") {
       return (
-        <Badge variant="outline" className="text-red-600 border-red-600">
+        <Badge
+          variant="outline"
+          className="bg-surface-status-red text-destructive border-destructive"
+        >
           <XCircle className="h-3 w-3 ml-1" />
           תמלול נכשל
         </Badge>
       );
     }
     return null;
-  };
+  }
 
   if (!tenantId || isLoading) {
     return (
@@ -296,8 +296,8 @@ export function ClientRecordingsTab({
         <Video className="h-8 w-8" />
         <div>אין הקלטות משויכות ללקוח זה</div>
         <div className="text-xs text-center max-w-sm">
-          הקלטות מפגישות (Zoom / כרמן / תוסף / העלאה ידנית) ששויכו ללקוח יופיעו
-          כאן
+          הקלטות מפגישות (Zoom / {orgName} / תוסף / העלאה ידנית) ששויכו ללקוח
+          יופיעו כאן
         </div>
         <Button variant="outline" size="sm" asChild>
           <Link to={buildPath("/recordings")}>
@@ -343,7 +343,7 @@ export function ClientRecordingsTab({
                     )}
                     {rec.duration ? <span>{rec.duration} דקות</span> : null}
                     <Badge variant="secondary" className="text-[10px]">
-                      {sourceLabel(rec.source)}
+                      {recordingSourceLabel(rec.source, orgName)}
                     </Badge>
                     {transcriptionBadge(rec)}
                   </div>

@@ -4,7 +4,7 @@
  * gives the quote back.
  */
 
-import { spendBudget } from "../budget.ts";
+import { spendBudget } from "../budget-ledger.ts";
 import { CTA_MAX_CHARS } from "../cta.ts";
 import { imageFormatsFrom } from "../defaults.ts";
 import { refundMissing } from "../gate.ts";

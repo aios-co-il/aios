@@ -4,8 +4,30 @@
 // manual sends are not affected.
 import { normalizePhone } from "./template/template-vars.ts";
 
-/** Public unsubscribe link for one broadcast recipient. */
-export function unsubscribeUrl(supabaseUrl: string, recipientId: string) {
+/**
+ * The unsubscribe page in the app for one broadcast recipient: the email
+ * footer, the WhatsApp last line and the page a link from an old mailing
+ * redirects to. The function domain serves HTML as text/plain, so people
+ * are sent to the app.
+ */
+export function unsubscribeUrl(
+  appUrl: string,
+  tenantSlug: string,
+  recipientId: string,
+) {
+  return `${appUrl}/unsubscribe/${encodeURIComponent(tenantSlug)}?r=${recipientId}`;
+}
+
+/**
+ * The function address mail clients POST to for one-click unsubscribe
+ * (List-Unsubscribe-Post); server to server, so no page is needed. It is the
+ * only List-Unsubscribe URI: RFC 8058 allows exactly one HTTPS URI there, so
+ * the page link stays in the message body.
+ */
+export function oneClickUnsubscribeUrl(
+  supabaseUrl: string,
+  recipientId: string,
+) {
   return `${supabaseUrl}/functions/v1/broadcast-unsubscribe?r=${recipientId}`;
 }
 
@@ -24,8 +46,8 @@ export type BlacklistDb = {
 };
 
 export type BlockAddresses = {
-  phones: (string | null | undefined)[];
-  emails: (string | null | undefined)[];
+  phones: Array<string | null | undefined>;
+  emails: Array<string | null | undefined>;
 };
 
 /** The parts of a broadcast recipient the unsubscribe link reads. */
@@ -102,7 +124,9 @@ export async function addToBlacklist(
   const rows = blacklistRows(tenantId, addresses, source);
   for (const row of rows) {
     const { error } = await db.from("broadcast_opt_outs").insert(row);
-    if (error && error.code !== "23505") throw error;
+    if (error && error.code !== "23505") {
+      throw error;
+    }
   }
   return rows.length;
 }

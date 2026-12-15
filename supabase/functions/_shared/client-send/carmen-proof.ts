@@ -1,10 +1,11 @@
 // What proves a Carmen send to a client-side chat was asked for (AIO-349):
 // someone Carmen may answer there wrote in that same chat moments ago and
 // Carmen is answering them. That is the tenant's own staff, or, in a group
-// whose reply level is "client", that group's own client. send_ref carries
-// the author's phone; the guard checks the stored message, the phone and the
-// group's level, so a send_ref alone proves nothing. Every read is keyed by
-// the sending tenant.
+// whose reply level hears the client (client or client_reports), that
+// group's own client. send_ref carries the author's phone; the guard checks
+// the stored message, the phone and the group's level, so a send_ref alone
+// proves nothing. Every read is keyed by the sending tenant.
+import { levelHearsClient } from "../carmen/group-reply-level.ts";
 import { loadGroupReplyLevel } from "../carmen/load-group-reply-level.ts";
 import { phoneMatchKey } from "../telephony/phone.ts";
 import { resolveRecipient } from "./recipient.ts";
@@ -61,7 +62,9 @@ export async function carmenAnswersRequestInChat(
   if (author.kind === "staff" || author.senderStaff) {
     return true;
   }
-  return level === "client" && isClientOf(author, recipient);
+  return (
+    level !== null && levelHearsClient(level) && isClientOf(author, recipient)
+  );
 }
 
 /** The author is a client, or a client's contact, of the group's own client. */

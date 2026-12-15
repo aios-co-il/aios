@@ -4,7 +4,8 @@
  * the last 3 full days is read.
  */
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import type { RecordsClient } from "../_shared/ads-sync/campaign-records.ts";
+import { recordsClient } from "../_shared/ads-sync/campaign-records.test-fixture.ts";
+import { createFakeDb } from "../_shared/ads-sync/tests/fake-postgrest.ts";
 import {
   loadOffReportSpend,
   type PulseReportTable,
@@ -24,48 +25,11 @@ type Row = { id: string; table_id: string; data: Record<string, unknown> };
 
 /** crm_records in memory; records every table list and date bound it is asked for. */
 function fakeRecords(rows: Array<Row>, failing = false) {
-  const calls: Array<{ tableIds: unknown; since: unknown }> = [];
-  const client: RecordsClient = {
-    from: () => ({
-      select: () => {
-        const filters: Array<(row: Row) => boolean> = [];
-        const call: { tableIds: unknown; since: unknown } = {
-          tableIds: null,
-          since: null,
-        };
-        calls.push(call);
-        const query = {
-          eq: () => query,
-          in: (_column: string, values: ReadonlyArray<string>) => {
-            call.tableIds = values;
-            filters.push((row) => values.includes(row.table_id));
-            return query;
-          },
-          or: () => query,
-          gte: (_column: string, value: string) => {
-            call.since = value;
-            filters.push((row) => String(row.data.date) >= value);
-            return query;
-          },
-          lte: () => query,
-          order: () => query,
-          range: (from: number, to: number) =>
-            Promise.resolve(
-              failing
-                ? { data: null, error: { message: "connection reset" } }
-                : {
-                    data: rows
-                      .filter((row) => filters.every((keep) => keep(row)))
-                      .slice(from, to + 1),
-                    error: null,
-                  },
-            ),
-        };
-        return query;
-      },
-    }),
-  };
-  return { client, calls };
+  const db = createFakeDb({ crm_records: rows });
+  if (failing) {
+    db.failures["crm_records:select"] = "connection reset";
+  }
+  return { client: recordsClient(db), calls: db.calls };
 }
 
 Deno.test("splitReportTables", async (t) => {
@@ -115,7 +79,9 @@ Deno.test("loadOffReportSpend", async (t) => {
         },
         { id: "4", table_id: "t-off", data: { date: "2026-11-07", spend: 50 } },
       ]);
+
       const spend = await loadOffReportSpend(client, [ARCHI_OFF], WINDOW, []);
+
       assertEquals(spend, [
         {
           table_id: "t-off",
@@ -123,9 +89,16 @@ Deno.test("loadOffReportSpend", async (t) => {
           spend_3d: 283.4,
           window_start: "2026-11-04",
           window_end: "2026-11-06",
+          switched_off_at: null,
+          switched_off_by: null,
+          switched_off_via: null,
         },
       ]);
-      assertEquals(calls, [{ tableIds: ["t-off"], since: "2026-11-04" }]);
+      assertEquals(calls[0].filters.includes("table_id=in.(t-off)"), true);
+      assertEquals(
+        calls[0].filters.includes("data->>date=gte.2026-11-04"),
+        true,
+      );
     },
   );
 
@@ -165,12 +138,14 @@ Deno.test("loadOffReportSpend", async (t) => {
         // Before the window: an active report that covered 3 long ago does not count.
         { data: { date: "2026-10-20", campaign_id: "3", spend: 10 } },
       ];
+
       const spend = await loadOffReportSpend(
         client,
         [ARCHI_OFF],
         WINDOW,
         activeRecords,
       );
+
       assertEquals(
         spend.map((item) => item.spend_3d),
         [25],
@@ -186,12 +161,14 @@ Deno.test("loadOffReportSpend", async (t) => {
         { id: "1", table_id: "t-off", data: { date: "2026-11-05", spend: 40 } },
       ]);
       const activeRecords = [{ data: { date: "2026-11-05", spend: 90 } }];
+
       const spend = await loadOffReportSpend(
         client,
         [ARCHI_OFF],
         WINDOW,
         activeRecords,
       );
+
       assertEquals(
         spend.map((item) => item.spend_3d),
         [40],
@@ -219,6 +196,52 @@ Deno.test("loadOffReportSpend", async (t) => {
     },
   );
 
+  await t.step(
+    "names who switched a spending table off, from their profile",
+    async () => {
+      const { client } = fakeRecords([
+        { id: "1", table_id: "t-off", data: { date: "2026-11-05", spend: 40 } },
+      ]);
+      const asked: Array<Array<string>> = [];
+      const named = withProfiles(client, asked, {
+        data: [{ id: "u1", full_name: " אביעד ", email: "a@x.test" }],
+        error: null,
+      });
+      const table = {
+        ...ARCHI_OFF,
+        campaign_active_changed_at: "2026-11-29T22:30:00Z",
+        campaign_active_changed_by: "u1",
+        campaign_active_changed_via: "app",
+      };
+
+      const [spend] = await loadOffReportSpend(named, [table], WINDOW, []);
+
+      assertEquals(asked, [["u1"]]);
+      assertEquals(
+        [spend.switched_off_at, spend.switched_off_by, spend.switched_off_via],
+        ["2026-11-29T22:30:00Z", "אביעד", "app"],
+      );
+    },
+  );
+
+  await t.step(
+    "a failed profile read keeps the alert, without a name",
+    async () => {
+      const { client } = fakeRecords([
+        { id: "1", table_id: "t-off", data: { date: "2026-11-05", spend: 40 } },
+      ]);
+      const named = withProfiles(client, [], {
+        data: null,
+        error: { message: "timeout" },
+      });
+      const table = { ...ARCHI_OFF, campaign_active_changed_by: "u1" };
+
+      const [spend] = await loadOffReportSpend(named, [table], WINDOW, []);
+
+      assertEquals([spend.spend_3d, spend.switched_off_by], [40, null]);
+    },
+  );
+
   await t.step("no switched-off table reads nothing", async () => {
     const { client, calls } = fakeRecords([]);
     assertEquals(await loadOffReportSpend(client, [], WINDOW, []), []);
@@ -235,3 +258,32 @@ Deno.test("loadOffReportSpend", async (t) => {
     },
   );
 });
+
+/**
+ * The records client with a profiles read that answers `result` and records
+ * the ids it was asked for (recordsClient serves crm_records only).
+ */
+function withProfiles(
+  client: ReturnType<typeof recordsClient>,
+  asked: Array<Array<string>>,
+  result: { data: Array<Record<string, string>> | null; error: unknown },
+): ReturnType<typeof recordsClient> {
+  return new Proxy(client, {
+    get(target, prop, receiver) {
+      if (prop !== "from") {
+        return Reflect.get(target, prop, receiver);
+      }
+      return (table: string) =>
+        table === "profiles"
+          ? {
+              select: () => ({
+                in: (_column: string, ids: Array<string>) => {
+                  asked.push(ids);
+                  return Promise.resolve(result);
+                },
+              }),
+            }
+          : target.from(table);
+    },
+  });
+}

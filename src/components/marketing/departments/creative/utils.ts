@@ -33,14 +33,17 @@ const FORMAT_CLASS: Record<CreativeFormat, string> = {
 export const aspectRatioClass = (format?: string) =>
   FORMAT_CLASS[(format as CreativeFormat) ?? "1:1"] ?? FORMAT_CLASS["1:1"];
 
-export const getProjectType = (
+export function getProjectType(
   payload: Record<string, unknown> | null | undefined,
-): CreativeProjectType => {
-  if (payload?.project_type === "video") return "video";
-  if (Array.isArray(payload?.storyboard) && payload.storyboard.length > 0)
+): CreativeProjectType {
+  if (payload?.project_type === "video") {
     return "video";
+  }
+  if (Array.isArray(payload?.storyboard) && payload.storyboard.length > 0) {
+    return "video";
+  }
   return "static";
-};
+}
 
 export const projectTypeLabel = (type: CreativeProjectType) =>
   type === "video" ? "וידאו / storyboard" : "מודעה סטטית";
@@ -50,24 +53,28 @@ export const STORYBOARD_FRAME_GAP = 300;
 export const storyboardFrameX = (order: number) =>
   -(order - 1) * STORYBOARD_FRAME_GAP;
 
-export const layoutStoryboardRtl = (
-  frames: StoryboardFrame[],
-): StoryboardFrame[] => {
-  if (frames.length <= 1) return frames;
+export function layoutStoryboardRtl(
+  frames: Array<StoryboardFrame>,
+): Array<StoryboardFrame> {
+  if (frames.length <= 1) {
+    return frames;
+  }
   const ordered = [...frames].sort((a, b) => a.order - b.order);
   const alreadyRtl = ordered.every(
     (frame, index) => index === 0 || frame.x < ordered[index - 1].x,
   );
-  if (alreadyRtl) return frames;
+  if (alreadyRtl) {
+    return frames;
+  }
   return frames.map((frame) => ({
     ...frame,
     x: storyboardFrameX(frame.order),
   }));
-};
+}
 
-export const getStoryboardStyle = (
+export function getStoryboardStyle(
   payload: Record<string, unknown> | null | undefined,
-): { lock: string; referenceImageUrl?: string } => {
+): { lock: string; referenceImageUrl?: string } {
   const value = payload?.storyboard_style;
   const stored =
     value && typeof value === "object"
@@ -80,12 +87,12 @@ export const getStoryboardStyle = (
         ? stored.referenceImageUrl
         : undefined,
   };
-};
+}
 
-export const storyboardReferenceUrls = (
-  frames: StoryboardFrame[],
+export function storyboardReferenceUrls(
+  frames: Array<StoryboardFrame>,
   currentId: string,
-): string[] => {
+): Array<string> {
   const ordered = [...frames].sort((a, b) => a.order - b.order);
   const current = ordered.find((frame) => frame.id === currentId);
   const previous = ordered.filter(
@@ -97,14 +104,14 @@ export const storyboardReferenceUrls = (
     .map((frame) => frame.imageUrl)
     .filter((url): url is string => !!url);
   return urls.slice(-2);
-};
+}
 
 /** First image is the style bible (faces); second is the immediately previous shot. */
-export const pickStoryboardReferences = (
-  frames: StoryboardFrame[],
+export function pickStoryboardReferences(
+  frames: Array<StoryboardFrame>,
   currentId: string,
   styleUrl?: string,
-): string[] => {
+): Array<string> {
   const previous = storyboardReferenceUrls(frames, currentId);
   const immediate = previous[previous.length - 1];
   const firstGenerated = [...frames]
@@ -114,7 +121,7 @@ export const pickStoryboardReferences = (
   return [bible, immediate].filter(
     (url, index, list): url is string => !!url && list.indexOf(url) === index,
   );
-};
+}
 
 export const makeStoryboardFrame = (
   order: number,
@@ -133,9 +140,9 @@ export const makeStoryboardFrame = (
   y,
 });
 
-export const itemToProjectDraft = (
+export function itemToProjectDraft(
   item: CreativeItem | null,
-): CreativeProjectDraft => {
+): CreativeProjectDraft {
   const kit = getBrandKit(item?.payload);
   return {
     title: item?.title ?? "",
@@ -151,52 +158,58 @@ export const itemToProjectDraft = (
     brandBook: kit.brandBook,
     styleReferences: kit.styleReferences,
   };
-};
+}
 
-export const defaultFormat = (
+export function defaultFormat(
   payload: Record<string, unknown> | null | undefined,
-): CreativeFormat => {
+): CreativeFormat {
   const value = payload?.format;
   if (
     value === "9:16" ||
     value === "1:1" ||
     value === "4:5" ||
     value === "16:9"
-  )
+  ) {
     return value;
+  }
   return "1:1";
-};
+}
 
 export const isLiveTextLayers = (
   payload: Record<string, unknown> | null | undefined,
 ): boolean => payload?.live_text_layers === true;
 
 /** Per-ad mode: explicit flag, or infer from designed layer chrome on legacy rows. */
-export const isVariationLiveText = (
+export function isVariationLiveText(
   variation?: Pick<CreativeVariation, "liveTextLayers" | "layers"> | null,
-): boolean => {
-  if (!variation) return false;
-  if (typeof variation.liveTextLayers === "boolean")
+): boolean {
+  if (!variation) {
+    return false;
+  }
+  if (typeof variation.liveTextLayers === "boolean") {
     return variation.liveTextLayers;
+  }
   return (variation.layers ?? []).some(
     (layer) =>
       layer.role === "footer" ||
       layer.role === "cta_fill" ||
       layer.role === "type_field",
   );
-};
+}
 
-const isVariation = (value: unknown): value is CreativeVariation => {
-  if (!value || typeof value !== "object") return false;
+function isVariation(value: unknown): value is CreativeVariation {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
   const variation = value as CreativeVariation;
   return (
     typeof variation.id === "string" && typeof variation.imageUrl === "string"
   );
-};
+}
 
-export const getVariations = (
+export function getVariations(
   payload: Record<string, unknown> | null | undefined,
-): CreativeVariation[] => {
+): Array<CreativeVariation> {
   const direct = payload?.variations;
   if (Array.isArray(direct)) {
     return direct
@@ -217,7 +230,9 @@ export const getVariations = (
       .map((frame, index): CreativeVariation | null => {
         const imageUrl =
           typeof frame.imageUrl === "string" ? frame.imageUrl : "";
-        if (!imageUrl) return null;
+        if (!imageUrl) {
+          return null;
+        }
         const overlayText =
           typeof frame.overlayText === "string" ? frame.overlayText : "";
         return {
@@ -251,9 +266,11 @@ export const getVariations = (
   }
 
   return [];
-};
+}
 
-export const buildTextLayersFromCopy = (copyText: string): CreativeLayer[] => {
+export function buildTextLayersFromCopy(
+  copyText: string,
+): Array<CreativeLayer> {
   const lines = copyText
     .split("\n")
     .map((line) =>
@@ -264,12 +281,14 @@ export const buildTextLayersFromCopy = (copyText: string): CreativeLayer[] => {
     )
     .filter(Boolean);
 
-  if (lines.length === 0) return [];
+  if (lines.length === 0) {
+    return [];
+  }
 
   const headline = lines[0];
   const subline = lines[1] ?? "";
 
-  const layers: CreativeLayer[] = [
+  const layers: Array<CreativeLayer> = [
     {
       id: crypto.randomUUID(),
       type: "text",
@@ -304,7 +323,7 @@ export const buildTextLayersFromCopy = (copyText: string): CreativeLayer[] => {
   }
 
   return layers;
-};
+}
 
 export const makeVariation = ({
   imageUrl,
@@ -344,7 +363,7 @@ export const makeVariation = ({
   logoUrl?: string;
   generationCost?: CreativeVariation["generationCost"];
   compositionId?: CreativeVariation["compositionId"];
-  brandColors?: string[];
+  brandColors?: Array<string>;
   styleSourceId?: string;
   liveTextLayers?: boolean;
 }): CreativeVariation => ({
@@ -383,38 +402,51 @@ export const makeVariation = ({
   liveTextLayers,
 });
 
-export const getLinkedCopyText = (item: CreativeItem | null) => {
-  if (!item?.payload) return "";
+export function getLinkedCopyText(item: CreativeItem | null) {
+  if (!item?.payload) {
+    return "";
+  }
   return String(item.payload.copy_text ?? "");
-};
+}
 
-export const getBriefText = (item: CreativeItem | null) => {
-  if (!item?.payload) return "";
+export function getBriefText(item: CreativeItem | null) {
+  if (!item?.payload) {
+    return "";
+  }
   return String(item.payload.brief_text ?? item.payload.brief ?? "");
-};
+}
 
-export const getApprovedCopyConcepts = (
+export function getApprovedCopyConcepts(
   item: CreativeItem | null,
-): CopyConcept[] => {
-  if (!item?.payload) return [];
+): Array<CopyConcept> {
+  if (!item?.payload) {
+    return [];
+  }
   const storedApproved = parseCopyConceptsFromPayload({
     copy_concepts: item.payload.approved_concepts,
   });
-  if (storedApproved.length > 0)
+  if (storedApproved.length > 0) {
     return storedApproved.map((concept) => ({ ...concept, approved: true }));
+  }
   return approvedCopyConcepts(parseCopyConceptsFromPayload(item.payload));
-};
+}
 
-export const getConceptBrief = (item: CreativeItem | null) => {
-  if (!item?.payload) return "";
+export function getConceptBrief(item: CreativeItem | null) {
+  if (!item?.payload) {
+    return "";
+  }
   const stored = item.payload.concept_brief;
-  if (typeof stored === "string" && stored.trim()) return stored.trim();
+  if (typeof stored === "string" && stored.trim()) {
+    return stored.trim();
+  }
   return formatCopyConceptsForCreative(getApprovedCopyConcepts(item));
-};
+}
 
-export const cameFromCopy = (item: CreativeItem | null) => {
+export function cameFromCopy(item: CreativeItem | null) {
   const payload = item?.payload;
-  if (!payload) return false;
+  if (!payload) {
+    return false;
+  }
   return (
     payload.handoff_from === "copy" ||
     payload.intake_source === "copy_link" ||
@@ -422,4 +454,4 @@ export const cameFromCopy = (item: CreativeItem | null) => {
     typeof payload.linked_copy_item_id === "string" ||
     payload.department === "copy"
   );
-};
+}

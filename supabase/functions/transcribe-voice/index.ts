@@ -1,13 +1,28 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiTranscribe, aiCleanTranscript, hasAiKey } from "../_shared/ai.ts";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
-import { orgVoiceKeyAllowed } from "../_shared/carmen/voice-access.ts";
+import {
+  MAX_TRANSCRIBE_AUDIO_BYTES,
+  orgTranscribeKeyAllowed,
+  transcribeClaimRefusal,
+  transcribeDailyLimit,
+} from "../_shared/carmen/voice-access.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+/** 413 for audio over MAX_TRANSCRIBE_AUDIO_BYTES, logged with its size. */
+function audioTooLarge(bytes: number): Response {
+  console.warn("[transcribe-voice] rejected: audio too large", { bytes });
+  return new Response(JSON.stringify({ error: "audio_too_large" }), {
+    status: 413,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 // Speech-to-text via OpenAI Whisper.
 serve(async (req) => {
@@ -16,6 +31,12 @@ serve(async (req) => {
   }
 
   try {
+    // Refuse an oversized upload before reading it into memory.
+    const declaredBytes = Number(req.headers.get("content-length") ?? "0");
+    if (declaredBytes > MAX_TRANSCRIBE_AUDIO_BYTES + 64 * 1024) {
+      return audioTooLarge(declaredBytes);
+    }
+
     const formData = await req.formData();
     const audioFile = formData.get("audio") as File;
     const inputMode = String(formData.get("input_mode") || "");
@@ -27,21 +48,20 @@ serve(async (req) => {
       });
     }
 
-    // Personal-key users are billed on their own key; see orgVoiceKeyAllowed.
+    if (audioFile.size > MAX_TRANSCRIBE_AUDIO_BYTES) {
+      return audioTooLarge(audioFile.size);
+    }
+
+    // Personal-key users are billed on their own key; every other signed-in
+    // user may try the org key (orgTranscribeKeyAllowed), quota checked below.
     const caller = await getCaller(req.headers.get("Authorization") || "");
     const userKey = caller ? await getUserOpenAIKey(caller.id) : null;
-    const isOwner = orgVoiceKeyAllowed(caller?.email, Deno.env.get("APP_ENV"));
-    if (!userKey && !isOwner) {
-      return new Response(
-        JSON.stringify({
-          error: "personal_key_required",
-          message: "כדי להשתמש בקול של כרמן יש להזין API key אישי בפרופיל",
-        }),
-        {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    if (!userKey && !orgTranscribeKeyAllowed(caller?.email)) {
+      console.warn("[transcribe-voice] rejected: not signed in");
+      return new Response(JSON.stringify({ error: "unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     if (!userKey && !(await hasAiKey())) {
@@ -54,6 +74,34 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
       );
+    }
+
+    // The org key is billed to AIOS: only tenant members, within a daily quota.
+    if (!userKey && caller) {
+      const { data: claim, error: claimError } = await serviceClient().rpc(
+        "claim_voice_transcription",
+        {
+          p_user_id: caller.id,
+          p_daily_limit: transcribeDailyLimit(
+            Deno.env.get("TRANSCRIBE_DAILY_LIMIT"),
+          ),
+        },
+      );
+      if (claimError) {
+        throw new Error(
+          `claim_voice_transcription failed: ${claimError.message}`,
+        );
+      }
+      const refusal = transcribeClaimRefusal(claim);
+      if (refusal) {
+        console.warn("[transcribe-voice] rejected:", refusal.error, {
+          user_id: caller.id,
+        });
+        return new Response(JSON.stringify({ error: refusal.error }), {
+          status: refusal.status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     const text = await aiTranscribe(audioFile, {

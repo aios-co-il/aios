@@ -1,0 +1,78 @@
+// Characterization of send-chat-message's sends: the ManyChat payload for a
+// text or a template, the error answer, and the chat history row. Each
+// response and every request is pinned in a snapshot.
+// Update with: deno test -A --no-check <this file> -- --update
+import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
+
+import {
+  CLIENT,
+  clientSend,
+  contactRow,
+  LEAD,
+  MANYCHAT_LINE,
+  MANYCHAT_OK,
+  MEMBER,
+  send,
+  SIGNED_IN,
+} from "./index.test-fixture.ts";
+import {
+  external,
+  rest,
+  Status,
+} from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
+
+Deno.test("send-chat-message sends", async (t) => {
+  await t.step("sends a client's WhatsApp text and logs it", async () => {
+    await assertSnapshot(t, await send(clientSend()));
+  });
+
+  await t.step("sends a lead's text on another channel", async () => {
+    await assertSnapshot(
+      t,
+      await send(
+        [SIGNED_IN, contactRow("leads"), MEMBER, MANYCHAT_LINE, MANYCHAT_OK],
+        { body: { leadId: LEAD, message: "שלום", channel: "instagram" } },
+      ),
+    );
+  });
+
+  await t.step("sends a null channel as given", async () => {
+    await assertSnapshot(
+      t,
+      await send(clientSend(), {
+        body: { clientId: CLIENT, message: "היי", channel: null },
+      }),
+    );
+  });
+
+  await t.step("answers ManyChat's error with a hint", async () => {
+    await assertSnapshot(
+      t,
+      await send(
+        clientSend(
+          external("api.manychat.com", new Status(400, { message: "bad id" })),
+        ),
+      ),
+    );
+  });
+
+  await t.step("still succeeds when the history row fails", async () => {
+    await assertSnapshot(
+      t,
+      await send(
+        clientSend(
+          rest("POST", "chat_messages", new Status(500, { message: "x" })),
+        ),
+      ),
+    );
+  });
+
+  await t.step("answers 500 when ManyChat's reply is not JSON", async () => {
+    await assertSnapshot(
+      t,
+      await send(
+        clientSend(external("api.manychat.com", new Response("oops"))),
+      ),
+    );
+  });
+});

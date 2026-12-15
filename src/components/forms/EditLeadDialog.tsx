@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -68,6 +68,11 @@ import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { useLeadPipelineStages } from "@/hooks/useLeadPipelineStages";
 import { ManagePipelineStagesDialog } from "./ManagePipelineStagesDialog";
+import { LeadSourceHistory } from "@/components/leads/LeadSourceHistory";
+import {
+  useLeadStageAndStatusSync,
+  type LeadStageAndStatus,
+} from "./useLeadStageAndStatusSync";
 import { LeadUpdatesTab } from "@/components/leads/LeadUpdatesTab";
 import { SendSignatureFromLeadPanel } from "@/components/leads/SendSignatureFromLeadPanel";
 import {
@@ -86,9 +91,8 @@ import {
   leadArrivalSourceChanged,
   leadCreatedAtWasBumped,
   leadFirstSourceDisplay,
-  leadSourceDisplay,
   leadSourceFieldLabel,
-  LEAD_SOURCE_SELECT_OPTIONS,
+  leadSourceSelectOptions,
   resolveResponseStatusKey,
   responseStatusSelectValue,
   unmatchedResponseStatusValue,
@@ -157,7 +161,9 @@ export function EditLeadDialog({
   );
 
   useEffect(() => {
-    if (open) setActiveTab(initialTab === "updates" ? "details" : initialTab);
+    if (open) {
+      setActiveTab(initialTab === "updates" ? "details" : initialTab);
+    }
   }, [open, initialTab]);
   const [responseSelectOpen, setResponseSelectOpen] = useState(false);
   const [stageSelectOpen, setStageSelectOpen] = useState(false);
@@ -173,7 +179,9 @@ export function EditLeadDialog({
         .select("*")
         .eq("id", initialLead.id)
         .single();
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!initialLead.id && open,
@@ -201,7 +209,9 @@ export function EditLeadDialog({
   const { tenantId } = useCurrentTenant();
 
   const meetingScheduler = useMeetingScheduler(tenantId ?? undefined);
-  const [selectedTeamMembers, setSelectedTeamMembers] = useState<string[]>([]);
+  const [selectedTeamMembers, setSelectedTeamMembers] = useState<Array<string>>(
+    [],
+  );
   const {
     data: teamMembers = [],
     isLoading: isLoadingTeamMembers,
@@ -209,7 +219,9 @@ export function EditLeadDialog({
   } = useTeamMembersForMeeting(tenantId);
 
   // State for multi-select sales people
-  const [selectedSalesPeople, setSelectedSalesPeople] = useState<string[]>([]);
+  const [selectedSalesPeople, setSelectedSalesPeople] = useState<Array<string>>(
+    [],
+  );
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -233,7 +245,9 @@ export function EditLeadDialog({
       sale_date: lead.sale_date ? new Date(lead.sale_date) : undefined,
       industry: lead.industry || "",
       products: (() => {
-        if (!lead.products) return [];
+        if (!lead.products) {
+          return [];
+        }
         try {
           const parsed = JSON.parse(lead.products);
           return Array.isArray(parsed) ? parsed : [];
@@ -258,14 +272,18 @@ export function EditLeadDialog({
   const { data: products } = useQuery({
     queryKey: ["products", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("products")
         .select("*")
         .eq("active", true)
         .eq("tenant_id", tenantId)
         .order("name");
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!tenantId,
@@ -279,7 +297,9 @@ export function EditLeadDialog({
         .from("lead_sales_people")
         .select("sales_person_id")
         .eq("lead_id", lead.id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data.map((sp) => sp.sales_person_id);
     },
     enabled: !!lead.id && open,
@@ -290,7 +310,9 @@ export function EditLeadDialog({
   // a different lead (e.g. Mordechai) would silently submit the *previous* lead's
   // contact_name / phone / email and overwrite the new lead's data.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     form.reset({
       company_name: lead.company_name || "",
       contact_name: lead.contact_name || "",
@@ -311,7 +333,9 @@ export function EditLeadDialog({
       sale_date: lead.sale_date ? new Date(lead.sale_date) : undefined,
       industry: lead.industry || "",
       products: (() => {
-        if (!lead.products) return [];
+        if (!lead.products) {
+          return [];
+        }
         try {
           const parsed = JSON.parse(lead.products);
           return Array.isArray(parsed) ? parsed : [];
@@ -331,8 +355,25 @@ export function EditLeadDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead.id, open]);
 
+  // The lead record's header changes stage and status while this form stays
+  // open beside it. Carry the change into the form and the fetched row.
+  const applyOutsideStageAndStatus = useCallback(
+    ({ status, response_status }: LeadStageAndStatus) => {
+      form.setValue("status", status || "new");
+      form.setValue("response_status", response_status || "");
+      queryClient.setQueryData(
+        ["lead-detail", initialLead.id],
+        (row: typeof freshLead) => row && { ...row, status, response_status },
+      );
+    },
+    [form, queryClient, initialLead.id],
+  );
+  useLeadStageAndStatusSync(initialLead, applyOutsideStageAndStatus);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     setCustomFieldValues(
       getLeadCustomFieldInitialValues(customFields, lead.form_data),
     );
@@ -344,7 +385,9 @@ export function EditLeadDialog({
   // Using JSON.stringify to prevent infinite loop from array reference changes
   useEffect(() => {
     // Only sync when dialog is open
-    if (!open) return;
+    if (!open) {
+      return;
+    }
 
     if (leadSalesPeople.length > 0) {
       setSelectedSalesPeople(leadSalesPeople);
@@ -360,13 +403,17 @@ export function EditLeadDialog({
   const { data: leadTagIds = [] } = useQuery({
     queryKey: ["lead-tags", lead.id],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("chat_contact_tags")
         .select("tag_id")
         .eq("lead_id", lead.id)
         .eq("tenant_id", tenantId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data.map((ct) => ct.tag_id);
     },
     enabled: !!tenantId && !!lead.id && open,
@@ -376,13 +423,17 @@ export function EditLeadDialog({
   const { data: allTags = [] } = useQuery({
     queryKey: ["chat-tags", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("chat_tags")
         .select("*")
         .eq("tenant_id", tenantId)
         .order("sort_order", { ascending: true });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!tenantId && open,
@@ -392,11 +443,14 @@ export function EditLeadDialog({
   const updateMutation = useMutation({
     mutationFn: async (values: FormValues) => {
       const safeCompanyName = (() => {
-        if (isFieldVisible("company_name"))
+        if (isFieldVisible("company_name")) {
           return (values.company_name || "").trim();
+        }
 
         const existing = (lead.company_name || "").trim();
-        if (existing) return existing;
+        if (existing) {
+          return existing;
+        }
 
         const fromContact = (values.contact_name || "").trim();
         return fromContact || "ליד";
@@ -453,7 +507,7 @@ export function EditLeadDialog({
       };
 
       // Helper function to update sales people assignments
-      const updateSalesPeopleAssignments = async () => {
+      async function updateSalesPeopleAssignments() {
         // Delete existing assignments
         await supabase
           .from("lead_sales_people")
@@ -469,7 +523,7 @@ export function EditLeadDialog({
           }));
           await supabase.from("lead_sales_people").insert(assignments);
         }
-      };
+      }
 
       // Run lead update and sales people assignments in PARALLEL
       const [leadResult] = await Promise.all([
@@ -477,7 +531,9 @@ export function EditLeadDialog({
         updateSalesPeopleAssignments(),
       ]);
 
-      if (leadResult.error) throw leadResult.error;
+      if (leadResult.error) {
+        throw leadResult.error;
+      }
       const data = leadResult.data?.[0] ?? {
         ...lead,
         ...submitData,
@@ -575,9 +631,7 @@ export function EditLeadDialog({
       queryClient.invalidateQueries({
         queryKey: ["lead-sales-people", tenantId, lead.id],
       });
-      queryClient.invalidateQueries({
-        queryKey: ["lead-detail", tenantId, lead.id],
-      });
+      queryClient.invalidateQueries({ queryKey: ["lead-detail", lead.id] });
       queryClient.invalidateQueries({ queryKey: ["chat-tags", tenantId] });
       queryClient.invalidateQueries({ queryKey: ["lead-tags", lead.id] });
       sonnerToast.success("ליד עודכן בהצלחה");
@@ -595,7 +649,7 @@ export function EditLeadDialog({
   });
 
   // Wrapper for scheduling meeting with lead details
-  const handleScheduleMeeting = async () => {
+  async function handleScheduleMeeting() {
     const inviteeLabels = teamMembers
       .filter((member) => selectedTeamMembers.includes(member.email))
       .map((member) => member.full_name || member.email);
@@ -612,9 +666,9 @@ export function EditLeadDialog({
         setSelectedTeamMembers([]);
       },
     });
-  };
+  }
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     if (isFieldVisible("company_name") && !(values.company_name || "").trim()) {
       sonnerToast.error("שם העסק הוא שדה חובה");
       setActiveTab("details");
@@ -632,11 +686,11 @@ export function EditLeadDialog({
       return;
     }
     updateMutation.mutate(values);
-  };
+  }
 
-  const onInvalid = () => {
+  function onInvalid() {
     sonnerToast.error("יש שדות חסרים/לא תקינים — בדוק את ההודעות בטופס");
-  };
+  }
 
   const showLostReason = form.watch("status") === "closed";
 
@@ -1144,7 +1198,7 @@ export function EditLeadDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {sourceSelectOptions(lead.source).map((opt) => (
+                        {leadSourceSelectOptions(lead.source).map((opt) => (
                           <SelectItem key={opt.value} value={opt.value}>
                             {opt.label}
                           </SelectItem>
@@ -1182,6 +1236,7 @@ export function EditLeadDialog({
                 )}
               />
             </div>
+            <LeadSourceHistory leadId={lead.id} />
 
             <FormField
               control={form.control}
@@ -1295,7 +1350,7 @@ export function EditLeadDialog({
               render={({ field }) => {
                 const selectedProducts = field.value || [];
 
-                const handleToggleProduct = (productId: string) => {
+                function handleToggleProduct(productId: string) {
                   const currentProducts = [...selectedProducts];
                   const index = currentProducts.indexOf(productId);
 
@@ -1316,7 +1371,7 @@ export function EditLeadDialog({
                   }, 0);
 
                   form.setValue("estimated_deal_value", totalPrice.toString());
-                };
+                }
 
                 return (
                   <FormItem>
@@ -1864,23 +1919,4 @@ export function EditLeadDialog({
       </DialogContent>
     </Dialog>
   );
-}
-
-/**
- * The fixed source options, plus the lead's own source when a webhook sent
- * free text (e.g. "FB"), so the select shows it and saving keeps it.
- */
-function sourceSelectOptions(
-  current: string | null | undefined,
-): { value: string; label: string }[] {
-  const options: { value: string; label: string }[] = [
-    ...LEAD_SOURCE_SELECT_OPTIONS,
-  ];
-  if (current && !options.some((opt) => opt.value === current)) {
-    options.unshift({
-      value: current,
-      label: leadSourceDisplay({ source: current }),
-    });
-  }
-  return options;
 }

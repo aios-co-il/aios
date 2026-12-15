@@ -36,24 +36,36 @@ export function measureBaselineGuard<Row extends { data: { date?: unknown } }>(
 /**
  * The reasons for a campaign judged against its target. An approved target and
  * Carmen's market target alert the same way; the reason says which one it was,
- * so people know when the bar is Carmen's estimate.
+ * so people know when the bar is Carmen's estimate. A breach names the 7-day
+ * result next to the target, so the target is never read as the result.
  */
 export function targetStatusReasons(
   target: Pick<PulseTarget, "kind" | "value" | "source">,
+  actual: number | null = null,
 ): { breach: string; drift: string; within: string } {
+  const kind = pulseTargetKindLabel(target.kind);
+  const figures =
+    actual === null
+      ? `יעד ${kind} ${target.value}`
+      : `בפועל ${kind} ${roundFigure(actual)} מול יעד ${target.value}`;
   if (target.source !== "carmen_market") {
     return {
-      breach: `חריגה מתמשכת מהיעד המאושר (${target.kind.toUpperCase()} ${target.value})`,
-      drift: "חריגה מהיעד המאושר ב־7 ימים; נדרשת התמדה לפני התראה",
+      breach: `חריגה מתמשכת מהיעד המאושר: ${figures}`,
+      drift: `חריגה מהיעד המאושר ב־7 ימים (${figures}); נדרשת התמדה לפני התראה`,
       within: "התוצאה בתוך היעד המאושר",
     };
   }
   const label = pulseTargetSourceLabel("carmen_market");
   return {
-    breach: `חריגה מתמשכת מול ${label} (${pulseTargetKindLabel(target.kind)} ${target.value})`,
-    drift: `חריגה מול ${label} ב־7 ימים; נדרשת התמדה לפני התראה`,
+    breach: `חריגה מתמשכת מול ${label}: ${figures}`,
+    drift: `חריגה מול ${label} ב־7 ימים (${figures}); נדרשת התמדה לפני התראה`,
     within: `התוצאה בתוך ${label}`,
   };
+}
+
+/** A result as people read it: at most two decimals, no trailing zeros. */
+function roundFigure(value: number): string {
+  return String(Math.round(value * 100) / 100);
 }
 
 /**

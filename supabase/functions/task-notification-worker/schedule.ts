@@ -2,9 +2,9 @@ import {
   jerusalemLocalTimeToUtc,
   NOTIFICATION_WINDOW_START,
 } from "../_shared/shabbat/quiet-window.ts";
+import { zonedClock } from "../_shared/time/zoned-clock.ts";
 import { onReminderDay, outsideShabbat } from "./reminder-day.ts";
 
-const ISRAEL_TIME_ZONE = "Asia/Jerusalem";
 const EVENING_CUTOFF_HOUR = 20;
 
 type LocalParts = {
@@ -16,24 +16,8 @@ type LocalParts = {
 };
 
 function localParts(date: Date): LocalParts {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: ISRAEL_TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(date);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value);
-  return {
-    year: value("year"),
-    month: value("month"),
-    day: value("day"),
-    hour: value("hour"),
-    minute: value("minute"),
-  };
+  const { year, month, day, hour, minute } = zonedClock(date);
+  return { year, month, day, hour, minute };
 }
 
 /** Israel wall-clock parts → UTC, through the shared DST-safe converter. */
@@ -63,7 +47,9 @@ function isBeforeMorning(parts: LocalParts) {
 export function taskOverdueNotifyAt(task: {
   due_date: string | null;
 }): Date | null {
-  if (!task.due_date) return null;
+  if (!task.due_date) {
+    return null;
+  }
   const [year, month, day] = task.due_date.split("-").map(Number);
   const dayAfterDue = shiftLocalDate(
     { year, month, day, hour: 0, minute: 0 },
@@ -106,7 +92,9 @@ function plannedReminderAt(task: ReminderTask): Date | null {
     return fiveHoursLater;
   }
 
-  if (!task.due_date) return null;
+  if (!task.due_date) {
+    return null;
+  }
   const [year, month, day] = task.due_date.split("-").map(Number);
   const [hour = 9, minute = 0] = (task.due_time || "09:00")
     .split(":")
@@ -123,7 +111,7 @@ export function taskNotificationScope(input: {
   taskSalesPersonId: string | null;
   creatorCampaignerId: string | null;
   creatorSalesPersonId: string | null;
-  creatorRoles: string[];
+  creatorRoles: Array<string>;
   hasCreator: boolean;
 }) {
   const hasAssignee = Boolean(

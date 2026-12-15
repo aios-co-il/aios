@@ -1,7 +1,9 @@
 // Recall.ai Meeting Bot API helpers (Zoom, Google Meet, Teams).
 import { detectMeetingPlatform } from "./meeting-url.ts";
 
-const BOT_NAME = "כרמן AI — מסייעת תמלול";
+/** Recall's limit on `automatic_video_output` `b64_data` (bot_create: `maxLength`). */
+export const RECALL_JPEG_B64_MAX_LENGTH = 1835008;
+
 const CREDIT_PROBE_MEETING_URL = "https://zoom.us/j/99900011122";
 export const RECALL_CANARY_MARKER = "נבדק עכשיו";
 export const RECALL_CREDIT_CANARY_OK_MS = 3 * 60 * 60 * 1000;
@@ -49,15 +51,18 @@ export class RecallApiError extends Error {
 }
 
 export function isRecallCreditHttp(status: number, body = ""): boolean {
-  if (status === 402) return true;
+  if (status === 402) {
+    return true;
+  }
   return /insufficient credit|insufficient_credit|credit balance|top up your/i.test(
     body,
   );
 }
 
 export function isRecallCreditError(err: unknown): boolean {
-  if (err instanceof RecallApiError)
+  if (err instanceof RecallApiError) {
     return isRecallCreditHttp(err.status, err.body);
+  }
   if (err instanceof Error) {
     return (
       isRecallCreditHttp(0, err.message) ||
@@ -70,8 +75,12 @@ export function isRecallCreditError(err: unknown): boolean {
 
 export function formatRecallBotHours(seconds: number): string {
   const hours = seconds / 3600;
-  if (hours < 0.05) return `${Math.max(0, Math.round(seconds / 60))} דק׳`;
-  if (hours < 10) return `${hours.toFixed(1)} שעות`;
+  if (hours < 0.05) {
+    return `${Math.max(0, Math.round(seconds / 60))} דק׳`;
+  }
+  if (hours < 10) {
+    return `${hours.toFixed(1)} שעות`;
+  }
   return `${Math.round(hours)} שעות`;
 }
 
@@ -87,10 +96,16 @@ export function recallBudgetThreshold(
   usageSeconds: number,
   budgetHours: number,
 ): "budget_95" | "budget_80" | null {
-  if (!(budgetHours > 0) || !(usageSeconds >= 0)) return null;
+  if (!(budgetHours > 0) || !(usageSeconds >= 0)) {
+    return null;
+  }
   const pct = (usageSeconds / 3600 / budgetHours) * 100;
-  if (pct >= 95) return "budget_95";
-  if (pct >= 80) return "budget_80";
+  if (pct >= 95) {
+    return "budget_95";
+  }
+  if (pct >= 80) {
+    return "budget_80";
+  }
   return null;
 }
 
@@ -106,19 +121,29 @@ export function isRecallCanaryDetail(detail: string): boolean {
 
 /** Run a credit canary on first check, every 3h while ok, and every 30m while down. */
 export function shouldRunRecallCreditCanary(
-  recent: RecallQuotaCheckRow[],
+  recent: Array<RecallQuotaCheckRow>,
   now = Date.now(),
 ): boolean {
   const last = recent.find((row) => isRecallCanaryDetail(row.detail));
-  if (!last) return true;
+  if (!last) {
+    return true;
+  }
   const age = now - Date.parse(last.checked_at);
-  if (!Number.isFinite(age)) return true;
-  if (last.status === "down") return age >= RECALL_CREDIT_CANARY_DOWN_MS;
+  if (!Number.isFinite(age)) {
+    return true;
+  }
+  if (last.status === "down") {
+    return age >= RECALL_CREDIT_CANARY_DOWN_MS;
+  }
   return age >= RECALL_CREDIT_CANARY_OK_MS;
 }
 
 export interface CreateRecallBotOpts {
   meeting_url: string;
+  /** The participant name the bot joins with (`meetingBotName`, AIO-592). */
+  bot_name: string;
+  /** The bot's video tile: a 16:9 JPEG in base64. Without one the bot joins with no picture. */
+  picture_jpeg_b64?: string | null;
   join_at?: string | null;
   metadata?: Record<string, string>;
 }
@@ -134,12 +159,14 @@ export async function createRecallBot(
   opts: CreateRecallBotOpts,
 ): Promise<RecallBotResponse> {
   const key = recallApiKey();
-  if (!key) throw new Error("RECALL_API_KEY is not configured");
+  if (!key) {
+    throw new Error("RECALL_API_KEY is not configured");
+  }
 
   const platform = detectMeetingPlatform(opts.meeting_url);
   const body: Record<string, unknown> = {
     meeting_url: opts.meeting_url,
-    bot_name: BOT_NAME,
+    bot_name: opts.bot_name,
     metadata: opts.metadata ?? {},
     recording_config: {
       video_mixed_mp4: {},
@@ -166,7 +193,18 @@ export async function createRecallBot(
     },
   };
 
-  if (opts.join_at) body.join_at = opts.join_at;
+  if (opts.join_at) {
+    body.join_at = opts.join_at;
+  }
+
+  if (opts.picture_jpeg_b64) {
+    // The bot's tile shows the same picture before and during recording.
+    const picture = { kind: "jpeg", b64_data: opts.picture_jpeg_b64 };
+    body.automatic_video_output = {
+      in_call_recording: picture,
+      in_call_not_recording: picture,
+    };
+  }
 
   // Zoom meetings that require email — any address works; no real Zoom account needed.
   const zoomEmail = envGet("RECALL_ZOOM_BOT_EMAIL");
@@ -223,7 +261,9 @@ export async function fetchRecallUsageSeconds(
   endIso: string,
 ): Promise<number | null> {
   const key = recallApiKey();
-  if (!key) throw new Error("RECALL_API_KEY is not configured");
+  if (!key) {
+    throw new Error("RECALL_API_KEY is not configured");
+  }
 
   const url = `${recallApiBase()}/billing/usage/?start=${encodeURIComponent(startIso)}&end=${encodeURIComponent(endIso)}`;
   const res = await fetch(url, {
@@ -242,7 +282,9 @@ export async function fetchRecallUsageSeconds(
 
 export async function deleteRecallBot(botId: string): Promise<void> {
   const key = recallApiKey();
-  if (!key) throw new Error("RECALL_API_KEY is not configured");
+  if (!key) {
+    throw new Error("RECALL_API_KEY is not configured");
+  }
 
   const res = await fetch(`${recallApiBase()}/bot/${botId}`, {
     method: "DELETE",
@@ -268,7 +310,9 @@ export async function runRecallCreditCanary(): Promise<{
   detail: string;
 }> {
   const key = recallApiKey();
-  if (!key) throw new Error("RECALL_API_KEY is not configured");
+  if (!key) {
+    throw new Error("RECALL_API_KEY is not configured");
+  }
 
   const joinAt = new Date(Date.now() + 14 * 86400000).toISOString();
   const res = await fetch(`${recallApiBase()}/bot`, {
@@ -316,7 +360,9 @@ export async function retrieveRecallBot(
   botId: string,
 ): Promise<Record<string, unknown>> {
   const key = recallApiKey();
-  if (!key) throw new Error("RECALL_API_KEY is not configured");
+  if (!key) {
+    throw new Error("RECALL_API_KEY is not configured");
+  }
 
   const res = await fetch(`${recallApiBase()}/bot/${botId}`, {
     headers: { Authorization: `Token ${key}`, Accept: "application/json" },
@@ -346,7 +392,9 @@ export function extractRecallDownloads(bot: Record<string, any>): {
   };
   const recordings = Array.isArray(bot.recordings) ? bot.recordings : [];
   const rec = recordings[0];
-  if (!rec) return empty;
+  if (!rec) {
+    return empty;
+  }
 
   const shortcuts = rec.media_shortcuts || {};
   const videoUrl = shortcuts?.video_mixed?.data?.download_url ?? null;
@@ -385,7 +433,7 @@ interface RecallWord {
 
 interface RecallParticipantSegment {
   participant?: { id?: number; name?: string };
-  words?: RecallWord[];
+  words?: Array<RecallWord>;
 }
 
 /**
@@ -394,10 +442,10 @@ interface RecallParticipantSegment {
  * on pauses so the result reads as a speaker timeline rather than one long line.
  */
 function participantSegmentsToLines(
-  segments: RecallParticipantSegment[],
+  segments: Array<RecallParticipantSegment>,
   nameById: Map<number, string>,
-): { at: number; line: string }[] {
-  const lines: { at: number; line: string }[] = [];
+): Array<{ at: number; line: string }> {
+  const lines: Array<{ at: number; line: string }> = [];
 
   for (const seg of segments) {
     const speaker =
@@ -408,25 +456,29 @@ function participantSegmentsToLines(
 
     let startAt: number | null = null;
     let prevAt = 0;
-    let buffer: string[] = [];
+    let buffer: Array<string> = [];
 
     const flush = () => {
       const text = buffer.join(" ").trim();
-      if (text && startAt !== null)
+      if (text && startAt !== null) {
         lines.push({
           at: startAt,
           line: `[${formatClock(startAt)}] ${speaker}: ${text}`,
         });
+      }
       buffer = [];
       startAt = null;
     };
 
     for (const word of words) {
       const text = (word.text || "").trim();
-      if (!text) continue;
+      if (!text) {
+        continue;
+      }
       const at = word.start_timestamp?.relative ?? prevAt;
-      if (startAt === null) startAt = at;
-      else if (at - prevAt > UTTERANCE_GAP_SECONDS) {
+      if (startAt === null) {
+        startAt = at;
+      } else if (at - prevAt > UTTERANCE_GAP_SECONDS) {
         flush();
         startAt = at;
       }
@@ -442,20 +494,22 @@ function participantSegmentsToLines(
 /** Convert Recall transcript JSON to our speaker-timeline text format. */
 // deno-lint-ignore no-explicit-any
 export function recallTranscriptToText(data: any): string {
-  const participants: { id?: number; name?: string }[] = Array.isArray(
+  const participants: Array<{ id?: number; name?: string }> = Array.isArray(
     data?.participants,
   )
     ? data.participants
     : [];
   const nameById = new Map<number, string>();
   for (const p of participants) {
-    if (p.id != null) nameById.set(p.id, p.name || `משתתף ${p.id}`);
+    if (p.id != null) {
+      nameById.set(p.id, p.name || `משתתף ${p.id}`);
+    }
   }
 
   // v1.11 download schema: top-level array of { participant, words }.
   if (Array.isArray(data)) {
     return participantSegmentsToLines(
-      data as RecallParticipantSegment[],
+      data as Array<RecallParticipantSegment>,
       nameById,
     )
       .sort((a, b) => a.at - b.at)
@@ -465,7 +519,7 @@ export function recallTranscriptToText(data: any): string {
 
   // Newer schema: array of utterances with participant + words
   if (Array.isArray(data?.utterances) && data.utterances.length > 0) {
-    const lines: { at: number; line: string }[] = [];
+    const lines: Array<{ at: number; line: string }> = [];
     for (const u of data.utterances) {
       const speaker =
         u.participant?.name || nameById.get(u.participant?.id) || "משתתף";
@@ -473,7 +527,9 @@ export function recallTranscriptToText(data: any): string {
         .map((w: { text?: string }) => w.text)
         .filter(Boolean)
         .join(" ");
-      if (!text.trim()) continue;
+      if (!text.trim()) {
+        continue;
+      }
       const rel = u.words?.[0]?.start_timestamp?.relative ?? u.start ?? 0;
       lines.push({
         at: rel,
@@ -487,39 +543,44 @@ export function recallTranscriptToText(data: any): string {
   }
 
   // Flat words array grouped by participant
-  const words: {
+  const words: Array<{
     text?: string;
     participant?: { id?: number; name?: string };
     start_timestamp?: { relative?: number };
-  }[] = Array.isArray(data?.words) ? data.words : [];
+  }> = Array.isArray(data?.words) ? data.words : [];
 
-  if (words.length === 0 && typeof data?.text === "string") return data.text;
+  if (words.length === 0 && typeof data?.text === "string") {
+    return data.text;
+  }
 
-  const segments: { at: number; speaker: string; text: string }[] = [];
-  let current: { at: number; speaker: string; parts: string[] } | null = null;
+  const segments: Array<{ at: number; speaker: string; text: string }> = [];
+  let current: { at: number; speaker: string; parts: Array<string> } | null =
+    null;
 
   for (const w of words) {
     const speaker =
       w.participant?.name || nameById.get(w.participant?.id ?? -1) || "משתתף";
     const at = w.start_timestamp?.relative ?? 0;
     if (!current || current.speaker !== speaker) {
-      if (current)
+      if (current) {
         segments.push({
           at: current.at,
           speaker: current.speaker,
           text: current.parts.join(" "),
         });
+      }
       current = { at, speaker, parts: [w.text || ""] };
     } else {
       current.parts.push(w.text || "");
     }
   }
-  if (current)
+  if (current) {
     segments.push({
       at: current.at,
       speaker: current.speaker,
       text: current.parts.join(" "),
     });
+  }
 
   return segments
     .filter((s) => s.text.trim())
@@ -555,7 +616,9 @@ export async function verifyRecallWebhook(
     headers.get("webhook-timestamp") ?? headers.get("svix-timestamp");
   const msgSignature =
     headers.get("webhook-signature") ?? headers.get("svix-signature");
-  if (!msgId || !msgTimestamp || !msgSignature) return false;
+  if (!msgId || !msgTimestamp || !msgSignature) {
+    return false;
+  }
   if (!secret.startsWith("whsec_")) {
     console.error("[recall] invalid verification secret format");
     return false;
@@ -582,8 +645,12 @@ export async function verifyRecallWebhook(
 
     for (const versioned of msgSignature.split(" ")) {
       const [version, signature] = versioned.split(",");
-      if (version !== "v1" || !signature) continue;
-      if (timingSafeEqual(signature, expected)) return true;
+      if (version !== "v1" || !signature) {
+        continue;
+      }
+      if (timingSafeEqual(signature, expected)) {
+        return true;
+      }
     }
     return false;
   } catch (e) {
@@ -593,9 +660,13 @@ export async function verifyRecallWebhook(
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
+  if (a.length !== b.length) {
+    return false;
+  }
   let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
   return diff === 0;
 }
 

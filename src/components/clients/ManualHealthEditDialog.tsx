@@ -28,7 +28,7 @@ import {
   type OverallStatus,
 } from "@/lib/healthScore";
 
-const ALL_FLAGS: FlagKey[] = [
+const ALL_FLAGS: Array<FlagKey> = [
   "sensitive",
   "complaint",
   "performance_medium_drop",
@@ -56,7 +56,7 @@ interface ManualHealthEditDialogProps {
   clientId: string;
   clientName: string;
   currentScore: number;
-  currentFlags: FlagKey[];
+  currentFlags: Array<FlagKey>;
   currentMood: string | null;
   onSaved: () => void;
 }
@@ -72,23 +72,27 @@ export function ManualHealthEditDialog({
   onSaved,
 }: ManualHealthEditDialogProps) {
   const [score, setScore] = useState(currentScore);
-  const [flags, setFlags] = useState<FlagKey[]>(currentFlags);
+  const [flags, setFlags] = useState<Array<FlagKey>>(currentFlags);
   const [mood, setMood] = useState(currentMood || "happy");
   const [saving, setSaving] = useState(false);
 
-  const toggleFlag = (flag: FlagKey) => {
+  function toggleFlag(flag: FlagKey) {
     setFlags((prev) =>
       prev.includes(flag) ? prev.filter((f) => f !== flag) : [...prev, flag],
     );
-  };
+  }
 
-  const computeStatus = (s: number): OverallStatus => {
-    if (s >= 80) return "green";
-    if (s >= 60) return "yellow";
+  function computeStatus(s: number): OverallStatus {
+    if (s >= 80) {
+      return "green";
+    }
+    if (s >= 60) {
+      return "yellow";
+    }
     return "red";
-  };
+  }
 
-  const handleSave = async () => {
+  async function handleSave() {
     setSaving(true);
     try {
       const overall = computeStatus(score);
@@ -101,7 +105,9 @@ export function ManualHealthEditDialog({
           mood_status: mood as any,
         })
         .eq("id", clientId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       toast.success("עודכן בהצלחה");
       onSaved();
       onOpenChange(false);
@@ -110,7 +116,7 @@ export function ManualHealthEditDialog({
     } finally {
       setSaving(false);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

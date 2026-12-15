@@ -1,5 +1,5 @@
 // Pure helpers for WhatsApp → direct channel routing (unit-tested under node).
-export type WhatsAppDirectProvider = "claude" | "cursor";
+export type WhatsAppDirectProvider = "claude" | "cursor" | "grok";
 
 export type WhatsAppReplyTarget = {
   integration_id: string;
@@ -16,12 +16,17 @@ const TRIGGERS: Array<{ provider: WhatsAppDirectProvider; pattern: RegExp }> = [
     provider: "cursor",
     pattern: /^\s*(?:קרסר|cursor)(?=$|[\s,:.!?\-–—])[\s,:.!?\-–—]*/i,
   },
+  {
+    provider: "grok",
+    pattern: /^\s*(?:גרוק|grok)(?=$|[\s,:.!?\-–—])[\s,:.!?\-–—]*/i,
+  },
 ];
 
 const OWNER_ROLES = new Set(["owner", "super_admin"]);
 export const LABEL: Record<WhatsAppDirectProvider, string> = {
   claude: "Claude",
   cursor: "Cursor",
+  grok: "Grok",
 };
 
 export function parseWhatsAppDirectCommand(
@@ -30,7 +35,9 @@ export function parseWhatsAppDirectCommand(
   const raw = String(text || "");
   for (const { provider, pattern } of TRIGGERS) {
     const match = raw.match(pattern);
-    if (!match) continue;
+    if (!match) {
+      continue;
+    }
     const content = raw.slice(match[0].length).trim();
     return content ? { provider, content } : null;
   }
@@ -47,7 +54,7 @@ function phoneTail(value: unknown): string {
 export function isOwnerSender(args: {
   senderPhone: string;
   ownerPhones: Array<string | null | undefined>;
-  roles: string[];
+  roles: Array<string>;
 }): boolean {
   const sender = phoneTail(args.senderPhone);
   return (
@@ -58,7 +65,11 @@ export function isOwnerSender(args: {
 }
 
 export function whatsAppReplyText(provider: string, content: string): string {
-  const label = LABEL[provider as WhatsAppDirectProvider] || provider;
+  // Grok's replies keep the raw "grok" label they always had.
+  const label =
+    provider === "grok"
+      ? provider
+      : LABEL[provider as WhatsAppDirectProvider] || provider;
   const body = content.length > 3500 ? `${content.slice(0, 3500)}…` : content;
   return `🤖 ${label}:\n${body}`;
 }

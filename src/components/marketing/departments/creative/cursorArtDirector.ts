@@ -12,15 +12,17 @@ export type StaticRefKind =
 
 export type StaticRef = { url: string; kind: StaticRefKind };
 
-export const labelStaticRef = (ref: StaticRef, index: number): string => {
+export function labelStaticRef(ref: StaticRef, index: number): string {
   const n = index + 1;
-  if (ref.kind === "edit")
+  if (ref.kind === "edit") {
     return `Edit target (revise this exact ad, change only the director note): ${ref.url}`;
+  }
   if (ref.kind === "director") {
     return `Director / reject reference ${n} (match taste, lighting, crop, material — new people unless this is also the edit target): ${ref.url}`;
   }
-  if (ref.kind === "talent")
+  if (ref.kind === "talent") {
     return `Talent / spokesman ${n} (keep this face, new scene): ${ref.url}`;
+  }
   if (ref.kind === "logo") {
     return `LOGO ${n} (download and ATTACH this exact mark. Integrate it into the still — the app will NOT overlay a watermark): ${ref.url}`;
   }
@@ -28,7 +30,7 @@ export const labelStaticRef = (ref: StaticRef, index: number): string => {
     return `Technique sample ${n} (match material / light / grade only. NEW cast, NEW crop. Not storyboard continuity): ${ref.url}`;
   }
   return `STYLE REFERENCE ${n} — PRIMARY DESIGN ANCHOR from project settings (download + ATTACH — skipping is a fail). Match this reference's graphic design system: palette dominance, layout architecture (logo zone, hero zone, footer band/wave, icon row, CTA pill), material, lighting grade, and brand energy. NEW scene and NEW people in the hero — do not photocopy faces or exact Hebrew from the reference. The still must feel like the same ad family: ${ref.url}`;
-};
+}
 
 export const STYLE_REFERENCE_DESIGN_LOCK = [
   "STYLE REFERENCE — DESIGN SYSTEM LOCK.",
@@ -60,16 +62,18 @@ export const LOGO_PLACEMENT_LOCK = [
 
 const MAX_STATIC_REFS = 3;
 
-const pushRef = (
-  refs: StaticRef[],
+function pushRef(
+  refs: Array<StaticRef>,
   url: string | undefined,
   kind: StaticRefKind,
-) => {
-  if (!url || refs.some((item) => item.url === url)) return;
+) {
+  if (!url || refs.some((item) => item.url === url)) {
+    return;
+  }
   refs.push({ url, kind });
-};
+}
 
-export const collectStaticReferencePlan = ({
+export function collectStaticReferencePlan({
   projectRefUrls = [],
   talentUrls,
   techniqueUrl,
@@ -78,29 +82,39 @@ export const collectStaticReferencePlan = ({
   directorUrls = [],
   logoUrl,
 }: {
-  projectRefUrls?: string[];
+  projectRefUrls?: Array<string>;
   /** @deprecated alias of projectRefUrls */
-  talentUrls?: string[];
+  talentUrls?: Array<string>;
   techniqueUrl?: string;
   instructions?: string | null;
   editTargetUrl?: string;
-  directorUrls?: string[];
+  directorUrls?: Array<string>;
   logoUrl?: string;
-}): { urls: string[]; role?: CreativeReferenceRole; refs: StaticRef[] } => {
+}): {
+  urls: Array<string>;
+  role?: CreativeReferenceRole;
+  refs: Array<StaticRef>;
+} {
   const project = (
     projectRefUrls.length > 0 ? projectRefUrls : (talentUrls ?? [])
   ).filter(Boolean);
   const talent = wantsTalentLock(instructions);
-  const refs: StaticRef[] = [];
+  const refs: Array<StaticRef> = [];
   pushRef(refs, editTargetUrl, "edit");
-  for (const url of directorUrls) pushRef(refs, url, "director");
-  for (const url of project) pushRef(refs, url, talent ? "talent" : "style");
+  for (const url of directorUrls) {
+    pushRef(refs, url, "director");
+  }
+  for (const url of project) {
+    pushRef(refs, url, talent ? "talent" : "style");
+  }
   pushRef(refs, techniqueUrl, "technique");
   const sliced = refs.slice(0, MAX_STATIC_REFS);
   if (logoUrl && !sliced.some((item) => item.url === logoUrl)) {
     sliced.push({ url: logoUrl, kind: "logo" });
   }
-  if (sliced.length === 0) return { urls: [], refs: [] };
+  if (sliced.length === 0) {
+    return { urls: [], refs: [] };
+  }
   const kinds = new Set(sliced.map((item) => item.kind));
   const role: CreativeReferenceRole | undefined = kinds.has("edit")
     ? "revision"
@@ -110,9 +124,9 @@ export const collectStaticReferencePlan = ({
         ? "technique"
         : undefined;
   return { urls: sliced.map((item) => item.url), role, refs: sliced };
-};
+}
 
-export const buildCursorArtDirectorLock = ({
+export function buildCursorArtDirectorLock({
   format,
   instructions,
   kit,
@@ -128,7 +142,7 @@ export const buildCursorArtDirectorLock = ({
   liveTextLayers?: boolean;
   revising?: boolean;
   hasApprovedConcept?: boolean;
-}): string => {
+}): string {
   const note = String(instructions ?? "").trim();
   return [
     "CURSOR ART DIRECTOR — premium Hebrew advertising still.",
@@ -156,4 +170,4 @@ export const buildCursorArtDirectorLock = ({
   ]
     .filter(Boolean)
     .join("\n");
-};
+}

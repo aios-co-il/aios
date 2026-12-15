@@ -1,0 +1,769 @@
+export const snapshot = {};
+
+snapshot[`meta-whatsapp-auth complete 1`] = `
+{
+  body: {
+    error: "exchange_code_required",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 2`] = `
+{
+  body: {
+    code: "code_exchange_failed",
+    error: "This code has been used Meta דחתה את הקוד. בדקו ש-aios.co.il מופיע ב-Allowed Domains for the JavaScript SDK וב-Valid OAuth Redirect URIs, ושה-Configuration הוא זרימת WhatsApp Embedded Signup. לחלופין חברו את המספר במסלול הידני עם Access Token.",
+    meta_error: {
+      error_subcode: 36008,
+      message: "This code has been used",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1&redirect_uri=",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 3`] = `
+{
+  body: {
+    code: "pin_required_for_registration",
+    error: "המספר 972500000001 דורש רישום ל-Cloud API. הזינו PIN בן 6 ספרות.",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1&redirect_uri=",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/debug_token?input_token=biz-token",
+    },
+    {
+      body: {
+        access_token: "biz-token",
+        api_token_last_4: "oken",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        token_type: "SYSTEM_USER",
+        updated_at: "<time>",
+        updated_by: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tenant_credentials?on_conflict=tenant_id",
+    },
+    {
+      body: null,
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/subscribed_apps",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 4`] = `
+{
+  body: {
+    connections: [
+      {
+        coexistence: false,
+        display_phone_number: "972500000001",
+        integration_id: "line-new",
+        phone_number_id: "ph-1",
+        verified_name: "Acme",
+      },
+    ],
+    success: true,
+    warnings: [],
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/debug_token?input_token=biz-token",
+    },
+    {
+      body: {
+        access_token: "biz-token",
+        api_token_last_4: "oken",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        token_type: "SYSTEM_USER",
+        updated_at: "<time>",
+        updated_by: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tenant_credentials?on_conflict=tenant_id",
+    },
+    {
+      body: null,
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/subscribed_apps",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id&integration_type=eq.meta_whatsapp&settings->>phone_number_id=eq.ph-1",
+    },
+    {
+      body: {
+        api_key: null,
+        api_token_last_4: "oken",
+        connection_visibility: "org",
+        display_name: "Acme",
+        instance_id: "ph-1",
+        integration_type: "meta_whatsapp",
+        is_active: true,
+        settings: {
+          already_registered: true,
+          business_id: "biz-1",
+          coexistence_enabled: false,
+          contacts_sync_request_id: null,
+          display_phone_number: "972500000001",
+          graph_version: "v99.0",
+          history_sync_request_id: null,
+          onboarding_method: "embedded_signup",
+          phone_number_id: "ph-1",
+          platform_type: "CLOUD_API",
+          quality_rating: null,
+          verified_name: "Acme",
+          waba_id: "waba-1",
+          webhook_subscribed_at: "<time>",
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "return=representation",
+      url: "http://db.test/rest/v1/tenant_integrations?select=id",
+    },
+    {
+      body: {
+        access_token: "biz-token",
+        integration_id: "line-new",
+        updated_at: "<time>",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 5`] = `
+{
+  body: {
+    connections: [
+      {
+        coexistence: true,
+        display_phone_number: "972500000001",
+        integration_id: "line-old",
+        phone_number_id: "ph-1",
+        verified_name: "Acme",
+      },
+    ],
+    success: true,
+    warnings: [
+      "972500000001: already registered",
+      "972500000001: history sync failed: too soon",
+    ],
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?grant_type=fb_exchange_token&client_id=app-1&client_secret=app-secret&fb_exchange_token=user-token",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/debug_token?input_token=long-token",
+    },
+    {
+      body: {
+        access_token: "long-token",
+        api_token_last_4: "oken",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        token_type: "USER",
+        updated_at: "<time>",
+        updated_by: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tenant_credentials?on_conflict=tenant_id",
+    },
+    {
+      body: null,
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/subscribed_apps",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        pin: "123456",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/register",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        sync_type: "smb_app_state_sync",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/smb_app_data",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        sync_type: "history",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/smb_app_data",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id&integration_type=eq.meta_whatsapp&settings->>phone_number_id=eq.ph-1",
+    },
+    {
+      body: {
+        api_key: null,
+        api_token_last_4: "oken",
+        connection_visibility: "org",
+        display_name: "Acme",
+        instance_id: "ph-1",
+        integration_type: "meta_whatsapp",
+        is_active: true,
+        settings: {
+          already_registered: false,
+          business_id: "biz-1",
+          coexistence_enabled: true,
+          contacts_sync_request_id: "sync-1",
+          display_phone_number: "972500000001",
+          graph_version: "v99.0",
+          history_sync_request_id: null,
+          onboarding_method: "embedded_signup",
+          phone_number_id: "ph-1",
+          platform_type: "ON_PREMISE",
+          quality_rating: null,
+          verified_name: "Acme",
+          waba_id: "waba-1",
+          webhook_subscribed_at: "<time>",
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "PATCH",
+      prefer: "return=representation",
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.line-old&select=id",
+    },
+    {
+      body: {
+        access_token: "long-token",
+        integration_id: "line-old",
+        updated_at: "<time>",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 6`] = `
+{
+  body: {
+    error: "Meta did not confirm WhatsApp Business App coexistence for this number",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?grant_type=fb_exchange_token&client_id=app-1&client_secret=app-secret&fb_exchange_token=t",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/debug_token?input_token=t",
+    },
+    {
+      body: {
+        access_token: "t",
+        api_token_last_4: "t",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        token_type: "USER",
+        updated_at: "<time>",
+        updated_by: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tenant_credentials?on_conflict=tenant_id",
+    },
+    {
+      body: null,
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/subscribed_apps",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 7`] = `
+{
+  body: {
+    error: "This WhatsApp number is already connected to another AIOS organization",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/debug_token?input_token=biz-token",
+    },
+    {
+      body: {
+        access_token: "biz-token",
+        api_token_last_4: "oken",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        token_type: "SYSTEM_USER",
+        updated_at: "<time>",
+        updated_by: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tenant_credentials?on_conflict=tenant_id",
+    },
+    {
+      body: null,
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/subscribed_apps",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id&integration_type=eq.meta_whatsapp&settings->>phone_number_id=eq.ph-1",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 8`] = `
+{
+  body: {
+    error: "unknown_error",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/debug_token?input_token=biz-token",
+    },
+    {
+      body: {
+        access_token: "biz-token",
+        api_token_last_4: "oken",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        token_type: "SYSTEM_USER",
+        updated_at: "<time>",
+        updated_by: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tenant_credentials?on_conflict=tenant_id",
+    },
+    {
+      body: null,
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/subscribed_apps",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,tenant_id&integration_type=eq.meta_whatsapp&settings->>phone_number_id=eq.ph-1",
+    },
+    {
+      body: {
+        api_key: null,
+        api_token_last_4: "oken",
+        connection_visibility: "org",
+        display_name: "Acme",
+        instance_id: "ph-1",
+        integration_type: "meta_whatsapp",
+        is_active: true,
+        settings: {
+          already_registered: true,
+          business_id: "biz-1",
+          coexistence_enabled: false,
+          contacts_sync_request_id: null,
+          display_phone_number: "972500000001",
+          graph_version: "v99.0",
+          history_sync_request_id: null,
+          onboarding_method: "embedded_signup",
+          phone_number_id: "ph-1",
+          platform_type: "CLOUD_API",
+          quality_rating: null,
+          verified_name: "Acme",
+          waba_id: "waba-1",
+          webhook_subscribed_at: "<time>",
+        },
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "return=representation",
+      url: "http://db.test/rest/v1/tenant_integrations?select=id",
+    },
+    {
+      body: {
+        access_token: "biz-token",
+        integration_id: "line-new",
+        updated_at: "<time>",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens",
+    },
+    {
+      body: null,
+      method: "DELETE",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.line-new",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`meta-whatsapp-auth complete 9`] = `
+{
+  body: {
+    error: "None of the selected WhatsApp phone numbers was returned by Meta",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/oauth/access_token?client_id=app-1&client_secret=app-secret&code=c1",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/debug_token?input_token=biz-token",
+    },
+    {
+      body: {
+        access_token: "biz-token",
+        api_token_last_4: "oken",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
+        token_type: "SYSTEM_USER",
+        updated_at: "<time>",
+        updated_by: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      url: "http://db.test/rest/v1/meta_whatsapp_tenant_credentials?on_conflict=tenant_id",
+    },
+    {
+      body: null,
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/subscribed_apps",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/waba-1/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+  ],
+  status: 500,
+}
+`;

@@ -44,6 +44,24 @@ Deno.test("disconnectAlertLine", async (t) => {
     },
   );
 
+  await t.step(
+    "an Analytics disconnect links straight to the org's integrations page",
+    () => {
+      const line = disconnectAlertLine(
+        adsDisconnect({
+          integration_type: "google_analytics",
+          provider_label: "Google Analytics",
+        }),
+        "dmm",
+      );
+      assertStringIncludes(
+        line,
+        "לחיבור מחדש: https://aios.co.il/t/dmm/integrations",
+      );
+      assertStrictEquals(line.includes("AIOS → אינטגרציות"), false);
+    },
+  );
+
   await t.step("no report table says so", () => {
     assertStringIncludes(
       disconnectAlertLine(adsDisconnect({ report_tables: 0 })),

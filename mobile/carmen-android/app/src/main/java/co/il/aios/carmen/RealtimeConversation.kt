@@ -28,8 +28,13 @@ class RealtimeConversation(
     private val listener: LiveConversation.Listener,
     /** When the wake word or the talk button fired; the first audio logs the delay from it. */
     private val activatedAt: Long,
+    /** The picked OpenAI voice id, or null for Carmen's configured voice. */
+    private val voice: String?,
+    /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
+    private val projectWord: String? = null,
 ) : LiveConversation {
-    private val toolbox = ConversationTools(context, account, log)
+    private val toolbox = ConversationTools(context, account, log, projectWord)
+    private val projectReplies = ProjectReplies(account, activatedAt)
     private val memory = VoiceMemory(account, log)
     private val transcript = VoiceTranscript()
     private val worker = Executors.newSingleThreadScheduledExecutor()
@@ -45,6 +50,9 @@ class RealtimeConversation(
     /** A call or media start waiting for Carmen's last line, then the end of the conversation. */
     @Volatile private var afterConversation: (() -> Unit)? = null
     @Volatile private var finishAfterNextResponse = false
+
+    /** The server's opening line for this call (AIO-543); an older server sends none. */
+    @Volatile private var greeting = FALLBACK_GREETING
 
     override fun start() {
         listener.onState(CarmenSession.State.CONNECTING)
@@ -65,14 +73,21 @@ class RealtimeConversation(
 
     override fun stop(reason: String) = end(reason)
 
-    private fun mintSession(): Pair<String, String> =
-        account.callFunction("carmen-realtime-session", JSONObject()).use { response ->
+    private fun mintSession(): Pair<String, String> {
+        val body = LiveConversation.sessionRequest(account.session().tenantId, voice)
+        return account.callFunction("carmen-realtime-session", body).use { response ->
             val json = JSONObject(response.body?.string() ?: "{}")
             if (!response.isSuccessful) {
                 throw IOException(json.optString("message").ifEmpty { json.optString("error", "HTTP ${response.code}") })
             }
+            greeting = if (projectWord != null) {
+                ProjectCall.GREETING
+            } else {
+                json.optString("greeting").ifBlank { FALLBACK_GREETING }
+            }
             json.getString("client_secret") to json.optString("model", "gpt-realtime")
         }
+    }
 
     private val events = object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -81,8 +96,10 @@ class RealtimeConversation(
                 end("error: audio ${it.message}")
                 return
             }
+            projectWord?.let { send(ProjectCall.realtimeNote(it)) }
             greet()
             resetIdleTimer()
+            pollProjectReplies()
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -204,12 +221,41 @@ class RealtimeConversation(
         }, PLAYBACK_TAIL_MS, TimeUnit.MILLISECONDS)
     }
 
+    /**
+     * Every [ProjectReplies.POLL_MS] once the call has a conversation: a project's answer is
+     * shown and handed to Carmen to read aloud, and kept in the transcript (aios#1671).
+     */
+    private fun pollProjectReplies() {
+        if (ended || worker.isShutdown) return
+        runCatching {
+            worker.schedule({
+                toolbox.brain.conversation?.let { conversation ->
+                    runCatching { projectReplies.poll(conversation) }
+                        .onFailure { log.record(EventLog.Event.ERROR, "Project replies: ${it.message.orEmpty().take(160)}") }
+                        .getOrNull()
+                        ?.forEach(::speakProjectReply)
+                }
+                pollProjectReplies()
+            }, ProjectReplies.POLL_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun speakProjectReply(reply: ProjectReply) {
+        if (ended) return
+        log.record(EventLog.Event.PROJECT_REPLY, reply.label.orEmpty())
+        transcript.carmen(reply.content)
+        listener.onTranscript(reply.content)
+        send(ProjectCall.realtimeMessage(ProjectReplies.spokenNote(reply, toolbox.activeProject())))
+        if (responses.requestCreate()) requestResponse()
+        resetIdleTimer()
+    }
+
     /** The one opening line of the call, then Carmen waits for the user's request. */
     private fun greet() {
         send(
             JSONObject().put("type", "response.create").put(
                 "response",
-                JSONObject().put("instructions", "Say exactly \"כן, אני מקשיבה\" in Hebrew, nothing else, then wait."),
+                JSONObject().put("instructions", "Say exactly \"$greeting\" in Hebrew, nothing else, then wait."),
             ),
         )
     }
@@ -244,7 +290,7 @@ class RealtimeConversation(
         worker.shutdown()
         tools.shutdownNow()
         log.record(EventLog.Event.CONVERSATION_ENDED, reason)
-        thread(name = "carmen-memory") { memory.save(transcript, toolbox.brain.conversationId) }
+        thread(name = "carmen-memory") { memory.save(transcript, toolbox.brain.conversation) }
         listener.onEnded(reason)
     }
 
@@ -254,6 +300,7 @@ class RealtimeConversation(
         const val MAX_LAST_LINE_MS = 6_000L
         const val PLAYBACK_TAIL_MS = 700L
         const val MAX_TOOL_OUTPUT = 8_000
+        const val FALLBACK_GREETING = "כן, אני איתך."
         val http: OkHttpClient = OkHttpClient.Builder()
             .readTimeout(0, TimeUnit.MILLISECONDS)
             .pingInterval(20, TimeUnit.SECONDS)

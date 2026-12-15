@@ -39,7 +39,7 @@ interface OrgCreatedResult {
     tables: number;
     automations: number;
   };
-  warnings: string[];
+  warnings: Array<string>;
 }
 
 const SECTION_LABELS: Record<ShareableResourceKind, string> = {
@@ -50,7 +50,7 @@ const SECTION_LABELS: Record<ShareableResourceKind, string> = {
   automation: "אוטומציות",
 };
 
-const SECTION_ORDER: ShareableResourceKind[] = [
+const SECTION_ORDER: Array<ShareableResourceKind> = [
   "integration",
   "social_page",
   "wordpress_site",
@@ -104,7 +104,9 @@ export function CreateOrgForClientDialog({
     queryKey: ["create-org-resources", client?.id, client?.tenant_id],
     enabled: open && !!client?.id && !!client?.tenant_id,
     queryFn: async () => {
-      if (!client?.id || !client?.tenant_id) return [];
+      if (!client?.id || !client?.tenant_id) {
+        return [];
+      }
       return loadShareableResourcesForClient(client.id, client.tenant_id);
     },
   });
@@ -113,7 +115,9 @@ export function CreateOrgForClientDialog({
     queryKey: ["primary-contact", client?.id],
     enabled: open && !!client?.id,
     queryFn: async () => {
-      if (!client?.id) return null;
+      if (!client?.id) {
+        return null;
+      }
       const { data } = await supabase
         .from("client_contacts")
         .select("contact_name, email, phone")
@@ -141,8 +145,10 @@ export function CreateOrgForClientDialog({
   }, [open, resources]);
 
   const groupedResources = useMemo(() => {
-    const groups = new Map<ShareableResourceKind, ShareableResource[]>();
-    for (const kind of SECTION_ORDER) groups.set(kind, []);
+    const groups = new Map<ShareableResourceKind, Array<ShareableResource>>();
+    for (const kind of SECTION_ORDER) {
+      groups.set(kind, []);
+    }
     for (const resource of resources) {
       groups.get(resource.kind)?.push(resource);
     }
@@ -151,25 +157,30 @@ export function CreateOrgForClientDialog({
 
   const selectedCount = countSelection(selection);
 
-  const toggleResource = (resource: ShareableResource, checked: boolean) => {
+  function toggleResource(resource: ShareableResource, checked: boolean) {
     const key = selectionKey(resource.kind);
     setSelection((prev) => {
       const current = new Set(prev[key]);
-      if (checked) current.add(resource.id);
-      else current.delete(resource.id);
+      if (checked) {
+        current.add(resource.id);
+      } else {
+        current.delete(resource.id);
+      }
       return { ...prev, [key]: Array.from(current) };
     });
-  };
+  }
 
-  const toggleSection = (kind: ShareableResourceKind, checked: boolean) => {
+  function toggleSection(kind: ShareableResourceKind, checked: boolean) {
     const key = selectionKey(kind);
     const ids = (groupedResources.get(kind) || []).map((r) => r.id);
     setSelection((prev) => ({ ...prev, [key]: checked ? ids : [] }));
-  };
+  }
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!client) throw new Error("missing client");
+      if (!client) {
+        throw new Error("missing client");
+      }
       const { data, error } = await supabase.functions.invoke(
         "create-org-for-client",
         {
@@ -186,8 +197,12 @@ export function CreateOrgForClientDialog({
           },
         },
       );
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (error) {
+        throw error;
+      }
+      if (data?.error) {
+        throw new Error(data.error);
+      }
       return data as OrgCreatedResult;
     },
     onSuccess: (data) => {
@@ -279,7 +294,9 @@ export function CreateOrgForClientDialog({
               <div className="space-y-4">
                 {SECTION_ORDER.map((kind) => {
                   const items = groupedResources.get(kind) || [];
-                  if (!items.length) return null;
+                  if (!items.length) {
+                    return null;
+                  }
                   const key = selectionKey(kind);
                   const selectedInSection = items.filter((item) =>
                     selection[key].includes(item.id),
@@ -400,7 +417,7 @@ export function CreateOrgForClientDialog({
 function ResultView({ result }: { result: OrgCreatedResult }) {
   return (
     <div className="space-y-3 text-sm">
-      <div className="flex items-start gap-2 text-green-600">
+      <div className="flex items-start gap-2 text-brand-accent-700 dark:text-brand-accent-400">
         <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
         <div>
           <p className="font-medium">הארגון נוצר בהצלחה</p>
@@ -427,13 +444,13 @@ function ResultView({ result }: { result: OrgCreatedResult }) {
       </p>
 
       {result.warnings.length > 0 && (
-        <div className="rounded-md border border-yellow-200 bg-yellow-50 p-2 space-y-1">
-          <p className="flex items-center gap-1 font-medium text-yellow-700 text-xs">
-            <AlertCircle className="h-3.5 w-3.5" />
+        <div className="rounded-md border border-brand-highlight/60 bg-surface-status-yellow p-2 space-y-1">
+          <p className="flex items-center gap-1 font-medium text-status-foreground text-xs">
+            <AlertCircle className="h-3.5 w-3.5 text-status-progress" />
             הערות
           </p>
           {result.warnings.map((w, i) => (
-            <p key={i} className="text-xs text-yellow-700">
+            <p key={i} className="text-xs text-status-foreground">
               {w}
             </p>
           ))}
@@ -448,7 +465,9 @@ function Stat({ label, value }: { label: string; value: number }) {
     <div
       className={cn(
         "rounded-md border p-2",
-        value > 0 ? "bg-green-50 border-green-200" : "bg-muted/30",
+        value > 0
+          ? "bg-surface-status-green border-brand-accent/30"
+          : "bg-surface-inset",
       )}
     >
       <p className="text-lg font-bold">{value}</p>

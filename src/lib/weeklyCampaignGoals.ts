@@ -20,7 +20,7 @@ export type WeeklyGoalTotals = Omit<
 /** One goal's campaigns in a week, with totals of that goal only. */
 export type WeeklyGoalGroup = {
   kind: ReportCampaignGoal;
-  rows: WeeklyCampaignRow[];
+  rows: Array<WeeklyCampaignRow>;
   totals: WeeklyGoalTotals;
 };
 
@@ -29,12 +29,12 @@ export type WeeklyGoalGroup = {
  * with its own totals. Goals without campaigns are left out.
  */
 export function groupWeeklyRowsByGoal(
-  rows: WeeklyCampaignRow[],
-): WeeklyGoalGroup[] {
+  rows: Array<WeeklyCampaignRow>,
+): Array<WeeklyGoalGroup> {
   return groupRowsByCampaignGoal(rows, (row) => row.kind).map((group) => ({
     kind: group.goal,
     rows: group.rows,
-    totals: goalTotals(group.rows),
+    totals: weeklyGoalTotals(group.rows),
   }));
 }
 
@@ -89,12 +89,15 @@ export function weeklySourceModesForTables(
  * Totals of one goal: its own results, cost per result, (sales only) ROAS and
  * the followers its campaigns gained.
  */
-function goalTotals(rows: WeeklyCampaignRow[]): WeeklyGoalTotals {
+export function weeklyGoalTotals(
+  rows: Array<WeeklyCampaignRow>,
+): WeeklyGoalTotals {
   const totals = rows.reduce(
     (sum, row) => {
       sum.impressions += row.impressions;
       sum.clicks += row.clicks;
       sum.results += row.results;
+      sum.leads += row.leads;
       sum.spend += row.spend;
       sum.revenue += row.revenue;
       sum.addToCart += row.addToCart;
@@ -104,6 +107,7 @@ function goalTotals(rows: WeeklyCampaignRow[]): WeeklyGoalTotals {
       impressions: 0,
       clicks: 0,
       results: 0,
+      leads: 0,
       spend: 0,
       costPerResult: 0,
       revenue: 0,

@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -16,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
+import { useStartRecordingProcessing } from "@/hooks/useStartRecordingProcessing";
 import { useTenant } from "@/contexts/TenantContext";
 import { useAgency } from "@/contexts/AgencyContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,7 +23,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Video,
   Search,
-  Download,
   Loader2,
   Upload,
   Bot,
@@ -54,6 +53,8 @@ import { cn } from "@/lib/utils";
 import { fetchRecordingsFeed } from "@/lib/recordingsFeedQuery";
 import { fetchRecordingFolders } from "@/lib/recordingsFeed";
 import { recordingsPollInterval } from "@/lib/recordingsPollInterval";
+import { MANUAL_RECORDING_TOPIC } from "../../supabase/functions/_shared/manual-recording-topic.ts";
+import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 
 type SidebarSelection =
   | { kind: "all" }
@@ -63,6 +64,7 @@ type SidebarSelection =
 
 export default function Recordings() {
   const { currentTenantId } = useTenant();
+  const { name: assistantName } = useCarmenIdentity();
   const { agencies: accessibleAgencies } = useAgency();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -78,15 +80,6 @@ export default function Recordings() {
   const [uploadClientId, setUploadClientId] = useState<string>("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
 
-  const [fetchFromDate, setFetchFromDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split("T")[0];
-  });
-  const [fetchToDate, setFetchToDate] = useState(
-    () => new Date().toISOString().split("T")[0],
-  );
-  const [zoomFetchOpen, setZoomFetchOpen] = useState(false);
   const [joinBotOpen, setJoinBotOpen] = useState(false);
 
   const [summarizeRec, setSummarizeRec] = useState<FeedRecording | null>(null);
@@ -104,21 +97,6 @@ export default function Recordings() {
 
   // ── Data ──────────────────────────────────────────────────────
 
-  const { data: zoomIntegration } = useQuery({
-    queryKey: ["zoom-integration", currentTenantId],
-    queryFn: async () => {
-      if (!currentTenantId) return null;
-      const { data } = await supabase
-        .from("tenant_integrations")
-        .select("id, is_active")
-        .eq("tenant_id", currentTenantId)
-        .eq("integration_type", "zoom")
-        .maybeSingle();
-      return data;
-    },
-    enabled: !!currentTenantId,
-  });
-
   const {
     data: recordings = [],
     isError: recordingsError,
@@ -128,7 +106,9 @@ export default function Recordings() {
   } = useQuery({
     queryKey: ["recordings", currentTenantId],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       const { list } = await fetchRecordingsFeed(currentTenantId);
       return list;
     },
@@ -145,8 +125,12 @@ export default function Recordings() {
   const { data: folders = [] } = useQuery({
     queryKey: ["recording-folders", currentTenantId],
     queryFn: async () => {
-      if (!currentTenantId) return [];
-      return (await fetchRecordingFolders(currentTenantId)) as FolderOption[];
+      if (!currentTenantId) {
+        return [];
+      }
+      return (await fetchRecordingFolders(
+        currentTenantId,
+      )) as Array<FolderOption>;
     },
     enabled: !!currentTenantId,
   });
@@ -165,7 +149,7 @@ export default function Recordings() {
       recordingIds,
       selection,
     }: {
-      recordingIds: string[];
+      recordingIds: Array<string>;
       selection: EntityAssignmentSelection;
     }) => {
       const update: Record<string, unknown> = {
@@ -191,7 +175,9 @@ export default function Recordings() {
         .from("zoom_recordings")
         .update(update)
         .in("id", recordingIds);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       invalidate();
@@ -210,14 +196,16 @@ export default function Recordings() {
       recordingIds,
       folderId,
     }: {
-      recordingIds: string[];
+      recordingIds: Array<string>;
       folderId: string | null;
     }) => {
       const { error } = await (supabase as any)
         .from("zoom_recordings")
         .update({ folder_id: folderId })
         .in("id", recordingIds);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       invalidate();
@@ -236,14 +224,17 @@ export default function Recordings() {
       recordingIds,
       name,
     }: {
-      recordingIds: string[];
+      recordingIds: Array<string>;
       name: string;
     }) => {
       const { error } = await supabase
         .from("zoom_recordings")
-        .update({ meeting_topic: name.trim() })
+        // A typed name is kept: the summary never renames it (AIO-563).
+        .update({ meeting_topic: name.trim(), topic_set_manually: true })
         .in("id", recordingIds);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       invalidate();
@@ -263,8 +254,8 @@ export default function Recordings() {
       recordingIds,
       filePaths,
     }: {
-      recordingIds: string[];
-      filePaths: string[];
+      recordingIds: Array<string>;
+      filePaths: Array<string>;
     }) => {
       if (filePaths.length > 0) {
         await supabase.storage.from("recordings").remove(filePaths);
@@ -273,7 +264,9 @@ export default function Recordings() {
         const framePrefixes = new Set<string>();
         for (const p of filePaths) {
           const m = p.match(/^(.+)\/(\d+)(?:_[a-z_0-9]+)?\.webm$/);
-          if (m) framePrefixes.add(`${m[1]}|${m[2]}`);
+          if (m) {
+            framePrefixes.add(`${m[1]}|${m[2]}`);
+          }
         }
         for (const key of framePrefixes) {
           const [folder, ts] = key.split("|");
@@ -291,7 +284,9 @@ export default function Recordings() {
         .from("zoom_recordings")
         .delete()
         .in("id", recordingIds);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       invalidate();
@@ -305,41 +300,13 @@ export default function Recordings() {
       }),
   });
 
-  const fetchRecordingsMutation = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke(
-        "fetch-zoom-recordings",
-        {
-          body: {
-            tenant_id: currentTenantId,
-            from_date: fetchFromDate,
-            to_date: fetchToDate,
-          },
-        },
-      );
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      return data;
-    },
-    onSuccess: (data) => {
-      invalidate();
-      setZoomFetchOpen(false);
-      toast({
-        title: "הקלטות נמשכו בהצלחה",
-        description: `נמצאו ${data.meetings_found} פגישות, עובדו ${data.recordings_processed} הקלטות`,
-      });
-    },
-    onError: (err: any) =>
-      toast({
-        title: "שגיאה במשיכת הקלטות",
-        description: err.message,
-        variant: "destructive",
-      }),
-  });
+  const startProcessingUploads = useStartRecordingProcessing(invalidate);
 
   const uploadMutation = useMutation({
     mutationFn: async () => {
-      if (!currentTenantId) throw new Error("No tenant");
+      if (!currentTenantId) {
+        throw new Error("No tenant");
+      }
       let filePath: string | null = null;
       if (uploadFile) {
         const ext = uploadFile.name.split(".").pop();
@@ -347,33 +314,44 @@ export default function Recordings() {
         const { error: uploadError } = await supabase.storage
           .from("recordings")
           .upload(fileName, uploadFile);
-        if (uploadError) throw uploadError;
+        if (uploadError) {
+          throw uploadError;
+        }
         filePath = fileName;
       }
-      const { error } = await supabase.from("zoom_recordings").insert({
-        tenant_id: currentTenantId,
-        meeting_topic: uploadTopic || "הקלטה ידנית",
-        start_time: new Date(uploadDate).toISOString(),
-        source: "manual",
-        file_path: filePath,
-        client_id: uploadClientId || null,
-        agency_id: uploadClientId
-          ? clients.find((client) => client.id === uploadClientId)?.agency_id ||
-            null
-          : null,
-        folder_id: selection.kind === "folder" ? selection.folderId : null,
-        meeting_id: `manual_${Date.now()}`,
-        recording_type: "manual",
-      } as any);
-      if (error) throw error;
+      const { data, error } = await supabase
+        .from("zoom_recordings")
+        .insert({
+          tenant_id: currentTenantId,
+          meeting_topic: uploadTopic || MANUAL_RECORDING_TOPIC,
+          topic_set_manually: !!uploadTopic.trim(),
+          start_time: new Date(uploadDate).toISOString(),
+          source: "manual",
+          file_path: filePath,
+          client_id: uploadClientId || null,
+          agency_id: uploadClientId
+            ? clients.find((client) => client.id === uploadClientId)
+                ?.agency_id || null
+            : null,
+          folder_id: selection.kind === "folder" ? selection.folderId : null,
+          meeting_id: `manual_${Date.now()}`,
+          recording_type: "manual",
+        } as any)
+        .select("id")
+        .single();
+      if (error) {
+        throw error;
+      }
+      return filePath ? [data.id] : [];
     },
-    onSuccess: () => {
+    onSuccess: async (uploadedIds) => {
       invalidate();
       toast({ title: "ההקלטה הועלתה בהצלחה" });
       setUploadOpen(false);
       setUploadTopic("");
       setUploadFile(null);
       setUploadClientId("");
+      await startProcessingUploads(uploadedIds);
     },
     onError: (err: any) =>
       toast({
@@ -388,7 +366,9 @@ export default function Recordings() {
       const { error } = await (supabase as any)
         .from("recording_folders")
         .insert({ tenant_id: currentTenantId, name });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -411,7 +391,9 @@ export default function Recordings() {
         .from("recording_folders")
         .update({ name })
         .eq("id", id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -428,7 +410,9 @@ export default function Recordings() {
         .from("recording_folders")
         .delete()
         .eq("id", id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -442,11 +426,13 @@ export default function Recordings() {
 
   // ── Grouping (one card per meeting_id) ───────────────────────
 
-  const groupedRecordings: FeedRecording[] = useMemo(() => {
-    const groups = new Map<string, any[]>();
+  const groupedRecordings: Array<FeedRecording> = useMemo(() => {
+    const groups = new Map<string, Array<any>>();
     recordings.forEach((rec: any) => {
       const key = rec.meeting_id || rec.id;
-      if (!groups.has(key)) groups.set(key, []);
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
       groups.get(key)!.push(rec);
     });
 
@@ -500,7 +486,9 @@ export default function Recordings() {
   const clientFolders = useMemo(() => {
     const counts = new Map<string, { name: string; count: number }>();
     for (const rec of groupedRecordings) {
-      if (!rec.client_id) continue;
+      if (!rec.client_id) {
+        continue;
+      }
       const name = rec.clients?.name || "לקוח";
       const entry = counts.get(rec.client_id) || { name, count: 0 };
       entry.count += 1;
@@ -514,8 +502,9 @@ export default function Recordings() {
   const folderCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const rec of groupedRecordings) {
-      if (rec.folder_id)
+      if (rec.folder_id) {
         counts.set(rec.folder_id, (counts.get(rec.folder_id) || 0) + 1);
+      }
     }
     return counts;
   }, [groupedRecordings]);
@@ -527,12 +516,15 @@ export default function Recordings() {
         rec.agency_id ||
         (rec.campaigner_ids || []).length > 0 ||
         rec.folder_id)
-    )
+    ) {
       return false;
-    if (selection.kind === "client" && rec.client_id !== selection.clientId)
+    }
+    if (selection.kind === "client" && rec.client_id !== selection.clientId) {
       return false;
-    if (selection.kind === "folder" && rec.folder_id !== selection.folderId)
+    }
+    if (selection.kind === "folder" && rec.folder_id !== selection.folderId) {
       return false;
+    }
 
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
@@ -550,13 +542,17 @@ export default function Recordings() {
 
   const campaignerNamesFor = (rec: FeedRecording) =>
     (rec.campaigner_ids || [])
-      .map((id) => (campaigners as any[]).find((c) => c.id === id)?.full_name)
-      .filter(Boolean) as string[];
+      .map(
+        (id) => (campaigners as Array<any>).find((c) => c.id === id)?.full_name,
+      )
+      .filter(Boolean) as Array<string>;
 
   // Accepting a suggestion assigns the client and re-runs the pipeline —
   // transcription already exists, so it continues straight to summary + brief.
   const acceptSuggestion = async (rec: FeedRecording) => {
-    if (!rec.suggested_client_id) return;
+    if (!rec.suggested_client_id) {
+      return;
+    }
     const suggestedClient = clients.find(
       (client) => client.id === rec.suggested_client_id,
     );
@@ -637,15 +633,9 @@ export default function Recordings() {
           הקלטות
         </h1>
         <div className="flex gap-2">
-          {zoomIntegration?.is_active && (
-            <Button variant="outline" onClick={() => setZoomFetchOpen(true)}>
-              <Download className="h-4 w-4 ml-2" />
-              משוך מ-Zoom
-            </Button>
-          )}
           <Button variant="outline" onClick={() => setJoinBotOpen(true)}>
             <Bot className="h-4 w-4 ml-2" />
-            שלח את כרמן לפגישה
+            שלח את {assistantName} לפגישה
           </Button>
           <Button onClick={() => setUploadOpen(true)}>
             <Upload className="h-4 w-4 ml-2" />
@@ -769,7 +759,9 @@ export default function Recordings() {
                               name: renameValue.trim(),
                             });
                           }
-                          if (e.key === "Escape") setRenamingFolderId(null);
+                          if (e.key === "Escape") {
+                            setRenamingFolderId(null);
+                          }
                         }}
                         onBlur={() => setRenamingFolderId(null)}
                       />
@@ -831,15 +823,18 @@ export default function Recordings() {
                     className="h-7 text-sm"
                     autoFocus
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && newFolderName.trim())
+                      if (e.key === "Enter" && newFolderName.trim()) {
                         createFolderMutation.mutate(newFolderName.trim());
+                      }
                       if (e.key === "Escape") {
                         setCreatingFolder(false);
                         setNewFolderName("");
                       }
                     }}
                     onBlur={() => {
-                      if (!newFolderName.trim()) setCreatingFolder(false);
+                      if (!newFolderName.trim()) {
+                        setCreatingFolder(false);
+                      }
                     }}
                   />
                 </div>
@@ -860,7 +855,7 @@ export default function Recordings() {
               <Video className="h-10 w-10" />
               <div className="font-medium">אין הקלטות להצגה</div>
               <div className="text-sm">
-                הקלט פגישה עם התוסף, העלה קובץ, או משוך הקלטות מ-Zoom
+                שלח את {assistantName} לפגישה, הקלט עם התוסף או העלה קובץ
               </div>
             </div>
           ) : (
@@ -978,45 +973,6 @@ export default function Recordings() {
         campaigners={campaigners}
         agencies={agencies}
       />
-
-      {/* Zoom fetch dialog */}
-      <Dialog open={zoomFetchOpen} onOpenChange={setZoomFetchOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>משיכת הקלטות מ-Zoom</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>מתאריך</Label>
-              <Input
-                type="date"
-                value={fetchFromDate}
-                onChange={(e) => setFetchFromDate(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label>עד תאריך</Label>
-              <Input
-                type="date"
-                value={fetchToDate}
-                onChange={(e) => setFetchToDate(e.target.value)}
-              />
-            </div>
-            <Button
-              className="w-full"
-              onClick={() => fetchRecordingsMutation.mutate()}
-              disabled={fetchRecordingsMutation.isPending}
-            >
-              {fetchRecordingsMutation.isPending ? (
-                <Loader2 className="h-4 w-4 ml-2 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4 ml-2" />
-              )}
-              משוך הקלטות
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {summarizeRec && (
         <SummarizeRecordingDialog

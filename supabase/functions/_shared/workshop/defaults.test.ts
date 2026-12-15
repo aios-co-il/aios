@@ -9,10 +9,10 @@ import {
   inferFilmSeconds,
   inferFormats,
   inferKind,
-  planProject,
   planScenes,
   titleFromBrief,
 } from "./defaults.ts";
+import { planProject } from "./project-plan.ts";
 
 Deno.test(
   "a video word wins, a campaign word makes a campaign, otherwise it is a static ad",

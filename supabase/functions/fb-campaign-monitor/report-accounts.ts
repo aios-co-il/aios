@@ -6,6 +6,7 @@
  */
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { ReportAccount } from "../_shared/campaign-status-alerts/types.ts";
+import { isRecord } from "../_shared/is-record.ts";
 
 export const META_REPORT_TABLE_TYPES = [
   "facebook_insights",
@@ -20,7 +21,7 @@ export const META_REPORT_TABLE_TYPES = [
 export async function loadReportAccounts(
   db: Pick<DbClient, "from">,
   tenantId: string,
-): Promise<ReportAccount[]> {
+): Promise<Array<ReportAccount>> {
   const { data: tables, error } = await db
     .from("crm_tables")
     .select("id, client_id, integration_settings, campaign_active")
@@ -30,7 +31,7 @@ export async function loadReportAccounts(
   if (error) {
     throw new Error(`report tables read failed: ${error.message}`);
   }
-  const candidates: Omit<ReportAccount, "clientName">[] = [];
+  const candidates: Array<Omit<ReportAccount, "clientName">> = [];
   for (const table of tables || []) {
     if (table.campaign_active === false || !table.client_id) {
       continue;
@@ -105,10 +106,6 @@ export function graphAccountId(value: unknown): string | null {
 
 function settingsOf(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function stringOrNull(value: unknown): string | null {

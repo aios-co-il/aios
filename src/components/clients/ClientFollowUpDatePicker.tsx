@@ -31,7 +31,9 @@ interface ClientFollowUpDatePickerProps {
 }
 
 function getOverdueInfo(dateStr: string | null) {
-  if (!dateStr) return { isOverdue: false, isToday: false, daysLate: 0 };
+  if (!dateStr) {
+    return { isOverdue: false, isToday: false, daysLate: 0 };
+  }
   const today = startOfDay(new Date());
   const followUp = startOfDay(new Date(dateStr));
   const diff = differenceInCalendarDays(today, followUp);
@@ -74,7 +76,9 @@ export function ClientFollowUpDatePicker({
         .update({ follow_up_date: dateString })
         .eq("id", clientId);
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: (_data, dateArg) => {
       let dateString: string | null = null;
@@ -106,14 +110,14 @@ export function ClientFollowUpDatePicker({
     },
   });
 
-  const handleSave = () => {
+  function handleSave() {
     updateFollowUpDate.mutate(selectedDate || null);
-  };
+  }
 
-  const handleClear = () => {
+  function handleClear() {
     setSelectedDate(undefined);
     updateFollowUpDate.mutate(null);
-  };
+  }
 
   if (variant === "full") {
     return (
@@ -143,7 +147,9 @@ export function ClientFollowUpDatePicker({
             selected={selectedDate}
             onSelect={(date) => {
               setSelectedDate(date);
-              if (date) updateFollowUpDate.mutate(date);
+              if (date) {
+                updateFollowUpDate.mutate(date);
+              }
             }}
             initialFocus
             locale={he}
@@ -174,8 +180,8 @@ export function ClientFollowUpDatePicker({
           size="icon"
           className={cn(
             "h-8 w-8 relative shrink-0",
-            isToday && "text-green-600 bg-green-100",
-            isOverdue && "text-destructive bg-destructive/10",
+            isToday && "text-status-foreground bg-status-active-surface",
+            isOverdue && "text-destructive bg-surface-status-red",
           )}
           onClick={(e) => {
             e.stopPropagation();
@@ -195,9 +201,10 @@ export function ClientFollowUpDatePicker({
           <span
             className={cn(
               "text-sm font-medium whitespace-nowrap",
-              isToday && "text-green-600 bg-green-100 px-2 py-0.5 rounded-md",
+              isToday &&
+                "text-status-foreground bg-status-active-surface px-2 py-0.5 rounded-md",
               isOverdue &&
-                "text-destructive bg-destructive/10 px-2 py-0.5 rounded-md",
+                "text-destructive bg-surface-status-red px-2 py-0.5 rounded-md",
             )}
           >
             {isOverdue

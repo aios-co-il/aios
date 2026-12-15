@@ -31,7 +31,7 @@ Every provider implements `estimate / submit / poll` (`src/providers/`), so chan
 
 - `mock` (default): a free ffmpeg Ken Burns push-in on the still. Use it on Staging to exercise the full flow without spending.
 - `kling`: the official Kling image-to-video API. It signs a JWT with the tenant's Kling Access Key and Secret Key (AI keys settings, `kling_access_key` / `kling_secret_key` in the `llm` integration), falling back to `KLING_ACCESS_KEY` and `KLING_SECRET_KEY`, and `KLING_BASE_URL`, `KLING_MODEL` and `KLING_MODE` override the defaults. The request shape follows the published v1 `image2video` API; confirm it with one paid test clip before turning it on. Cost is estimated at about $0.85 (5,100 credits) per 5 s pro clip, and 10 s for scenes longer than 5 s.
-- `openrouter`: OpenRouter's video API (`POST /api/v1/videos`, poll, then download `/videos/{id}/content` with the key). The key is the tenant's first OpenRouter brain in Carmen settings, read from Vault with `carmen_brain_secret_get`; there is no env fallback. The model defaults to `kwaivgi/kling-v3.0-std` (`OPENROUTER_VIDEO_MODEL` overrides it), at about $0.084 per second, 3 to 15 s, with the approved still sent as the first frame. Lengths are clamped per model family (Veo 3.1 4/6/8 s, Seedance 2.5 4–30 s). A talking scene goes to `OPENROUTER_TALKING_MODEL` (`google/veo-3.1`) with `generate_audio` and the Hebrew line in the prompt, estimated at `OPENROUTER_TALKING_USD_PER_SECOND` (0.4).
+- `openrouter`: OpenRouter's video API (`POST /api/v1/videos`, poll, then download `/videos/{id}/content` with the key). The key is the tenant's first OpenRouter brain in Carmen settings, read from Vault with `carmen_brain_secret_get`; there is no env fallback. The model defaults to `google/veo-3.1-fast` (`OPENROUTER_VIDEO_MODEL` overrides it), at about $0.08 per second, with the approved still sent as the first frame. When OpenRouter answers that it no longer serves the model (`404 No endpoints found`), the clip moves before any job is accepted to the next model in `OPENROUTER_VIDEO_FALLBACK_MODELS` (comma separated; default `x-ai/grok-imagine-video,google/veo-3.1-lite`) skipping a model that costs more than the chosen one, and saves the model it ran on with the job (`output.provider_model`), so a resumed run records it too; with none left the clip goes to the free preview like any refusal before submit. Lengths are clamped per model family (Veo 3.1 4/6/8 s, Seedance 2.5 4–30 s). A talking scene goes to `OPENROUTER_TALKING_MODEL` (`google/veo-3.1`) with `generate_audio` and the Hebrew line in the prompt, estimated at `OPENROUTER_TALKING_USD_PER_SECOND` (0.4).
 
 **Fallback before submit.** When the chosen paid engine refuses a clip before any job id is saved (no credits, rejected key), the clip moves to `openrouter` when the tenant has an OpenRouter brain (the key is read from Vault only then) and the chosen engine is not OpenRouter, then to `mock`. An ElevenLabs plan that cannot make video tries Higgsfield first. The clip records `fallback_from`. Once a job id is saved the run only resumes that job.
 
@@ -68,6 +68,37 @@ Give the Droplet at least 4 vCPUs.
 
 Kling keys given to a worker in its env file are invisible to the server, which offers Kling only when the tenant has its own Kling keys. When this environment's worker holds them, set `RENDER_WORKER_KLING=1` in that Supabase project's edge function secrets.
 
+## Claude session worker
+
+A second service in this folder (`src/claude-session`, AIO-600). Claude Direct starts a Claude Code cloud session through a routine, and the routine's API starts a new session on every call. This worker sends each follow-up into the session the conversation already has, with the Claude CLI (`claude -p <prompt> --cloud <session id>`), so the session keeps its own memory and working copy.
+
+- The edge function queues a follow-up in `claude_session_messages` and waits for the verdict (`supabase/functions/_shared/agent-channel/claude-session.ts`). The worker claims it with `claim_claude_session_message`, sends it, and marks the row `sent` or `failed`. The session's answer returns through the AIOS callback, as for a first message.
+- A follow-up that is not claimed within 8 seconds, or whose send the worker reports as failed, starts a new session through the routine. A row left queued for a minute is cancelled at the next claim, never sent late.
+- A follow-up the worker claimed and gave no verdict on within 20 seconds may or may not have reached the session, so it is not sent again: the send fails with "Claude did not confirm follow-up", and the user resends if no answer arrives. The worker retries a failed verdict write; a claimed row with no verdict after two minutes is failed at the next claim, and a failure the edge function first sees that late counts as unconfirmed too.
+- The claim gives out one message per cloud session at a time, oldest first, so a session's follow-ups arrive in order whatever the number of workers.
+- The CLI's "Sent to cloud session" line is the proof of delivery, even when the CLI then exits with an error. A claim the worker receives more than a minute late is not sent.
+- Only a conversation's ordinary messages continue a session. A one-off prompt (a parliament seat, a meeting summary) gets its own session, and that session never takes the conversation's next message.
+- The worker runs on one Claude account and can only reach that account's cloud sessions. It serves the tenants whose Claude Direct routine belongs to that account; another account's session fails and falls back to a new session.
+
+- The worker listens on Supabase Realtime for new `claude_session_messages` rows and claims at once; it also polls every `POLL_MS` in case an event is missed or the socket is down (`src/claude-session/realtime.ts`).
+- Carmen's project messages (`via = 'project'`, aios#1624) share this queue; see `docs/agents/carmen.md` § Carmen → the user's Claude projects.
+
+It needs no render-worker keys: only `WORKER_ENV`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optionally `WORKER_ID` and `POLL_MS` (2000). One container per environment, as above.
+
+```bash
+docker build -f render-worker/Dockerfile.claude-session -t aios-claude-session:staging .
+# Sign in once; the sign-in is kept in the volume.
+docker run -it --rm -v aios-claude-session-staging:/home/node/.claude aios-claude-session:staging claude auth login
+docker run -d --name aios-claude-session-staging --restart unless-stopped \
+  -v aios-claude-session-staging:/home/node/.claude \
+  --env-file render-worker/.env.claude-session.staging aios-claude-session:staging
+docker logs -f aios-claude-session-staging
+```
+
+The worker must stay signed in with `claude auth login` (a claude.ai sign-in): `claude -p --cloud` refuses a `claude setup-token` token ("Unable to get organization UUID"). That sign-in ends within a window of a few days that renewing does not move, so sign in again before it (`claude auth status --text` shows the window). The worker checks its sign-in at start and hourly (`src/claude-session/auth-check.ts`) and WhatsApps the owner through `claude_notify_david` at 09:00 Israel time when it is signed out, signed in some other way, or within `CLAUDE_AUTH_WARN_DAYS` (5) of the end.
+
+Then set the edge function secret `CLAUDE_SESSION_WORKER=1` on that Supabase project. Without it Claude Direct never queues a follow-up. With it and no running worker, every follow-up waits 8 seconds before it starts a new session, so unset it when the container is stopped. `CLAUDE_SESSION_IDLE_HOURS` (24) is how long after its last message a session still takes follow-ups.
+
 ## Test
 
 ```bash
@@ -77,7 +108,7 @@ pnpm --dir .. test:components   # from the repo root; the ffmpeg test needs ffmp
 ## Safety rules the worker enforces
 
 - Tenant members can insert `marketing_runs`, so `run.input` is never trusted for files. Storage paths must start with the run's tenant id and cannot contain `.` or `..` segments (`src/guard.ts`). The item and scene are re-read for the run's tenant, and the client folder comes from the item.
-- Remote stills are fetched only over https from the Supabase project, `*.supabase.co` or `MEDIA_URL_HOSTS`.
-- A link to the project's private `entity-attachments` bucket (an uploaded logo, or the user's own picture or video in a scene) is downloaded with the worker's key, and only from the run's tenant folder (`readMedia` in `src/guard.ts`).
+- Remote stills are fetched only over https from the Supabase project (`SUPABASE_URL` or its custom domain `PUBLIC_API_URL`), `*.supabase.co` or `MEDIA_URL_HOSTS`.
+- A link to the project's private `entity-attachments` bucket on `SUPABASE_URL` or `PUBLIC_API_URL` (an uploaded logo, or the user's own picture or video in a scene) is downloaded with the worker's key, and only from the run's tenant folder (`readMedia` in `src/media-source.ts`).
 - Paid jobs are charged at most once per run. Clips resume the stored provider job. Voice and music store the audio and record its path before attaching it, and a failure after the provider has charged is final, not retried. The database also allows only one queued or running job per scene (clip, voice) and per project (music, render).
 - The tenant's own ElevenLabs, Higgsfield, Kling and Google keys win; the worker's env keys are only a fallback.

@@ -1,0 +1,768 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 0, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "047ec268877f6388cf7d04d1225206c99972e8816823e223ef5c9f745376d1f0",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 0, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "9134eb19f200098cfb2f5f6ed7182ccc3768a64e15d3746b28432f9960d60a9e",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 0, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "e5d6d2065bb43ab9ae19b9fb7c3e6847588e96e4b688f75b406b860b3db0ace8",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 1, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id="g-1"",
+    "message_template="ערך"",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="g-1"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "7e15fe8b4cdf4e1d8a423da1036ab81b7348b66d601336bc4328095c15a56b5e",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 1, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "9134eb19f200098cfb2f5f6ed7182ccc3768a64e15d3746b28432f9960d60a9e",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 1, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id="g-1"",
+    "message_template="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="g-1"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "c49bb62cb0b16ac1ed8e7a297e637b73524236284ba2ecf252c551d9dd3be073",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 2, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="g-2"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "0b853f8b6304996632846b5efc5bea977842e1fd0a53e5283827668b86591dd3",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 2, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id="m-1"",
+    "message_template="ערך"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="m-1"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "38514f3ded39debbeddcdeb67acec483b7c660d1f36aa5efb0b99c417c1342ca",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 0, integrations 2, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="g-2"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "78184972bfa0740ede3d4116e790c3105ea98ec1dfb139097f6796c83483b3af",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 0, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "green_api_mode="external"",
+    "media_type="none"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "fb87923d705a1e938ca1b2477da5048918d1b41a2eebe4fa4ad7627dead31b11",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 0, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_type="none"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "c36e896ee3de9665f0a66204ddab12cba0e6ccbbf5ae8f79dcf464977f9b16bd",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 0, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="external"",
+    "media_type="none"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "0b05a5491984874d338a605ccf1ae0b90111bae4fd9c32fadddbe39753599056",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 1, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "green_api_mode="external"",
+    "media_type="none"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "a2c7724deb597afcaad22fdfdd6f4c9eedef0a7854438d79c2db64a479cbf2da",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 1, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_type="none"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "c36e896ee3de9665f0a66204ddab12cba0e6ccbbf5ae8f79dcf464977f9b16bd",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 1, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="external"",
+    "media_type="none"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "6f1906c76769e4c4e85128b1f7e337502440641f0c53de8bb1a647629b2d5a07",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 2, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "green_api_mode="external"",
+    "media_type="none"",
+    "media_type="file"",
+    "green_api_integration_id="g-2"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "e78f5e31f078e5f2f861f986bcabdadc32ff7deeef04daa657fc103a8317411c",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 2, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id="m-1"",
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_type="none"",
+    "media_type="file"",
+    "green_api_integration_id="m-1"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "caf7b4e7f10ce6fb37b2a850096deac623e8c334c495b59300092c162bf0f100",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 1, integrations 2, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="external"",
+    "media_type="none"",
+    "media_type="file"",
+    "green_api_integration_id="g-2"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "message_template="של{{contact_name}}ום {{contact_name}}"",
+    "message_template="של{{phone}}ום {{contact_name}}"",
+    "message_template="של{{fb_city}}ום {{contact_name}}"",
+    "message_template="של{{agent_output}}ום {{contact_name}}"",
+  ],
+  "hash": "640aeca1b48f2aaec8ad91be6c270597943923dcd57fb71a8e509d337a79d5a4",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 0, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "external_instance_id="ערך"",
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "green_api_mode="tenant"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "857f328600ec930021a0ff3bb2379245c968e0d3ef740a42c4045c9fa29c7d86",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 0, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "3f92d68499ca76a4bdd4a7d7bc6534a5dd49d9b867611f6fc8f38d1b508423bc",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 0, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "external_instance_id="ערך"",
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="tenant"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "84a619be1c25c6bd7cee53205c75f1264dd28237500474a4c79526e2b7acfbe5",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 1, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "external_instance_id="ערך"",
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "green_api_mode="tenant"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "857f328600ec930021a0ff3bb2379245c968e0d3ef740a42c4045c9fa29c7d86",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 1, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "3f92d68499ca76a4bdd4a7d7bc6534a5dd49d9b867611f6fc8f38d1b508423bc",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 1, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "external_instance_id="ערך"",
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="tenant"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "84a619be1c25c6bd7cee53205c75f1264dd28237500474a4c79526e2b7acfbe5",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 2, filter green_api 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "external_instance_id="ערך"",
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "green_api_mode="tenant"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "ed7e83c5fa0b6625b061d7d51cecb623f328546a47ce6a5afb158bfafd5815d7",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 2, filter manus_wa 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "097005429cbf640a73aa9d56d7746e0b532b5a24bb70aedf4df9dfd1f1010cb6",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 2, integrations 2, filter undefined 1`] = `
+{
+  "calls": [],
+  "changes": [
+    "external_instance_id="ערך"",
+    "message_template="ערך"",
+    "media_url="ערך"",
+    "media_filename="ערך"",
+    "wa_provider="manus_wa"",
+    "green_api_integration_id=""",
+    "green_api_mode="tenant"",
+    "media_type="none"",
+    "media_type="link"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_mode=undefined",
+    "manual_phone=undefined",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "31f6a491087ac9776d2c28b62148e8e7effd9f136b9891a2230254caead49f90",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 0, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "73f966364fae4541a6ffa6a2e7b02e917ea039b07d8ac0354e27b068cef7a18e",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 0, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "aa85a7a2d81e34ea59d076b6cbd399dfb5169ec1d6ee8af32eabac8372de1e86",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 0, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "wa_provider="green_api"",
+    "green_api_integration_id=""",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "0d27518ec54890e04848a3bc43c1520f6fdb62080e0bc622441f4ea374718ec3",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 1, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id="g-1"",
+    "message_template="ערך"",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="g-1"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "5082bcde4d209aa6ebb3ead2419c99bdb91da2a5f306a8fb307f759dfd001c1b",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 1, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "aa85a7a2d81e34ea59d076b6cbd399dfb5169ec1d6ee8af32eabac8372de1e86",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 1, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "message_template="ערך"",
+    "wa_provider="green_api"",
+    "green_api_integration_id=""",
+    "media_type="link"",
+    "media_type="file"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "0d27518ec54890e04848a3bc43c1520f6fdb62080e0bc622441f4ea374718ec3",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 2, filter green_api 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id=""",
+    "message_template="ערך"",
+    "green_api_mode="external"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="g-2"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "fc4a814dd59b1f70ce8be6fe08a01675d0c146c877b780870e69379dee7fa777",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 2, filter manus_wa 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id="m-1"",
+    "message_template="ערך"",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="m-1"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "5f7728e4348a668440dfaa79bcd78a1f0085c3348743e446b4037de181032698",
+}
+`;
+
+exports[`GreenAPIActionConfig (moved from StepConfigPanel) > config 3, integrations 2, filter undefined 1`] = `
+{
+  "calls": [
+    "tenant_integrations select(["id, integration_type, settings, is_active, user_id"]).eq(["tenant_id","tenant-1"]).in(["integration_type",["green_api","manus_wa"]]).eq(["is_active",true])",
+  ],
+  "changes": [
+    "green_api_integration_id="m-1"",
+    "message_template="ערך"",
+    "wa_provider="green_api"",
+    "green_api_integration_id=""",
+    "media_type="link"",
+    "media_type="file"",
+    "green_api_integration_id="m-1"",
+    "recipients=[{"type":"manual_phone","phone":"9725"}]",
+    "phone_field=undefined",
+    "group_id_field=undefined",
+    "manual_group_id=undefined",
+    "message_template="{{contact_name}}"",
+    "message_template="{{phone}}"",
+    "message_template="{{fb_city}}"",
+    "message_template="{{agent_output}}"",
+  ],
+  "hash": "6ef5bd74eca18eecff359a2cc381bc14bcbb52ae57481e891b8ab7a90cf41281",
+}
+`;

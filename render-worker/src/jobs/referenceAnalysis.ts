@@ -1,16 +1,13 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
-import {
-  costOfUsage,
-  describeShots,
-  proposeStoryboard,
-  transcribe,
-} from "../analysis.ts";
+import { describeShots, proposeStoryboard } from "../analysis.ts";
 import { detectCuts, extractAudio, extractFrame, probe } from "../ffmpeg.ts";
 import { assertTenantPath, loadRunItem } from "../guard.ts";
+import { costOfUsage } from "../reference-chat.ts";
+import { transcribe } from "../reference-transcribe.ts";
+import type { Transcript } from "../reference-transcribe.ts";
 import { buildShots, keyframeTime, shotTranscript } from "../shots.ts";
-import type { Transcript } from "../analysis.ts";
 import type { SupabaseRest } from "../supabaseRest.ts";
 import { loadBrief } from "./reference-brief.ts";
 import type { VideoRun } from "./types.ts";
@@ -39,22 +36,25 @@ export async function analyzeReference({
   const bucket = "creative-video";
   const item = await loadRunItem(db, run);
   const path = assertTenantPath(run.tenant_id, run.input?.path);
-  if (!path.startsWith(`${item.folder}/`))
+  if (!path.startsWith(`${item.folder}/`)) {
     throw new Error(
       "reference path is outside the run's project (is required)",
     );
+  }
   const dir = await mkdtemp(join(tmpdir(), "reference-"));
   const startedAt = Date.now();
   try {
     const videoFile = join(dir, "reference");
     await writeFile(videoFile, await db.download(bucket, path));
     const info = await probe(videoFile);
-    if (!info.duration)
+    if (!info.duration) {
       throw new Error("Could not read the reference video duration");
-    if (info.duration > MAX_SECONDS)
+    }
+    if (info.duration > MAX_SECONDS) {
       throw new Error(
         `Reference video is ${Math.round(info.duration)}s; the limit is ${MAX_SECONDS}s`,
       );
+    }
     log(
       `[reference] ${run.id}: ${info.duration.toFixed(1)}s ${info.width}x${info.height}`,
     );

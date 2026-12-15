@@ -30,7 +30,7 @@ export default function EditSalesPersonAgenciesDialog({
   salesPerson,
 }: EditSalesPersonAgenciesDialogProps) {
   const [agencySearchESPA, setAgencySearchESPA] = useState("");
-  const [selectedAgencies, setSelectedAgencies] = useState<string[]>(
+  const [selectedAgencies, setSelectedAgencies] = useState<Array<string>>(
     salesPerson.agencies.map((a) => a.id),
   );
   const queryClient = useQueryClient();
@@ -39,7 +39,7 @@ export default function EditSalesPersonAgenciesDialog({
   const { data: agencies } = useAgencies();
 
   const updateMutation = useMutation({
-    mutationFn: async (agencyIds: string[]) => {
+    mutationFn: async (agencyIds: Array<string>) => {
       // Delete existing sales person agencies
       await supabase
         .from("sales_person_agencies")
@@ -55,7 +55,9 @@ export default function EditSalesPersonAgenciesDialog({
           })),
         );
 
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
       }
     },
     onSuccess: () => {
@@ -70,17 +72,17 @@ export default function EditSalesPersonAgenciesDialog({
     },
   });
 
-  const handleSubmit = () => {
+  function handleSubmit() {
     updateMutation.mutate(selectedAgencies);
-  };
+  }
 
-  const handleToggle = (agencyId: string) => {
+  function handleToggle(agencyId: string) {
     setSelectedAgencies((prev) =>
       prev.includes(agencyId)
         ? prev.filter((id) => id !== agencyId)
         : [...prev, agencyId],
     );
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

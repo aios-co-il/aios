@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,8 +16,6 @@ import {
   Plus,
   Building2,
   Building,
-  Users,
-  Settings,
   Link as LinkIcon,
   RefreshCw,
   Trash2,
@@ -41,9 +38,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUserTenants } from "@/hooks/useUserTenants";
 
 export default function Tenants() {
-  const navigate = useNavigate();
   const { toast } = useToast();
-  const [selectedTenant, setSelectedTenant] = useState<string | null>(null);
   const [subTenantParentId, setSubTenantParentId] = useState<string | null>(
     null,
   );
@@ -82,12 +77,10 @@ export default function Tenants() {
   const { userId } = useCurrentUser();
   const { userTenants: tenants, isLoading, refetch } = useUserTenants(userId);
 
-  const queryClient = useQueryClient();
-
   // Organize tenants into organizations and sub-organizations
   const organizeTenants = () => {
-    const orgs: any[] = [];
-    const subs: Record<string, any[]> = {};
+    const orgs: Array<any> = [];
+    const subs: Record<string, Array<any>> = {};
 
     (tenants || []).forEach((tenant: any) => {
       if (tenant.org_type === "organization" || tenant.org_type === "root") {
@@ -105,8 +98,12 @@ export default function Tenants() {
 
     // Sort: MarketingCaptain first, then alphabetically
     const sorted = orgs.sort((a, b) => {
-      if (a.name === "MarketingCaptain") return -1;
-      if (b.name === "MarketingCaptain") return 1;
+      if (a.name === "MarketingCaptain") {
+        return -1;
+      }
+      if (b.name === "MarketingCaptain") {
+        return 1;
+      }
       return a.name.localeCompare(b.name, "he");
     });
 
@@ -124,7 +121,9 @@ export default function Tenants() {
 
   const switchTenantMutation = useMutation({
     mutationFn: async (tenantId: string) => {
-      if (!userId) throw new Error("User not authenticated");
+      if (!userId) {
+        throw new Error("User not authenticated");
+      }
 
       const { error } = await supabase.from("user_active_tenant").upsert(
         {
@@ -137,7 +136,9 @@ export default function Tenants() {
         },
       );
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       // Get the slug directly from database
       const { data: tenantData } = await supabase
@@ -148,7 +149,7 @@ export default function Tenants() {
 
       return { tenantId, slug: tenantData?.slug };
     },
-    onSuccess: ({ tenantId, slug }) => {
+    onSuccess: ({ slug }) => {
       // CRITICAL: Use window.location.href for full page reload
       // React Router's navigate() doesn't refresh the page, which can leave
       // stale cached data and cause URL/state mismatch issues
@@ -177,7 +178,9 @@ export default function Tenants() {
     }
 
     const tenant = tenants?.find((t: any) => t.id === tenantId);
-    if (!tenant) return;
+    if (!tenant) {
+      return;
+    }
 
     // Check if user has permission to access this tenant
     const { data: tenantUser } = await supabase
@@ -664,7 +667,9 @@ export default function Tenants() {
         parentTenantId={subTenantParentId || undefined}
         open={!!subTenantParentId}
         onOpenChange={(open) => {
-          if (!open) setSubTenantParentId(null);
+          if (!open) {
+            setSubTenantParentId(null);
+          }
         }}
         onSuccess={() => {
           setSubTenantParentId(null);
@@ -677,7 +682,9 @@ export default function Tenants() {
         open={editNameDialogOpen}
         onOpenChange={(open) => {
           setEditNameDialogOpen(open);
-          if (!open) setSelectedTenantForEdit(null);
+          if (!open) {
+            setSelectedTenantForEdit(null);
+          }
         }}
         tenant={selectedTenantForEdit}
       />

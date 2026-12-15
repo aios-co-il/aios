@@ -24,25 +24,46 @@ STAGING_DOMAIN=<configured-in-vercel>
 PRODUCTION_DOMAIN=<configured-in-vercel>
 ```
 
-When a task finishes, **always send David the development environment link**: the Vercel Preview URL for the feature branch. For work on `develop`, send the stable alias `https://after-lead-git-develop-aios-crm.vercel.app`; include `https://staging.aios.co.il` only after verifying its branch assignment and availability.
+When a task finishes, **always send David the development environment link**: the Vercel Preview URL for the feature branch. For work on `develop`, send `https://staging.aios.co.il`.
 
 ## Canonical URLs
 
 Work branches follow [Git conventions](git-conventions.md#branch-naming); each receives its own Vercel Preview.
 
-| Environment                  | Git         | Frontend URL                                                                                                            | When it updates          |
-| ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| **Production**               | `main`      | `https://aios.co.il`                                                                                                    | merge to `main`          |
-| **Staging (persistent dev)** | `develop`   | `https://after-lead-git-develop-aios-crm.vercel.app` (custom domain `https://staging.aios.co.il` requires verification) | merge to `develop`       |
-| **Feature Preview**          | Work branch | `https://after-lead-git-{branch}-aios-crm.vercel.app`                                                                   | push to that branch only |
+| Environment                  | Git         | Frontend URL                                                                             | When it updates          |
+| ---------------------------- | ----------- | ---------------------------------------------------------------------------------------- | ------------------------ |
+| **Production**               | `main`      | `https://aios.co.il`                                                                     | merge to `main`          |
+| **Staging (persistent dev)** | `develop`   | `https://staging.aios.co.il` (also `https://after-lead-git-develop-aios-crm.vercel.app`) | merge to `develop`       |
+| **Feature Preview**          | Work branch | `https://after-lead-git-{branch}-aios-crm.vercel.app`                                    | push to that branch only |
 
 ### Staging domain
 
-Use `https://after-lead-git-develop-aios-crm.vercel.app` as the stable Staging deployment alias. The intended custom domain is `https://staging.aios.co.il`; verify its Vercel branch assignment and Cloudflare DNS before declaring it available. A configured URL in documentation is not a DNS/HTTP health check.
+Staging is served at `https://staging.aios.co.il`, the Staging Auth `site_url` (`[remotes.develop.auth]` in `supabase/config.toml`). The Vercel branch alias `https://after-lead-git-develop-aios-crm.vercel.app` serves the same deployment.
 
 **Important:** A feature-branch Preview does **not** update when you merge elsewhere. After merge to `develop`, use **Staging** — not an old branch URL.
 
 `after-lead-aios-crm.vercel.app` is a **Production** alias, not Staging.
+
+### Marketing site
+
+The marketing paths (`/`, `/testimonials`, `/white-label`, `/academy`, `/academy/<slug>`, their files under `/landing/`, `/api/preview`, which the editing screen's preview pane opens, and the crawler files `/robots.txt`, `/sitemap.xml` and `/llms.txt`) are the `site/` app of `aios-co-il/landing-pages` (docs/site-cms-plan.md §3.6). This app's `vercel.json` rewrites them by host, ahead of the SPA fallback:
+
+| App host                       | Site project        | Site host                         | Reads           |
+| ------------------------------ | ------------------- | --------------------------------- | --------------- |
+| `aios.co.il`, `www.aios.co.il` | `aios-site`         | `https://site.aios.co.il`         | AIOS Production |
+| `staging.aios.co.il`           | `aios-site-staging` | `https://site-staging.aios.co.il` | AIOS Staging    |
+
+- **Staging arrangement:** landing-pages has only `main`, so Staging is a second Vercel project on the same repo and Root Directory (`site`), deployed from `main`, whose variables point at Staging: `AIOS_API_URL=https://api-staging.aios.co.il` and `AIOS_SITE_ID` = the Staging `site_sites` id. A host switch inside one project was rejected: its page cache is per path, so two hosts would share one cache. Each project sets `SITE_ASSET_PREFIX` to its own host, so its `/_next/` files load from there.
+- Both site hosts are attached explicitly, which wins over the `*.aios.co.il` wildcard of the landing pages.
+- Vercel answers a path from a file before any rewrite, so the build serves the SPA from `dist/app.html` and removes `dist/index.html` on Vercel (`vite-plugins/appEntryFile.ts`). Where no host rule applies (a branch Preview), `/` opens `/auth`.
+- A signed-in visitor to `/` is sent to `/auth` by a script on the site's home page (the session is in this origin's storage under the rewrite), and `/auth` sends them to their app home.
+- Edge secret `SITE_ORIGIN` (per Supabase environment: the site host above) lets the Claude/Carmen site tools return preview links; the app's `VITE_SITE_ORIGIN` does the same for the editing screen's preview pane.
+
+### Landing pages
+
+The separate repo `aios-co-il/landing-pages` (Vercel project `landing-pages`) holds each org's pages as `landing-pages/<tenants.subdomain>/<slug>/` and serves them on `https://<subdomain>.aios.co.il/<slug>` through the wildcard domain `*.aios.co.il`. Hosts attached to `after-lead` (the apex, `www`, `staging`) take precedence over the wildcard. Each site's `site.json` names its org and client; the repo's only database access is the anon call to `landing_page_client_matches`, which its checks run against AIOS Production before a page is published.
+
+Leads: a site set to send its leads through AIOS posts each form to the `landing-lead-intake` edge function with the `x-landing-secret` header. The function reads the page's row in `landing_pages` and delivers the lead to the org's CRM, the page's webhook, or both, and records it in `landing_leads`. The secret `LANDING_LEAD_INTAKE_SECRET` is set once per environment in Supabase and under the same name in the `landing-pages` Vercel project; an unset secret refuses every lead. A landing page is a Workshop project (`payload.project_type` `landing`, department `web`); its settings panel saves the client's subdomain, the page's address and its lead destination through `landing_page_save_settings`, the only writer of a page's webhook URL. Carmen builds and publishes a page through GitHub with the Production-only Supabase secret `LANDING_PAGES_GITHUB_TOKEN` (a fine-grained token for `aios-co-il/landing-pages`: Contents and Pull requests read/write, Deployments read); `LANDING_PAGES_REPO` names another repository. The build reads its preview from the `landing-pages` Vercel project by commit, with the `VERCEL_LANDING_*` secrets below, and falls back to GitHub's Deployments API when they are not set. Staging has no token and its outbound guard blocks GitHub, so building is refused there. A site's custom domain is attached to the `landing-pages` Vercel project by the `landing-domain` edge function with the Production-only Supabase secrets `VERCEL_LANDING_TOKEN` (a Vercel token that can manage the project's domains), `VERCEL_LANDING_PROJECT_ID` and `VERCEL_LANDING_TEAM_ID`; outside Production, or without them, it answers that connecting a domain is available in Production only, and Staging's outbound guard blocks Vercel too.
 
 The in-app amber frame (subtle yellow border glow) marks Staging/Preview — no header space taken.
 
@@ -52,7 +73,7 @@ The in-app amber frame (subtle yellow border glow) marks Staging/Preview — no 
 Work branch (named per docs/git-conventions.md)
     → Vercel Preview (optional — quick check on this branch)
     → merge to develop
-    → Staging (after-lead-git-develop / staging.aios.co.il) — verify full picture
+    → Staging (staging.aios.co.il) — verify full picture
     → merge develop → main
     → Production (aios.co.il)
 ```
@@ -105,12 +126,27 @@ The following setup is documented for these environments; Vercel variables, Supa
 - An invalid row no longer rolls back every valid row in its batch. The bulk transaction falls back to row-level subtransactions only for data constraint errors. Rejected source projections are retained privately in `environment_sync.rejected_rows`, with schema-only error metadata; their checkpoints are not advanced. They retry automatically, and a run with any rejection remains red. Gate, permission, timeout and bookkeeping errors still abort the transaction.
 - `environment_sync.table_state` contains the last successful sync per table. A red workflow is an incomplete sync and must not be described as up to date. Previously cloned rows that were already deleted from Production before the first managed sync need explicit baseline reconciliation; they are not silently deleted as presumed test data.
 
+## Public API address
+
+Each Supabase project's API can be reached on its `https://<ref>.supabase.co` address and, where configured, a custom domain: `https://api.aios.co.il` for Production, `https://api-staging.aios.co.il` for Staging. Code takes the address from configuration, so a region move changes only DNS and these values:
+
+- **Frontend:** `VITE_SUPABASE_URL` (Vercel). Production uses the custom domain. Where it is a custom domain, `VITE_SUPABASE_PUBLISHABLE_KEY` must be the project's JWT key: Carmen's replies show a stored picture only from this environment's storage, and the key is what names the project's supabase.co address (`src/components/ReplyMarkdown/replyImageSource.ts`). With any other key the app logs one console error and shows those pictures as links.
+- **Tracked `.env`:** `VITE_SUPABASE_URL` is Production's custom domain. The Production Carmen Android app and the Production extension build from it (§ Carmen Android app, `extension/README.md`), and local `pnpm dev` uses it unless overridden.
+- **Edge functions:** `PUBLIC_API_URL` (Supabase edge secret) is the address handed to anyone outside the project: webhook and MCP URLs, magazine feeds, agent callbacks (`_shared/public-api/url.ts`). Unset, it falls back to `SUPABASE_URL`, which Supabase sets to the supabase.co address. A function calling its own project keeps using `SUPABASE_URL`, the only origin the Staging outbound guard allows.
+- **Database:** cron jobs and SQL functions read the Vault secret `project_url`; a database without it, such as a fresh Preview branch, makes no call.
+- **Render worker:** `PUBLIC_API_URL` in the Droplet env adds the custom domain to the project's media hosts (`render-worker/README.md`).
+
+## WhatsApp gateway module
+
+The WhatsApp gateway module is its own site (repository `aios-co-il/wa-gateway`), opened from the AIOS menu item "שער ווטסאפ" (`/wa-gateway`). The `wa-gateway-sso` edge function signs the user in there with a one-time token for their AIOS account, so each environment's gateway site must use that same environment's Supabase project. The edge secret `WA_GATEWAY_URL` holds the gateway address of that environment; unset, the menu item shows an error and the function logs `WA_GATEWAY_URL is not set`.
+
 ## Staging outbound containment
 
-- The Staging deployer installs a guard **before** each function entrypoint loads. Copied `APP_ENV` values cannot turn it off. Production code executes without this wrapper.
-- The guard blocks external messages, publishing, arbitrary webhooks and calls into another Supabase project. Explicit read-only analytics endpoints and the approved AI/agent endpoints stay available.
+- Every edge function deploys through `<name>/entry.ts` (its `entrypoint` in `supabase/config.toml`), which imports `_shared/outbound-guard/install.ts` and then `./index.ts`, so the guard wraps `fetch` **before** any other module loads. A new function needs both the file and the `entrypoint` line. It is active on every project whose `SUPABASE_URL` is not Production's supabase.co address (the `develop` branch and PR preview branches) and does nothing on Production. Copied `APP_ENV` values and secrets cannot turn it off, and `install.test.ts` fails when a declared function skips the guard.
+- The guard blocks external messages, publishing, arbitrary webhooks and calls into another Supabase project, by supabase.co address or `api*.aios.co.il` custom domain (`_shared/public-api/hosts.ts`). Explicit read-only analytics endpoints and the approved AI/agent endpoints stay available.
 - **WhatsApp test exception:** direct sends (Green API `sendMessage`/`sendFileByUrl`/`sendFileByUpload`, including the per-instance `{id4}.media.greenapi.com` upload host, Manus `send/text|image|file`, Meta Cloud `/messages`) pass only when the single recipient exactly matches a number in the Staging Supabase secret `STAGING_ALLOWED_PHONE_NUMBERS` (David: `972507677613`). Unset means every send stays blocked; groups, other numbers and unparseable bodies are always blocked. The logic lives in `staging-whatsapp-test.ts`, and the same secret drives `checkWhatsAppSend` in `integration-guard.ts`. Never add it to the credential sync allowlist.
-- Database HTTP requests are blocked at `net.http_request_queue`. Once all live Edge bundles are downloaded and verified, requests to this Staging project's guarded functions are permitted so internal processing can work.
+- Database HTTP requests are blocked at `net.http_request_queue` (`supabase/ops/install_staging_outbound_guard.sql`, with the `environment_sync.safety` table from `install_staging_data_mirror.sql`; installed on the `develop` branch). Once all live Edge bundles are downloaded and verified, requests to this Staging project's guarded functions are permitted so internal processing can work.
+- Staging runs on test users, not customer data: the `develop` branch has no recorded containment verification, so the mirror's gate stays closed.
 - `verify-staging-containment.py` checks every live entrypoint and its reviewed source before setting `environment_sync.safety.outbound_blocked=true`. Each sync compares the current function versions with the verified versions; a changed deployment closes the gate. Deployments also close the gate before changing code, and import transactions recheck it before writing.
 - A complete source attestation can be reused only when all function files and all live function IDs/versions remain identical. The database HTTP guard is still checked. Credential synchronization compares the allowlisted secret digests and avoids rewriting equal values, since a secret write increments every live function version.
 - The first full data sync requires a successful complete Staging deployment and containment verification. A green frontend Preview or passing local tests alone does not establish that business data is synchronized. Check the deployment, mirror workflow, and per-table timestamps before describing Staging as current.
@@ -127,6 +163,8 @@ Two gates — both must pass:
 Supabase Staging already allows `https://*.vercel.app/**` as redirect URLs. Google does **not** accept `*.vercel.app` wildcards — only the Supabase callback URI above.
 
 **Workaround:** email + password on Staging works if Google is not configured yet.
+
+The Chrome extension signs in with the same Google provider and returns to its `chromiumapp.org` address, listed per project in `supabase/config.toml` (`extension/README.md`, "התחברות עם Google").
 
 Branch protection on `main` / `develop` is a GitHub settings change; the freshness and shared-agency guards must be required. Local checkouts still need Staging variables before running the frontend.
 
@@ -145,7 +183,7 @@ Neither GitHub drain claims Production runs. Both resolve their service key with
 1. Branch from `develop`. Hotfixes David asked for on Production may branch from `main`.
 2. Implement on the feature branch. Never commit to `main` directly.
 3. Open a PR **to `develop`**, following `AGENTS.md` and `docs/agents/releases.md`. Send the Vercel Preview URL and in-app path.
-4. After merge to `develop`, verify on Staging (`after-lead-git-develop` or `staging.aios.co.il`).
+4. After merge to `develop`, verify on Staging (`staging.aios.co.il`).
 5. Release PR **`develop` → `main`**, merged by a human (the Supabase GitHub integration applies migrations and deploys declared functions to Production).
 6. `Check develop has main` runs on `main` and `develop` pushes; `Branch contains latest main` accepts a `develop` → `main` PR when every `main` commit has a patch-equivalent in `develop` (`scripts/main-missing-from.sh`), since rebase-merges give equal patches different SHAs. A release PR is rebase-merged (or fast-forwarded by a bypass actor) and must contain the current main revision and the exact Staging changes approved for release; review its file diff before merge.
 7. Database fixes, including schema, are applied on Staging first. Do not run Production SQL before Staging verification.
@@ -168,10 +206,11 @@ How we keep them working:
 2. **Copy from Production, do not re-type.** The gated function `copy-edge-secrets-to-staging` runs on Production, reads allowlisted agent secrets from `Deno.env`, and writes them to Staging. WhatsApp / Meta / project keys stay out. David is not asked to paste keys.
 3. **Health probe.** Command Center calls `agent-channel-send` `action=channel_health`. If the key is rejected, the HUD shows a banner. After a copy, hashes of the allowlist should match Production; no function redeploy is required.
 4. **After a copy:** from Preview → Command Center, send a one-word ping on Cursor Direct or the table. Expect `agent_channel_sessions.external_url` and no 401.
+5. **Region move.** `copy-edge-secrets-to-project` copies every Production secret except the platform-managed `SUPABASE_*` ones, Meta, WhatsApp and Manus included (unlike step 2), to a replacement project in the same organization. It copies only to a ref listed in the Production secret `SECRET_COPY_TARGET_REFS`; unset, it refuses every target. The caller passes a Supabase access token that manages both projects; the response lists names copied and names missing, never values. Unset `SECRET_COPY_TARGET_REFS` once the move is done.
 
 ## Carmen Android app
 
-- `mobile/carmen-android` has two variants that install side by side. **Staging** (`co.il.aios.carmen.staging`, "Carmen Staging", debug-signed) reads the repository variables `CARMEN_ANDROID_SUPABASE_URL` / `CARMEN_ANDROID_SUPABASE_KEY` (Staging URL and publishable key; the **Carmen Android** workflow fails without them) and opens the Staging alias as its Command Center. **Production** (`co.il.aios.carmen`, "Carmen") takes the Production URL and publishable key from the tracked `.env` and opens `https://aios.co.il`.
+- `mobile/carmen-android` has two variants that install side by side. **Staging** (`co.il.aios.carmen.staging`, "Carmen Staging", debug-signed) reads the repository variables `CARMEN_ANDROID_SUPABASE_URL` / `CARMEN_ANDROID_SUPABASE_KEY` (Staging URL and publishable key; the **Carmen Android** workflow fails without them, and the **Extension** workflow reads the same two for the Chrome extension's Staging build) and opens the Staging alias as its Command Center. **Production** (`co.il.aios.carmen`, "Carmen") takes the Production URL (the custom domain, § Public API address) and publishable key from the tracked `.env` and opens `https://aios.co.il`. It hands its web session to the Command Center under the key supabase-js derives from that URL, so the URL must equal Vercel Production's `VITE_SUPABASE_URL`.
 - Google sign-in returns through `carmen-aios-staging://auth/**` (base `[auth]` redirect list in `supabase/config.toml`, used by `develop`) and `carmen-aios://auth/**` (`[remotes.production.auth]`, applied on merge to `main`).
 - The Production APK is built only from `main`, signed with the release key from the secrets `CARMEN_RELEASE_KEYSTORE_BASE64`, `CARMEN_RELEASE_STORE_PASSWORD`, `CARMEN_RELEASE_KEY_ALIAS` and `CARMEN_RELEASE_KEY_PASSWORD`; without them the build fails instead of shipping a debug-signed app. Keep a copy of the keystore outside GitHub: a new key cannot update an installed app.
 

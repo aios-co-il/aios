@@ -13,6 +13,7 @@
 // dev-escalation and self-approval tools are not exposed; external sends, deletions,
 // access and money changes are queued in agent_approval_queue for David.
 // See _shared/carmen-direct-tools.mjs.
+// Also exposes local cursor_* handoff tools (cursor_launch, cursor_status, cursor_message) scoped to the key's tenant.
 //
 // Required secrets: CARMEN_TOOLS_MCP_BEARER.
 // Optional: CARMEN_MCP_TENANT_ID (falls back to CLAUDE_DEFAULT_TENANT_ID), CARMEN_MCP_USER_ID.
@@ -22,186 +23,63 @@ import {
   wantsStreamableHttp,
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
+import { timingSafeEqualStr } from "../_shared/timing-safe-equal.ts";
+import {
+  CURSOR_HANDOFF_TOOLS,
+  callCursorHandoffTool,
+  isCursorHandoffTool,
+} from "./cursor-handoff-tools.ts";
+import {
+  corsHeaders,
+  listDirectTools,
+  presentedKeys,
+  rpcError,
+  rpcResult,
+  rpcTextResult,
+  runDirect,
+  type Ctx,
+} from "./direct-runner.ts";
+import { SERVER_HANDSHAKE, SERVER_INFO } from "./instructions.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const SUPABASE_SERVICE_ROLE_KEY =
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, accept, mcp-session-id, mcp-protocol-version",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Expose-Headers": "Mcp-Session-Id",
-};
-
-const SERVER_INFO = { name: "carmen-tools-mcp", version: "1.0.0" };
 const PROTOCOL_VERSION = "2024-11-05";
 const DEFAULT_USER_ID = "ac7b2493-dcfa-47d8-80cc-b3900a406c46"; // David
 const MAX_RESULT = 60_000;
-const TOOLS_TTL_MS = 5 * 60_000;
-
-type Ctx = { tenantId: string; userId: string; caller: string };
-
-function rpcResult(id: unknown, result: unknown) {
-  return new Response(
-    JSON.stringify({ jsonrpc: "2.0", id: id ?? null, result }),
-    {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    },
-  );
-}
-
-function rpcError(
-  id: unknown,
-  code: number,
-  message: string,
-  httpStatus = 200,
-) {
-  return new Response(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: id ?? null,
-      error: { code, message },
-    }),
-    {
-      status: httpStatus,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    },
-  );
-}
-
-function timingSafeEqual(a: string, b: string): boolean {
-  if (!a || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
-function presentedKeys(req: Request, url: URL): string[] {
-  const m = (req.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
-  return [m?.[1]?.trim() || "", (url.searchParams.get("key") || "").trim()];
-}
-
-async function runDirect(
-  ctx: Ctx,
-  direct: Record<string, unknown>,
-): Promise<any> {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/run-ai-agent`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-    },
-    body: JSON.stringify({
-      tenant_id: ctx.tenantId,
-      user_id: ctx.userId,
-      direct_tool: { ...direct, caller: ctx.caller },
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok)
-    throw new Error(String(data?.error || `run-ai-agent ${res.status}`));
-  return data;
-}
-
-let toolsCache: { at: number; tools: any[] } | null = null;
-
-async function listTools(ctx: Ctx) {
-  if (toolsCache && Date.now() - toolsCache.at < TOOLS_TTL_MS)
-    return toolsCache.tools;
-  const data = await runDirect(ctx, { action: "list" });
-  const tools = (data.tools || []).map((t: any) => ({
-    name: t.name,
-    description:
-      (t.requires_approval ? "[queued for David's approval] " : "") +
-      String(t.description || ""),
-    inputSchema: t.parameters || { type: "object", properties: {} },
-  }));
-  toolsCache = { at: Date.now(), tools };
-  return tools;
-}
-
-async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
-  const { id, method, params } = msg ?? {};
-  try {
-    switch (method) {
-      case "initialize":
-        return rpcResult(id, {
-          protocolVersion:
-            typeof (params as any)?.protocolVersion === "string"
-              ? (params as any).protocolVersion
-              : PROTOCOL_VERSION,
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: SERVER_INFO,
-        });
-      case "notifications/initialized":
-      case "initialized":
-        return new Response("", { status: 202, headers: corsHeaders });
-      case "ping":
-        return rpcResult(id, {});
-      case "tools/list":
-        return rpcResult(id, { tools: await listTools(ctx) });
-      case "tools/call": {
-        const name = String((params as any)?.name || "");
-        const args = ((params as any)?.arguments ?? {}) as Record<
-          string,
-          unknown
-        >;
-        try {
-          const data = await runDirect(ctx, { action: "call", name, args });
-          const text = JSON.stringify(data.result ?? null).slice(0, MAX_RESULT);
-          return rpcResult(id, {
-            content: [{ type: "text", text }],
-            isError: !!data.result?.error,
-          });
-        } catch (e: any) {
-          return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
-            isError: true,
-          });
-        }
-      }
-      default:
-        return rpcError(id, -32601, `Method not found: ${method}`);
-    }
-  } catch (e: any) {
-    console.error("[carmen-tools-mcp]", e?.message ?? e);
-    return rpcError(id, -32603, `Internal error: ${String(e?.message ?? e)}`);
-  }
-}
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
   const url = new URL(req.url);
   const streamable =
     wantsStreamableHttp(req, url.pathname) || isStreamableMcpPath(url.pathname);
 
-  const fail = (code: number, message: string, status: number) =>
-    streamable
+  function fail(code: number, message: string, status: number) {
+    return streamable
       ? handleStreamableMcpRequest(req, async (msg) =>
           rpcError(msg.id, code, message, status),
         )
       : rpcError(null, code, message, status);
+  }
 
   const secret = Deno.env.get("CARMEN_TOOLS_MCP_BEARER") || "";
-  if (!secret)
+  if (!secret) {
     return fail(-32002, "CARMEN_TOOLS_MCP_BEARER is not configured", 503);
-  if (!presentedKeys(req, url).some((k) => timingSafeEqual(k, secret)))
+  }
+  if (!presentedKeys(req, url).some((k) => timingSafeEqualStr(k, secret))) {
     return fail(-32001, "Unauthorized", 401);
+  }
 
   const tenantId =
     Deno.env.get("CARMEN_MCP_TENANT_ID") ||
     Deno.env.get("CLAUDE_DEFAULT_TENANT_ID") ||
     "";
-  if (!tenantId)
+  if (!tenantId) {
     return fail(
       -32002,
       "CARMEN_MCP_TENANT_ID (or CLAUDE_DEFAULT_TENANT_ID) is not configured",
       503,
     );
+  }
 
   const ctx: Ctx = {
     tenantId,
@@ -212,8 +90,9 @@ Deno.serve(async (req) => {
         .slice(0, 40) || "agent",
   };
 
-  if (streamable)
+  if (streamable) {
     return handleStreamableMcpRequest(req, (msg) => handleRpc(msg, ctx));
+  }
   if (req.method === "GET") {
     return new Response(
       JSON.stringify({
@@ -221,9 +100,7 @@ Deno.serve(async (req) => {
         server: SERVER_INFO,
         streamable_http: `${url.origin}${url.pathname.replace(/\/$/, "")}/mcp`,
       }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
   let msg: McpRpcMessage;
@@ -234,3 +111,69 @@ Deno.serve(async (req) => {
   }
   return handleRpc(msg, ctx);
 });
+
+/** Handles one JSON-RPC request for carmen-tools-mcp. */
+async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
+  const { id, method, params } = msg ?? {};
+  const rpcParams = (params ?? {}) as Record<string, unknown>;
+  try {
+    switch (method) {
+      case "initialize":
+        return rpcResult(id, {
+          protocolVersion:
+            typeof rpcParams.protocolVersion === "string"
+              ? rpcParams.protocolVersion
+              : PROTOCOL_VERSION,
+          capabilities: { tools: { listChanged: false } },
+          ...SERVER_HANDSHAKE,
+        });
+      case "notifications/initialized":
+      case "initialized":
+        return new Response("", { status: 202, headers: corsHeaders });
+      case "ping":
+        return rpcResult(id, {});
+      case "tools/list":
+        return rpcResult(id, {
+          tools: [...(await listDirectTools(ctx)), ...CURSOR_HANDOFF_TOOLS],
+        });
+      case "tools/call":
+        return await handleToolCall(id, rpcParams, ctx);
+      default:
+        return rpcError(id, -32601, `Method not found: ${method}`);
+    }
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.error("[carmen-tools-mcp]", message);
+    return rpcError(id, -32603, `Internal error: ${message}`);
+  }
+}
+
+/** Dispatches tools/call to local Cursor handoff tools or run-ai-agent. */
+async function handleToolCall(
+  id: unknown,
+  rpcParams: Record<string, unknown>,
+  ctx: Ctx,
+): Promise<Response> {
+  const name = String(rpcParams.name || "");
+  const args = (rpcParams.arguments ?? {}) as Record<string, unknown>;
+  try {
+    if (isCursorHandoffTool(name)) {
+      const result = await callCursorHandoffTool(name, args, ctx.tenantId);
+      return rpcTextResult(
+        id,
+        JSON.stringify(result).slice(0, MAX_RESULT),
+        false,
+      );
+    }
+    const data = await runDirect(ctx, { action: "call", name, args });
+    const result = data.result as Record<string, unknown> | undefined;
+    return rpcTextResult(
+      id,
+      JSON.stringify(result ?? null).slice(0, MAX_RESULT),
+      !!result?.error,
+    );
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : String(e);
+    return rpcTextResult(id, `❌ ${message}`, true);
+  }
+}

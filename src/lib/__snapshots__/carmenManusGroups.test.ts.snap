@@ -1,0 +1,87 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`carmenManusGroups > checks whether the tenant has an active Manus line 1`] = `
+[
+  "GET /rest/v1/tenant_integrations?select=id&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true&limit=1",
+  "yes -> true",
+  "GET /rest/v1/tenant_integrations?select=id&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true&limit=1",
+  "no -> false",
+  "GET /rest/v1/tenant_integrations?select=id&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true&limit=1",
+  "error threw denied",
+]
+`;
+
+exports[`carmenManusGroups > falls back to Manus message traffic before the first sync 1`] = `
+[
+  "GET /rest/v1/tenant_integrations?select=id,user_id,settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "GET /rest/v1/chat_messages?select=group_id&tenant_id=eq.t-1&provider=eq.manus_wa&group_id=not.is.null",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&id=in.(g-1,g-2)&or=(is_blocked.is.null,is_blocked.eq.false)&order=group_name.asc",
+  "traffic -> [{"id":"g-1","group_name":"Group 1","group_chat_id":"1@g.us","is_blocked":null}]",
+  "GET /rest/v1/tenant_integrations?select=id,user_id,settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "GET /rest/v1/chat_messages?select=group_id&tenant_id=eq.t-1&provider=eq.manus_wa&group_id=not.is.null",
+  "no traffic -> []",
+  "GET /rest/v1/tenant_integrations?select=id,user_id,settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "no line -> []",
+  "GET /rest/v1/tenant_integrations?select=id,user_id,settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "error threw db down",
+]
+`;
+
+exports[`carmenManusGroups > lists synced groups by chat id in chunks, plus tagged rows 1`] = `
+[
+  "GET /rest/v1/tenant_integrations?select=id,user_id,settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&group_chat_id=in.(0@g.us,1@g.us,2@g.us,3@g.us,4@g.us,5@g.us,6@g.us,7@g.us,8@g.us,9@g.us,10@g.us,11@g.us,12@g.us,13@g.us,14@g.us,15@g.us,16@g.us,17@g.us,18@g.us,19@g.us,20@g.us,21@g.us,22@g.us,23@g.us,24@g.us,25@g.us,26@g.us,27@g.us,28@g.us,29@g.us,30@g.us,31@g.us,32@g.us,33@g.us,34@g.us,35@g.us,36@g.us,37@g.us,38@g.us,39@g.us,40@g.us,41@g.us,42@g.us,43@g.us,44@g.us,45@g.us,46@g.us,47@g.us,48@g.us,49@g.us,50@g.us,51@g.us,52@g.us,53@g.us,54@g.us,55@g.us,56@g.us,57@g.us,58@g.us,59@g.us,60@g.us,61@g.us,62@g.us,63@g.us,64@g.us,65@g.us,66@g.us,67@g.us,68@g.us,69@g.us,70@g.us,71@g.us,72@g.us,73@g.us,74@g.us,75@g.us,76@g.us,77@g.us,78@g.us,79@g.us,80@g.us,81@g.us,82@g.us,83@g.us,84@g.us,85@g.us,86@g.us,87@g.us,88@g.us,89@g.us,90@g.us,91@g.us,92@g.us,93@g.us,94@g.us,95@g.us,96@g.us,97@g.us,98@g.us,99@g.us,100@g.us,101@g.us,102@g.us,103@g.us,104@g.us,105@g.us,106@g.us,107@g.us,108@g.us,109@g.us,110@g.us,111@g.us,112@g.us,113@g.us,114@g.us,115@g.us,116@g.us,117@g.us,118@g.us,119@g.us,120@g.us,121@g.us,122@g.us,123@g.us,124@g.us,125@g.us,126@g.us,127@g.us,128@g.us,129@g.us,130@g.us,131@g.us,132@g.us,133@g.us,134@g.us,135@g.us,136@g.us,137@g.us,138@g.us,139@g.us,140@g.us,141@g.us,142@g.us,143@g.us,144@g.us,145@g.us,146@g.us,147@g.us,148@g.us,149@g.us,150@g.us,151@g.us,152@g.us,153@g.us,154@g.us,155@g.us,156@g.us,157@g.us,158@g.us,159@g.us,160@g.us,161@g.us,162@g.us,163@g.us,164@g.us,165@g.us,166@g.us,167@g.us,168@g.us,169@g.us,170@g.us,171@g.us,172@g.us,173@g.us,174@g.us,175@g.us,176@g.us,177@g.us,178@g.us,179@g.us,180@g.us,181@g.us,182@g.us,183@g.us,184@g.us,185@g.us,186@g.us,187@g.us,188@g.us,189@g.us,190@g.us,191@g.us,192@g.us,193@g.us,194@g.us,195@g.us,196@g.us,197@g.us,198@g.us,199@g.us)&order=group_name.asc&offset=0&limit=1000",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&group_chat_id=in.(200@g.us,201@g.us,202@g.us,203@g.us,204@g.us)&order=group_name.asc&offset=0&limit=1000",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&description=eq.manus_wa_sync&or=(is_blocked.is.null,is_blocked.eq.false)&order=group_name.asc&offset=0&limit=1000",
+  "groups -> [{"id":"g-1","group_name":"Group 1","group_chat_id":"1@g.us","is_blocked":null},{"id":"g-204","group_name":"Group 204","group_chat_id":"204@g.us","is_blocked":null},{"id":"g-300","group_name":"Group 300","group_chat_id":"300@g.us","is_blocked":null}]",
+  "GET /rest/v1/tenant_integrations?select=id,user_id,settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&group_chat_id=in.(0@g.us,1@g.us,2@g.us,3@g.us,4@g.us,5@g.us,6@g.us,7@g.us,8@g.us,9@g.us,10@g.us,11@g.us,12@g.us,13@g.us,14@g.us,15@g.us,16@g.us,17@g.us,18@g.us,19@g.us,20@g.us,21@g.us,22@g.us,23@g.us,24@g.us,25@g.us,26@g.us,27@g.us,28@g.us,29@g.us,30@g.us,31@g.us,32@g.us,33@g.us,34@g.us,35@g.us,36@g.us,37@g.us,38@g.us,39@g.us,40@g.us,41@g.us,42@g.us,43@g.us,44@g.us,45@g.us,46@g.us,47@g.us,48@g.us,49@g.us,50@g.us,51@g.us,52@g.us,53@g.us,54@g.us,55@g.us,56@g.us,57@g.us,58@g.us,59@g.us,60@g.us,61@g.us,62@g.us,63@g.us,64@g.us,65@g.us,66@g.us,67@g.us,68@g.us,69@g.us,70@g.us,71@g.us,72@g.us,73@g.us,74@g.us,75@g.us,76@g.us,77@g.us,78@g.us,79@g.us,80@g.us,81@g.us,82@g.us,83@g.us,84@g.us,85@g.us,86@g.us,87@g.us,88@g.us,89@g.us,90@g.us,91@g.us,92@g.us,93@g.us,94@g.us,95@g.us,96@g.us,97@g.us,98@g.us,99@g.us,100@g.us,101@g.us,102@g.us,103@g.us,104@g.us,105@g.us,106@g.us,107@g.us,108@g.us,109@g.us,110@g.us,111@g.us,112@g.us,113@g.us,114@g.us,115@g.us,116@g.us,117@g.us,118@g.us,119@g.us,120@g.us,121@g.us,122@g.us,123@g.us,124@g.us,125@g.us,126@g.us,127@g.us,128@g.us,129@g.us,130@g.us,131@g.us,132@g.us,133@g.us,134@g.us,135@g.us,136@g.us,137@g.us,138@g.us,139@g.us,140@g.us,141@g.us,142@g.us,143@g.us,144@g.us,145@g.us,146@g.us,147@g.us,148@g.us,149@g.us,150@g.us,151@g.us,152@g.us,153@g.us,154@g.us,155@g.us,156@g.us,157@g.us,158@g.us,159@g.us,160@g.us,161@g.us,162@g.us,163@g.us,164@g.us,165@g.us,166@g.us,167@g.us,168@g.us,169@g.us,170@g.us,171@g.us,172@g.us,173@g.us,174@g.us,175@g.us,176@g.us,177@g.us,178@g.us,179@g.us,180@g.us,181@g.us,182@g.us,183@g.us,184@g.us,185@g.us,186@g.us,187@g.us,188@g.us,189@g.us,190@g.us,191@g.us,192@g.us,193@g.us,194@g.us,195@g.us,196@g.us,197@g.us,198@g.us,199@g.us)&order=group_name.asc&offset=0&limit=1000",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&group_chat_id=in.(200@g.us,201@g.us,202@g.us,203@g.us,204@g.us)&order=group_name.asc&offset=0&limit=1000",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&description=eq.manus_wa_sync&or=(is_blocked.is.null,is_blocked.eq.false)&order=group_name.asc&offset=0&limit=1000",
+  "ids -> ["g-1","g-204","g-300"]",
+]
+`;
+
+exports[`carmenManusGroups > pages through 1000-row results 1`] = `
+[
+  "GET /rest/v1/tenant_integrations?select=id,user_id,settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&group_chat_id=in.(1@g.us)&order=group_name.asc&offset=0&limit=1000",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&description=eq.manus_wa_sync&or=(is_blocked.is.null,is_blocked.eq.false)&order=group_name.asc&offset=0&limit=1000",
+  "GET /rest/v1/whatsapp_groups?select=id,group_name,group_chat_id,is_blocked&tenant_id=eq.t-1&description=eq.manus_wa_sync&or=(is_blocked.is.null,is_blocked.eq.false)&order=group_name.asc&offset=1000&limit=1000",
+  "paged -> 1002",
+]
+`;
+
+exports[`carmenManusGroups > reads the sync info of every active Manus line 1`] = `
+[
+  "GET /rest/v1/tenant_integrations?select=settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "info -> {"syncedAt":"2026-12-05","count":4,"hasSync":true,"via":"gateway","warning":"partial"}",
+  "GET /rest/v1/tenant_integrations?select=settings&tenant_id=eq.t-1&integration_type=eq.manus_wa&is_active=eq.true",
+  "empty -> {"count":0,"hasSync":false}",
+]
+`;
+
+exports[`carmenManusGroups > syncs through the first edge function that answers 1`] = `
+[
+  "POST /functions/v1/manus-wa-sync-groups",
+  "  body {"tenantId":"t-1"}",
+  "first -> {"success":true,"fn":"manus-wa-sync-groups"}",
+  "POST /functions/v1/manus-wa-sync-groups",
+  "  body {"tenantId":"t-1"}",
+  "POST /functions/v1/manus-wa-status",
+  "  body {"tenantId":"t-1","syncGroups":true}",
+  "fallback -> {"success":true,"fn":"manus-wa-status"}",
+  "POST /functions/v1/manus-wa-sync-groups",
+  "  body {"tenantId":"t-1"}",
+  "POST /functions/v1/manus-wa-status",
+  "  body {"tenantId":"t-1","syncGroups":true}",
+  "refused threw סנכרון קבוצות נכשל",
+  "POST /functions/v1/manus-wa-sync-groups",
+  "  body {"tenantId":"t-1"}",
+  "POST /functions/v1/manus-wa-status",
+  "  body {"tenantId":"t-1","syncGroups":true}",
+  "POST /functions/v1/manage-manus-wa",
+  "  body {"action":"sync_groups","tenantId":"t-1"}",
+  "all fail threw boom",
+]
+`;

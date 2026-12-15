@@ -1,3 +1,4 @@
+import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,6 +36,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Plus, Info, Copy, ExternalLink } from "lucide-react";
 import { MessageTemplateBuilder } from "./MessageTemplateBuilder";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import LeadActionConfig from "@/components/automations/LeadActionConfig";
+import {
+  LEAD_ACTION_OPTIONS,
+  LEAD_ACTION_TYPES,
+  isLeadAction,
+} from "@/components/automations/leadActions";
 import { WaProviderConnectionPicker } from "./WaProviderConnectionPicker";
 import {
   StatusStageMultiSelect,
@@ -83,7 +90,11 @@ const formSchema = z
       "add_client_update",
       "create_task",
       "create_lead",
+      ...LEAD_ACTION_TYPES,
     ]),
+    // Lead action fields
+    lead_tag_ids: z.array(z.string()).optional(),
+    lead_agency_id: z.string().optional(),
     // Green API connection selection
     green_api_integration_id: z.string().optional(),
     // Green API to campaigner fields
@@ -125,6 +136,12 @@ const formSchema = z
         return false;
       }
       if (data.action_type === "update_status" && !data.status_value) {
+        return false;
+      }
+      if (data.action_type === "add_lead_tag" && !data.lead_tag_ids?.length) {
+        return false;
+      }
+      if (data.action_type === "assign_agency" && !data.lead_agency_id) {
         return false;
       }
       return true;
@@ -209,19 +226,25 @@ export function AddAutomationForm() {
   });
 
   const actionType = form.watch("action_type");
+  const leadTagIds = form.watch("lead_tag_ids");
+  const leadAgencyId = form.watch("lead_agency_id");
 
   // Fetch ManyChat tags when action type is send_whatsapp or create_manychat_subscriber
   const { data: manychatTags, isLoading: isLoadingTags } = useQuery({
     queryKey: ["manychat-tags", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data, error } = await supabase.functions.invoke(
         "get-manychat-tags",
         {
           body: { tenantId },
         },
       );
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return Array.isArray(data?.tags) ? data.tags : [];
     },
     enabled:
@@ -235,7 +258,9 @@ export function AddAutomationForm() {
   const { data: greenApiIntegrations } = useQuery({
     queryKey: ["green-api-integrations-for-automation", tenantId, actionType],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
 
       // Get current user
       const {
@@ -253,7 +278,9 @@ export function AddAutomationForm() {
         .in("integration_type", ["green_api", "manus_wa"])
         .eq("is_active", true);
 
-      if (tenantError) throw tenantError;
+      if (tenantError) {
+        throw tenantError;
+      }
 
       // Get integrations the user has permission to use
       const { data: permissions, error: permError } = await supabase
@@ -321,7 +348,9 @@ export function AddAutomationForm() {
   const createAutomationMutation = useMutation({
     mutationFn: async (values: FormValues) => {
       // Ensure a tenant is selected
-      if (!tenantId) throw new Error("No tenant selected");
+      if (!tenantId) {
+        throw new Error("No tenant selected");
+      }
 
       // Parse conditions if provided
       let conditions: any = {};
@@ -400,6 +429,10 @@ export function AddAutomationForm() {
       } else if (values.action_type === "create_lead") {
         // create_lead uses the incoming webhook data directly
         configuration = {};
+      } else if (values.action_type === "add_lead_tag") {
+        configuration = { tag_ids: values.lead_tag_ids || [] };
+      } else if (values.action_type === "assign_agency") {
+        configuration = { agency_id: values.lead_agency_id };
       }
 
       const selectedTriggers = values.trigger_types?.length
@@ -425,7 +458,9 @@ export function AddAutomationForm() {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     onSuccess: () => {
@@ -445,9 +480,9 @@ export function AddAutomationForm() {
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     createAutomationMutation.mutate(values);
-  };
+  }
 
   const statusEntity = form.watch("status_entity");
   const triggerTypes = form.watch("trigger_types") || [];
@@ -566,7 +601,7 @@ export function AddAutomationForm() {
                 <div className="flex gap-2">
                   <Input
                     readOnly
-                    value={`https://zvoijyneresvkadpprel.supabase.co/functions/v1/webhook-task-intake`}
+                    value={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webhook-task-intake`}
                     className="font-mono text-xs bg-background"
                   />
                   <Button
@@ -574,13 +609,11 @@ export function AddAutomationForm() {
                     variant="outline"
                     size="icon"
                     onClick={() => {
-                      navigator.clipboard.writeText(
-                        `https://zvoijyneresvkadpprel.supabase.co/functions/v1/webhook-task-intake`,
+                      void copyToClipboard(
+                        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webhook-task-intake`,
+                        "הועתק!",
+                        "ה-URL הועתק ללוח",
                       );
-                      toast({
-                        title: "הועתק!",
-                        description: "ה-URL הועתק ללוח",
-                      });
                     }}
                   >
                     <Copy className="h-4 w-4" />
@@ -618,7 +651,7 @@ export function AddAutomationForm() {
                   <div className="flex gap-2">
                     <Input
                       readOnly
-                      value={`https://zvoijyneresvkadpprel.supabase.co/functions/v1/webhook-maskyoo-intake?tenant_id=${tenantId || "YOUR_TENANT_ID"}`}
+                      value={`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webhook-maskyoo-intake?tenant_id=${tenantId || "YOUR_TENANT_ID"}`}
                       className="font-mono text-xs bg-background"
                     />
                     <Button
@@ -626,13 +659,11 @@ export function AddAutomationForm() {
                       variant="outline"
                       size="icon"
                       onClick={() => {
-                        navigator.clipboard.writeText(
-                          `https://zvoijyneresvkadpprel.supabase.co/functions/v1/webhook-maskyoo-intake?tenant_id=${tenantId || ""}`,
+                        void copyToClipboard(
+                          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/webhook-maskyoo-intake?tenant_id=${tenantId || ""}`,
+                          "הועתק!",
+                          "ה-URL הועתק ללוח",
                         );
-                        toast({
-                          title: "הועתק!",
-                          description: "ה-URL הועתק ללוח",
-                        });
                       }}
                     >
                       <Copy className="h-4 w-4" />
@@ -730,6 +761,11 @@ export function AddAutomationForm() {
                       </SelectItem>
                       <SelectItem value="create_task">צור משימה</SelectItem>
                       <SelectItem value="create_lead">צור ליד חדש</SelectItem>
+                      {LEAD_ACTION_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                       <SelectItem value="email" disabled>
                         אימייל (בקרוב)
                       </SelectItem>
@@ -742,6 +778,24 @@ export function AddAutomationForm() {
                 </FormItem>
               )}
             />
+
+            {isLeadAction(actionType) && (
+              <LeadActionConfig
+                tenantId={tenantId ?? undefined}
+                actionType={actionType}
+                configuration={{
+                  tag_ids: leadTagIds,
+                  agency_id: leadAgencyId,
+                }}
+                onConfigChange={(key, value) => {
+                  if (key === "tag_ids" && Array.isArray(value)) {
+                    form.setValue("lead_tag_ids", value);
+                  } else if (key === "agency_id" && typeof value === "string") {
+                    form.setValue("lead_agency_id", value);
+                  }
+                }}
+              />
+            )}
 
             {actionType === "webhook" && (
               <>

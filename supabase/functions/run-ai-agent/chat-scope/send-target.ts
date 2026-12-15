@@ -5,6 +5,7 @@ import { asUuidOrNull } from "../../_shared/uuid.ts";
 export interface SendTarget {
   phone: string | null;
   contactName: string | null;
+  tenantId: string | null;
 }
 
 /**
@@ -16,11 +17,11 @@ export async function sendTargetFor(
   supabase: Pick<DbClient, "from">,
   contactType: unknown,
   contactId: unknown,
-  tenantIds: string[],
+  tenantIds: Array<string>,
 ): Promise<SendTarget> {
   const id = asUuidOrNull(contactId);
   if (!id) {
-    return { phone: null, contactName: null };
+    return { phone: null, contactName: null, tenantId: null };
   }
 
   return contactType === "lead"
@@ -32,11 +33,11 @@ export async function sendTargetFor(
 async function leadTarget(
   supabase: Pick<DbClient, "from">,
   id: string,
-  tenantIds: string[],
+  tenantIds: Array<string>,
 ): Promise<SendTarget> {
   const { data, error } = await supabase
     .from("leads")
-    .select("phone, company_name, contact_name")
+    .select("phone, company_name, contact_name, tenant_id")
     .eq("id", id)
     .in("tenant_id", tenantIds)
     .maybeSingle();
@@ -46,6 +47,7 @@ async function leadTarget(
 
   return {
     phone: data?.phone ?? null,
+    tenantId: data?.tenant_id ?? null,
     contactName: (data?.contact_name || data?.company_name) ?? null,
   };
 }
@@ -54,11 +56,11 @@ async function leadTarget(
 async function clientTarget(
   supabase: Pick<DbClient, "from">,
   id: string,
-  tenantIds: string[],
+  tenantIds: Array<string>,
 ): Promise<SendTarget> {
   const { data, error } = await supabase
     .from("clients")
-    .select("phone, name, contact_name")
+    .select("phone, name, contact_name, tenant_id")
     .eq("id", id)
     .in("tenant_id", tenantIds)
     .maybeSingle();
@@ -68,6 +70,51 @@ async function clientTarget(
 
   return {
     phone: data?.phone ?? null,
+    tenantId: data?.tenant_id ?? null,
     contactName: (data?.contact_name || data?.name) ?? null,
+  };
+}
+
+/** The WhatsApp group send_message writes to. */
+export interface GroupTarget {
+  groupId: string;
+  groupChatId: string;
+  groupName: string | null;
+  tenantId: string;
+}
+
+/**
+ * An unblocked WhatsApp group of the caller's own tenant, like list_wa_groups,
+ * for send_message with contact_type "group". A malformed id or another
+ * tenant's group finds nothing; a DB error throws.
+ */
+export async function groupTargetFor(
+  supabase: Pick<DbClient, "from">,
+  groupId: unknown,
+  tenantId: string,
+): Promise<GroupTarget | null> {
+  const id = asUuidOrNull(groupId);
+  if (!id) {
+    return null;
+  }
+  const { data, error } = await supabase
+    .from("whatsapp_groups")
+    .select("id, group_name, group_chat_id, tenant_id")
+    .eq("id", id)
+    .eq("tenant_id", tenantId)
+    .eq("is_blocked", false)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  if (!data) {
+    return null;
+  }
+
+  return {
+    groupId: data.id,
+    groupChatId: data.group_chat_id,
+    groupName: data.group_name ?? null,
+    tenantId: data.tenant_id,
   };
 }

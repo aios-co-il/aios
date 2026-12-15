@@ -22,8 +22,12 @@ export function ClientLinkedFiles({
         .from("team_chat_files")
         .select("*")
         .eq("tenant_id", tenantId);
-      if (clientId) q = q.eq("client_id", clientId);
-      if (leadId) q = q.eq("lead_id", leadId);
+      if (clientId) {
+        q = q.eq("client_id", clientId);
+      }
+      if (leadId) {
+        q = q.eq("lead_id", leadId);
+      }
       const { data } = await q.order("created_at", { ascending: false });
       return data || [];
     },
@@ -38,13 +42,15 @@ export function ClientLinkedFiles({
     );
   }
 
-  const getIcon = (type: string) => {
-    if (type === "image")
-      return <ImageIcon className="h-4 w-4 text-blue-500" />;
-    if (type === "link")
-      return <ExternalLink className="h-4 w-4 text-green-500" />;
-    return <FileText className="h-4 w-4 text-orange-500" />;
-  };
+  function getIcon(type: string) {
+    if (type === "image") {
+      return <ImageIcon className="h-4 w-4 text-muted-foreground" />;
+    }
+    if (type === "link") {
+      return <ExternalLink className="h-4 w-4 text-muted-foreground" />;
+    }
+    return <FileText className="h-4 w-4 text-muted-foreground" />;
+  }
 
   return (
     <div className="space-y-1.5">

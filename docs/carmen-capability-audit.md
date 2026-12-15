@@ -221,7 +221,7 @@ UI ב-`MarketingDepartment` + `CopyDepartment` / `CreativeDepartment` / `SeoGeoD
 
 ### מה דוד עושה ב-UI
 
-חיבור OAuth, טפסי ליד+מיפוי, יצירת טבלאות דוח + sync, התראות, שיוך עמודים. יצירת קמפיין קיימת ב-`CampaignLauncher` אבל **לא ב-route חי**. **אין ב-UI pause/budget** בטבלאות הדוח — כרמן כאן _עשירה יותר_ מהממשק.
+חיבור OAuth, טפסי ליד+מיפוי, יצירת טבלאות דוח + sync, התראות, שיוך עמודים. **אין יצירת קמפיין ב-UI.** **אין ב-UI pause/budget** בטבלאות הדוח — כרמן כאן _עשירה יותר_ מהממשק.
 
 ### מה כרמן יכולה היום
 
@@ -258,7 +258,7 @@ UI ב-`MarketingDepartment` + `CopyDepartment` / `CreativeDepartment` / `SeoGeoD
 
 ### מה דוד עושה ב-UI
 
-חיבור OAuth / Make, יצירת טבלת דוח + sync, צפייה במטריקות. יצירת קמפיין ב-`CampaignLauncher` (לא ב-route חי). **אין pause/budget ב-UI.**
+חיבור OAuth / Make, יצירת טבלת דוח + sync, צפייה במטריקות. **אין יצירת קמפיין ב-UI.** **אין pause/budget ב-UI.**
 
 ### מה כרמן יכולה היום
 

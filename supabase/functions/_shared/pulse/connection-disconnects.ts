@@ -9,6 +9,7 @@
  * connection is always a real connection loss, so it goes out on Shabbat.
  */
 import { APP_TIME_ZONE } from "../calendarTimeZone.ts";
+import { DEFAULT_APP_ORIGIN } from "../carmen/skin-gallery.ts";
 import type { Database } from "../database.types.ts";
 import type { PulseInstantAlertCandidate } from "../pulse-instant-alerts.ts";
 import type { DbClient } from "../supabase-clients.ts";
@@ -53,6 +54,7 @@ export async function loadOpenIntegrationDisconnects(
  */
 export function disconnectAlertCandidates(
   disconnects: Array<OpenIntegrationDisconnect>,
+  tenantSlug: string | null = null,
 ): Array<PulseInstantAlertCandidate> {
   return disconnects.map((disconnect) => ({
     client_id: null,
@@ -73,16 +75,18 @@ export function disconnectAlertCandidates(
       report_tables: disconnect.report_tables,
       shared_with_tenants: disconnect.shared_with_tenants ?? [],
     },
-    line: disconnectAlertLine(disconnect),
+    line: disconnectAlertLine(disconnect, tenantSlug),
   }));
 }
 
 /**
  * The alert's line: which connection, since when, the report tables that
- * depend on it, the agency-shared orgs that use it, and how to reconnect.
+ * depend on it, the agency-shared orgs that use it, and how to reconnect: a
+ * direct link to the org's integrations page when its slug is known.
  */
 export function disconnectAlertLine(
   disconnect: OpenIntegrationDisconnect,
+  tenantSlug: string | null = null,
 ): string {
   const account = disconnect.account_label?.trim();
   const shared = disconnect.shared_with_tenants ?? [];
@@ -90,11 +94,18 @@ export function disconnectAlertLine(
     `🔌 ${disconnect.provider_label}${account ? ` (${account})` : ""} מנותק מאז ${israelDayTime(disconnect.disconnected_at)}`,
     reportTablesText(disconnect.report_tables),
     ...(shared.length ? [`משמש גם את ${shared.join(", ")}`] : []),
-    `לתיקון: AIOS → אינטגרציות → ${disconnect.provider_label} → חיבור מחדש`,
+    tenantSlug
+      ? `לחיבור מחדש: ${integrationsUrl(tenantSlug)}`
+      : `לתיקון: AIOS → אינטגרציות → ${disconnect.provider_label} → חיבור מחדש`,
     ...(isGoogleConnection(disconnect.integration_type)
       ? [GOOGLE_TESTING_NOTE]
       : []),
   ].join(" · ");
+}
+
+/** The org's integrations page, where a lost connection is reconnected. */
+export function integrationsUrl(tenantSlug: string): string {
+  return `${DEFAULT_APP_ORIGIN}/t/${encodeURIComponent(tenantSlug)}/integrations`;
 }
 
 /** "3 טבלאות דוח תלויות בו", in the singular for one. */

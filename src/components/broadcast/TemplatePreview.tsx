@@ -27,10 +27,13 @@ export function TemplatePreview({
   previewVars: TemplateVars;
 }) {
   const previewHtml = useMemo(() => {
-    if (channel !== "email") return "";
-    if (htmlMode)
+    if (channel !== "email") {
+      return "";
+    }
+    if (htmlMode) {
       return buildEmailContent({ bodyHtml, htmlMode: true, vars: previewVars })
         .html;
+    }
     const raw = bodyHtml
       ? wrapEmailHtml(renderTemplate(bodyHtml, previewVars, { html: true }))
       : textToEmailHtml(renderTemplate(bodyText, previewVars));
@@ -79,7 +82,7 @@ export function TemplatePreview({
             )}
             {renderTemplate(bodyText, previewVars) || "—"}
             {/* Added by broadcast-dispatch to every mailing to a contact. */}
-            {whatsappUnsubscribeFooter("https://…/broadcast-unsubscribe")}
+            {whatsappUnsubscribeFooter("https://aios.co.il/unsubscribe/…")}
           </div>
         </div>
       )}

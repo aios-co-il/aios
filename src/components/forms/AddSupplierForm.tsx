@@ -32,6 +32,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Plus } from "lucide-react";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
+import { SUPPLIER_TYPE_LABELS, SUPPLIER_TYPES } from "@/lib/supplierTypes";
 
 const formSchema = z.object({
   name: z.string().min(1, "שם הספק הוא שדה חובה"),
@@ -63,7 +64,9 @@ export function AddSupplierForm() {
 
   const mutation = useMutation({
     mutationFn: async (values: FormValues) => {
-      if (!tenantId) throw new Error("לא נמצא tenant_id");
+      if (!tenantId) {
+        throw new Error("לא נמצא tenant_id");
+      }
 
       const { error } = await supabase.from("suppliers").insert({
         name: values.name,
@@ -74,7 +77,9 @@ export function AddSupplierForm() {
         notes: values.notes || null,
         tenant_id: tenantId,
       });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       toast.success("הספק נוסף בהצלחה");
@@ -87,9 +92,9 @@ export function AddSupplierForm() {
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     mutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -135,12 +140,11 @@ export function AddSupplierForm() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="campaigner">קמפיינר</SelectItem>
-                      <SelectItem value="media">מדיה</SelectItem>
-                      <SelectItem value="design">עיצוב</SelectItem>
-                      <SelectItem value="creative">קריאייטיב</SelectItem>
-                      <SelectItem value="dev">פיתוח</SelectItem>
-                      <SelectItem value="other">אחר</SelectItem>
+                      {SUPPLIER_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {SUPPLIER_TYPE_LABELS[type]}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

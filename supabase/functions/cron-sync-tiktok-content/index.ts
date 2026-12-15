@@ -19,12 +19,16 @@ Deno.serve(async (req) => {
     const { data: tables, error } = await supabaseAdmin
       .from("crm_tables")
       .select("id, name, tenant_id")
-      .eq("integration_type", "tiktok_content");
-    if (error) throw error;
+      .eq("integration_type", "tiktok_content")
+      // A switched-off report (an inactive client's) pulls no data.
+      .not("campaign_active", "is", false);
+    if (error) {
+      throw error;
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const results: any[] = [];
+    const results: Array<any> = [];
 
     for (const table of tables || []) {
       try {

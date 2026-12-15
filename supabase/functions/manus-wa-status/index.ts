@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,11 +8,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const BASE_URL = "https://whatsappgw-pzpyrrww.manus.space";
-
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
 
   try {
     const authHeader = req.headers.get("Authorization") || "";
@@ -47,7 +47,9 @@ Deno.serve(async (req) => {
         .select("tenant_id")
         .eq("tenant_id", body.tenantId)
         .limit(1);
-      if (memberErr) throw memberErr;
+      if (memberErr) {
+        throw memberErr;
+      }
       if (!membership?.length) {
         return new Response(JSON.stringify({ error: "אין הרשאה לטננט זה" }), {
           status: 403,
@@ -65,10 +67,14 @@ Deno.serve(async (req) => {
         .eq("tenant_id", body.tenantId)
         .eq("integration_type", "manus_wa")
         .eq("is_active", true);
-      if (body.integrationId) query = query.eq("id", body.integrationId);
+      if (body.integrationId) {
+        query = query.eq("id", body.integrationId);
+      }
 
       const { data: integrations, error: integErr } = await query;
-      if (integErr) throw integErr;
+      if (integErr) {
+        throw integErr;
+      }
       if (!integrations?.length) {
         return new Response(
           JSON.stringify({ error: "לא נמצא חיבור Manus פעיל לטננט" }),
@@ -94,6 +100,7 @@ Deno.serve(async (req) => {
     const { instanceId, apiKey, integrationId } = body;
     let realInstanceId = instanceId;
     let realApiKey = apiKey;
+    let lineSettings: unknown;
 
     if (!realApiKey && integrationId) {
       const { data: integ } = await supabase
@@ -102,7 +109,7 @@ Deno.serve(async (req) => {
         .eq("id", integrationId)
         .maybeSingle();
       if (integ) {
-        realApiKey = integ.api_key;
+        [realApiKey, lineSettings] = [integ.api_key, integ.settings];
         realInstanceId = (integ.settings as any)?.instance_id || realInstanceId;
       }
     }
@@ -118,9 +125,8 @@ Deno.serve(async (req) => {
     }
 
     const res = await fetch(
-      `${BASE_URL}/api/v1/instances/${realInstanceId}/status`,
+      `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
       {
-        method: "GET",
         headers: { "X-Api-Key": realApiKey },
       },
     );

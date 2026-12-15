@@ -4,6 +4,7 @@
  */
 import { assertStrictEquals } from "jsr:@std/assert@1";
 import { buildPulseCampaignRows } from "../pulse-campaign-goals.mjs";
+import { DEFAULT_PULSE_ALERT_RULES } from "../pulse-instant-alerts.ts";
 
 /** Current 7 days: 09-11..09-17; baseline: 08-14..09-10. */
 export const NOW = "2026-09-18";
@@ -17,9 +18,16 @@ export const LEAD = {
   campaign_objective: "OUTCOME_LEADS",
 };
 
-/** Instant alerts on, every other rule off. */
+/** The default rules with every finding on WhatsApp, not only the critical ones. */
+export const ALL_FINDINGS = {
+  ...DEFAULT_PULSE_ALERT_RULES,
+  instant_wa_critical_only: false,
+};
+
+/** Instant alerts on for every finding, every other rule off. */
 export const INSTANT_RULES = {
   instant_wa_enabled: true,
+  instant_wa_critical_only: false,
   no_contact_enabled: false,
   cpl_spike_enabled: false,
   disconnected_enabled: false,
@@ -89,7 +97,7 @@ export function leadsTable(
 /** The pulse rows of these records; the test expects exactly one campaign. */
 export function onlyRow(
   records: Array<{ table_id: string; data: Record<string, unknown> }>,
-  tables: object[],
+  tables: Array<object>,
   alertRules: unknown,
 ) {
   const rows = buildPulseCampaignRows({
@@ -117,7 +125,7 @@ export function attentionClient(clientId: string) {
 }
 
 /** The value at `path` inside nested objects and arrays; undefined when a step is missing. */
-export function at(value: unknown, ...path: string[]): unknown {
+export function at(value: unknown, ...path: Array<string>): unknown {
   let current = value;
   for (const key of path) {
     current =

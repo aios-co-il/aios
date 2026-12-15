@@ -2,10 +2,13 @@
 // with the proofs and card switches it asks for. Lookups throw on failure;
 // authorize.ts turns a throw into guard_error.
 import type { DbClient } from "../supabase-clients.ts";
+import { approvedSendRefusal } from "./approval-proof.ts";
 import { carmenAnswersRequestInChat } from "./carmen-proof.ts";
 import { isOptedIn } from "./opt-in.ts";
 import { sendingBroadcast } from "./broadcast-proof.ts";
-import { automationTarget, reportScheduleClient } from "./proofs.ts";
+import { automationTarget } from "./proofs.ts";
+import { reportRefusal } from "./report-proof.ts";
+import { ownerSendRefusal } from "./send-as-proof.ts";
 import {
   CLIENT_RULES,
   type ClientAutoSendKind,
@@ -45,34 +48,13 @@ export async function clientRefusal(
       return (await carmenAnswersRequestInChat(db, request, recipient))
         ? null
         : rule.refusal;
+    case "queue_approval":
+      return await approvedSendRefusal(db, request);
+    case "send_as_log":
+      return await ownerSendRefusal(db, request);
     case "opt_in":
       return await optInRefusal(db, request, recipient, rule.kind);
   }
-}
-
-/**
- * The schedule in send_ref is enabled here and reports on this recipient,
- * or the recipient is the sending tenant's own staff, who may get a report
- * on any of its clients.
- */
-async function reportRefusal(
-  db: ClientSendDb,
-  request: ClientSendRequest,
-  recipient: SendRecipient,
-): Promise<ClientSendRefusal | null> {
-  if (!request.sendRef) {
-    return "proof_missing";
-  }
-  const clientId = await reportScheduleClient(db, {
-    tenantId: request.tenantId,
-    scheduleId: request.sendRef,
-  });
-  if (!clientId) {
-    return "proof_invalid";
-  }
-  return recipient.clientIds.includes(clientId) || recipient.senderStaff
-    ? null
-    : "subject_mismatch";
 }
 
 /**

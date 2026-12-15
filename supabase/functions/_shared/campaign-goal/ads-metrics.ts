@@ -127,3 +127,22 @@ export const getAddToCartFromData = (data: NullableRawAdsMetricData) =>
 export const hasAddToCartMetric = (data: NullableRawAdsMetricData) =>
   !!data &&
   ADD_TO_CART_KEYS.some((key) => data[key] !== undefined && data[key] !== null);
+
+/**
+ * Return on ad spend, or null when it cannot be told: no spend, or purchases
+ * with no revenue at all, which means the pixel or feed reports no purchase
+ * value (SwapTix), not that the sales earned nothing.
+ */
+export function roasOf(
+  spend: number,
+  revenue: number,
+  purchases: number | null,
+): number | null {
+  if (spend <= 0) {
+    return null;
+  }
+  if (revenue <= 0 && (purchases ?? 0) > 0) {
+    return null;
+  }
+  return revenue / spend;
+}

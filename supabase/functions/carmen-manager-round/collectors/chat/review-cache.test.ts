@@ -8,6 +8,7 @@ const verdict: ChatVerdict = {
   needs_reply: false,
   is_request: false,
   complaint_ids: ["m1"],
+  read_ids: [],
   urgency: "high",
   summary_he: "הלקוח לא מרוצה מהלידים",
   confidence: 0.7,
@@ -88,6 +89,6 @@ Deno.test("createReviewCache", async (t) => {
 });
 
 /** The values of a PostgREST `in.(...)` filter. */
-function inList(filter: string | null | undefined): string[] {
+function inList(filter: string | null | undefined): Array<string> {
   return (filter ?? "").replace(/^in\.\(|\)$/g, "").split(",");
 }

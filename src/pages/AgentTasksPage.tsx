@@ -1,14 +1,14 @@
+import { requireTenantId } from "../lib/requireTenantId";
+import { executeAgentTask } from "./AgentTasksPage/taskExecution";
+import { readTaskSkills } from "./AgentTasksPage/taskConfig";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
-import { isOneOf, thrownMessage } from "@/components/agents/agentUiHelpers";
 import {
   readTaskResult,
-  readParallelSubtasks,
-  readTaskSkills,
   type SocialPostResult,
-} from "@/components/agents/agentUiModels";
+} from "../components/agents/tabs/tasks/taskResult";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -64,18 +64,16 @@ import {
   Timer,
   ListTodo,
   Target,
-  Settings,
   Bot,
   Heart,
   Pencil,
   RotateCcw,
 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import { ReplyMarkdown } from "../components/ReplyMarkdown/ReplyMarkdown";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useIsMobile } from "@/hooks/use-mobile";
-
 import { GoalTree } from "@/components/tasks/GoalTree";
 import { SystemCronJobsPanel } from "@/components/agents/SystemCronJobsPanel";
 import { HeartbeatSettingsPanel } from "@/components/agents/HeartbeatSettingsPanel";
@@ -100,6 +98,7 @@ const AGENT_AVATARS: Record<string, string> = {
   SEO: agentSeo,
   seo: agentSeo,
 };
+
 const DEFAULT_AVATAR = agentGeneral;
 
 // ─── Skills & Modes ────────────────────────────────────────────────────────────
@@ -250,7 +249,10 @@ const CRON_PRESETS = [
 
 function describeCron(expr: string): string {
   const p = CRON_PRESETS.find((x) => x.value === expr);
-  if (p && p.value !== "custom") return p.label;
+  if (p && p.value !== "custom") {
+    return p.label;
+  }
+
   return `Cron: ${expr}`;
 }
 
@@ -290,10 +292,11 @@ const STATUS_CONFIG: Record<
 /** Render task result display from its typed view data. */
 function TaskResultDisplay({ result }: { result: unknown }) {
   const { buildPath } = useTenantPath();
-  const toolLog = readTaskResult(result).tool_log ?? [];
-  const output = readTaskResult(result).output || "";
-  const images: string[] = [];
-  const socialPosts: SocialPostResult[] = [];
+  const parsed = readTaskResult(result);
+  const toolLog = parsed.tool_log ?? [];
+  const output = parsed.output || "";
+  const images: Array<string> = [];
+  const socialPosts: Array<SocialPostResult> = [];
   for (const entry of toolLog) {
     const log = entry;
     const logResult = log.result;
@@ -301,11 +304,14 @@ function TaskResultDisplay({ result }: { result: unknown }) {
     if (log?.tool === "generate_ad_image" && imageUrl) {
       images.push(imageUrl);
     }
+
     if (log?.tool === "create_social_post" && logResult?.success) {
       socialPosts.push(logResult);
     }
   }
+
   const hasVisualContent = images.length > 0 || socialPosts.length > 0;
+
   return (
     <div className="mt-3 space-y-3">
       {images.length > 0 && (
@@ -375,7 +381,7 @@ function TaskResultDisplay({ result }: { result: unknown }) {
           className={`p-3 rounded-xl text-xs whitespace-pre-wrap ${hasVisualContent ? "bg-muted/40 text-foreground" : "bg-green-50 text-green-900"}`}
         >
           <div className="prose prose-xs prose-green max-w-none">
-            <ReactMarkdown>{output}</ReactMarkdown>
+            <ReplyMarkdown>{output}</ReplyMarkdown>
           </div>
         </div>
       )}
@@ -388,8 +394,8 @@ function ParallelSubtaskEditor({
   subtasks,
   onChange,
 }: {
-  subtasks: { title: string; description: string }[];
-  onChange: (s: { title: string; description: string }[]) => void;
+  subtasks: Array<{ title: string; description: string }>;
+  onChange: (s: Array<{ title: string; description: string }>) => void;
 }) {
   const add = () => onChange([...subtasks, { title: "", description: "" }]);
   const remove = (i: number) =>
@@ -398,6 +404,7 @@ function ParallelSubtaskEditor({
     onChange(
       subtasks.map((s, idx) => (idx === i ? { ...s, [field]: val } : s)),
     );
+
   return (
     <div className="space-y-2">
       {subtasks.map((s, i) => (
@@ -446,8 +453,8 @@ function SkillPicker({
   selected,
   onChange,
 }: {
-  selected: string[];
-  onChange: (s: string[]) => void;
+  selected: Array<string>;
+  onChange: (s: Array<string>) => void;
 }) {
   const toggle = (id: string) =>
     onChange(
@@ -455,6 +462,7 @@ function SkillPicker({
         ? selected.filter((s) => s !== id)
         : [...selected, id],
     );
+
   return (
     <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">
       {BUILT_IN_SKILLS.map((skill) => (
@@ -502,7 +510,7 @@ function TaskCard({
   const agentName = task.ai_agents?.name || "—";
   const isRecurring = task.schedule_type === "recurring";
   const isScheduled = task.schedule_type === "scheduled";
-  const taskSkills = (task.task_skills || []) as string[];
+  const taskSkills = readTaskSkills(task.task_skills);
   const skillNames = taskSkills
     .map((id: string) => BUILT_IN_SKILLS.find((s) => s.id === id))
     .filter((s) => s !== undefined)
@@ -512,7 +520,7 @@ function TaskCard({
 
   return (
     <div
-      className={`bg-white rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow ${!task.enabled && isRecurring ? "opacity-60" : ""}`}
+      className={`bg-card rounded-xl border p-4 shadow-sm hover:shadow-md transition-shadow ${!task.enabled && isRecurring ? "opacity-60" : ""}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 flex-1 min-w-0">
@@ -743,10 +751,10 @@ const defaultForm = {
   schedule_type: "once" as ScheduleType,
   cron_preset: "0 7 * * *",
   custom_cron: "",
-  task_skills: [] as string[],
+  task_skills: [] as Array<string>,
   task_mode: "",
   parallel_execution: false,
-  parallel_subtasks: [] as { title: string; description: string }[],
+  parallel_subtasks: [] as Array<{ title: string; description: string }>,
   scheduled_at: "",
 };
 
@@ -771,8 +779,9 @@ export default function AgentTasksPage() {
       const { data } = await supabase
         .from("ai_agents")
         .select("*")
-        .eq("tenant_id", tenantId!)
+        .eq("tenant_id", requireTenantId(tenantId))
         .order("name");
+
       return data || [];
     },
     enabled: !!tenantId,
@@ -784,12 +793,19 @@ export default function AgentTasksPage() {
       let query = supabase
         .from("agent_tasks")
         .select("*, ai_agents(name)")
-        .eq("tenant_id", tenantId!)
+        .eq("tenant_id", requireTenantId(tenantId))
         .order("created_at", { ascending: false });
-      if (filterAgent !== "all") query = query.eq("agent_id", filterAgent);
-      if (filterStatus !== "all") query = query.eq("status", filterStatus);
+      if (filterAgent !== "all") {
+        query = query.eq("agent_id", filterAgent);
+      }
+
+      if (filterStatus !== "all") {
+        query = query.eq("status", filterStatus);
+      }
+
       const { data } = await query;
-      const rows: AgentTaskRow[] = data || [];
+      const rows: Array<AgentTaskRow> = data || [];
+
       return rows;
     },
     enabled: !!tenantId,
@@ -812,7 +828,7 @@ export default function AgentTasksPage() {
           ? new Date(form.scheduled_at).toISOString()
           : null;
       const { error } = await supabase.from("agent_tasks").insert({
-        tenant_id: tenantId!,
+        tenant_id: requireTenantId(tenantId),
         agent_id: form.agent_id,
         title: form.title,
         description: form.description || null,
@@ -831,7 +847,9 @@ export default function AgentTasksPage() {
         enabled: true,
         scheduled_at: scheduledAt,
       });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agent_tasks", tenantId] });
@@ -844,18 +862,7 @@ export default function AgentTasksPage() {
 
   const runTask = useMutation({
     mutationFn: async (task: AgentTaskRow) => {
-      const subtasks = task.parallel_execution
-        ? readParallelSubtasks(task.parallel_subtasks)
-        : [];
-      const { error: startError } = await supabase
-        .from("agent_tasks")
-        .update({ status: "running", started_at: new Date().toISOString() })
-        .eq("id", task.id);
-      if (startError) {
-        throw startError;
-      }
-
-      const taskSkills = (task.task_skills || []) as string[];
+      const taskSkills = readTaskSkills(task.task_skills);
       const skillNames = taskSkills
         .map((id: string) => BUILT_IN_SKILLS.find((s) => s.id === id)?.name)
         .filter(Boolean)
@@ -870,62 +877,8 @@ export default function AgentTasksPage() {
       ]
         .filter(Boolean)
         .join("\n");
-      if (task.parallel_execution && subtasks.length > 0) {
-        const results = await Promise.all(
-          subtasks.map(async (sub) => {
-            const { data } = await supabase.functions.invoke("run-ai-agent", {
-              body: {
-                agent_id: task.agent_id,
-                command_text: `=== משימה ראשית ===\n${task.title}\n${task.description || ""}\n\n=== תת-משימה נוכחית ===\n${sub.title}\n${sub.description || ""}`,
-                tenant_id: tenantId,
-                task_skills: task.task_skills,
-                task_mode: task.task_mode,
-                surface: "task",
-              },
-            });
-            return { subtask: sub.title, result: data };
-          }),
-        );
-        await supabase
-          .from("agent_tasks")
-          .update({
-            status: "completed",
-            result: {
-              output: results
-                .map((r) => `**${r.subtask}**\n${r.result?.output || ""}`)
-                .join("\n\n"),
-              parallel_results: results,
-            },
-            completed_at: new Date().toISOString(),
-            last_run: new Date().toISOString(),
-            run_count: (task.run_count || 0) + 1,
-          })
-          .eq("id", task.id);
-        return results;
-      }
 
-      const { data, error } = await supabase.functions.invoke("run-ai-agent", {
-        body: {
-          agent_id: task.agent_id,
-          command_text: commandText,
-          tenant_id: tenantId,
-          task_skills: task.task_skills,
-          task_mode: task.task_mode,
-          surface: "task",
-        },
-      });
-      if (error) throw error;
-      await supabase
-        .from("agent_tasks")
-        .update({
-          status: data?.success ? "completed" : "failed",
-          result: data,
-          completed_at: new Date().toISOString(),
-          last_run: new Date().toISOString(),
-          run_count: (task.run_count || 0) + 1,
-        })
-        .eq("id", task.id);
-      return data;
+      return executeAgentTask(task, tenantId, commandText);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agent_tasks", tenantId] });
@@ -943,7 +896,9 @@ export default function AgentTasksPage() {
         .from("agent_tasks")
         .delete()
         .eq("id", id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agent_tasks", tenantId] });
@@ -959,7 +914,9 @@ export default function AgentTasksPage() {
         .from("agent_tasks")
         .update({ status: newStatus })
         .eq("id", task.id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["agent_tasks", tenantId] }),
@@ -977,7 +934,9 @@ export default function AgentTasksPage() {
         .from("agent_tasks")
         .update(updates)
         .eq("id", id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agent_tasks", tenantId] });
@@ -987,11 +946,13 @@ export default function AgentTasksPage() {
     onError: () => toast.error("שגיאה בעדכון המשימה"),
   });
 
-  const handleEdit = (task: AgentTaskRow) => {
+  /** Open the selected task in the editor. */
+  function handleEdit(task: AgentTaskRow) {
     setEditingTask(task);
-  };
+  }
 
-  const handleRerun = async (task: AgentTaskRow) => {
+  /** Reset a completed task so its next run starts from a clean result. */
+  async function handleRerun(task: AgentTaskRow) {
     const { error } = await supabase
       .from("agent_tasks")
       .update({
@@ -1003,16 +964,19 @@ export default function AgentTasksPage() {
       .eq("id", task.id);
     if (error) {
       toast.error("שגיאה באיפוס המשימה");
+
       return;
     }
+
     await queryClient.invalidateQueries({
       queryKey: ["agent_tasks", tenantId],
     });
     runTask.mutate({ ...task, status: "pending" });
-  };
+  }
 
   const agentStats = agents.map((agent) => {
     const agentTasks = tasks.filter((t) => t.agent_id === agent.id);
+
     return {
       ...agent,
       total: agentTasks.length,
@@ -1232,6 +1196,7 @@ export default function AgentTasksPage() {
                                   skill.id,
                                 ),
                               ).length;
+
                               return (
                                 <div
                                   key={skill.id}
@@ -1275,7 +1240,7 @@ export default function AgentTasksPage() {
                   {agentStats.map((agent) => (
                     <div
                       key={agent.id}
-                      className="bg-white rounded-xl border p-4 shadow-sm"
+                      className="bg-card rounded-xl border p-4 shadow-sm"
                     >
                       <div className="flex items-center gap-3 mb-3">
                         <div className="relative">

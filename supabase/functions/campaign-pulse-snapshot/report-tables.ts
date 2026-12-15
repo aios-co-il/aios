@@ -1,13 +1,11 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
 /**
  * The pulse's report tables per client, split by `crm_tables.campaign_active`
  * (AIO-501): active tables feed the campaign numbers and alerts; switched-off
  * tables are read only for their recent spend (report_off_spending).
  */
-import {
-  fetchCampaignLevelRecords,
-  type RecordsClient,
-} from "../_shared/ads-sync/campaign-records.ts";
-import { isRecord } from "../_shared/ads-sync/is-record.ts";
+import { fetchCampaignLevelRecords } from "../_shared/ads-sync/campaign-records.ts";
+import { isRecord } from "../_shared/is-record.ts";
 import { getSpendFromData } from "../_shared/campaign-goal/ads-metrics.ts";
 import { reportCampaignKey } from "../_shared/campaign-goal/campaign-goals.ts";
 import type { OffReportSpend } from "../_shared/pulse/report-off-spending.ts";
@@ -19,6 +17,9 @@ export type PulseReportTable = {
   client_id: string | null;
   name?: string | null;
   campaign_active?: boolean | null;
+  campaign_active_changed_at?: string | null;
+  campaign_active_changed_by?: string | null;
+  campaign_active_changed_via?: string | null;
 };
 
 /** The client's tables, by whether their campaigns are switched on. */
@@ -63,7 +64,7 @@ export function splitReportTables<T extends PulseReportTable>(
  * spend.
  */
 export async function loadOffReportSpend(
-  client: RecordsClient,
+  client: DbClient,
   offTables: Array<PulseReportTable>,
   window: { start: string; end: string },
   activeRecords: Array<{ data?: unknown }>,
@@ -88,21 +89,69 @@ export async function loadOffReportSpend(
     );
   }
 
-  return offTables.flatMap((table) => {
-    const spend = Math.round((spendByTable.get(table.id) || 0) * 100) / 100;
-    if (spend <= 0) {
-      return [];
-    }
-    return [
-      {
-        table_id: table.id,
-        table_name: table.name?.trim() || "דוח ללא שם",
-        spend_3d: spend,
-        window_start: window.start,
-        window_end: window.end,
-      },
-    ];
-  });
+  const spendOf = new Map(
+    offTables.map((table) => [
+      table.id,
+      Math.round((spendByTable.get(table.id) || 0) * 100) / 100,
+    ]),
+  );
+  const spending = offTables.filter(
+    (table) => (spendOf.get(table.id) || 0) > 0,
+  );
+  const names = await switchedOffByNames(client, spending);
+
+  return spending.map((table) => ({
+    table_id: table.id,
+    table_name: table.name?.trim() || "דוח ללא שם",
+    spend_3d: spendOf.get(table.id) || 0,
+    window_start: window.start,
+    window_end: window.end,
+    switched_off_at: table.campaign_active_changed_at ?? null,
+    switched_off_by: table.campaign_active_changed_by
+      ? names.get(table.campaign_active_changed_by) || null
+      : null,
+    switched_off_via: table.campaign_active_changed_via ?? null,
+  }));
+}
+
+/**
+ * The names of the people who switched these tables off, by user id. The ids
+ * come from the tables of the clients this run already reads. A failed lookup
+ * is logged and leaves the alert without a name rather than dropping it.
+ */
+async function switchedOffByNames(
+  client: DbClient,
+  tables: Array<PulseReportTable>,
+): Promise<Map<string, string>> {
+  const userIds = [
+    ...new Set(
+      tables.flatMap((table) =>
+        table.campaign_active_changed_by
+          ? [table.campaign_active_changed_by]
+          : [],
+      ),
+    ),
+  ];
+  if (!userIds.length) {
+    return new Map();
+  }
+  const { data, error } = await client
+    .from("profiles")
+    .select("id, full_name, email")
+    .in("id", userIds);
+  if (error) {
+    console.warn(
+      "[campaign-pulse] switched-off-by names unavailable",
+      error.message,
+    );
+    return new Map();
+  }
+  return new Map(
+    (data || []).map((profile) => [
+      profile.id,
+      profile.full_name?.trim() || profile.email,
+    ]),
+  );
 }
 
 /** The campaign keys of rows in the window that name their campaign. */

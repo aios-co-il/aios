@@ -36,8 +36,9 @@ Deno.test(
       "workshop_make_creative",
       "workshop_make_stills",
       "workshop_produce_video",
-    ])
+    ]) {
       assertStrictEquals(classifyDirectTool(name), "approval", name);
+    }
     assertStrictEquals(classifyDirectTool("workshop_get_state"), "direct");
   },
 );
@@ -68,3 +69,8 @@ Deno.test(
     );
   },
 );
+
+Deno.test("joining a meeting runs directly, as in Carmen's chat", () => {
+  assertStrictEquals(classifyDirectTool("join_meeting_for_client"), "direct");
+  assertStrictEquals(classifyDirectTool("send_calendar_invite"), "approval");
+});

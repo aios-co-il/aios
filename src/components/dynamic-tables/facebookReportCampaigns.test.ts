@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { groupFacebookReportCampaigns } from "./facebookReportCampaigns";
 
-const row = (campaign: string, data: Record<string, unknown>) => ({
-  data: {
-    campaign_id: campaign,
-    campaign_name: campaign,
-    impressions: 1000,
-    clicks: 50,
-    ...data,
-  },
-});
+function row(campaign: string, data: Record<string, unknown>) {
+  return {
+    data: {
+      campaign_id: campaign,
+      campaign_name: campaign,
+      impressions: 1000,
+      clicks: 50,
+      ...data,
+    },
+  };
+}
 
 describe("groupFacebookReportCampaigns", () => {
   it("sums each campaign's rows and splits the campaigns by goal", () => {

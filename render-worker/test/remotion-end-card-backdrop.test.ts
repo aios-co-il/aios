@@ -21,13 +21,15 @@ import {
 import { END_CARD_BACKGROUNDS as WORKER_BACKGROUNDS } from "../src/compose/film-look.ts";
 import { END_CARD_BACKGROUNDS as CARMEN_BACKGROUNDS } from "../../supabase/functions/_shared/workshop/film-look.ts";
 
-const JOB = readFileSync(
-  new URL(
-    "../../workers/creative-video/remotion/render-job.mjs",
-    import.meta.url,
-  ),
-  "utf8",
-);
+// The render job's allowed backgrounds and the props that carry the choice to the film.
+const JOB = ["job/vocabulary.mjs", "job/workshop-props.mjs"]
+  .map((file) =>
+    readFileSync(
+      new URL(`../../workers/creative-video/remotion/${file}`, import.meta.url),
+      "utf8",
+    ),
+  )
+  .join("\n");
 
 /** Frames across a long end card, to check each background's motion over all of them. */
 const FRAMES = [0, 1, 7, 30, 59, 90, 149, 240, 299];
@@ -39,7 +41,9 @@ describe("end-card backgrounds and glass", () => {
   test("Carmen, the worker, the render job and the film know the same backgrounds", () => {
     expect([...END_CARD_BACKGROUNDS]).toEqual(WORKER_BACKGROUNDS);
     expect([...CARMEN_BACKGROUNDS]).toEqual(WORKER_BACKGROUNDS);
-    for (const name of END_CARD_BACKGROUNDS) expect(JOB).toContain(`"${name}"`);
+    for (const name of END_CARD_BACKGROUNDS) {
+      expect(JOB).toContain(`"${name}"`);
+    }
     expect(JOB).toContain("endCardGlass: manifest.endCardGlass === true");
   });
 

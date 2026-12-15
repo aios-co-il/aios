@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Check, Loader2, Paperclip, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
+import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { uploadCreativeAsset } from "./brandKit";
 import {
-  chatParts,
   fileLine,
   needsChatApproval,
   parseSseBuffer,
@@ -48,29 +48,23 @@ const greeting = (mode: "video" | "static") =>
     ? "היי, אני כאן איתך על הסרטון. אפשר לבקש ממני לערוך סצנות, להחליף מנוע, להעלות לוגו או רפרנס (פשוט גררו לכאן), או להפיק את כל הסרט."
     : "היי, אני כאן איתך על הפוסט. גררו לכאן לוגו או רפרנס, בקשו וריאציות או תיקון לוריאציה שעל המסך, ואני אדאג לשאר.";
 
-/** Carmen's answer: its text as written, and the pictures she shows (skin portraits) as images. */
+/**
+ * Carmen's answer, through the one reply renderer: the skin portraits she shows are AIOS
+ * addresses and appear as pictures; a picture from anywhere else appears as a link (AIO-665).
+ */
 function AssistantText({ text }: { text: string }) {
   return (
-    <div className="me-6 whitespace-pre-wrap break-words rounded-lg bg-muted px-3 py-2 leading-relaxed">
-      {chatParts(text).map((part, index) =>
-        part.kind === "image" ? (
-          <img
-            key={index}
-            src={part.url}
-            alt={part.alt}
-            loading="lazy"
-            className="my-1 max-h-40 rounded-md"
-          />
-        ) : (
-          <span key={index}>{part.text}</span>
-        ),
-      )}
+    <div
+      data-testid="studio-answer"
+      className="prose prose-sm me-6 max-w-none break-words rounded-lg bg-muted px-3 py-2 leading-relaxed dark:prose-invert [&_img]:my-1 [&_img]:max-h-40 [&_img]:rounded-md [&_p]:my-1 [&_p]:whitespace-pre-wrap"
+    >
+      <ReplyMarkdown>{text}</ReplyMarkdown>
     </div>
   );
 }
 
 /** Per project, kept while the studio is open so switching projects keeps each thread. */
-const threads = new Map<string, ChatEntry[]>();
+const threads = new Map<string, Array<ChatEntry>>();
 /** Per project, the server conversation its thread continues. */
 const conversations = new Map<string, string>();
 
@@ -84,7 +78,7 @@ export function CreativeStudioChat({
   onTurnDone,
   onClose,
 }: Props) {
-  const [entries, setEntries] = useState<ChatEntry[]>(
+  const [entries, setEntries] = useState<Array<ChatEntry>>(
     () => threads.get(itemId) ?? [],
   );
   const [draft, setDraft] = useState("");
@@ -119,26 +113,36 @@ export function CreativeStudioChat({
         : [...list, { kind: "tool", text }];
     });
 
-  const handleAction = (action: StudioUiAction) => {
-    if (action.item_id !== itemId) return;
-    if (needsChatApproval(action))
+  function handleAction(action: StudioUiAction) {
+    if (action.item_id !== itemId) {
+      return;
+    }
+    if (needsChatApproval(action)) {
       push({ kind: "approval", action, status: "pending" });
-    else onUiAction(action);
-  };
+    } else {
+      onUiAction(action);
+    }
+  }
 
-  const resolveApproval = (index: number, approve: boolean) => {
+  function resolveApproval(index: number, approve: boolean) {
     setEntries((list) =>
       list.map((entry, i) => {
-        if (i !== index || entry.kind !== "approval") return entry;
-        if (approve) onUiAction(entry.action);
+        if (i !== index || entry.kind !== "approval") {
+          return entry;
+        }
+        if (approve) {
+          onUiAction(entry.action);
+        }
         return { ...entry, status: approve ? "done" : "dismissed" };
       }),
     );
-  };
+  }
 
-  const send = async (text: string) => {
+  async function send(text: string) {
     const message = text.trim();
-    if (!message || busy) return;
+    if (!message || busy) {
+      return;
+    }
     const history = entries
       .filter(
         (entry): entry is { kind: "user" | "assistant"; text: string } =>
@@ -154,19 +158,21 @@ export function CreativeStudioChat({
     const controller = new AbortController();
     let stalled = false;
     let stallTimer: ReturnType<typeof setTimeout> | undefined;
-    const armStallTimer = () => {
+    function armStallTimer() {
       clearTimeout(stallTimer);
       stallTimer = setTimeout(() => {
         stalled = true;
         controller.abort();
       }, STUDIO_STALL_MS);
-    };
+    }
     armStallTimer();
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("לא מחובר");
+      if (!session) {
+        throw new Error("לא מחובר");
+      }
       const res = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/run-ai-agent`,
         {
@@ -199,11 +205,15 @@ export function CreativeStudioChat({
       let buffer = "";
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
         buffer += decoder.decode(value, { stream: true });
         const { events, rest } = parseSseBuffer(buffer);
         buffer = rest;
-        if (events.length > 0) armStallTimer();
+        if (events.length > 0) {
+          armStallTimer();
+        }
         for (const event of events) {
           if (event.type === "token" && typeof event.content === "string") {
             answer += event.content;
@@ -217,17 +227,24 @@ export function CreativeStudioChat({
             pushTool(studioToolLine(event.tool));
           } else if (event.type === "ui_action") {
             const action = parseUiAction(event.action);
-            if (action) handleAction(action);
+            if (action) {
+              handleAction(action);
+            }
           } else if (event.type === "done" && !answer) {
-            if (typeof event.output === "string") answer = event.output;
-            else if (event.error) throw new Error(String(event.error));
+            if (typeof event.output === "string") {
+              answer = event.output;
+            } else if (event.error) {
+              throw new Error(String(event.error));
+            }
           }
         }
       }
       push({ kind: "assistant", text: answer.trim() || "סיימתי." });
     } catch (error: unknown) {
       if (stalled) {
-        if (answer.trim()) push({ kind: "assistant", text: answer.trim() });
+        if (answer.trim()) {
+          push({ kind: "assistant", text: answer.trim() });
+        }
         push({ kind: "assistant", text: STUDIO_STALL_MESSAGE });
       } else {
         const text = error instanceof Error ? error.message : "שגיאה";
@@ -239,13 +256,15 @@ export function CreativeStudioChat({
       setBusy(false);
       onTurnDone();
     }
-  };
+  }
 
-  const uploadFiles = async (files: File[]) => {
-    if (files.length === 0) return;
+  async function uploadFiles(files: Array<File>) {
+    if (files.length === 0) {
+      return;
+    }
     setUploading(true);
     try {
-      const lines: string[] = [];
+      const lines: Array<string> = [];
       for (const file of files.slice(0, 5)) {
         const asset = await uploadCreativeAsset({
           supabase,
@@ -264,13 +283,13 @@ export function CreativeStudioChat({
     } finally {
       setUploading(false);
     }
-  };
+  }
 
-  const onDrop = (event: DragEvent) => {
+  function onDrop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
     void uploadFiles(Array.from(event.dataTransfer.files));
-  };
+  }
 
   return (
     <aside

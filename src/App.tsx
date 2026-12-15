@@ -18,10 +18,13 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { UIModeProvider } from "./contexts/UIModeContext";
 import { AIOSProvider } from "./contexts/AIOSContext";
 import { Suspense } from "react";
+import { PrerenderHandoff } from "./pages/legal/PrerenderHandoff";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CarmenLoadingScreen } from "@/components/shared/CarmenLoadingScreen";
+import { marketingRoutes } from "@/routes/marketingRoutes";
 import { tenantRoutes } from "@/routes/tenantRoutes";
+import { sharedRoutes } from "@/routes/sharedRoutes";
 import { StagingBanner } from "@/components/StagingBanner";
 import { setupReportQueryCachePersistence } from "@/lib/reportQueryCache";
 import {
@@ -29,18 +32,15 @@ import {
   REPORT_QUERY_STALE_MS,
 } from "@/lib/reportQueryOptions";
 
-const Landing = lazy(() => import("./pages/Landing"));
-const Auth = lazy(() => import("./pages/Auth"));
+const AuthPage = lazy(() => import("./pages/AuthPage/AuthPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ChatInvite = lazy(() => import("./pages/ChatInvite"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const DataDeletion = lazy(() => import("./pages/DataDeletion"));
-const SharedDashboard = lazy(() => import("./pages/SharedDashboard"));
-const SharedTable = lazy(() => import("./pages/SharedTable"));
-const SharedSeoMonthly = lazy(() => import("./pages/SharedSeoMonthly"));
 const UnifiedCallback = lazy(() => import("./pages/UnifiedCallback"));
 const SignDocument = lazy(() => import("./pages/SignDocument"));
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -121,9 +121,10 @@ const App = () => (
           <Sonner />
           <RouteScopedProviders>
             <Suspense fallback={<PageLoader />}>
+              <PrerenderHandoff />
               <Routes>
-                <Route path="/" element={<Landing />} />
-                <Route path="/auth" element={<Auth />} />
+                {marketingRoutes()}
+                <Route path="/auth" element={<AuthPage />} />
                 <Route
                   path="/signup"
                   element={<Navigate to="/auth" replace />}
@@ -134,20 +135,13 @@ const App = () => (
                 />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/chat-invite/:token" element={<ChatInvite />} />
-                <Route
-                  path="/shared/dashboard/:shareToken"
-                  element={<SharedDashboard />}
-                />
-                <Route
-                  path="/shared/table/:shareToken"
-                  element={<SharedTable />}
-                />
-                <Route
-                  path="/shared/seo-monthly/:shareToken"
-                  element={<SharedSeoMonthly />}
-                />
+                {sharedRoutes()}
                 <Route path="/terms" element={<Terms />} />
                 <Route path="/data-deletion" element={<DataDeletion />} />
+                <Route
+                  path="/unsubscribe/:tenantSlug"
+                  element={<Unsubscribe />}
+                />
 
                 {tenantRoutes()}
 

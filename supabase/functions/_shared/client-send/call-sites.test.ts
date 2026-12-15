@@ -85,7 +85,7 @@ const UNSTAMPED_SEND =
   "fetch(`${u}/functions/v1/send-x`, { body: JSON.stringify({ to }) });";
 
 /** A source file of these lines. */
-const file = (path: string, ...lines: string[]): SourceFile => ({
+const file = (path: string, ...lines: Array<string>): SourceFile => ({
   path,
   text: lines.join("\n"),
 });
@@ -96,6 +96,15 @@ Deno.test("checkCallSites", async (t) => {
       providerLines(["// " + GREEN_SEND, GREEN_SEND].join("\n")),
       [1],
     );
+  });
+
+  await t.step("sees Cloud API sends through any endpoint's baseUrl", () => {
+    const sends = [
+      "fetch(`${transport.baseUrl}/${phoneNumberId}/messages`, init);",
+      "fetch(`${route.baseUrl}/${id}/messages`);",
+      "fetch(`${transport.baseUrl}/${wabaId}/message_templates`);",
+    ];
+    assertEquals(providerLines(sends.join("\n")), [0, 1]);
   });
 
   await t.step("an unlisted sender, and a guard after the send", () => {

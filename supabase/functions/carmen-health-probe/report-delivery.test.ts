@@ -1,6 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { fakeSupabase } from "../_shared/testing/fake-supabase.ts";
-import { deliverHealthDigest } from "./report-delivery.ts";
+import {
+  deliverHealthDigest,
+  deliverHealthDigests,
+} from "./report-delivery.ts";
 
 const TENANT = "tenant-a";
 
@@ -12,10 +15,10 @@ const OWNER = {
 };
 
 function db(
-  rows: unknown[],
+  rows: Array<unknown>,
   queued: (args: { p_chat_id?: string }) => boolean = () => true,
 ) {
-  const notifies: unknown[] = [];
+  const notifies: Array<unknown> = [];
   const client = fakeSupabase(
     { carmen_report_recipients: rows },
     {
@@ -131,4 +134,35 @@ Deno.test("deliverHealthDigest", async (t) => {
       error: "claude_notify_david queued nothing",
     });
   });
+});
+
+Deno.test("deliverHealthDigests", async (t) => {
+  await t.step(
+    "someone two organizations report to gets one message with both",
+    async () => {
+      const { client, notifies } = db([
+        { tenant_id: "mc", user_id: null, phone: "+972500000011", label: "D" },
+        { tenant_id: "dmm", user_id: null, phone: "+972500000011", label: "D" },
+        { tenant_id: "dmm", user_id: null, phone: "+972500000012", label: "L" },
+      ]);
+
+      const outcomes = await deliverHealthDigests(client, [
+        { tenantId: "mc", name: "MarketingCaptain", digest: "mc health" },
+        { tenantId: "dmm", name: "DMM", digest: "dmm health" },
+      ]);
+
+      assertEquals(outcomes, [
+        { tenantId: "mc", sent: true },
+        { tenantId: "dmm", sent: true },
+      ]);
+      assertEquals(notifies, [
+        {
+          p_message: "*MarketingCaptain*\nmc health\n\n*DMM*\ndmm health",
+          p_tenant: "mc",
+          p_chat_id: "972500000011",
+        },
+        { p_message: "dmm health", p_tenant: "dmm", p_chat_id: "972500000012" },
+      ]);
+    },
+  );
 });

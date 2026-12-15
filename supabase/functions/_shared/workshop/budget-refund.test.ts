@@ -1,11 +1,11 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
+import { checkBudget } from "./budget-check.ts";
 import {
-  budgetOf,
-  checkBudget,
   refundBudget,
   settleProduction,
   spendBudget,
-} from "./budget.ts";
+} from "./budget-ledger.ts";
+import { budgetOf } from "./budget.ts";
 import type { PaidTool } from "./budget-types.ts";
 
 /** Prices one step on the budget and charges it, as gatePaid and the tool do. */
@@ -19,7 +19,9 @@ function charged(
     { tool, engine: "kling", count: 1, usd },
     {},
   );
-  if (!checked.ok) throw new Error("budget refused");
+  if (!checked.ok) {
+    throw new Error("budget refused");
+  }
   return spendBudget(checked.payload, tool, 1);
 }
 

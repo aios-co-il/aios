@@ -1,0 +1,47 @@
+/** Shapes shared by the calendar recording matcher. */
+
+export interface CalendarEventLike {
+  id?: string;
+  status?: string;
+  summary?: string;
+  description?: string;
+  location?: string;
+  hangoutLink?: string;
+  start?: { dateTime?: string; date?: string };
+  end?: { dateTime?: string; date?: string };
+  conferenceData?: {
+    entryPoints?: Array<{ uri?: string }>;
+  };
+}
+
+export interface CalendarClient {
+  id: string;
+  name: string;
+}
+
+export interface CalendarRecording {
+  id: string;
+  tenant_id: string;
+  meeting_id?: string | null;
+  meeting_topic?: string | null;
+  source?: string | null;
+  start_time: string | null;
+  duration?: number | null;
+  host_email?: string | null;
+  client_id?: string | null;
+  calendar_event_id?: string | null;
+}
+
+export interface CalendarRecordingMatch {
+  eventId: string;
+  eventTitle: string;
+  eventStart: string;
+  clientId: string | null;
+  clientName: string | null;
+  startDeltaMinutes: number;
+}
+
+export interface CalendarMatchContext {
+  events: Array<CalendarEventLike>;
+  clients: Array<CalendarClient>;
+}

@@ -1,0 +1,376 @@
+{
+  "accounts": {
+    "status": 200,
+    "body": {
+      "accounts": [
+        {
+          "id": "111",
+          "name": "MCC",
+          "currency": "ILS",
+          "manager": true,
+          "integration_id": "own",
+          "integration_user_id": "user-1",
+          "integration_email": "own@example.com"
+        },
+        {
+          "id": "222",
+          "name": "Account 222",
+          "currency": "ILS",
+          "manager": false,
+          "manager_id": "111",
+          "integration_id": "own",
+          "integration_user_id": "user-1",
+          "integration_email": "own@example.com"
+        },
+        {
+          "id": "333",
+          "name": "Child",
+          "currency": "ILS",
+          "manager": false,
+          "manager_id": "111",
+          "integration_id": "own",
+          "integration_user_id": "user-1",
+          "integration_email": "own@example.com"
+        }
+      ]
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/get_user_tenant_id",
+        "body": {
+          "_user_id": "user-1"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%2Ctenant-src%29&integration_type=eq.google_ads&is_active=eq.true",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/integration_user_permissions?select=integration_id&user_id=eq.user-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?select=*&id=in.%28shared%29&integration_type=eq.google_ads&is_active=eq.true",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["own", "agency", "shared"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-agency&grant_type=refresh_token"
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=bad&grant_type=refresh_token"
+      },
+      {
+        "method": "PATCH",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?id=eq.shared",
+        "body": {
+          "is_active": false,
+          "settings": {
+            "refresh_token": "bad",
+            "expires_at": "2026-01-01T00:00:00Z",
+            "needs_reauth": true,
+            "last_auth_error": "invalid_grant: revoked",
+            "last_auth_error_at": "2026-11-25T10:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?id=eq.agency",
+        "body": {
+          "api_key": "fresh",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-agency",
+            "expires_at": "2026-11-25T11:00:00.000Z"
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "url": "googleads.googleapis.com/v23/customers:listAccessibleCustomers",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "googleads.googleapis.com/v23/customers:listAccessibleCustomers",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "googleads.googleapis.com/v23/customers:listAccessibleCustomers",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/111/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/111/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/111/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/222/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/222/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/222/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/222/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/222/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/222/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer.id,\n      customer.descriptive_name,\n      customer.currency_code,\n      customer.manager\n    FROM customer\n    LIMIT 1\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/111/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer_client.id,\n      customer_client.descriptive_name,\n      customer_client.currency_code,\n      customer_client.manager,\n      customer_client.status\n    FROM customer_client\n    WHERE customer_client.status = 'ENABLED'\n      AND customer_client.manager = false\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/111/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer_client.id,\n      customer_client.descriptive_name,\n      customer_client.currency_code,\n      customer_client.manager,\n      customer_client.status\n    FROM customer_client\n    WHERE customer_client.status = 'ENABLED'\n      AND customer_client.manager = false\n  "
+        }
+      },
+      {
+        "method": "POST",
+        "url": "googleads.googleapis.com/v23/customers/111/googleAds:search",
+        "body": {
+          "query": "\n    SELECT\n      customer_client.id,\n      customer_client.descriptive_name,\n      customer_client.currency_code,\n      customer_client.manager,\n      customer_client.status\n    FROM customer_client\n    WHERE customer_client.status = 'ENABLED'\n      AND customer_client.manager = false\n  "
+        }
+      }
+    ]
+  },
+  "status": {
+    "status": 200,
+    "body": {
+      "is_connected": true,
+      "is_expired": false,
+      "connected_at": "2026-10-01T00:00:00Z",
+      "expires_at": "2027-01-01T00:00:00Z",
+      "integration_count": 3
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/get_user_tenant_id",
+        "body": {
+          "_user_id": "user-1"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/agency_tenant_access?select=source_tenant_id&accessing_tenant_id=eq.tenant-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=in.%28tenant-1%2Ctenant-src%29&integration_type=eq.google_ads&is_active=eq.true",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/integration_user_permissions?select=integration_id&user_id=eq.user-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?select=*&id=in.%28shared%29&integration_type=eq.google_ads&is_active=eq.true",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["own", "agency", "shared"]
+        }
+      }
+    ]
+  },
+  "refresh": {
+    "status": 200,
+    "body": {
+      "success": true
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/get_user_tenant_id",
+        "body": {
+          "_user_id": "user-1"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.google_ads&is_active=eq.true",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/google_integration_tokens",
+        "body": {
+          "p_integration_ids": ["own"]
+        }
+      },
+      {
+        "method": "POST",
+        "url": "oauth2.googleapis.com/token",
+        "body": "client_id=client&client_secret=secret&refresh_token=refresh-own&grant_type=refresh_token"
+      },
+      {
+        "method": "PATCH",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?id=eq.own",
+        "body": {
+          "api_key": "fresh",
+          "is_active": true,
+          "settings": {
+            "refresh_token": "refresh-own",
+            "expires_at": "2026-11-25T11:00:00.000Z",
+            "connected_at": "2026-10-01T00:00:00Z",
+            "google_email": "own@example.com"
+          }
+        }
+      }
+    ]
+  },
+  "disconnect": {
+    "status": 200,
+    "body": {
+      "success": true
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/get_user_tenant_id",
+        "body": {
+          "_user_id": "user-1"
+        }
+      },
+      {
+        "method": "PATCH",
+        "url": "oauth-test.supabase.co/rest/v1/tenant_integrations?tenant_id=eq.tenant-1&integration_type=eq.google_ads",
+        "body": {
+          "is_active": false
+        }
+      }
+    ]
+  },
+  "invalid": {
+    "status": 400,
+    "body": {
+      "error": "Invalid action"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/auth/v1/user",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "oauth-test.supabase.co/rest/v1/rpc/get_user_tenant_id",
+        "body": {
+          "_user_id": "user-1"
+        }
+      }
+    ]
+  },
+  "unauthorized": {
+    "status": 401,
+    "body": {
+      "error": "Unauthorized"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "oauth-test.supabase.co/auth/v1/user",
+        "body": null
+      }
+    ]
+  }
+}

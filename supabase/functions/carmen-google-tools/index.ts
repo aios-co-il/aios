@@ -4,8 +4,10 @@
 // with the tenant in the body, or a user JWT scoped to the user's own tenant.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { isNumericId } from "../_shared/ad-tools/ids.ts";
+import { withGoogleToken } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { authorizeGoogleCall } from "./gate.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,15 +29,18 @@ async function getGadsAuth(
   client_id?: string;
   client_secret?: string;
 } | null> {
-  const { data } = await supabase
+  const { data: stored } = await supabase
     .from("tenant_integrations")
-    .select("api_key, additional_config")
+    .select("id, api_key, additional_config")
     .eq("tenant_id", tenant_id)
     .eq("integration_type", "google_ads")
     .eq("is_active", true)
     .limit(1)
     .maybeSingle();
-  if (!data) return null;
+  const data = await withGoogleToken(serviceClient(), stored);
+  if (!data) {
+    return null;
+  }
   const cfg = data.additional_config || {};
   return {
     refresh_token: cfg.refresh_token || data.api_key,
@@ -48,20 +53,14 @@ async function getGadsAuth(
 }
 
 async function exchangeAccessToken(auth: any): Promise<string | null> {
-  if (!auth?.refresh_token || !auth?.client_id || !auth?.client_secret)
+  if (!auth?.refresh_token || !auth?.client_id || !auth?.client_secret) {
     return null;
-  const body = new URLSearchParams({
-    refresh_token: auth.refresh_token,
-    client_id: auth.client_id,
-    client_secret: auth.client_secret,
-    grant_type: "refresh_token",
-  });
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body,
-  });
-  const j = await r.json();
-  return j.access_token || null;
+  }
+  const { data } = await refreshGoogleAccessToken(
+    { clientId: auth.client_id, clientSecret: auth.client_secret },
+    auth.refresh_token,
+  );
+  return data.access_token || null;
 }
 
 function err(message: string, status = 400, extra: any = {}) {
@@ -95,8 +94,9 @@ async function gadsMutate(
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
   try {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(
@@ -118,27 +118,34 @@ Deno.serve(async (req) => {
     const caller = gate.caller;
     const tenant_id = caller.tenantId;
 
-    if (!tenant_id || !action || !customer_id)
+    if (!tenant_id || !action || !customer_id) {
       return err("tenant_id, action, customer_id required");
-    if (!confirmed)
+    }
+    if (!confirmed) {
       return err("not_confirmed", 403, {
         message: "דורש אישור מפורש (confirmed=true)",
       });
+    }
 
     const auth = await getGadsAuth(supabase, tenant_id);
-    if (!auth?.developer_token) return err("gads_not_connected");
+    if (!auth?.developer_token) {
+      return err("gads_not_connected");
+    }
     const accessToken = await exchangeAccessToken(auth);
-    if (!accessToken) return err("gads_token_exchange_failed");
+    if (!accessToken) {
+      return err("gads_token_exchange_failed");
+    }
 
     const headers: Record<string, string> = {
       Authorization: `Bearer ${accessToken}`,
       "developer-token": auth.developer_token,
     };
-    if (auth.login_customer_id)
+    if (auth.login_customer_id) {
       headers["login-customer-id"] = String(auth.login_customer_id).replace(
         /-/g,
         "",
       );
+    }
 
     const cleanCustomer = String(customer_id).trim().replace(/-/g, "");
     const cleanCampaign = String(campaign_id ?? "").trim();
@@ -147,7 +154,9 @@ Deno.serve(async (req) => {
     switch (action) {
       case "pause":
       case "resume": {
-        if (!campaign_id) return err("campaign_id required");
+        if (!campaign_id) {
+          return err("campaign_id required");
+        }
         const status = action === "pause" ? "PAUSED" : "ENABLED";
         const r = await gadsMutate(
           cleanCustomer,
@@ -166,13 +175,16 @@ Deno.serve(async (req) => {
           },
           headers,
         );
-        if (!r.ok) return err("gads_api_error", 400, { gads_error: r.json });
+        if (!r.ok) {
+          return err("gads_api_error", 400, { gads_error: r.json });
+        }
         result = { campaign_id, status };
         break;
       }
       case "update_budget": {
-        if (!campaign_id || daily_budget == null)
+        if (!campaign_id || daily_budget == null) {
           return err("campaign_id, daily_budget required");
+        }
         // Interpolated into GAQL below.
         if (!isNumericId(cleanCampaign)) {
           return err("invalid_campaign_id");
@@ -190,8 +202,9 @@ Deno.serve(async (req) => {
         );
         const sj = await sr.json();
         const budgetRes = sj?.results?.[0]?.campaign?.campaignBudget;
-        if (!budgetRes)
+        if (!budgetRes) {
           return err("gads_budget_not_found", 400, { search_result: sj });
+        }
         const microsAmount = Math.round(Number(daily_budget) * 1_000_000);
         const r = await gadsMutate(
           cleanCustomer,
@@ -210,7 +223,9 @@ Deno.serve(async (req) => {
           },
           headers,
         );
-        if (!r.ok) return err("gads_api_error", 400, { gads_error: r.json });
+        if (!r.ok) {
+          return err("gads_api_error", 400, { gads_error: r.json });
+        }
         result = { campaign_id, daily_budget };
         break;
       }

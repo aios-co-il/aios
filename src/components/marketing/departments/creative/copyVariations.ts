@@ -49,12 +49,14 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 const asText = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
-const parseHeader = (chunk: string) => {
+function parseHeader(chunk: string) {
   const line = chunk.split("\n")[0]?.trim() ?? "";
   const match = line.match(
     /^(?:וריאציה|variation)\s*(\d+)\s*(?:[—–\-|:•·]\s*(.*))?/i,
   );
-  if (!match) return {};
+  if (!match) {
+    return {};
+  }
   const angle = (match[2] ?? "")
     .replace(/\b(AIDA|PAS|BAB|4Ps|4PS|framework)\b/gi, "")
     .replace(/[—–\-:]/g, " ")
@@ -65,13 +67,13 @@ const parseHeader = (chunk: string) => {
     label: `וריאציה ${match[1]}`,
     angle: angle || undefined,
   };
-};
+}
 
-const toBlock = (
+function toBlock(
   chunk: string,
   index: number,
   fallbackKey?: string,
-): CopyVariationBlock => {
+): CopyVariationBlock {
   const header = parseHeader(chunk);
   const key = header.n ?? fallbackKey ?? String(index);
   const label = header.label ?? `וריאציה ${index}`;
@@ -83,11 +85,15 @@ const toBlock = (
     text: chunk.trim(),
     parts: parseCreativeCopy(chunk),
   };
-};
+}
 
-export const splitCopyVariations = (copyText: string): CopyVariationBlock[] => {
+export function splitCopyVariations(
+  copyText: string,
+): Array<CopyVariationBlock> {
   const raw = typeof copyText === "string" ? copyText.trim() : "";
-  if (!raw) return [];
+  if (!raw) {
+    return [];
+  }
 
   const variationChunks = raw
     .split(SPLIT_VARIATION)
@@ -115,23 +121,29 @@ export const splitCopyVariations = (copyText: string): CopyVariationBlock[] => {
   }
 
   return [toBlock(raw, 1, "1")];
-};
+}
 
 export const copyBlockLabel = (
   block: Pick<CopyVariationBlock, "label" | "angle">,
 ) => (block.angle ? `${block.label} · ${block.angle}` : block.label);
 
-export const parseCopyVariationsFromPayload = (
+export function parseCopyVariationsFromPayload(
   payload: Record<string, unknown> | null | undefined,
-): StoredCopyVariation[] => {
+): Array<StoredCopyVariation> {
   const raw = payload?.copy_variations;
-  if (!Array.isArray(raw)) return [];
+  if (!Array.isArray(raw)) {
+    return [];
+  }
   return raw.flatMap((value) => {
     const rec = asRecord(value);
-    if (!rec) return [];
+    if (!rec) {
+      return [];
+    }
     const text = asText(rec.text);
     const key = asText(rec.key);
-    if (!text && !key) return [];
+    if (!text && !key) {
+      return [];
+    }
     const parts = text ? parseCreativeCopy(text) : {};
     return [
       {
@@ -150,18 +162,22 @@ export const parseCopyVariationsFromPayload = (
       },
     ];
   });
-};
+}
 
-export const hydrateCopyVariations = (
+export function hydrateCopyVariations(
   copyText: string,
-  stored: StoredCopyVariation[] = [],
-): StoredCopyVariation[] => {
+  stored: Array<StoredCopyVariation> = [],
+): Array<StoredCopyVariation> {
   const blocks = splitCopyVariations(copyText);
-  if (blocks.length === 0) return stored.filter((item) => item.text.trim());
+  if (blocks.length === 0) {
+    return stored.filter((item) => item.text.trim());
+  }
   const byKey = new Map(stored.map((item) => [item.key, item]));
   return blocks.map((block) => {
     const prev = byKey.get(block.key);
-    if (prev) byKey.delete(block.key);
+    if (prev) {
+      byKey.delete(block.key);
+    }
     return {
       ...prev,
       id: prev?.id || crypto.randomUUID(),
@@ -177,28 +193,30 @@ export const hydrateCopyVariations = (
       approvedAt: prev?.approved ? prev.approvedAt : null,
     };
   });
-};
+}
 
-export const joinCopyVariations = (variations: StoredCopyVariation[]): string =>
+export const joinCopyVariations = (
+  variations: Array<StoredCopyVariation>,
+): string =>
   variations
     .map((item) => item.text.trim())
     .filter(Boolean)
     .join("\n\n");
 
 /** Body only — the `וריאציה N` header is rebuilt on save so sibling copy is never parsed in. */
-export const stripVariationHeader = (text: string) => {
+export function stripVariationHeader(text: string) {
   const lines = text.split("\n");
   if (/^(?:וריאציה|variation)\s*\d+/i.test(lines[0]?.trim() ?? "")) {
     return lines.slice(1).join("\n").replace(/^\n+/, "");
   }
   return text;
-};
+}
 
 /** Replace one variation's body while keeping its id/key/approval. Sibling copy is ignored. */
-export const applyVariationText = (
+export function applyVariationText(
   item: StoredCopyVariation,
   nextText: string,
-): StoredCopyVariation => {
+): StoredCopyVariation {
   const trimmed = typeof nextText === "string" ? nextText.trim() : "";
   const firstChunk =
     trimmed
@@ -221,21 +239,21 @@ export const applyVariationText = (
     headline: parts.headline,
     cta: parts.cta,
   };
-};
+}
 
 export const replaceCopyVariationText = (
-  variations: StoredCopyVariation[],
+  variations: Array<StoredCopyVariation>,
   id: string,
   nextText: string,
-): StoredCopyVariation[] =>
+): Array<StoredCopyVariation> =>
   variations.map((item) =>
     item.id === id ? applyVariationText(item, nextText) : item,
   );
 
-export const remapCopyVariationKeys = (
-  incoming: StoredCopyVariation[],
-  existing: StoredCopyVariation[],
-): StoredCopyVariation[] => {
+export function remapCopyVariationKeys(
+  incoming: Array<StoredCopyVariation>,
+  existing: Array<StoredCopyVariation>,
+): Array<StoredCopyVariation> {
   let nextKey = existing.reduce(
     (max, item) => Math.max(max, Number.parseInt(item.key, 10) || 0),
     0,
@@ -255,18 +273,18 @@ export const remapCopyVariationKeys = (
       item.text,
     );
   });
-};
+}
 
 export const copiesForConcept = (
-  copies: StoredCopyVariation[],
+  copies: Array<StoredCopyVariation>,
   conceptId: string,
-): StoredCopyVariation[] =>
+): Array<StoredCopyVariation> =>
   copies.filter((item) => item.conceptId === conceptId);
 
 export const stampCopiesWithConcept = (
-  copies: StoredCopyVariation[],
+  copies: Array<StoredCopyVariation>,
   concept: Pick<CopyConcept, "id" | "name">,
-): StoredCopyVariation[] =>
+): Array<StoredCopyVariation> =>
   copies.map((item) =>
     applyVariationText(
       {
@@ -279,15 +297,19 @@ export const stampCopiesWithConcept = (
     ),
   );
 
-export const linkConceptToGeneratedCopy = (
-  concepts: CopyConcept[],
+export function linkConceptToGeneratedCopy(
+  concepts: Array<CopyConcept>,
   conceptId: string,
-  copies: StoredCopyVariation[],
-): CopyConcept[] => {
+  copies: Array<StoredCopyVariation>,
+): Array<CopyConcept> {
   const first = copies[0];
-  if (!first) return concepts;
+  if (!first) {
+    return concepts;
+  }
   return concepts.map((concept) => {
-    if (concept.id !== conceptId || concept.copyId) return concept;
+    if (concept.id !== conceptId || concept.copyId) {
+      return concept;
+    }
     return {
       ...concept,
       copyId: first.id,
@@ -295,17 +317,21 @@ export const linkConceptToGeneratedCopy = (
       copyAngle: copyBlockLabel(first),
     };
   });
-};
+}
 
-export const linkApprovedConceptsToCopy = (
-  concepts: CopyConcept[],
-  copies: StoredCopyVariation[],
-): CopyConcept[] => {
+export function linkApprovedConceptsToCopy(
+  concepts: Array<CopyConcept>,
+  copies: Array<StoredCopyVariation>,
+): Array<CopyConcept> {
   let index = 0;
   return concepts.map((concept) => {
-    if (!concept.approved || concept.copyId) return concept;
+    if (!concept.approved || concept.copyId) {
+      return concept;
+    }
     const copy = copies[index];
-    if (!copy) return concept;
+    if (!copy) {
+      return concept;
+    }
     index += 1;
     return {
       ...concept,
@@ -314,11 +340,11 @@ export const linkApprovedConceptsToCopy = (
       copyAngle: copyBlockLabel(copy),
     };
   });
-};
+}
 
 export const approvedCopyVariations = (
-  variations: StoredCopyVariation[],
-): StoredCopyVariation[] =>
+  variations: Array<StoredCopyVariation>,
+): Array<StoredCopyVariation> =>
   variations.filter((item) => item.approved && item.text.trim());
 
 export const storedToCopyBlock = (
@@ -333,28 +359,31 @@ export const storedToCopyBlock = (
   parts: parseCreativeCopy(item.text),
 });
 
-export const storedCopiesForGeneration = (
+export function storedCopiesForGeneration(
   payload: Record<string, unknown> | null | undefined,
-): StoredCopyVariation[] => {
+): Array<StoredCopyVariation> {
   const text = asText(payload?.copy_text);
   const hydrated = hydrateCopyVariations(
     text,
     parseCopyVariationsFromPayload(payload),
   );
   const approved = approvedCopyVariations(hydrated);
-  if (approved.length > 0) return approved;
+  if (approved.length > 0) {
+    return approved;
+  }
   return hydrated.filter((item) => item.text.trim());
-};
+}
 
 /** Approved copies when any exist; otherwise every hydrated block (legacy projects). */
-export const copyBlocksForGeneration = (
+export function copyBlocksForGeneration(
   payload: Record<string, unknown> | null | undefined,
-): CopyVariationBlock[] => {
+): Array<CopyVariationBlock> {
   const source = storedCopiesForGeneration(payload);
-  if (source.length === 0)
+  if (source.length === 0) {
     return splitCopyVariations(asText(payload?.copy_text));
+  }
   return source.map(storedToCopyBlock);
-};
+}
 
 const asCopyBlock = (
   item: StoredCopyVariation | CopyVariationBlock,
@@ -362,18 +391,24 @@ const asCopyBlock = (
 ): CopyVariationBlock =>
   "index" in item ? item : storedToCopyBlock(item, index);
 
-export const findCopyForConcept = (
+export function findCopyForConcept(
   copies: Array<StoredCopyVariation | CopyVariationBlock>,
   concept?: Pick<CopyConcept, "copyId" | "copyKey" | "copyAngle"> | null,
-): (StoredCopyVariation | CopyVariationBlock) | undefined => {
-  if (!concept || copies.length === 0) return undefined;
+): (StoredCopyVariation | CopyVariationBlock) | undefined {
+  if (!concept || copies.length === 0) {
+    return undefined;
+  }
   const byId = concept.copyId
     ? copies.find((item) => "id" in item && item.id === concept.copyId)
     : undefined;
-  if (byId) return byId;
+  if (byId) {
+    return byId;
+  }
   if (concept.copyKey) {
     const byKey = copies.find((item) => item.key === concept.copyKey);
-    if (byKey) return byKey;
+    if (byKey) {
+      return byKey;
+    }
   }
   const angle = (concept.copyAngle ?? "").trim();
   if (angle) {
@@ -388,24 +423,32 @@ export const findCopyForConcept = (
         angle.includes(item.label)
       );
     });
-    if (byAngle) return byAngle;
+    if (byAngle) {
+      return byAngle;
+    }
   }
   return undefined;
-};
+}
 
-export const pairConceptsToCopyVariations = (
-  concepts: CopyConcept[],
-  copies: StoredCopyVariation[],
-): CopyConcept[] => {
-  if (concepts.length === 0 || copies.length === 0) return concepts;
+export function pairConceptsToCopyVariations(
+  concepts: Array<CopyConcept>,
+  copies: Array<StoredCopyVariation>,
+): Array<CopyConcept> {
+  if (concepts.length === 0 || copies.length === 0) {
+    return concepts;
+  }
   const used = new Set<string>();
   return concepts.map((concept, index) => {
     const explicit = findCopyForConcept(copies, concept);
     const unused = copies.find((item) => !used.has(item.id));
     const linked = explicit ?? unused ?? copies[index] ?? copies[0];
-    if (!linked) return concept;
+    if (!linked) {
+      return concept;
+    }
     const stored = linked as StoredCopyVariation;
-    if (stored.id) used.add(stored.id);
+    if (stored.id) {
+      used.add(stored.id);
+    }
     return {
       ...concept,
       copyId: stored.id ?? concept.copyId,
@@ -413,38 +456,42 @@ export const pairConceptsToCopyVariations = (
       copyAngle: concept.copyAngle || copyBlockLabel(stored),
     };
   });
-};
+}
 
-const approvedConceptsFromPayload = (
+function approvedConceptsFromPayload(
   payload: Record<string, unknown> | null | undefined,
-): CopyConcept[] => {
+): Array<CopyConcept> {
   const storedApproved = parseCopyConceptsFromPayload({
     copy_concepts: payload?.approved_concepts,
   });
-  if (storedApproved.length > 0)
+  if (storedApproved.length > 0) {
     return storedApproved.map((concept) => ({ ...concept, approved: true }));
+  }
   return approvedCopyConcepts(parseCopyConceptsFromPayload(payload));
-};
+}
 
 /**
  * One still per approved concept, using the copy assigned to it.
  * If there are no concepts, fall back to one still per copy block.
  */
-export const conceptCopyJobsForGeneration = (
+export function conceptCopyJobsForGeneration(
   payload: Record<string, unknown> | null | undefined,
-): ConceptCopyJob[] => {
+): Array<ConceptCopyJob> {
   const stored = storedCopiesForGeneration(payload);
   const blocks =
     stored.length > 0
       ? stored.map(storedToCopyBlock)
       : splitCopyVariations(asText(payload?.copy_text));
   const concepts = approvedConceptsFromPayload(payload);
-  if (concepts.length === 0) return blocks.map((copy) => ({ copy }));
-  if (blocks.length === 0)
+  if (concepts.length === 0) {
+    return blocks.map((copy) => ({ copy }));
+  }
+  if (blocks.length === 0) {
     return concepts.map((concept) => ({
       concept,
       copy: toBlock("", 1, concept.copyKey || "1"),
     }));
+  }
   return concepts.map((concept, index) => {
     const linked = findCopyForConcept(
       stored.length > 0 ? stored : blocks,
@@ -455,10 +502,10 @@ export const conceptCopyJobsForGeneration = (
       : (blocks[index] ?? blocks[0]);
     return { concept, copy };
   });
-};
+}
 
 export const formatCopyVariationsForConcepts = (
-  copies: StoredCopyVariation[],
+  copies: Array<StoredCopyVariation>,
 ): string =>
   copies
     .map((item) =>

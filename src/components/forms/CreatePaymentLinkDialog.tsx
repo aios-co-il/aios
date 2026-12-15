@@ -1,3 +1,4 @@
+import { copyToClipboard } from "@/lib/copyToClipboard";
 import React, { useState } from "react";
 import {
   Dialog,
@@ -43,9 +44,8 @@ interface CreatePaymentLinkDialogProps {
   } | null;
 }
 
-export const CreatePaymentLinkDialog: React.FC<
-  CreatePaymentLinkDialogProps
-> = ({ open, onOpenChange, client }) => {
+export function CreatePaymentLinkDialog(props: CreatePaymentLinkDialogProps) {
+  const { open, onOpenChange, client } = props;
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
   const [amount, setAmount] = useState<string>(
@@ -69,8 +69,12 @@ export const CreatePaymentLinkDialog: React.FC<
 
   const createPaymentLink = useMutation({
     mutationFn: async () => {
-      if (!client) throw new Error("No client selected");
-      if (!amount || parseFloat(amount) <= 0) throw new Error("Invalid amount");
+      if (!client) {
+        throw new Error("No client selected");
+      }
+      if (!amount || parseFloat(amount) <= 0) {
+        throw new Error("Invalid amount");
+      }
 
       const { data, error } = await supabase.functions.invoke(
         "create-sumit-payment",
@@ -85,8 +89,12 @@ export const CreatePaymentLinkDialog: React.FC<
         },
       );
 
-      if (error) throw error;
-      if (data.error) throw new Error(data.error);
+      if (error) {
+        throw error;
+      }
+      if (data.error) {
+        throw new Error(data.error);
+      }
 
       return data;
     },
@@ -106,22 +114,22 @@ export const CreatePaymentLinkDialog: React.FC<
     },
   });
 
-  const handleCopyLink = async () => {
-    if (paymentUrl) {
-      await navigator.clipboard.writeText(paymentUrl);
+  async function handleCopyLink() {
+    if (paymentUrl && (await copyToClipboard(paymentUrl, "הקישור הועתק!"))) {
       setCopied(true);
-      toast.success("הקישור הועתק!");
       setTimeout(() => setCopied(false), 2000);
     }
-  };
+  }
 
-  const handleClose = () => {
+  function handleClose() {
     setPaymentUrl(null);
     setCopied(false);
     onOpenChange(false);
-  };
+  }
 
-  if (!client) return null;
+  if (!client) {
+    return null;
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -271,4 +279,4 @@ export const CreatePaymentLinkDialog: React.FC<
       </DialogContent>
     </Dialog>
   );
-};
+}

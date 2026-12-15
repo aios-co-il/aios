@@ -21,3 +21,6 @@ pnpm exec prettier --log-level warn --write "$APP_TYPES"
 
 # Edge functions share the same schema types.
 cp "$APP_TYPES" "$EDGE_TYPES"
+
+# Carmen's tenant guard reads the tenant tables at runtime, when the types are gone.
+node scripts/gen-tenant-tables.ts

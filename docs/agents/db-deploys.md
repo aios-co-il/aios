@@ -1,6 +1,6 @@
 # Database and edge-function deploys (Supabase Branching)
 
-Migrations in `supabase/migrations/**` are applied by the Supabase GitHub integration (project `zvoijyneresvkadpprel`, "Automatic branching" + "Supabase changes only", "Deploy to production" on, with `main` as the production branch).
+Migrations in `supabase/migrations/**` are applied by the Supabase GitHub integration (project `nzuaubfalileuihehlso`, "Automatic branching" + "Supabase changes only", "Deploy to production" on, with `main` as the production branch).
 
 - **PR that changes `supabase/`:** gets its own isolated preview branch and a `Supabase Preview` check. No label and no lock; PRs deploy in parallel. Branches are secretless, so set a dev-scoped secret only when testing an integration (`supabase/DEV_SECRETS.md`).
 - **PR that does not change `supabase/`:** gets no branch; its Vercel Preview uses the persistent `develop` branch.

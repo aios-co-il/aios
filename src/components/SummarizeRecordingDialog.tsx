@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
+  pendingSince,
+  waitForRecordingSummary,
+} from "@/lib/waitForRecordingSummary";
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -31,8 +35,7 @@ import {
 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCrossTenantAgencyIds } from "@/hooks/useCrossTenantAgencyIds";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
 import { SUMMARY_PROSE_CLASS } from "@/components/recordings/SummaryViewerDialog";
 
 interface SummarizeRecordingDialogProps {
@@ -62,7 +65,7 @@ export default function SummarizeRecordingDialog({
   const queryClient = useQueryClient();
 
   const [transcript, setTranscript] = useState("");
-  const [focusPoints, setFocusPoints] = useState<string[]>([
+  const [focusPoints, setFocusPoints] = useState<Array<string>>([
     "decisions",
     "action_items",
     "next_steps",
@@ -89,6 +92,8 @@ export default function SummarizeRecordingDialog({
       "",
   );
   const [isGenerating, setIsGenerating] = useState(false);
+  /** Increments per summary request and on close; a stale wait ignores its result. */
+  const generateRequestRef = useRef(0);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
   const [transcribeProgress, setTranscribeProgress] = useState<{
@@ -142,7 +147,9 @@ export default function SummarizeRecordingDialog({
   // Cleanup polling on unmount
   useEffect(() => {
     return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+      }
     };
   }, []);
 
@@ -157,7 +164,9 @@ export default function SummarizeRecordingDialog({
 
   const handleRetryTranscription = useCallback(
     async (recordingId: string) => {
-      if (!recordingId) return;
+      if (!recordingId) {
+        return;
+      }
       setFailedError(null);
       setIsPolling(false);
 
@@ -178,7 +187,9 @@ export default function SummarizeRecordingDialog({
 
   const startPolling = useCallback(
     (recordingId: string) => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+      }
       const startedAt = Date.now();
 
       pollingRef.current = setInterval(async () => {
@@ -248,7 +259,9 @@ export default function SummarizeRecordingDialog({
   const { data: clients = [] } = useQuery({
     queryKey: ["clients-summary", currentTenantId, crossTenantAgencyIds],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       let query = supabase.from("clients").select("id, name");
       if (crossTenantAgencyIds.length > 0) {
         query = query.or(
@@ -266,7 +279,9 @@ export default function SummarizeRecordingDialog({
   const { data: leads = [] } = useQuery({
     queryKey: ["leads-summary", currentTenantId],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       const { data } = await supabase
         .from("leads")
         .select("id, company_name")
@@ -280,7 +295,9 @@ export default function SummarizeRecordingDialog({
   const { data: campaigners = [] } = useQuery({
     queryKey: ["campaigners-summary", currentTenantId],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       const { data } = await supabase
         .from("campaigners")
         .select("id, full_name")
@@ -295,7 +312,9 @@ export default function SummarizeRecordingDialog({
   const { data: agencies = [] } = useQuery({
     queryKey: ["agencies-summary", currentTenantId],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       const { data } = await supabase
         .from("agencies")
         .select("id, name, is_default")
@@ -330,7 +349,9 @@ export default function SummarizeRecordingDialog({
 
   // ── Transcribe handler ─────────────
   const handleTranscribe = async () => {
-    if (!recording?.id) return;
+    if (!recording?.id) {
+      return;
+    }
     setIsTranscribing(true);
     setTranscribeProgress(null);
     setIsPolling(false);
@@ -449,8 +470,10 @@ export default function SummarizeRecordingDialog({
 
     setIsGenerating(true);
     setResult(null);
+    const request = ++generateRequestRef.current;
 
     try {
+      const requestedAt = new Date();
       const { data, error } = await supabase.functions.invoke(
         "summarize-recording",
         {
@@ -466,14 +489,50 @@ export default function SummarizeRecordingDialog({
         },
       );
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (error) {
+        throw error;
+      }
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+      if (data?.pending && data.channel === "model" && recording?.id) {
+        // Long summaries are written in the background (AIO-581).
+        const saved = await waitForRecordingSummary(
+          recording.id,
+          pendingSince(data, requestedAt),
+        );
+        queryClient.invalidateQueries({
+          queryKey: ["recordings", currentTenantId],
+        });
+        // Closing the dialog hands the wait to the background; a reopened
+        // dialog must not receive this request's result.
+        if (request !== generateRequestRef.current) {
+          return;
+        }
+        if (!saved) {
+          toast({
+            title: "הסיכום עדיין נכתב",
+            description: "הוא יופיע על ההקלטה בעוד כמה דקות",
+          });
+          return;
+        }
+        setResult({
+          summary: saved.summary,
+          file_url: saved.fileUrl ?? "",
+          file_name: "סיכום פגישה.docx",
+        });
+        toast({
+          title: "הסיכום נוצר בהצלחה!",
+          description: "הקובץ נשמר ושויך",
+        });
+        return;
+      }
       if (data?.pending) {
         queryClient.invalidateQueries({
           queryKey: ["recordings", currentTenantId],
         });
         toast({
-          title: "הסיכום נשלח לקרסר ישיר",
+          title: "הסיכום נשלח לכתיבה",
           description: "הוא יישמר על ההקלטה כשיחזור",
         });
         return;
@@ -496,7 +555,9 @@ export default function SummarizeRecordingDialog({
         variant: "destructive",
       });
     } finally {
-      setIsGenerating(false);
+      if (request === generateRequestRef.current) {
+        setIsGenerating(false);
+      }
     }
   };
 
@@ -515,8 +576,10 @@ export default function SummarizeRecordingDialog({
       pollingRef.current = null;
     }
 
+    generateRequestRef.current++;
     onOpenChange(false);
     setTimeout(() => {
+      setIsGenerating(false);
       setTranscript("");
       setCustomFocus("");
       setResult(null);
@@ -630,83 +693,6 @@ export default function SummarizeRecordingDialog({
                     <RotateCcw className="h-3 w-3 ml-1" />
                     נסה שוב
                   </Button>
-                  {(failedError.includes("Zoom") ||
-                    failedError.includes("unauthorized") ||
-                    failedError.includes("הרשאות") ||
-                    failedError.includes("expired") ||
-                    failedError.includes("download") ||
-                    failedError.includes("media")) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={async () => {
-                        try {
-                          setIsTranscribing(true);
-                          setFailedError(null);
-                          toast({ title: "מרענן קישורי הקלטות..." });
-
-                          // Refresh URLs via fetch-zoom-recordings
-                          const startTime = recording?.start_time
-                            ? new Date(recording.start_time)
-                            : new Date();
-                          const fromDate = new Date(
-                            startTime.getTime() - 7 * 24 * 60 * 60 * 1000,
-                          )
-                            .toISOString()
-                            .split("T")[0];
-                          const toDate = new Date(
-                            startTime.getTime() + 1 * 24 * 60 * 60 * 1000,
-                          )
-                            .toISOString()
-                            .split("T")[0];
-
-                          const { error: refreshError } =
-                            await supabase.functions.invoke(
-                              "fetch-zoom-recordings",
-                              {
-                                body: {
-                                  tenant_id: currentTenantId,
-                                  from_date: fromDate,
-                                  to_date: toDate,
-                                },
-                              },
-                            );
-
-                          if (refreshError) throw refreshError;
-
-                          toast({ title: "קישורים רוענו, מנסה שוב..." });
-                          queryClient.invalidateQueries({
-                            queryKey: ["recordings", currentTenantId],
-                          });
-
-                          // Reset status and retry
-                          await supabase
-                            .from("zoom_recordings")
-                            .update({
-                              transcription_status: null,
-                              transcription_error: null,
-                            } as any)
-                            .eq("id", recording.id);
-
-                          // Small delay to let DB update
-                          await new Promise((r) => setTimeout(r, 1000));
-                          void handleTranscribe();
-                        } catch (err: any) {
-                          setIsTranscribing(false);
-                          setFailedError(err.message || "שגיאה ברענון");
-                          toast({
-                            title: "שגיאה ברענון קישורים",
-                            description: err.message,
-                            variant: "destructive",
-                          });
-                        }
-                      }}
-                      className="text-primary border-primary hover:bg-primary/10"
-                    >
-                      <RotateCcw className="h-3 w-3 ml-1" />
-                      רענן קישורים ונסה שוב
-                    </Button>
-                  )}
                 </div>
               </div>
             )}
@@ -714,7 +700,7 @@ export default function SummarizeRecordingDialog({
             <p className="text-sm text-muted-foreground">
               {hasAudioSource
                 ? "לחץ על ״תמלל אוטומטית״ או הדבק תמלול ידנית. תומך בקבצים גדולים."
-                : "הדבק את התמלול מ-Zoom, או כתוב הערות ונקודות מרכזיות מהפגישה"}
+                : "הדבק את התמלול, או כתוב הערות ונקודות מרכזיות מהפגישה"}
             </p>
             <Textarea
               value={transcript}
@@ -850,9 +836,7 @@ export default function SummarizeRecordingDialog({
                 dir="rtl"
               >
                 <div className={SUMMARY_PROSE_CLASS}>
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {result.summary}
-                  </ReactMarkdown>
+                  <ReplyMarkdown>{result.summary}</ReplyMarkdown>
                 </div>
               </div>
               {result.file_url && (

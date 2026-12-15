@@ -93,10 +93,12 @@ export type SendContext = {
   conversationId: string;
   route: BrainRouteRow;
   content: string;
-  attachments?: ChannelAttachment[];
+  attachments?: Array<ChannelAttachment>;
   inputMode: InputMode;
   idempotencyKey: string;
   history: Array<{ role: string; content: string }>;
+  /** The Command Center sidecar's screen context, as the browser sent it (unvalidated). */
+  screenContext?: unknown;
   /** Env for this send: tenant UI keys over project env secrets. Loaded lazily when absent. */
   env?: Record<string, string | undefined>;
   /**

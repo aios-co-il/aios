@@ -1,0 +1,31 @@
+# Signals `agent-merge.yml` that a PR's labels, base, head or draft state changed.
+# It runs the PR's own copy of this file with no permissions and does nothing else; the
+# decision runs in agent-merge.yml from develop, so a PR cannot change the rules it is
+# judged by. (agent-merge.yml on pull_request_target never started in this repo.)
+
+name: Agent merge request
+
+on:
+  pull_request:
+    types:
+      [
+        edited,
+        labeled,
+        unlabeled,
+        synchronize,
+        reopened,
+        ready_for_review,
+        converted_to_draft,
+      ]
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Name the PR event
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_ACTION: ${{ github.event.action }}
+        run: echo "PR ${PR_NUMBER} ${PR_ACTION}"

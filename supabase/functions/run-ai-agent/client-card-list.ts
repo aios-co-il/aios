@@ -1,9 +1,11 @@
 // Carmen's list_updates for a client card (AIO-232): every entry on a client
 // whose card the caller's tenant may read, with the author, update_type and
 // source, so Carmen can tell who logged what and which entries were written
-// automatically.
+// automatically, and the names of the files attached to each entry (never a
+// link: the files are private to the card's readers).
 
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { callerCanReadClientCard } from "./client-card-scope.ts";
 import { formatMemberName } from "../_shared/user-admin/member-name.ts";
 import {
   CLIENT_CARD_SOURCES,
@@ -20,13 +22,20 @@ export interface ClientCardListRow {
   source_label: string;
   author: string | null;
   counts_as_contact: boolean | null;
+  attachments: Array<ClientCardAttachmentName>;
+}
+
+/** A file attached to an entry, by name only. */
+export interface ClientCardAttachmentName {
+  name: string;
+  kind: "picture" | "document";
 }
 
 export type ClientCardListResult =
   | { error: "not_found"; message: string }
   | {
       count: number;
-      updates: ClientCardListRow[];
+      updates: Array<ClientCardListRow>;
       instructions_to_agent: string;
     };
 
@@ -40,7 +49,7 @@ export async function listClientCardEntries(
   input: {
     clientId: string;
     tenantId: string;
-    accessibleTenantIds: string[];
+    accessibleTenantIds: Array<string>;
     limit?: unknown;
   },
 ): Promise<ClientCardListResult> {
@@ -61,7 +70,7 @@ export async function listClientCardEntries(
   const { data, error } = await supabase
     .from("client_updates")
     .select(
-      "id, content, created_at, update_type, source, counts_as_contact, user_id, profiles:user_id (full_name, email, deleted_at)",
+      "id, content, created_at, update_type, source, counts_as_contact, user_id, profiles:user_id (full_name, email, deleted_at), client_update_attachments (file_name, mime_type)",
     )
     .eq("client_id", input.clientId)
     .order("created_at", { ascending: false })
@@ -77,50 +86,6 @@ export async function listClientCardEntries(
   };
 }
 
-/**
- * Whether the caller's tenant may read a client's card: the client is its
- * own, or the client's tenant shares the client's agency with it
- * (agency_tenant_access), the rule record_client_card_entry applies to
- * writes. accessibleTenantIds holds every tenant that shares any agency with
- * the caller, so on its own it would also open that tenant's clients in
- * agencies it never shared.
- */
-async function callerCanReadClientCard(
-  supabase: Pick<DbClient, "from">,
-  input: { clientId: string; tenantId: string; accessibleTenantIds: string[] },
-): Promise<boolean> {
-  const { data: client, error: clientError } = await supabase
-    .from("clients")
-    .select("tenant_id, agency_id")
-    .eq("id", input.clientId)
-    .in("tenant_id", input.accessibleTenantIds)
-    .maybeSingle();
-  if (clientError) {
-    throw clientError;
-  }
-  if (!client) {
-    return false;
-  }
-  if (client.tenant_id === input.tenantId) {
-    return true;
-  }
-  if (!client.tenant_id || !client.agency_id) {
-    return false;
-  }
-  const { data: access, error: accessError } = await supabase
-    .from("agency_tenant_access")
-    .select("id")
-    .eq("accessing_tenant_id", input.tenantId)
-    .eq("source_tenant_id", client.tenant_id)
-    .eq("agency_id", client.agency_id)
-    .limit(1)
-    .maybeSingle();
-  if (accessError) {
-    throw accessError;
-  }
-  return access !== null;
-}
-
 interface AuthorProfile {
   full_name?: string | null;
   email?: string | null;
@@ -134,7 +99,11 @@ interface ClientCardRow {
   update_type?: string | null;
   source?: string | null;
   counts_as_contact?: boolean | null;
-  profiles?: AuthorProfile | AuthorProfile[] | null;
+  profiles?: AuthorProfile | Array<AuthorProfile> | null;
+  client_update_attachments?: Array<{
+    file_name: string;
+    mime_type: string;
+  }> | null;
 }
 
 /** Shape one client_updates row, with its author's profile, for Carmen. */
@@ -158,6 +127,10 @@ export function mapClientCardRow(row: ClientCardRow): ClientCardListRow {
     source_label: clientCardSourceLabel(source) ?? "צוות",
     author,
     counts_as_contact: row.counts_as_contact ?? null,
+    attachments: (row.client_update_attachments ?? []).map((file) => ({
+      name: file.file_name,
+      kind: file.mime_type.startsWith("image/") ? "picture" : "document",
+    })),
   };
 }
 
@@ -167,5 +140,5 @@ function listInstructions(): string {
     (source) => !clientCardSourceCanCountAsContact(source),
   );
   const last = automatic[automatic.length - 1];
-  return `author הוא האדם שהעדכון משויך אליו. כש-source הוא ${automatic.slice(0, -1).join(", ")} או ${last} — העדכון נכתב אוטומטית ולא על ידי אותו אדם. carmen_confirmed הוא עדכון שרשמת לבקשתו.`;
+  return `author הוא האדם שהעדכון משויך אליו. כש-source הוא ${automatic.slice(0, -1).join(", ")} או ${last} — העדכון נכתב אוטומטית ולא על ידי אותו אדם. carmen_confirmed הוא עדכון שרשמת לבקשתו. attachments הם שמות הקבצים שצורפו לעדכון (picture תמונה, document מסמך): אפשר לציין אותם בשמם, אבל אין לך קישור או גישה לתוכנם, ואין להמציא קישור.`;
 }

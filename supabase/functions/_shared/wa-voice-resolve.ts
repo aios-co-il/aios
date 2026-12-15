@@ -4,6 +4,8 @@ export {
   VOICE_STATUSES,
   stripVoiceMarker,
   isVoicePlaceholder,
+  isVoiceTranscriptionFailure,
+  VOICE_RETRY_REPLY_HE,
   hasVoiceTranscriptMarker,
   formatVoiceMessageText,
   buildVoiceMeta,

@@ -6,6 +6,7 @@ import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
 
 const corsHeaders = {
@@ -14,11 +15,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const BASE_URL = "https://whatsappgw-pzpyrrww.manus.space";
-
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -127,7 +127,9 @@ Deno.serve(async (req) => {
         .select("tenant_id, group_chat_id")
         .eq("id", groupId)
         .single();
-      if (!tenantId) tenantId = group?.tenant_id;
+      if (!tenantId) {
+        tenantId = group?.tenant_id;
+      }
       groupChatId = group?.group_chat_id;
     }
     if (!tenantId) {
@@ -238,8 +240,8 @@ Deno.serve(async (req) => {
     }
 
     const url = groupChatId
-      ? `${BASE_URL}/api/v1/instances/${instanceId}/send/group`
-      : `${BASE_URL}/api/v1/instances/${instanceId}/send/text`;
+      ? `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/group`
+      : `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/text`;
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };
@@ -296,7 +298,9 @@ Deno.serve(async (req) => {
         const isManusTimeout =
           typeof respData?.error === "string" &&
           /timeout of \d+ms exceeded/i.test(respData.error);
-        if (res.ok && respData?.success !== false) break;
+        if (res.ok && respData?.success !== false) {
+          break;
+        }
         if (!isManusTimeout && res.status < 500) {
           // non-retryable client error
           break;
@@ -375,7 +379,9 @@ Deno.serve(async (req) => {
       sender_phone: groupChatId ? null : to,
       ...sendKindColumns({ sendKind, sendRef, isServiceRole }),
     });
-    if (insertError) console.error("Failed to save message:", insertError);
+    if (insertError) {
+      console.error("Failed to save message:", insertError);
+    }
 
     return new Response(
       JSON.stringify({ success: true, messageId: respData.messageId }),

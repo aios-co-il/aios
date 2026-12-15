@@ -32,10 +32,17 @@ export default defineConfig({
           environment: "node",
           include: [
             "render-worker/test/**/*.test.ts",
+            // render-job.mjs of the Remotion worker, run with Remotion faked.
+            "workers/creative-video/remotion/test/**/*.test.mjs",
             "scripts/**/*.test.mjs",
             "scripts/**/*.test.ts",
+            "vite-plugins/**/*.test.ts",
             ".github/scripts/**/*.test.mjs",
             ".claude/hooks/**/*.test.mjs",
+            ".claude/hooks/**/*.test.ts",
+            // The Chrome extension has no runner of its own; its pure modules run here.
+            "extension/src/**/*.test.ts",
+            "extension/build/**/*.test.ts",
           ],
         },
       },

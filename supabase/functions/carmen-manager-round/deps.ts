@@ -3,8 +3,12 @@ import {
   type CardDraftWritePorts,
   cardDraftWritePorts,
 } from "../_shared/manager-round/card-draft-write.ts";
+import { rememberDaily } from "../_shared/carmen/daily-memory.ts";
 import { sendStaffAlert } from "../_shared/staff-alert/send.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { tenantAppLink } from "./app-link.ts";
+import type { CardDraftsLink } from "./brief/compose.ts";
+import type { RememberBrief } from "./brief/send.ts";
 import { COLLECTORS } from "./collectors/registry.ts";
 import type { CollectorRunDeps } from "./collectors/run.ts";
 import type { Collector } from "./collectors/types.ts";
@@ -25,7 +29,11 @@ export type RoundDeps = CollectorRunDeps & {
   directory: PeopleDirectory;
   cardDrafts: CardDraftWritePorts;
   send: SendStaffMessage;
-  collectors: readonly Collector[];
+  /** Keeps a sent brief in the person's shared memory (aios#1752). */
+  rememberBrief: RememberBrief;
+  /** The morning brief's link to the card-drafts page (app-link.ts). */
+  cardDraftsLink: CardDraftsLink;
+  collectors: ReadonlyArray<Collector>;
   clock: () => Date;
 };
 
@@ -35,7 +43,7 @@ export type RoundDeps = CollectorRunDeps & {
  */
 export function createRoundDeps(
   db: DbClient,
-  env: { supabaseUrl: string; serviceRoleKey: string },
+  env: { supabaseUrl: string; serviceRoleKey: string; appUrl: string | null },
 ): RoundDeps {
   return {
     db,
@@ -53,6 +61,15 @@ export function createRoundDeps(
         phone,
         message,
       }),
+    rememberBrief: (tenantId, userId, text) =>
+      rememberDaily(db, {
+        tenantId,
+        userId,
+        kind: "morningBrief",
+        content: text,
+      }),
+    cardDraftsLink: (tenantId) =>
+      tenantAppLink(db, tenantId, env.appUrl, "card-drafts"),
     collectors: COLLECTORS,
     clock: () => new Date(),
   };

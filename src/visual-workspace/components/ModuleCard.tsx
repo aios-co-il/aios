@@ -1,7 +1,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { Eye, EyeOff, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { SitemapNode } from "../hooks/useSitemap";
+import type { SitemapNode } from "../sitemap/buildSitemap";
 import {
   Tooltip,
   TooltipContent,

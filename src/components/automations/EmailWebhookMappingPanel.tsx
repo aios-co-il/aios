@@ -1,18 +1,19 @@
+import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Copy, Braces } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import {
   buildSampleWebhookJson,
-  buildSampleWebhookJsonFromAvailableFields,
   collectEmailMappedFields,
   usageLabel,
 } from "@/lib/emailWebhookMapping";
+import { AvailableFieldsHint } from "./email-webhook/AvailableFieldsHint";
+import { CurlExample } from "./email-webhook/CurlExample";
 
 interface Props {
   configuration: Record<string, any>;
-  availableFields: { key: string; label: string }[];
+  availableFields: Array<{ key: string; label: string }>;
   triggerType?: string;
   automationId?: string;
 }
@@ -23,8 +24,6 @@ export function EmailWebhookMappingPanel({
   triggerType,
   automationId,
 }: Props) {
-  const { toast } = useToast();
-
   const mappedFields = useMemo(
     () => collectEmailMappedFields(configuration, availableFields),
     [configuration, availableFields],
@@ -40,39 +39,12 @@ export function EmailWebhookMappingPanel({
       ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/automation-flow-webhook?automation_id=${automationId}`
       : null;
 
-  const copy = async (text: string, label: string) => {
-    await navigator.clipboard.writeText(text);
-    toast({ title: "הועתק", description: label });
-  };
+  const copy = (text: string, label: string) =>
+    void copyToClipboard(text, "הועתק", label);
 
   if (mappedFields.length === 0) {
-    const allFieldsJson = JSON.stringify(
-      buildSampleWebhookJsonFromAvailableFields(availableFields),
-      null,
-      2,
-    );
     return (
-      <div className="space-y-2 rounded-lg border border-dashed p-3">
-        <p className="text-right text-xs text-muted-foreground">
-          הוסף {"{{שדות}}"} לנושא / גוף / נמען — או השתמש בשדות הזמינים מהטריגר:
-        </p>
-        <pre
-          dir="ltr"
-          className="max-h-40 overflow-auto rounded-md border bg-background p-2 text-left text-[10px]"
-        >
-          {allFieldsJson}
-        </pre>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-full h-8 text-xs"
-          onClick={() => copy(allFieldsJson, "JSON שדות הטריגר הועתק")}
-        >
-          <Copy className="ml-1 h-3 w-3" />
-          העתק JSON שדות זמינים
-        </Button>
-      </div>
+      <AvailableFieldsHint availableFields={availableFields} copy={copy} />
     );
   }
 
@@ -139,25 +111,7 @@ export function EmailWebhookMappingPanel({
         </pre>
       </div>
 
-      {webhookUrl && (
-        <details className="rounded-md border bg-background/70 p-2">
-          <summary className="cursor-pointer text-right text-xs font-medium">
-            דוגמת curl
-          </summary>
-          <pre
-            dir="ltr"
-            className="mt-2 overflow-x-auto whitespace-pre-wrap text-left text-[10px]"
-          >
-            {`curl -X POST '${webhookUrl}' \\
-  -H 'Content-Type: application/json' \\
-  -H 'x-webhook-secret: YOUR_SECRET' \\
-  --data-binary @payload.json`}
-          </pre>
-          <p className="mt-1 text-right text-[10px] text-muted-foreground">
-            שמור את ה-JSON למעלה בקובץ payload.json ושלח.
-          </p>
-        </details>
-      )}
+      {webhookUrl && <CurlExample webhookUrl={webhookUrl} />}
     </div>
   );
 }

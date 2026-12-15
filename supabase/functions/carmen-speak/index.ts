@@ -7,22 +7,7 @@
 import { aiSpeak } from "../_shared/ai.ts";
 import { getCaller, getUserOpenAIKey } from "../_shared/userKey.ts";
 import { orgVoiceKeyAllowed } from "../_shared/carmen/voice-access.ts";
-
-const OPENAI_VOICES = new Set([
-  "alloy",
-  "ash",
-  "ballad",
-  "coral",
-  "echo",
-  "fable",
-  "nova",
-  "onyx",
-  "sage",
-  "shimmer",
-  "verse",
-  "marin",
-  "cedar",
-]);
+import { SPEECH_VOICES } from "../_shared/carmen/voices/voice-choice.ts";
 
 // Style steering for gpt-4o-mini-tts — native-sounding Israeli Hebrew.
 const HEBREW_STEERING =
@@ -34,7 +19,9 @@ const HEBREW_STEERING =
 // Enabled per-request with provider:'elevenlabs'; falls back to OpenAI on failure.
 async function elevenSpeak(text: string): Promise<Uint8Array | null> {
   const key = Deno.env.get("ELEVENLABS_API_KEY");
-  if (!key) return null;
+  if (!key) {
+    return null;
+  }
   const voiceId = Deno.env.get("ELEVENLABS_VOICE_ID") || "21m00Tcm4TlvDq8ikWAM";
   try {
     const r = await fetch(
@@ -81,13 +68,14 @@ function cleanForSpeech(raw: string): string {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
 
   try {
     const { text, voice, provider, instructions } = await req.json();
     const selectedVoice =
-      typeof voice === "string" && OPENAI_VOICES.has(voice) ? voice : "marin";
+      typeof voice === "string" && SPEECH_VOICES.has(voice) ? voice : "marin";
     const clean = cleanForSpeech(typeof text === "string" ? text : "");
     if (!clean) {
       return new Response(JSON.stringify({ error: "text is required" }), {
@@ -128,9 +116,12 @@ Deno.serve(async (req) => {
       ...(userKey ? { key: userKey } : {}),
     };
     let audio: Uint8Array | null = null;
-    if (provider === "elevenlabs" && !userKey) audio = await elevenSpeak(clean);
-    if (!audio)
+    if (provider === "elevenlabs" && !userKey) {
+      audio = await elevenSpeak(clean);
+    }
+    if (!audio) {
       audio = await aiSpeak(clean, { ...ttsOpts, voice: selectedVoice });
+    }
     if (!audio && selectedVoice === "marin") {
       console.warn("[carmen-speak] marin failed, falling back to shimmer");
       audio = await aiSpeak(clean, { ...ttsOpts, voice: "shimmer" });

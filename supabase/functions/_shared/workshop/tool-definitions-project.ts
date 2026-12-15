@@ -1,10 +1,12 @@
+import { WORKSHOP_IMPORT_FILE_TOOL } from "./tool-definition-import-file.ts";
+
 /** The workshop's project tools: start, assign a client, check connections, read a site, add assets, read state. */
 
 export const PROJECT_TOOLS = [
   {
     name: "workshop_start_project",
     description:
-      "פותחת פרויקט חדש בסדנה מבקשה חופשית אחת. מסיקה לבד סוג (סרטון, מודעה, קמפיין), פורמט לפי הערוץ, אורך וסצנות, וסגנון. לא שואלים את המשתמש על הגדרות. מחזירה item_id לשאר הכלים. כשפרויקט פתוח בלוח היא מסרבת, אלא אם המשתמש ביקש פרויקט חדש או נפרד: עבדי על הפרויקט הפתוח. לא עולה כסף.",
+      "פותחת פרויקט חדש בסדנה מבקשה חופשית אחת. מסיקה לבד סוג (סרטון, מודעה, קמפיין, עמוד נחיתה), פורמט לפי הערוץ, אורך וסצנות, וסגנון. לא שואלים את המשתמש על הגדרות. מחזירה item_id לשאר הכלים. כשפרויקט פתוח בלוח היא מסרבת, אלא אם המשתמש ביקש פרויקט חדש או נפרד: עבדי על הפרויקט הפתוח. לא עולה כסף.",
     parameters: {
       type: "object",
       properties: {
@@ -19,7 +21,7 @@ export const PROJECT_TOOLS = [
         },
         kind: {
           type: "string",
-          enum: ["video", "static", "campaign"],
+          enum: ["video", "static", "campaign", "landing"],
           description: "רק אם המשתמש אמר במפורש; אחרת מסיקים מהבקשה",
         },
         formats: {
@@ -115,6 +117,7 @@ export const PROJECT_TOOLS = [
       required: ["item_id", "assets"],
     },
   },
+  WORKSHOP_IMPORT_FILE_TOOL,
   {
     name: "workshop_get_state",
     description:

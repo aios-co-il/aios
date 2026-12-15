@@ -8,7 +8,7 @@ import type { CreativeVisualStyleId } from "./visualStyles";
 export type CopyMood =
   "urgent" | "doubt" | "screen" | "offer" | "place" | "human" | "neutral";
 
-const MOOD_RULES: { id: CopyMood; test: RegExp; lock: string }[] = [
+const MOOD_RULES: Array<{ id: CopyMood; test: RegExp; lock: string }> = [
   {
     id: "urgent",
     test: /פומו|המתחרים|נסגר|עכשיו|תפסיק|הזדמנות|FOMO|competit|last chance/i,
@@ -54,22 +54,29 @@ const STYLE_BOARD_RECIPES = [
   "organic sea-window stone",
 ].join("; ");
 
-export const detectCopyMood = (text: string): CopyMood => {
+export function detectCopyMood(text: string): CopyMood {
   for (const rule of MOOD_RULES) {
-    if (rule.test.test(text)) return rule.id;
+    if (rule.test.test(text)) {
+      return rule.id;
+    }
   }
   return "neutral";
-};
+}
 
-const moodLock = (mood: CopyMood) =>
-  MOOD_RULES.find((rule) => rule.id === mood)?.lock ??
-  "MOOD: invent a premium commercial treatment that a stranger would say belongs to THIS sentence and THIS brand. Do not pick a look from a style catalog.";
+function moodLock(mood: CopyMood) {
+  return (
+    MOOD_RULES.find((rule) => rule.id === mood)?.lock ??
+    "MOOD: invent a premium commercial treatment that a stranger would say belongs to THIS sentence and THIS brand. Do not pick a look from a style catalog."
+  );
+}
 
-export const isOptionalCostume = (
+export function isOptionalCostume(
   styleId?: CreativeVisualStyleId | null,
-): boolean => !!styleId && styleId !== "adaptive";
+): boolean {
+  return !!styleId && styleId !== "adaptive";
+}
 
-export const buildAdaptiveTreatment = ({
+export function buildAdaptiveTreatment({
   copyText,
   copyLabel,
   title,
@@ -81,9 +88,9 @@ export const buildAdaptiveTreatment = ({
   copyLabel?: string;
   title?: string;
   brief?: string;
-  brandColors?: string[];
+  brandColors?: Array<string>;
   costumeLabel?: string;
-}): string => {
+}): string {
   const parts = parseCreativeCopy(copyText ?? "", title);
   const idea =
     strongestLine(copyText ?? "", title) || parts.headline || parts.body;
@@ -116,4 +123,4 @@ export const buildAdaptiveTreatment = ({
   ]
     .filter(Boolean)
     .join("\n");
-};
+}

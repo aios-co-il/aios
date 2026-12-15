@@ -49,13 +49,17 @@ export function CRMAlerts() {
   const { data: clients = [] } = useQuery({
     queryKey: ["crm-alerts-clients", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("clients")
         .select("id, name, tier, services")
         .eq("tenant_id", tenantId)
         .in("status", ["active", "onboarding"]);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data ?? [];
     },
     enabled: !!tenantId,
@@ -67,14 +71,18 @@ export function CRMAlerts() {
   const { data: commLogs = [] } = useQuery({
     queryKey: ["crm-alerts-comm", clientIds.join(","), tenantId],
     queryFn: async () => {
-      if (!clientIds.length || !tenantId) return [];
+      if (!clientIds.length || !tenantId) {
+        return [];
+      }
       const { data, error } = await (supabase as any)
         .from("communication_logs")
         .select("client_id, status, created_at")
         .in("client_id", clientIds)
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data ?? [];
     },
     enabled: clientIds.length > 0 && !!tenantId,
@@ -84,14 +92,18 @@ export function CRMAlerts() {
   const { data: seoUpdates = [] } = useQuery({
     queryKey: ["crm-alerts-seo", clientIds.join(","), tenantId],
     queryFn: async () => {
-      if (!clientIds.length || !tenantId) return [];
+      if (!clientIds.length || !tenantId) {
+        return [];
+      }
       const { data, error } = await (supabase as any)
         .from("seo_monthly_updates")
         .select("client_id, month, status")
         .in("client_id", clientIds)
         .eq("tenant_id", tenantId)
         .order("month", { ascending: false });
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data ?? [];
     },
     enabled: clientIds.length > 0 && !!tenantId,
@@ -132,7 +144,9 @@ export function CRMAlerts() {
       .sort((a: any, b: any) => a.score - b.score);
   }, [clients, commLogs, seoUpdates]);
 
-  if (alertRows.length === 0) return null;
+  if (alertRows.length === 0) {
+    return null;
+  }
 
   const redCount = alertRows.filter(
     (r: any) => r.overallStatus === "red",
@@ -142,14 +156,11 @@ export function CRMAlerts() {
   ).length;
 
   return (
-    <Card
-      className="border-orange-200 bg-orange-50/30 dark:bg-orange-950/10"
-      dir="rtl"
-    >
+    <Card className="border-brand-highlight/60" dir="rtl">
       <CardHeader className="pb-2 pt-3 px-4">
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-orange-500" />
+            <AlertTriangle className="h-4 w-4 text-status-progress" />
             התראות CRM
             <div className="flex gap-1">
               {redCount > 0 && (
@@ -160,7 +171,7 @@ export function CRMAlerts() {
               {yellowCount > 0 && (
                 <Badge
                   variant="outline"
-                  className="text-xs h-5 px-1.5 bg-yellow-100 text-yellow-800 border-yellow-300"
+                  className="text-xs h-5 px-1.5 bg-status-progress-surface text-status-foreground border-brand-highlight/60"
                 >
                   🟡 {yellowCount}
                 </Badge>
@@ -190,8 +201,8 @@ export function CRMAlerts() {
                 key={client.id}
                 className={`flex items-start justify-between gap-2 p-2 rounded-md border text-sm ${
                   client.overallStatus === "red"
-                    ? "bg-red-50 border-red-200"
-                    : "bg-yellow-50 border-yellow-200"
+                    ? "bg-surface-status-red border-destructive"
+                    : "bg-surface-status-yellow border-brand-highlight/60"
                 }`}
               >
                 <div className="flex items-start gap-2 flex-1 min-w-0">
@@ -211,15 +222,15 @@ export function CRMAlerts() {
                         variant="outline"
                         className={`text-xs h-4 px-1 ${
                           client.overallStatus === "red"
-                            ? "bg-red-100 text-red-700 border-red-300"
-                            : "bg-yellow-100 text-yellow-700 border-yellow-300"
+                            ? "bg-surface-status-red text-destructive border-destructive"
+                            : "bg-status-progress-surface text-status-foreground border-brand-highlight/60"
                         }`}
                       >
                         {client.score}
                       </Badge>
                     </div>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      {(client.flags as FlagKey[])
+                      {(client.flags as Array<FlagKey>)
                         .slice(0, 3)
                         .map((flag: FlagKey) => (
                           <Badge

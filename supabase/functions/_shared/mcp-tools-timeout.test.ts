@@ -1,5 +1,5 @@
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { codingAgentDispatchTimeoutResult } from "./mcp-tools.ts";
+import { codingAgentDispatchTimeoutResult } from "./mcp-dispatch-timeout.ts";
 
 Deno.test(
   "codingAgentDispatchTimeoutResult forbids false not-received claims",

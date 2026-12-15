@@ -29,8 +29,8 @@ import type {
  * ad group and ad rows under the same campaign id.
  */
 export function summarizeGoogleAdsCampaigns(
-  allRecords: GoogleReportRecord[],
-  tables: GoogleReportTable[],
+  allRecords: Array<GoogleReportRecord>,
+  tables: Array<GoogleReportTable>,
 ): GoogleAdsCampaignSummary {
   const records = allRecords.filter((record) =>
     shouldIncludeInAdsDashboardAggregate(record.data, "google_ads"),
@@ -63,6 +63,7 @@ export function summarizeGoogleAdsCampaigns(
     row.spend += Number(data.cost) || Number(data.spend) || 0;
     row.conversions += Number(data.conversions) || 0;
     row.conversions_value += Number(data.conversions_value) || 0;
+    row.leads = (row.leads ?? 0) + (Number(data.leads) || 0);
   }
 
   const campaigns = [...map.values()]

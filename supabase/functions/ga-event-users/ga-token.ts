@@ -6,11 +6,13 @@
  */
 import type { Json } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 type Integration = {
   id: string;
   api_key: string | null;
   settings: Json | null;
+  updated_at: string;
 };
 
 /** The connection's access token, refreshed when it is about to expire. */
@@ -34,32 +36,29 @@ export async function freshGaToken(
   if (!refreshToken || (expiresAt && expiresAt > Date.now() + 5 * 60 * 1000)) {
     return current;
   }
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: Deno.env.get("GOOGLE_CLIENT_ID") ?? "",
-      client_secret: Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "",
-      refresh_token: refreshToken,
-      grant_type: "refresh_token",
-    }),
-  });
-  const data = await response.json().catch(() => ({}));
+  const response = await refreshGoogleAccessToken(
+    {
+      clientId: Deno.env.get("GOOGLE_CLIENT_ID") ?? "",
+      clientSecret: Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "",
+    },
+    refreshToken,
+  );
+  const data = response.data;
   if (!response.ok || typeof data.access_token !== "string") {
     throw new Error(`GA token refresh failed (HTTP ${response.status})`);
   }
   settings.expires_at = new Date(
     Date.now() + Number(data.expires_in ?? 3600) * 1000,
   ).toISOString();
-  // Saved only while the connection still holds the token read above, so a
-  // reconnect that lands during the refresh keeps its own settings.
-  const update = db
+  // Saved only while the connection is unchanged since it was read, so a
+  // reconnect that lands during the refresh keeps its own settings. The row's
+  // api_key is empty once the tokens live in integration_secrets, so
+  // updated_at is the version to compare.
+  const { error } = await db
     .from("tenant_integrations")
     .update({ api_key: data.access_token, settings: settings as Json })
-    .eq("id", integration.id);
-  const { error } = await (integration.api_key === null
-    ? update.is("api_key", null)
-    : update.eq("api_key", integration.api_key));
+    .eq("id", integration.id)
+    .eq("updated_at", integration.updated_at);
   if (error) {
     console.error("[ga-event-users] token not saved:", error.message);
   }

@@ -7,7 +7,7 @@
  */
 import {
   replacedRecordsFilter,
-  resolvePruneStart,
+  resolvePruneRange,
   type SyncWindow,
 } from "../report-sync-window.ts";
 import { CAMPAIGN_LEVEL_FILTER } from "./campaign-records.ts";
@@ -30,7 +30,7 @@ type TableApi = {
   select(columns: string): FilterChain;
   update(values: Record<string, unknown>): FilterChain;
   delete(): FilterChain;
-  insert(rows: Record<string, unknown>[]): DbResult;
+  insert(rows: Array<Record<string, unknown>>): DbResult;
 };
 export type SyncDbClient = { from(table: string): TableApi };
 
@@ -110,21 +110,19 @@ export async function writeAdsWindow(
     createdBy?: string | null;
     window: SyncWindow;
     records: Array<{ date?: unknown }>;
-    levelsOk: readonly AdsEntityLevel[];
+    levelsOk: ReadonlyArray<AdsEntityLevel>;
     chunkSize?: number;
   },
 ): Promise<{ inserted: number; error?: string }> {
-  const pruneStart = resolvePruneStart(
+  const { pruneStart, pruneEnd } = resolvePruneRange(
     input.window,
-    input.records.map((record) =>
-      typeof record.date === "string" ? record.date : null,
-    ),
+    input.records,
   );
   const { error: deleteError } = await clients.deleteClient
     .from("crm_records")
     .delete()
     .eq("table_id", input.tableId)
-    .or(replacedLevelRecordsFilter(pruneStart, input.levelsOk));
+    .or(replacedLevelRecordsFilter(pruneStart, pruneEnd, input.levelsOk));
   if (deleteError) {
     return { inserted: 0, error: `delete: ${deleteError.message || "error"}` };
   }
@@ -193,9 +191,10 @@ export async function confirmEmptyPlan(
  */
 export function replacedLevelRecordsFilter(
   pruneStart: string,
-  levels: readonly AdsEntityLevel[],
+  pruneEnd: string,
+  levels: ReadonlyArray<AdsEntityLevel>,
 ): string {
-  const dateFilter = replacedRecordsFilter(pruneStart);
+  const dateFilter = replacedRecordsFilter(pruneStart, pruneEnd);
   const kept = ADS_LEVELS.filter((level) => levels.includes(level));
   if (kept.length === ADS_LEVELS.length) {
     return dateFilter;

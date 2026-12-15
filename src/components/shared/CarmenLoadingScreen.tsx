@@ -6,40 +6,27 @@ import {
   registerCarmenScene,
   registerCarmenWait,
 } from "@/lib/carmenLoaderSignal";
+import { assistantLine, useAssistantVoice } from "./assistantVoice";
+import { CarmenWorkingScene } from "./CarmenWorkingScene";
 
 /**
  * Carmen "working" loading screen — shown while a route chunk or its data is
  * still resolving, so pages never flash an empty state before data lands.
  *
- * The motion is a 5-second silent loop of Carmen typing (she turns to wink
- * halfway, so a frame swap could not line up), 640×480 and about 75 KB. Its
- * first frame is the poster, shown at once and alone under reduced motion.
+ * The scene follows the organization's Carmen style (`CarmenWorkingScene`).
  */
 
-const SCENE_VIDEO = "/carmen/carmen-working.mp4";
-const SCENE_POSTER = "/carmen/carmen-working.webp";
-
 const DEFAULT_MESSAGES = [
-  "כרמן אוספת את הנתונים…",
-  "מסדרת את הטבלאות…",
-  "בודקת הרשאות…",
+  "{name} {אוספת|אוסף} את הנתונים…",
+  "{מסדרת|מסדר} את הטבלאות…",
+  "{בודקת|בודק} הרשאות…",
   "עוד רגע הכול על המסך…",
 ];
 
-let posterPrefetched = false;
-
-/** Warm the browser cache so the loader itself never arrives late. */
-function prefetchCarmenPoster() {
-  if (posterPrefetched || typeof window === "undefined") {
-    return;
-  }
-  posterPrefetched = true;
-  const img = new Image();
-  img.src = SCENE_POSTER;
-}
-
 function prefersReducedMotion() {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
+  if (typeof window === "undefined" || !window.matchMedia) {
+    return false;
+  }
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
@@ -47,14 +34,16 @@ function prefersReducedMotion() {
 let lastMessageIndex = 0;
 
 function useRotatingMessage(
-  messages: string[],
+  messages: Array<string>,
   intervalMs: number,
   resume: boolean,
 ) {
   const [index, setIndex] = useState(() => (resume ? lastMessageIndex : 0));
 
   useEffect(() => {
-    if (messages.length < 2 || prefersReducedMotion()) return;
+    if (messages.length < 2 || prefersReducedMotion()) {
+      return;
+    }
     const timer = window.setInterval(
       () =>
         setIndex((current) => {
@@ -79,7 +68,9 @@ function useSceneVisible(delayMs: number) {
   const [visible, setVisible] = useState(() => continued || delayMs <= 0);
 
   useEffect(() => {
-    if (visible) return;
+    if (visible) {
+      return;
+    }
     const timer = window.setTimeout(() => setVisible(true), delayMs);
     return () => window.clearTimeout(timer);
   }, [visible, delayMs]);
@@ -105,13 +96,19 @@ function useFadeOutOnUnmount<T extends HTMLElement>(active: boolean) {
   const ref = useRef<T>(null);
 
   useLayoutEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     const element = ref.current;
     return () => {
-      if (!element?.isConnected || prefersReducedMotion()) return;
+      if (!element?.isConnected || prefersReducedMotion()) {
+        return;
+      }
 
       const rect = element.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
+      if (rect.width === 0 || rect.height === 0) {
+        return;
+      }
 
       const ghost = element.cloneNode(true) as HTMLElement;
       Object.assign(ghost.style, {
@@ -129,7 +126,9 @@ function useFadeOutOnUnmount<T extends HTMLElement>(active: boolean) {
 
       let removed = false;
       const remove = () => {
-        if (removed) return;
+        if (removed) {
+          return;
+        }
         removed = true;
         ghost.remove();
         unsubscribe();
@@ -157,83 +156,13 @@ function useFadeOutOnUnmount<T extends HTMLElement>(active: boolean) {
   return ref;
 }
 
-type CarmenSceneSize = "sm" | "md" | "lg";
-
-const SCENE_WIDTH: Record<CarmenSceneSize, string> = {
-  sm: "w-[164px]",
-  md: "w-[300px]",
-  lg: "w-[420px]",
-};
-
-/** The animated scene on its own — Carmen typing, without any copy around it. */
-export function CarmenWorkingScene({
-  size = "md",
-  className,
-}: {
-  size?: CarmenSceneSize;
-  className?: string;
-}) {
-  useEffect(prefetchCarmenPoster, []);
-  const [still] = useState(prefersReducedMotion);
-
-  return (
-    <div
-      className={cn(
-        "relative animate-carmen-breathe motion-reduce:animate-none",
-        SCENE_WIDTH[size],
-        className,
-      )}
-    >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-primary/15 bg-[#0b1020] shadow-[0_18px_45px_-20px_rgba(15,23,42,0.75)]">
-        {still ? (
-          <img
-            src={SCENE_POSTER}
-            alt=""
-            aria-hidden
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <video
-            src={SCENE_VIDEO}
-            poster={SCENE_POSTER}
-            aria-hidden
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-
-        {/* Keyboard light spill, tied to the keystroke rhythm. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-[48%] right-[22%] bottom-[2%] h-[14%] animate-carmen-screen-flicker rounded-full bg-sky-400/40 blur-2xl motion-reduce:animate-none"
-        />
-
-        {/* Data bits lifting off the keyboard toward the holo panels. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0">
-          {[0, 1, 2, 3].map((i) => (
-            <span
-              key={i}
-              className="absolute bottom-[10%] h-1.5 w-1.5 rounded-[2px] bg-cyan-300/90 animate-carmen-data-rise motion-reduce:hidden"
-              style={{ left: `${55 + i * 5}%`, animationDelay: `${i * 0.8}s` }}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export interface CarmenLoadingScreenProps {
   /** `page` fills the route area, `card` sits inside a panel, `inline` is a single row. */
   variant?: "page" | "card" | "inline";
+  /** Written for `assistantLine`: `{name}` and `{feminine|masculine}` slots. */
   title?: string;
-  /** Rotating status lines; pass one item to keep it static. */
-  messages?: string[];
+  /** Rotating status lines, written like `title`; pass one item to keep it static. */
+  messages?: Array<string>;
   /** Wait this long before showing the scene; the thin route bar covers this gap. */
   delayMs?: number;
   className?: string;
@@ -241,16 +170,22 @@ export interface CarmenLoadingScreenProps {
 
 export function CarmenLoadingScreen({
   variant = "page",
-  title = "כרמן מכינה לך את המסך",
+  title = "{name} {מכינה|מכין} לך את המסך",
   messages = DEFAULT_MESSAGES,
   delayMs = 450,
   className,
 }: CarmenLoadingScreenProps) {
   const { visible, continued } = useSceneVisible(delayMs);
-  const message = useRotatingMessage(messages, 3400, continued);
+  const voice = useAssistantVoice();
+  const message = assistantLine(
+    useRotatingMessage(messages, 3400, continued),
+    voice,
+  );
   const fadeOutRef = useFadeOutOnUnmount<HTMLDivElement>(visible);
 
-  if (!visible) return null;
+  if (!visible) {
+    return null;
+  }
 
   // A continued scene is already on screen from the previous step — no re-entry.
   const enter = continued
@@ -298,7 +233,9 @@ export function CarmenLoadingScreen({
       <CarmenWorkingScene size={variant === "page" ? "lg" : "md"} />
 
       <div className="flex flex-col items-center gap-2 text-center">
-        <p className="text-base font-semibold text-foreground">{title}</p>
+        <p className="text-base font-semibold text-foreground">
+          {assistantLine(title, voice)}
+        </p>
         <div className="flex items-center gap-2">
           <p
             key={message}

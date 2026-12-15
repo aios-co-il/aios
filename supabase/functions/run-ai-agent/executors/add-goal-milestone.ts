@@ -1,0 +1,39 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import type { ToolExecutionContext } from "../tool-context.ts";
+import { addGoalMilestone } from "../../_shared/goal-execution.ts";
+
+type AddGoalMilestoneArgs = {
+  goal_id: string;
+  title: string;
+  description?: string;
+  due_date?: string;
+};
+
+export async function executeAddGoalMilestone(
+  args: AddGoalMilestoneArgs,
+  context: ToolExecutionContext,
+) {
+  const input = addGoalMilestoneInputSchema.parse(args);
+
+  const { supabase, tenantId, actorUserId } = context;
+
+  const milestone = await addGoalMilestone(supabase, {
+    tenantId,
+    goalId: input.goal_id,
+    title: input.title,
+    description: input.description,
+    dueDate: input.due_date,
+    actorUserId,
+  });
+  return { milestone };
+}
+
+const addGoalMilestoneInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    goal_id: z.string(),
+    title: z.string(),
+    description: z.string().optional(),
+    due_date: z.string().optional(),
+  }),
+);

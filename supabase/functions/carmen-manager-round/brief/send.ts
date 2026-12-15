@@ -3,7 +3,8 @@
  * brief recipient, from Carmen's own line. Each recipient's slot is claimed
  * just before their send, so a failure never sends it twice, and a recipient
  * the call had no time for gets it on the next call within the slot's stale
- * window. Each outcome is recorded on the findings the brief listed.
+ * window. Each outcome is recorded on the findings the brief listed, and a
+ * brief that went out is kept in the person's shared memory (aios#1752).
  */
 import { jerusalemYmd } from "../../_shared/calendarTimeZone.ts";
 import { BRIEF_CRON } from "../../_shared/manager-round/brief-schedule.ts";
@@ -27,16 +28,28 @@ export const BRIEF_STATE_PREFIX = "brief:";
 export type BriefDeps = GatherDeps & {
   state: RoundStateStore;
   send: SendStaffMessage;
+  /**
+   * Keeps the brief the owner got in their shared memory (aios#1752), so Lilo and Carmen
+   * answer "what's new today" from it at once. Never throws.
+   */
+  rememberBrief?: RememberBrief;
 };
+
+/** Saves the brief text for one user of one org. */
+export type RememberBrief = (
+  tenantId: string,
+  userId: string,
+  text: string,
+) => Promise<unknown>;
 
 export type BriefRun = {
   tenantId: string;
   settings: ManagerSettings;
   now: Date;
   /** Resolved only when the brief is due. */
-  recipients: () => Promise<Recipient[]>;
+  recipients: () => Promise<Array<Recipient>>;
   /** Round state read at the start of the run: a brief slot it shows as claimed is skipped before anything is read. */
-  state: RoundStateRow[];
+  state: Array<RoundStateRow>;
   floors: NotifyFloors;
   /** The call's send window (round.ts). */
   budget: RoundBudget;
@@ -48,7 +61,7 @@ export type BriefRun = {
 
 export type BriefReport = {
   slot: string;
-  sent: { key: string; status: string; text?: string }[];
+  sent: Array<{ key: string; status: string; text?: string }>;
   /**
    * Recipients not tried: no time left in the call, or the settings changed
    * during the run (claimUnlessChanged). The next call tries them.
@@ -99,7 +112,7 @@ export async function sendBriefIfDue(
  * it, so the call need not read the brief's content again.
  */
 function slotClaimed(
-  state: RoundStateRow[],
+  state: Array<RoundStateRow>,
   recipient: Recipient,
   slot: Date,
 ): boolean {
@@ -165,5 +178,8 @@ async function briefOne(
     .slice(0, BRIEF_MAX_DECISIONS)
     .map((item) => item.id);
   await deps.deliveries.recordBrief(run.tenantId, listed, recipient, outcome);
+  if (wentOut(outcome.status) && recipient.user_id && deps.rememberBrief) {
+    await deps.rememberBrief(run.tenantId, recipient.user_id, text);
+  }
   return { key: recipient.key, status: outcome.status };
 }

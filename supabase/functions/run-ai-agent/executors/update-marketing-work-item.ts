@@ -1,0 +1,71 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { jsonPayloadSchema } from "../tool-input-schemas.ts";
+import type { Json } from "../../_shared/database.types.ts";
+
+import type { ToolExecutionContext } from "../tool-context.ts";
+import { stripServerOnlyPayloadKeys } from "../../_shared/workshop/blocked-tools.ts";
+
+type UpdateMarketingWorkItemArgs = {
+  item_id: string;
+  title?: string;
+  status?: "draft" | "in_progress" | "review" | "approved" | "archived";
+  payload_patch?: Json;
+};
+
+export async function executeUpdateMarketingWorkItem(
+  args: UpdateMarketingWorkItemArgs,
+  context: ToolExecutionContext,
+) {
+  const input = updateMarketingWorkItemInputSchema.parse(args);
+
+  const { supabase, tenantId } = context;
+
+  // The workshop's budget and project state are written only by its own server code.
+  let droppedKeys: Array<string> = [];
+  let payloadPatch: Json | undefined;
+  const patch = input.payload_patch;
+  if (patch) {
+    const safe = stripServerOnlyPayloadKeys(patch);
+    droppedKeys = safe.dropped;
+    payloadPatch = workshopPayloadPatchSchema.parse(safe.patch);
+  }
+  // Merges the patch in SQL (payload || patch), so a concurrent workshop write survives.
+  const { data: rows, error } = await supabase.rpc(
+    "patch_marketing_work_item",
+    {
+      p_item_id: input.item_id,
+      p_tenant_id: tenantId,
+      p_title: input.title ?? undefined,
+      p_status: input.status ?? undefined,
+      p_payload_patch: payloadPatch ?? undefined,
+    },
+  );
+  if (error) {
+    throw error;
+  }
+  const updated = Array.isArray(rows) ? rows[0] : rows;
+  if (!updated) {
+    return { error: "עבודה לא נמצאה" };
+  }
+  if (droppedKeys.length === 0) {
+    return { success: true, item: updated };
+  }
+  return {
+    success: true,
+    item: updated,
+    ignored_payload_keys: droppedKeys,
+    message: `לא עודכנו: ${droppedKeys.join(", ")}. את התקציב ואת מצב הפרויקט של הסדנה כותבת רק הסדנה עצמה.`,
+  };
+}
+
+const updateMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    payload_patch: z.record(jsonPayloadSchema).optional(),
+    item_id: z.string({ required_error: "item_id is required" }),
+    title: z.string().optional(),
+    status: z.string().optional(),
+  }),
+);
+
+const workshopPayloadPatchSchema = z.record(jsonPayloadSchema).optional();

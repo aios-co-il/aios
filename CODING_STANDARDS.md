@@ -1,6 +1,6 @@
 # Work standard
 
-Each rule applies to the lines your change adds or edits. Rules for one area live in `.claude/rules/` (mirrored to `.cursor/rules/`) and load when you touch its paths: `typescript`, `edge-functions`, `migrations`, `frontend`, `tests`.
+Each rule applies to the lines your change adds or edits. Rules for one area live in `.claude/rules/` (mirrored to `.cursor/rules/`) and load when you touch its paths: `typescript`, `edge-functions`, `migrations`, `frontend`, `tests`; general code spacing lives in `.claude/rules/readability.md`.
 
 ## Steps
 
@@ -11,7 +11,7 @@ Each rule applies to the lines your change adds or edits. Rules for one area liv
 2. **While writing.** Done when each file you create satisfies the scoped rules for its path at its first commit.
 3. **Before every push: self-review.** Done when all of these pass on the current diff:
    - Verification per `docs/agents/development.md` passes, `pnpm format:check` passes, and `pnpm exec eslint <changed files>` shows no warning on lines you add or edit (Lint and language).
-   - You walked every rule below and the scoped rules matching your diff over `git diff origin/develop...` (or ran `/code-review origin/develop`) and fixed each hit.
+   - You ran `/code-review origin/develop` on the current diff (or walked every rule below and the scoped rules matching it over `git diff origin/develop...`), fixed or answered each finding, and recorded the review with `node .claude/hooks/push-review-gate.ts record`, which the Claude Code pre-push gate checks.
    - `git merge-tree --write-tree HEAD origin/<branch>` against each open PR that touches your files shows no conflict, or the PR body says which lands first.
 4. **Open or update the PR** with `/create-pr`. Done when the PR and its Linear issue meet `AGENTS.md` § Pull requests and `docs/agents/releases.md`.
 5. **When asked to address review**, answer every open human and bot thread with the commit that fixes it or the reason no change is needed (`/pr-review-fixer`). Routines follow `docs/agents/autonomic-issues.md`.
@@ -38,11 +38,15 @@ Each rule applies to the lines your change adds or edits. Rules for one area liv
 
 8. **Configuration over hard-coding**: phones, allowlists and tenant-specific values live in settings or env secrets.
 9. **Scope CI secrets to the steps that use them.**
-10. **Names and addresses**: the product is "Carmen Marketing OS"; each new public address uses `@aios.co.il`.
+10. **Names and addresses**: the product is "AIOS" and its AI assistant is "Carmen"; each new public address uses `@aios.co.il`.
 11. **Every deferred item, workaround or `FIXME` carries a Linear id** in the code or the PR body.
-12. **Tenant-keyed and private**: every unique and dedupe key in code and migrations includes `tenant_id`, and uploads go to private buckets read through signed URLs.
+12. **Tenant-keyed and private**: every unique and dedupe key in code and migrations includes `tenant_id`, and uploads go to private buckets read through signed URLs. Exception: the public `site-media` bucket, whose files appear only on public site pages (`docs/site-cms-plan.md` §3.3).
 13. **A bug fix ships a test that fails on the old code** at the integration point that broke (`.claude/rules/tests.md`).
 
 ### Agent docs
 
 14. **One home per rule**: a rule in `AGENTS.md`, a skill or `docs/agents/*` points to its source instead of restating config values or another doc, uses the same definitions as the docs it touches, states the target behaviour positively, and drops exposition. When behaviour changes, update the doc agents read for that area in the same PR.
+
+### Tenant isolation and access
+
+15. **Tenant isolation and access never weaken.** AIOS is multi-tenant (`TENANT_ISOLATION.md`). Every read or write of tenant data filters by a trusted `tenant_id` (the caller's membership, never a request body); every path keeps its authentication, tenant membership, role, approval and outbound-guard checks, and a moved or extracted query or helper keeps them in the same order, so no new caller reaches it without them. `node scripts/check-tenant-scope.ts` shows no new finding, and its baseline only goes down. A change to RLS, grants, roles, permission personas or secrets is its own PR that names it in the body; a refactor or cleanup leaves access exactly as it was.

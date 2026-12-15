@@ -1,11 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import {
-  useQuery,
-  useQueryClient,
-  useMutation,
-  skipToken,
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient, skipToken } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTenantPath } from "@/hooks/useTenantPath";
@@ -16,7 +11,6 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -103,20 +97,11 @@ type SelectedContact = {
   activeChatProvider?: string | null;
 };
 
-const normalizePhone = (phone?: string | null) => {
-  if (!phone) return "";
-  const digits = (phone.match(/\d+/g) || []).join("");
-  let p = digits.replace(/^00/, "");
-  if (p.startsWith("972")) p = p.slice(3);
-  if (p.startsWith("0")) p = p.slice(1);
-  return p.slice(-9);
-};
-
 export default function Chat() {
   const { clientId } = useParams();
   const { tenantId } = useCurrentTenant();
   const { buildPath } = useTenantPath();
-  const { userAgencyIds, isLoading: agenciesLoading } = useUserAgencies();
+  const { userAgencyIds } = useUserAgencies();
   const { selectedAgency } = useAgency();
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
@@ -154,14 +139,18 @@ export default function Chat() {
   const { data: allTags = [] } = useQuery({
     queryKey: ["chat-tags", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("chat_tags")
         .select("*")
         .eq("tenant_id", tenantId)
         .order("sort_order", { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!tenantId,
@@ -177,21 +166,28 @@ export default function Chat() {
 
   // Get tags for a specific contact
   const getContactTagIds = useCallback(
-    (contact: Contact): string[] => {
+    (contact: Contact): Array<string> => {
       return allContactTags
         .filter((ct) => {
-          if (contact.contact_type === "client" && ct.client_id === contact.id)
+          if (
+            contact.contact_type === "client" &&
+            ct.client_id === contact.id
+          ) {
             return true;
-          if (contact.contact_type === "lead" && ct.lead_id === contact.id)
+          }
+          if (contact.contact_type === "lead" && ct.lead_id === contact.id) {
             return true;
-          if (contact.contact_type === "group" && ct.group_id === contact.id)
+          }
+          if (contact.contact_type === "group" && ct.group_id === contact.id) {
             return true;
+          }
           if (
             contact.contact_type === "unknown" &&
             contact.sender_phone &&
             ct.sender_phone === contact.sender_phone
-          )
+          ) {
             return true;
+          }
           return false;
         })
         .map((ct) => ct.tag_id);
@@ -223,7 +219,9 @@ export default function Chat() {
   // When filtering by a specific connection, also constrain by its provider
   // (helps disambiguate e.g. Green API vs Telegram owned by the same user).
   const providerFilter = useMemo<string | null>(() => {
-    if (chatFilter.kind !== "connection") return null;
+    if (chatFilter.kind !== "connection") {
+      return null;
+    }
     const c = chatConnections.find((c) => c.id === chatFilter.integrationId);
     return c?.active_chat_provider ?? null;
   }, [chatConnections, chatFilter]);
@@ -238,7 +236,9 @@ export default function Chat() {
       providerFilter ?? "any",
     ],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
 
       const { data, error } = await supabase.rpc("get_chat_contacts", {
         p_tenant_id: tenantId,
@@ -278,7 +278,9 @@ export default function Chat() {
 
   // Realtime subscription for whatsapp_groups updates (name changes)
   useEffect(() => {
-    if (!tenantId) return;
+    if (!tenantId) {
+      return;
+    }
 
     const channel = supabase
       .channel("whatsapp-groups-changes")
@@ -289,7 +291,7 @@ export default function Chat() {
           schema: "public",
           table: "whatsapp_groups",
         },
-        (payload) => {
+        () => {
           // Invalidate queries to refresh the list with new group name
           queryClient.invalidateQueries({
             queryKey: ["active-chats", tenantId],
@@ -307,14 +309,18 @@ export default function Chat() {
   const { data: searchResults, isLoading: searchLoading } = useQuery({
     queryKey: ["search-contacts", tenantId, debouncedSearch],
     queryFn: async () => {
-      if (!tenantId || !debouncedSearch) return [];
+      if (!tenantId || !debouncedSearch) {
+        return [];
+      }
 
       const { data, error } = await supabase.rpc("search_contacts_for_chat", {
         p_search_term: debouncedSearch,
         p_tenant_id: tenantId,
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       return (data || []).map((contact: any) => ({
         id: contact.contact_id,
@@ -345,7 +351,9 @@ export default function Chat() {
   const { data: telegramContacts = [] } = useQuery({
     queryKey: ["telegram-contacts", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       // Get distinct chat_ids from telegram_messages for all user's tenants (RLS handles filtering)
       const { data, error } = await supabase
         .from("telegram_messages")
@@ -356,7 +364,9 @@ export default function Chat() {
         .order("created_at", { ascending: false })
         .limit(500);
 
-      if (error || !data) return [];
+      if (error || !data) {
+        return [];
+      }
 
       // Group by chat_id to get unique contacts.
       // Names live on inbound messages (sender_name/sender_username may be null on outbound),
@@ -433,7 +443,9 @@ export default function Chat() {
   }, []);
 
   const isTodayLocal = (iso?: string | null) => {
-    if (!iso) return false;
+    if (!iso) {
+      return false;
+    }
     const d = new Date(iso);
     return (
       d.getFullYear() === todayParts.y &&
@@ -590,7 +602,9 @@ export default function Chat() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user || !tenantId) throw new Error("No user found");
+      if (!user || !tenantId) {
+        throw new Error("No user found");
+      }
 
       // Delete messages permanently
       const { error } = await supabase
@@ -598,7 +612,9 @@ export default function Chat() {
         .delete()
         .eq("connection_user_id", user.id);
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       toast.success("ההיסטוריה נמחקה לצמיתות");
       queryClient.invalidateQueries({ queryKey: ["active-chats", tenantId] });
@@ -702,14 +718,18 @@ export default function Chat() {
                 title="סמן הכל כנקרא"
                 onClick={async () => {
                   try {
-                    if (!tenantId) return;
+                    if (!tenantId) {
+                      return;
+                    }
 
                     const { error } = await supabase.rpc(
                       "mark_all_chats_read",
                       { p_tenant_id: tenantId },
                     );
 
-                    if (error) throw error;
+                    if (error) {
+                      throw error;
+                    }
                     toast.success("כל ההודעות סומנו כנקראו");
                     queryClient.invalidateQueries({
                       queryKey: ["active-chats", tenantId],
@@ -1072,7 +1092,9 @@ export default function Chat() {
           client={editingContact.data}
           open={true}
           onOpenChange={(open) => {
-            if (!open) setEditingContact(null);
+            if (!open) {
+              setEditingContact(null);
+            }
           }}
         />
       )}
@@ -1082,7 +1104,9 @@ export default function Chat() {
           lead={editingContact.data}
           open={true}
           onOpenChange={(open) => {
-            if (!open) setEditingContact(null);
+            if (!open) {
+              setEditingContact(null);
+            }
           }}
         />
       )}

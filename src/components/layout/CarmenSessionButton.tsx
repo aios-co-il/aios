@@ -1,5 +1,9 @@
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
-import { CarmenPortrait } from "@/components/carmen-profile/CarmenPortrait";
+import { CarmenAvatar } from "@/components/carmen/CarmenAvatar";
+import { CarmenOrbBuddy } from "@/components/carmen/CarmenOrbBuddy";
+import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
+import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
+import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-roles";
 import { useCommandCenterAccess } from "@/components/carmen-command/access";
 import { useCarmenUnreadReply } from "@/components/carmen-command/useCarmenUnreadReply";
 import { useCommandCenterSidecar } from "@/contexts/CommandCenterSidecarContext";
@@ -11,7 +15,10 @@ export function CarmenSessionButton() {
   const access = useCommandCenterAccess();
   const sidecar = useCommandCenterSidecar();
   const unread = useCarmenUnreadReply(sidecar.open);
-  if (!access.allowed) return null;
+  const { style } = useCarmenAvatarStyle();
+  if (!access.allowed) {
+    return null;
+  }
   return (
     <button
       onClick={() => sidecar.toggle()}
@@ -22,18 +29,33 @@ export function CarmenSessionButton() {
       aria-label={`פתח פגישת עבודה עם ${identity.name}${unread ? " (תשובה חדשה)" : ""}`}
       aria-expanded={sidecar.open}
     >
-      <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 border-2 border-background animate-pulse z-10" />
+      <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-brand-highlight border-2 border-background animate-pulse z-10" />
       {unread && (
         <span
           className="absolute -top-0.5 -left-0.5 h-3 w-3 rounded-full bg-primary border-2 border-background z-10"
           aria-hidden
         />
       )}
-      <CarmenPortrait
-        image={identity.image}
-        name={identity.name}
-        custom={identity.custom}
-      />
+      {style === "character" ? (
+        <CarmenAvatar
+          skin={identity.activeSkin}
+          image={identity.image}
+          name={identity.name}
+          custom={identity.custom}
+        />
+      ) : style === "orbs" ? (
+        <CarmenOrbBuddy
+          tint={getRoleOrbTint(identity.activeSkin)}
+          label={identity.name}
+          className="orb-deep w-12 md:w-14"
+        />
+      ) : (
+        <MiniMe
+          skin={identity.activeSkin}
+          label={identity.name}
+          className="w-11 md:w-12"
+        />
+      )}
     </button>
   );
 }

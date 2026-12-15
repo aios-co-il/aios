@@ -1,0 +1,493 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SEO/GEO workflow studio > approves, writes, publishes and materializes from the gantt 1`] = `
+{
+  "entries": [
+    {
+      "approval_status": "pending",
+      "approved_at": null,
+      "approved_by_carmen": false,
+      "generation_status": "planned",
+      "id": "e1",
+      "scheduled_date": "2026-10-05",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e1",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "approved",
+      "generation_status": "planned",
+      "id": "e2",
+      "scheduled_date": "2026-10-12",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e2",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "auto_approved",
+      "generation_status": "draft",
+      "id": "e3",
+      "live_url": "https://one.example/a",
+      "scheduled_date": "2026-10-20",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e3",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "pending",
+      "generation_status": "planned",
+      "id": "e4",
+      "scheduled_date": "2026-11-02",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e4",
+      "work_item_id": "item-1",
+    },
+  ],
+  "invoke": [
+    [
+      "marketing-seo-generate-entry",
+      {
+        "body": {
+          "entry_id": "e1",
+        },
+      },
+    ],
+    [
+      "marketing-seo-generate-entry",
+      {
+        "body": {
+          "entry_id": "e2",
+        },
+      },
+    ],
+    [
+      "marketing-seo-publish-due",
+      {
+        "body": {
+          "entry_id": "e3",
+        },
+      },
+    ],
+    [
+      "marketing-seo-publish-due",
+      {
+        "body": {
+          "work_item_id": "item-1",
+        },
+      },
+    ],
+    [
+      "marketing-seo-materialize",
+      {
+        "body": {
+          "work_item_id": "item-1",
+        },
+      },
+    ],
+  ],
+  "keywords": [
+    {
+      "evidence": "KD 20",
+      "id": "kw-1",
+      "intent": "מסחרי",
+      "keyword": "אבטחת מידע",
+      "priority": "high",
+      "promoted": true,
+      "source": "ahrefs",
+      "work_item_id": "item-1",
+    },
+    {
+      "evidence": null,
+      "id": "kw-2",
+      "intent": null,
+      "keyword": "SOC",
+      "priority": null,
+      "promoted": false,
+      "source": "plan",
+      "work_item_id": "item-1",
+    },
+  ],
+  "programs": [
+    {
+      "auto_approve": false,
+      "client_id": "client-1",
+      "id": "program-1",
+      "tenant_id": "tenant-1",
+      "wordpress_site_id": "site-1",
+      "work_item_id": "item-1",
+    },
+  ],
+  "toasts": {
+    "error": [],
+    "success": [
+      [
+        "כרמן כתבה טיוטה",
+      ],
+      [
+        "כרמן כתבה טיוטה",
+      ],
+      [
+        "פורסמו 2 מאמרים",
+      ],
+      [
+        "פורסמו 2 מאמרים",
+      ],
+      [
+        "גאנט: 4 מאמרים, 7 ביטויים",
+      ],
+    ],
+  },
+  "writes": [
+    {
+      "ops": [
+        "update {"approval_status":"approved","approved_at":"2026-10-15T09:00:00.000Z","approved_by_carmen":false}",
+        "eq id=e1",
+      ],
+      "table": "seo_geo_calendar_entries",
+    },
+    {
+      "ops": [
+        "update {"approval_status":"pending","approved_at":null,"approved_by_carmen":false}",
+        "eq id=e1",
+      ],
+      "table": "seo_geo_calendar_entries",
+    },
+  ],
+}
+`;
+
+exports[`SEO/GEO workflow studio > chats with Carmen and reports failures 1`] = `
+{
+  "entries": [
+    {
+      "approval_status": "pending",
+      "generation_status": "planned",
+      "id": "e1",
+      "scheduled_date": "2026-10-05",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e1",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "approved",
+      "generation_status": "planned",
+      "id": "e2",
+      "scheduled_date": "2026-10-12",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e2",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "auto_approved",
+      "generation_status": "draft",
+      "id": "e3",
+      "live_url": "https://one.example/a",
+      "scheduled_date": "2026-10-20",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e3",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "pending",
+      "generation_status": "planned",
+      "id": "e4",
+      "scheduled_date": "2026-11-02",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e4",
+      "work_item_id": "item-1",
+    },
+  ],
+  "invoke": [
+    [
+      "marketing-seo-chat",
+      {
+        "body": {
+          "message": "אשרי הכל",
+          "work_item_id": "item-1",
+        },
+      },
+    ],
+    [
+      "marketing-seo-chat",
+      {
+        "body": {
+          "message": "עוד",
+          "work_item_id": "item-1",
+        },
+      },
+    ],
+    [
+      "marketing-seo-generate-entry",
+      {
+        "body": {
+          "entry_id": "e2",
+        },
+      },
+    ],
+    [
+      "marketing-seo-publish-due",
+      {
+        "body": {
+          "entry_id": "e3",
+        },
+      },
+    ],
+    [
+      "marketing-seo-materialize",
+      {
+        "body": {
+          "work_item_id": "item-1",
+        },
+      },
+    ],
+    [
+      "marketing-seo-generate-entry",
+      {
+        "body": {
+          "entry_id": "e2",
+        },
+      },
+    ],
+  ],
+  "keywords": [
+    {
+      "evidence": "KD 20",
+      "id": "kw-1",
+      "intent": "מסחרי",
+      "keyword": "אבטחת מידע",
+      "priority": "high",
+      "promoted": true,
+      "source": "ahrefs",
+      "work_item_id": "item-1",
+    },
+    {
+      "evidence": null,
+      "id": "kw-2",
+      "intent": null,
+      "keyword": "SOC",
+      "priority": null,
+      "promoted": false,
+      "source": "plan",
+      "work_item_id": "item-1",
+    },
+  ],
+  "programs": [
+    {
+      "auto_approve": false,
+      "client_id": "client-1",
+      "id": "program-1",
+      "tenant_id": "tenant-1",
+      "wordpress_site_id": "site-1",
+      "work_item_id": "item-1",
+    },
+  ],
+  "toasts": {
+    "error": [
+      [
+        "אין מפתח",
+      ],
+      [
+        "אין מפתח",
+      ],
+      [
+        "אין מפתח",
+      ],
+      [
+        "אין מפתח",
+      ],
+      [
+        "שגיאת שרת",
+      ],
+    ],
+    "success": [],
+  },
+  "writes": [],
+}
+`;
+
+exports[`SEO/GEO workflow studio > creates the program when the project has none 1`] = `
+{
+  "entries": [
+    {
+      "approval_status": "pending",
+      "generation_status": "planned",
+      "id": "e1",
+      "scheduled_date": "2026-10-05",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e1",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "approved",
+      "generation_status": "planned",
+      "id": "e2",
+      "scheduled_date": "2026-10-12",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e2",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "auto_approved",
+      "generation_status": "draft",
+      "id": "e3",
+      "live_url": "https://one.example/a",
+      "scheduled_date": "2026-10-20",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e3",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "pending",
+      "generation_status": "planned",
+      "id": "e4",
+      "scheduled_date": "2026-11-02",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e4",
+      "work_item_id": "item-1",
+    },
+  ],
+  "invoke": [],
+  "keywords": [
+    {
+      "evidence": "KD 20",
+      "id": "kw-1",
+      "intent": "מסחרי",
+      "keyword": "אבטחת מידע",
+      "priority": "high",
+      "promoted": true,
+      "source": "ahrefs",
+      "work_item_id": "item-1",
+    },
+    {
+      "evidence": null,
+      "id": "kw-2",
+      "intent": null,
+      "keyword": "SOC",
+      "priority": null,
+      "promoted": false,
+      "source": "plan",
+      "work_item_id": "item-1",
+    },
+  ],
+  "programs": [
+    {
+      "auto_approve": false,
+      "client_id": "client-1",
+      "horizon_months": 3,
+      "id": "seo_geo_programs-1",
+      "tenant_id": "tenant-1",
+      "work_item_id": "item-1",
+    },
+  ],
+  "toasts": {
+    "error": [],
+    "success": [],
+  },
+  "writes": [
+    {
+      "ops": [
+        "insert",
+        "select *",
+      ],
+      "table": "seo_geo_programs",
+    },
+  ],
+}
+`;
+
+exports[`SEO/GEO workflow studio > walks the months and edits keywords and program settings 1`] = `
+{
+  "entries": [
+    {
+      "approval_status": "pending",
+      "generation_status": "planned",
+      "id": "e1",
+      "scheduled_date": "2026-10-05",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e1",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "approved",
+      "generation_status": "planned",
+      "id": "e2",
+      "scheduled_date": "2026-10-12",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e2",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "auto_approved",
+      "generation_status": "draft",
+      "id": "e3",
+      "live_url": "https://one.example/a",
+      "scheduled_date": "2026-10-20",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e3",
+      "work_item_id": "item-1",
+    },
+    {
+      "approval_status": "pending",
+      "generation_status": "planned",
+      "id": "e4",
+      "scheduled_date": "2026-11-02",
+      "tenant_id": "tenant-1",
+      "title": "מאמר e4",
+      "work_item_id": "item-1",
+    },
+  ],
+  "invoke": [],
+  "keywords": [
+    {
+      "evidence": "KD 20",
+      "id": "kw-1",
+      "intent": "מסחרי",
+      "keyword": "אבטחת מידע",
+      "priority": "high",
+      "promoted": true,
+      "source": "ahrefs",
+      "work_item_id": "item-1",
+    },
+    {
+      "evidence": null,
+      "id": "kw-2",
+      "intent": null,
+      "keyword": "SOC",
+      "priority": null,
+      "promoted": true,
+      "source": "plan",
+      "work_item_id": "item-1",
+    },
+  ],
+  "programs": [
+    {
+      "auto_approve": true,
+      "client_id": "client-1",
+      "id": "program-1",
+      "tenant_id": "tenant-1",
+      "wordpress_site_id": "site-1",
+      "work_item_id": "item-1",
+    },
+  ],
+  "toasts": {
+    "error": [],
+    "success": [],
+  },
+  "writes": [
+    {
+      "ops": [
+        "update {"promoted":true}",
+        "eq id=kw-2",
+      ],
+      "table": "seo_geo_keywords",
+    },
+    {
+      "ops": [
+        "update {"auto_approve":true}",
+        "eq work_item_id=item-1",
+      ],
+      "table": "seo_geo_programs",
+    },
+  ],
+}
+`;

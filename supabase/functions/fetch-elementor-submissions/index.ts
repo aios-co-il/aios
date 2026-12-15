@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { wordpressBasicAuth } from "../_shared/wordpress/basic-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +34,9 @@ interface ParsedSubmission {
 }
 
 function extractSlug(referer: string | null): string {
-  if (!referer) return "";
+  if (!referer) {
+    return "";
+  }
   try {
     const u = new URL(referer);
     const seg = u.pathname.split("/").filter(Boolean)[0] || "";
@@ -44,8 +47,12 @@ function extractSlug(referer: string | null): string {
 }
 
 function stringifyFormName(name: any, fallback: string): string {
-  if (!name) return fallback;
-  if (typeof name === "string") return name;
+  if (!name) {
+    return fallback;
+  }
+  if (typeof name === "string") {
+    return name;
+  }
   if (typeof name === "object") {
     // Elementor sometimes returns { rendered: "..." } or similar
     return (
@@ -61,7 +68,9 @@ function stringifyFormName(name: any, fallback: string): string {
 }
 
 function getQueryParam(url: string | null, key: string): string | null {
-  if (!url) return null;
+  if (!url) {
+    return null;
+  }
   try {
     // Search anywhere in the URL string (handles odd Elementor referer formats)
     const re = new RegExp(`[?&]${key}=([^&#]*)`, "i");
@@ -73,7 +82,9 @@ function getQueryParam(url: string | null, key: string): string | null {
 }
 
 function classifySource(referer: string | null): ParsedSubmission["source"] {
-  if (!referer) return "direct";
+  if (!referer) {
+    return "direct";
+  }
   const r = referer.toLowerCase();
   if (
     r.includes("gtm_debug") ||
@@ -102,15 +113,21 @@ function classifySource(referer: string | null): ParsedSubmission["source"] {
   }
   if (r.includes("utm_source=")) {
     const utm = getQueryParam(referer, "utm_source")?.toLowerCase() || "";
-    if (utm.includes("google")) return "google";
-    if (utm.includes("facebook") || utm.includes("fb")) return "facebook";
+    if (utm.includes("google")) {
+      return "google";
+    }
+    if (utm.includes("facebook") || utm.includes("fb")) {
+      return "facebook";
+    }
     return "other";
   }
   return "direct";
 }
 
 function extractEmail(fields: any): string | null {
-  if (!fields) return null;
+  if (!fields) {
+    return null;
+  }
   // Elementor submissions API returns "values" as an array of {key, value, type, ...}
   if (Array.isArray(fields)) {
     for (const f of fields) {
@@ -143,16 +160,35 @@ function extractEmail(fields: any): string | null {
 }
 
 function fieldsToRecord(fields: any): Record<string, any> {
-  if (!fields) return {};
+  if (!fields) {
+    return {};
+  }
   if (Array.isArray(fields)) {
     const out: Record<string, any> = {};
     for (const f of fields) {
       const k = f.key || f.id || f.label;
-      if (k) out[k] = f.value;
+      if (k) {
+        out[k] = f.value;
+      }
     }
     return out;
   }
   return fields;
+}
+
+/** Epoch ms of the oldest fetched submission; Infinity when none parse. */
+function oldestCreatedAt(
+  submissions: ReadonlyArray<Record<string, unknown>>,
+): number {
+  let oldest = Infinity;
+  for (const s of submissions) {
+    const raw = s.created_at || s.date || s.created;
+    const ts = typeof raw === "string" ? Date.parse(raw) : NaN;
+    if (ts < oldest) {
+      oldest = ts;
+    }
+  }
+  return oldest;
 }
 
 serve(async (req) => {
@@ -187,8 +223,7 @@ serve(async (req) => {
       });
     }
 
-    const credentials = btoa(`${site.username}:${site.app_password}`);
-    const authHeaders = { Authorization: `Basic ${credentials}` };
+    const authHeaders = { Authorization: wordpressBasicAuth(site) };
     const baseUrl = site.site_url.replace(/\/$/, "");
 
     // 1) Fetch forms list (so we have nice names)
@@ -211,7 +246,9 @@ serve(async (req) => {
             f.name || f.label || f.title || f.form_name,
             id,
           );
-          if (id) formsMap.set(id, name);
+          if (id) {
+            formsMap.set(id, name);
+          }
         }
       }
     } catch (e) {
@@ -219,7 +256,7 @@ serve(async (req) => {
     }
 
     // 2) Fetch submissions with pagination
-    const allSubmissions: any[] = [];
+    const allSubmissions: Array<any> = [];
     let page = 1;
     const perPage = 100;
     const maxPages = 10;
@@ -252,19 +289,29 @@ serve(async (req) => {
       }
 
       const totalHeader = resp.headers.get("x-wp-total");
-      if (totalHeader) totalAvailable = parseInt(totalHeader, 10);
+      if (totalHeader) {
+        totalAvailable = parseInt(totalHeader, 10);
+      }
 
       const data = await resp.json();
       const items = Array.isArray(data) ? data : data?.data || [];
-      if (items.length === 0) break;
+      if (items.length === 0) {
+        break;
+      }
       allSubmissions.push(...items);
-      if (items.length < perPage) break;
+      if (items.length < perPage) {
+        break;
+      }
       page++;
     }
 
     // 3) Parse + filter by date if requested
     const cutoff =
       days && Number(days) > 0 ? Date.now() - Number(days) * 86400000 : 0;
+    // Submissions come newest first: hitting the page cap while the oldest
+    // fetched one is still inside the lookback means older ones are missing.
+    const truncated =
+      page > maxPages && oldestCreatedAt(allSubmissions) >= cutoff;
 
     // Debug: log the structure of the first submission so we can see what fields exist
     if (allSubmissions.length > 0) {
@@ -275,11 +322,13 @@ serve(async (req) => {
       );
     }
 
-    const parsed: ParsedSubmission[] = [];
+    const parsed: Array<ParsedSubmission> = [];
     for (const s of allSubmissions) {
       const createdAt =
         s.created_at || s.date || s.created || new Date().toISOString();
-      if (cutoff > 0 && new Date(createdAt).getTime() < cutoff) continue;
+      if (cutoff > 0 && new Date(createdAt).getTime() < cutoff) {
+        continue;
+      }
 
       const fields = s.values || s.fields || s.form_data || [];
       const referer = s.referer || s.referrer || s.url || s.user_url || null;
@@ -369,13 +418,20 @@ serve(async (req) => {
       const entry = perFormMap.get(key);
       entry.total++;
       entry.sources[sub.source]++;
-      if (sub.slug) entry.slugs.add(sub.slug);
-      if (!entry.sample_referer && sub.referer)
+      if (sub.slug) {
+        entry.slugs.add(sub.slug);
+      }
+      if (!entry.sample_referer && sub.referer) {
         entry.sample_referer = sub.referer;
+      }
       const ts = new Date(sub.created_at).getTime();
       const now = Date.now();
-      if (ts >= now - 7 * 86400000) entry.last_7_days++;
-      if (ts >= now - 30 * 86400000) entry.last_30_days++;
+      if (ts >= now - 7 * 86400000) {
+        entry.last_7_days++;
+      }
+      if (ts >= now - 30 * 86400000) {
+        entry.last_30_days++;
+      }
       if (
         !entry.last_submission_at ||
         new Date(entry.last_submission_at).getTime() < ts
@@ -387,7 +443,9 @@ serve(async (req) => {
     // 5) Aggregate per Google Ads campaign
     const perCampaignMap = new Map<string, any>();
     for (const sub of parsed) {
-      if (!sub.gad_campaignid) continue;
+      if (!sub.gad_campaignid) {
+        continue;
+      }
       if (!perCampaignMap.has(sub.gad_campaignid)) {
         perCampaignMap.set(sub.gad_campaignid, {
           gad_campaignid: sub.gad_campaignid,
@@ -403,7 +461,9 @@ serve(async (req) => {
     // 6) Aggregate per slug (URL path) - useful for slug-based campaign mapping
     const perSlugMap = new Map<string, any>();
     for (const sub of parsed) {
-      if (!sub.slug) continue;
+      if (!sub.slug) {
+        continue;
+      }
       if (!perSlugMap.has(sub.slug)) {
         perSlugMap.set(sub.slug, {
           slug: sub.slug,
@@ -415,9 +475,12 @@ serve(async (req) => {
       }
       const e = perSlugMap.get(sub.slug);
       e.submissions++;
-      if (sub.source === "google_ads" || sub.source === "google")
+      if (sub.source === "google_ads" || sub.source === "google") {
         e.google_ads_submissions++;
-      if (sub.gad_campaignid) e.sample_gad_campaignids.add(sub.gad_campaignid);
+      }
+      if (sub.gad_campaignid) {
+        e.sample_gad_campaignids.add(sub.gad_campaignid);
+      }
       const ts = new Date(sub.created_at).getTime();
       if (
         !e.last_submission_at ||
@@ -443,6 +506,7 @@ serve(async (req) => {
         success: true,
         site: { id: site.id, name: site.site_name, url: site.site_url },
         total_available: totalAvailable,
+        truncated,
         totals,
         per_form: Array.from(perFormMap.values())
           .map((f: any) => ({

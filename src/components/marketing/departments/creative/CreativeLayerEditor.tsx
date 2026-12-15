@@ -68,7 +68,7 @@ interface Props {
   onExpandStyle?: () => void;
   expandStyleCount?: number;
   onBack?: () => void;
-  brandColors?: string[];
+  brandColors?: Array<string>;
   logoUrl?: string;
   copyText?: string;
   projectTitle?: string;
@@ -127,8 +127,9 @@ export function CreativeLayerEditor({
     }
     setSelectedLayerId((current) => {
       const layers = variation.layers ?? [];
-      if (current && layers.some((layer) => layer.id === current))
+      if (current && layers.some((layer) => layer.id === current)) {
         return current;
+      }
       return (
         layers.find((layer) => layer.type === "text")?.id ??
         layers.find((layer) => layer.type !== "background")?.id ??
@@ -167,7 +168,7 @@ export function CreativeLayerEditor({
     [onChange, variation, layers],
   );
 
-  const addTextLayer = () => {
+  function addTextLayer() {
     const layer: CreativeLayer = {
       id: crypto.randomUUID(),
       type: "text",
@@ -186,9 +187,9 @@ export function CreativeLayerEditor({
     setSelectedLayerId(layer.id);
     setEditing(true);
     setPanelTab("layers");
-  };
+  }
 
-  const addIconLayer = (icon: string, color: string) => {
+  function addIconLayer(icon: string, color: string) {
     const layer: CreativeLayer = {
       id: crypto.randomUUID(),
       type: "shape",
@@ -205,9 +206,9 @@ export function CreativeLayerEditor({
     onChange({ ...variation, layers: [...layers, layer] });
     setSelectedLayerId(layer.id);
     setPanelTab("layers");
-  };
+  }
 
-  const addShapeLayer = (shapeId: string, color: string) => {
+  function addShapeLayer(shapeId: string, color: string) {
     const preset =
       CREATIVE_SHAPES.find((item) => item.id === shapeId) ?? CREATIVE_SHAPES[0];
     const layer: CreativeLayer = {
@@ -224,10 +225,12 @@ export function CreativeLayerEditor({
     onChange({ ...variation, layers: [...layers, layer] });
     setSelectedLayerId(layer.id);
     setPanelTab("layers");
-  };
+  }
 
-  const addLogoLayer = () => {
-    if (!logoUrl) return;
+  function addLogoLayer() {
+    if (!logoUrl) {
+      return;
+    }
     const layer: CreativeLayer = {
       id: crypto.randomUUID(),
       type: "image",
@@ -241,9 +244,9 @@ export function CreativeLayerEditor({
     onChange({ ...variation, layers: [...layers, layer] });
     setSelectedLayerId(layer.id);
     setPanelTab("layers");
-  };
+  }
 
-  const applyTemplate = (compositionId: CompositionId) => {
+  function applyTemplate(compositionId: CompositionId) {
     const nextLayers = buildDesignedCopyLayers({
       copyText: variation.copyText || copyText,
       format: variation.format,
@@ -255,19 +258,21 @@ export function CreativeLayerEditor({
     });
     onChange({ ...variation, compositionId, layers: nextLayers });
     toast.success("הטמפלייט הוחל על השכבות");
-  };
+  }
 
-  const applyColor = (color: string) => {
-    if (!selectedLayer) return;
+  function applyColor(color: string) {
+    if (!selectedLayer) {
+      return;
+    }
     updateLayer(
       selectedLayer.id,
       selectedLayer.type === "shape" && !isIconLayer(selectedLayer)
         ? { fill: color, color }
         : { color },
     );
-  };
+  }
 
-  const fitToImage = async () => {
+  async function fitToImage() {
     setFitting(true);
     try {
       const buffer = await loadImagePixels(variation.imageUrl);
@@ -285,25 +290,29 @@ export function CreativeLayerEditor({
     } finally {
       setFitting(false);
     }
-  };
+  }
 
-  const removeSelectedLayer = () => {
-    if (selectedLayerId) removeLayer(selectedLayerId);
-  };
+  function removeSelectedLayer() {
+    if (selectedLayerId) {
+      removeLayer(selectedLayerId);
+    }
+  }
 
-  const applyShadow = (
+  function applyShadow(
     layerId: string,
     patch: Partial<ReturnType<typeof inferLayerShadow>>,
-  ) => {
+  ) {
     const layer = layers.find((item) => item.id === layerId);
-    if (!layer) return;
+    if (!layer) {
+      return;
+    }
     updateLayer(
       layerId,
       withLayerShadow({ ...inferLayerShadow(layer), ...patch }),
     );
-  };
+  }
 
-  const removeAllTextLayers = () => {
+  function removeAllTextLayers() {
     onChange({
       ...variation,
       layers: layers.filter(
@@ -311,35 +320,42 @@ export function CreativeLayerEditor({
       ),
     });
     setSelectedLayerId(null);
-  };
+  }
 
   useEffect(() => {
-    if (!isEditing) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Delete" && event.key !== "Backspace") return;
+    if (!isEditing) {
+      return;
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Delete" && event.key !== "Backspace") {
+        return;
+      }
       const target = event.target as HTMLElement | null;
       if (
         target &&
         (target.tagName === "INPUT" ||
           target.tagName === "TEXTAREA" ||
           target.isContentEditable)
-      )
+      ) {
         return;
+      }
       if (selectedLayerId) {
         event.preventDefault();
         removeLayer(selectedLayerId);
       }
-    };
+    }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [isEditing, selectedLayerId, removeLayer]);
 
-  const beginDrag = (
+  function beginDrag(
     event: React.MouseEvent,
     layer: CreativeLayer,
     mode: DragMode,
-  ) => {
-    if (!isEditing) return;
+  ) {
+    if (!isEditing) {
+      return;
+    }
     event.stopPropagation();
     setSelectedLayerId(layer.id);
     dragRef.current = {
@@ -349,13 +365,15 @@ export function CreativeLayerEditor({
       startY: event.clientY,
       origin: { ...layer },
     };
-  };
+  }
 
   useEffect(() => {
-    const onMove = (event: MouseEvent) => {
+    function onMove(event: MouseEvent) {
       const drag = dragRef.current;
       const canvas = canvasRef.current;
-      if (!drag || !canvas) return;
+      if (!drag || !canvas) {
+        return;
+      }
 
       const rect = canvas.getBoundingClientRect();
       const dx = ((event.clientX - drag.startX) / rect.width) * 100;
@@ -373,11 +391,11 @@ export function CreativeLayerEditor({
         width: clamp(drag.origin.width + dx, 8, 100 - drag.origin.x),
         height: clamp(drag.origin.height + dy, 6, 100 - drag.origin.y),
       });
-    };
+    }
 
-    const onUp = () => {
+    function onUp() {
       dragRef.current = null;
-    };
+    }
 
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
@@ -506,10 +524,14 @@ export function CreativeLayerEditor({
             canvasClass,
           )}
           onClick={() => {
-            if (isEditing) setSelectedLayerId(null);
+            if (isEditing) {
+              setSelectedLayerId(null);
+            }
           }}
           onDoubleClick={() => {
-            if (!isEditing) setEditing(true);
+            if (!isEditing) {
+              setEditing(true);
+            }
           }}
         >
           <div ref={canvasRef} className="absolute inset-0">
@@ -568,11 +590,15 @@ export function CreativeLayerEditor({
                 }}
                 dir={layer.type === "text" ? overlayBoxDir : undefined}
                 onMouseDown={(event) => {
-                  if (!isEditing) return;
+                  if (!isEditing) {
+                    return;
+                  }
                   beginDrag(event, layer, "move");
                 }}
                 onClick={(event) => {
-                  if (!isEditing) return;
+                  if (!isEditing) {
+                    return;
+                  }
                   event.stopPropagation();
                   setSelectedLayerId(layer.id);
                 }}

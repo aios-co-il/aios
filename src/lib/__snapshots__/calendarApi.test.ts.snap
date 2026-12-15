@@ -1,0 +1,77 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`calendarApi > connects, disconnects and reads the stored provider 1`] = `
+[
+  "stored default -> "direct"",
+  "stored unified -> "unified"",
+  "open unified {"tenantId":"t-1"}",
+  "unified listener stopped",
+  "oauth stored -> undefined",
+  "google-calendar-auth {"action":"init"}",
+  "popup https://g google-calendar-auth",
+  "oauth direct -> undefined",
+  "google-calendar-auth {"action":"init"}",
+  "init -> {"connected":true,"google_email":"a@b.test","authUrl":"https://g"}",
+  "google-calendar-auth {"action":"disconnect"}",
+  "disconnect -> {"connected":true,"google_email":"a@b.test","authUrl":"https://g"}",
+  "sync tasks -> {"synced":0,"failed":0,"message":"סנכרון משימות אינו נתמך כרגע."}",
+]
+`;
+
+exports[`calendarApi > mirrors a task's schedule into its calendar event 1`] = `
+[
+  "task 0 -> null",
+  "delete-calendar-event {"eventId":"ev-9"}",
+  "task 1 -> null",
+  "delete-calendar-event {"eventId":"ev-9"}",
+  "task 2 -> null",
+  "add-calendar-event {"summary":"משימה","description":"משימה ממערכת Marketing Captain","start":"2026-12-11T09:30:00.000Z","end":"2026-12-11T10:00:00.000Z"}",
+  "task 3 -> "ev-1"",
+  "add-calendar-event {"summary":"משימה","description":"משימה ממערכת Marketing Captain","start":"2026-12-11T09:30:15.000Z","end":"2026-12-11T11:00:15.000Z"}",
+  "task 4 -> "ev-1"",
+  "update-calendar-event {"eventId":"ev-9","summary":"משימה","start":"2026-12-11T23:45:00.000Z","end":"2026-12-12T00:15:00.000Z"}",
+  "task 5 -> "ev-9"",
+  "add-calendar-event {"summary":"משימה","description":"משימה ממערכת Marketing Captain","start":"2026-12-11T08:00:00.000Z","end":"2026-12-11T08:30:00.000Z"}",
+  "task no id -> null",
+]
+`;
+
+exports[`calendarApi > reports setup, errors and disconnected calendars 1`] = `
+[
+  "unified-calendar-proxy {"action":"list_events","tenant_id":"t-1","timeMin":"a","timeMax":"b"}",
+  "get unified !! היומן לא מחובר. יש לחבר את Google Calendar דרך הגדרות אינטגרציות.",
+  "unified-calendar-proxy {"action":"check_connection","tenant_id":"t-1"}",
+  "check unified -> {"connected":false,"type":"none"}",
+  "google-calendar-auth {"action":"status"}",
+  "check direct -> {"connected":false,"type":"none"}",
+  "google-calendar-auth {"action":"status"}",
+  "check direct down -> {"connected":false,"type":"none"}",
+  "add-calendar-event {"summary":"פגישה","start":"2026-12-11T10:00:00Z"}",
+  "add direct down !! Edge Function returned a non-2xx status code",
+]
+`;
+
+exports[`calendarApi > routes every event call to the provider's function 1`] = `
+[
+  "get-calendar-events {"timeMin":"a","timeMax":"b","target_user_id":"u-1"}",
+  "get -> {"connected":true,"google_email":"a@b.test","authUrl":"https://g"}",
+  "add-calendar-event {"summary":"פגישה","start":"2026-12-11T10:00:00Z","target_user_id":"u-1"}",
+  "add -> {"eventId":"ev-1","connection_id":"conn-1","connected":true}",
+  "update-calendar-event {"eventId":"ev-1","summary":"x"}",
+  "update -> {"connected":true,"google_email":"a@b.test","authUrl":"https://g"}",
+  "delete-calendar-event {"eventId":"ev-1"}",
+  "delete -> {"connected":true,"google_email":"a@b.test","authUrl":"https://g"}",
+  "google-calendar-auth {"action":"status"}",
+  "check -> {"connected":true,"type":"direct","google_email":"a@b.test"}",
+  "unified-calendar-proxy {"action":"list_events","tenant_id":"t-1","connection_id":"c-1","timeMin":"a","timeMax":"b"}",
+  "get -> {"eventId":"ev-1","connection_id":"conn-1","connected":true}",
+  "unified-calendar-proxy {"action":"create_event","tenant_id":"t-1","connection_id":"c-1","summary":"פגישה","start":"2026-12-11T10:00:00Z"}",
+  "add -> {"eventId":"ev-1","connection_id":"conn-1","connected":true}",
+  "unified-calendar-proxy {"action":"update_event","tenant_id":"t-1","connection_id":"c-1","eventId":"ev-1","summary":"x"}",
+  "update -> {"eventId":"ev-1","connection_id":"conn-1","connected":true}",
+  "unified-calendar-proxy {"action":"delete_event","tenant_id":"t-1","connection_id":"c-1","eventId":"ev-1"}",
+  "delete -> {"eventId":"ev-1","connection_id":"conn-1","connected":true}",
+  "unified-calendar-proxy {"action":"check_connection","tenant_id":"t-1","connection_id":"c-1"}",
+  "check -> {"connected":true,"type":"unified","connection_id":"conn-1"}",
+]
+`;

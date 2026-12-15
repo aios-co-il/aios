@@ -1,0 +1,720 @@
+export const snapshot = {};
+
+snapshot[`meta-whatsapp-auth register_cloud_api 1`] = `
+{
+  body: {
+    error: "integration_id_required",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 2`] = `
+{
+  body: {
+    code: "pin_required",
+    error: "יש להזין PIN בן 6 ספרות מאימות דו-שלבי של WhatsApp Business",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 3`] = `
+{
+  body: {
+    error: "forbidden",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+  ],
+  status: 403,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 4`] = `
+{
+  body: {
+    error: "phone_number_id_missing",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 5`] = `
+{
+  body: {
+    error: "meta_whatsapp_token_missing",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 6`] = `
+{
+  body: {
+    code: "smb_coexistence_register_not_available",
+    error: "Meta לא מאפשרת רישום Cloud API עם PIN למספר SMB/Coexistence (WhatsApp Business App).",
+    guidance: "מספר SMB/Coexistence (WhatsApp Business App) — Meta לא מאפשרת רישום Cloud API דרך PIN. נסו: (1) חיבור Coexistence דרך Embedded Signup + סריקת QR בטלפון, (2) הפעלת Inbox ב-Meta Business Suite, (3) יצירת תבניות ב-WhatsApp Manager, (4) פנייה לתמיכת Meta אם platform_type נשאר ON_PREMISE.",
+    is_on_biz_app: true,
+    platform_type: "ON_PREMISE",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 7`] = `
+{
+  body: {
+    message: "המספר רשום ל-Cloud API. ניתן ליצור תבניות.",
+    platform_type: "CLOUD_API",
+    success: true,
+    was_on_premise: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        pin: "123456",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/register",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        settings: {
+          cloud_api_registered_at: "<time>",
+          display_phone_number: "972500000001",
+          phone_number_id: "ph-1",
+          platform_type: "CLOUD_API",
+          quality_rating: "GREEN",
+          verified_name: "Acme",
+          waba_id: "waba-1",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 8`] = `
+{
+  body: {
+    message: "המספר רשום ל-Cloud API. ניתן ליצור תבניות.",
+    platform_type: "CLOUD_API",
+    success: true,
+    was_on_premise: false,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        settings: {
+          cloud_api_registered_at: "<time>",
+          display_phone_number: "972500000001",
+          phone_number_id: "ph-1",
+          platform_type: "CLOUD_API",
+          quality_rating: null,
+          verified_name: "Old",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 9`] = `
+{
+  body: {
+    code: "smb_coexistence_register_not_available",
+    error: "Meta לא מאפשרת רישום Cloud API עם PIN למספר SMB/Coexistence.",
+    guidance: "מספר SMB/Coexistence (WhatsApp Business App) — Meta לא מאפשרת רישום Cloud API דרך PIN. נסו: (1) חיבור Coexistence דרך Embedded Signup + סריקת QR בטלפון, (2) הפעלת Inbox ב-Meta Business Suite, (3) יצירת תבניות ב-WhatsApp Manager, (4) פנייה לתמיכת Meta אם platform_type נשאר ON_PREMISE.",
+    meta_error: {
+      message: "Registration not available for SMB numbers",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        pin: "123456",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/register",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 10`] = `
+{
+  body: {
+    code: "cloud_api_registration_failed",
+    error: "רישום Cloud API נכשל: PIN mismatch. הקוד לא תואם — בדקו אימות דו-שלבי ב-WhatsApp Business, או הגדירו קוד חדש שם.",
+    meta_error: {
+      error_subcode: 133005,
+      message: "PIN mismatch",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        pin: "123456",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/register",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 11`] = `
+{
+  body: {
+    code: "cloud_api_registration_failed",
+    error: "רישום Cloud API נכשל: Rate limited. ודאו שה-PIN הוא מאימות דו-שלבי של WhatsApp Business (לא Facebook).",
+    meta_error: {
+      message: "Rate limited",
+    },
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        pin: "123456",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/register",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 12`] = `
+{
+  body: {
+    message: "הרישום הושלם, אך Meta עדיין מדווחת סטטוס שונה מ-CLOUD_API. בדקו אימות מספר ב-WhatsApp Manager.",
+    platform_type: "ON_PREMISE",
+    success: true,
+    was_on_premise: true,
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        messaging_product: "whatsapp",
+        pin: "123456",
+      },
+      method: "POST",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1/register",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        settings: {
+          cloud_api_registered_at: "<time>",
+          display_phone_number: "972500000001",
+          phone_number_id: "ph-1",
+          platform_type: "ON_PREMISE",
+          quality_rating: null,
+          verified_name: null,
+          waba_id: "waba-1",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`meta-whatsapp-auth register_cloud_api 13`] = `
+{
+  body: {
+    error: "unknown_error",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      prefer: null,
+      url: "http://db.test/rest/v1/rpc/is_super_admin",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?select=id,user_id,settings,is_active&id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.meta_whatsapp",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/meta_whatsapp_tokens?select=access_token&integration_id=eq.88888888-8888-4888-8888-888888888888",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "https://graph.facebook.com/v99.0/ph-1?fields=id,display_phone_number,verified_name,quality_rating,platform_type,is_on_biz_app",
+    },
+    {
+      body: {
+        settings: {
+          cloud_api_registered_at: "<time>",
+          display_phone_number: "972500000001",
+          phone_number_id: "ph-1",
+          platform_type: "CLOUD_API",
+          quality_rating: null,
+          verified_name: null,
+          waba_id: "waba-1",
+        },
+      },
+      method: "PATCH",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888",
+    },
+  ],
+  status: 500,
+}
+`;

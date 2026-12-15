@@ -1,0 +1,3 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`calculateHealthScore > keeps every result across the input grid 1`] = `"24d645aaa7ae54fc969da6c37f8c94091fac09339bf399b33453f751469cab2d"`;

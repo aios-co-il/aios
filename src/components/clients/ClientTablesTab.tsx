@@ -27,14 +27,13 @@ import {
   Maximize2,
   ChevronDown,
   Settings,
-  Power,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { TableCardAlerts } from "@/components/dynamic-tables/TableCardAlerts";
-import { ClientReportPanel } from "@/components/clients/ClientReportPanel";
-import { ClientDashboardPanel } from "@/components/clients/ClientDashboardPanel";
+import { ClientReportPanel } from "@/components/clients/ClientReportPanel/ClientReportPanel";
+import { ClientDashboardPanel } from "@/components/clients/ClientDashboardPanel/ClientDashboardPanel";
 import { ClientReportScheduleSettings } from "@/components/clients/ClientReportScheduleSettings";
 import { ReportSenderDefaultCard } from "@/components/report-sender/ReportSenderDefaultCard";
 import { getIntegrationIcon } from "@/lib/integrationIcons";
@@ -48,6 +47,8 @@ import {
   prefetchReportTableView,
 } from "@/lib/prefetchReportChunks";
 import { toast } from "sonner";
+import { isAdReport } from "@/lib/reportSyncSwitch";
+import { ReportSwitchButton } from "./ReportSwitchButton";
 
 interface ClientTablesTabProps {
   clientId: string;
@@ -86,11 +87,13 @@ export function ClientTablesTab({
         `crm-tables?tenant_id=${tenantId}&client_id=${clientId}`,
         { method: "GET" },
       );
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return Array.isArray(response.data) ? response.data : [];
     },
     enabled: !!tenantId && !!clientId,
-    ...reportQueryOptions<any[]>(),
+    ...reportQueryOptions<Array<any>>(),
     // Bust empty linked lists after permission grants; keep warm cache otherwise.
     refetchOnMount: refetchOnMountIfEmpty,
   });
@@ -103,11 +106,13 @@ export function ClientTablesTab({
         `crm-tables?tenant_id=${tenantId}`,
         { method: "GET" },
       );
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return Array.isArray(response.data) ? response.data : [];
     },
     enabled: !!tenantId && showLinkSection,
-    ...reportQueryOptions<any[]>(),
+    ...reportQueryOptions<Array<any>>(),
   });
 
   // Available tables not linked to this client
@@ -164,7 +169,9 @@ export function ClientTablesTab({
   const serverErrorMessage = async (error: any, fallback: string) => {
     try {
       const details = await error?.context?.json();
-      if (details?.error) return details.error as string;
+      if (details?.error) {
+        return details.error as string;
+      }
     } catch {
       /* keep fallback */
     }
@@ -215,10 +222,11 @@ export function ClientTablesTab({
       toast.error(await serverErrorMessage(error, "עדכון מצב הקמפיין נכשל"));
       return;
     }
+    const noun = isAdReport(table) ? "הקמפיין" : "הדוח";
     toast.success(
       next
-        ? "הקמפיין דלוק — כרמן תכלול אותו בדיווחים"
-        : "הקמפיין כבוי — כרמן לא תדווח עליו",
+        ? `${noun} דלוק — הוא יסתנכרן וכרמן תכלול אותו בדיווחים`
+        : `${noun} כבוי — הוא לא יסתנכרן וכרמן לא תדווח עליו`,
     );
     queryClient.invalidateQueries({
       queryKey: ["client-crm-tables", tenantId, clientId],
@@ -288,16 +296,22 @@ export function ClientTablesTab({
   );
 
   useEffect(() => {
-    if (items.length > 0) return;
-    if (contentKind === "table" && dashboards.length > 0)
+    if (items.length > 0) {
+      return;
+    }
+    if (contentKind === "table" && dashboards.length > 0) {
       setContentKind("dashboard");
-    if (contentKind === "dashboard" && tables.length > 0)
+    }
+    if (contentKind === "dashboard" && tables.length > 0) {
       setContentKind("table");
+    }
   }, [contentKind, dashboards.length, items.length, tables.length]);
 
   useEffect(() => {
     if (items.length === 0) {
-      if (activeTabId !== null) setActiveTabId(null);
+      if (activeTabId !== null) {
+        setActiveTabId(null);
+      }
       return;
     }
     const currentExists = !!items.find((i) => i.id === activeTabId);
@@ -309,9 +323,14 @@ export function ClientTablesTab({
   const activeItem = items.find((i) => i.id === activeTabId) || items[0];
 
   useEffect(() => {
-    if (!activeItem) return;
-    if (activeItem.kind === "table") prefetchReportTableView();
-    else prefetchDashboardView();
+    if (!activeItem) {
+      return;
+    }
+    if (activeItem.kind === "table") {
+      prefetchReportTableView();
+    } else {
+      prefetchDashboardView();
+    }
   }, [activeItem?.id, activeItem?.kind]);
 
   if (isLoading) {
@@ -504,27 +523,10 @@ export function ClientTablesTab({
         <div className="border rounded-lg min-w-0">
           <div className="flex items-center justify-between px-3 py-2 bg-muted/40 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              {(activeItem.raw.integration_type === "facebook_insights" ||
-                activeItem.raw.integration_type === "facebook_ecommerce" ||
-                activeItem.raw.integration_type === "google_ads") && (
-                <Button
-                  type="button"
-                  variant={
-                    (activeItem.raw.campaign_active ?? true)
-                      ? "default"
-                      : "outline"
-                  }
-                  size="sm"
-                  className="h-7 gap-1.5"
-                  onClick={() => toggleCampaignActive(activeItem.raw)}
-                  title="קובע אם כרמן תכלול את הקמפיין בעדכונים ובבדיקות התקינות"
-                >
-                  <Power className="h-3.5 w-3.5" />
-                  {(activeItem.raw.campaign_active ?? true)
-                    ? "קמפיין דלוק"
-                    : "קמפיין כבוי"}
-                </Button>
-              )}
+              <ReportSwitchButton
+                table={activeItem.raw}
+                onToggle={() => toggleCampaignActive(activeItem.raw)}
+              />
               <Button
                 variant="ghost"
                 size="icon"
@@ -564,6 +566,10 @@ export function ClientTablesTab({
         <div className="border rounded-lg min-w-0">
           <div className="flex items-center justify-between px-3 py-2 bg-muted/40 flex-wrap gap-2">
             <div className="flex items-center gap-2">
+              <ReportSwitchButton
+                table={activeItem.raw}
+                onToggle={() => toggleCampaignActive(activeItem.raw)}
+              />
               <Button
                 variant="ghost"
                 size="icon"

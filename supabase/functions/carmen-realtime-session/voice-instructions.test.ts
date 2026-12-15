@@ -2,7 +2,7 @@ import { assert, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   buildIdentity,
   buildV1Identity,
-  CARMEN_HELPS_ANYONE,
+  carmenHelpsAnyone,
 } from "../_shared/carmen-prompt-v2.ts";
 import { userAddressLine } from "../_shared/carmen/user-address.ts";
 import {
@@ -17,6 +17,7 @@ const profile: VoiceAgentProfile = {
   useV2Prompt: false,
   moodPrompt: null,
   tenantName: "Demo",
+  assistantName: "כרמן",
 };
 
 Deno.test(
@@ -54,13 +55,16 @@ Deno.test(
   () => {
     assertStringIncludes(
       buildVoiceInstructions(profile, ""),
-      buildV1Identity("Demo"),
+      buildV1Identity("Demo", "כרמן"),
     );
     assertStringIncludes(
       buildVoiceInstructions({ ...profile, useV2Prompt: true }, ""),
-      buildIdentity("Demo"),
+      buildIdentity("Demo", "כרמן"),
     );
-    assertStringIncludes(buildVoiceInstructions(null, ""), CARMEN_HELPS_ANYONE);
+    assertStringIncludes(
+      buildVoiceInstructions(null, ""),
+      carmenHelpsAnyone("כרמן"),
+    );
   },
 );
 
@@ -71,6 +75,8 @@ Deno.test("voice applies the agent's mood and the manager guidance", () => {
   );
   assertStringIncludes(text, "מצב רוח: בדיקה");
   assertStringIncludes(text, "הציגי החלטה או צעד ניהולי הבא");
+  assertStringIncludes(text, "עד שניים-שלושה משפטים קצרים");
+  assertStringIncludes(text, "משפט קצר אחד לכל סוכנות או לקוח");
 });
 
 Deno.test(
@@ -96,5 +102,19 @@ Deno.test(
       userAddressLine(null, null),
     );
     assertStringIncludes(unknown, "בלשון רבים או ניטרלית");
+  },
+);
+
+Deno.test(
+  "voice never claims a phone send that did not happen and keeps a matter-of-fact tone",
+  () => {
+    const text = buildVoiceInstructions(null, "");
+    assertStringIncludes(
+      text,
+      'אל תאמרי "נשלח" או "שלחתי" אלא אם send_whatsapp החזיר עכשיו שנשלח',
+    );
+    assertStringIncludes(text, "הוא לא רואה שליחות מהטלפון");
+    assertStringIncludes(text, '"המוח שלי"');
+    assertStringIncludes(text, "בלי תגיות רגש או קצב");
   },
 );

@@ -1,0 +1,206 @@
+import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
+import {
+  oauthStateKey,
+  signOAuthState,
+  verifyOAuthState,
+} from "../_shared/google-oauth/oauth-state.ts";
+import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
+import {
+  servedHandler,
+  withRuntime,
+} from "../_shared/testing/served-handler.ts";
+
+import { buildGmailAuthorizeUrl } from "./authorize-url.ts";
+
+Deno.test("the consent screen asks for gmail.modify only", () => {
+  const url = new URL(
+    buildGmailAuthorizeUrl({
+      clientId: "client-1",
+      redirectUri: "https://example.supabase.co/functions/v1/gmail-auth",
+      state: "user-1|tenant-1",
+    }),
+  );
+
+  assertEquals(url.searchParams.get("scope")?.split(" "), [
+    "https://www.googleapis.com/auth/gmail.modify",
+  ]);
+  assertEquals(url.searchParams.get("state"), "user-1|tenant-1");
+});
+
+const SUPABASE_URL = "https://oauth-test.supabase.co";
+
+const USER_ID = "11111111-1111-4111-8111-111111111111";
+
+const TENANT_ID = "22222222-2222-4222-8222-222222222222";
+
+/** The handlers sign with this key, derived from GOOGLE_CLIENT_SECRET below. */
+const STATE_SECRET = oauthStateKey("test-secret");
+
+const env = {
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY: "test-anon",
+  SUPABASE_SERVICE_ROLE_KEY: "test-service",
+  GOOGLE_CLIENT_ID: "test-client",
+  GOOGLE_CLIENT_SECRET: "test-secret",
+};
+
+Deno.test({
+  name: "gmail-auth handler permissions",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async (t) => {
+    await t.step(
+      "init returns the narrow scopes from the real handler",
+      async () => {
+        const http = fakeSupabaseHttp({
+          supabaseUrl: SUPABASE_URL,
+          users: { session: USER_ID },
+          tables: {
+            tenant_users: [{ tenant_id: TENANT_ID, user_id: USER_ID }],
+          },
+          rpc: { is_super_admin: () => false },
+        });
+        await withRuntime({ env, fetch: http.fetch }, async () => {
+          const handle = await servedHandler(
+            new URL("./index.ts", import.meta.url),
+          );
+          const response = await handle(
+            new Request(SUPABASE_URL, {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer session",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ action: "init", tenantId: TENANT_ID }),
+            }),
+          );
+          assertEquals(response.status, 200);
+          const { authUrl } = await response.json();
+          const url = new URL(authUrl);
+          assertEquals(url.searchParams.get("scope")?.split(" "), [
+            "https://www.googleapis.com/auth/gmail.modify",
+          ]);
+          assertEquals(url.searchParams.get("client_id"), env.GOOGLE_CLIENT_ID);
+          const state = await verifyOAuthState(
+            url.searchParams.get("state"),
+            STATE_SECRET,
+          );
+          assertEquals(state?.userId, USER_ID);
+          assertEquals(state?.tenantId, TENANT_ID);
+        });
+      },
+    );
+
+    for (const [scope, accepted] of [
+      [undefined, false],
+      ["", false],
+      [
+        "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send",
+        false,
+      ],
+      ["https://www.googleapis.com/auth/gmail.modify", true],
+    ] as const) {
+      await t.step(
+        `complete with scope ${String(scope)} is ${accepted ? "accepted" : "rejected"}`,
+        async () => {
+          const existing = {
+            user_id: USER_ID,
+            access_token: "existing",
+            refresh_token: "existing-refresh",
+          };
+          const http = fakeSupabaseHttp({
+            supabaseUrl: SUPABASE_URL,
+            users: { session: USER_ID },
+            tables: {
+              gmail_tokens: [existing],
+              tenant_users: [{ tenant_id: TENANT_ID, user_id: USER_ID }],
+            },
+            rpc: { is_super_admin: () => false },
+            other: (url) => {
+              if (url.href === "https://oauth2.googleapis.com/token") {
+                return Response.json({
+                  access_token: "new-access",
+                  refresh_token: "new-refresh",
+                  expires_in: 3600,
+                  scope,
+                });
+              }
+              if (
+                url.href ===
+                "https://gmail.googleapis.com/gmail/v1/users/me/profile"
+              ) {
+                return Response.json({ emailAddress: "mailbox@example.com" });
+              }
+              throw new Error(`Unexpected provider request: ${url.href}`);
+            },
+          });
+          await withRuntime({ env, fetch: http.fetch }, async () => {
+            const handle = await servedHandler(
+              new URL("./index.ts", import.meta.url),
+            );
+            const state = await signOAuthState(
+              {
+                userId: USER_ID,
+                tenantId: TENANT_ID,
+                origin: null,
+                addNew: false,
+              },
+              STATE_SECRET,
+            );
+            const response = await handle(
+              new Request(SUPABASE_URL, {
+                method: "POST",
+                headers: {
+                  Authorization: "Bearer session",
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  action: "complete",
+                  code: "code",
+                  state,
+                }),
+              }),
+            );
+            const writes = http.calls.filter(
+              (call) =>
+                call.method === "POST" &&
+                call.url.pathname === "/rest/v1/gmail_tokens",
+            );
+            assertEquals(writes.length, accepted ? 1 : 0);
+            if (accepted) {
+              assertEquals(response.status, 200);
+              assertEquals(await response.json(), { success: true });
+              assertEquals(
+                writes[0].body && Reflect.get(writes[0].body, "tenant_id"),
+                TENANT_ID,
+              );
+              assertEquals(
+                writes[0].body && Reflect.get(writes[0].body, "google_email"),
+                "mailbox@example.com",
+              );
+            } else {
+              assertEquals(response.status, 500);
+              const { error } = await response.json();
+              assertStringIncludes(error, "permission is missing");
+              assertStringIncludes(error, "again");
+              assertEquals(
+                http.calls.some(
+                  (call) =>
+                    call.url.pathname === "/functions/v1/google-calendar-watch",
+                ),
+                false,
+              );
+              assertEquals(
+                http.calls.filter(
+                  (call) => call.url.pathname === "/rest/v1/gmail_tokens",
+                ).length,
+                0,
+              );
+              assertEquals(existing.access_token, "existing");
+            }
+          });
+        },
+      );
+    }
+  },
+});

@@ -35,15 +35,11 @@ import {
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow, format } from "date-fns";
 import { he } from "date-fns/locale";
+import { isCarmenAgentRow } from "../../../../supabase/functions/_shared/carmen/carmen-agent.ts";
 
 // Learning & self-improvement tab for any agent.
 // Carmen gets her full CarmenInsights view (sessions, episodes, pointers).
 // Every other agent gets the generic AgentMemoryLibrary.
-
-function isCarmenName(name: string) {
-  const n = (name || "").toLowerCase();
-  return n.includes("carmen") || name?.includes("כרמן");
-}
 
 const CATEGORY_META: Record<string, { icon: any; label: string }> = {
   clients: { icon: Users, label: "לקוחות" },
@@ -91,19 +87,21 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
     });
   };
 
-  if (isLoading)
+  if (isLoading) {
     return (
       <div className="flex justify-center py-12">
         <Brain className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
-  if (tree.length === 0)
+  }
+  if (tree.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground" dir="rtl">
         <Brain className="h-10 w-10 mx-auto mb-3 opacity-30" />
         <p>אין זיכרונות עדיין. הסוכן ילמד מהאינטראקציות שלו.</p>
       </div>
     );
+  }
 
   return (
     // Content-height layout (no viewport-height container) so it fits embedded
@@ -123,7 +121,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
         >
           הכל
         </button>
-        {(tree as MemoryTreeNode[]).map((node) => {
+        {(tree as Array<MemoryTreeNode>).map((node) => {
           const meta = CATEGORY_META[node.category] ?? CATEGORY_META.other;
           const Icon = meta.icon;
           const expanded = expandedCats.has(node.category);
@@ -282,7 +280,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
 }
 
 export function AgentLearningTab({ agent }: { agent: any }) {
-  if (isCarmenName(agent.name)) {
+  if (isCarmenAgentRow(agent)) {
     // Rendered inside an agent-settings tab — never as a standalone page.
     return <CarmenInsights embedded />;
   }

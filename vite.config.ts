@@ -3,12 +3,17 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { cpSync, existsSync } from "fs";
 import { componentTagger } from "lovable-tagger";
+import { meetingBotPicture } from "./vite-plugins/meetingBotPicture";
+import { prerenderLegalPages } from "./vite-plugins/prerenderLegalPages";
+import { appEntryFile } from "./vite-plugins/appEntryFile";
 
 /** Copy pdf.js CMap + standard font assets so Hebrew PDFs render correctly in production. */
 function pdfjsAssetsPlugin() {
   const copy = (outDir: string) => {
     const from = path.join(__dirname, "node_modules/pdfjs-dist");
-    if (!existsSync(from)) return;
+    if (!existsSync(from)) {
+      return;
+    }
     cpSync(path.join(from, "cmaps"), path.join(outDir, "cmaps"), {
       recursive: true,
     });
@@ -21,7 +26,9 @@ function pdfjsAssetsPlugin() {
   return {
     name: "pdfjs-assets",
     writeBundle(options) {
-      if (options.dir) copy(options.dir);
+      if (options.dir) {
+        copy(options.dir);
+      }
     },
   };
 }
@@ -42,6 +49,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     pdfjsAssetsPlugin(),
+    prerenderLegalPages(),
+    meetingBotPicture(),
+    appEntryFile(),
     mode === "development" && componentTagger(),
   ].filter(Boolean),
   resolve: {

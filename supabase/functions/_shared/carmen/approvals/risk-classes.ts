@@ -9,13 +9,8 @@ export type RiskClass =
   | "unknown";
 
 /** Classes only an approver role may approve. Unknown tools are treated as approver-only. */
-export const APPROVER_ONLY_RISK_CLASSES: readonly RiskClass[] = Object.freeze([
-  "money",
-  "external_send",
-  "config",
-  "destructive",
-  "unknown",
-]);
+export const APPROVER_ONLY_RISK_CLASSES: ReadonlyArray<RiskClass> =
+  Object.freeze(["money", "external_send", "config", "destructive", "unknown"]);
 
 /** Risk class of a row's tool_name (direct-tool rows use the called tool's name). */
 export function approvalRiskClass(
@@ -52,11 +47,17 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     delete_expense_payment: "money",
     update_client_retainer: "money",
     create_finance_entry: "money",
+    // SEO / GEO spend (OpenAI calls, paid SERP searches)
+    run_ai_visibility_scan: "money",
+    check_serp_rankings: "money",
+    generate_seo_article_draft: "money",
     // Messages that leave the agency
     send_broadcast_now: "external_send",
     schedule_broadcast: "external_send",
     send_message: "external_send",
     send_whatsapp_via_gateway: "external_send",
+    send_report_now: "external_send",
+    create_report_schedule: "external_send",
     publish_social_post: "external_send",
     reply_to_social_comment: "external_send",
     hide_social_comment: "external_send",
@@ -64,6 +65,10 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     update_calendar_invite: "external_send",
     cancel_calendar_invite: "external_send",
     join_meeting_for_client: "external_send",
+    // A public post on the client's website
+    publish_seo_article: "external_send",
+    // Publishing the AIOS marketing site (docs/site-cms-plan.md decision 1)
+    site_publish: "external_send",
     // Messages to staff
     send_whatsapp_to_staff: "notify_staff",
     send_message_to_campaigner: "notify_staff",
@@ -94,6 +99,8 @@ const APPROVAL_RISK_BY_TOOL: Readonly<Record<string, RiskClass>> =
     delete_memory: "destructive",
     // Internal, reversible
     cancel_broadcast: "internal_write",
+    // Phrases in a client's SEO plan: free and editable again any time.
+    upsert_seo_keywords: "internal_write",
     // AIO-236: a pulse target only changes which campaigns alert; the manager or
     // campaigner who asked for it approves it, and it can be changed again any time.
     set_pulse_target: "internal_write",

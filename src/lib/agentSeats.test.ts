@@ -120,3 +120,22 @@ test("conversation list is scoped to the active seat", () => {
     ),
   ).toBe(false);
 });
+
+test("Carmen's seat keeps a Claude project's reply in her thread", () => {
+  const carmen = FALLBACK_BRAIN_ROUTES.find((r) => r.slug === "internal")!;
+  const msgs = [
+    { role: "user", content: "לילו מה בלוז?", channel: "internal" },
+    { role: "assistant", channel: "claude", speaker: "claude", content: "a" },
+    {
+      role: "assistant",
+      channel: "claude",
+      speaker: "claude",
+      content: "b",
+      project: { label: "לילו", emoji: "🐙" },
+    },
+  ];
+  expect(filterMessagesForRoute(msgs, carmen).map((m) => m.content)).toEqual([
+    "לילו מה בלוז?",
+    "b",
+  ]);
+});

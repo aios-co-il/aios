@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  addPrivatePhones,
   decodePrivatePhoneRows,
   mergePrivatePhoneAllowlist,
 } from "./carmenPrivatePhoneAllowlist.ts";
@@ -145,4 +146,22 @@ test("decodePrivatePhoneRows: emits only present keys and keeps campaigner/clien
     phone: "972503333333",
     dev_escalation_tier: null,
   });
+});
+
+test("addPrivatePhones: keeps every listed phone and adds only new ones", () => {
+  const rows = [
+    { phone: "972501111111", label: "דוד", source: "policy" as const },
+    { phone: "972502222222", source: "identity" as const },
+  ];
+  const out = addPrivatePhones(rows, [
+    { phone: "+972-50-111-1111", source: "automation" },
+    { phone: "972503333333", source: "automation" },
+    { phone: "972503333333", source: "automation" },
+  ]);
+  expect(out.map((r) => r.phone)).toEqual([
+    "972501111111",
+    "972502222222",
+    "972503333333",
+  ]);
+  expect(out[0]).toBe(rows[0]);
 });

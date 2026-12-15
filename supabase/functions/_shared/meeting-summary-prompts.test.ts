@@ -167,3 +167,20 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "summary prompt merges names, flags unsure fixes and keeps ideas",
+  () => {
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /אחד אותם לשם אחד/);
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /\(\?\)/);
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /## רעיונות והצעות שעלו/);
+  },
+);
+
+Deno.test(
+  "summary prompt leaves out small talk and keeps both sides' commitments",
+  () => {
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /שיחת חולין, פוליטיקה/);
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /גם של הצד השני בפגישה/);
+  },
+);

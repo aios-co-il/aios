@@ -2,8 +2,12 @@ import { useNavigate } from "react-router-dom";
 import { Maximize2 } from "lucide-react";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
+import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
+import { CarmenOrbBuddy } from "@/components/carmen/CarmenOrbBuddy";
+import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
+import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-roles";
 import type { useDraggableCard } from "./useDraggableCard";
-import type { CarmenFaceState } from "./CarmenFace";
+import type { CarmenFaceState } from "./carmenFaceState";
 
 interface CarmenSessionVideoCardProps {
   videoCard: ReturnType<typeof useDraggableCard>;
@@ -23,6 +27,7 @@ export function CarmenSessionVideoCard({
   const navigate = useNavigate();
   const { buildPath, isReady } = useTenantPath();
   const identity = useCarmenIdentity();
+  const { style } = useCarmenAvatarStyle();
   return (
     <div
       ref={videoCard.ref}
@@ -42,17 +47,31 @@ export function CarmenSessionVideoCard({
             navigate(buildPath("command-center"));
             onClose?.();
           }}
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-slate-950/60 text-white backdrop-blur-sm transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-300 disabled:opacity-40"
+          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card/70 text-foreground backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 dark:border-white/20 dark:bg-slate-950/60 dark:text-white dark:hover:bg-slate-800"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
       )}
-      <img
-        key={identity.image}
-        src={identity.image}
-        alt=""
-        className={`carmen-session-character ${identity.custom ? "is-custom" : ""}`}
-      />
+      {style === "character" ? (
+        <img
+          key={identity.image}
+          src={identity.image}
+          alt=""
+          className={`carmen-session-character ${identity.custom ? "is-custom" : ""}`}
+        />
+      ) : style === "orbs" ? (
+        // Deep green glass on the light card; dark mode turns it see-through.
+        <div className="carmen-session-orb orb-deep">
+          <CarmenOrbBuddy
+            tint={getRoleOrbTint(identity.activeSkin)}
+            state={faceState}
+          />
+        </div>
+      ) : (
+        <div className="carmen-session-orb">
+          <MiniMe skin={identity.activeSkin} state={faceState} />
+        </div>
+      )}
       <div className="carmen-session-caption">
         <span className="carmen-session-dot" />
         {identity.name}

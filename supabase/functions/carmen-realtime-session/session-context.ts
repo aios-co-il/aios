@@ -9,15 +9,57 @@ import { orgBriefInstructions } from "./org-brief-text.ts";
 import {
   loadPronunciations,
   type Pronunciation,
-  pronunciationInstructions,
-} from "./pronunciations.ts";
+} from "../_shared/carmen/pronunciations/dictionary.ts";
+import { pronunciationInstructions } from "./pronunciations.ts";
+import {
+  type LastConversation,
+  lastConversationInstructions,
+  loadLastConversation,
+} from "./last-conversation.ts";
+import {
+  loadPulseBrief,
+  type PulseBrief,
+  pulseBriefInstructions,
+} from "./pulse-brief.ts";
 import { buildVoiceInstructions } from "./voice-instructions.ts";
+import {
+  loadVoiceProjectRoutes,
+  projectRoutesInstructions,
+  type VoiceProjectRoute,
+} from "./project-routes-brief.ts";
+import { personaPromptSection } from "../_shared/carmen/persona-prompt.ts";
+import {
+  type PersonaSpeaker,
+  loadPersonaSpeaker,
+} from "../_shared/carmen/persona-speaker.ts";
+import { pickGreeting } from "./greetings.ts";
+import { agentMoodPrompt } from "../_shared/carmen/agent-mood.ts";
+import { voiceBriefScope } from "./voice-scope.ts";
+import {
+  loadSharedMemory,
+  type SharedMemoryItem,
+  sharedMemoryPromptSection,
+} from "../_shared/carmen/shared-memory.ts";
 
 /** Carmen's settings, pronunciations and org brief for the session's tenant. */
 export type SessionContext = {
   agent: VoiceAgent | null;
   pronunciations: Array<Pronunciation>;
   orgBrief: OrgBrief | null;
+  /** The caller's last conversation with Carmen, so a new call continues it. */
+  lastConversation: LastConversation | null;
+  /** The latest campaign pulse for the clients the caller may hear about. */
+  pulseBrief: PulseBrief | null;
+  /**
+   * The caller's effective character (AIO-570) with its gender: their pick,
+   * else the organization's; null to stay Carmen. It writes the prompt section
+   * and says the greeting.
+   */
+  speaker: PersonaSpeaker | null;
+  /** The caller's own Claude projects, which the call can send requests to (aios#1624). */
+  projectRoutes: Array<VoiceProjectRoute>;
+  /** What the caller's projects shared with Carmen; only for a caller who has projects (aios#1710). */
+  sharedMemory: Array<SharedMemoryItem>;
 };
 
 /** Loads what both voice providers speak from; each part falls back on its own. */
@@ -28,27 +70,91 @@ export async function loadSessionContext(
   const db = serviceClient();
   const agent = await loadVoiceAgent(db, userId, requestedTenantId);
   if (!agent) {
-    return { agent, pronunciations: [], orgBrief: null };
+    return {
+      agent,
+      pronunciations: [],
+      orgBrief: null,
+      lastConversation: null,
+      pulseBrief: null,
+      speaker: null,
+      projectRoutes: [],
+      sharedMemory: [],
+    };
   }
-  const [pronunciations, orgBrief] = await Promise.all([
+  // The caller hears only the clients the brain would show them (manager: whole org).
+  const scope = await voiceBriefScope(db, userId, agent.tenantId);
+  const [
+    pronunciations,
+    orgBrief,
+    lastConversation,
+    pulseBrief,
+    speaker,
+    projectRoutes,
+    sharedMemory,
+  ] = await Promise.all([
     loadPronunciations(db, agent.tenantId),
-    loadOrgBrief(db, agent.tenantId),
+    loadOrgBrief(db, agent.tenantId, new Date(), scope),
+    loadLastConversation(db, userId, agent.tenantId),
+    loadPulseBrief(db, agent.tenantId, scope),
+    loadPersonaSpeaker(db, agent.tenantId, { kind: "effective", userId }),
+    loadVoiceProjectRoutes(db, agent.tenantId, userId),
+    loadSharedMemory(db, agent.tenantId, userId),
   ]);
-  return { agent, pronunciations, orgBrief };
+  return {
+    agent: withPersonaMood(agent, speaker),
+    pronunciations,
+    orgBrief,
+    lastConversation,
+    pulseBrief,
+    speaker,
+    projectRoutes,
+    // Read in parallel to keep the call fast, kept only when the caller owns a project.
+    sharedMemory: projectRoutes.length > 0 ? sharedMemory : [],
+  };
 }
 
-/** The session's instructions: persona and voice rules, org brief, pronunciations. */
+/** The session's instructions: persona and voice rules, org brief, pulse, last conversation, pronunciations. */
 export function sessionInstructions(
   context: SessionContext,
   addressLine: string,
 ): string {
   return [
     buildVoiceInstructions(context.agent?.profile ?? null, addressLine),
+    context.speaker ? personaPromptSection(context.speaker).trim() : "",
     context.orgBrief ? orgBriefInstructions(context.orgBrief) : "",
+    context.pulseBrief ? pulseBriefInstructions(context.pulseBrief) : "",
+    projectRoutesInstructions(context.projectRoutes),
+    sharedMemoryPromptSection(context.sharedMemory),
+    context.lastConversation
+      ? lastConversationInstructions(context.lastConversation)
+      : "",
     pronunciationInstructions(context.pronunciations),
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+/** The call's opening line, said by the session's character (ElevenLabs `first_message`, OpenAI `greeting`). */
+export function sessionGreeting(context: SessionContext): string {
+  return pickGreeting(context.speaker);
+}
+
+/** The picked character's mood replaces Carmen's own for this caller. */
+function withPersonaMood(
+  agent: VoiceAgent,
+  speaker: PersonaSpeaker | null,
+): VoiceAgent {
+  const mood = speaker?.persona.mood;
+  if (!mood) {
+    return agent;
+  }
+  return {
+    ...agent,
+    profile: {
+      ...agent.profile,
+      moodPrompt: agentMoodPrompt(mood, agent.tenantId),
+    },
+  };
 }
 
 /**

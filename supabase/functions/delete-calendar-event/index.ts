@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,6 +33,9 @@ serve(async (req) => {
       throw new Error("Unauthorized");
     }
 
+    // calendar_tokens is server-only; every query below filters by this user.
+    const tokensClient = serviceClient();
+
     const { eventId } = await req.json();
 
     if (!eventId) {
@@ -38,7 +43,7 @@ serve(async (req) => {
     }
 
     // Get user's calendar tokens
-    const { data: tokenData, error: tokenError } = await supabaseClient
+    const { data: tokenData, error: tokenError } = await tokensClient
       .from("calendar_tokens")
       .select("*")
       .eq("user_id", user.id)
@@ -62,21 +67,12 @@ serve(async (req) => {
         throw new Error("Missing Google OAuth credentials");
       }
 
-      const refreshResponse = await fetch(
-        "https://oauth2.googleapis.com/token",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: clientId,
-            client_secret: clientSecret,
-            refresh_token: tokenData.refresh_token,
-            grant_type: "refresh_token",
-          }),
-        },
+      const refreshResponse = await refreshGoogleAccessToken(
+        { clientId, clientSecret },
+        tokenData.refresh_token,
       );
 
-      const refreshData = await refreshResponse.json();
+      const refreshData = refreshResponse.data;
 
       if (!refreshData.access_token) {
         throw new Error("Failed to refresh access token");
@@ -85,7 +81,7 @@ serve(async (req) => {
       accessToken = refreshData.access_token;
       const newExpiresAt = new Date(Date.now() + refreshData.expires_in * 1000);
 
-      await supabaseClient
+      const { error: saveError } = await tokensClient
         .from("calendar_tokens")
         .update({
           access_token: accessToken,
@@ -93,6 +89,13 @@ serve(async (req) => {
           updated_at: new Date().toISOString(),
         })
         .eq("user_id", user.id);
+      if (saveError) {
+        // The fresh token still serves this request; the next one refreshes again.
+        console.error(
+          "Failed to save refreshed calendar token:",
+          saveError.message,
+        );
+      }
     }
 
     // Delete event from Google Calendar

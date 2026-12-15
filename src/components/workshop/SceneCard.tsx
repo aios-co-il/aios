@@ -4,20 +4,17 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SceneFrame, SceneStateChip } from "./SceneMedia";
 import { SceneEditForm, type SceneDraft } from "./SceneEditForm";
-import {
-  aspectRatioCss,
-  changedText,
-  sceneDraft,
-  spokenLine,
-  type SceneTextPatch,
-  type StoryboardScene,
-} from "./storyboardScenes";
+import { aspectRatioCss } from "./filmFrame";
+import { changedText, sceneDraft, spokenLine } from "./sceneTextEdit";
+import type { SceneTextPatch, StoryboardScene } from "./storyboardScenes";
 
 /** A click on the card's own buttons does not also select or unselect it. */
-const only = (action: () => void) => (event: MouseEvent) => {
-  event.stopPropagation();
-  action();
-};
+function only(action: () => void) {
+  return (event: MouseEvent) => {
+    event.stopPropagation();
+    action();
+  };
+}
 
 function SceneWords({ scene }: { scene: StoryboardScene }) {
   const line = scene.lipsync ? spokenLine(scene) : scene.voiceover.trim();
@@ -75,13 +72,17 @@ export function SceneCard({
   const [draft, setDraft] = useState<SceneDraft | null>(null);
   const name = scene.title || `סצנה ${scene.number}`;
 
-  const save = () => {
-    if (!draft) return;
+  function save() {
+    if (!draft) {
+      return;
+    }
     const typed = draft;
     const patch = changedText(scene, typed);
     setDraft(null);
-    if (patch) void Promise.resolve(onSave(patch)).catch(() => setDraft(typed));
-  };
+    if (patch) {
+      void Promise.resolve(onSave(patch)).catch(() => setDraft(typed));
+    }
+  }
 
   return (
     <article

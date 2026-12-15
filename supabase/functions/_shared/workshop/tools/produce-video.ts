@@ -1,5 +1,6 @@
 import { productionRunning } from "../production.ts";
-import { loadProject, voiceHelpers } from "../project-io.ts";
+import { voiceHelpers } from "../voice-helpers.ts";
+import { loadProject } from "../project-io.ts";
 import { asRecord } from "../record.ts";
 import { hasOwnClip, loadScenes } from "../scene-helpers.ts";
 import { type ToolContext } from "../tool-context.ts";

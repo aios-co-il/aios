@@ -44,6 +44,7 @@ import {
   TaskRecurrenceFields,
   type TaskRecurrenceValue,
 } from "@/components/tasks/TaskRecurrenceFields";
+import { TaskSelfReminder } from "@/components/tasks/TaskReminderField";
 import {
   collectTaskAssigneeIds,
   shouldFanOutRecurringTasks,
@@ -169,7 +170,9 @@ async function fetchClientById(
     .select("id, name, agency_id")
     .eq("id", clientId)
     .maybeSingle();
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   return data;
 }
 
@@ -303,8 +306,12 @@ export default function AddTaskForm({
   // Filter campaigners - campaigners only see themselves, team_manager+ sees all
   const canSelectAnyCampaigner = isOwner || isTeamManager || isSuperAdmin;
   const visibleCampaigners = useMemo(() => {
-    if (!campaigners) return [];
-    if (canSelectAnyCampaigner) return campaigners;
+    if (!campaigners) {
+      return [];
+    }
+    if (canSelectAnyCampaigner) {
+      return campaigners;
+    }
     // Campaigners only see themselves
     if (isCampaigner && userCampaignerId) {
       return campaigners.filter((c) => c.id === userCampaignerId);
@@ -316,12 +323,16 @@ export default function AddTaskForm({
   const { data: crossTenantAgencyIds } = useQuery({
     queryKey: ["cross-tenant-agency-ids", currentTenantId],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("agency_tenant_access")
         .select("agency_id")
         .eq("accessing_tenant_id", currentTenantId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data?.map((r) => r.agency_id) || [];
     },
     enabled: !!currentTenantId,
@@ -330,12 +341,16 @@ export default function AddTaskForm({
   const { data: assignedClientIds = [] } = useQuery({
     queryKey: ["task-client-ids-for-campaigner", selectedCampaignerId],
     queryFn: async () => {
-      if (!selectedCampaignerId) return [];
+      if (!selectedCampaignerId) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("client_team")
         .select("client_id")
         .eq("campaigner_id", selectedCampaignerId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return Array.from(new Set((data || []).map((row) => row.client_id)));
     },
     enabled: !!selectedCampaignerId,
@@ -346,7 +361,9 @@ export default function AddTaskForm({
     // differently-filtered client list under that key.
     queryKey: ["task-form-clients", currentTenantId, crossTenantAgencyIds],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       let query = supabase
         .from("clients")
         .select("*")
@@ -362,7 +379,9 @@ export default function AddTaskForm({
       }
 
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!currentTenantId,
@@ -377,8 +396,12 @@ export default function AddTaskForm({
   });
 
   const assignableClients = useMemo(() => {
-    if (!clients) return [];
-    if (!selectedCampaignerId) return clients;
+    if (!clients) {
+      return [];
+    }
+    if (!selectedCampaignerId) {
+      return clients;
+    }
     const allowedIds = new Set(assignedClientIds);
     return clients.filter((client) => allowedIds.has(client.id));
   }, [clients, selectedCampaignerId, assignedClientIds]);
@@ -398,7 +421,9 @@ export default function AddTaskForm({
   }, [assignableClients, forcedClient]);
 
   useEffect(() => {
-    if (clientId || !selectedCampaignerId) return;
+    if (clientId || !selectedCampaignerId) {
+      return;
+    }
     const selectedClientId = form.getValues("client_id");
     if (
       selectedClientId &&
@@ -417,7 +442,9 @@ export default function AddTaskForm({
         .from("leads")
         .select("*")
         .order("company_name");
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
   });
@@ -453,7 +480,9 @@ export default function AddTaskForm({
           .eq("id", values.lead_id)
           .maybeSingle();
 
-        if (leadError) throw leadError;
+        if (leadError) {
+          throw leadError;
+        }
         if (!leadRow?.id) {
           throw new Error(
             "הליד לא נמצא (כנראה נמחק/הומר ללקוח). רענן את הדף ונסה שוב.",
@@ -507,7 +536,9 @@ export default function AddTaskForm({
       );
 
       // ALWAYS use current tenant - tasks should appear where user is working
-      if (!currentTenantId) throw new Error("לא נמצא טנט פעיל");
+      if (!currentTenantId) {
+        throw new Error("לא נמצא טנט פעיל");
+      }
       const tenantId = currentTenantId;
 
       // Get current user ID for created_by field
@@ -593,14 +624,18 @@ export default function AddTaskForm({
           sales_person_id: null,
         }));
         const { error } = await supabase.from("tasks").insert(payloads as any);
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
       } else {
         const { data: created, error } = await supabase
           .from("tasks")
           .insert([taskPayload as any])
           .select("id")
           .single();
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
 
         const uniqueCollaborators = Array.from(
           new Set(
@@ -620,7 +655,9 @@ export default function AddTaskForm({
                 added_by: effectiveCreatorId,
               })),
             );
-          if (collabError) throw collabError;
+          if (collabError) {
+            throw collabError;
+          }
         }
       }
 
@@ -654,9 +691,9 @@ export default function AddTaskForm({
     },
   });
 
-  const onSubmit = (values: z.infer<typeof formSchema>) => {
+  function onSubmit(values: z.infer<typeof formSchema>) {
     mutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -759,14 +796,15 @@ export default function AddTaskForm({
                     control={form.control}
                     name="priority"
                     render={({ field }) => {
-                      const getPriorityColor = (priority: number) =>
-                        priorityBarColor(priority);
-
-                      const getPriorityText = (priority: number) => {
-                        if (priority >= 8) return "דחיפות גבוהה";
-                        if (priority >= 5) return "דחיפות בינונית";
+                      function getPriorityText(priority: number) {
+                        if (priority >= 8) {
+                          return "דחיפות גבוהה";
+                        }
+                        if (priority >= 5) {
+                          return "דחיפות בינונית";
+                        }
                         return "דחיפות נמוכה";
-                      };
+                      }
 
                       return (
                         <FormItem>
@@ -778,14 +816,14 @@ export default function AddTaskForm({
                               </span>
                               <span
                                 className="text-sm font-medium"
-                                style={{ color: getPriorityColor(field.value) }}
+                                style={{ color: priorityBarColor(field.value) }}
                               >
                                 {field.value}/10
                               </span>
                             </div>
                             <div
                               style={{
-                                ["--slider-color" as any]: getPriorityColor(
+                                ["--slider-color" as any]: priorityBarColor(
                                   field.value,
                                 ),
                               }}
@@ -800,7 +838,7 @@ export default function AddTaskForm({
                                 step={1}
                                 className="cursor-pointer [&_[role=slider]]:border-[var(--slider-color)] [&_.bg-primary]:bg-[var(--slider-color)]"
                                 style={{
-                                  ["--slider-color" as any]: getPriorityColor(
+                                  ["--slider-color" as any]: priorityBarColor(
                                     field.value,
                                   ),
                                 }}
@@ -893,14 +931,15 @@ export default function AddTaskForm({
                     control={form.control}
                     name="priority"
                     render={({ field }) => {
-                      const getPriorityColor = (priority: number) =>
-                        priorityBarColor(priority);
-
-                      const getPriorityText = (priority: number) => {
-                        if (priority >= 8) return "דחיפות גבוהה";
-                        if (priority >= 5) return "דחיפות בינונית";
+                      function getPriorityText(priority: number) {
+                        if (priority >= 8) {
+                          return "דחיפות גבוהה";
+                        }
+                        if (priority >= 5) {
+                          return "דחיפות בינונית";
+                        }
                         return "דחיפות נמוכה";
-                      };
+                      }
 
                       return (
                         <FormItem>
@@ -912,14 +951,14 @@ export default function AddTaskForm({
                               </span>
                               <span
                                 className="text-sm font-medium"
-                                style={{ color: getPriorityColor(field.value) }}
+                                style={{ color: priorityBarColor(field.value) }}
                               >
                                 {field.value}/10
                               </span>
                             </div>
                             <div
                               style={{
-                                ["--slider-color" as any]: getPriorityColor(
+                                ["--slider-color" as any]: priorityBarColor(
                                   field.value,
                                 ),
                               }}
@@ -934,7 +973,7 @@ export default function AddTaskForm({
                                 step={1}
                                 className="cursor-pointer [&_[role=slider]]:border-[var(--slider-color)] [&_.bg-primary]:bg-[var(--slider-color)]"
                                 style={{
-                                  ["--slider-color" as any]: getPriorityColor(
+                                  ["--slider-color" as any]: priorityBarColor(
                                     field.value,
                                   ),
                                 }}
@@ -1036,35 +1075,15 @@ export default function AddTaskForm({
 
             {isSelfAssigned && (
               <div className="space-y-3 rounded-md border p-3">
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(selfReminderEnabled)}
-                    onChange={(event) =>
-                      form.setValue(
-                        "self_reminder_enabled",
-                        event.target.checked,
-                      )
-                    }
-                    className="h-4 w-4 rounded border-input"
-                  />
-                  הזכר לי על המשימה
-                </label>
-                {selfReminderEnabled && (
-                  <FormField
-                    control={form.control}
-                    name="self_reminder_at"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>מתי לשלוח את התזכורת?</FormLabel>
-                        <FormControl>
-                          <Input type="datetime-local" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
+                <TaskSelfReminder
+                  enabled={Boolean(selfReminderEnabled)}
+                  onEnabledChange={(enabled) =>
+                    form.setValue("self_reminder_enabled", enabled)
+                  }
+                  value={form.watch("self_reminder_at") ?? ""}
+                  onChange={(value) => form.setValue("self_reminder_at", value)}
+                  defaultTime={dueTime || undefined}
+                />
                 <p className="text-xs text-muted-foreground">
                   משימה עצמית לא שולחת התראות אוטומטיות. כרמן תזכיר לך רק אם
                   תבחר מועד.

@@ -94,16 +94,23 @@ export const LAYER_ROLE_LABEL: Record<CreativeLayerRole, string> = {
   divider: "מפריד",
 };
 
-export const layerLabel = (layer: CreativeLayer, index: number): string => {
-  if (layer.role && LAYER_ROLE_LABEL[layer.role])
+export function layerLabel(layer: CreativeLayer, index: number): string {
+  if (layer.role && LAYER_ROLE_LABEL[layer.role]) {
     return LAYER_ROLE_LABEL[layer.role];
-  if (layer.type === "image") return "לוגו";
-  if (layer.icon) return "אייקון";
-  if (layer.type === "shape") return `צורה ${index + 1}`;
+  }
+  if (layer.type === "image") {
+    return "לוגו";
+  }
+  if (layer.icon) {
+    return "אייקון";
+  }
+  if (layer.type === "shape") {
+    return `צורה ${index + 1}`;
+  }
   return `טקסט ${index + 1}`;
-};
+}
 
-export const OfferIconMark = ({
+export function OfferIconMark({
   name,
   color,
   className,
@@ -111,8 +118,8 @@ export const OfferIconMark = ({
   name?: string;
   color?: string;
   className?: string;
-}) => {
-  const key = (CREATIVE_ICON_IDS as readonly string[]).includes(name ?? "")
+}) {
+  const key = (CREATIVE_ICON_IDS as ReadonlyArray<string>).includes(name ?? "")
     ? (name as CreativeIconId)
     : "badge-check";
   const Icon = ICONS[key];
@@ -123,7 +130,8 @@ export const OfferIconMark = ({
       strokeWidth={2.2}
     />
   );
-};
+}
 
-export const isIconLayer = (layer: CreativeLayer): boolean =>
-  layer.role === "icon" || !!layer.icon;
+export function isIconLayer(layer: CreativeLayer): boolean {
+  return layer.role === "icon" || !!layer.icon;
+}

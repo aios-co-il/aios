@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { toast } from "sonner";
+import { openRecordingFile } from "@/lib/recordingFileUrl";
 import {
   Upload,
   Trash2,
@@ -26,8 +27,8 @@ export interface Attachment {
 }
 
 interface AttachmentsFieldProps {
-  attachments: Attachment[];
-  onChange: (attachments: Attachment[]) => void;
+  attachments: Array<Attachment>;
+  onChange: (attachments: Array<Attachment>) => void;
   entityType: "lead" | "client";
   entityId: string;
   readOnly?: boolean;
@@ -46,8 +47,12 @@ function getFileIcon(type: string) {
 }
 
 function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
@@ -79,10 +84,12 @@ export function AttachmentsField({
 
   const handleUpload = useCallback(
     async (files: FileList | null) => {
-      if (!files || files.length === 0 || !tenantId || !entityId) return;
+      if (!files || files.length === 0 || !tenantId || !entityId) {
+        return;
+      }
 
       setIsUploading(true);
-      const newAttachments: Attachment[] = [];
+      const newAttachments: Array<Attachment> = [];
 
       try {
         for (const file of Array.from(files)) {
@@ -130,7 +137,7 @@ export function AttachmentsField({
     [attachments, entityId, entityType, onChange, tenantId],
   );
 
-  const handleDelete = async (index: number) => {
+  async function handleDelete(index: number) {
     const attachment = attachments[index];
 
     if (!attachment.path) {
@@ -156,12 +163,17 @@ export function AttachmentsField({
       console.error("Delete failed:", err);
       toast.error("שגיאה במחיקת הקובץ");
     }
-  };
+  }
 
-  const handleDownload = async (attachment: Attachment) => {
+  async function handleDownload(attachment: Attachment) {
     // If attachment has a direct URL (e.g. meeting summaries), open it directly
     if (attachment.url) {
-      window.open(attachment.url, "_blank");
+      try {
+        await openRecordingFile(attachment.url);
+      } catch (err) {
+        console.error("Opening the attachment failed:", err);
+        toast.error("שגיאה בפתיחת הקובץ");
+      }
       return;
     }
 
@@ -185,23 +197,23 @@ export function AttachmentsField({
       console.error("Download failed:", err);
       toast.error("שגיאה בהורדת הקובץ");
     }
-  };
+  }
 
-  const handleDragOver = (e: React.DragEvent) => {
+  function handleDragOver(e: React.DragEvent) {
     e.preventDefault();
     setIsDragging(true);
-  };
+  }
 
-  const handleDragLeave = (e: React.DragEvent) => {
+  function handleDragLeave(e: React.DragEvent) {
     e.preventDefault();
     setIsDragging(false);
-  };
+  }
 
-  const handleDrop = (e: React.DragEvent) => {
+  function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     setIsDragging(false);
     handleUpload(e.dataTransfer.files);
-  };
+  }
 
   return (
     <div className="space-y-3">

@@ -1,0 +1,334 @@
+{
+  "full": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "domain": "example.co.il",
+      "keywords_count": 1,
+      "tracked_count": 2,
+      "tracked_source": "rank-tracker-overview",
+      "snapshot": {
+        "dr": 31,
+        "org_traffic": 1200,
+        "org_keywords_total": 1,
+        "org_keywords_top3": 1,
+        "org_keywords_top10": 1,
+        "backlinks_live": 90,
+        "referring_domains": 12
+      },
+      "webhook": {
+        "ok": true
+      }
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain%2Cagency_id%2Ctenant_id&id=eq.client-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=integration_settings%2Cupdated_at&integration_type=eq.ahrefs&or=%28client_id.eq.client-1%2Cintegration_settings-%3E%3EclientId.eq.client-1%29&order=updated_at.desc&limit=20",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=metadata%2Cdomain&tenant_id=eq.tenant-1&client_id=eq.client-1&metadata-%3Eahrefs_project_id=not.is.null&order=report_date.desc&limit=20",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/management/projects?output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/site-explorer/metrics?target=example.co.il&date=2026-06-15&protocol=https&mode=domain&output=json&volume_mode=monthly&select=domain_rating,org_traffic,org_keywords,backlinks,refdomains",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/site-explorer/metrics?target=example.co.il&date=2026-06-14&protocol=https&mode=domain&output=json&volume_mode=monthly&select=domain_rating,org_traffic,org_keywords,backlinks,refdomains",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/site-explorer/organic-keywords?target=example.co.il&date=2026-06-14&country=il&protocol=https&mode=domain&output=json&limit=500&select=keyword,volume,keyword_difficulty,cpc,sum_traffic,best_position,best_position_url",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/site-explorer/metrics?target=example.co.il&date=2026-03-14&protocol=https&mode=domain&output=json&volume_mode=monthly&select=domain_rating,org_traffic,org_keywords,backlinks,refdomains",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/site-explorer/metrics?target=example.co.il&date=2025-06-14&protocol=https&mode=domain&output=json&volume_mode=monthly&select=domain_rating,org_traffic,org_keywords,backlinks,refdomains",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=desktop&date=2026-06-15&date_compared=2026-05-16&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=mobile&date=2026-06-15&date_compared=2026-05-16&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=desktop&date=2026-06-14&date_compared=2026-05-15&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=mobile&date=2026-06-14&date_compared=2026-05-15&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=report_data%2Cdomain&tenant_id=eq.tenant-1&client_id=eq.client-1&order=report_date.desc&limit=20",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "api.ahrefs.com/v3/keywords-explorer/overview?country=il&select=keyword%2Cvolume%2Cdifficulty%2Ccpc",
+        "body": {
+          "keywords": ["implants", "crowns"]
+        }
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/keywords-explorer/overview?country=il&select=keyword%2Cvolume%2Cdifficulty%2Ccpc&keywords=implants%2Ccrowns",
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "this-project.supabase.co/functions/v1/ahrefs-webhook",
+        "body": {
+          "tenant_id": "tenant-1",
+          "client_id": "client-1",
+          "agency_id": "agency-1",
+          "domain": "example.co.il",
+          "report_type": "site_explorer",
+          "report_date": "2026-06-14",
+          "report_data": {
+            "domain": "example.co.il",
+            "snapshot": {
+              "dr": 31,
+              "org_traffic": 1200,
+              "org_keywords_total": 1,
+              "org_keywords_top3": 1,
+              "org_keywords_top10": 1,
+              "backlinks_live": 90,
+              "referring_domains": 12
+            },
+            "organic_keywords": [
+              {
+                "keyword": "dentist",
+                "position": 2,
+                "traffic": 40,
+                "volume": 900,
+                "kd": 12,
+                "cpc": 3,
+                "url": "https://example.co.il/"
+              }
+            ],
+            "tracked_keywords": [
+              {
+                "keyword": "Dentist",
+                "position": 3,
+                "position_prev_month": 6,
+                "traffic": 5,
+                "traffic_prev_month": 0,
+                "volume": 0,
+                "kd": null,
+                "cpc": null,
+                "url": "",
+                "country": null,
+                "location": null,
+                "language": null,
+                "tags": [],
+                "_source": "rank-tracker-overview",
+                "_device": "mobile"
+              },
+              {
+                "keyword": "implants",
+                "position": 8,
+                "position_prev_month": null,
+                "traffic": 0,
+                "traffic_prev_month": 0,
+                "volume": 300,
+                "kd": 7,
+                "cpc": 2,
+                "url": "",
+                "country": null,
+                "location": null,
+                "language": null,
+                "tags": ["a"],
+                "_source": "rank-tracker-overview",
+                "_device": "mobile"
+              }
+            ],
+            "gsc_keyword_metrics": {
+              "implants": {
+                "volume": 300,
+                "kd": 7,
+                "cpc": 2
+              }
+            }
+          },
+          "comparison_data": {
+            "3_months": {
+              "date": "2026-03-14",
+              "dr": 31,
+              "org_traffic": 1200,
+              "org_keywords_total": 0,
+              "backlinks_live": 90,
+              "referring_domains": 12
+            },
+            "12_months": {
+              "date": "2025-06-14",
+              "dr": 31,
+              "org_traffic": 1200,
+              "org_keywords_total": 0,
+              "backlinks_live": 90,
+              "referring_domains": 12
+            }
+          },
+          "metadata": {
+            "source": "fetch-ahrefs-snapshot",
+            "triggered_by": "system:fetch-ahrefs-snapshot",
+            "used_mode": "domain",
+            "used_protocol": "https",
+            "ahrefs_project_id": "77",
+            "tracked_source": "rank-tracker-overview"
+          }
+        }
+      }
+    ]
+  },
+  "trackedOnly": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "mode": "tracked_only",
+      "domain": "example.co.il",
+      "projectId": "77",
+      "tracked_count": 2,
+      "tracked_source": "rank-tracker-overview",
+      "merged_into_report_id": "report-1"
+    },
+    "calls": [
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/clients?select=id%2Cname%2Cwebsite%2Cahrefs_domain%2Cagency_id%2Ctenant_id&id=eq.client-1",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=integration_settings%2Cupdated_at&integration_type=eq.ahrefs&or=%28client_id.eq.client-1%2Cintegration_settings-%3E%3EclientId.eq.client-1%29&order=updated_at.desc&limit=20",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=metadata%2Cdomain&tenant_id=eq.tenant-1&client_id=eq.client-1&metadata-%3Eahrefs_project_id=not.is.null&order=report_date.desc&limit=20",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/management/projects?output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=desktop&date=2026-06-15&date_compared=2026-05-16&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=mobile&date=2026-06-15&date_compared=2026-05-16&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=desktop&date=2026-06-14&date_compared=2026-05-15&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "api.ahrefs.com/v3/rank-tracker/overview?project_id=77&device=mobile&date=2026-06-14&date_compared=2026-05-15&select=keyword%2Cposition%2Cposition_prev%2Cbest_position%2Cbest_position_prev%2Cvolume%2Ckeyword_difficulty%2Ccost_per_click%2Ctraffic%2Ctraffic_prev%2Curl%2Ccountry%2Clocation%2Clanguage%2Ctags&limit=1000&volume_mode=monthly&output=json",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=report_data%2Cdomain&tenant_id=eq.tenant-1&client_id=eq.client-1&order=report_date.desc&limit=20",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?select=id%2Creport_data%2Cmetadata%2Cdomain%2Creport_date&tenant_id=eq.tenant-1&client_id=eq.client-1&order=report_date.desc&limit=20",
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "this-project.supabase.co/rest/v1/ahrefs_reports?id=eq.report-1",
+        "body": {
+          "report_data": {
+            "tracked_keywords": [
+              {
+                "keyword": "Dentist",
+                "position": 3,
+                "position_prev_month": 6,
+                "traffic": 5,
+                "traffic_prev_month": 0,
+                "volume": 0,
+                "kd": null,
+                "cpc": null,
+                "url": "",
+                "country": null,
+                "location": null,
+                "language": null,
+                "tags": [],
+                "_source": "rank-tracker-overview",
+                "_device": "mobile"
+              },
+              {
+                "keyword": "implants",
+                "position": 8,
+                "position_prev_month": null,
+                "traffic": 0,
+                "traffic_prev_month": 0,
+                "volume": 0,
+                "kd": null,
+                "cpc": null,
+                "url": "",
+                "country": null,
+                "location": null,
+                "language": null,
+                "tags": ["a"],
+                "_source": "rank-tracker-overview",
+                "_device": "mobile"
+              }
+            ]
+          },
+          "metadata": {
+            "used_mode": "domain",
+            "ahrefs_project_id": "77",
+            "tracked_source": "rank-tracker-overview",
+            "tracked_only_synced_at": "2026-06-15T10:00:00.000Z",
+            "used_protocol": "https"
+          }
+        }
+      }
+    ]
+  },
+  "missingClient": {
+    "status": 400,
+    "body": {
+      "error": "Missing clientId"
+    },
+    "calls": []
+  }
+}

@@ -4,13 +4,8 @@ import {
   assertMatch,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
-import {
-  colorsFrom,
-  describeSite,
-  fontsFrom,
-  siteReport,
-  withStylesheets,
-} from "./site-report.ts";
+import { describeSite, siteReport, withStylesheets } from "./site-report.ts";
+import { colorsFrom, fontsFrom } from "./site-style.ts";
 
 const PAGE = `<!doctype html><html lang="he" dir="rtl"><head>
 <title>קפה הגינה &amp; בר</title>

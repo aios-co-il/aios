@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch, assertNotMatch } from "jsr:@std/assert@1";
-import type { PulseDeliveryPlan } from "../_shared/pulse-delivery.ts";
+import type { PulseDeliveryPlan } from "./delivery/plan-types.ts";
 import { deliverReportDigest } from "./report-digest.ts";
 import { deliverScopedPulseRecipients } from "./scoped-delivery.ts";
 
@@ -38,7 +38,7 @@ const PLANS = [plan("Felix", FELIX), plan("Dana", DANA), plan("Rina", RINA)];
 async function pulseRun(run: {
   previewOnly?: boolean;
   campaignerName?: string;
-  plans?: PulseDeliveryPlan[];
+  plans?: Array<PulseDeliveryPlan>;
   failPhone?: string;
 }) {
   const sends: Array<{ message: string; phone: string }> = [];

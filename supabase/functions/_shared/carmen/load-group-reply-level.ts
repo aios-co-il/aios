@@ -10,7 +10,9 @@ export async function loadGroupReplyLevel(
 ): Promise<GroupReplyLevel> {
   const { data, error } = await db
     .from("carmen_client_group_access")
-    .select("allow_assigned_campaigners, allow_client_contacts")
+    .select(
+      "allow_assigned_campaigners, allow_client_contacts, answer_client_reports",
+    )
     .eq("tenant_id", input.tenantId)
     .eq("whatsapp_group_id", input.groupId);
   if (error) {

@@ -2,8 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
 
 export interface AIOSMessage {
   role: "user" | "assistant";
@@ -13,12 +12,12 @@ export interface AIOSMessage {
 export interface DisplayData {
   view_type: "table" | "cards" | "stats" | "list";
   title: string;
-  columns?: string[];
-  data: any[];
+  columns?: Array<string>;
+  data: Array<any>;
 }
 
 interface AIOSChatBarProps {
-  messages: AIOSMessage[];
+  messages: Array<AIOSMessage>;
   onSend: (message: string) => void;
   isLoading: boolean;
   streamingContent: string;
@@ -40,7 +39,9 @@ export function AIOSChatBar({
 
   const handleSubmit = () => {
     const trimmed = input.trim();
-    if (!trimmed || isLoading) return;
+    if (!trimmed || isLoading) {
+      return;
+    }
     onSend(trimmed);
     setInput("");
     if (textareaRef.current) {
@@ -86,9 +87,7 @@ export function AIOSChatBar({
                   className="prose prose-sm dark:prose-invert max-w-none [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_th]:bg-muted [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1"
                   dir="rtl"
                 >
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {msg.content}
-                  </ReactMarkdown>
+                  <ReplyMarkdown>{msg.content}</ReplyMarkdown>
                 </div>
               ) : (
                 <p dir="rtl">{msg.content}</p>
@@ -103,9 +102,7 @@ export function AIOSChatBar({
                 className="prose prose-sm dark:prose-invert max-w-none [&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_th]:bg-muted [&_th]:font-semibold [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1"
                 dir="rtl"
               >
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {streamingContent}
-                </ReactMarkdown>
+                <ReplyMarkdown>{streamingContent}</ReplyMarkdown>
               </div>
             </div>
           </div>

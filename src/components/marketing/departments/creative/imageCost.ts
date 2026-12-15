@@ -48,14 +48,14 @@ export const usdFromImageTokens = (
   ).toFixed(6);
 
 /** Mixed Hebrew/English prompt: Latin ≈ 4 chars/token, Hebrew/other ≈ 1.5 chars/token. */
-export const estimateTextTokens = (text: string): number => {
+export function estimateTextTokens(text: string): number {
   let tokens = 8;
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;
     tokens += code <= 0x7f ? 0.25 : 0.67;
   }
   return Math.max(1, Math.ceil(tokens));
-};
+}
 
 export const isImageQuality = (value: unknown): value is ImageQuality =>
   imageQuality.safeParse(value).success;
@@ -89,7 +89,7 @@ const makeCost = (
   referenceCount,
 });
 
-export const estimateGptImage1 = ({
+export function estimateGptImage1({
   prompt,
   quality,
   size,
@@ -99,7 +99,7 @@ export const estimateGptImage1 = ({
   quality: ImageQuality;
   size: ImageSize;
   referenceCount?: number;
-}): ImageGenerationCost => {
+}): ImageGenerationCost {
   const refs = Math.max(0, referenceCount);
   return makeCost(
     quality,
@@ -110,15 +110,17 @@ export const estimateGptImage1 = ({
     "official_table",
     refs,
   );
-};
+}
 
-export const costFromApiUsage = (
+export function costFromApiUsage(
   usage: unknown,
   quality: ImageQuality,
   size: ImageSize,
   referenceCount = 0,
-): ImageGenerationCost | null => {
-  if (!usage || typeof usage !== "object") return null;
+): ImageGenerationCost | null {
+  if (!usage || typeof usage !== "object") {
+    return null;
+  }
   const row = usage as {
     input_tokens?: number;
     output_tokens?: number;
@@ -130,8 +132,12 @@ export const costFromApiUsage = (
   );
   const imageInTokens = Number(details?.image_tokens ?? 0);
   const outputTokens = Number(row.output_tokens ?? 0);
-  if (!Number.isFinite(textTokens + imageInTokens + outputTokens)) return null;
-  if (textTokens + imageInTokens + outputTokens <= 0) return null;
+  if (!Number.isFinite(textTokens + imageInTokens + outputTokens)) {
+    return null;
+  }
+  if (textTokens + imageInTokens + outputTokens <= 0) {
+    return null;
+  }
   return makeCost(
     quality,
     size,
@@ -141,7 +147,7 @@ export const costFromApiUsage = (
     "api",
     referenceCount,
   );
-};
+}
 
 export const inferImageCost = (
   quality: ImageQuality,
@@ -182,14 +188,21 @@ export const formatUsd = (value: number) =>
 export const formatTokens = (value: number) =>
   Math.round(value).toLocaleString("he-IL");
 
-export const costSourceLabel = (totals: CostTotals) => {
-  if (totals.images === 0) return "אין תמונות";
-  if (totals.exactImages === totals.images) return "מדויק מה־API";
-  if (totals.exactImages > 0) return "חלק מדויק / חלק מחירון";
-  if (totals.estimatedImages > 0 && totals.images === totals.estimatedImages)
+export function costSourceLabel(totals: CostTotals) {
+  if (totals.images === 0) {
+    return "אין תמונות";
+  }
+  if (totals.exactImages === totals.images) {
+    return "מדויק מה־API";
+  }
+  if (totals.exactImages > 0) {
+    return "חלק מדויק / חלק מחירון";
+  }
+  if (totals.estimatedImages > 0 && totals.images === totals.estimatedImages) {
     return "מחירון רשמי";
+  }
   return "הערכה";
-};
+}
 
 export interface StoredImageCost {
   generationCost?: unknown;
@@ -205,17 +218,21 @@ export interface LoggedRunCost {
   model?: string | null;
 }
 
-const sizeFromFormat = (format?: string): ImageSize => {
-  if (format === "9:16" || format === "4:5") return "1024x1536";
-  if (format === "16:9") return "1536x1024";
+function sizeFromFormat(format?: string): ImageSize {
+  if (format === "9:16" || format === "4:5") {
+    return "1024x1536";
+  }
+  if (format === "16:9") {
+    return "1536x1024";
+  }
   return "1024x1024";
-};
+}
 
-export const summarizeStoredImageCosts = (
-  images: StoredImageCost[],
+export function summarizeStoredImageCosts(
+  images: Array<StoredImageCost>,
   fallbackQuality: ImageQuality,
-  runs: LoggedRunCost[] = [],
-): CostTotals => {
+  runs: Array<LoggedRunCost> = [],
+): CostTotals {
   const stored = images.filter((image) =>
     isImageGenerationCost(image.generationCost),
   );
@@ -226,11 +243,12 @@ export const summarizeStoredImageCosts = (
         totals = addCost(totals, image.generationCost);
         continue;
       }
-      if (image.imageUrl)
+      if (image.imageUrl) {
         totals = addCost(
           totals,
           inferImageCost(fallbackQuality, sizeFromFormat(image.format)),
         );
+      }
     }
     return totals;
   }
@@ -255,14 +273,16 @@ export const summarizeStoredImageCosts = (
 
   let totals = emptyCostTotals();
   for (const image of images) {
-    if (!image.imageUrl || image.source === "manual_edit") continue;
+    if (!image.imageUrl || image.source === "manual_edit") {
+      continue;
+    }
     totals = addCost(
       totals,
       inferImageCost(fallbackQuality, sizeFromFormat(image.format)),
     );
   }
   return totals;
-};
+}
 
 /** Nano Banana Pro (gemini-3-pro-image): flat per-image estimate for 1K–2K output. */
 export const NANO_BANANA_PRO_IMAGE_USD = 0.134;

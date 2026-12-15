@@ -30,14 +30,14 @@ export interface WorkshopListRow {
 export interface DepartmentGroup {
   department: DepartmentId;
   label: string;
-  items: WorkshopListRow[];
+  items: Array<WorkshopListRow>;
 }
 
 export interface ClientGroup {
   clientId: string | null;
   name: string;
   count: number;
-  departments: DepartmentGroup[];
+  departments: Array<DepartmentGroup>;
 }
 
 export const UNASSIGNED_LABEL = "ללא לקוח";
@@ -51,11 +51,15 @@ export const STATUS_LABELS: Record<string, string> = {
   failed: "נכשל",
 };
 
-export const statusLabel = (status: string) => STATUS_LABELS[status] ?? status;
+export function statusLabel(status: string) {
+  return STATUS_LABELS[status] ?? status;
+}
 
 /** The rows by department, in the registry's order; empty departments are left out. */
-export function groupByDepartment(rows: WorkshopListRow[]): DepartmentGroup[] {
-  const byDept = new Map<DepartmentId, WorkshopListRow[]>();
+export function groupByDepartment(
+  rows: Array<WorkshopListRow>,
+): Array<DepartmentGroup> {
+  const byDept = new Map<DepartmentId, Array<WorkshopListRow>>();
   for (const row of rows) {
     const dept = projectDepartment(row);
     byDept.set(dept, [...(byDept.get(dept) ?? []), row]);
@@ -73,10 +77,10 @@ export function groupByDepartment(rows: WorkshopListRow[]): DepartmentGroup[] {
  * department only, as one group.
  */
 export function groupProjects(
-  rows: WorkshopListRow[],
+  rows: Array<WorkshopListRow>,
   byClient: boolean,
-): ClientGroup[] {
-  if (!byClient)
+): Array<ClientGroup> {
+  if (!byClient) {
     return rows.length
       ? [
           {
@@ -87,17 +91,22 @@ export function groupProjects(
           },
         ]
       : [];
-  const order: (string | null)[] = [];
-  const byClientId = new Map<string | null, WorkshopListRow[]>();
+  }
+  const order: Array<string | null> = [];
+  const byClientId = new Map<string | null, Array<WorkshopListRow>>();
   for (const row of rows) {
     const key = row.client_id ?? null;
     if (!byClientId.has(key)) {
       byClientId.set(key, []);
-      if (key !== null) order.push(key);
+      if (key !== null) {
+        order.push(key);
+      }
     }
     byClientId.get(key)!.push(row);
   }
-  if (byClientId.has(null)) order.push(null);
+  if (byClientId.has(null)) {
+    order.push(null);
+  }
   return order.map((clientId) => {
     const items = byClientId.get(clientId) ?? [];
     return {
@@ -113,5 +122,6 @@ export function groupProjects(
 }
 
 /** The project opened when the URL names none: the latest one with a workshop board. */
-export const defaultProject = (rows: WorkshopListRow[]) =>
-  rows.find((row) => row.has_board) ?? null;
+export function defaultProject(rows: Array<WorkshopListRow>) {
+  return rows.find((row) => row.has_board) ?? null;
+}

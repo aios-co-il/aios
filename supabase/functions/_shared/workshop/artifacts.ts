@@ -15,6 +15,8 @@ export const ARTIFACT_KINDS = [
   "film",
   "reference",
   "article",
+  "landing_copy",
+  "landing_style",
 ] as const;
 export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
 
@@ -41,6 +43,8 @@ export const FOLDER_BY_KIND: Record<ArtifactKind, string> = {
   film: "video/film",
   reference: "references",
   article: "copy",
+  landing_copy: "copy",
+  landing_style: "copy",
 };
 
 export const FOLDER_LABELS: Record<string, string> = {
@@ -88,11 +92,12 @@ export function artifactRow(input: ArtifactInput) {
 
 /** The folder tree of a project: the folders that hold something, with counts. */
 export function folderTree(
-  artifacts: { folder: string }[],
-): { folder: string; label: string; count: number }[] {
+  artifacts: Array<{ folder: string }>,
+): Array<{ folder: string; label: string; count: number }> {
   const counts = new Map<string, number>();
-  for (const artifact of artifacts)
+  for (const artifact of artifacts) {
     counts.set(artifact.folder, (counts.get(artifact.folder) ?? 0) + 1);
+  }
   return [...counts.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([folder, count]) => ({
@@ -108,19 +113,22 @@ export function skinForTool(tool: string): string | null {
     /^workshop_(plan_concepts|write_copy|save_concepts|save_copy|save_script)$/.test(
       tool,
     )
-  )
+  ) {
     return "copywriter";
+  }
   if (
     /^workshop_(storyboard|update_scene|make_stills|animate|sound|produce_video|edit_video)$/.test(
       tool,
     )
-  )
+  ) {
     return "video_director";
+  }
   if (
     /^workshop_(start_project|make_creative|revise|attach|assign_client|check_connections|inspect_site|add_assets)$/.test(
       tool,
     )
-  )
+  ) {
     return "creative_studio";
+  }
   return null;
 }

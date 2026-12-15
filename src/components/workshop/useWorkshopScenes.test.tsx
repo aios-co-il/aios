@@ -13,28 +13,31 @@ import {
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   toastError: vi.fn(),
-  rows: [] as unknown[],
+  rows: [] as Array<unknown>,
   realtime: null as null | (() => void),
   /** The newest storyboard page of the project, and what was written to pages. */
   page: null as null | { id: string; meta: Record<string, unknown> },
-  pageWrites: [] as { meta: Record<string, unknown> }[],
+  pageWrites: [] as Array<{ meta: Record<string, unknown> }>,
   /** The scenes' still and clip assets. */
-  assets: [] as { id: string; url: string }[],
+  assets: [] as Array<{ id: string; url: string }>,
 }));
 
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
 vi.mock("@/components/marketing/departments/creative/videoScenesStore", () => ({
-  signCreativeVideoPaths: async (paths: string[]) =>
+  signCreativeVideoPaths: async (paths: Array<string>) =>
     Object.fromEntries(paths.map((path) => [path, `https://signed/${path}`])),
 }));
 vi.mock("@/integrations/supabase/client", () => {
-  const query = (table: string) => {
+  function query(table: string) {
     const chain: Record<string, unknown> = {};
-    for (const name of ["select", "eq", "order", "in", "limit"])
+    for (const name of ["select", "eq", "order", "in", "limit"]) {
       chain[name] = () => chain;
+    }
     chain.maybeSingle = async () => ({ data: mocks.page, error: null });
     chain.update = (value: { meta: Record<string, unknown> }) => {
-      if (table === "workshop_artifacts") mocks.pageWrites.push(value);
+      if (table === "workshop_artifacts") {
+        mocks.pageWrites.push(value);
+      }
       return chain;
     };
     chain.then = (resolve: (value: unknown) => unknown) =>
@@ -43,7 +46,7 @@ vi.mock("@/integrations/supabase/client", () => {
         error: null,
       });
     return chain;
-  };
+  }
   const channel = {
     on: (_kind: string, _filter: unknown, listener: () => void) => {
       mocks.realtime = listener;
@@ -69,25 +72,27 @@ vi.mock("@/integrations/supabase/client", () => {
   };
 });
 
-const row = (id: string, overlay: string) => ({
-  id,
-  position: 1,
-  title: "ההוק",
-  overlay_text: overlay,
-  voiceover_text: "",
-  motion_prompt: "",
-  duration_s: 3,
-  status: "clip_ready",
-  still_asset_id: null,
-  clip_asset_id: "c1",
-  clip_stale: false,
-  meta: {},
-});
+function row(id: string, overlay: string) {
+  return {
+    id,
+    position: 1,
+    title: "ההוק",
+    overlay_text: overlay,
+    voiceover_text: "",
+    motion_prompt: "",
+    duration_s: 3,
+    status: "clip_ready",
+    still_asset_id: null,
+    clip_asset_id: "c1",
+    clip_stale: false,
+    meta: {},
+  };
+}
 
 let client: QueryClient;
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={client}>{children}</QueryClientProvider>
-);
+function wrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -162,9 +167,9 @@ test("a saved text shows at once; a failed save puts the old text back and says 
       .catch((error) => error);
   });
   await waitFor(() =>
-    expect(client.getQueryData<StoryboardScene[]>(key)?.[0].overlayText).toBe(
-      "חדש",
-    ),
+    expect(
+      client.getQueryData<Array<StoryboardScene>>(key)?.[0].overlayText,
+    ).toBe("חדש"),
   );
   // The texts left out are not sent: the function's null default keeps them.
   const [name, args] = mocks.rpc.mock.calls[0];
@@ -178,9 +183,9 @@ test("a saved text shows at once; a failed save puts the old text back and says 
     fail({ message: "permission denied" });
     await saving;
   });
-  expect(client.getQueryData<StoryboardScene[]>(key)?.[0].overlayText).toBe(
-    "ישן",
-  );
+  expect(
+    client.getQueryData<Array<StoryboardScene>>(key)?.[0].overlayText,
+  ).toBe("ישן");
   expect(mocks.toastError).toHaveBeenCalledWith(
     "לא הצלחנו לשמור את הטקסט של הסצנה",
   );

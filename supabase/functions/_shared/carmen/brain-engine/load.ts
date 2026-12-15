@@ -7,8 +7,10 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { resolveCarmenAgent } from "../../agent-channel/store.ts";
 import { assertPublicTarget } from "../../agent-channel/chat-model-api.ts";
-import { BRAIN, brainLevel, isCarmenName } from "../brain-access.ts";
+import { BRAIN, brainLevel } from "../brain-access.ts";
+import { isCarmenAgentRow } from "../carmen-agent.ts";
 import { loadCarmenAccessRow } from "../brain-guard.ts";
+import { loadCarmenAgent } from "../load-carmen-agent.ts";
 import { connectionSecret } from "../brain-connections/overrides.ts";
 import { sanitizeProfile } from "../brain-connections/profile.ts";
 import { chatCompletionsUrl } from "../brain-connections/url.ts";
@@ -32,11 +34,18 @@ export type BrainEngine =
   | {
       kind: "connections";
       slug: string;
-      targets: BrainEngineTarget[];
+      targets: Array<BrainEngineTarget>;
       fallbackInternal: boolean;
     }
   | { kind: "denied" }
   | { kind: "refused"; message: string };
+
+/**
+ * `strictGrant`: a failed read of the tenant's Carmen or of the user's
+ * permissions row throws, instead of counting the user as unrestricted. For
+ * a user who is not present to see which brain answered (AIO-654).
+ */
+export type BrainEngineOptions = { strictGrant?: boolean };
 
 /**
  * The engine for this request. "internal" also covers requests with no slug,
@@ -47,21 +56,28 @@ export async function resolveBrainEngine(
   sb: SupabaseClient,
   auth: { kind: "user" | "service"; userId: string | null } | null,
   body: { brain_slug?: unknown; tenant_id?: unknown; agent_id?: unknown },
+  { strictGrant = false }: BrainEngineOptions = {},
 ): Promise<BrainEngine> {
   const slug = typeof body.brain_slug === "string" ? body.brain_slug : "";
-  if (!slug || slug === BRAIN.internal) return { kind: "internal" };
+  if (!slug || slug === BRAIN.internal) {
+    return { kind: "internal" };
+  }
 
   let tenantId = typeof body.tenant_id === "string" ? body.tenant_id : "";
   if (typeof body.agent_id === "string" && body.agent_id) {
     const { data: agent } = await sb
       .from("ai_agents")
-      .select("name, tenant_id")
+      .select("name, tenant_id, is_carmen")
       .eq("id", body.agent_id)
       .maybeSingle();
-    if (!agent || !isCarmenName(agent.name)) return { kind: "internal" };
+    if (!agent || !isCarmenAgentRow(agent)) {
+      return { kind: "internal" };
+    }
     tenantId = agent.tenant_id;
   }
-  if (!tenantId) return { kind: "internal" };
+  if (!tenantId) {
+    return { kind: "internal" };
+  }
 
   const { data: route, error: routeError } = await sb
     .from("agent_brain_routes")
@@ -71,28 +87,40 @@ export async function resolveBrainEngine(
     .maybeSingle();
   // A named brain that cannot be read never silently becomes Carmen's own
   // (possibly paid) engine.
-  if (routeError || !route)
+  if (routeError || !route) {
     return {
       kind: "refused",
       message: "המוח שנבחר לא נמצא. בחרו מוח אחר בבורר ונסו שוב.",
     };
-  if (route.route_type !== "model") return { kind: "internal" };
-  if (route.active !== true) return { kind: "denied" };
+  }
+  if (route.route_type !== "model") {
+    return { kind: "internal" };
+  }
+  if (route.active !== true) {
+    return { kind: "denied" };
+  }
 
   let allowed = (_slug: string) => true;
   if (auth?.kind === "user" && auth.userId) {
-    const carmenId = (await resolveCarmenAgent(sb, tenantId))?.id;
+    // resolveCarmenAgent reads a failed lookup as "no Carmen"; loadCarmenAgent throws.
+    const carmen = strictGrant
+      ? await loadCarmenAgent(sb, tenantId, { activeOnly: true })
+      : await resolveCarmenAgent(sb, tenantId);
+    const carmenId = carmen?.id;
     if (carmenId) {
       const row = await loadCarmenAccessRow(
         sb,
         tenantId,
         carmenId,
         auth.userId,
+        { strict: strictGrant },
       );
       allowed = (s) => brainLevel(row, s) !== null;
     }
   }
-  if (!allowed(route.slug)) return { kind: "denied" };
+  if (!allowed(route.slug)) {
+    return { kind: "denied" };
+  }
 
   const [conns, routes] = await Promise.all([
     sb
@@ -107,10 +135,12 @@ export async function resolveBrainEngine(
       .eq("tenant_id", tenantId)
       .eq("route_type", "model"),
   ]);
-  if (conns.error)
+  if (conns.error) {
     throw new Error(`Brain connections read failed: ${conns.error.message}`);
-  if (routes.error)
+  }
+  if (routes.error) {
     throw new Error(`Brain routes read failed: ${routes.error.message}`);
+  }
 
   const plan: BrainEnginePlan = planBrainEngine(
     route,
@@ -121,15 +151,19 @@ export async function resolveBrainEngine(
     routes.data ?? [],
     allowed,
   );
-  if (plan.kind !== "connections") return plan;
+  if (plan.kind !== "connections") {
+    return plan;
+  }
 
-  const targets: BrainEngineTarget[] = [];
+  const targets: Array<BrainEngineTarget> = [];
   for (const c of plan.connections) {
     const url = chatCompletionsUrl(c.base_url ?? "");
     try {
       await assertPublicTarget(url);
       const key = await connectionSecret(sb, c.id);
-      if (!key) continue;
+      if (!key) {
+        continue;
+      }
       targets.push({
         url,
         key,
@@ -146,14 +180,17 @@ export async function resolveBrainEngine(
       );
     }
   }
-  if (targets.length > 0)
+  if (targets.length > 0) {
     return {
       kind: "connections",
       slug: plan.slug,
       targets,
       fallbackInternal: plan.fallbackInternal,
     };
-  if (plan.fallbackInternal) return { kind: "internal" };
+  }
+  if (plan.fallbackInternal) {
+    return { kind: "internal" };
+  }
   return {
     kind: "refused",
     message: `${route.label}: לא הצלחתי להתחבר למוח (כתובת או מפתח).`,

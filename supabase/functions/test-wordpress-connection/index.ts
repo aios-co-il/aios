@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { wordpressBasicAuth } from "../_shared/wordpress/basic-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,9 +47,8 @@ serve(async (req) => {
     // ---- Test WordPress REST API ----
     try {
       const wpUrl = `${site.site_url}/wp-json/wp/v2/users/me`;
-      const credentials = btoa(`${site.username}:${site.app_password}`);
       const wpResp = await fetch(wpUrl, {
-        headers: { Authorization: `Basic ${credentials}` },
+        headers: { Authorization: wordpressBasicAuth(site) },
       });
 
       if (wpResp.ok) {

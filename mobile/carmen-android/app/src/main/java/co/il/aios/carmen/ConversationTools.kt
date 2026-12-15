@@ -7,12 +7,24 @@ import org.json.JSONObject
  * The tools Carmen can call during a live conversation, whichever voice provider runs it:
  * her brain (`ask_carmen`), the pronunciation dictionary, WhatsApp sends and the phone tools.
  */
-class ConversationTools(context: Context, account: AiosAccount, private val log: EventLog) {
+class ConversationTools(
+    context: Context,
+    account: AiosAccount,
+    private val log: EventLog,
+    /** The project every question of this call goes to ("היי לילו"), null for Carmen herself. */
+    projectWord: String? = null,
+) {
+
+    /** The call's project; naming Carmen ("כרמן, …") hands the rest of the call to her. */
+    private var projectWord: String? = projectWord
 
     val brain = CarmenBrain(account)
     private val pronunciations = Pronunciations(account)
     private val whatsApp = WhatsAppSend(account)
     private val phone = PhoneTools(context)
+
+    /** The project this call's questions go to now, or null when Carmen answers herself. */
+    fun activeProject(): String? = projectWord?.takeIf { it != CARMEN }
 
     fun handles(name: String): Boolean =
         name == ASK_CARMEN || name == Pronunciations.TOOL || name == WhatsAppSend.TOOL || phone.handles(name)
@@ -26,9 +38,23 @@ class ConversationTools(context: Context, account: AiosAccount, private val log:
      */
     fun run(name: String, args: JSONObject, turns: List<Pair<String, String>>): PhoneTools.Result = when (name) {
         ASK_CARMEN -> {
-            val question = args.optString("question")
+            val asked = args.optString("question")
+            val toCarmen = projectWord != null && projectWord != CARMEN && addressesCarmen(asked)
+            // Every later question names her too, so the server hands the chat to her even if
+            // this one fails before it arrives.
+            if (toCarmen) projectWord = CARMEN
+            val question = projectQuestion(projectWord, asked)
             log.record(EventLog.Event.BRAIN_CALLED, question.take(80))
-            PhoneTools.Result(brain.ask(question, turns))
+            val answer = brain.ask(question, turns)
+            val project = activeProject()
+            PhoneTools.Result(
+                when {
+                    // First, so the voice model's cut of a long answer keeps it.
+                    toCarmen -> "${ProjectCall.CARMEN_TAKES_OVER}\n$answer"
+                    project != null -> ProjectCall.handedOffNote(project, answer)
+                    else -> answer
+                },
+            )
         }
         Pronunciations.TOOL -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
@@ -36,7 +62,7 @@ class ConversationTools(context: Context, account: AiosAccount, private val log:
         }
         WhatsAppSend.TOOL -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
-            PhoneTools.Result(whatsApp.run(args))
+            PhoneTools.Result(whatsApp.run(args, turns))
         }
         else -> {
             log.record(EventLog.Event.PHONE_TOOL, name)
@@ -44,7 +70,53 @@ class ConversationTools(context: Context, account: AiosAccount, private val log:
         }
     }
 
+    /**
+     * Blocking. The user's spoken answer to a WhatsApp message read back for approval: a clear yes
+     * sends it here, a no drops it. Returns the note for Carmen to confirm the send, or null.
+     */
+    fun answerPendingSend(spoken: String): String? {
+        if (!whatsApp.hasPending()) return null
+        return when (SpokenApproval.parse(spoken)) {
+            SpokenApproval.Answer.YES -> {
+                log.record(EventLog.Event.PHONE_TOOL, "${WhatsAppSend.TOOL} spoken yes")
+                val result = whatsApp.confirmPending() ?: return null
+                "[הודעת מערכת, לא מהמשתמש] המשתמש אישר בקול, והאפליקציה טיפלה בשליחה: $result " +
+                    "אמרי לו את זה במשפט אחד, ואל תקראי שוב ל-${WhatsAppSend.TOOL}."
+            }
+            SpokenApproval.Answer.NO -> {
+                whatsApp.cancelPending()
+                null
+            }
+            SpokenApproval.Answer.NONE -> null
+        }
+    }
+
     companion object {
         const val ASK_CARMEN = "ask_carmen"
+
+        /**
+         * The question as the brain gets it: in a project call it opens with the project word, so
+         * the server hands it straight to that project (aios#1671); unchanged otherwise.
+         */
+        fun projectQuestion(projectWord: String?, question: String): String {
+            val trimmed = question.trim()
+            if (projectWord == null || trimmed.isEmpty() || addressesCarmen(trimmed)) return trimmed
+            // Carmen's own name counts only as the server reads it (addressesCarmen), above.
+            if (projectWord != CARMEN && opensWith(trimmed, projectWord)) return trimmed
+            return "$projectWord $trimmed"
+        }
+
+        /** Whether [text] opens with [word] as a whole word ("כרמן, …" yes, "כרמנית" no). */
+        private fun opensWith(text: String, word: String): Boolean =
+            text.startsWith(word) && (text.length == word.length || !text[word.length].isLetterOrDigit())
+
+        /** The call's project word once Carmen took the call over: her name opens each question. */
+        const val CARMEN = "כרמן"
+
+        /** Carmen's name opening a question ("כרמן, …", "היי מיני מי …"), as the server reads it (focus.ts). */
+        private val CARMEN_ADDRESS = Regex("^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|[\\s,:.!?\\-–—])")
+
+        /** Whether the question names Carmen first, so it is hers and not the call's project. */
+        fun addressesCarmen(question: String): Boolean = CARMEN_ADDRESS.containsMatchIn(question)
     }
 }

@@ -51,7 +51,9 @@ export function ConvertTenantTypeDialog({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("לא מחובר למערכת");
+      if (!session) {
+        throw new Error("לא מחובר למערכת");
+      }
 
       const response = await supabase.functions.invoke("convert-tenant-type", {
         body: data,
@@ -60,8 +62,12 @@ export function ConvertTenantTypeDialog({
         },
       });
 
-      if (response.error) throw response.error;
-      if (response.data?.error) throw new Error(response.data.error);
+      if (response.error) {
+        throw response.error;
+      }
+      if (response.data?.error) {
+        throw new Error(response.data.error);
+      }
 
       return response.data;
     },
@@ -83,8 +89,10 @@ export function ConvertTenantTypeDialog({
     },
   });
 
-  const handleConvert = () => {
-    if (!tenant) return;
+  function handleConvert() {
+    if (!tenant) {
+      return;
+    }
 
     const data: any = {
       tenant_id: tenant.id,
@@ -96,9 +104,9 @@ export function ConvertTenantTypeDialog({
     }
 
     convertMutation.mutate(data);
-  };
+  }
 
-  const getOrgTypeLabel = (type: string) => {
+  function getOrgTypeLabel(type: string) {
     switch (type) {
       case "root":
         return "ארגון שורש";
@@ -109,7 +117,7 @@ export function ConvertTenantTypeDialog({
       default:
         return type;
     }
-  };
+  }
 
   const filteredParents = availableParents.filter(
     (p) => p.id !== tenant?.id && p.org_type !== "sub_organization",

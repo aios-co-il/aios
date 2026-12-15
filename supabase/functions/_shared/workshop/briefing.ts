@@ -4,7 +4,6 @@
  * question list instead of generating, so the briefing cannot be skipped.
  */
 
-import { PROVIDER_LABEL } from "./capabilities.ts";
 import type { ImageProvider } from "./image-providers.ts";
 import type { ProjectLook } from "./look.ts";
 import {
@@ -22,28 +21,10 @@ import {
 import { readFirst } from "./brief-reading.ts";
 import { autoBriefingGate } from "./briefing-auto.ts";
 
-export const ENGINE_NOTES: Record<ImageProvider, string> = {
-  google:
-    "Nano Banana Pro של Google: הכי טוב בעקיבות אחרי רפרנסים ובשמירה על אותה דמות, כולל טקסט קריא בתמונה",
-  elevenlabs:
-    "אותו מודל של Google דרך ElevenLabs: אותה איכות ועקיבות לרפרנסים, ומחויב בחשבון ElevenLabs",
-  higgsfield:
-    "Higgsfield Soul 2: מראה צילומי ואופנתי חזק, מקבל רפרנס תמונה אחד בלבד",
-  openai:
-    "OpenAI (gpt-image-2.5): איכות גבוהה ופרשנות טובה לתיאורים, פחות עקבי בדמות בין סצנות",
-};
-
-export const engineOptions = (connected: ImageProvider[]) =>
-  connected.map((id) => ({
-    id,
-    label: PROVIDER_LABEL[id],
-    note: ENGINE_NOTES[id],
-  }));
-
 export interface BriefingInput {
   look: Pick<ProjectLook, "bible" | "references" | "film">;
   styleApproved: boolean;
-  connected: ImageProvider[] | null;
+  connected: Array<ImageProvider> | null;
   engine: ImageProvider | null;
   kind: "video" | "static";
   needsEngine: boolean;
@@ -68,12 +49,11 @@ export interface BriefingInput {
 
 export interface BriefingGate {
   needs_input: true;
-  missing: ("style" | "film" | "engine")[];
+  missing: Array<"style" | "film">;
   /** The message for the user, with the questions as buttons. Shown as is. */
   say_to_user: string;
   /** For Carmen only: what to do with the answers. Never shown to the user. */
   carmen_next: string;
-  engines?: ReturnType<typeof engineOptions>;
   /** Asks Carmen to read the request first; the questions come on her next call. */
   reading?: true;
   /** Automatic mode: the gate is Carmen's to answer, with no question for the user. */
@@ -91,7 +71,7 @@ export function briefingGate(input: BriefingInput): BriefingGate | null {
   // about the style, Carmen writes the style bible from it (brief-reading.ts).
   const namedReference = answerFor(answers, REFERENCE);
   const hasBible = input.look.bible.trim().length > 0;
-  const answered = (choices: Choice[]) =>
+  const answered = (choices: Array<Choice>) =>
     choices.some((choice) => Boolean(answerFor(answers, choice.label)));
   const userStyle = answered(STYLE_CHOICES[input.kind]);
   const styleOk =
@@ -104,28 +84,23 @@ export function briefingGate(input: BriefingInput): BriefingGate | null {
   const filmOk =
     input.kind !== "video" ||
     (input.look.film.trim().length > 0 && (answered(FILM_CHOICES) || asked));
-  // The engine is never a question for the user: the best connected one is used.
-  const askEngine = false;
   const missing: BriefingGate["missing"] = [];
-  if (!styleOk) missing.push("style");
-  if (!filmOk) missing.push("film");
-  if (askEngine) missing.push("engine");
-  if (missing.length === 0) return null;
+  if (!styleOk) {
+    missing.push("style");
+  }
+  if (!filmOk) {
+    missing.push("film");
+  }
+  if (missing.length === 0) {
+    return null;
+  }
 
-  const choices: Choice[] = unanswered(
+  const choices: Array<Choice> = unanswered(
     [
       ...(missing.includes("style") && !namedReference
         ? STYLE_CHOICES[input.kind]
         : []),
       ...(missing.includes("film") ? FILM_CHOICES : []),
-      ...(missing.includes("engine") && input.connected
-        ? [
-            {
-              label: "מנוע תמונות",
-              options: input.connected.map((id) => PROVIDER_LABEL[id]),
-            },
-          ]
-        : []),
     ],
     answers,
   );
@@ -142,13 +117,14 @@ export function briefingGate(input: BriefingInput): BriefingGate | null {
   if (input.auto) {
     return autoBriefingGate(missing, fromAnswers);
   }
-  if (choices.length === 0)
+  if (choices.length === 0) {
     return {
       needs_input: true,
       missing,
       say_to_user: "",
       carmen_next: fromAnswers,
     };
+  }
   if (input.asked !== true && input.read !== true) {
     return {
       needs_input: true,
@@ -173,8 +149,5 @@ export function briefingGate(input: BriefingInput): BriefingGate | null {
     carmen_next:
       "שלחי למשתמש את say_to_user כמו שהוא, בלי להוסיף ובלי להסביר, ועצרי. התשובות שלו נשמרות לבריף של הפרויקט לבד. אם הוא ענה במילים חופשיות, העבירי אותן ב-brief_answers (נושא → תשובה). " +
       fromAnswers,
-    ...(missing.includes("engine") && input.connected
-      ? { engines: engineOptions(input.connected) }
-      : {}),
   };
 }

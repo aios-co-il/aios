@@ -7,82 +7,23 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
-import { signCreativeVideoPaths } from "@/components/marketing/departments/creative/videoScenesStore";
-import { resolveCreativeImageUrl } from "@/components/marketing/lib/resolveCreativeImageUrl";
 import { subscribeWorkshopEvents } from "@/lib/workshopBridge";
 import {
   filmInProductionMessage,
   isFilmInProduction,
 } from "./filmInProduction";
 import {
-  type PageScene,
-  storyboardPageWith,
-} from "../../../supabase/functions/_shared/workshop/storyboard-text.ts";
-import {
-  BOARD_SCENE_COLUMNS,
   applySceneEdit,
-  storyboardScenes,
-  type SceneAsset,
-  type SceneRow,
   type SceneTextPatch,
   type StoryboardScene,
 } from "./storyboardScenes";
+import { loadScenes, refreshStoryboardPage } from "./workshopScenesData";
 
-export const scenesQueryKey = (
+export function scenesQueryKey(
   tenantId: string | undefined,
   projectId: string | null,
-) => ["workshop-scenes", tenantId, projectId] as const;
-
-const isStoragePath = (url: string | null): url is string =>
-  !!url && !/^(https?:|data:|blob:)/i.test(url);
-
-async function loadScenes(
-  tenantId: string,
-  projectId: string,
-): Promise<StoryboardScene[]> {
-  const { data, error } = await supabase
-    .from("marketing_video_scenes")
-    .select(BOARD_SCENE_COLUMNS)
-    .eq("tenant_id", tenantId)
-    .eq("item_id", projectId)
-    .order("position");
-  if (error) throw error;
-  const rows = (data ?? []) as SceneRow[];
-  const ids = [
-    ...new Set(
-      rows
-        .flatMap((row) => [row.still_asset_id, row.clip_asset_id])
-        .filter((id): id is string => !!id),
-    ),
-  ];
-  const assets = new Map<string, SceneAsset>();
-  if (ids.length > 0) {
-    const { data: found, error: assetError } = await supabase
-      .from("marketing_assets")
-      .select("id,url")
-      .eq("tenant_id", tenantId)
-      .in("id", ids);
-    if (assetError) throw assetError;
-    const list = (found ?? []) as SceneAsset[];
-    // Clips live in the private creative-video bucket as paths; pictures are mostly links, and
-    // the user's own uploads are links to the private entity-attachments bucket.
-    const paths = [...new Set(list.map((a) => a.url).filter(isStoragePath))];
-    const signed =
-      paths.length > 0
-        ? await signCreativeVideoPaths(paths).catch(
-            () => ({}) as Record<string, string>,
-          )
-        : {};
-    for (const asset of list)
-      assets.set(asset.id, {
-        id: asset.id,
-        url: isStoragePath(asset.url)
-          ? (signed[asset.url] ?? null)
-          : await resolveCreativeImageUrl(asset.url),
-      });
-  }
-  return storyboardScenes(rows, assets);
+) {
+  return ["workshop-scenes", tenantId, projectId] as const;
 }
 
 /**
@@ -96,9 +37,13 @@ export function useWorkshopScenes(
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!tenantId || !projectId) return;
+    if (!tenantId || !projectId) {
+      return;
+    }
     const queryKey = scenesQueryKey(tenantId, projectId);
-    const refresh = () => void queryClient.invalidateQueries({ queryKey });
+    function refresh() {
+      return void queryClient.invalidateQueries({ queryKey });
+    }
     const channel = supabase
       .channel(`workshop-scenes-${projectId}`)
       .on(
@@ -113,7 +58,9 @@ export function useWorkshopScenes(
       )
       .subscribe();
     const stop = subscribeWorkshopEvents((event) => {
-      if (event.item_id === projectId) refresh();
+      if (event.item_id === projectId) {
+        refresh();
+      }
     });
     return () => {
       stop();
@@ -126,38 +73,6 @@ export function useWorkshopScenes(
     queryFn:
       tenantId && projectId ? () => loadScenes(tenantId, projectId) : skipToken,
   });
-}
-
-/**
- * The storyboard page on the board lists the scenes as written: after an edit it shows the new
- * texts too, as after Carmen's change (workshop_update_scene). Cosmetic: the scene is saved.
- */
-async function refreshStoryboardPage(
-  tenantId: string,
-  projectId: string,
-  scene: PageScene,
-  edit: boolean,
-) {
-  try {
-    const { data } = await supabase
-      .from("workshop_artifacts")
-      .select("id, meta")
-      .eq("tenant_id", tenantId)
-      .eq("item_id", projectId)
-      .eq("kind", "storyboard")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const meta = data ? storyboardPageWith(data.meta, scene, edit) : null;
-    if (!data || !meta) return;
-    await supabase
-      .from("workshop_artifacts")
-      .update({ meta: meta as Json })
-      .eq("id", data.id)
-      .eq("tenant_id", tenantId);
-  } catch {
-    // The page catches up with the next storyboard; the scene itself is saved.
-  }
 }
 
 /**
@@ -190,22 +105,28 @@ export function useEditSceneText(
           p_dialogue: patch.dialogue,
         },
       );
-      if (error) throw error;
-      if (tenantId && projectId && scene?.id)
+      if (error) {
+        throw error;
+      }
+      if (tenantId && projectId && scene?.id) {
         await refreshStoryboardPage(tenantId, projectId, scene, edit);
+      }
     },
     onMutate: async ({ sceneId, patch }) => {
       await queryClient.cancelQueries({ queryKey });
-      const before = queryClient.getQueryData<StoryboardScene[]>(queryKey);
-      if (before)
+      const before = queryClient.getQueryData<Array<StoryboardScene>>(queryKey);
+      if (before) {
         queryClient.setQueryData(
           queryKey,
           applySceneEdit(before, sceneId, patch),
         );
+      }
       return { before };
     },
     onError: (error, _vars, context) => {
-      if (context?.before) queryClient.setQueryData(queryKey, context.before);
+      if (context?.before) {
+        queryClient.setQueryData(queryKey, context.before);
+      }
       toast.error(
         isFilmInProduction(error)
           ? filmInProductionMessage("את הטקסט")

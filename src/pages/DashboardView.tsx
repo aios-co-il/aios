@@ -1,27 +1,40 @@
-import { CampaignContinentsTab } from "@/components/dynamic-tables/CampaignContinents/CampaignContinentsTab";
-import {
-  googleCampaignNames,
-  namesCampaignsByDestination,
-} from "@/components/dynamic-tables/CampaignContinents/continentSections";
+import { DashboardContinentsView } from "@/components/dynamic-tables/CampaignContinents/DashboardContinentsView";
+import { continentPlatforms } from "@/components/dynamic-tables/CampaignContinents/combinedContinents";
+import { continentsFallbackFilter } from "@/components/dynamic-tables/CampaignContinents/continentsFallback";
 import type { DashboardPlatformFilter } from "@/lib/dashboardPlatformFilter";
 import { GoogleAdsCampaignSection } from "@/components/dynamic-tables/GoogleAdsCampaignSection/GoogleAdsCampaignSection";
-import { DashboardTrackedEvents } from "@/components/dynamic-tables/TrackedEvents/DashboardTrackedEvents";
+import { DashboardAnalyticsTab } from "@/components/report-ui/dashboard/DashboardAnalyticsTab";
 import { summarizeGoogleAdsCampaigns } from "@/components/dynamic-tables/GoogleAdsCampaignSection/summarizeGoogleAdsCampaigns";
 import { CombinedRoasCard } from "@/components/dynamic-tables/CombinedRoasCard";
 import { DashboardPlatformBreakdown } from "@/components/dynamic-tables/DashboardPlatformBreakdown/DashboardPlatformBreakdown";
 import { DashboardGoalOverview } from "@/components/dynamic-tables/DashboardGoalOverview/DashboardGoalOverview";
-import { FacebookSalesCampaignsCard } from "@/components/dynamic-tables/FacebookSalesCampaigns/FacebookSalesCampaignsCard";
+import { FacebookReportTab } from "@/components/FacebookReportTab/FacebookReportTab";
 import { hasSeveralGoals } from "@/lib/dashboardGoalSummary";
 import { useDashboardGoalTotals } from "@/hooks/useDashboardGoalTotals";
+import { useAdsRangeSync } from "@/hooks/useAdsRangeSync";
+import {
+  adsSyncLabel,
+  type AdsSyncTable,
+  isAdsSyncTable,
+} from "@/lib/adsRangeSync/syncAdsTableRange";
+import { rangeSyncFailureMessage } from "@/lib/adsRangeSync/rangeSyncFailureMessage";
 import { reportRecordsQuery } from "@/lib/reportRecords";
+import { CAMPAIGN_ROWS_ONLY_TYPES } from "@functions/_shared/ads-sync/dashboard-rows.ts";
 import { WeeklyCampaignComparison } from "@/components/reports/WeeklyCampaignComparison";
-import { FacebookDashboardTrafficCard } from "@/components/dynamic-tables/FacebookDashboardTrafficCard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ReportKpiCard } from "@/components/report-ui/ReportKpiCard";
+import { GoalReportOverview } from "@/components/report-ui/dashboard/GoalReportOverview";
+import {
+  dashboardRecordTables,
+  dashboardReportInput,
+} from "@/components/report-ui/dashboard/dashboardReportInput";
+import { usePreviousReportPeriod } from "@/components/report-ui/dashboard/usePreviousReportPeriod";
+import { previousPeriodOf } from "@/components/report-ui/dashboard/previousPeriod";
 import { Badge } from "@/components/ui/badge";
 import { CarmenLoadingScreen } from "@/components/shared/CarmenLoadingScreen";
 import { Tabs } from "@/components/ui/tabs";
@@ -45,14 +58,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import {
   ArrowRight,
-  ExternalLink,
   Facebook,
   ShoppingCart,
   FileSpreadsheet,
@@ -62,20 +68,23 @@ import {
   MousePointerClick,
   User,
   Calendar as CalendarIcon,
+  Activity,
+  Banknote,
+  Eye,
+  ShoppingBag,
+  Tag,
+  Users,
+  Wallet,
 } from "lucide-react";
-import { adAccountShortcutLabel, getAdAccountLinks } from "@/lib/adAccountUrl";
+import { getAdAccountLinks } from "@/lib/adAccountUrl";
+import { AdAccountButtons } from "@/components/reports/ReportHeader/AdAccountButtons";
 import { useClientAdLinks } from "@/hooks/useClientAdLinks";
 import { format } from "date-fns";
-import { he } from "date-fns/locale";
 import { useTenantPath } from "@/hooks/useTenantPath";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { toast } from "sonner";
 import { AgencyDashboardContent } from "@/components/dynamic-tables/AgencyDashboardContent";
 import { ShareDashboardDialog } from "@/components/dynamic-tables/ShareDashboardDialog";
 import { useTenant } from "@/contexts/TenantContext";
-import { GoogleAnalyticsDashboard } from "@/components/dynamic-tables/GoogleAnalyticsDashboard";
-import { SeoDashboardView } from "@/components/dynamic-tables/SeoDashboardView";
-import { SeoDashboardWithGa } from "@/components/dynamic-tables/SeoDashboardWithGa";
 import { SeoReportTabs } from "@/components/dynamic-tables/SeoReportTabs";
 import { WooCommerceDashboard } from "@/components/dynamic-tables/WooCommerceDashboard";
 import {
@@ -98,29 +107,35 @@ import {
   getReportSyncProblem,
   refetchOnMountIfEmpty,
 } from "@/lib/reportQueryOptions";
+import { ReportHeader } from "@/components/reports/ReportHeader/ReportHeader";
+import { PreviousPeriodToggle } from "@/components/reports/PreviousPeriod/PreviousPeriodToggle";
+import { usePreviousPlatformTabs } from "@/components/report-ui/dashboard/usePreviousPlatformTabs";
+import { showsPreviousToggle } from "@/components/report-ui/dashboard/previousPlatformTabs";
+import { DashboardDateControls } from "@/components/reports/ReportHeader/DashboardDateControls";
 import { ReportDataFreshness } from "@/components/reports/ReportDataFreshness";
 import {
   formatCurrency as formatCurrencyAmount,
   formatUnitCost as formatUnitCostAmount,
   getCurrencySymbol,
-  resolveDashboardCurrency,
 } from "@/lib/currency";
-import { resolveAnalyticsReportMode } from "@/lib/analyticsReportMode";
 import {
-  COMBINED_DASHBOARD_DATE_FILTERS,
-  getDashboardDateRange,
-} from "@/lib/dashboardDateFilters";
+  currencyOfSource,
+  resolveDashboardCurrencies,
+  spendKeyOf,
+} from "@/lib/dashboardCurrencies";
+import { dashboardMoneyView } from "@/components/dynamic-tables/dashboardMoneyView";
+import { resolveAnalyticsReportMode } from "@/lib/analyticsReportMode";
+import { getDashboardDateRange } from "@/lib/dashboardDateFilters";
 import { formatReportDate, getReportCoverageGap } from "@/lib/reportCoverage";
+import { dashboardTablesQueryKey } from "@/lib/invalidateReportTables";
 import {
   fetchWooDashboardSummary,
   getWooDashboardDateRangeIso,
   invalidateWooDashboardQueries,
 } from "@/lib/wooDashboardQueries";
-import {
-  shouldUseGoogleWooAttributionOverlay,
-  summarizeGoogleAttributedWooOrders,
-} from "@/lib/wooAttribution";
+import { shouldUseGoogleWooAttributionOverlay } from "@/lib/wooAttribution";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
+import { useDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
 import {
   LineChart,
   Line,
@@ -135,8 +150,6 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-
-const DATE_FILTERS = COMBINED_DASHBOARD_DATE_FILTERS;
 
 const PLATFORM_CONFIG: Record<
   string,
@@ -181,17 +194,28 @@ const matchesPlatformFilter = (
   integrationType: string,
   filter: DashboardPlatformFilter,
 ): boolean => {
-  if (filter === "all") return true;
-  if (filter === "facebook") return isFacebookPlatform(integrationType);
-  if (filter === "google_ads") return integrationType === "google_ads";
-  if (filter === "google_analytics")
+  if (filter === "all") {
+    return true;
+  }
+  if (filter === "facebook") {
+    return isFacebookPlatform(integrationType);
+  }
+  if (filter === "google_ads") {
+    return integrationType === "google_ads";
+  }
+  if (filter === "google_analytics") {
     return isAnalyticsPlatform(integrationType);
+  }
   return true;
 };
 
 const formatNumber = (num: number) => {
-  if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
-  if (num >= 1000) return (num / 1000).toFixed(1) + "K";
+  if (num >= 1000000) {
+    return (num / 1000000).toFixed(1) + "M";
+  }
+  if (num >= 1000) {
+    return (num / 1000).toFixed(1) + "K";
+  }
   return Math.round(num).toString();
 };
 
@@ -244,7 +268,6 @@ export default function DashboardView() {
     from?: Date;
     to?: Date;
   }>({});
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const customFromStr = customDateRange.from
     ? format(customDateRange.from, "yyyy-MM-dd")
     : "";
@@ -254,22 +277,29 @@ export default function DashboardView() {
   const isCustomReady =
     dateFilter !== "custom" || (!!customFromStr && !!customToStr);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const adsRangeSync = useAdsRangeSync({
+    tenantId: currentTenantId,
+    notify: false,
+  });
   const [platformFilter, setPlatformFilter] =
     useState<DashboardPlatformFilter>("all");
   const didSetSeoDefaultRef = useRef(false);
-  const isMobile = useIsMobile();
 
   // Fetch dashboard
   const { data: dashboard, isLoading: dashboardLoading } = useQuery({
     queryKey: ["crm-dashboard", dashboardId],
     queryFn: async () => {
-      if (!dashboardId) throw new Error("No dashboard ID");
+      if (!dashboardId) {
+        throw new Error("No dashboard ID");
+      }
       const { data, error } = await supabase
         .from("crm_dashboards")
         .select("*, clients(name), agencies(name)")
         .eq("id", dashboardId)
         .single();
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!dashboardId,
@@ -288,7 +318,9 @@ export default function DashboardView() {
       isOrganizationDashboard,
     ],
     queryFn: async () => {
-      if (!currentTenantId) return [];
+      if (!currentTenantId) {
+        return [];
+      }
       const { data: shared } = await supabase
         .from("agency_tenant_access")
         .select("agency_id")
@@ -303,7 +335,9 @@ export default function DashboardView() {
         query = query.eq("tenant_id", currentTenantId);
       }
       const { data, error } = await query;
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data || [];
     },
     enabled: !!currentTenantId && isOrganizationDashboard,
@@ -321,14 +355,18 @@ export default function DashboardView() {
   }, [isOrganizationDashboard, orgAgencies, selectedOrgAgencyId]);
 
   // Fetch tables for the client
-  const { data: tables = [], isPending: tablesPending } = useQuery<any[]>({
-    queryKey: ["crm-tables-for-dashboard", dashboard?.client_id],
+  const { data: tables = [] } = useQuery<Array<any>>({
+    queryKey: dashboardTablesQueryKey(dashboard?.client_id),
     queryFn: async () => {
-      if (!dashboard?.client_id) return [];
+      if (!dashboard?.client_id) {
+        return [];
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const response = await supabase.functions.invoke(
         currentTenantId
@@ -336,11 +374,13 @@ export default function DashboardView() {
           : `crm-tables?client_id=${dashboard.client_id}`,
         { method: "GET" },
       );
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return Array.isArray(response.data) ? response.data : [];
     },
     enabled: !!dashboard?.client_id,
-    ...reportQueryOptions<any[]>(),
+    ...reportQueryOptions<Array<any>>(),
     // Bust empty lists after permission grants; keep warm cache when data exists.
     refetchOnMount: refetchOnMountIfEmpty,
   });
@@ -357,8 +397,10 @@ export default function DashboardView() {
   const dashboardLastSyncAt = useMemo(() => {
     const stamps = tables
       .map((t: any) => getReportLastSyncAt(t))
-      .filter(Boolean) as string[];
-    if (!stamps.length) return null;
+      .filter(Boolean) as Array<string>;
+    if (!stamps.length) {
+      return null;
+    }
     return stamps.sort().reverse()[0];
   }, [tables]);
   const dashboardSyncProblem = useMemo(
@@ -370,13 +412,17 @@ export default function DashboardView() {
   const { data: tableFields = {} } = useQuery({
     queryKey: ["crm-fields-dashboard", tables.map((t: any) => t.id).join(",")],
     queryFn: async () => {
-      if (tables.length === 0) return {};
+      if (tables.length === 0) {
+        return {};
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
-      const fieldsMap: Record<string, any[]> = {};
+      const fieldsMap: Record<string, Array<any>> = {};
       await Promise.all(
         tables.map(async (table: any) => {
           const response = await supabase.functions.invoke(
@@ -385,7 +431,7 @@ export default function DashboardView() {
           );
           if (!response.error) {
             const fields = (response.data as any)?.fields || [];
-            fieldsMap[table.id] = (fields as any[]).sort(
+            fieldsMap[table.id] = (fields as Array<any>).sort(
               (a: any, b: any) => a.position - b.position,
             );
           }
@@ -404,7 +450,7 @@ export default function DashboardView() {
     error: recordsError,
     dataUpdatedAt: recordsUpdatedAt,
     refetch: refetchRecords,
-  } = useQuery<any[]>({
+  } = useQuery<Array<any>>({
     queryKey: [
       "crm-records-dashboard",
       tables.map((t: any) => t.id).join(","),
@@ -413,39 +459,17 @@ export default function DashboardView() {
       customToStr,
     ],
     queryFn: async () => {
-      if (tables.length === 0) return [];
+      if (tables.length === 0) {
+        return [];
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
-      // Deduplicate Facebook tables: if both facebook_insights AND facebook_ecommerce exist,
-      // skip facebook_insights to avoid double-counting spend/impressions/clicks
-      const hasFbEcommerce = tables.some(
-        (t: any) => t.integration_type === "facebook_ecommerce",
-      );
-      const hasFbInsights = tables.some(
-        (t: any) => t.integration_type === "facebook_insights",
-      );
-      const skipFbInsights = hasFbEcommerce && hasFbInsights;
-
-      // SEO (ahrefs) / Search Console tables are rendered from ahrefs_reports +
-      // dedicated SEO tabs — not from crm_records. Pulling their keyword rows
-      // here made client dashboards with SEO hang on "loading" and look empty.
-      const DASHBOARD_RECORD_TYPES = new Set([
-        "facebook_insights",
-        "facebook_ecommerce",
-        "google_ads",
-        "google_analytics",
-        "tiktok",
-      ]);
-
-      const tablesToFetch = tables.filter((t: any) => {
-        if (!DASHBOARD_RECORD_TYPES.has(t.integration_type)) return false;
-        if (skipFbInsights && t.integration_type === "facebook_insights")
-          return false;
-        return true;
-      });
+      const tablesToFetch = dashboardRecordTables(tables);
 
       const recordsPromises = tablesToFetch.map(async (table: any) => {
         const records = await queryClient.fetchQuery({
@@ -471,17 +495,23 @@ export default function DashboardView() {
       return allResults.flat();
     },
     enabled: tables.length > 0 && isCustomReady,
-    ...reportQueryOptions<any[]>(),
+    ...reportQueryOptions<Array<any>>(),
     refetchOnMount: refetchOnMountIfEmpty,
   });
 
   const displayAllRecords = allRecords ?? [];
+  // The Facebook and Google Ads tables' level, as on the report.
+  const adsLevels = useDashboardAdsLevels({
+    records: displayAllRecords,
+    tables,
+    adPreviewOf: (tableId) => ({ tableId }),
+  });
   const recordsInitialLoad = recordsPending && tables.length > 0;
 
   // Weekly comparison is independent of the dashboard's active date preset: it needs
   // every available campaign day (up to one year) to render the stacked week tables.
   const { data: weeklyRecords = [], isPending: weeklyRecordsPending } =
-    useQuery<any[]>({
+    useQuery<Array<any>>({
       queryKey: [
         "crm-records-dashboard-weekly",
         tables.map((t: any) => t.id).join(","),
@@ -492,8 +522,19 @@ export default function DashboardView() {
         );
         const results = await Promise.all(
           adsTables.map(async (table: any) => {
+            // Meta's ad set and ad rows are skipped in the query; the
+            // comparison sums campaign rows (CAMPAIGN_ROWS_ONLY_TYPES).
             const records = await queryClient.fetchQuery({
-              ...reportRecordsQuery(supabase, table.id, "last_365_days"),
+              ...reportRecordsQuery(
+                supabase,
+                table.id,
+                "last_365_days",
+                null,
+                null,
+                CAMPAIGN_ROWS_ONLY_TYPES.includes(table.integration_type)
+                  ? "campaign"
+                  : undefined,
+              ),
             });
             return records.map((record) => ({
               ...record,
@@ -507,7 +548,7 @@ export default function DashboardView() {
       enabled:
         platformFilter === "weekly" &&
         tables.some((t: any) => isAdsPlatform(t.integration_type)),
-      ...reportQueryOptions<any[]>(),
+      ...reportQueryOptions<Array<any>>(),
     });
 
   // Check if client has SEO (Ahrefs) reports — do NOT filter by UI tenant.
@@ -516,13 +557,17 @@ export default function DashboardView() {
   const { data: hasSeoReports = false } = useQuery({
     queryKey: ["has-seo-reports", dashboard?.client_id],
     queryFn: async () => {
-      if (!dashboard?.client_id) return false;
+      if (!dashboard?.client_id) {
+        return false;
+      }
       const { count, error } = await supabase
         .from("ahrefs_reports")
         .select("id", { count: "exact", head: true })
         .eq("client_id", dashboard.client_id)
         .limit(1);
-      if (error) return false;
+      if (error) {
+        return false;
+      }
       return (count || 0) > 0;
     },
     enabled: !!dashboard?.client_id,
@@ -532,7 +577,9 @@ export default function DashboardView() {
   const { data: hasWooCommerce = false } = useQuery({
     queryKey: ["has-woocommerce", dashboard?.client_id],
     queryFn: async () => {
-      if (!dashboard?.client_id) return false;
+      if (!dashboard?.client_id) {
+        return false;
+      }
       const { count, error } = await supabase
         .from("social_media_wordpress_sites" as any)
         .select("id", { count: "exact", head: true })
@@ -550,7 +597,9 @@ export default function DashboardView() {
   });
 
   useEffect(() => {
-    if (didSetSeoDefaultRef.current) return;
+    if (didSetSeoDefaultRef.current) {
+      return;
+    }
     if (hasSeoReports || hasWooCommerce) {
       setDateFilter("last_30_days");
       didSetSeoDefaultRef.current = true;
@@ -609,36 +658,92 @@ export default function DashboardView() {
     enabled: !!dashboard?.client_id && hasWooCommerce,
   });
 
+  // The per-goal report on the overview: this range, and the one before it.
+  const reportCurrent = useMemo(
+    () =>
+      dashboardReportInput({
+        records: displayAllRecords,
+        tables,
+        woo: hasWooCommerce
+          ? { revenue: wooSummary.revenue, orders: wooSummary.orders }
+          : null,
+      }),
+    [displayAllRecords, tables, hasWooCommerce, wooSummary],
+  );
+  // Off by default, like the platform reports' "השוואה לתקופה קודמת".
+  const [comparePrevious, setComparePrevious] = useState(false);
+  const reportPrevious = usePreviousReportPeriod({
+    tables,
+    dateFilter,
+    customFrom: customFromStr,
+    customTo: customToStr,
+    clientId: dashboard?.client_id,
+    hasWooCommerce,
+    enabled: comparePrevious && platformFilter === "all" && isCustomReady,
+  });
+  // The Facebook and Google tabs compare their campaign tables the same way.
+  const previousTabs = usePreviousPlatformTabs({
+    tables,
+    dateFilter,
+    customFrom: customFromStr,
+    customTo: customToStr,
+    tab: platformFilter,
+    enabled: comparePrevious && isCustomReady,
+  });
+  const reportPreviousRange = previousPeriodOf(
+    getDashboardDateRange(dateFilter, new Date(), customFromStr, customToStr),
+  );
+  const previousTabLoading =
+    platformFilter === "facebook"
+      ? previousTabs.facebook === null
+      : platformFilter === "google_ads"
+        ? previousTabs.google === null
+        : reportPrevious === null;
+
   // Available platforms for tab rendering
   const availablePlatforms = useMemo(() => {
     const set = new Set<string>();
     tables.forEach((t: any) => {
-      if (t.integration_type) set.add(t.integration_type);
+      if (t.integration_type) {
+        set.add(t.integration_type);
+      }
     });
-    const platforms: DashboardPlatformFilter[] = [];
-    if (set.has("facebook_insights") || set.has("facebook_ecommerce"))
+    const platforms: Array<DashboardPlatformFilter> = [];
+    if (set.has("facebook_insights") || set.has("facebook_ecommerce")) {
       platforms.push("facebook");
-    if (set.has("google_ads")) platforms.push("google_ads");
-    if (set.has("google_analytics")) platforms.push("google_analytics");
-    if (hasSeoReports) platforms.push("seo");
-    if (hasWooCommerce) platforms.push("woocommerce");
+    }
+    if (set.has("google_ads")) {
+      platforms.push("google_ads");
+    }
+    if (set.has("google_analytics")) {
+      platforms.push("google_analytics");
+    }
+    if (hasSeoReports) {
+      platforms.push("seo");
+    }
+    if (hasWooCommerce) {
+      platforms.push("woocommerce");
+    }
     return platforms;
   }, [tables, hasSeoReports, hasWooCommerce]);
 
   // Travel accounts name each campaign by its destination; they get a tab per continent.
-  const hasContinentsTab = useMemo(
-    () => namesCampaignsByDestination(googleCampaignNames(displayAllRecords)),
+  // Meta and Google each earn a continents view when their campaign names
+  // name destinations; the tab shows when either does.
+  const continentsBy = useMemo(
+    () => continentPlatforms(displayAllRecords),
     [displayAllRecords],
   );
+  const hasContinentsTab = continentsBy.facebook || continentsBy.google;
   // A period whose campaigns stop naming destinations drops the tab; leave it too.
   useEffect(() => {
     if (platformFilter === "continents" && !hasContinentsTab) {
-      setPlatformFilter("google_ads");
+      setPlatformFilter(continentsFallbackFilter(availablePlatforms));
     }
-  }, [platformFilter, hasContinentsTab]);
+  }, [platformFilter, hasContinentsTab, availablePlatforms]);
 
-  const platformTabItems = useMemo((): ResponsiveTabItem[] => {
-    const items: ResponsiveTabItem[] = [{ value: "all", label: "📊 הכל" }];
+  const platformTabItems = useMemo((): Array<ResponsiveTabItem> => {
+    const items: Array<ResponsiveTabItem> = [{ value: "all", label: "📊 הכל" }];
     if (
       availablePlatforms.includes("facebook") ||
       availablePlatforms.includes("google_ads")
@@ -662,24 +767,19 @@ export default function DashboardView() {
         label: "Google Ads",
         iconNode: getIntegrationIcon("google_ads"),
       });
-      if (hasContinentsTab) {
-        items.push({
-          value: "continents",
-          label: "לפי יבשות",
-          iconNode: <Globe className="h-4 w-4 text-sky-600" />,
-        });
-      }
+    }
+    if (hasContinentsTab) {
+      items.push({
+        value: "continents",
+        label: "לפי יבשות",
+        iconNode: <Globe className="h-4 w-4 text-sky-600" />,
+      });
     }
     if (availablePlatforms.includes("google_analytics")) {
       items.push({
         value: "google_analytics",
         label: "Analytics",
         iconNode: getIntegrationIcon("google_analytics"),
-      });
-      items.push({
-        value: "site_events",
-        label: "אירועים באתר",
-        iconNode: <MousePointerClick className="h-4 w-4 text-indigo-600" />,
       });
     }
     if (availablePlatforms.includes("seo")) {
@@ -706,20 +806,25 @@ export default function DashboardView() {
     return displayAllRecords.filter((record: any) => {
       const source = record._source || "unknown";
       // Platform filter
-      if (!matchesPlatformFilter(source, platformFilter)) return false;
+      if (!matchesPlatformFilter(source, platformFilter)) {
+        return false;
+      }
       // For Analytics: only use 'daily' records for accurate totals
       if (isAnalyticsPlatform(source)) {
         const data = record.data || {};
         // Only include report_type='daily' (aggregate per day)
         // Exclude: traffic_source (no date), daily_source (per-source breakdown = double counting), top_pages
-        if (data.report_type !== "daily") return false;
+        if (data.report_type !== "daily") {
+          return false;
+        }
       }
       // Ads sync stores campaign + adset + ad rows; dashboards aggregate at campaign level only.
       if (
         isAdsPlatform(source) &&
         !shouldIncludeInAdsDashboardAggregate(record.data, source)
-      )
+      ) {
         return false;
+      }
       return true;
     });
   }, [displayAllRecords, platformFilter]);
@@ -730,7 +835,9 @@ export default function DashboardView() {
     const adsDates = displayAllRecords
       .filter((r: any) => isAdsPlatform(r._source || ""))
       .map((r: any) => r.data?.date);
-    if (adsDates.length === 0) return null;
+    if (adsDates.length === 0) {
+      return null;
+    }
     const { startDate } = getDashboardDateRange(
       dateFilter,
       new Date(),
@@ -800,8 +907,12 @@ export default function DashboardView() {
       const source = record._source || "unknown";
       if (isAdsPlatform(source)) {
         const data = record.data || {};
-        if (data.report_type && data.report_type !== "daily") return;
-        if (!shouldIncludeInAdsDashboardAggregate(data, source)) return;
+        if (data.report_type && data.report_type !== "daily") {
+          return;
+        }
+        if (!shouldIncludeInAdsDashboardAggregate(data, source)) {
+          return;
+        }
         spend += getSpendFromData(data);
         impressions += Number(data.impressions) || 0;
       }
@@ -871,19 +982,24 @@ export default function DashboardView() {
     const categorize = (sourceMedium: string): string => {
       const sm = sourceMedium.toLowerCase();
       if (sm.includes("facebook") || sm.includes("fb")) {
-        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm"))
+        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm")) {
           return "Facebook ממומן";
+        }
         return "Facebook אורגני";
       }
       if (sm.includes("instagram") || sm.includes("ig")) {
-        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm"))
+        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm")) {
           return "Instagram ממומן";
+        }
         return "Instagram אורגני";
       }
       if (sm.includes("google") || sm.includes("googleads")) {
-        if (sm.includes("organic")) return "Google אורגני";
-        if (sm.includes("cpc") || sm.includes("paid") || sm.includes("ads"))
+        if (sm.includes("organic")) {
+          return "Google אורגני";
+        }
+        if (sm.includes("cpc") || sm.includes("paid") || sm.includes("ads")) {
           return "Google ממומן";
+        }
         return "Google";
       }
       if (
@@ -892,18 +1008,26 @@ export default function DashboardView() {
         sm.includes("mailchimp") ||
         sm.includes("klaviyo") ||
         sm.includes("activetrail")
-      )
+      ) {
         return "דיוור";
-      if (sm.includes("whatsapp") || sm.includes("wa.me")) return "WhatsApp";
-      if (sm.includes("organic") || sm.includes("seo")) return "אורגני";
+      }
+      if (sm.includes("whatsapp") || sm.includes("wa.me")) {
+        return "WhatsApp";
+      }
+      if (sm.includes("organic") || sm.includes("seo")) {
+        return "אורגני";
+      }
       if (
         sm === "(direct) / (none)" ||
         sm === "direct" ||
         sm.includes("(direct)") ||
         sm.includes("(none)")
-      )
+      ) {
         return "ישיר (Direct)";
-      if (sm.includes("referral")) return "הפניות (Referral)";
+      }
+      if (sm.includes("referral")) {
+        return "הפניות (Referral)";
+      }
       return "אחר";
     };
 
@@ -919,13 +1043,17 @@ export default function DashboardView() {
     > = {};
     displayAllRecords.forEach((record: any) => {
       const source = record._source || "unknown";
-      if (!isAnalyticsPlatform(source)) return;
+      if (!isAnalyticsPlatform(source)) {
+        return;
+      }
       const data = record.data || {};
-      if (data.report_type !== "daily_source") return;
+      if (data.report_type !== "daily_source") {
+        return;
+      }
 
       const sm = data.source_medium || "Unknown";
       const category = categorize(sm);
-      if (!sources[category])
+      if (!sources[category]) {
         sources[category] = {
           sessions: 0,
           users: 0,
@@ -933,6 +1061,7 @@ export default function DashboardView() {
           revenue: 0,
           addToCart: 0,
         };
+      }
       sources[category].sessions += Number(data.sessions) || 0;
       sources[category].users += Number(data.users) || 0;
       sources[category].purchases += getPurchasesFromData(data);
@@ -965,12 +1094,16 @@ export default function DashboardView() {
     > = {};
     displayAllRecords.forEach((record: any) => {
       const source = record._source || "unknown";
-      if (!isAnalyticsPlatform(source)) return;
+      if (!isAnalyticsPlatform(source)) {
+        return;
+      }
       const data = record.data || {};
-      if (data.report_type !== "channel_group") return;
+      if (data.report_type !== "channel_group") {
+        return;
+      }
 
       const ch = data.channel_group || "Unknown";
-      if (!channels[ch])
+      if (!channels[ch]) {
         channels[ch] = {
           sessions: 0,
           engagedSessions: 0,
@@ -985,6 +1118,7 @@ export default function DashboardView() {
           eventsSum: 0,
           count: 0,
         };
+      }
       channels[ch].sessions += Number(data.sessions) || 0;
       channels[ch].engagedSessions += Number(data.engaged_sessions) || 0;
       channels[ch].users += Number(data.users) || 0;
@@ -1010,13 +1144,22 @@ export default function DashboardView() {
       .sort((a, b) => b.sessions - a.sessions);
   }, [displayAllRecords]);
 
+  // Each ads platform keeps its account's currency; amounts are never added
+  // across currencies (resolveDashboardCurrencies).
+  const currencies = useMemo(
+    () => resolveDashboardCurrencies(tables),
+    [tables],
+  );
+
   // Daily chart data
   const dailyChartData = useMemo(() => {
     const byDate: Record<string, any> = {};
 
     filteredRecords.forEach((record: any) => {
       const date = record.data?.date;
-      if (!date) return;
+      if (!date) {
+        return;
+      }
       const source = record._source || "unknown";
       const data = record.data || {};
 
@@ -1040,7 +1183,10 @@ export default function DashboardView() {
         byDate[date].addToCart += getAddToCartFromData(data);
         byDate[date].sessions += getSessionsFromData(data);
       } else if (isAdsPlatform(source)) {
+        const spendKey = spendKeyOf(currencyOfSource(currencies, source));
         byDate[date].spend += getSpendFromData(data);
+        byDate[date][spendKey] =
+          (byDate[date][spendKey] ?? 0) + getSpendFromData(data);
         byDate[date].clicks += Number(data.clicks) || 0;
         byDate[date].impressions += Number(data.impressions) || 0;
         byDate[date].leads += dashboardRecordLeads(record, recordGoalOf);
@@ -1060,21 +1206,25 @@ export default function DashboardView() {
         }),
         roas: d.spend > 0 ? d.revenue / d.spend : 0,
       }));
-  }, [filteredRecords, recordGoalOf]);
+  }, [filteredRecords, recordGoalOf, currencies]);
 
   // Get raw records and fields for platform-specific tabs
   const platformRawData = useMemo(() => {
-    if (platformFilter === "all")
+    if (platformFilter === "all") {
       return { records: [], fields: [], tableIds: [] };
+    }
 
     // Find matching tables
     const matchingTables = tables.filter((t: any) => {
-      if (platformFilter === "facebook")
+      if (platformFilter === "facebook") {
         return isFacebookPlatform(t.integration_type);
-      if (platformFilter === "google_ads")
+      }
+      if (platformFilter === "google_ads") {
         return t.integration_type === "google_ads";
-      if (platformFilter === "google_analytics")
+      }
+      if (platformFilter === "google_analytics") {
         return t.integration_type === "google_analytics";
+      }
       return false;
     });
 
@@ -1106,7 +1256,9 @@ export default function DashboardView() {
   const facebookCampaignGroups = useMemo(
     () =>
       dashboardFacebookCampaigns(
-        platformFilter === "facebook" || platformFilter === "all"
+        platformFilter === "facebook" ||
+          platformFilter === "all" ||
+          platformFilter === "continents"
           ? filteredRecords
           : [],
         recordGoalOf,
@@ -1184,28 +1336,24 @@ export default function DashboardView() {
     [dashboard?.settings, tables],
   );
 
-  // Display currency follows ads report settings (e.g. USD Google Ads), not a hard-coded ₪.
-  const dashboardCurrency = useMemo(
-    () => resolveDashboardCurrency(tables),
-    [tables],
-  );
+  // Amounts outside one platform (store, Analytics) follow the dashboard's
+  // primary currency; each platform's own amounts use its account's.
+  const dashboardCurrency = currencies.primary;
   const formatCurrency = (num: number) =>
     formatCurrencyAmount(num, dashboardCurrency);
   const formatUnitCost = (num: number) =>
     formatUnitCostAmount(num, dashboardCurrency);
-
-  // Group records by date for table
-  const recordsByDate = useMemo(() => {
-    const byDate: Record<string, any[]> = {};
-    filteredRecords.forEach((record: any) => {
-      const date = record.data?.date || "unknown";
-      if (!byDate[date]) byDate[date] = [];
-      byDate[date].push(record);
-    });
-    return Object.entries(byDate)
-      .sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime())
-      .slice(0, 30);
-  }, [filteredRecords]);
+  const money = dashboardMoneyView({
+    currencies,
+    spendBySource: Object.entries(summaryByPlatform).map(([source, data]) => ({
+      source,
+      spend: data.spend,
+    })),
+    goals: dashboardGoals,
+    store,
+    totalSpend: totalSummary.spend,
+    leadCpl: combinedLeads.cpl,
+  });
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -1219,6 +1367,11 @@ export default function DashboardView() {
           }),
         ),
       );
+      // The tables carry each report's sync outcome: reload them too, or the
+      // last failure's warning stays up after this sync succeeds.
+      await queryClient.invalidateQueries({
+        queryKey: dashboardTablesQueryKey(dashboard?.client_id),
+      });
       return refetchRecords();
     };
     try {
@@ -1262,34 +1415,34 @@ export default function DashboardView() {
       };
       const { startDate, endDate } = computeRange();
 
-      // Build a sync task per table based on integration_type
-      const tableTasks = (tables as any[])
+      // Ads tables sync the shown range, 30 days per request (useAdsRangeSync);
+      // each table's task fails with its first failed piece.
+      const adsTables: Array<AdsSyncTable & { name?: string }> =
+        tables.filter(isAdsSyncTable);
+      const adsRun = adsTables.length
+        ? adsRangeSync.syncAsync({
+            tables: adsTables,
+            selection: {
+              filter: dateFilter,
+              customStart: customFromStr || null,
+              customEnd: customToStr || null,
+            },
+          })
+        : Promise.resolve([]);
+      const adsTasks = adsTables.map((t, index) => ({
+        label: adsSyncLabel(t) ?? t.name ?? t.id,
+        promise: adsRun.then((results) => {
+          const result = results[index];
+          return result?.failure
+            ? { error: rangeSyncFailureMessage(result) }
+            : {};
+        }),
+      }));
+
+      // Build a sync task per remaining table based on integration_type
+      const tableTasks = (tables as Array<any>)
         .map((t: any) => {
           switch (t.integration_type) {
-            case "facebook_insights":
-              return {
-                label: "Facebook",
-                promise: supabase.functions.invoke("sync-facebook-insights", {
-                  method: "POST",
-                  body: { table_id: t.id },
-                }),
-              };
-            case "facebook_ecommerce":
-              return {
-                label: "Facebook Ecom",
-                promise: supabase.functions.invoke("sync-facebook-ecommerce", {
-                  method: "POST",
-                  body: { table_id: t.id },
-                }),
-              };
-            case "google_ads":
-              return {
-                label: "Google Ads",
-                promise: supabase.functions.invoke("sync-google-ads-data", {
-                  method: "POST",
-                  body: { table_id: t.id },
-                }),
-              };
             case "google_analytics":
               return {
                 label: "Google Analytics",
@@ -1316,10 +1469,10 @@ export default function DashboardView() {
               return null;
           }
         })
-        .filter(Boolean) as { label: string; promise: Promise<any> }[];
+        .filter(Boolean) as Array<{ label: string; promise: Promise<any> }>;
 
       // Fetch WooCommerce sites for this client and sync each
-      const wooTasks: { label: string; promise: Promise<any> }[] = [];
+      const wooTasks: Array<{ label: string; promise: Promise<any> }> = [];
       if (dashboard?.client_id) {
         const { data: sites } = await supabase
           .from("social_media_wordpress_sites" as any)
@@ -1327,7 +1480,7 @@ export default function DashboardView() {
           .eq("client_id", dashboard.client_id)
           .eq("woocommerce_enabled", true)
           .eq("is_active", true);
-        ((sites as any[]) || []).forEach((s: any) => {
+        ((sites as Array<any>) || []).forEach((s: any) => {
           wooTasks.push({
             label: `WooCommerce (${s.site_name})`,
             promise: supabase.functions.invoke("sync-woocommerce-data", {
@@ -1337,7 +1490,7 @@ export default function DashboardView() {
         });
       }
 
-      const allTasks = [...tableTasks, ...wooTasks];
+      const allTasks = [...adsTasks, ...tableTasks, ...wooTasks];
 
       if (allTasks.length === 0) {
         await reloadReportRecords();
@@ -1346,13 +1499,23 @@ export default function DashboardView() {
       }
 
       const results = await Promise.allSettled(allTasks.map((t) => t.promise));
-      const failed: string[] = [];
+      const failed: Array<string> = [];
       results.forEach((r, i) => {
         if (
           r.status === "rejected" ||
           (r.status === "fulfilled" && (r.value as any)?.error)
         ) {
-          failed.push(allTasks[i].label);
+          const value: unknown = r.status === "fulfilled" ? r.value : null;
+          const reason =
+            value && typeof value === "object" && "error" in value
+              ? value.error
+              : null;
+          // Ads tasks name the failed days and the edge's reason.
+          failed.push(
+            typeof reason === "string"
+              ? `${allTasks[i].label} (${reason})`
+              : allTasks[i].label,
+          );
         }
       });
 
@@ -1383,7 +1546,10 @@ export default function DashboardView() {
     return (
       <div className="container mx-auto max-w-full overflow-x-hidden py-4 px-3 sm:py-8 sm:px-4">
         <CarmenLoadingScreen
-          messages={["כרמן מרכיבה את הדשבורד…", "מושכת את נתוני הפלטפורמות…"]}
+          messages={[
+            "{name} {מרכיבה|מרכיב} את הדשבורד…",
+            "{מושכת|מושך} את נתוני הפלטפורמות…",
+          ]}
         />
       </div>
     );
@@ -1426,195 +1592,140 @@ export default function DashboardView() {
 
   return (
     <div className="container mx-auto max-w-full overflow-x-hidden py-4 px-3 sm:py-8 sm:px-4 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(buildPath("/dynamic-tables"))}
-            >
-              <ArrowRight className="ml-2 h-4 w-4" />
-              חזרה
-            </Button>
-            {dashboard.client_id && !isAgencyLikeDashboard && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
-                onClick={() =>
-                  navigate(
-                    buildPath(
-                      `/clients?clientId=${dashboard.client_id}&tab=report`,
-                    ),
-                  )
-                }
-              >
-                <User className="h-4 w-4" />
-                כרטיס לקוח
-              </Button>
-            )}
-            {adAccountLinks.map((link) => (
-              <Button
-                key={link.url}
-                variant="outline"
-                size="sm"
-                className="gap-2"
-                onClick={() =>
-                  window.open(link.url, "_blank", "noopener,noreferrer")
-                }
-              >
-                <ExternalLink className="h-4 w-4" />
-                {adAccountShortcutLabel(link, adAccountLinks.length)}
-              </Button>
-            ))}
-          </div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl md:text-3xl font-bold">{dashboard.name}</h1>
-            {isAgencyDashboard && (
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <Building2 className="h-3 w-3" />
-                דשבורד סוכנות
-              </Badge>
-            )}
-            {isOrganizationDashboard && (
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <Building2 className="h-3 w-3" />
-                דשבורד ארגון
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-2 mt-2 text-muted-foreground">
-            {isAgencyDashboard ? (
-              <>
-                <Building2 className="h-4 w-4" />
-                <span>{(dashboard as any).agencies?.name}</span>
-              </>
-            ) : isOrganizationDashboard ? (
-              <>
-                <Building2 className="h-4 w-4" />
-                <span>{orgAgencies.length} סוכנויות</span>
-              </>
-            ) : (
-              <>
-                <span>{(dashboard as any).clients?.name}</span>
-                {(dashboard as any).agencies?.name && (
-                  <>
-                    <span>•</span>
-                    <span>{(dashboard as any).agencies?.name}</span>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-          <ReportDataFreshness
-            lastSyncAt={dashboardLastSyncAt}
-            syncProblem={dashboardSyncProblem}
-            dataUpdatedAt={recordsUpdatedAt}
-            isFetching={recordsFetching}
-            className="mt-2"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
-          {isOrganizationDashboard && (
-            <Select
-              value={selectedOrgAgencyId}
-              onValueChange={setSelectedOrgAgencyId}
-            >
-              <SelectTrigger className="w-full sm:w-[220px]">
-                <SelectValue placeholder="בחר סוכנות" />
-              </SelectTrigger>
-              <SelectContent>
-                {orgAgencies.map((a: any) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {a.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {!isAgencyLikeDashboard && currentTenantId && (
-            <ShareDashboardDialog
-              dashboardId={dashboardId!}
-              dashboardName={dashboard.name}
-              tenantId={currentTenantId}
+      <ReportHeader
+        title={dashboard.name}
+        onBack={() => navigate(buildPath("/dynamic-tables"))}
+        badges={
+          (isAgencyDashboard || isOrganizationDashboard) && (
+            <Badge variant="secondary" className="flex items-center gap-1">
+              <Building2 className="h-3 w-3" />
+              {isAgencyDashboard ? "דשבורד סוכנות" : "דשבורד ארגון"}
+            </Badge>
+          )
+        }
+        meta={
+          <>
+            <span>
+              {isAgencyDashboard
+                ? (dashboard as any).agencies?.name
+                : isOrganizationDashboard
+                  ? `${orgAgencies.length} סוכנויות`
+                  : [
+                      (dashboard as any).clients?.name,
+                      (dashboard as any).agencies?.name,
+                    ]
+                      .filter(Boolean)
+                      .join(" • ")}
+            </span>
+            <ReportDataFreshness
+              lastSyncAt={dashboardLastSyncAt}
+              syncProblem={dashboardSyncProblem}
+              dataUpdatedAt={recordsUpdatedAt}
+              isFetching={recordsFetching}
             />
-          )}
-          {!isAgencyLikeDashboard && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-            >
-              <RefreshCw
-                className={`ml-2 h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
-              />
-              רענן נתונים
-            </Button>
-          )}
-          <Select
-            value={dateFilter}
-            onValueChange={(v) => {
-              setDateFilter(v);
-              if (v === "custom") setCalendarOpen(true);
-            }}
-          >
-            <SelectTrigger className="w-full sm:w-[180px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DATE_FILTERS.map((f) => (
-                <SelectItem key={f.value} value={f.value}>
-                  {f.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {dateFilter === "custom" && (
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className="gap-2">
-                  <CalendarIcon className="h-4 w-4" />
-                  {customDateRange.from && customDateRange.to ? (
-                    <>
-                      {format(customDateRange.from, "dd/MM/yyyy", {
-                        locale: he,
-                      })}{" "}
-                      -{" "}
-                      {format(customDateRange.to, "dd/MM/yyyy", { locale: he })}
-                    </>
-                  ) : (
-                    "בחר תאריכים"
-                  )}
+          </>
+        }
+        actions={
+          !isAgencyLikeDashboard && (
+            <>
+              {dashboard.client_id && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() =>
+                    navigate(
+                      buildPath(
+                        `/clients?clientId=${dashboard.client_id}&tab=report`,
+                      ),
+                    )
+                  }
+                >
+                  <User className="h-4 w-4" />
+                  כרטיס לקוח
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent
-                className="w-auto p-0 pointer-events-auto"
-                align="start"
-              >
-                <Calendar
-                  initialFocus
-                  mode="range"
-                  defaultMonth={customDateRange.from}
-                  selected={{
-                    from: customDateRange.from,
-                    to: customDateRange.to,
-                  }}
-                  onSelect={(range: any) => {
-                    setCustomDateRange({ from: range?.from, to: range?.to });
-                    if (range?.from && range?.to) setCalendarOpen(false);
-                  }}
-                  numberOfMonths={isMobile ? 1 : 2}
-                  className="pointer-events-auto"
+              )}
+              <AdAccountButtons links={adAccountLinks} />
+              {currentTenantId && dashboardId && (
+                <ShareDashboardDialog
+                  dashboardId={dashboardId}
+                  dashboardName={dashboard.name}
+                  tenantId={currentTenantId}
                 />
-              </PopoverContent>
-            </Popover>
-          )}
-        </div>
-      </div>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+                {adsRangeSync.progressLabel ?? "רענון"}
+              </Button>
+            </>
+          )
+        }
+        tabs={
+          !isAgencyLikeDashboard &&
+          availablePlatforms.length > 0 && (
+            <Tabs
+              value={platformFilter}
+              onValueChange={(v) =>
+                setPlatformFilter(v as DashboardPlatformFilter)
+              }
+            >
+              <ResponsiveTabsList
+                items={platformTabItems}
+                value={platformFilter}
+                onValueChange={(v) =>
+                  setPlatformFilter(v as DashboardPlatformFilter)
+                }
+                mobileLabel="בחר פלטפורמה"
+                className="w-auto h-9"
+              />
+            </Tabs>
+          )
+        }
+        controls={
+          <DashboardDateControls
+            dateFilter={dateFilter}
+            onDateFilterChange={setDateFilter}
+            customDateRange={customDateRange}
+            onCustomDateRangeChange={setCustomDateRange}
+            agencyPicker={
+              isOrganizationDashboard && (
+                <Select
+                  value={selectedOrgAgencyId}
+                  onValueChange={setSelectedOrgAgencyId}
+                >
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="בחר סוכנות" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {orgAgencies.map((a: any) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+            }
+          >
+            {!isAgencyLikeDashboard && showsPreviousToggle(platformFilter) && (
+              <PreviousPeriodToggle
+                on={comparePrevious}
+                onChange={setComparePrevious}
+                range={reportPreviousRange}
+                loading={comparePrevious && previousTabLoading}
+              />
+            )}
+          </DashboardDateControls>
+        }
+      />
 
       {adsCoverageGap && platformFilter !== "weekly" && (
         <p className="text-xs text-muted-foreground">
@@ -1653,49 +1764,29 @@ export default function DashboardView() {
         )
       ) : (
         <>
-          {/* Platform Tabs */}
-          {availablePlatforms.length > 0 && (
-            <Tabs
-              value={platformFilter}
-              onValueChange={(v) =>
-                setPlatformFilter(v as DashboardPlatformFilter)
-              }
-            >
-              <ResponsiveTabsList
-                items={platformTabItems}
-                value={platformFilter}
-                onValueChange={(v) =>
-                  setPlatformFilter(v as DashboardPlatformFilter)
-                }
-                mobileLabel="בחר פלטפורמה"
-              />
-            </Tabs>
-          )}
-
-          {platformFilter === "site_events" ? (
-            <DashboardTrackedEvents
-              records={displayAllRecords}
-              settings={dashboard?.settings}
-              adsSpend={globalAdsMetrics.spend}
-              formatCurrency={formatCurrency}
-              formatNumber={formatNumber}
-              source={dashboardId ? { dashboardId } : null}
-              dateFilter={dateFilter}
-              customFrom={customFromStr}
-              customTo={customToStr}
-              editableDashboardId={dashboardId}
-            />
-          ) : platformFilter === "continents" ? (
-            <CampaignContinentsTab
-              campaigns={googleAdsSummary.campaigns}
-              formatCurrency={formatCurrency}
-              formatNumber={formatNumber}
-              formatUnitCost={formatUnitCost}
+          {platformFilter === "continents" ? (
+            <DashboardContinentsView
+              platforms={continentsBy}
+              facebook={{
+                campaigns: facebookCampaignGroups,
+                records: filteredRecords,
+                tables,
+                formatNumber,
+                ...money.facebook,
+              }}
+              google={{
+                campaigns: googleAdsSummary.campaigns,
+                formatNumber,
+                ...money.google,
+              }}
             />
           ) : platformFilter === "weekly" ? (
             <WeeklyCampaignComparison
               records={weeklyRecords}
               currency={getCurrencySymbol(dashboardCurrency)}
+              currencyOf={(source) =>
+                getCurrencySymbol(currencyOfSource(currencies, source))
+              }
               isLoading={weeklyRecordsPending}
               tables={tables}
               sourceModes={weeklySourceModesForTables(tables)}
@@ -1737,8 +1828,8 @@ export default function DashboardView() {
             <CarmenLoadingScreen
               variant="card"
               messages={[
-                "כרמן מושכת את נתוני הדוח…",
-                "מסכמת לפי טווח התאריכים…",
+                "{name} {מושכת|מושך} את נתוני הדוח…",
+                "{מסכמת|מסכם} לפי טווח התאריכים…",
               ]}
             />
           ) : tables.length === 0 ? (
@@ -1754,17 +1845,33 @@ export default function DashboardView() {
               </Button>
             </Card>
           ) : platformFilter === "google_analytics" ? (
-            /* Analytics tab: render the same GoogleAnalyticsDashboard used in standalone table view */
-            <GoogleAnalyticsDashboard
-              records={allAnalyticsRecords}
-              externalDateFilter={dateFilter}
+            /* Analytics tab: the same component as the share link, at the same days */
+            <DashboardAnalyticsTab
+              records={displayAllRecords}
+              analyticsRecords={allAnalyticsRecords}
+              settings={dashboard?.settings}
+              // Spend in several currencies has no single cost per event.
+              adsSpend={currencies.mixed ? 0 : globalAdsMetrics.spend}
+              formatCurrency={formatCurrency}
+              formatNumber={formatNumber}
+              source={dashboardId ? { dashboardId } : null}
+              dateFilter={dateFilter}
+              customDateRange={customDateRange}
+              analyticsTableIds={analyticsTableIds}
+              reportMode={analyticsReportMode}
               dashboardId={dashboardId}
-              tableId={analyticsTableIds[0]}
-              relatedTableIds={analyticsTableIds.slice(1)}
-              defaultReportMode={analyticsReportMode}
+              editableDashboardId={dashboardId}
             />
           ) : (
             <>
+              {platformFilter === "all" && (
+                <GoalReportOverview
+                  current={reportCurrent}
+                  previous={comparePrevious ? reportPrevious : null}
+                  currencies={currencies}
+                  askCarmen
+                />
+              )}
               {/* Summary Cards - only show in All and Analytics tabs */}
               {platformFilter === "all" && hasSeveralGoals(dashboardGoals) && (
                 <DashboardGoalOverview
@@ -1777,137 +1884,104 @@ export default function DashboardView() {
                     icon: getIntegrationIcon(platform),
                   })}
                   format={{ formatCurrency, formatNumber, formatUnitCost }}
+                  currencies={currencies}
+                  hasStore={store !== null}
                 />
               )}
               {platformFilter === "all" && !hasSeveralGoals(dashboardGoals) && (
                 <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 auto-rows-fr">
                   {(showAdsCards || showAnalyticsCards) && (
-                    <Card className="h-full bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">
-                          הוצאה כוללת
-                        </p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatCurrency(totalSummary.spend)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Wallet}
+                      label="הוצאה כוללת"
+                      value={money.totalSpendText}
+                    />
                   )}
 
                   {dashboardCampaignType === "ecommerce" ? (
                     <>
                       {showAdsCards && (
-                        <Card className="h-full bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950 dark:to-indigo-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              סה״כ חשיפות
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatNumber(totalSummary.impressions)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={Eye}
+                          label="סה״כ חשיפות"
+                          value={formatNumber(totalSummary.impressions)}
+                        />
                       )}
 
                       {showAdsCards && (
-                        <Card className="h-full bg-gradient-to-br from-violet-50 to-violet-100 dark:from-violet-950 dark:to-violet-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              סה״כ קליקים
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatNumber(totalSummary.clicks)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={MousePointerClick}
+                          label="סה״כ קליקים"
+                          value={formatNumber(totalSummary.clicks)}
+                        />
                       )}
 
                       {showAdsCards && combinedLeads.leads > 0 && (
-                        <Card className="h-full bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-950 dark:to-cyan-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              לידים
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatNumber(combinedLeads.leads)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={Users}
+                          label="לידים"
+                          value={formatNumber(combinedLeads.leads)}
+                        />
                       )}
 
                       {showAdsCards && combinedLeads.leads > 0 && (
-                        <Card className="h-full bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-950 dark:to-teal-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              עלות לליד (CPL)
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatCurrency(combinedLeads.cpl)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={Tag}
+                          label="עלות לליד (CPL)"
+                          value={money.leadCplText}
+                        />
                       )}
 
                       {showRevenueCards && (
-                        <Card className="h-full bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              {totalSummary.revenueWoo > 0
-                                ? "סה״כ הכנסות (WooCommerce)"
-                                : "סה״כ הכנסות"}
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatCurrency(totalSummary.revenue)}
-                            </p>
-                            {totalSummary.revenueWoo > 0 &&
-                              totalSummary.revenueAnalytics > 0 && (
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  להשוואה · GA מדווח:{" "}
-                                  {formatCurrency(
-                                    totalSummary.revenueAnalytics,
-                                  )}
-                                </p>
-                              )}
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={Banknote}
+                          label={
+                            totalSummary.revenueWoo > 0
+                              ? "סה״כ הכנסות (WooCommerce)"
+                              : "סה״כ הכנסות"
+                          }
+                          value={formatCurrency(totalSummary.revenue)}
+                          hint={
+                            totalSummary.revenueWoo > 0 &&
+                            totalSummary.revenueAnalytics > 0 ? (
+                              <>
+                                להשוואה · GA מדווח:{" "}
+                                {formatCurrency(totalSummary.revenueAnalytics)}
+                              </>
+                            ) : undefined
+                          }
+                        />
                       )}
 
                       {showRevenueCards &&
                         (totalSummary.ordersWoo > 0 ||
                           totalSummary.analyticsPurchases > 0 ||
                           dashboardGoals.goals.ecommerce.purchases > 0) && (
-                          <Card className="h-full bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900">
-                            <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                              <p className="text-sm text-muted-foreground">
-                                {totalSummary.ordersWoo > 0
-                                  ? "רכישות (WooCommerce)"
-                                  : "רכישות (Analytics)"}
-                              </p>
-                              <p className="text-3xl font-bold mt-2">
-                                {formatNumber(
-                                  totalSummary.ordersWoo > 0
-                                    ? totalSummary.ordersWoo
-                                    : totalSummary.analyticsPurchases ||
-                                        dashboardGoals.goals.ecommerce
-                                          .purchases,
-                                )}
-                              </p>
-                            </CardContent>
-                          </Card>
+                          <ReportKpiCard
+                            icon={ShoppingBag}
+                            label={
+                              totalSummary.ordersWoo > 0
+                                ? "רכישות (WooCommerce)"
+                                : "רכישות (Analytics)"
+                            }
+                            value={formatNumber(
+                              totalSummary.ordersWoo > 0
+                                ? totalSummary.ordersWoo
+                                : totalSummary.analyticsPurchases ||
+                                    dashboardGoals.goals.ecommerce.purchases,
+                            )}
+                          />
                         )}
 
                       {showAnalyticsCards &&
                         totalSummary.analyticsAddToCart > 0 && (
-                          <Card className="h-full bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900">
-                            <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                              <p className="text-sm text-muted-foreground">
-                                הוספה לעגלה (ATC)
-                              </p>
-                              <p className="text-3xl font-bold mt-2">
-                                {formatNumber(totalSummary.analyticsAddToCart)}
-                              </p>
-                            </CardContent>
-                          </Card>
+                          <ReportKpiCard
+                            icon={ShoppingCart}
+                            label="הוספה לעגלה (ATC)"
+                            value={formatNumber(
+                              totalSummary.analyticsAddToCart,
+                            )}
+                          />
                         )}
 
                       {(platformFilter === "all" ||
@@ -1916,174 +1990,71 @@ export default function DashboardView() {
                         <CombinedRoasCard
                           sales={combinedSales}
                           formatCurrency={formatCurrency}
+                          money={money.salesMoney}
                         />
                       )}
                     </>
                   ) : (
                     <>
                       {showAdsCards && (
-                        <Card className="h-full bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              לידים
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatNumber(combinedLeads.leads)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={Users}
+                          label="לידים"
+                          value={formatNumber(combinedLeads.leads)}
+                        />
                       )}
 
                       {showAdsCards && (
-                        <Card className="h-full bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              קליקים
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatNumber(totalSummary.clicks)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={MousePointerClick}
+                          label="קליקים"
+                          value={formatNumber(totalSummary.clicks)}
+                        />
                       )}
 
                       {showAdsCards && (
-                        <Card className="h-full bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              עלות לליד (CPL)
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatCurrency(combinedLeads.cpl)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={Tag}
+                          label="עלות לליד (CPL)"
+                          value={money.leadCplText}
+                        />
                       )}
 
                       {showAnalyticsCards && (
-                        <Card className="h-full bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900">
-                          <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                            <p className="text-sm text-muted-foreground">
-                              סשנים (Analytics)
-                            </p>
-                            <p className="text-3xl font-bold mt-2">
-                              {formatNumber(totalSummary.analyticsSessions)}
-                            </p>
-                          </CardContent>
-                        </Card>
+                        <ReportKpiCard
+                          icon={Activity}
+                          label="סשנים (Analytics)"
+                          value={formatNumber(totalSummary.analyticsSessions)}
+                        />
                       )}
                     </>
                   )}
                 </div>
               )}
 
-              {/* Facebook Campaign Summary Tables */}
-              {platformFilter === "facebook" &&
-                facebookCampaignGroups.all.length > 0 && (
-                  <div className="space-y-4">
-                    {facebookCampaignGroups.ecommerce.length > 0 && (
-                      <FacebookSalesCampaignsCard
-                        campaigns={facebookCampaignGroups.ecommerce}
-                        formatCurrency={formatCurrency}
-                        formatNumber={formatNumber}
-                      />
-                    )}
-                    {facebookCampaignGroups.leads.length > 0 && (
-                      <Card>
-                        <CardHeader>
-                          <CardTitle className="flex items-center gap-2">
-                            <Facebook className="h-5 w-5 text-blue-600" />
-                            קמפיינים לידים - Facebook
-                          </CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                          <div className="overflow-x-auto">
-                            <Table>
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead className="text-right">
-                                    קמפיין
-                                  </TableHead>
-                                  <TableHead className="text-right">
-                                    חשיפות
-                                  </TableHead>
-                                  <TableHead className="text-right">
-                                    קליקים
-                                  </TableHead>
-                                  <TableHead className="text-right">
-                                    לידים
-                                  </TableHead>
-                                  <TableHead className="text-right">
-                                    הוצאה
-                                  </TableHead>
-                                  <TableHead className="text-right">
-                                    עלות לליד
-                                  </TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                {facebookCampaignGroups.leads.map((c) => {
-                                  const cpl =
-                                    c.leads > 0 ? c.spend / c.leads : 0;
-                                  return (
-                                    <TableRow key={`leads-${c.name}`}>
-                                      <TableCell className="font-medium max-w-[300px]">
-                                        {c.name}
-                                      </TableCell>
-                                      <TableCell>
-                                        {formatNumber(c.impressions)}
-                                      </TableCell>
-                                      <TableCell>
-                                        {formatNumber(c.clicks)}
-                                      </TableCell>
-                                      <TableCell
-                                        className={
-                                          c.leads > 0
-                                            ? "text-green-600 font-medium"
-                                            : ""
-                                        }
-                                      >
-                                        {formatNumber(c.leads)}
-                                      </TableCell>
-                                      <TableCell>
-                                        {formatCurrency(c.spend)}
-                                      </TableCell>
-                                      <TableCell>
-                                        {cpl > 0 ? formatCurrency(cpl) : "-"}
-                                      </TableCell>
-                                    </TableRow>
-                                  );
-                                })}
-                              </TableBody>
-                            </Table>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    )}
-                    {facebookCampaignGroups.traffic.length > 0 && (
-                      <FacebookDashboardTrafficCard
-                        rows={facebookCampaignGroups.traffic}
-                        formatCurrency={formatCurrency}
-                        formatUnitCost={formatUnitCost}
-                        formatNumber={formatNumber}
-                      />
-                    )}
-                    <p className="text-xs text-muted-foreground px-1">
-                      * נתוני רכישות וערך רכישות מבוססים על דיווח פייסבוק (כולל
-                      ייחוס צפייה וחלון 7 ימים). ה-ROAS הכללי בשורת הסה"כ מחושב
-                      לפי הכנסות WooCommerce / Analytics בפועל.
-                    </p>
-                  </div>
-                )}
+              {platformFilter === "facebook" && (
+                <FacebookReportTab
+                  campaigns={facebookCampaignGroups}
+                  records={filteredRecords}
+                  tables={tables}
+                  previous={comparePrevious ? previousTabs.facebook : null}
+                  formatCurrency={money.facebook.formatCurrency}
+                  formatNumber={formatNumber}
+                  formatUnitCost={money.facebook.formatUnitCost}
+                  renderTables={adsLevels.renderTablesFor("facebook")}
+                />
+              )}
 
               {platformFilter === "google_ads" && (
                 <GoogleAdsCampaignSection
                   summary={googleAdsSummary}
                   icon={getIntegrationIcon("google_ads")}
-                  formatCurrency={formatCurrency}
+                  formatCurrency={money.google.formatCurrency}
                   formatNumber={formatNumber}
-                  formatUnitCost={formatUnitCost}
+                  formatUnitCost={money.google.formatUnitCost}
                   woo={useGoogleWooOverlay ? googleWooAttribution : null}
+                  previous={comparePrevious ? previousTabs.google : null}
+                  renderTables={adsLevels.renderTablesFor("google_ads")}
                 />
               )}
 
@@ -2143,7 +2114,13 @@ export default function DashboardView() {
                                           "cost_per_lead",
                                         ].includes(field.key)
                                       ) {
-                                        displayVal = formatCurrency(val);
+                                        displayVal = formatCurrencyAmount(
+                                          val,
+                                          currencyOfSource(
+                                            currencies,
+                                            platformFilter,
+                                          ),
+                                        );
                                       } else if (
                                         [
                                           "roas",
@@ -2206,6 +2183,7 @@ export default function DashboardView() {
                     icon: getIntegrationIcon(platform),
                   })}
                   format={{ formatCurrency, formatNumber, formatUnitCost }}
+                  currencies={currencies}
                 />
               )}
 
@@ -2436,7 +2414,9 @@ export default function DashboardView() {
                               <XAxis dataKey="dateLabel" fontSize={12} />
                               <YAxis fontSize={12} />
                               <Tooltip
-                                formatter={(v: number) => formatCurrency(v)}
+                                formatter={(v: number, _name, item) =>
+                                  money.formatChartAmount(v, item.dataKey)
+                                }
                               />
                               <Legend />
                               {showAnalyticsCards && (
@@ -2449,13 +2429,7 @@ export default function DashboardView() {
                                   fillOpacity={0.3}
                                 />
                               )}
-                              {showAdsCards && (
-                                <Bar
-                                  dataKey="spend"
-                                  name="הוצאה"
-                                  fill="#3b82f6"
-                                />
-                              )}
+                              {showAdsCards && money.spendBars()}
                             </ComposedChart>
                           </ResponsiveContainer>
                         </CardContent>
@@ -2503,13 +2477,11 @@ export default function DashboardView() {
                               <XAxis dataKey="dateLabel" fontSize={12} />
                               <YAxis fontSize={12} />
                               <Tooltip
-                                formatter={(v: number) => formatCurrency(v)}
+                                formatter={(v: number, _name, item) =>
+                                  money.formatChartAmount(v, item.dataKey)
+                                }
                               />
-                              <Bar
-                                dataKey="spend"
-                                name="הוצאה"
-                                fill="#3b82f6"
-                              />
+                              {money.spendBars()}
                             </BarChart>
                           </ResponsiveContainer>
                         </CardContent>

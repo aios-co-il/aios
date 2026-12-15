@@ -105,7 +105,9 @@ export function SendReportDialog({
   const { data: client } = useQuery({
     queryKey: ["client-for-report", clientId],
     queryFn: async () => {
-      if (!clientId) return null;
+      if (!clientId) {
+        return null;
+      }
       const { data } = await supabase
         .from("clients")
         .select("id, name, phone, email, whatsapp_group_id")
@@ -158,19 +160,27 @@ export function SendReportDialog({
 
   useEffect(() => {
     if (client) {
-      if (client.phone) setDirectPhone(client.phone);
-      if (client.email) setEmailAddress(client.email);
-      if (client.whatsapp_group_id)
+      if (client.phone) {
+        setDirectPhone(client.phone);
+      }
+      if (client.email) {
+        setEmailAddress(client.email);
+      }
+      if (client.whatsapp_group_id) {
         setSelectedGroupId(client.whatsapp_group_id);
+      }
     }
   }, [client]);
 
   useEffect(() => {
-    if (gmailToken?.google_email) setEmailSender("gmail");
-    else setEmailSender("aios");
+    if (gmailToken?.google_email) {
+      setEmailSender("gmail");
+    } else {
+      setEmailSender("aios");
+    }
   }, [gmailToken]);
 
-  const handleSend = async () => {
+  async function handleSend() {
     if (!screenshotBlob) {
       toast.error("לא נוצר צילום מסך");
       return;
@@ -182,12 +192,14 @@ export function SendReportDialog({
     }
 
     setIsSending(true);
-    const sentChannels: ReportDeliveryChannel[] = [];
+    const sentChannels: Array<ReportDeliveryChannel> = [];
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       if (sendWhatsApp) {
         const hasGroup = selectedGroupId && selectedGroupId !== "__none__";
@@ -197,9 +209,13 @@ export function SendReportDialog({
           return;
         }
 
-        const captionParts: string[] = [];
-        if (messageText) captionParts.push(messageText);
-        if (shareLink) captionParts.push(`\n📊 צפה בדוח המלא: ${shareLink}`);
+        const captionParts: Array<string> = [];
+        if (messageText) {
+          captionParts.push(messageText);
+        }
+        if (shareLink) {
+          captionParts.push(`\n📊 צפה בדוח המלא: ${shareLink}`);
+        }
         const fullCaption = captionParts.join("");
 
         // Group preferred; the phone still goes along as the fallback.
@@ -247,7 +263,7 @@ export function SendReportDialog({
     <tr><td align="center">
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
         <tr><td style="background:linear-gradient(135deg,#6366f1 0%,#8b5cf6 100%);padding:24px 32px;">
-          <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700;">AfterLead · AIOS</h1>
+          <h1 style="margin:0;color:#fff;font-size:20px;font-weight:700;">AIOS</h1>
           <p style="margin:4px 0 0;color:rgba(255,255,255,0.8);font-size:13px;">דוח: ${tableName}</p>
         </td></tr>
         <tr><td style="padding:28px 32px;">
@@ -256,7 +272,7 @@ export function SendReportDialog({
           ${linkSection}
         </td></tr>
         <tr><td style="padding:16px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;">
-          <p style="margin:0;color:#94a3b8;font-size:12px;">נשלח באמצעות AfterLead AIOS</p>
+          <p style="margin:0;color:#94a3b8;font-size:12px;">נשלח באמצעות AIOS</p>
         </td></tr>
       </table>
     </td></tr>
@@ -291,8 +307,9 @@ export function SendReportDialog({
             },
           );
           const result = await response.json();
-          if (!response.ok)
+          if (!response.ok) {
             throw new Error(result.error || "שגיאה בשליחה ב-Gmail");
+          }
           toast.success(`הדוח נשלח מ-${gmailToken.google_email}`);
         } else {
           // Resend: inline attachment via content_id
@@ -320,8 +337,9 @@ export function SendReportDialog({
             },
           );
           const result = await response.json();
-          if (!response.ok)
+          if (!response.ok) {
             throw new Error(result.error || "שגיאה בשליחת אימייל");
+          }
           toast.success("הדוח נשלח באימייל בהצלחה");
         }
         sentChannels.push("email");
@@ -345,7 +363,7 @@ export function SendReportDialog({
       });
       setIsSending(false);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -542,7 +560,7 @@ function GroupCombobox({
   value,
   onChange,
 }: {
-  groups: GroupOption[];
+  groups: Array<GroupOption>;
   value: string;
   onChange: (val: string) => void;
 }) {

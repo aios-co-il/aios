@@ -11,6 +11,7 @@ const green = "https://api.green-api.com/waInstance1101/sendMessage/tok";
 const manus =
   "https://whatsappgw-pzpyrrww.manus.space/api/v1/instances/abc/send/text";
 const meta = "https://graph.facebook.com/v21.0/123456/messages";
+const kapso = "https://api.kapso.ai/meta/whatsapp/v24.0/123456/messages";
 const post = (body: BodyInit): RequestInit => ({ method: "POST", body });
 const chat = (chatId: string) => post(JSON.stringify({ chatId }));
 
@@ -19,7 +20,7 @@ Deno.test(
   async () => {
     const form = new FormData();
     form.append("chatId", `${david}@c.us`);
-    const allowed: [string | Request, RequestInit | undefined][] = [
+    const allowed: Array<[string | Request, RequestInit | undefined]> = [
       [green, chat(`${david}@c.us`)],
       [manus, post(JSON.stringify({ to: david, body: "hi" }))],
       [
@@ -27,6 +28,10 @@ Deno.test(
         post(
           JSON.stringify({ messaging_product: "whatsapp", to: `+${david}` }),
         ),
+      ],
+      [
+        kapso,
+        post(JSON.stringify({ messaging_product: "whatsapp", to: david })),
       ],
       [
         "https://api.green-api.com/waInstance1101/sendFileByUpload/tok",
@@ -44,7 +49,7 @@ Deno.test(
         true,
       );
     }
-    const blocked: [string, RequestInit][] = [
+    const blocked: Array<[string, RequestInit]> = [
       [green, chat("972501234567@c.us")],
       [green, chat(`${david}-1600000000@g.us`)],
       [green, chat(`0${david.slice(3)}@c.us`)],
@@ -97,9 +102,9 @@ Deno.test(
 );
 
 Deno.test("installed guard lets only the test number through", async () => {
-  const calls: unknown[] = [];
+  const calls: Array<unknown> = [];
   const runtime = {
-    fetch: (async (...args: unknown[]) => {
+    fetch: (async (...args: Array<unknown>) => {
       calls.push(args);
       return new Response("{}");
     }) as typeof fetch,

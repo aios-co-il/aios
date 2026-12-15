@@ -8,10 +8,7 @@ import {
   useContinentsReportView,
 } from "@/components/dynamic-tables/CampaignContinents/useContinentsReportView";
 import { TableContinentsView } from "@/components/dynamic-tables/CampaignContinents/TableContinentsView";
-import { googleCampaignGoalOf } from "@/lib/googleCampaignGoals";
-import { googleReportFallbackGoal } from "@/lib/googleGoalPresence";
 import { isEcommerceReportTable } from "@/lib/pulseCampaignGoals";
-import type { GoogleReportGoal } from "../../supabase/functions/_shared/campaign-goal/google-classify.ts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,19 +32,15 @@ import {
   TrendingUp,
   Bell,
   SearchIcon,
-  Sparkles,
   Info,
   Copy,
   Loader2,
   AlertCircle,
   Play,
   ShoppingCart,
-  ExternalLink,
   User,
 } from "lucide-react";
-import { AIAnalysisDialog } from "@/components/dynamic-tables/AIAnalysisDialog";
 import { format, subDays } from "date-fns";
-import { he } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { shouldShowQueryError } from "@/lib/queryUi";
 import { Calendar } from "@/components/ui/calendar";
@@ -63,7 +56,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { toast } from "sonner";
@@ -74,7 +67,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -85,12 +77,8 @@ import {
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GoogleAdsGoalTable } from "@/components/dynamic-tables/GoogleAdsGoalTable";
-import { googleGoalSections } from "@/components/dynamic-tables/googleGoalSections";
-import { googleManualRoiFigures } from "@/components/dynamic-tables/googleLeadCampaignRecords";
 import { GoogleAnalyticsDashboard } from "@/components/dynamic-tables/GoogleAnalyticsDashboard";
 import { SearchConsoleDashboard } from "@/components/dynamic-tables/SearchConsoleDashboard";
-import { SeoDashboardView } from "@/components/dynamic-tables/SeoDashboardView";
 import { SeoReportTabs } from "@/components/dynamic-tables/SeoReportTabs";
 import { AlertsManagementDialog } from "@/components/dynamic-tables/AlertsManagementDialog";
 import { ActiveAlerts } from "@/components/dynamic-tables/ActiveAlerts";
@@ -100,7 +88,6 @@ import { MakeScenarioSettings } from "@/components/dynamic-tables/MakeScenarioSe
 import { EditTableDialog } from "@/components/dynamic-tables/EditTableDialog";
 import { SendReportDialog } from "@/components/dynamic-tables/SendReportDialog";
 
-import { MaskyooSiblingCard } from "@/components/dynamic-tables/MaskyooSiblingCard";
 import {
   CURRENCY_OPTIONS,
   getCurrencySymbol,
@@ -116,17 +103,10 @@ import {
   MANAGER_ACCOUNT_REFUSAL,
   managerIdSetting,
 } from "@/components/dynamic-tables/googleAdsAccounts";
-import { edgeFunctionErrorMessage } from "@/lib/edgeFunctionInvoke";
-import { isFacebookLeadsOnlyTable } from "@/lib/adsMetrics";
-import { groupFacebookReportCampaigns } from "@/components/dynamic-tables/facebookReportCampaigns";
-import { FacebookTrafficTable } from "@/components/dynamic-tables/FacebookTrafficTable";
-import {
-  facebookCostPerResult,
-  facebookResultsColumnLabel,
-} from "@/lib/facebookResultMetric";
+import { PreviousPeriodToggle } from "@/components/reports/PreviousPeriod/PreviousPeriodToggle";
+import { previousReportRecords } from "@/components/reports/PreviousPeriod/previousReportRecords";
+import { usePreviousPeriodRecords } from "@/components/reports/PreviousPeriod/usePreviousPeriodRecords";
 import { isSeoReportSource } from "@/lib/seoReports";
-import { ManualROICard } from "@/components/dynamic-tables/ManualROICard";
-import { WooAttributionSection } from "@/components/dynamic-tables/WooAttributionSection";
 import {
   fetchWooReportAttribution,
   getDynamicTableDateRangeIso,
@@ -138,34 +118,28 @@ import {
   getReportLastSyncAt,
   getReportSyncProblem,
 } from "@/lib/reportQueryOptions";
+import { invalidateReportTables } from "@/lib/invalidateReportTables";
+import { useAdsRangeSync } from "@/hooks/useAdsRangeSync";
 import {
-  adAccountShortcutLabel,
-  getAdAccountLinks,
+  type AdAccountTable,
   getAdAccountUrl,
+  getTableAdAccountLinks,
 } from "@/lib/adAccountUrl";
 import { useClientAdLinks } from "@/hooks/useClientAdLinks";
-
-/** A client table as the ads-account links read it. */
-type AdAccountTable = NonNullable<Parameters<typeof getAdAccountUrl>[0]>;
+import { AdAccountButtons } from "@/components/reports/ReportHeader/AdAccountButtons";
+import { ReportHeader } from "@/components/reports/ReportHeader/ReportHeader";
 import { ReportDataFreshness } from "@/components/reports/ReportDataFreshness";
 import { ReportDataTrust } from "@/components/reports/ReportDataTrust";
 import { AdsEntityLevelTabs } from "@/components/reports/AdsEntityLevelTabs";
+import { filterRecordsByCampaign } from "@/components/reports/AdsCampaignFilter/adsCampaignFilter";
+import { useAdsLevelRecords } from "@/components/reports/AdsCampaignFilter/useAdsLevelRecords";
+import { AdsLevelEmptyState } from "@/components/reports/AdsLevelEmptyState";
 import { WeeklyCampaignComparison } from "@/components/reports/WeeklyCampaignComparison";
-import { AllGoalsSpendRow } from "@/components/reports/AllGoalsSpendRow";
-import { CampaignOffBadge } from "@/components/reports/CampaignOffBadge";
-import {
-  applyCampaignOffRule,
-  campaignOffKeys,
-  reportOffLookup,
-} from "@/lib/campaignOffState";
-import { formatReportNumber } from "@/lib/reportNumber";
+import { AdsGoalTables } from "@/components/reports/AdsGoalTables/AdsGoalTables";
 import { weeklySourceModesForTable } from "@/lib/weeklyCampaignGoals";
 import {
-  ADS_ENTITY_LEVEL_LABELS,
   ADS_ENTITY_SEARCH_PLACEHOLDERS,
   filterRecordsByEntityLevel,
-  getEntityDisplayName,
-  getEntityGroupKey,
   recordMatchesEntitySearch,
   type AdsEntityLevel,
 } from "@/lib/adsEntityLevel";
@@ -251,7 +225,6 @@ export default function DynamicTableView({
   const [selectedSyncDateRange, setSelectedSyncDateRange] =
     useState<string>("last_30_days");
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("ILS");
-  const [activeTab, setActiveTab] = useState<string>("main"); // 'main' | 'facebook' | 'google_ads' | 'combined'
   const [showGoogleSettingsDialog, setShowGoogleSettingsDialog] =
     useState(false);
   const [selectedGoogleAccount, setSelectedGoogleAccount] =
@@ -284,6 +257,7 @@ export default function DynamicTableView({
     { value: "this_week", label: "השבוע" },
     { value: "last_week", label: "שבוע שעבר" },
     { value: "last_7_days", label: "7 ימים אחרונים" },
+    { value: "last_9_days", label: "9 ימים אחרונים" },
     { value: "last_14_days", label: "14 יום" },
     { value: "last_30_days", label: "30 יום" },
     { value: "last_60_days", label: "60 יום" },
@@ -312,8 +286,10 @@ export default function DynamicTableView({
     dateFilter !== "custom" || (!!customDateRange.from && !!customDateRange.to);
 
   const getMainFilterSyncRange = () => {
-    // Sync ALWAYS ends today and ALWAYS pulls at least the last 120 days,
-    // regardless of the display filter. This prevents the sync from wiping
+    // Google Analytics / Search Console only: those syncs rewrite the whole
+    // table, so they cannot sync just the shown range (ads syncs can, see
+    // useAdsRangeSync). This sync ALWAYS ends today and ALWAYS pulls at least
+    // the last 120 days, regardless of the display filter. This prevents the sync from wiping
     // historical data when the user is viewing a short window like "7 days".
     // The view layer continues to filter the visible window separately.
     // For longer display windows we still extend the sync range accordingly.
@@ -337,6 +313,7 @@ export default function DynamicTableView({
       case "this_week":
       case "last_week":
       case "last_7_days":
+      case "last_9_days":
       case "last_14_days":
       case "last_30_days":
       case "last_60_days":
@@ -376,11 +353,15 @@ export default function DynamicTableView({
   } = useQuery({
     queryKey: ["crm-tables", tenantId, tableSlug],
     queryFn: async () => {
-      if (!tableSlug) return null;
+      if (!tableSlug) {
+        return null;
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
       const response = await supabase.functions.invoke(
         `crm-tables?tenant_id=${tenantId}&slug=${encodeURIComponent(tableSlug)}`,
         { method: "GET" },
@@ -393,7 +374,7 @@ export default function DynamicTableView({
         throw response.error;
       }
       const rows = Array.isArray(response.data)
-        ? (response.data as CrmTable[])
+        ? (response.data as Array<CrmTable>)
         : [];
       return rows[0] ?? null;
     },
@@ -416,24 +397,24 @@ export default function DynamicTableView({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session || !reportClientId) return [];
+      if (!session || !reportClientId) {
+        return [];
+      }
       const response = await supabase.functions.invoke(
         `crm-tables?tenant_id=${tenantId}&client_id=${reportClientId}`,
         { method: "GET" },
       );
-      if (response.error) return [];
+      if (response.error) {
+        return [];
+      }
       return Array.isArray(response.data) ? response.data : [];
     },
     enabled: !!tenantId && !!reportClientId && !adAccountUrl && !isEmbed,
-    ...reportQueryOptions<
-      NonNullable<Parameters<typeof getAdAccountLinks>[0]>
-    >(),
+    ...reportQueryOptions<Array<AdAccountTable>>(),
   });
-  const adAccountLinks = adAccountUrl
-    ? [{ url: adAccountUrl, label: "פתח חשבון מודעות" }]
-    : clientAdLinks.loading
-      ? []
-      : getAdAccountLinks(siblingTables, clientAdLinks.links);
+  const adAccountLinks = clientAdLinks.loading
+    ? []
+    : getTableAdAccountLinks(table, siblingTables, clientAdLinks.links);
 
   const isGoogleAdsEcommerceReport =
     table?.integration_type === "google_ads" && isEcommerceReportTable(table);
@@ -467,18 +448,16 @@ export default function DynamicTableView({
       reportClientId,
       table?.integration_settings,
     );
-  const googleWooPaid = wooReportAttribution?.googlePaid ?? {
-    paidOrders: 0,
-    paidRevenue: 0,
-    organicOrders: 0,
-    organicRevenue: 0,
-  };
 
   // Keep currency selector aligned with the persisted table setting (after refetch / sync).
   // Skip while a settings dialog is open so an in-progress USD choice isn't reset by a refetch.
   useEffect(() => {
-    if (!table) return;
-    if (showSettingsDialog || showGoogleSettingsDialog) return;
+    if (!table) {
+      return;
+    }
+    if (showSettingsDialog || showGoogleSettingsDialog) {
+      return;
+    }
     setSelectedCurrency(
       normalizeCurrencyCode(table.integration_settings?.currency),
     );
@@ -492,8 +471,12 @@ export default function DynamicTableView({
   // Default Facebook reports to "last 7 days" instead of "last 30 days"
   const didSetFbDefaultRef = useRef(false);
   useEffect(() => {
-    if (didSetFbDefaultRef.current) return;
-    if (!table) return;
+    if (didSetFbDefaultRef.current) {
+      return;
+    }
+    if (!table) {
+      return;
+    }
     if (
       table.integration_type === "facebook_insights" ||
       table.integration_type === "facebook_ecommerce"
@@ -510,14 +493,18 @@ export default function DynamicTableView({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
       const response = await supabase.functions.invoke(
         "get-facebook-ad-accounts",
         {
           method: "POST",
         },
       );
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       // Ensure we always return an array
       const accounts = response.data?.ad_accounts;
       return Array.isArray(accounts) ? accounts : [];
@@ -531,20 +518,28 @@ export default function DynamicTableView({
   const { data: fields, isLoading: fieldsLoading } = useQuery({
     queryKey: ["crm-fields", table?.id],
     queryFn: async () => {
-      if (!table?.id) return [];
+      if (!table?.id) {
+        return [];
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
       const response = await supabase.functions.invoke(
         `crm-fields?table_id=${table.id}`,
         {
           method: "GET",
         },
       );
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       const fields = (response.data as any)?.fields || [];
-      return (fields as CrmField[]).sort((a, b) => a.position - b.position);
+      return (fields as Array<CrmField>).sort(
+        (a, b) => a.position - b.position,
+      );
     },
     enabled: !!table?.id,
   });
@@ -556,6 +551,7 @@ export default function DynamicTableView({
     data: records,
     isPending: recordsPending,
     isFetching: recordsFetching,
+    isPlaceholderData: recordsPlaceholder,
     dataUpdatedAt: recordsUpdatedAt,
   } = useQuery({
     ...reportRecordsQueryOptions(
@@ -591,15 +587,19 @@ export default function DynamicTableView({
       enabled: !!table?.id && isAdsReportTable && adsReportView === "weekly",
     });
 
-  const entityLevelRecords = useMemo(() => {
-    if (!isAdsReportTable) return displayRecords;
-    return filterRecordsByEntityLevel(displayRecords, adsEntityLevel);
-  }, [displayRecords, adsEntityLevel, isAdsReportTable]);
+  const {
+    levelRecords: entityLevelRecords,
+    campaignFilter: adsCampaignFilter,
+  } = useAdsLevelRecords(displayRecords, adsEntityLevel, isAdsReportTable);
 
   // Filter records by entity search (campaign / ad set / ad name)
   const filteredRecords = useMemo(() => {
-    if (!entityLevelRecords.length) return entityLevelRecords;
-    if (!debouncedCampaignSearch.trim()) return entityLevelRecords;
+    if (!entityLevelRecords.length) {
+      return entityLevelRecords;
+    }
+    if (!debouncedCampaignSearch.trim()) {
+      return entityLevelRecords;
+    }
     return entityLevelRecords.filter((record) =>
       recordMatchesEntitySearch(
         record.data,
@@ -609,13 +609,49 @@ export default function DynamicTableView({
     );
   }, [entityLevelRecords, debouncedCampaignSearch, adsEntityLevel]);
 
+  const [comparePrevious, setComparePrevious] = useState(false);
+  const previousPeriod = usePreviousPeriodRecords({
+    tableId: table?.id,
+    dateFilter,
+    customFrom: customFromStr,
+    customTo: customToStr,
+    enabled: comparePrevious && isAdsReportTable,
+  });
+  // The previous period's records at the same level and search as the report.
+  const previousFilteredRecords = useMemo(() => {
+    // Both windows must be loaded: the shared report options keep the last
+    // window's rows while a new one loads, and those cannot be compared.
+    if (!previousPeriod.records || recordsPlaceholder) {
+      return undefined;
+    }
+    return previousReportRecords(
+      filterRecordsByCampaign(previousPeriod.records, adsCampaignFilter.value),
+      adsEntityLevel,
+      {
+        searching: !!debouncedCampaignSearch.trim(),
+        shown: filteredRecords,
+      },
+    );
+  }, [
+    previousPeriod.records,
+    recordsPlaceholder,
+    adsCampaignFilter.value,
+    adsEntityLevel,
+    debouncedCampaignSearch,
+    filteredRecords,
+  ]);
+
   const addColumnMutation = useMutation({
     mutationFn: async (columnName: string) => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const key = columnName
         .toLowerCase()
@@ -631,7 +667,9 @@ export default function DynamicTableView({
           position: (fields?.length || 0) + 1,
         },
       });
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return response.data;
     },
     onSuccess: () => {
@@ -655,7 +693,9 @@ export default function DynamicTableView({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crm-fields`,
@@ -692,7 +732,9 @@ export default function DynamicTableView({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crm-fields`,
@@ -725,11 +767,15 @@ export default function DynamicTableView({
 
   const addRowMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const emptyData: Record<string, any> = {};
       fields?.forEach((field) => {
@@ -743,7 +789,9 @@ export default function DynamicTableView({
           data: emptyData,
         },
       });
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return response.data;
     },
     onSuccess: () => {
@@ -760,7 +808,9 @@ export default function DynamicTableView({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/crm-records`,
@@ -804,10 +854,14 @@ export default function DynamicTableView({
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const record = displayRecords.find((r) => r.id === recordId);
-      if (!record) throw new Error("Record not found");
+      if (!record) {
+        throw new Error("Record not found");
+      }
 
       const updatedData = { ...record.data, [key]: value };
 
@@ -871,7 +925,9 @@ export default function DynamicTableView({
 
   const deleteTableMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
       // Delete records first
       await supabase.from("crm_records").delete().eq("table_id", table.id);
       // Delete fields
@@ -881,11 +937,13 @@ export default function DynamicTableView({
         .from("crm_tables")
         .delete()
         .eq("id", table.id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       toast.success("הטבלה נמחקה בהצלחה");
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
       navigate(buildPath("/dynamic-tables"));
     },
     onError: (error: any) => {
@@ -893,47 +951,23 @@ export default function DynamicTableView({
     },
   });
 
-  const syncFacebookMutation = useMutation({
-    mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
-
-      // Determine which sync function to use based on integration type
-      const syncFunction =
-        table?.integration_type === "facebook_ecommerce"
-          ? "sync-facebook-ecommerce"
-          : "sync-facebook-insights";
-
-      const response = await supabase.functions.invoke(syncFunction, {
-        method: "POST",
-        body: { table_id: table.id },
-      });
-      if (response.error) throw response.error;
-      return response.data;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["crm-records", table?.id] });
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
-      const typeLabel =
-        table?.integration_type === "facebook_ecommerce"
-          ? "נתוני מכירות מפייסבוק"
-          : "נתוני פייסבוק";
-      const byLevel = data?.by_level;
-      const levelNote = byLevel
-        ? ` — קמפיינים: ${byLevel.campaign ?? 0}, ad sets: ${byLevel.adset ?? 0}, מודעות: ${byLevel.ad ?? 0}`
-        : "";
-      toast.success(
-        `${typeLabel} סונכרנו (${data.records_synced} שורות${levelNote})`,
-      );
-      if (byLevel && (!byLevel.adset || !byLevel.ad)) {
-        toast.message(
-          "אם ad set / מודעות ריקים — ודא שה-edge functions עודכנו ב-Staging",
-        );
-      }
-    },
-    onError: (error: any) => {
-      toast.error("שגיאה בסנכרון מפייסבוק: " + error.message);
-    },
-  });
+  // Facebook insights, Facebook ecommerce and Direct API Google Ads sync the
+  // range this report shows, 30 days per request.
+  const adsRangeSync = useAdsRangeSync({ tenantId });
+  /** Syncs the range this report shows (30 days per request; planSyncPieces handles an unfinished custom range). */
+  function syncShownRange() {
+    if (!table?.id) {
+      return;
+    }
+    adsRangeSync.sync({
+      tables: [table],
+      selection: {
+        filter: dateFilter,
+        customStart: customFromStr || null,
+        customEnd: customToStr || null,
+      },
+    });
+  }
 
   // Google Ads sync mutation
   // Check if this Google Ads table uses Make.com for sync (not Direct API)
@@ -946,14 +980,18 @@ export default function DynamicTableView({
   const { data: makeSettings } = useQuery({
     queryKey: ["make-settings", table?.tenant_id],
     queryFn: async () => {
-      if (!table?.tenant_id) return null;
+      if (!table?.tenant_id) {
+        return null;
+      }
       const { data, error } = await supabase
         .from("tenant_integrations")
         .select("*")
         .eq("tenant_id", table.tenant_id)
         .eq("integration_type", "make_api")
         .maybeSingle();
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!table?.tenant_id && isGoogleAdsMakeTable,
@@ -962,7 +1000,9 @@ export default function DynamicTableView({
   // Mutation for automatic Make.com scenario creation and sync
   const syncMakeGoogleAdsMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
 
       // Prevent double-cloning
       if (isCloning) {
@@ -1195,7 +1235,7 @@ export default function DynamicTableView({
           queryClient.invalidateQueries({
             queryKey: ["crm-records", table?.id],
           });
-          queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+          void invalidateReportTables(queryClient, tenantId);
         }, 5000);
       } else {
         toast.info(data?.message || "הסנכרון הופעל");
@@ -1213,50 +1253,12 @@ export default function DynamicTableView({
     },
   });
 
-  const syncGoogleAdsMutation = useMutation({
-    mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
-
-      // If this table uses Make.com, use the Make sync instead
-      if (isGoogleAdsMakeTable) {
-        // Trigger Make sync mutation directly
-        throw new Error("USE_MAKE_SYNC");
-      }
-
-      const response = await supabase.functions.invoke("sync-google-ads-data", {
-        method: "POST",
-        body: { table_id: table.id },
-      });
-      if (response.error) {
-        throw new Error(
-          await edgeFunctionErrorMessage(response.error, "הסנכרון נכשל"),
-        );
-      }
-      return response.data;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["crm-records", table?.id] });
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
-      toast.success(
-        `נתוני Google Ads סונכרנו בהצלחה (${data?.records_synced || 0} שורות)`,
-      );
-    },
-    onError: (error: any) => {
-      if (error.message === "USE_MAKE_SYNC") {
-        // This shouldn't happen now, but just in case
-        syncMakeGoogleAdsMutation.mutate();
-        return;
-      }
-      toast.error("שגיאה בסנכרון מ-Google Ads: " + error.message, {
-        duration: 12000,
-      });
-    },
-  });
-
   // Google Analytics sync mutation
   const syncGoogleAnalyticsMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
       const { startDate, endDate } = getMainFilterSyncRange();
 
       const response = await supabase.functions.invoke(
@@ -1266,12 +1268,14 @@ export default function DynamicTableView({
           body: { tableId: table.id, startDate, endDate },
         },
       );
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return response.data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["crm-records", table?.id] });
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
       toast.success(
         `נתוני Google Analytics סונכרנו בהצלחה (${data?.records_synced || 0} שורות)`,
       );
@@ -1284,7 +1288,9 @@ export default function DynamicTableView({
   // Google Search Console sync mutation
   const syncGoogleSearchConsoleMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
       const { startDate, endDate } = getMainFilterSyncRange();
 
       const response = await supabase.functions.invoke(
@@ -1294,12 +1300,14 @@ export default function DynamicTableView({
           body: { tableId: table.id, startDate, endDate },
         },
       );
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return response.data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["crm-records", table?.id] });
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
       toast.success(
         `נתוני Search Console סונכרנו בהצלחה (${data?.records_synced || 0} שורות)`,
       );
@@ -1312,7 +1320,9 @@ export default function DynamicTableView({
   // Ahrefs sync mutation
   const syncAhrefsMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
 
       const settings = table.integration_settings || {};
 
@@ -1321,7 +1331,9 @@ export default function DynamicTableView({
         const clientId = (settings.clientId ||
           settings.client_id ||
           table.client_id) as string;
-        if (!clientId) throw new Error("Missing client ID for SEO report");
+        if (!clientId) {
+          throw new Error("Missing client ID for SEO report");
+        }
 
         // Step 1: pull a fresh snapshot from Ahrefs (persists into ahrefs_reports via webhook)
         const targetDomainForFetch =
@@ -1341,9 +1353,12 @@ export default function DynamicTableView({
                 : {}),
             },
           });
-        if (fetchError) throw fetchError;
-        if ((fetchData as any)?.error)
+        if (fetchError) {
+          throw fetchError;
+        }
+        if ((fetchData as any)?.error) {
           throw new Error((fetchData as any).error);
+        }
 
         // Step 2: pull ALL reports for this client (all months) and rebuild
         const { data: reports, error } = await supabase
@@ -1353,12 +1368,15 @@ export default function DynamicTableView({
           .eq("client_id", clientId)
           .order("report_date", { ascending: false });
 
-        if (error) throw error;
-        if (!reports || reports.length === 0)
+        if (error) {
+          throw error;
+        }
+        if (!reports || reports.length === 0) {
           throw new Error("לא נמצאו דוחות SEO עבור לקוח זה");
+        }
 
         // Build records from ALL reports, each tagged with report_date
-        const allRecordsToInsert: any[] = [];
+        const allRecordsToInsert: Array<any> = [];
 
         for (const report of reports) {
           const rd = ((report as any).report_data as any) || {};
@@ -1425,8 +1443,10 @@ export default function DynamicTableView({
 
         const { error: insertError } = await supabase
           .from("crm_records")
-          .insert(recordsToInsert as any[]);
-        if (insertError) throw insertError;
+          .insert(recordsToInsert as Array<any>);
+        if (insertError) {
+          throw insertError;
+        }
 
         // Auto-create fields if none exist
         const { data: existingFields } = await supabase.functions.invoke(
@@ -1535,7 +1555,9 @@ export default function DynamicTableView({
       const dataType = mapDataType(settings.reportType || "site_explorer");
       const targetDomain = settings.targetDomain as string | undefined;
 
-      if (!targetDomain) throw new Error("Missing Ahrefs target domain");
+      if (!targetDomain) {
+        throw new Error("Missing Ahrefs target domain");
+      }
 
       const response = await supabase.functions.invoke("sync-ahrefs-data", {
         method: "POST",
@@ -1549,13 +1571,15 @@ export default function DynamicTableView({
           },
         },
       });
-      if (response.error) throw response.error;
+      if (response.error) {
+        throw response.error;
+      }
       return response.data;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["crm-records", table?.id] });
       queryClient.invalidateQueries({ queryKey: ["crm-fields", table?.id] });
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
       queryClient.invalidateQueries({ queryKey: ["ahrefs-reports"] });
       queryClient.invalidateQueries({ queryKey: ["ahrefs-reports", tenantId] });
       const tracked = data?.trackedCount;
@@ -1580,17 +1604,21 @@ export default function DynamicTableView({
 
   // Fetch Google Ads accounts for settings dialog
   const { data: googleAdsAccounts, isLoading: googleAccountsLoading } =
-    useQuery<GoogleAdsAccount[]>({
+    useQuery<Array<GoogleAdsAccount>>({
       queryKey: ["google-ads-accounts"],
       queryFn: async () => {
         const {
           data: { session },
         } = await supabase.auth.getSession();
-        if (!session) throw new Error("Not authenticated");
+        if (!session) {
+          throw new Error("Not authenticated");
+        }
         const response = await supabase.functions.invoke("google-ads-auth", {
           body: { action: "get_accounts" },
         });
-        if (response.error) throw response.error;
+        if (response.error) {
+          throw response.error;
+        }
         return Array.isArray(response.data?.accounts)
           ? response.data.accounts
           : [];
@@ -1603,11 +1631,15 @@ export default function DynamicTableView({
 
   const updateTableSettingsMutation = useMutation({
     mutationFn: async (adAccountId: string) => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       // Find the selected ad account to get its currency (only as a fallback)
       const selectedAccount = adAccounts?.find(
@@ -1633,14 +1665,18 @@ export default function DynamicTableView({
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return { adAccountId, currency };
     },
     onSuccess: (result) => {
       queryClient.setQueryData(
         ["crm-tables", tenantId, tableSlug],
         (old: CrmTable | null | undefined) => {
-          if (!old || !table?.id) return old;
+          if (!old || !table?.id) {
+            return old;
+          }
           return {
             ...old,
             integration_settings: {
@@ -1652,7 +1688,7 @@ export default function DynamicTableView({
           };
         },
       );
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
       setShowSettingsDialog(false);
       toast.success("הגדרות הטבלה עודכנו בהצלחה");
     },
@@ -1740,7 +1776,9 @@ export default function DynamicTableView({
   // This hook must be before any conditional returns
   const cloneScenarioMutation = useMutation({
     mutationFn: async () => {
-      if (!table?.id) throw new Error("No table");
+      if (!table?.id) {
+        throw new Error("No table");
+      }
 
       const settings = (makeSettings?.settings as Record<string, any>) || {};
       const templateId = settings.google_ads_template_scenario_id;
@@ -1774,9 +1812,12 @@ export default function DynamicTableView({
         },
       });
 
-      if (error) throw error;
-      if (!data?.success)
+      if (error) {
+        throw error;
+      }
+      if (!data?.success) {
         throw new Error(data?.error || data?.message || "שכפול נכשל");
+      }
 
       // Update the table with the new scenario_id
       const { error: updateError } = await supabase
@@ -1789,13 +1830,15 @@ export default function DynamicTableView({
         })
         .eq("id", table.id);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        throw updateError;
+      }
 
       return data;
     },
     onSuccess: () => {
       toast.success("הסנריו שוכפל וחובר לטבלה בהצלחה! כעת ניתן לסנכרן נתונים.");
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
     },
     onError: (err: Error) => {
       toast.error(err.message);
@@ -1826,15 +1869,18 @@ export default function DynamicTableView({
         },
       });
 
-      if (error) throw error;
-      if (!data?.success)
+      if (error) {
+        throw error;
+      }
+      if (!data?.success) {
         throw new Error(data?.error || data?.message || "הפעלת הסנריו נכשלה");
+      }
 
       return data;
     },
     onSuccess: () => {
       toast.success("הסנריו הופעל בהצלחה! כעת ניתן לסנכרן נתונים.");
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
     },
     onError: (err: Error) => {
       toast.error(err.message);
@@ -1908,15 +1954,18 @@ export default function DynamicTableView({
         },
       });
 
-      if (error) throw error;
-      if (!data?.success)
+      if (error) {
+        throw error;
+      }
+      if (!data?.success) {
         throw new Error(data?.error || data?.message || "תיקון הסנריו נכשל");
+      }
 
       return data;
     },
     onSuccess: () => {
       toast.success("הסנריו תוקן! כעת ניתן להריץ סנכרון.");
-      queryClient.invalidateQueries({ queryKey: ["crm-tables", tenantId] });
+      void invalidateReportTables(queryClient, tenantId);
     },
     onError: (err: Error) => {
       toast.error(err.message);
@@ -1932,7 +1981,10 @@ export default function DynamicTableView({
     return (
       <div className="container mx-auto py-8 px-4">
         <CarmenLoadingScreen
-          messages={["כרמן פותחת את הטבלה…", "טוענת את השדות והנתונים…"]}
+          messages={[
+            "{name} {פותחת|פותח} את הטבלה…",
+            "{טוענת|טוען} את השדות והנתונים…",
+          ]}
         />
       </div>
     );
@@ -2003,7 +2055,6 @@ export default function DynamicTableView({
   const hasGoogleSearchConsole =
     table?.integration_type === "google_search_console";
   const hasAhrefs = table?.integration_type === "ahrefs";
-  const hasMultipleIntegrations = hasFacebook && hasGoogleAds;
 
   // Check if this Google Ads table needs a scenario to be cloned
   const needsScenarioClone =
@@ -2020,14 +2071,6 @@ export default function DynamicTableView({
     table?.integration_settings?.make_scenario_id &&
     !table?.integration_settings?.last_sync_at &&
     displayRecords.length === 0;
-
-  // Check if scenario exists and has synced before (no alert needed)
-  const scenarioIsWorking =
-    table?.integration_type === "google_ads" &&
-    table?.integration_settings?.data_source === "make_api" &&
-    table?.integration_settings?.make_scenario_id &&
-    (table?.integration_settings?.last_sync_at ||
-      (!recordsPending && displayRecords.length > 0));
 
   return (
     <div
@@ -2132,980 +2175,986 @@ export default function DynamicTableView({
         )}
 
       {!isEmbed && (
-        <div className="flex flex-col gap-4 mb-6">
-          {/* Title Row */}
-          <div className="text-center md:text-right">
-            <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-              <h1 className="text-2xl md:text-3xl font-bold">{table.name}</h1>
-              {hasFacebook && (
-                <Badge variant="secondary" className="gap-1">
-                  <Facebook className="h-3 w-3 text-blue-600" />
-                  Facebook
-                </Badge>
-              )}
-              {hasGoogleAds && (
-                <Badge variant="secondary" className="gap-1">
-                  <GoogleAdsIcon className="h-3 w-3" />
-                  Google Ads
-                </Badge>
-              )}
-              {hasGoogleAnalytics && (
-                <Badge variant="secondary" className="gap-1">
-                  <BarChart3 className="h-3 w-3 text-orange-500" />
-                  Google Analytics
-                </Badge>
-              )}
-              {hasGoogleSearchConsole && (
-                <Badge variant="secondary" className="gap-1">
-                  <Search className="h-3 w-3 text-green-600" />
-                  Search Console
-                </Badge>
-              )}
-              {hasAhrefs && (
-                <Badge variant="secondary" className="gap-1">
-                  <TrendingUp className="h-3 w-3" />
-                  Ahrefs
-                </Badge>
-              )}
-            </div>
-            {table.description && (
-              <p className="text-muted-foreground mt-1">{table.description}</p>
-            )}
-            <ReportDataFreshness
-              lastSyncAt={getReportLastSyncAt(table)}
-              syncProblem={getReportSyncProblem([table])}
-              dataUpdatedAt={recordsUpdatedAt}
-              isFetching={recordsFetching}
-              className="mt-1"
-            />
-            <ReportDataTrust
-              tableId={table.id}
-              integrationType={table.integration_type}
-              className="mt-0.5"
-            />
-          </div>
-
-          {/* Controls Row */}
-          <div className="flex flex-col md:flex-row items-center md:justify-between gap-3">
-            <div className="flex items-center gap-2 w-full md:w-auto">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate(buildPath("/dynamic-tables"))}
-                className="flex-1 md:flex-none"
-              >
-                <ArrowRight className="ml-2 h-4 w-4" />
-                חזור
-              </Button>
-              {reportClientId && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 flex-1 md:flex-none"
-                  onClick={() =>
-                    navigate(
-                      buildPath(
-                        `/clients?clientId=${reportClientId}&tab=report`,
-                      ),
-                    )
-                  }
-                >
-                  <User className="h-4 w-4" />
-                  כרטיס לקוח
-                </Button>
-              )}
-              {adAccountLinks.map((link) => (
-                <Button
-                  key={link.url}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 flex-1 md:flex-none"
-                  onClick={() =>
-                    window.open(link.url, "_blank", "noopener,noreferrer")
-                  }
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  {adAccountShortcutLabel(link, adAccountLinks.length)}
-                </Button>
-              ))}
-              {!table.client_id && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowLinkClientDialog(true)}
-                  className="gap-2 border-orange-300 text-orange-700 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 dark:hover:bg-orange-950"
-                >
-                  <Link className="h-4 w-4" />
-                  שייך ללקוח
-                </Button>
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={() => setShowLinkClientDialog(true)}
-                  >
-                    <Link className="ml-2 h-4 w-4" />
-                    {table.client_id ? "שנה שיוך לקוח" : "שייך ללקוח"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
-                    onClick={() => setShowDeleteTableDialog(true)}
-                  >
-                    <Trash2 className="ml-2 h-4 w-4" />
-                    מחק טבלה
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            {/* Facebook Insights Sync Controls */}
-            {hasFacebook && (
-              <div className="flex items-center gap-2 w-full md:w-auto justify-center">
-                <Button
-                  variant="outline"
-                  onClick={() => syncFacebookMutation.mutate()}
-                  disabled={syncFacebookMutation.isPending}
-                  className="flex-1 md:flex-none gap-2"
-                >
-                  <Facebook className="h-4 w-4 text-blue-600" />
-                  <RefreshCw
-                    className={`h-4 w-4 ${syncFacebookMutation.isPending ? "animate-spin" : ""}`}
-                  />
-                  {syncFacebookMutation.isPending
-                    ? "מסנכרן Facebook..."
-                    : "סנכרן Facebook"}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => {
-                    setSelectedAdAccount(
-                      table.integration_settings?.ad_account_id || "",
-                    );
-                    setSelectedSyncDateRange(
-                      table.integration_settings?.date_range || "last_30_days",
-                    );
-                    setSelectedCurrency(
-                      normalizeCurrencyCode(
-                        table.integration_settings?.currency,
-                      ),
-                    );
-                    setShowSettingsDialog(true);
-                  }}
-                >
-                  <Settings className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setShowAlertsDialog(true)}
-                  title="הגדרות התראות"
-                >
-                  <Bell className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-
-            {/* Facebook Ecommerce Sync Controls */}
-            {hasFacebookEcommerce && (
-              <div className="flex items-center gap-2 w-full md:w-auto justify-center">
-                <Button
-                  variant="outline"
-                  onClick={() => syncFacebookMutation.mutate()}
-                  disabled={syncFacebookMutation.isPending}
-                  className="flex-1 md:flex-none gap-2"
-                >
-                  <ShoppingCart className="h-4 w-4 text-green-600" />
-                  <RefreshCw
-                    className={`h-4 w-4 ${syncFacebookMutation.isPending ? "animate-spin" : ""}`}
-                  />
-                  {syncFacebookMutation.isPending
-                    ? "מסנכרן מכירות..."
-                    : "סנכרן מכירות"}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => {
-                    setSelectedAdAccount(
-                      table.integration_settings?.ad_account_id || "",
-                    );
-                    setSelectedSyncDateRange(
-                      table.integration_settings?.date_range || "last_30_days",
-                    );
-                    setSelectedCurrency(
-                      normalizeCurrencyCode(
-                        table.integration_settings?.currency,
-                      ),
-                    );
-                    setShowSettingsDialog(true);
-                  }}
-                >
-                  <Settings className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  title="השווה ל-Facebook (Debug)"
-                  onClick={async () => {
-                    setDebugLoading(true);
-                    setDebugDialogOpen(true);
-                    setDebugData(null);
-                    try {
-                      const { data, error } = await supabase.functions.invoke(
-                        "debug-facebook-ecommerce",
-                        {
-                          method: "POST",
-                          body: { table_id: table.id },
-                        },
-                      );
-                      if (error) throw error;
-                      setDebugData(data);
-                    } catch (e: any) {
-                      toast.error("שגיאה בדיבאג: " + e.message);
-                      setDebugDialogOpen(false);
-                    } finally {
-                      setDebugLoading(false);
-                    }
-                  }}
-                >
-                  <Info className="h-4 w-4" />
-                  Debug
-                </Button>
-              </div>
-            )}
-
-            {/* Google Ads Sync Controls */}
-            {hasGoogleAds && (
-              <div className="flex items-center gap-2 w-full md:w-auto justify-center">
-                {isGoogleAdsMakeTable ? (
-                  // For Make.com tables, show automatic sync button
-                  <>
-                    <Button
-                      variant="outline"
-                      onClick={() => syncMakeGoogleAdsMutation.mutate()}
-                      disabled={syncMakeGoogleAdsMutation.isPending}
-                      className="flex-1 md:flex-none gap-2"
-                    >
-                      <GoogleAdsIcon className="h-4 w-4" />
-                      <RefreshCw
-                        className={`h-4 w-4 ${syncMakeGoogleAdsMutation.isPending ? "animate-spin" : ""}`}
-                      />
-                      {syncMakeGoogleAdsMutation.isPending
-                        ? "מסנכרן..."
-                        : "סנכרן Google Ads"}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => setShowMakeWebhookDialog(true)}
-                      title="הגדרות Make.com"
-                    >
-                      <Link className="h-4 w-4" />
-                    </Button>
-                  </>
-                ) : (
-                  // For Direct API tables, show sync button
+        <div className="mb-4">
+          <ReportHeader
+            title={table.name}
+            onBack={() => navigate(buildPath("/dynamic-tables"))}
+            badges={
+              <>
+                {hasFacebook && (
+                  <Badge variant="secondary" className="gap-1">
+                    <Facebook className="h-3 w-3 text-blue-600" />
+                    Facebook
+                  </Badge>
+                )}
+                {hasGoogleAds && (
+                  <Badge variant="secondary" className="gap-1">
+                    <GoogleAdsIcon className="h-3 w-3" />
+                    Google Ads
+                  </Badge>
+                )}
+                {hasGoogleAnalytics && (
+                  <Badge variant="secondary" className="gap-1">
+                    <BarChart3 className="h-3 w-3 text-orange-500" />
+                    Google Analytics
+                  </Badge>
+                )}
+                {hasGoogleSearchConsole && (
+                  <Badge variant="secondary" className="gap-1">
+                    <Search className="h-3 w-3 text-green-600" />
+                    Search Console
+                  </Badge>
+                )}
+                {hasAhrefs && (
+                  <Badge variant="secondary" className="gap-1">
+                    <TrendingUp className="h-3 w-3" />
+                    Ahrefs
+                  </Badge>
+                )}
+              </>
+            }
+            meta={
+              <>
+                {table.description && <span>{table.description}</span>}
+                <ReportDataFreshness
+                  lastSyncAt={getReportLastSyncAt(table)}
+                  syncProblem={getReportSyncProblem([table])}
+                  dataUpdatedAt={recordsUpdatedAt}
+                  isFetching={recordsFetching}
+                />
+                <ReportDataTrust
+                  tableId={table.id}
+                  integrationType={table.integration_type}
+                />
+              </>
+            }
+            actions={
+              <>
+                {reportClientId && (
                   <Button
                     variant="outline"
-                    onClick={() => syncGoogleAdsMutation.mutate()}
-                    disabled={syncGoogleAdsMutation.isPending}
-                    className="flex-1 md:flex-none gap-2"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() =>
+                      navigate(
+                        buildPath(
+                          `/clients?clientId=${reportClientId}&tab=report`,
+                        ),
+                      )
+                    }
                   >
-                    <GoogleAdsIcon className="h-4 w-4" />
-                    <RefreshCw
-                      className={`h-4 w-4 ${syncGoogleAdsMutation.isPending ? "animate-spin" : ""}`}
-                    />
-                    {syncGoogleAdsMutation.isPending
-                      ? "מסנכרן Google Ads..."
-                      : "סנכרן Google Ads"}
+                    <User className="h-4 w-4" />
+                    כרטיס לקוח
                   </Button>
                 )}
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => {
-                    setSelectedGoogleAccount(
-                      table.integration_settings?.customer_id || "",
-                    );
-                    setSelectedSyncDateRange(
-                      table.integration_settings?.date_range || "last_30_days",
-                    );
-                    setSelectedCurrency(
-                      normalizeCurrencyCode(
-                        table.integration_settings?.currency,
-                      ),
-                    );
-                    setShowGoogleSettingsDialog(true);
-                  }}
-                >
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
-
-            {/* Google Analytics Sync Controls */}
-            {hasGoogleAnalytics && (
-              <div className="flex items-center gap-2 w-full md:w-auto justify-center">
-                <Button
-                  variant="outline"
-                  onClick={() => syncGoogleAnalyticsMutation.mutate()}
-                  disabled={
-                    syncGoogleAnalyticsMutation.isPending ||
-                    !isDateRangeReadyForSync
-                  }
-                  className="flex-1 md:flex-none gap-2"
-                >
-                  <BarChart3 className="h-4 w-4 text-orange-500" />
-                  <RefreshCw
-                    className={`h-4 w-4 ${syncGoogleAnalyticsMutation.isPending ? "animate-spin" : ""}`}
-                  />
-                  {syncGoogleAnalyticsMutation.isPending
-                    ? "מסנכרן Analytics..."
-                    : "סנכרן Analytics לפי הטווח שנבחר"}
-                </Button>
-              </div>
-            )}
-
-            {/* Google Search Console Sync Controls */}
-            {hasGoogleSearchConsole && (
-              <div className="flex items-center gap-2 w-full md:w-auto justify-center flex-wrap">
-                <Button
-                  variant="outline"
-                  onClick={() => syncGoogleSearchConsoleMutation.mutate()}
-                  disabled={
-                    syncGoogleSearchConsoleMutation.isPending ||
-                    !isDateRangeReadyForSync
-                  }
-                  className="flex-1 md:flex-none gap-2"
-                >
-                  <Search className="h-4 w-4 text-green-600" />
-                  <RefreshCw
-                    className={`h-4 w-4 ${syncGoogleSearchConsoleMutation.isPending ? "animate-spin" : ""}`}
-                  />
-                  {syncGoogleSearchConsoleMutation.isPending
-                    ? "מסנכרן..."
-                    : "סנכרן Search Console לפי הטווח שנבחר"}
-                </Button>
-              </div>
-            )}
-            {hasAhrefs && (
-              <div className="flex items-center gap-2 w-full md:w-auto justify-center">
-                <Button
-                  variant="outline"
-                  onClick={() => syncAhrefsMutation.mutate()}
-                  disabled={syncAhrefsMutation.isPending}
-                  className="flex-1 md:flex-none gap-2"
-                >
-                  <TrendingUp className="h-4 w-4" />
-                  <RefreshCw
-                    className={`h-4 w-4 ${syncAhrefsMutation.isPending ? "animate-spin" : ""}`}
-                  />
-                  {syncAhrefsMutation.isPending
-                    ? "מסנכרן..."
-                    : isSeoReportSource(
-                          table?.integration_settings?.data_source,
-                        )
-                      ? "סנכרן מדוחות SEO"
-                      : "סנכרן Ahrefs"}
-                </Button>
-              </div>
-            )}
-
-            {/* Campaign Search Filter - Only for Facebook/Google Ads tables */}
-            {(hasAnyFacebook || hasGoogleAds) && (
-              <div className="flex items-center gap-2 w-full md:w-auto justify-center">
-                <div className="relative">
-                  <SearchIcon className="h-4 w-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <Input
-                    type="text"
-                    placeholder={ADS_ENTITY_SEARCH_PLACEHOLDERS[adsEntityLevel]}
-                    value={campaignSearch}
-                    onChange={(e) => setCampaignSearch(e.target.value)}
-                    className="w-full md:w-[200px] pr-9 h-9"
-                  />
-                  {campaignSearch && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="absolute left-1 top-1/2 -translate-y-1/2 h-7 w-7"
-                      onClick={() => setCampaignSearch("")}
-                    >
-                      <X className="h-3 w-3" />
+                <AdAccountButtons links={adAccountLinks} />
+                {!table.client_id && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowLinkClientDialog(true)}
+                    className="gap-2 border-orange-300 text-orange-700 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 dark:hover:bg-orange-950"
+                  >
+                    <Link className="h-4 w-4" />
+                    שייך ללקוח
+                  </Button>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <MoreVertical className="h-4 w-4" />
                     </Button>
-                  )}
-                </div>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onClick={() => setShowLinkClientDialog(true)}
+                    >
+                      <Link className="ml-2 h-4 w-4" />
+                      {table.client_id ? "שנה שיוך לקוח" : "שייך ללקוח"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onClick={() => setShowDeleteTableDialog(true)}
+                    >
+                      <Trash2 className="ml-2 h-4 w-4" />
+                      מחק טבלה
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {/* Facebook Insights Sync Controls */}
+                {hasFacebook && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={syncShownRange}
+                      disabled={adsRangeSync.syncing}
+                      className="gap-1.5"
+                    >
+                      <Facebook className="h-4 w-4 text-blue-600" />
+                      <RefreshCw
+                        className={`h-4 w-4 ${adsRangeSync.syncing ? "animate-spin" : ""}`}
+                      />
+                      {adsRangeSync.progressLabel ?? "סנכרן Facebook"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        setSelectedAdAccount(
+                          table.integration_settings?.ad_account_id || "",
+                        );
+                        setSelectedSyncDateRange(
+                          table.integration_settings?.date_range ||
+                            "last_30_days",
+                        );
+                        setSelectedCurrency(
+                          normalizeCurrencyCode(
+                            table.integration_settings?.currency,
+                          ),
+                        );
+                        setShowSettingsDialog(true);
+                      }}
+                    >
+                      <Settings className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => setShowAlertsDialog(true)}
+                      title="הגדרות התראות"
+                    >
+                      <Bell className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
 
-                {/* AI Analysis Button */}
-                {table && (
-                  <AIAnalysisDialog
+                {/* Facebook Ecommerce Sync Controls */}
+                {hasFacebookEcommerce && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={syncShownRange}
+                      disabled={adsRangeSync.syncing}
+                      className="gap-1.5"
+                    >
+                      <ShoppingCart className="h-4 w-4 text-green-600" />
+                      <RefreshCw
+                        className={`h-4 w-4 ${adsRangeSync.syncing ? "animate-spin" : ""}`}
+                      />
+                      {adsRangeSync.progressLabel ?? "סנכרן מכירות"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        setSelectedAdAccount(
+                          table.integration_settings?.ad_account_id || "",
+                        );
+                        setSelectedSyncDateRange(
+                          table.integration_settings?.date_range ||
+                            "last_30_days",
+                        );
+                        setSelectedCurrency(
+                          normalizeCurrencyCode(
+                            table.integration_settings?.currency,
+                          ),
+                        );
+                        setShowSettingsDialog(true);
+                      }}
+                    >
+                      <Settings className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      title="השווה ל-Facebook (Debug)"
+                      onClick={async () => {
+                        setDebugLoading(true);
+                        setDebugDialogOpen(true);
+                        setDebugData(null);
+                        try {
+                          const { data, error } =
+                            await supabase.functions.invoke(
+                              "debug-facebook-ecommerce",
+                              {
+                                method: "POST",
+                                body: { table_id: table.id },
+                              },
+                            );
+                          if (error) {
+                            throw error;
+                          }
+                          setDebugData(data);
+                        } catch (e: any) {
+                          toast.error("שגיאה בדיבאג: " + e.message);
+                          setDebugDialogOpen(false);
+                        } finally {
+                          setDebugLoading(false);
+                        }
+                      }}
+                    >
+                      <Info className="h-4 w-4" />
+                      Debug
+                    </Button>
+                  </div>
+                )}
+
+                {/* Google Ads Sync Controls */}
+                {hasGoogleAds && (
+                  <div className="flex items-center gap-2">
+                    {isGoogleAdsMakeTable ? (
+                      // For Make.com tables, show automatic sync button
+                      <>
+                        <Button
+                          variant="outline"
+                          onClick={() => syncMakeGoogleAdsMutation.mutate()}
+                          disabled={syncMakeGoogleAdsMutation.isPending}
+                          className="gap-1.5"
+                        >
+                          <GoogleAdsIcon className="h-4 w-4" />
+                          <RefreshCw
+                            className={`h-4 w-4 ${syncMakeGoogleAdsMutation.isPending ? "animate-spin" : ""}`}
+                          />
+                          {syncMakeGoogleAdsMutation.isPending
+                            ? "מסנכרן..."
+                            : "סנכרן Google Ads"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => setShowMakeWebhookDialog(true)}
+                          title="הגדרות Make.com"
+                        >
+                          <Link className="h-4 w-4" />
+                        </Button>
+                      </>
+                    ) : (
+                      // For Direct API tables, show sync button
+                      <Button
+                        variant="outline"
+                        onClick={syncShownRange}
+                        disabled={adsRangeSync.syncing}
+                        className="gap-1.5"
+                      >
+                        <GoogleAdsIcon className="h-4 w-4" />
+                        <RefreshCw
+                          className={`h-4 w-4 ${adsRangeSync.syncing ? "animate-spin" : ""}`}
+                        />
+                        {adsRangeSync.progressLabel ?? "סנכרן Google Ads"}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        setSelectedGoogleAccount(
+                          table.integration_settings?.customer_id || "",
+                        );
+                        setSelectedSyncDateRange(
+                          table.integration_settings?.date_range ||
+                            "last_30_days",
+                        );
+                        setSelectedCurrency(
+                          normalizeCurrencyCode(
+                            table.integration_settings?.currency,
+                          ),
+                        );
+                        setShowGoogleSettingsDialog(true);
+                      }}
+                    >
+                      <Settings className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+
+                {/* Google Analytics Sync Controls */}
+                {hasGoogleAnalytics && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => syncGoogleAnalyticsMutation.mutate()}
+                      disabled={
+                        syncGoogleAnalyticsMutation.isPending ||
+                        !isDateRangeReadyForSync
+                      }
+                      className="gap-1.5"
+                    >
+                      <BarChart3 className="h-4 w-4 text-orange-500" />
+                      <RefreshCw
+                        className={`h-4 w-4 ${syncGoogleAnalyticsMutation.isPending ? "animate-spin" : ""}`}
+                      />
+                      {syncGoogleAnalyticsMutation.isPending
+                        ? "מסנכרן Analytics..."
+                        : "סנכרן Analytics"}
+                    </Button>
+                  </div>
+                )}
+
+                {/* Google Search Console Sync Controls */}
+                {hasGoogleSearchConsole && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => syncGoogleSearchConsoleMutation.mutate()}
+                      disabled={
+                        syncGoogleSearchConsoleMutation.isPending ||
+                        !isDateRangeReadyForSync
+                      }
+                      className="gap-1.5"
+                    >
+                      <Search className="h-4 w-4 text-green-600" />
+                      <RefreshCw
+                        className={`h-4 w-4 ${syncGoogleSearchConsoleMutation.isPending ? "animate-spin" : ""}`}
+                      />
+                      {syncGoogleSearchConsoleMutation.isPending
+                        ? "מסנכרן..."
+                        : "סנכרן Search Console"}
+                    </Button>
+                  </div>
+                )}
+                {hasAhrefs && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => syncAhrefsMutation.mutate()}
+                      disabled={syncAhrefsMutation.isPending}
+                      className="gap-1.5"
+                    >
+                      <TrendingUp className="h-4 w-4" />
+                      <RefreshCw
+                        className={`h-4 w-4 ${syncAhrefsMutation.isPending ? "animate-spin" : ""}`}
+                      />
+                      {syncAhrefsMutation.isPending
+                        ? "מסנכרן..."
+                        : isSeoReportSource(
+                              table?.integration_settings?.data_source,
+                            )
+                          ? "סנכרן מדוחות SEO"
+                          : "סנכרן Ahrefs"}
+                    </Button>
+                  </div>
+                )}
+
+                {table?.id && table?.tenant_id && (
+                  <ShareTableDialog
                     tableId={table.id}
                     tableName={table.name}
-                    campaignFilter={debouncedCampaignSearch || undefined}
+                    tenantId={table.tenant_id}
+                    clientId={
+                      table.client_id ||
+                      table.integration_settings?.clientId ||
+                      null
+                    }
                   />
                 )}
-              </div>
-            )}
 
-            {/* Main date filter (controls both displayed data and sync range) */}
-            <div className="flex items-center gap-2 w-full md:w-auto justify-center">
-              <CalendarIcon className="h-4 w-4 text-muted-foreground" />
-              <Select
-                value={dateFilter}
-                onValueChange={(val) => {
-                  if (val === "custom") {
-                    setShowCustomDatePicker(true);
-                  } else {
-                    setDateFilter(val);
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon">
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onClick={handleSendReport}
+                      disabled={isCapturingScreenshot}
+                    >
+                      <Send className="ml-2 h-4 w-4" />
+                      {isCapturingScreenshot ? "מצלם..." : "שלח עדכון ללקוח"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setShowEditTableDialog(true)}
+                    >
+                      <Settings className="ml-2 h-4 w-4" />
+                      ערוך טבלה (חיבור, לקוח וסוכנות)
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            }
+            tabs={
+              isAdsReportTable && (
+                <Tabs
+                  value={adsReportView}
+                  onValueChange={(value) =>
+                    setAdsReportView(value as AdsReportView)
                   }
-                }}
-              >
-                <SelectTrigger className="w-full md:w-[180px]">
-                  <SelectValue>
-                    {dateFilter === "custom" &&
-                    customDateRange.from &&
-                    customDateRange.to
-                      ? `${format(customDateRange.from, "dd/MM/yy")} - ${format(customDateRange.to, "dd/MM/yy")}`
-                      : dateFilterOptions.find((o) => o.value === dateFilter)
-                          ?.label || "בחר תאריך"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {dateFilterOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Custom Date Range Picker Dialog */}
-            <Dialog
-              open={showCustomDatePicker}
-              onOpenChange={setShowCustomDatePicker}
-            >
-              <DialogContent className="max-w-md">
-                <DialogHeader>
-                  <DialogTitle>בחר טווח תאריכים</DialogTitle>
-                  <DialogDescription>
-                    בחר תאריך התחלה וסיום לסינון הנתונים
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label>מתאריך</Label>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className={cn(
-                              "w-full justify-start text-left font-normal",
-                              !customDateRange.from && "text-muted-foreground",
-                            )}
-                          >
-                            <CalendarIcon className="ml-2 h-4 w-4" />
-                            {customDateRange.from
-                              ? format(customDateRange.from, "dd/MM/yyyy")
-                              : "בחר תאריך"}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={customDateRange.from}
-                            onSelect={(date) =>
-                              setCustomDateRange((prev) => ({
-                                ...prev,
-                                from: date,
-                              }))
-                            }
-                            initialFocus
-                            className="p-3 pointer-events-auto"
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-                    <div>
-                      <Label>עד תאריך</Label>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className={cn(
-                              "w-full justify-start text-left font-normal",
-                              !customDateRange.to && "text-muted-foreground",
-                            )}
-                          >
-                            <CalendarIcon className="ml-2 h-4 w-4" />
-                            {customDateRange.to
-                              ? format(customDateRange.to, "dd/MM/yyyy")
-                              : "בחר תאריך"}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            selected={customDateRange.to}
-                            onSelect={(date) =>
-                              setCustomDateRange((prev) => ({
-                                ...prev,
-                                to: date,
-                              }))
-                            }
-                            initialFocus
-                            className="p-3 pointer-events-auto"
-                          />
-                        </PopoverContent>
-                      </Popover>
+                >
+                  <TabsList dir="rtl" className="h-9">
+                    <TabsTrigger value="summary">הדוח</TabsTrigger>
+                    <TabsTrigger value="weekly">השוואה שבועית</TabsTrigger>
+                    {hasContinentsTab && (
+                      <TabsTrigger value="continents">לפי יבשות</TabsTrigger>
+                    )}
+                  </TabsList>
+                </Tabs>
+              )
+            }
+            controls={
+              <>
+                {/* Campaign Search Filter - Only for Facebook/Google Ads tables */}
+                {(hasAnyFacebook || hasGoogleAds) && (
+                  <div className="flex items-center gap-2">
+                    <div className="relative">
+                      <SearchIcon className="h-4 w-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        type="text"
+                        placeholder={
+                          ADS_ENTITY_SEARCH_PLACEHOLDERS[adsEntityLevel]
+                        }
+                        value={campaignSearch}
+                        onChange={(e) => setCampaignSearch(e.target.value)}
+                        className="w-full md:w-[200px] pr-9 h-9"
+                      />
+                      {campaignSearch && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="absolute left-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                          onClick={() => setCampaignSearch("")}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      )}
                     </div>
                   </div>
-                  <Button
-                    onClick={() => {
-                      if (customDateRange.from && customDateRange.to) {
-                        setDateFilter("custom");
-                        setShowCustomDatePicker(false);
+                )}
+
+                {/* Main date filter (controls both displayed data and sync range) */}
+                <div className="flex items-center gap-2">
+                  <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+                  <Select
+                    value={dateFilter}
+                    onValueChange={(val) => {
+                      if (val === "custom") {
+                        setShowCustomDatePicker(true);
                       } else {
-                        toast.error("יש לבחור תאריך התחלה וסיום");
+                        setDateFilter(val);
                       }
                     }}
-                    className="w-full"
-                    disabled={!customDateRange.from || !customDateRange.to}
                   >
-                    החל סינון
-                  </Button>
+                    <SelectTrigger className="w-full md:w-[180px]">
+                      <SelectValue>
+                        {dateFilter === "custom" &&
+                        customDateRange.from &&
+                        customDateRange.to
+                          ? `${format(customDateRange.from, "dd/MM/yy")} - ${format(customDateRange.to, "dd/MM/yy")}`
+                          : dateFilterOptions.find(
+                              (o) => o.value === dateFilter,
+                            )?.label || "בחר תאריך"}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {dateFilterOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-              </DialogContent>
-            </Dialog>
 
-            {table && (
-              <SendReportDialog
-                open={showSendReportDialog}
-                onOpenChange={setShowSendReportDialog}
-                screenshotBlob={reportScreenshotBlob}
-                tableName={table.name}
-                tableId={table.id}
-                clientId={
-                  table.integration_settings?.clientId ||
-                  table.integration_settings?.client_id ||
-                  table.client_id
-                }
-                tenantId={table.tenant_id}
-              />
-            )}
-
-            {/* Debug Dialog for Facebook Ecommerce raw data */}
-            <Dialog open={debugDialogOpen} onOpenChange={setDebugDialogOpen}>
-              <DialogContent
-                className="max-w-4xl max-h-[80vh] overflow-y-auto"
-                dir="ltr"
-              >
-                <DialogHeader>
-                  <DialogTitle>Facebook Raw Data — Debug</DialogTitle>
-                  <DialogDescription>
-                    השווה את ה-action_types הגולמיים שפייסבוק מחזיר עם מה שאתה
-                    רואה ב-Ads Manager UI. שלוש קריאות עם attribution windows
-                    שונים.
-                  </DialogDescription>
-                </DialogHeader>
-                {debugLoading ? (
-                  <div className="flex items-center justify-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin" />
-                  </div>
-                ) : (
-                  <pre
-                    className="text-xs bg-muted p-4 rounded overflow-x-auto whitespace-pre-wrap"
-                    style={{ direction: "ltr" }}
-                  >
-                    {debugData ? JSON.stringify(debugData, null, 2) : "No data"}
-                  </pre>
+                {isAdsReportTable && adsReportView === "summary" && (
+                  <PreviousPeriodToggle
+                    on={comparePrevious}
+                    onChange={setComparePrevious}
+                    range={previousPeriod.range}
+                    loading={previousPeriod.isPending}
+                  />
                 )}
-              </DialogContent>
-            </Dialog>
-
-            {/* Settings Dialog for Facebook Insights */}
-            <Dialog
-              open={showSettingsDialog}
-              onOpenChange={(open) => {
-                setShowSettingsDialog(open);
-                if (!open) setAdAccountSearch("");
-              }}
-            >
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>הגדרות טבלה</DialogTitle>
-                  <DialogDescription>
-                    שנה את חשבון המודעות המסונכרן
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
+              </>
+            }
+          />
+          {/* Custom Date Range Picker Dialog */}
+          <Dialog
+            open={showCustomDatePicker}
+            onOpenChange={setShowCustomDatePicker}
+          >
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>בחר טווח תאריכים</DialogTitle>
+                <DialogDescription>
+                  בחר תאריך התחלה וסיום לסינון הנתונים
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>חשבון מודעות</Label>
-                    {adAccountsLoading ? (
-                      <Skeleton className="h-10 w-full" />
-                    ) : (
-                      <>
-                        <Input
-                          placeholder="חפש חשבון מודעות..."
-                          value={adAccountSearch}
-                          onChange={(e) => setAdAccountSearch(e.target.value)}
-                          className="mb-2"
-                        />
-                        <Select
-                          value={selectedAdAccount}
-                          onValueChange={setSelectedAdAccount}
+                    <Label>מתאריך</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !customDateRange.from && "text-muted-foreground",
+                          )}
                         >
-                          <SelectTrigger>
-                            <SelectValue placeholder="בחר חשבון מודעות" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(Array.isArray(adAccounts) ? adAccounts : [])
-                              .filter((account: any) => {
-                                const searchTerm = adAccountSearch
-                                  .trim()
-                                  .toLowerCase();
-                                if (!searchTerm) return true;
-
-                                const normalizedSearchTerm = searchTerm.replace(
-                                  /\D/g,
-                                  "",
-                                );
-                                const formattedAccountId = String(
-                                  account.id || "",
-                                ).replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3");
-
-                                return (
-                                  account.name
-                                    ?.toLowerCase()
-                                    .includes(searchTerm) ||
-                                  formattedAccountId.includes(searchTerm) ||
-                                  String(account.id || "").includes(
-                                    normalizedSearchTerm,
-                                  )
-                                );
-                              })
-                              .map((account: any) => {
-                                const formattedAccountId = String(
-                                  account.id || "",
-                                ).replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3");
-
-                                return (
-                                  <SelectItem
-                                    key={account.id}
-                                    value={account.id}
-                                  >
-                                    {account.name} ({formattedAccountId})
-                                  </SelectItem>
-                                );
-                              })}
-                          </SelectContent>
-                        </Select>
-                      </>
-                    )}
+                          <CalendarIcon className="ml-2 h-4 w-4" />
+                          {customDateRange.from
+                            ? format(customDateRange.from, "dd/MM/yyyy")
+                            : "בחר תאריך"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={customDateRange.from}
+                          onSelect={(date) =>
+                            setCustomDateRange((prev) => ({
+                              ...prev,
+                              from: date,
+                            }))
+                          }
+                          initialFocus
+                          className="p-3 pointer-events-auto"
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
                   <div>
-                    <Label>טווח סנכרון</Label>
-                    <Select
-                      value={selectedSyncDateRange}
-                      onValueChange={setSelectedSyncDateRange}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="בחר טווח זמן" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {syncDateRangeOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Label>עד תאריך</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !customDateRange.to && "text-muted-foreground",
+                          )}
+                        >
+                          <CalendarIcon className="ml-2 h-4 w-4" />
+                          {customDateRange.to
+                            ? format(customDateRange.to, "dd/MM/yyyy")
+                            : "בחר תאריך"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={customDateRange.to}
+                          onSelect={(date) =>
+                            setCustomDateRange((prev) => ({
+                              ...prev,
+                              to: date,
+                            }))
+                          }
+                          initialFocus
+                          className="p-3 pointer-events-auto"
+                        />
+                      </PopoverContent>
+                    </Popover>
                   </div>
-                  <div>
-                    <Label>מטבע תצוגה</Label>
-                    <Select
-                      value={selectedCurrency}
-                      onValueChange={(v) =>
-                        setSelectedCurrency(normalizeCurrencyCode(v))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="בחר מטבע" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CURRENCY_OPTIONS.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      משנה רק את סמל המטבע המוצג. אין המרת ערכים.
-                    </p>
-                  </div>
-                  <Button
-                    onClick={() =>
-                      updateTableSettingsMutation.mutate(selectedAdAccount)
-                    }
-                    disabled={
-                      updateTableSettingsMutation.isPending ||
-                      !selectedAdAccount
-                    }
-                    className="w-full"
-                  >
-                    {updateTableSettingsMutation.isPending
-                      ? "שומר..."
-                      : "שמור שינויים"}
-                  </Button>
                 </div>
-              </DialogContent>
-            </Dialog>
+                <Button
+                  onClick={() => {
+                    if (customDateRange.from && customDateRange.to) {
+                      setDateFilter("custom");
+                      setShowCustomDatePicker(false);
+                    } else {
+                      toast.error("יש לבחור תאריך התחלה וסיום");
+                    }
+                  }}
+                  className="w-full"
+                  disabled={!customDateRange.from || !customDateRange.to}
+                >
+                  החל סינון
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
 
-            {/* Google Ads Settings Dialog */}
-            <Dialog
-              open={showGoogleSettingsDialog}
-              onOpenChange={setShowGoogleSettingsDialog}
+          {table && (
+            <SendReportDialog
+              open={showSendReportDialog}
+              onOpenChange={setShowSendReportDialog}
+              screenshotBlob={reportScreenshotBlob}
+              tableName={table.name}
+              tableId={table.id}
+              clientId={
+                table.integration_settings?.clientId ||
+                table.integration_settings?.client_id ||
+                table.client_id
+              }
+              tenantId={table.tenant_id}
+            />
+          )}
+
+          {/* Debug Dialog for Facebook Ecommerce raw data */}
+          <Dialog open={debugDialogOpen} onOpenChange={setDebugDialogOpen}>
+            <DialogContent
+              className="max-w-4xl max-h-[80vh] overflow-y-auto"
+              dir="ltr"
             >
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>הגדרות Google Ads</DialogTitle>
-                  <DialogDescription>
-                    שנה את חשבון Google Ads המסונכרן
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-4">
-                  <div>
-                    <Label>חשבון Google Ads</Label>
-                    {googleAccountsLoading ? (
-                      <Skeleton className="h-10 w-full" />
-                    ) : (
+              <DialogHeader>
+                <DialogTitle>Facebook Raw Data — Debug</DialogTitle>
+                <DialogDescription>
+                  השווה את ה-action_types הגולמיים שפייסבוק מחזיר עם מה שאתה
+                  רואה ב-Ads Manager UI. שלוש קריאות עם attribution windows
+                  שונים.
+                </DialogDescription>
+              </DialogHeader>
+              {debugLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                </div>
+              ) : (
+                <pre
+                  className="text-xs bg-muted p-4 rounded overflow-x-auto whitespace-pre-wrap"
+                  style={{ direction: "ltr" }}
+                >
+                  {debugData ? JSON.stringify(debugData, null, 2) : "No data"}
+                </pre>
+              )}
+            </DialogContent>
+          </Dialog>
+
+          {/* Settings Dialog for Facebook Insights */}
+          <Dialog
+            open={showSettingsDialog}
+            onOpenChange={(open) => {
+              setShowSettingsDialog(open);
+              if (!open) {
+                setAdAccountSearch("");
+              }
+            }}
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>הגדרות טבלה</DialogTitle>
+                <DialogDescription>
+                  שנה את חשבון המודעות המסונכרן
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>חשבון מודעות</Label>
+                  {adAccountsLoading ? (
+                    <Skeleton className="h-10 w-full" />
+                  ) : (
+                    <>
+                      <Input
+                        placeholder="חפש חשבון מודעות..."
+                        value={adAccountSearch}
+                        onChange={(e) => setAdAccountSearch(e.target.value)}
+                        className="mb-2"
+                      />
                       <Select
-                        value={selectedGoogleAccount}
-                        onValueChange={setSelectedGoogleAccount}
+                        value={selectedAdAccount}
+                        onValueChange={setSelectedAdAccount}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="בחר חשבון Google Ads" />
+                          <SelectValue placeholder="בחר חשבון מודעות" />
                         </SelectTrigger>
                         <SelectContent>
-                          {(Array.isArray(googleAdsAccounts)
-                            ? googleAdsAccounts
-                            : []
-                          ).map((account) => (
-                            <SelectItem
-                              key={account.id}
-                              value={account.id}
-                              disabled={account.manager}
-                            >
-                              {account.name} ({account.id})
-                              {account.manager
-                                ? MANAGER_ACCOUNT_OPTION_NOTE
-                                : ""}
-                            </SelectItem>
-                          ))}
+                          {(Array.isArray(adAccounts) ? adAccounts : [])
+                            .filter((account: any) => {
+                              const searchTerm = adAccountSearch
+                                .trim()
+                                .toLowerCase();
+                              if (!searchTerm) {
+                                return true;
+                              }
+
+                              const normalizedSearchTerm = searchTerm.replace(
+                                /\D/g,
+                                "",
+                              );
+                              const formattedAccountId = String(
+                                account.id || "",
+                              ).replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3");
+
+                              return (
+                                account.name
+                                  ?.toLowerCase()
+                                  .includes(searchTerm) ||
+                                formattedAccountId.includes(searchTerm) ||
+                                String(account.id || "").includes(
+                                  normalizedSearchTerm,
+                                )
+                              );
+                            })
+                            .map((account: any) => {
+                              const formattedAccountId = String(
+                                account.id || "",
+                              ).replace(/(\d{3})(\d{3})(\d{4})/, "$1-$2-$3");
+
+                              return (
+                                <SelectItem key={account.id} value={account.id}>
+                                  {account.name} ({formattedAccountId})
+                                </SelectItem>
+                              );
+                            })}
                         </SelectContent>
                       </Select>
-                    )}
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {MANAGER_ACCOUNT_HINT}
-                    </p>
-                  </div>
-                  <div>
-                    <Label>טווח סנכרון</Label>
-                    <Select
-                      value={selectedSyncDateRange}
-                      onValueChange={setSelectedSyncDateRange}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="בחר טווח זמן" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {syncDateRangeOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>מזהה חשבון נוכחי</Label>
-                    <Input
-                      value={selectedGoogleAccount}
-                      onChange={(e) => setSelectedGoogleAccount(e.target.value)}
-                      placeholder="הזן מזהה חשבון Google Ads"
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      ניתן להזין ידנית או לבחור מהרשימה למעלה
-                    </p>
-                  </div>
-                  <div>
-                    <Label>מטבע תצוגה</Label>
-                    <Select
-                      value={selectedCurrency}
-                      onValueChange={(v) =>
-                        setSelectedCurrency(normalizeCurrencyCode(v))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="בחר מטבע" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CURRENCY_OPTIONS.map((opt) => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      משנה רק את סמל המטבע המוצג. אין המרת ערכים.
-                    </p>
-                  </div>
-                  <Button
-                    onClick={async () => {
-                      if (!table?.id || !selectedGoogleAccount) return;
-                      const cleanId = selectedGoogleAccount.replace(/\D/g, "");
-                      const currency = normalizeCurrencyCode(selectedCurrency);
-                      const chosenAccount = googleAdsAccounts?.find(
-                        (account) => account.id === cleanId,
-                      );
-                      if (chosenAccount?.manager) {
-                        toast.error(MANAGER_ACCOUNT_REFUSAL);
-                        return;
-                      }
-                      const accountSettings = {
-                        customer_id: cleanId,
-                        date_range: selectedSyncDateRange,
-                        currency,
-                        ...managerIdSetting(
-                          chosenAccount,
-                          table.integration_settings?.customer_id,
-                        ),
-                      };
-                      try {
-                        // Merge-only patch so sync metadata (last_sync_at, manager_id, diag)
-                        // is not wiped by a stale full settings blob from the UI.
-                        const { error: tableError } =
-                          await supabase.functions.invoke("crm-tables", {
-                            method: "PATCH",
-                            body: {
-                              table_id: table.id,
-                              integration_settings: accountSettings,
-                            },
-                          });
-                        if (tableError) throw tableError;
-
-                        // Also link the account to the client card so syncs/refresh work
-                        const linkedClientId =
-                          table.client_id ||
-                          table.integration_settings?.clientId;
-                        if (linkedClientId) {
-                          const { error: clientError } = await supabase
-                            .from("clients")
-                            .update({ google_ads_account_id: cleanId })
-                            .eq("id", linkedClientId);
-                          if (clientError) {
-                            console.error(
-                              "Failed to link account to client:",
-                              clientError,
-                            );
-                            toast.warning(
-                              "הטבלה עודכנה, אך השיוך ללקוח נכשל: " +
-                                clientError.message,
-                            );
-                          }
-                        }
-
-                        queryClient.setQueryData(
-                          ["crm-tables", tenantId, tableSlug],
-                          (old: CrmTable | null | undefined) => {
-                            if (!old) return old;
-                            return {
-                              ...old,
-                              integration_settings: {
-                                ...(old.integration_settings || {}),
-                                ...accountSettings,
-                              },
-                            };
-                          },
-                        );
-                        setSelectedCurrency(currency);
-                        queryClient.invalidateQueries({
-                          queryKey: ["crm-tables", tenantId],
-                        });
-                        queryClient.invalidateQueries({
-                          queryKey: ["clients", tenantId],
-                        });
-                        setShowGoogleSettingsDialog(false);
-                        toast.success(
-                          linkedClientId
-                            ? "הגדרות נשמרו ושויכו ללקוח"
-                            : "הגדרות Google Ads עודכנו בהצלחה",
-                        );
-                      } catch (err: any) {
-                        toast.error(
-                          "שגיאה בעדכון: " + (err?.message || String(err)),
-                        );
-                      }
-                    }}
-                    disabled={!selectedGoogleAccount}
-                    className="w-full"
-                  >
-                    שמור שינויים
-                  </Button>
+                    </>
+                  )}
                 </div>
-              </DialogContent>
-            </Dialog>
-
-            {table?.id && table?.tenant_id && (
-              <ShareTableDialog
-                tableId={table.id}
-                tableName={table.name}
-                tenantId={table.tenant_id}
-                clientId={
-                  table.client_id ||
-                  table.integration_settings?.clientId ||
-                  null
-                }
-              />
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={handleSendReport}
-                  disabled={isCapturingScreenshot}
+                <div>
+                  <Label>טווח סנכרון</Label>
+                  <Select
+                    value={selectedSyncDateRange}
+                    onValueChange={setSelectedSyncDateRange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="בחר טווח זמן" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {syncDateRangeOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>מטבע תצוגה</Label>
+                  <Select
+                    value={selectedCurrency}
+                    onValueChange={(v) =>
+                      setSelectedCurrency(normalizeCurrencyCode(v))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="בחר מטבע" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CURRENCY_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    משנה רק את סמל המטבע המוצג. אין המרת ערכים.
+                  </p>
+                </div>
+                <Button
+                  onClick={() =>
+                    updateTableSettingsMutation.mutate(selectedAdAccount)
+                  }
+                  disabled={
+                    updateTableSettingsMutation.isPending || !selectedAdAccount
+                  }
+                  className="w-full"
                 >
-                  <Send className="ml-2 h-4 w-4" />
-                  {isCapturingScreenshot ? "מצלם..." : "שלח עדכון ללקוח"}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setShowEditTableDialog(true)}>
-                  <Settings className="ml-2 h-4 w-4" />
-                  ערוך טבלה (חיבור, לקוח וסוכנות)
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  {updateTableSettingsMutation.isPending
+                    ? "שומר..."
+                    : "שמור שינויים"}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
 
-            {table && (
-              <EditTableDialog
-                open={showEditTableDialog}
-                onOpenChange={setShowEditTableDialog}
-                table={table}
-                tenantId={table.tenant_id}
-              />
-            )}
-          </div>
+          {/* Google Ads Settings Dialog */}
+          <Dialog
+            open={showGoogleSettingsDialog}
+            onOpenChange={setShowGoogleSettingsDialog}
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>הגדרות Google Ads</DialogTitle>
+                <DialogDescription>
+                  שנה את חשבון Google Ads המסונכרן
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label>חשבון Google Ads</Label>
+                  {googleAccountsLoading ? (
+                    <Skeleton className="h-10 w-full" />
+                  ) : (
+                    <Select
+                      value={selectedGoogleAccount}
+                      onValueChange={setSelectedGoogleAccount}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="בחר חשבון Google Ads" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(Array.isArray(googleAdsAccounts)
+                          ? googleAdsAccounts
+                          : []
+                        ).map((account) => (
+                          <SelectItem
+                            key={account.id}
+                            value={account.id}
+                            disabled={account.manager}
+                          >
+                            {account.name} ({account.id})
+                            {account.manager ? MANAGER_ACCOUNT_OPTION_NOTE : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {MANAGER_ACCOUNT_HINT}
+                  </p>
+                </div>
+                <div>
+                  <Label>טווח סנכרון</Label>
+                  <Select
+                    value={selectedSyncDateRange}
+                    onValueChange={setSelectedSyncDateRange}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="בחר טווח זמן" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {syncDateRangeOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>מזהה חשבון נוכחי</Label>
+                  <Input
+                    value={selectedGoogleAccount}
+                    onChange={(e) => setSelectedGoogleAccount(e.target.value)}
+                    placeholder="הזן מזהה חשבון Google Ads"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ניתן להזין ידנית או לבחור מהרשימה למעלה
+                  </p>
+                </div>
+                <div>
+                  <Label>מטבע תצוגה</Label>
+                  <Select
+                    value={selectedCurrency}
+                    onValueChange={(v) =>
+                      setSelectedCurrency(normalizeCurrencyCode(v))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="בחר מטבע" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CURRENCY_OPTIONS.map((opt) => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    משנה רק את סמל המטבע המוצג. אין המרת ערכים.
+                  </p>
+                </div>
+                <Button
+                  onClick={async () => {
+                    if (!table?.id || !selectedGoogleAccount) {
+                      return;
+                    }
+                    const cleanId = selectedGoogleAccount.replace(/\D/g, "");
+                    const currency = normalizeCurrencyCode(selectedCurrency);
+                    const chosenAccount = googleAdsAccounts?.find(
+                      (account) => account.id === cleanId,
+                    );
+                    if (chosenAccount?.manager) {
+                      toast.error(MANAGER_ACCOUNT_REFUSAL);
+                      return;
+                    }
+                    const accountSettings = {
+                      customer_id: cleanId,
+                      date_range: selectedSyncDateRange,
+                      currency,
+                      ...managerIdSetting(
+                        chosenAccount,
+                        table.integration_settings?.customer_id,
+                      ),
+                    };
+                    try {
+                      // Merge-only patch so sync metadata (last_sync_at, manager_id, diag)
+                      // is not wiped by a stale full settings blob from the UI.
+                      const { error: tableError } =
+                        await supabase.functions.invoke("crm-tables", {
+                          method: "PATCH",
+                          body: {
+                            table_id: table.id,
+                            integration_settings: accountSettings,
+                          },
+                        });
+                      if (tableError) {
+                        throw tableError;
+                      }
+
+                      // Also link the account to the client card so syncs/refresh work
+                      const linkedClientId =
+                        table.client_id || table.integration_settings?.clientId;
+                      if (linkedClientId) {
+                        const { error: clientError } = await supabase
+                          .from("clients")
+                          .update({ google_ads_account_id: cleanId })
+                          .eq("id", linkedClientId);
+                        if (clientError) {
+                          console.error(
+                            "Failed to link account to client:",
+                            clientError,
+                          );
+                          toast.warning(
+                            "הטבלה עודכנה, אך השיוך ללקוח נכשל: " +
+                              clientError.message,
+                          );
+                        }
+                      }
+
+                      queryClient.setQueryData(
+                        ["crm-tables", tenantId, tableSlug],
+                        (old: CrmTable | null | undefined) => {
+                          if (!old) {
+                            return old;
+                          }
+                          return {
+                            ...old,
+                            integration_settings: {
+                              ...(old.integration_settings || {}),
+                              ...accountSettings,
+                            },
+                          };
+                        },
+                      );
+                      setSelectedCurrency(currency);
+                      queryClient.invalidateQueries({
+                        queryKey: ["crm-tables", tenantId],
+                      });
+                      queryClient.invalidateQueries({
+                        queryKey: ["clients", tenantId],
+                      });
+                      setShowGoogleSettingsDialog(false);
+                      toast.success(
+                        linkedClientId
+                          ? "הגדרות נשמרו ושויכו ללקוח"
+                          : "הגדרות Google Ads עודכנו בהצלחה",
+                      );
+                    } catch (err: any) {
+                      toast.error(
+                        "שגיאה בעדכון: " + (err?.message || String(err)),
+                      );
+                    }
+                  }}
+                  disabled={!selectedGoogleAccount}
+                  className="w-full"
+                >
+                  שמור שינויים
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {table && (
+            <EditTableDialog
+              open={showEditTableDialog}
+              onOpenChange={setShowEditTableDialog}
+              table={table}
+              tenantId={table.tenant_id}
+            />
+          )}
         </div>
       )}
 
@@ -3125,22 +3174,6 @@ export default function DynamicTableView({
           onOpenChange={setShowAlertsDialog}
           tableId={table.id}
         />
-      )}
-
-      {isAdsReportTable && (
-        <Tabs
-          value={adsReportView}
-          onValueChange={(value) => setAdsReportView(value as AdsReportView)}
-          className="mb-4"
-        >
-          <TabsList dir="rtl">
-            <TabsTrigger value="summary">הדוח</TabsTrigger>
-            <TabsTrigger value="weekly">השוואה שבועית</TabsTrigger>
-            {hasContinentsTab && (
-              <TabsTrigger value="continents">לפי יבשות</TabsTrigger>
-            )}
-          </TabsList>
-        </Tabs>
       )}
 
       {hasContinentsTab && adsReportView === "continents" && table && (
@@ -3171,6 +3204,7 @@ export default function DynamicTableView({
               <AdsEntityLevelTabs
                 value={adsEntityLevel}
                 onChange={setAdsEntityLevel}
+                campaignFilter={adsCampaignFilter}
               />
             </div>
           )}
@@ -3178,892 +3212,30 @@ export default function DynamicTableView({
             adsEntityLevel !== "campaign" &&
             entityLevelRecords.length === 0 &&
             displayRecords.length > 0 && (
-              <Card className="mb-4 border-dashed">
-                <div
-                  className="p-6 text-center text-sm text-muted-foreground"
-                  dir="rtl"
-                >
-                  אין עדיין נתונים ברמת{" "}
-                  {ADS_ENTITY_LEVEL_LABELS[adsEntityLevel]}. הרץ{" "}
-                  <strong>סנכרן</strong>{" "}
-                  {hasGoogleAds ? "Google Ads" : "Facebook"} כדי לטעון את הרמה
-                  הזו.
-                </div>
-              </Card>
+              <AdsLevelEmptyState
+                level={adsEntityLevel}
+                className="mb-4"
+                hint={
+                  <>
+                    הרץ <strong>סנכרן</strong>{" "}
+                    {hasGoogleAds ? "Google Ads" : "Facebook"} כדי לטעון את הרמה
+                    הזו.
+                  </>
+                }
+              />
             )}
-          {/* Summary Stats for Facebook Insights and Facebook Ecommerce: each campaign under its report goal (AIO-494) */}
-          {hasAnyFacebook &&
-            filteredRecords &&
-            filteredRecords.length > 0 &&
-            (() => {
-              const entityColumnLabel =
-                adsEntityLevel === "ad"
-                  ? "מודעה"
-                  : adsEntityLevel === "adset"
-                    ? "קבוצת מודעות"
-                    : "קמפיין";
-              const entityHeader = (suffix: string) =>
-                adsEntityLevel === "campaign"
-                  ? `קמפיין ${suffix}`
-                  : entityColumnLabel;
-              // Each campaign under its report goal; a leads-only table keeps every
-              // campaign in leads (stray pixel purchases do not make it sales).
-              const {
-                ecommerce: ecommerceCampaigns,
-                leads: leadCampaigns,
-                traffic: trafficCampaigns,
-              } = groupFacebookReportCampaigns(
-                filteredRecords,
-                adsEntityLevel,
-                {
-                  leadsOnly: isFacebookLeadsOnlyTable(
-                    table?.integration_settings,
-                  ),
-                  isReportOff: reportOffLookup(table ? [table] : []),
-                },
-              );
-
-              const currency = getCurrencySymbol(
-                table.integration_settings?.currency,
-              );
-
-              const leadTotals = leadCampaigns.reduce(
-                (acc, [, campaign]) => ({
-                  impressions: acc.impressions + campaign.impressions,
-                  clicks: acc.clicks + campaign.clicks,
-                  leads: acc.leads + campaign.leads,
-                  spend: acc.spend + campaign.spend,
-                }),
-                { impressions: 0, clicks: 0, leads: 0, spend: 0 },
-              );
-
-              const ecommerceTotals = ecommerceCampaigns.reduce(
-                (acc, [, campaign]) => ({
-                  impressions: acc.impressions + campaign.impressions,
-                  clicks: acc.clicks + campaign.clicks,
-                  spend: acc.spend + campaign.spend,
-                  purchases: acc.purchases + campaign.purchases,
-                  purchase_value: acc.purchase_value + campaign.purchase_value,
-                  add_to_cart: acc.add_to_cart + campaign.add_to_cart,
-                  leads: acc.leads + campaign.leads,
-                  conversations: acc.conversations + campaign.conversations,
-                }),
-                {
-                  impressions: 0,
-                  clicks: 0,
-                  spend: 0,
-                  purchases: 0,
-                  purchase_value: 0,
-                  add_to_cart: 0,
-                  leads: 0,
-                  conversations: 0,
-                },
-              );
-
-              return (
-                <>
-                  {ecommerceCampaigns.length > 0 &&
-                    (() => {
-                      // Dynamic columns: hide ROAS / purchase_value / add_to_cart when the
-                      // account doesn't track them (e.g. sales page without cart, no pixel value).
-                      const showValueCols =
-                        ecommerceTotals.purchase_value > 0 ||
-                        ecommerceTotals.add_to_cart > 0;
-                      const showLeadCols = ecommerceTotals.leads > 0;
-                      const showConversationCols =
-                        ecommerceTotals.conversations > 0;
-                      // Show the configured Meta result only when some campaign optimizes for
-                      // something other than purchases (otherwise it duplicates רכישות).
-                      const ecommerceResults = ecommerceCampaigns.map(
-                        ([, data]) => data.result,
-                      );
-                      const showResultCols = ecommerceResults.some(
-                        (r) => r.result_kind && r.result_kind !== "purchases",
-                      );
-                      const resultsColumnLabel =
-                        facebookResultsColumnLabel(ecommerceResults);
-                      const showResultLabelInCell =
-                        resultsColumnLabel === "תוצאות";
-                      const totalResults =
-                        ecommerceResults.some((r) => r.result_mixed) ||
-                        new Set(
-                          ecommerceResults
-                            .map((r) => r.result_kind)
-                            .filter(Boolean),
-                        ).size > 1
-                          ? null
-                          : ecommerceResults.reduce(
-                              (sum, r) => sum + r.results,
-                              0,
-                            );
-                      return (
-                        <Card className="mb-4 overflow-hidden">
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-sm" dir="rtl">
-                              <thead className="bg-muted/50 border-b">
-                                <tr>
-                                  <th className="p-2 text-right font-medium">
-                                    {entityHeader("איקומרס")}
-                                  </th>
-                                  <th className="p-2 text-center font-medium">
-                                    חשיפות
-                                  </th>
-                                  <th className="p-2 text-center font-medium">
-                                    קליקים
-                                  </th>
-                                  <th className="p-2 text-center font-medium">
-                                    הוצאה
-                                  </th>
-                                  {showResultCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      {resultsColumnLabel}
-                                    </th>
-                                  )}
-                                  {showResultCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      עלות לתוצאה
-                                    </th>
-                                  )}
-                                  {showValueCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      הוספות לעגלה
-                                    </th>
-                                  )}
-                                  <th className="p-2 text-center font-medium">
-                                    רכישות
-                                  </th>
-                                  {showValueCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      ערך רכישות
-                                    </th>
-                                  )}
-                                  {!showValueCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      עלות לרכישה
-                                    </th>
-                                  )}
-                                  {showValueCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      ROAS
-                                    </th>
-                                  )}
-                                  {showLeadCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      לידים
-                                    </th>
-                                  )}
-                                  {showLeadCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      עלות לליד
-                                    </th>
-                                  )}
-                                  {showConversationCols && (
-                                    <th className="p-2 text-center font-medium">
-                                      שיחות
-                                    </th>
-                                  )}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {ecommerceCampaigns.map(([groupKey, data]) => {
-                                  const roas =
-                                    data.spend > 0
-                                      ? data.purchase_value / data.spend
-                                      : 0;
-                                  const costPerPurchase =
-                                    data.purchases > 0
-                                      ? data.spend / data.purchases
-                                      : 0;
-                                  const costPerLead =
-                                    data.leads > 0
-                                      ? data.spend / data.leads
-                                      : 0;
-                                  return (
-                                    <tr
-                                      key={`ecom-${groupKey}`}
-                                      className="border-b hover:bg-muted/30"
-                                    >
-                                      <td className="p-2 text-right font-medium">
-                                        <CampaignOffBadge off={data.off} />
-                                        {data.name}
-                                      </td>
-                                      <td className="p-2 text-center">
-                                        {data.impressions.toLocaleString(
-                                          "he-IL",
-                                        )}
-                                      </td>
-                                      <td className="p-2 text-center">
-                                        {data.clicks.toLocaleString("he-IL")}
-                                      </td>
-                                      <td className="p-2 text-center">
-                                        {currency}
-                                        {data.spend.toLocaleString("he-IL", {
-                                          maximumFractionDigits: 0,
-                                        })}
-                                      </td>
-                                      {showResultCols && (
-                                        <td className="p-2 text-center text-green-600 font-medium">
-                                          {data.result.result_kind ? (
-                                            <>
-                                              {data.result.results.toLocaleString(
-                                                "he-IL",
-                                              )}
-                                              {showResultLabelInCell &&
-                                                data.result.result_label && (
-                                                  <span className="block text-xs font-normal text-muted-foreground">
-                                                    {data.result.result_label}
-                                                  </span>
-                                                )}
-                                            </>
-                                          ) : (
-                                            "—"
-                                          )}
-                                        </td>
-                                      )}
-                                      {showResultCols && (
-                                        <td className="p-2 text-center text-blue-600 font-medium">
-                                          {data.result.results > 0
-                                            ? `${currency}${facebookCostPerResult(data.spend, data.result.results).toLocaleString("he-IL", { maximumFractionDigits: 1 })}`
-                                            : "—"}
-                                        </td>
-                                      )}
-                                      {showValueCols && (
-                                        <td className="p-2 text-center text-orange-600">
-                                          {data.add_to_cart.toLocaleString(
-                                            "he-IL",
-                                          )}
-                                        </td>
-                                      )}
-                                      <td className="p-2 text-center text-green-600 font-medium">
-                                        {data.purchases.toLocaleString("he-IL")}
-                                      </td>
-                                      {showValueCols && (
-                                        <td className="p-2 text-center text-green-600">
-                                          {currency}
-                                          {data.purchase_value.toLocaleString(
-                                            "he-IL",
-                                            { maximumFractionDigits: 0 },
-                                          )}
-                                        </td>
-                                      )}
-                                      {!showValueCols && (
-                                        <td className="p-2 text-center text-blue-600 font-medium">
-                                          {currency}
-                                          {costPerPurchase.toLocaleString(
-                                            "he-IL",
-                                            { maximumFractionDigits: 1 },
-                                          )}
-                                        </td>
-                                      )}
-                                      {showValueCols && (
-                                        <td className="p-2 text-center text-blue-600 font-medium">
-                                          {roas.toLocaleString("he-IL", {
-                                            maximumFractionDigits: 1,
-                                          })}
-                                          x
-                                        </td>
-                                      )}
-                                      {showLeadCols && (
-                                        <td className="p-2 text-center text-green-600 font-medium">
-                                          {data.leads.toLocaleString("he-IL")}
-                                        </td>
-                                      )}
-                                      {showLeadCols && (
-                                        <td className="p-2 text-center text-blue-600 font-medium">
-                                          {currency}
-                                          {costPerLead.toLocaleString("he-IL", {
-                                            maximumFractionDigits: 1,
-                                          })}
-                                        </td>
-                                      )}
-                                      {showConversationCols && (
-                                        <td className="p-2 text-center">
-                                          {data.conversations.toLocaleString(
-                                            "he-IL",
-                                          )}
-                                        </td>
-                                      )}
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                              <tfoot className="bg-primary/10 font-bold">
-                                <tr>
-                                  <td className="p-2 text-right">סה״כ</td>
-                                  <td className="p-2 text-center">
-                                    {ecommerceTotals.impressions.toLocaleString(
-                                      "he-IL",
-                                    )}
-                                  </td>
-                                  <td className="p-2 text-center">
-                                    {ecommerceTotals.clicks.toLocaleString(
-                                      "he-IL",
-                                    )}
-                                  </td>
-                                  <td className="p-2 text-center">
-                                    {currency}
-                                    {ecommerceTotals.spend.toLocaleString(
-                                      "he-IL",
-                                      { maximumFractionDigits: 0 },
-                                    )}
-                                  </td>
-                                  {showResultCols && (
-                                    <td className="p-2 text-center text-green-600">
-                                      {totalResults === null
-                                        ? "—"
-                                        : totalResults.toLocaleString("he-IL")}
-                                    </td>
-                                  )}
-                                  {showResultCols && (
-                                    <td className="p-2 text-center text-blue-600">
-                                      {totalResults
-                                        ? `${currency}${facebookCostPerResult(ecommerceTotals.spend, totalResults).toLocaleString("he-IL", { maximumFractionDigits: 1 })}`
-                                        : "—"}
-                                    </td>
-                                  )}
-                                  {showValueCols && (
-                                    <td className="p-2 text-center text-orange-600">
-                                      {ecommerceTotals.add_to_cart.toLocaleString(
-                                        "he-IL",
-                                      )}
-                                    </td>
-                                  )}
-                                  <td className="p-2 text-center text-green-600">
-                                    {ecommerceTotals.purchases.toLocaleString(
-                                      "he-IL",
-                                    )}
-                                  </td>
-                                  {showValueCols && (
-                                    <td className="p-2 text-center text-green-600">
-                                      {currency}
-                                      {ecommerceTotals.purchase_value.toLocaleString(
-                                        "he-IL",
-                                        { maximumFractionDigits: 0 },
-                                      )}
-                                    </td>
-                                  )}
-                                  {!showValueCols && (
-                                    <td className="p-2 text-center text-blue-600">
-                                      {currency}
-                                      {(ecommerceTotals.purchases > 0
-                                        ? ecommerceTotals.spend /
-                                          ecommerceTotals.purchases
-                                        : 0
-                                      ).toLocaleString("he-IL", {
-                                        maximumFractionDigits: 1,
-                                      })}
-                                    </td>
-                                  )}
-                                  {showValueCols && (
-                                    <td className="p-2 text-center text-blue-600">
-                                      {(ecommerceTotals.spend > 0
-                                        ? ecommerceTotals.purchase_value /
-                                          ecommerceTotals.spend
-                                        : 0
-                                      ).toLocaleString("he-IL", {
-                                        maximumFractionDigits: 1,
-                                      })}
-                                      x
-                                    </td>
-                                  )}
-                                  {showLeadCols && (
-                                    <td className="p-2 text-center text-green-600">
-                                      {ecommerceTotals.leads.toLocaleString(
-                                        "he-IL",
-                                      )}
-                                    </td>
-                                  )}
-                                  {showLeadCols && (
-                                    <td className="p-2 text-center text-blue-600">
-                                      {currency}
-                                      {(ecommerceTotals.leads > 0
-                                        ? ecommerceTotals.spend /
-                                          ecommerceTotals.leads
-                                        : 0
-                                      ).toLocaleString("he-IL", {
-                                        maximumFractionDigits: 1,
-                                      })}
-                                    </td>
-                                  )}
-                                  {showConversationCols && (
-                                    <td className="p-2 text-center">
-                                      {ecommerceTotals.conversations.toLocaleString(
-                                        "he-IL",
-                                      )}
-                                    </td>
-                                  )}
-                                </tr>
-                              </tfoot>
-                            </table>
-                          </div>
-                        </Card>
-                      );
-                    })()}
-
-                  {leadCampaigns.length > 0 && (
-                    <Card className="mb-4 overflow-hidden">
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-sm" dir="rtl">
-                          <thead className="bg-muted/50 border-b">
-                            <tr>
-                              <th className="p-2 text-right font-medium">
-                                {entityHeader("לידים")}
-                              </th>
-                              <th className="p-2 text-center font-medium">
-                                חשיפות
-                              </th>
-                              <th className="p-2 text-center font-medium">
-                                קליקים
-                              </th>
-                              <th className="p-2 text-center font-medium">
-                                לידים
-                              </th>
-                              <th className="p-2 text-center font-medium">
-                                הוצאה
-                              </th>
-                              <th className="p-2 text-center font-medium">
-                                עלות לליד
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {leadCampaigns.map(([groupKey, data]) => {
-                              const costPerLead =
-                                data.leads > 0 ? data.spend / data.leads : 0;
-                              return (
-                                <tr
-                                  key={`lead-${groupKey}`}
-                                  className="border-b hover:bg-muted/30"
-                                >
-                                  <td className="p-2 text-right font-medium">
-                                    <CampaignOffBadge off={data.off} />
-                                    {data.name}
-                                  </td>
-                                  <td className="p-2 text-center">
-                                    {data.impressions.toLocaleString("he-IL")}
-                                  </td>
-                                  <td className="p-2 text-center">
-                                    {data.clicks.toLocaleString("he-IL")}
-                                  </td>
-                                  <td className="p-2 text-center text-green-600 font-medium">
-                                    {data.leads.toLocaleString("he-IL")}
-                                  </td>
-                                  <td className="p-2 text-center">
-                                    {currency}
-                                    {data.spend.toLocaleString("he-IL", {
-                                      maximumFractionDigits: 0,
-                                    })}
-                                  </td>
-                                  <td className="p-2 text-center text-blue-600 font-medium">
-                                    {currency}
-                                    {costPerLead.toLocaleString("he-IL", {
-                                      maximumFractionDigits: 1,
-                                    })}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                          <tfoot className="bg-primary/10 font-bold">
-                            <tr>
-                              <td className="p-2 text-right">סה״כ</td>
-                              <td className="p-2 text-center">
-                                {leadTotals.impressions.toLocaleString("he-IL")}
-                              </td>
-                              <td className="p-2 text-center">
-                                {leadTotals.clicks.toLocaleString("he-IL")}
-                              </td>
-                              <td className="p-2 text-center text-green-600">
-                                {leadTotals.leads.toLocaleString("he-IL")}
-                              </td>
-                              <td className="p-2 text-center">
-                                {currency}
-                                {leadTotals.spend.toLocaleString("he-IL", {
-                                  maximumFractionDigits: 0,
-                                })}
-                              </td>
-                              <td className="p-2 text-center text-blue-600">
-                                {currency}
-                                {(leadTotals.leads > 0
-                                  ? leadTotals.spend / leadTotals.leads
-                                  : 0
-                                ).toLocaleString("he-IL", {
-                                  maximumFractionDigits: 1,
-                                })}
-                              </td>
-                            </tr>
-                          </tfoot>
-                        </table>
-                      </div>
-                    </Card>
-                  )}
-
-                  {trafficCampaigns.length > 0 && (
-                    <FacebookTrafficTable
-                      rows={trafficCampaigns}
-                      entityHeader={entityHeader("טראפיק")}
-                      currency={currency}
-                    />
-                  )}
-
-                  {leadCampaigns.length > 0 && table?.id && (
-                    <ManualROICard
-                      tableId={table.id}
-                      spend={leadTotals.spend}
-                      leads={leadTotals.leads}
-                      currency={currency}
-                      initialClosures={
-                        table?.integration_settings?.manual_roi?.closures ??
-                        null
-                      }
-                      initialRevenue={
-                        table?.integration_settings?.manual_roi?.revenue ?? null
-                      }
-                      integrationSettings={table?.integration_settings}
-                      readOnly={isEmbed}
-                    />
-                  )}
-                </>
-              );
-            })()}
-
-          {/* Summary Stats for Google Ads */}
-          {hasGoogleAds && filteredRecords && filteredRecords.length > 0 && (
-            <>
-              {useGoogleWooOverlay && wooReportAttribution && (
-                <div className="mb-4">
-                  <WooAttributionSection
-                    orders={wooReportAttribution.orders}
-                    formatCurrency={(n) =>
-                      `${getCurrencySymbol(table?.integration_settings?.currency)}${Math.round(n).toLocaleString("he-IL")}`
-                    }
-                    formatNumber={(n) => Math.round(n).toLocaleString("he-IL")}
-                  />
-                </div>
-              )}
-              <Card className="mb-4 overflow-hidden">
-                {(() => {
-                  const fallbackGoal = googleReportFallbackGoal([table]);
-                  const { goalOf } = googleCampaignGoalOf(
-                    filteredRecords.map((record) => ({
-                      table_id: table.id,
-                      data: record.data,
-                    })),
-                    [table],
-                    fallbackGoal,
-                  );
-                  const entityColumnLabel =
-                    adsEntityLevel === "ad"
-                      ? "מודעה"
-                      : adsEntityLevel === "adset"
-                        ? "קבוצת מודעות"
-                        : "קמפיין";
-
-                  const campaignGroups = filteredRecords.reduce(
-                    (acc, record) => {
-                      const groupKey = getEntityGroupKey(
-                        record.data,
-                        adsEntityLevel,
-                      );
-                      const campaignName = getEntityDisplayName(
-                        record.data,
-                        adsEntityLevel,
-                      );
-                      if (!acc[groupKey]) {
-                        acc[groupKey] = {
-                          name: campaignName,
-                          goal: goalOf(record.data),
-                          impressions: 0,
-                          clicks: 0,
-                          conversions: 0,
-                          cost: 0,
-                          conversions_value: 0,
-                          all_conversions: 0,
-                          all_conversions_value: 0,
-                          roas_sum: 0,
-                          roas_count: 0,
-                        };
-                      }
-                      acc[groupKey].impressions +=
-                        Number(record.data?.impressions) || 0;
-                      acc[groupKey].clicks += Number(record.data?.clicks) || 0;
-                      acc[groupKey].conversions +=
-                        Number(record.data?.conversions) ||
-                        Number(record.data?.purchases) ||
-                        0;
-                      acc[groupKey].cost += Number(record.data?.cost) || 0;
-                      acc[groupKey].conversions_value +=
-                        Number(record.data?.conversions_value) ||
-                        Number(record.data?.purchase_value) ||
-                        0;
-                      acc[groupKey].all_conversions +=
-                        Number(record.data?.all_conversions) || 0;
-                      acc[groupKey].all_conversions_value +=
-                        Number(record.data?.all_conversions_value) || 0;
-                      if (record.data?.roas) {
-                        acc[groupKey].roas_sum += Number(record.data.roas) || 0;
-                        acc[groupKey].roas_count += 1;
-                      }
-                      return acc;
-                    },
-                    {} as Record<
-                      string,
-                      {
-                        name: string;
-                        goal: GoogleReportGoal;
-                        impressions: number;
-                        clicks: number;
-                        conversions: number;
-                        cost: number;
-                        conversions_value: number;
-                        all_conversions: number;
-                        all_conversions_value: number;
-                        roas_sum: number;
-                        roas_count: number;
-                      }
-                    >,
-                  );
-
-                  const totals = Object.values(campaignGroups).reduce(
-                    (acc, campaign) => ({
-                      impressions: acc.impressions + campaign.impressions,
-                      clicks: acc.clicks + campaign.clicks,
-                      conversions: acc.conversions + campaign.conversions,
-                      cost: acc.cost + campaign.cost,
-                      conversions_value:
-                        acc.conversions_value + campaign.conversions_value,
-                      all_conversions:
-                        acc.all_conversions + campaign.all_conversions,
-                      all_conversions_value:
-                        acc.all_conversions_value +
-                        campaign.all_conversions_value,
-                      roas_sum: acc.roas_sum + campaign.roas_sum,
-                      roas_count: acc.roas_count + campaign.roas_count,
-                    }),
-                    {
-                      impressions: 0,
-                      clicks: 0,
-                      conversions: 0,
-                      cost: 0,
-                      conversions_value: 0,
-                      all_conversions: 0,
-                      all_conversions_value: 0,
-                      roas_sum: 0,
-                      roas_count: 0,
-                    },
-                  );
-
-                  const groupList = applyCampaignOffRule(
-                    Object.entries(campaignGroups).map(([key, group]) => ({
-                      key,
-                      ...group,
-                    })),
-                    {
-                      keyOf: (row) => row.key,
-                      spendOf: (row) => row.cost,
-                      offKeys: campaignOffKeys(
-                        filteredRecords,
-                        (data) => getEntityGroupKey(data, adsEntityLevel),
-                        reportOffLookup(table ? [table] : []),
-                      ),
-                    },
-                  );
-                  // Mixed: one table per goal, each with its own columns and totals.
-                  const {
-                    sections: goalSections,
-                    mixedGoals,
-                    isEcommerce,
-                    ecommerceTotals,
-                  } = googleGoalSections(groupList, fallbackGoal);
-
-                  const displayConversions = useGoogleWooOverlay
-                    ? googleWooPaid.paidOrders
-                    : totals.conversions;
-                  const displayRevenue = useGoogleWooOverlay
-                    ? googleWooPaid.paidRevenue
-                    : totals.conversions_value;
-                  const avgValuePerConv =
-                    displayConversions > 0
-                      ? displayRevenue / displayConversions
-                      : 0;
-                  // WooCommerce replaces the sales totals only.
-                  const wooOnSalesTotals =
-                    useGoogleWooOverlay &&
-                    goalSections.some(
-                      (section) => section.goal === "ecommerce",
-                    );
-                  const salesTotalLabel = mixedGoals
-                    ? "שורת סה״כ המכירות"
-                    : "שורת הסה״כ";
-                  const gaDiffersFromWoo =
-                    useGoogleWooOverlay &&
-                    (Math.round(googleWooPaid.paidOrders) !==
-                      Math.round(ecommerceTotals.conversions) ||
-                      Math.abs(
-                        googleWooPaid.paidRevenue -
-                          ecommerceTotals.conversions_value,
-                      ) > 1);
-                  // Absurdly low AOV from Google Ads primary conv. value (e.g. Avieli ₪7 / 13) —
-                  // almost always a tracking/config issue, not a sync math bug.
-                  const suspiciousLowValue =
-                    !useGoogleWooOverlay &&
-                    isEcommerce &&
-                    totals.conversions >= 3 &&
-                    totals.conversions_value > 0 &&
-                    avgValuePerConv < 20;
-                  const allValueHigher =
-                    isEcommerce &&
-                    totals.all_conversions_value >
-                      totals.conversions_value * 2 &&
-                    totals.all_conversions_value - totals.conversions_value >
-                      50;
-                  const gaCurrency = getCurrencySymbol(
-                    table.integration_settings?.currency,
-                  );
-
-                  return (
-                    <div className="overflow-x-auto">
-                      {wooOnSalesTotals && (
-                        <div className="m-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-100">
-                          <p>
-                            {salesTotalLabel} מבוססת על WooCommerce (Google
-                            Ads): {Math.round(googleWooPaid.paidOrders)} רכישות,{" "}
-                            {gaCurrency}
-                            {formatReportNumber(googleWooPaid.paidRevenue)}.
-                            {gaDiffersFromWoo && (
-                              <>
-                                {" "}
-                                דיווח Google Ads API:{" "}
-                                {Math.round(
-                                  ecommerceTotals.conversions,
-                                )} המרות, {gaCurrency}
-                                {formatReportNumber(
-                                  ecommerceTotals.conversions_value,
-                                )}
-                                .
-                              </>
-                            )}
-                            {googleWooPaid.organicOrders > 0 && (
-                              <>
-                                {" "}
-                                בנוסף {googleWooPaid.organicOrders} רכישות
-                                Google אורגני ({gaCurrency}
-                                {formatReportNumber(
-                                  googleWooPaid.organicRevenue,
-                                )}
-                                ).
-                              </>
-                            )}
-                          </p>
-                          <p className="mt-1 text-xs opacity-90">
-                            הוספה לעגלה אינה זמינה מ-WooCommerce (רק רכישות).
-                            עמודות לפי קמפיין מציגות המרות מ-Google Ads API.
-                          </p>
-                        </div>
-                      )}
-                      {(suspiciousLowValue || allValueHigher) && (
-                        <div className="m-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
-                          {suspiciousLowValue && (
-                            <p>
-                              ערך המרות נמוך מהצפוי ({gaCurrency}
-                              {Math.round(
-                                totals.conversions_value,
-                              ).toLocaleString("he-IL")}{" "}
-                              על {Math.round(totals.conversions)} המרות — כ־
-                              {gaCurrency}
-                              {avgValuePerConv.toFixed(1)} להמרה). זה בדרך כלל
-                              מה ש־Google Ads מדווח ב־Conv. value (פעולות
-                              ראשיות), לא באג בשליפה. בדקו בחשבון: האם Purchase
-                              מסומן כראשי, והאם ה־tag באתר שולח value+currency.
-                            </p>
-                          )}
-                          {allValueHigher && (
-                            <p
-                              className={
-                                suspiciousLowValue ? "mt-1" : undefined
-                              }
-                            >
-                              ערך כל ההמרות (All conv. value) גבוה יותר:{" "}
-                              {gaCurrency}
-                              {Math.round(
-                                totals.all_conversions_value,
-                              ).toLocaleString("he-IL")}{" "}
-                              — ייתכן שערך הרכישות יושב על פעולת המרה משנית.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                      {goalSections.map(({ goal, rows }) => (
-                        <GoogleAdsGoalTable
-                          key={goal}
-                          goal={goal}
-                          rows={rows}
-                          entityColumnLabel={entityColumnLabel}
-                          currency={gaCurrency}
-                          showTitle={mixedGoals}
-                          wooTotals={
-                            useGoogleWooOverlay
-                              ? {
-                                  conversions: googleWooPaid.paidOrders,
-                                  revenue: googleWooPaid.paidRevenue,
-                                }
-                              : null
-                          }
-                        />
-                      ))}
-                      {mixedGoals && (
-                        <AllGoalsSpendRow
-                          label="הוצאה כוללת (כל היעדים)"
-                          currency={gaCurrency}
-                          spend={totals.cost}
-                          className="px-3"
-                        />
-                      )}
-                      {useGoogleWooOverlay && (
-                        <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-                          * טבלת &quot;רכישות לפי מקור הגעה&quot; למעלה
-                          {wooOnSalesTotals
-                            ? ` ו${salesTotalLabel} מבוססות`
-                            : " מבוססת"}{" "}
-                          על WooCommerce Order Attribution. עמודות לפי קמפיין =
-                          דיווח Google Ads.
-                        </p>
-                      )}
-                    </div>
-                  );
-                })()}
-              </Card>
-            </>
+          {(hasAnyFacebook || hasGoogleAds) && filteredRecords && (
+            <AdsGoalTables
+              table={table}
+              records={filteredRecords}
+              previousRecords={previousFilteredRecords}
+              level={adsEntityLevel}
+              woo={useGoogleWooOverlay ? (wooReportAttribution ?? null) : null}
+              manualRoi={{ readOnly: isEmbed }}
+              showTrackingWarnings
+              adPreview={table ? { tableId: table.id } : null}
+            />
           )}
-
-          {/* Manual ROI for Google Ads (leads mode only, lead campaigns only; kept for entered figures) */}
-          {hasGoogleAds &&
-            filteredRecords &&
-            table?.id &&
-            (() => {
-              const figures = googleManualRoiFigures(filteredRecords, table);
-              if (!figures) {
-                return null;
-              }
-              return (
-                <ManualROICard
-                  tableId={table.id}
-                  spend={figures.spend}
-                  leads={figures.leads}
-                  currency={getCurrencySymbol(
-                    table.integration_settings?.currency,
-                  )}
-                  initialClosures={
-                    table?.integration_settings?.manual_roi?.closures ?? null
-                  }
-                  initialRevenue={
-                    table?.integration_settings?.manual_roi?.revenue ?? null
-                  }
-                  integrationSettings={table?.integration_settings}
-                  readOnly={isEmbed}
-                />
-              );
-            })()}
 
           {/* Maskyoo card is rendered inside SeoDashboardView (between KPI cubes and keywords),
           so we don't render it again here to avoid duplication. */}
@@ -4118,7 +3290,10 @@ export default function DynamicTableView({
         ) ? null : isLoading ? (
           <CarmenLoadingScreen
             variant="card"
-            messages={["כרמן מושכת את נתוני הטבלה…", "מחשבת את התקופה הנבחרת…"]}
+            messages={[
+              "{name} {מושכת|מושך} את נתוני הטבלה…",
+              "{מחשבת|מחשב} את התקופה הנבחרת…",
+            ]}
           />
         ) : (
           <div className="border rounded-lg overflow-hidden bg-background shadow-sm">
@@ -4152,9 +3327,12 @@ export default function DynamicTableView({
                               setEditingFieldName(e.target.value)
                             }
                             onKeyDown={(e) => {
-                              if (e.key === "Enter")
+                              if (e.key === "Enter") {
                                 handleSaveFieldName(field.id);
-                              if (e.key === "Escape") handleCancelEdit();
+                              }
+                              if (e.key === "Escape") {
+                                handleCancelEdit();
+                              }
                             }}
                             autoFocus
                             className="h-7 text-sm font-medium"
@@ -4279,8 +3457,9 @@ export default function DynamicTableView({
                           value === null ||
                           value === undefined ||
                           value === ""
-                        )
+                        ) {
                           return "";
+                        }
 
                         // Format date fields
                         if (fieldType === "date" || fieldKey === "date") {
@@ -4384,7 +3563,7 @@ export default function DynamicTableView({
                       {recordsFetching ? (
                         <CarmenLoadingScreen
                           variant="inline"
-                          messages={["כרמן מרעננת את הנתונים…"]}
+                          messages={["{name} {מרעננת|מרענן} את הנתונים…"]}
                         />
                       ) : campaignSearch ? (
                         <p className="text-muted-foreground mb-3">

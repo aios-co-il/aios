@@ -5,7 +5,11 @@ import {
   type QuickReplyGroup,
 } from "@/lib/quickReplies";
 import { QuickReplyOther } from "./QuickReplyOther";
-import { QUICK_REPLY_OPTION, QUICK_REPLY_PICKED } from "./quickReplyStyles";
+import {
+  QUICK_REPLY_OPTION,
+  QUICK_REPLY_PICKED,
+  QUICK_REPLY_SUBMIT,
+} from "./quickReplyStyles";
 
 /**
  * Tap-to-answer buttons under Carmen's question. One question answers on the tap; several
@@ -16,7 +20,7 @@ export function QuickReplies({
   groups,
   onAnswer,
 }: {
-  groups: QuickReplyGroup[];
+  groups: Array<QuickReplyGroup>;
   /** Absent once the conversation has moved on: the buttons stay visible but inert. */
   onAnswer?: (text: string) => void;
 }) {
@@ -28,7 +32,9 @@ export function QuickReplies({
 
   const send = (choices: Record<string, string>) => {
     const answer = quickReplyAnswer(groups, choices);
-    if (!answer || !onAnswer) return;
+    if (!answer || !onAnswer) {
+      return;
+    }
     setSent(true);
     onAnswer(answer);
   };
@@ -88,7 +94,7 @@ export function QuickReplies({
         <button
           type="button"
           disabled={disabled || Object.keys(picked).length === 0}
-          className={`${QUICK_REPLY_OPTION} !bg-teal-300/30`}
+          className={`${QUICK_REPLY_OPTION} ${QUICK_REPLY_SUBMIT}`}
           onClick={() => send(picked)}
         >
           שלחי תשובות

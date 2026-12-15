@@ -35,10 +35,12 @@ interface ClientMeetingTabProps {
 export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
   const queryClient = useQueryClient();
   const meetingScheduler = useMeetingScheduler(tenantId);
-  const [selectedMeetingEmails, setSelectedMeetingEmails] = useState<string[]>(
+  const [selectedMeetingEmails, setSelectedMeetingEmails] = useState<
+    Array<string>
+  >([]);
+  const [selectedTeamMembers, setSelectedTeamMembers] = useState<Array<string>>(
     [],
   );
-  const [selectedTeamMembers, setSelectedTeamMembers] = useState<string[]>([]);
 
   const {
     data: teamMembers = [],
@@ -54,14 +56,16 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
         .select("*")
         .eq("client_id", client.id)
         .order("created_at");
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     enabled: !!client.id,
   });
 
   const allContactEmails = useMemo(() => {
-    const emails: { email: string; name: string; source: string }[] = [];
+    const emails: Array<{ email: string; name: string; source: string }> = [];
     if (client.email) {
       emails.push({
         email: client.email,
@@ -95,7 +99,7 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
     );
   const hasConflict = startConflict || endConflict;
 
-  const handleScheduleMeeting = async () => {
+  async function handleScheduleMeeting() {
     await meetingScheduler.scheduleMeeting({
       contactName: client.name,
       contactEmail: client.email,
@@ -108,7 +112,7 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
         setSelectedTeamMembers([]);
       },
     });
-  };
+  }
 
   return (
     <div className="space-y-4" dir="rtl">
@@ -157,7 +161,9 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
                     <SelectItem
                       key={time}
                       value={time}
-                      className={!available ? "text-amber-600 font-medium" : ""}
+                      className={
+                        !available ? "bg-surface-status-yellow font-medium" : ""
+                      }
                     >
                       {time} {!available && "⚠️ (תפוס ביומן)"}
                     </SelectItem>
@@ -194,7 +200,9 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
                     <SelectItem
                       key={`end-${time}`}
                       value={time}
-                      className={!available ? "text-amber-600 font-medium" : ""}
+                      className={
+                        !available ? "bg-surface-status-yellow font-medium" : ""
+                      }
                     >
                       {time} {!available && "⚠️ (תפוס ביומן)"}
                     </SelectItem>
@@ -205,7 +213,7 @@ export function ClientMeetingTab({ client, tenantId }: ClientMeetingTabProps) {
           </div>
 
           {hasConflict && (
-            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 rounded-lg p-3 text-sm text-amber-800 dark:text-amber-200">
+            <div className="bg-surface-status-yellow border border-brand-highlight/60 rounded-lg p-3 text-sm text-status-foreground">
               ⚠️ יש לך כבר אירוע ביומן בשעה הזו — הזימון ייקבע במקביל.
             </div>
           )}

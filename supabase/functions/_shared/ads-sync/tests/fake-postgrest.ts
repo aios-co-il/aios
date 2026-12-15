@@ -1,31 +1,37 @@
 /**
  * Minimal in-memory stand-in for the supabase-js query builder, for Deno tests.
  * Supports the calls the ads sync helpers make: select/insert/update/delete,
- * eq/in/gte/lte/or (with nested and()/or() and `data->>key` columns), order,
+ * eq/in/gte/lte/or (with nested and()/or(), `not.` terms, wildcard-free
+ * `ilike` and `data->>key` columns), order,
  * range and maybeSingle. Filters are evaluated like PostgREST does on text.
  */
-import type { RecordsClient } from "../campaign-records.ts";
-import { isRecord } from "../is-record.ts";
-import type { SyncDbClient } from "../write-window.ts";
+import { isRecord } from "../../is-record.ts";
 
 export type Row = Record<string, unknown> & { id?: string };
+
 type Predicate = (row: Row) => boolean;
+
 type Result = { data: unknown; error: { message: string } | null };
 
 export type FakeDb = {
-  tables: Record<string, Row[]>;
-  calls: { table: string; op: string; filters: string[]; range?: number[] }[];
+  tables: Record<string, Array<Row>>;
+  calls: Array<{
+    table: string;
+    op: string;
+    filters: Array<string>;
+    range?: Array<number>;
+  }>;
   /** Make the next matching operation fail: `${table}:${op}` -> message. */
   failures: Record<string, string>;
 };
 
-/** A client over `db` that fits both duck-typed clients the helpers take. */
-export function fakeClient(db: FakeDb): SyncDbClient & RecordsClient {
+/** An in-memory query client over `db` for the sync helpers. */
+export function fakeClient(db: FakeDb) {
   return { from: (table: string) => new Query(db, table) };
 }
 
 /** An empty call log and failure list over `tables`. */
-export function createFakeDb(tables: Record<string, Row[]> = {}): FakeDb {
+export function createFakeDb(tables: Record<string, Array<Row>> = {}): FakeDb {
   return { tables, calls: [], failures: {} };
 }
 
@@ -47,10 +53,10 @@ function parseLogic(expr: string, mode: "or" | "and"): Predicate {
 class Query implements PromiseLike<Result> {
   private op = "select";
   private values: Row = {};
-  private rows: Row[] = [];
-  private predicates: Predicate[] = [];
-  private filters: string[] = [];
-  private window: number[] | undefined;
+  private rows: Array<Row> = [];
+  private predicates: Array<Predicate> = [];
+  private filters: Array<string> = [];
+  private window: Array<number> | undefined;
   private orderBy: string | undefined;
   private single = false;
   private db: FakeDb;
@@ -76,7 +82,7 @@ class Query implements PromiseLike<Result> {
     return this;
   }
 
-  insert(rows: Row[]) {
+  insert(rows: Array<Row>) {
     this.op = "insert";
     this.rows = rows;
     return this;
@@ -88,7 +94,7 @@ class Query implements PromiseLike<Result> {
     return this;
   }
 
-  in(column: string, values: readonly unknown[]) {
+  in(column: string, values: ReadonlyArray<unknown>) {
     this.filters.push(`${column}=in.(${values.join(",")})`);
     const set = new Set(values.map(String));
     this.predicates.push((row) => set.has(String(columnValue(row, column))));
@@ -206,8 +212,8 @@ function columnValue(row: Row, column: string): string | null {
 }
 
 /** Split a logic list on its top-level commas (not those inside nested parens). */
-function splitTopLevel(expr: string): string[] {
-  const parts: string[] = [];
+function splitTopLevel(expr: string): Array<string> {
+  const parts: Array<string> = [];
   let depth = 0;
   let current = "";
   for (const char of expr) {
@@ -244,7 +250,17 @@ function condition(term: string): Predicate {
       return value === "null" ? actual === null : false;
     }
     if (actual === null) {
+      // SQL: a comparison with null, negated or not, is not true.
       return false;
+    }
+    if (op === "not") {
+      return !condition(`${column}.${value}`)(row);
+    }
+    if (op === "ilike") {
+      if (/[*%_]/.test(value)) {
+        throw new Error(`fake-postgrest: ilike patterns unsupported: ${value}`);
+      }
+      return actual.toLowerCase() === value.toLowerCase();
     }
     if (op === "eq") {
       return actual === value;

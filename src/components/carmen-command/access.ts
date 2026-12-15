@@ -3,8 +3,6 @@ import { useViewAs } from "@/contexts/ViewAsContext";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { resolveCommandCenterAccess } from "./carmenAccessApi";
 
-export { COMMAND_CENTER_ALLOWLIST } from "./carmenAccessApi";
-
 export const COMMAND_CENTER_ACCESS_KEY = "cc-access";
 
 /** Whether the current (or "view as") user may open Carmen. Cached and shared. */

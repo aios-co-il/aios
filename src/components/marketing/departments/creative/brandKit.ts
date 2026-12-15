@@ -14,7 +14,7 @@ export interface CreativeBrandKit {
   logoUrl?: string;
   website?: string;
   brandBook?: BrandBook;
-  styleReferences: StyleReference[];
+  styleReferences: Array<StyleReference>;
 }
 
 export interface ClientAttachment {
@@ -36,7 +36,7 @@ const asColors = (value: unknown) =>
     : [];
 
 /** Decode stored brand data while retaining metadata outside the named fields. */
-export const getBrandKit = (payload: unknown): CreativeBrandKit => {
+export function getBrandKit(payload: unknown): CreativeBrandKit {
   const parsed = z.record(z.unknown()).safeParse(payload);
   if (payload != null && !parsed.success) {
     console.error("Invalid creative brand container", { fields: ["payload"] });
@@ -69,12 +69,12 @@ export const getBrandKit = (payload: unknown): CreativeBrandKit => {
       return [];
     }),
   };
-};
+}
 
-export const brandKitPrompt = (
+export function brandKitPrompt(
   kit: CreativeBrandKit,
   options?: { talentLock?: boolean },
-) => {
+) {
   const lines = [
     kit.brandBook?.name && `Brand: ${kit.brandBook.name}`,
     kit.brandBook?.colors.length
@@ -91,21 +91,25 @@ export const brandKitPrompt = (
         : `${kit.styleReferences.length} STYLE REFERENCE(s) from project settings are attached. Match the reference ad design system: palette dominance, layout bands (hero + footer/wave), icon row, CTA pill zone, logo zone, lighting, material, and grade. New scene and new people in the hero. Do not photocopy faces or reference lettering. Do not ignore these refs.`),
   ].filter(Boolean);
   return lines.join("\n");
-};
+}
 
 const toHex = (r: number, g: number, b: number) =>
   `#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 
-export const sampleColorsFromImageData = (data: Uint8ClampedArray) => {
+export function sampleColorsFromImageData(data: Uint8ClampedArray) {
   const buckets = new Map<string, number>();
   for (let index = 0; index < data.length; index += 4) {
     const r = data[index];
     const g = data[index + 1];
     const b = data[index + 2];
     const a = data[index + 3];
-    if (a < 180) continue;
+    if (a < 180) {
+      continue;
+    }
     const brightness = (r + g + b) / 3;
-    if (brightness > 245 || brightness < 12) continue;
+    if (brightness > 245 || brightness < 12) {
+      continue;
+    }
     const key = toHex(
       Math.round(r / 32) * 32,
       Math.round(g / 32) * 32,
@@ -117,9 +121,9 @@ export const sampleColorsFromImageData = (data: Uint8ClampedArray) => {
     .sort((left, right) => right[1] - left[1])
     .slice(0, 4)
     .map(([color]) => color);
-};
+}
 
-export const deriveBrandBook = ({
+export function deriveBrandBook({
   clientName,
   website,
   industry,
@@ -133,9 +137,9 @@ export const deriveBrandBook = ({
   industry?: string;
   brief?: string;
   copy?: string;
-  colors?: string[];
+  colors?: Array<string>;
   existing?: BrandBook;
-}): BrandBook => {
+}): BrandBook {
   const palette = colors?.length ? colors : (existing?.colors ?? []);
   const voice =
     existing?.voice ||
@@ -173,7 +177,7 @@ export const deriveBrandBook = ({
     fileUrl: undefined,
     fileName: undefined,
   };
-};
+}
 
 export type CreativeAssetKind = "logo" | "reference" | "brandbook";
 
@@ -187,7 +191,7 @@ export const creativeAssetStoragePath = (
 ) =>
   `${tenantId}/creative/${itemId}/${kind}/${now}_${sanitizeFileName(fileName)}`;
 
-export const uploadCreativeAsset = async ({
+export async function uploadCreativeAsset({
   supabase,
   tenantId,
   itemId,
@@ -199,7 +203,7 @@ export const uploadCreativeAsset = async ({
   itemId: string;
   file: File;
   kind: CreativeAssetKind;
-}) => {
+}) {
   const path = creativeAssetStoragePath(
     tenantId,
     itemId,
@@ -210,19 +214,22 @@ export const uploadCreativeAsset = async ({
   const { error } = await supabase.storage
     .from("entity-attachments")
     .upload(path, file);
-  if (error) throw error;
+  if (error) {
+    throw error;
+  }
   const { data } = supabase.storage
     .from("entity-attachments")
     .getPublicUrl(path);
   return { path, url: data.publicUrl, name: file.name };
-};
+}
 
-export const sampleColorsFromFile = async (file: File): Promise<string[]> => {
+export async function sampleColorsFromFile(file: File): Promise<Array<string>> {
   if (
     typeof createImageBitmap !== "function" ||
     typeof document === "undefined"
-  )
+  ) {
     return [];
+  }
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   const max = 64;
@@ -238,17 +245,23 @@ export const sampleColorsFromFile = async (file: File): Promise<string[]> => {
   const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   bitmap.close();
   return sampleColorsFromImageData(data);
-};
+}
 
-export const filesFromAttachments = (
+export function filesFromAttachments(
   attachments: unknown,
-): ClientAttachment[] => {
-  if (!Array.isArray(attachments)) return [];
+): Array<ClientAttachment> {
+  if (!Array.isArray(attachments)) {
+    return [];
+  }
   return attachments.flatMap((file) => {
-    if (!file || typeof file !== "object") return [];
+    if (!file || typeof file !== "object") {
+      return [];
+    }
     const rec = file as Record<string, unknown>;
     const name = typeof rec.name === "string" ? rec.name : "";
-    if (!name) return [];
+    if (!name) {
+      return [];
+    }
     return [
       {
         name,
@@ -258,32 +271,34 @@ export const filesFromAttachments = (
       },
     ];
   });
-};
+}
 
 export const isImageAttachment = (file: ClientAttachment) =>
   (file.type?.startsWith("image/") ?? false) ||
   /\.(png|jpe?g|webp|gif|svg)$/i.test(file.name);
 
-export const websiteHref = (website?: string | null) => {
-  if (!website) return undefined;
+export function websiteHref(website?: string | null) {
+  if (!website) {
+    return undefined;
+  }
   return /^https?:\/\//i.test(website) ? website : `https://${website}`;
-};
+}
 
-export const mergeStyleReferences = (
-  current: StyleReference[],
-  incoming: StyleReference[],
-) => {
+export function mergeStyleReferences(
+  current: Array<StyleReference>,
+  incoming: Array<StyleReference>,
+) {
   const seen = new Set(current.map((item) => item.url));
   return [
     ...current,
     ...incoming.filter((item) => item.url && !seen.has(item.url)),
   ];
-};
+}
 
 export const styleRefsFromClientFiles = (
   supabase: SupabaseClient,
   attachments: unknown,
-): StyleReference[] =>
+): Array<StyleReference> =>
   filesFromAttachments(attachments)
     .filter((file) => !!file.path && isImageAttachment(file))
     .map((file) => ({
@@ -294,21 +309,26 @@ export const styleRefsFromClientFiles = (
 
 export const GENERATION_ABORTED = "ABORTED";
 
-export const isGenerationAborted = (error: unknown) => {
-  if (error instanceof Error && error.message === GENERATION_ABORTED)
+export function isGenerationAborted(error: unknown) {
+  if (error instanceof Error && error.message === GENERATION_ABORTED) {
     return true;
+  }
   if (
     typeof error === "object" &&
     error &&
     "name" in error &&
     (error as { name?: string }).name === "AbortError"
-  )
+  ) {
     return true;
-  if (error instanceof Error && /aborted|AbortError/i.test(error.message))
+  }
+  if (error instanceof Error && /aborted|AbortError/i.test(error.message)) {
     return true;
+  }
   return false;
-};
+}
 
-export const throwIfGenerationAborted = (aborted: boolean) => {
-  if (aborted) throw new Error(GENERATION_ABORTED);
-};
+export function throwIfGenerationAborted(aborted: boolean) {
+  if (aborted) {
+    throw new Error(GENERATION_ABORTED);
+  }
+}

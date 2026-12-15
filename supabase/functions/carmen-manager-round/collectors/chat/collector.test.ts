@@ -11,9 +11,10 @@ import type { ChatSources } from "./sources.ts";
 const collect = (fake: ChatSources, fields: Partial<CollectorContext> = {}) =>
   createChatCollector(() => fake).collect(chatContext(fields));
 
-const kindsOff = (...kinds: string[]) =>
+const kindsOff = (...kinds: Array<string>) =>
   resolveManagerSettings({
     manager: {
+      mode: "observe",
       kinds: Object.fromEntries(kinds.map((k) => [k, { enabled: false }])),
     },
   });
@@ -99,7 +100,10 @@ Deno.test("chat collector", async (t) => {
     async () => {
       const { fake } = fakeChatSources(late);
       const result = await collect(fake, {
-        settings: resolveManagerSettings({ unanswered_reply_hours: 6 }),
+        settings: resolveManagerSettings({
+          unanswered_reply_hours: 6,
+          manager: { mode: "observe" },
+        }),
       });
       assertEquals(
         result.candidates.map((c) => c.kind),

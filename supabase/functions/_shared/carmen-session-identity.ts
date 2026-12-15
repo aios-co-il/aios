@@ -28,7 +28,9 @@ export function normalizeCarmenChatId(
   raw: string | null | undefined,
 ): string | null {
   const v = String(raw || "").trim();
-  if (!v) return null;
+  if (!v) {
+    return null;
+  }
   const lower = v.toLowerCase();
   if (
     lower.includes("@g.us") ||
@@ -38,7 +40,9 @@ export function normalizeCarmenChatId(
     return v;
   }
   const digits = v.replace(/\D/g, "");
-  if (digits.length >= 8) return `${digits}@c.us`;
+  if (digits.length >= 8) {
+    return `${digits}@c.us`;
+  }
   return null;
 }
 
@@ -57,7 +61,9 @@ export function replyDestinationIsConsistent(args: {
   isGroup: boolean;
 }): boolean {
   const chatId = normalizeCarmenChatId(args.chatId);
-  if (!chatId) return false;
+  if (!chatId) {
+    return false;
+  }
   return isGroupChatId(chatId) === args.isGroup;
 }
 
@@ -77,23 +83,28 @@ export function requireOriginChatId(
   return { ok: true, chatId: normalized, isGroup: isGroupChatId(normalized) };
 }
 
+export interface CarmenWaNotify {
+  surface: "whatsapp";
+  tenant_id: string;
+  automation_id: string | null;
+  connection_user_id: string | null;
+  chat_id: string;
+  phone_number: string | null;
+  is_group: boolean;
+}
+
+/** Build delivery metadata bound to the verified originating WhatsApp chat. */
 export function buildWaNotifyFromOrigin(args: {
   tenantId: string;
   automationId: string | null;
   connectionUserId: string;
   chatId: string;
   speakerPhone?: string | null;
-}): {
-  surface: "whatsapp";
-  tenant_id: string;
-  automation_id: string | null;
-  connection_user_id: string;
-  chat_id: string;
-  phone_number: string | null;
-  is_group: boolean;
-} | null {
+}): (CarmenWaNotify & { connection_user_id: string }) | null {
   const origin = requireOriginChatId(args.chatId);
-  if (!origin.ok) return null;
+  if (!origin.ok) {
+    return null;
+  }
   return {
     surface: "whatsapp",
     tenant_id: args.tenantId,

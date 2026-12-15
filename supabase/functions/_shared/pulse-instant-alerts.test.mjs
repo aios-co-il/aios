@@ -5,6 +5,12 @@ import {
   parsePulseAlertRules,
 } from "./pulse-instant-alerts.ts";
 
+/** The default rules with every finding on WhatsApp, not only the critical ones. */
+const ALL_FINDINGS = {
+  ...DEFAULT_PULSE_ALERT_RULES,
+  instant_wa_critical_only: false,
+};
+
 Deno.test("parsePulseAlertRules applies defaults", () => {
   assertEquals(parsePulseAlertRules(null), DEFAULT_PULSE_ALERT_RULES);
   assertStrictEquals(
@@ -27,7 +33,7 @@ Deno.test("evaluatePulseInstantAlerts detects no contact and CPL spike", () => {
       },
     ],
     [],
-    DEFAULT_PULSE_ALERT_RULES,
+    ALL_FINDINGS,
     now,
   );
   assertStrictEquals(rows.length, 2);
@@ -73,7 +79,7 @@ Deno.test(
         },
       ],
       [],
-      DEFAULT_PULSE_ALERT_RULES,
+      ALL_FINDINGS,
     );
     const exception = rows.find(
       (row) => row.rule_type === "campaign_exception",

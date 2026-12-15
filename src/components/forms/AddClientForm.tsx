@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import * as contactsSave from "./save-client-contacts";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCustomFieldLabels } from "@/hooks/useCustomFieldLabels";
 import {
@@ -68,10 +69,11 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function AddClientForm() {
+/** The new-client dialog; `trigger` replaces the default button. */
+export function AddClientForm({ trigger }: { trigger?: ReactElement } = {}) {
   const [open, setOpen] = useState(false);
   const [additionalContacts, setAdditionalContacts] = useState<
-    Array<{ contact_name: string; phone: string; email: string; role: string }>
+    Array<contactsSave.NewClientContact>
   >([]);
   const [agencyPopoverOpen, setAgencyPopoverOpen] = useState(false);
   const [showAddContact, setShowAddContact] = useState(false);
@@ -88,7 +90,9 @@ export function AddClientForm() {
   const { data: agencies } = useQuery({
     queryKey: ["agencies-for-client", tenantId],
     queryFn: async () => {
-      if (!tenantId) return [] as any[];
+      if (!tenantId) {
+        return [] as Array<any>;
+      }
 
       // Get owned agencies
       const { data: ownedAgencies, error: ownedError } = await supabase
@@ -97,7 +101,9 @@ export function AddClientForm() {
         .eq("tenant_id", tenantId)
         .order("name");
 
-      if (ownedError) throw ownedError;
+      if (ownedError) {
+        throw ownedError;
+      }
 
       // Get shared agencies via agency_tenant_access
       const { data: sharedAccess, error: sharedError } = await supabase
@@ -113,7 +119,9 @@ export function AddClientForm() {
         )
         .eq("accessing_tenant_id", tenantId);
 
-      if (sharedError) throw sharedError;
+      if (sharedError) {
+        throw sharedError;
+      }
 
       // Extract shared agencies
       const shared = (sharedAccess || [])
@@ -192,27 +200,18 @@ export function AddClientForm() {
           p_google_ads_account_id: values.google_ads_account_id || undefined,
         },
       );
-      if (error) throw error;
-
-      // Save additional contacts
-      if (additionalContacts.length > 0 && newClientId) {
-        const contactsToInsert = additionalContacts.map((c) => ({
-          client_id: newClientId as string,
-          tenant_id: tenantId,
-          contact_name: c.contact_name,
-          phone: c.phone || null,
-          email: c.email || null,
-          role: c.role || null,
-        }));
-        const { error: contactsError } = await supabase
-          .from("client_contacts")
-          .insert(contactsToInsert);
-        if (contactsError)
-          console.error("Error saving contacts:", contactsError);
+      if (error) {
+        throw error;
       }
+
+      return await contactsSave.saveClientContacts(supabase, {
+        tenantId,
+        clientId: newClientId,
+        contacts: additionalContacts,
+      });
     },
-    onSuccess: () => {
-      toast.success("הלקוח נוסף בהצלחה");
+    onSuccess: (unsavedContacts) => {
+      contactsSave.announceNewClient(unsavedContacts);
       queryClient.invalidateQueries({ queryKey: ["clients", tenantId] });
       form.reset();
       setAdditionalContacts([]);
@@ -223,17 +222,19 @@ export function AddClientForm() {
     },
   });
 
-  const onSubmit = (values: FormValues) => {
+  function onSubmit(values: FormValues) {
     mutation.mutate(values);
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>
-          <Plus className="ml-2 h-4 w-4" />
-          הוסף לקוח
-        </Button>
+        {trigger ?? (
+          <Button>
+            <Plus className="ml-2 h-4 w-4" />
+            הוסף לקוח
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent
         dir="rtl"
@@ -448,7 +449,7 @@ export function AddClientForm() {
                         { key: "full_social", label: "Full Social" },
                         { key: "social_meta", label: "Social Meta" },
                         { key: "automation", label: "Automation" },
-                      ] as { key: string; label: string }[]
+                      ] as Array<{ key: string; label: string }>
                     ).map((svc) => (
                       <label
                         key={svc.key}

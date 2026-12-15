@@ -24,14 +24,27 @@ const LINE = {
   settings: { instance_id: "inst-1" },
 };
 
+/** A line of TENANT moved off Manus to the AIOS gateway. */
+const OWN_GATEWAY = "https://own-gateway.test";
+const GATEWAY_LINE = {
+  id: "gateway-1",
+  tenant_id: TENANT,
+  api_key: "key-2",
+  settings: { instance_id: "inst-2", gateway_url: OWN_GATEWAY },
+};
+
 type Call = { token: string; body: Record<string, unknown> };
 
 /** Runs these requests through the deployed handler on Staging; returns each status and body, and the gateway posts. */
-async function run(calls: Call[], failing: Record<string, string> = {}) {
+async function run(
+  calls: Array<Call>,
+  failing: Record<string, string> = {},
+  extraEnv: Record<string, string> = {},
+) {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     tables: {
-      tenant_integrations: [LINE],
+      tenant_integrations: [LINE, GATEWAY_LINE],
       tenant_users: [{ tenant_id: TENANT, user_id: MEMBER_ID }],
     },
     users: { [MEMBER]: MEMBER_ID, [OUTSIDER]: OUTSIDER_ID },
@@ -46,6 +59,8 @@ async function run(calls: Call[], failing: Record<string, string> = {}) {
     APP_ENV: "staging",
     STAGING_SAFE_MODE: "true",
     STAGING_ALLOWED_PHONE_NUMBERS: ALLOWED_PHONE,
+    WA_GATEWAY_ALLOWED_HOSTS: new URL(OWN_GATEWAY).hostname,
+    ...extraEnv,
   };
   const replies = await withRuntime({ env, fetch: http.fetch }, async () => {
     const handle = await servedHandler(new URL("./index.ts", import.meta.url));
@@ -120,6 +135,82 @@ Deno.test({
     );
 
     await t.step(
+      "send_message to a group id sends to the group, not to a phone made of its digits",
+      async () => {
+        const group = "120363413246972906@g.us";
+        const { replies, gateway } = await run(
+          [{ token: MEMBER, body: send(group) }],
+          {},
+          { APP_ENV: "production" },
+        );
+        assertStrictEquals(replies[0].status, 200);
+        assertStrictEquals(replies[0].body.sentTo, group);
+        assertEquals(gateway[0].body, { to: group, body: "שלום" });
+      },
+    );
+
+    await t.step(
+      "a line on its own gateway sends and reads status there, not on Manus, and gets no Manus QR",
+      async () => {
+        const { replies, gateway, http } = await run(
+          [
+            {
+              token: SERVICE_KEY,
+              body: { ...send(), integrationId: "gateway-1" },
+            },
+            {
+              token: SERVICE_KEY,
+              body: { action: "get_status", integrationId: "gateway-1" },
+            },
+            {
+              token: SERVICE_KEY,
+              body: { action: "get_qr_link", integrationId: "gateway-1" },
+            },
+          ],
+          {},
+          { MANUS_GATEWAY_WORKER_SECRET: "worker-secret" },
+        );
+
+        assertEquals(
+          replies.map((r) => r.status),
+          [200, 200, 409],
+        );
+        assertStrictEquals(gateway.length, 0);
+        const own = http.calls.filter((c) => c.url.origin === OWN_GATEWAY);
+        assertEquals(
+          own.map((c) => c.url.pathname),
+          [
+            "/api/v1/instances/inst-2/send/text",
+            "/api/v1/instances/inst-2/status",
+          ],
+        );
+      },
+    );
+
+    await t.step(
+      "a gateway line reads status on its gateway even when MANUS_GATEWAY_URL names that gateway",
+      async () => {
+        const { replies, http } = await run(
+          [
+            {
+              token: SERVICE_KEY,
+              body: { action: "get_status", integrationId: "gateway-1" },
+            },
+          ],
+          {},
+          { MANUS_GATEWAY_URL: OWN_GATEWAY },
+        );
+
+        assertStrictEquals(replies[0].status, 200);
+        const own = http.calls.filter((c) => c.url.origin === OWN_GATEWAY);
+        assertEquals(
+          own.map((c) => c.url.pathname),
+          ["/api/v1/instances/inst-2/status"],
+        );
+      },
+    );
+
+    await t.step(
       "send_message: the Staging guard refuses a phone off the allowlist",
       async () => {
         const { replies, gateway } = await run([
@@ -146,6 +237,36 @@ Deno.test({
           body: { error: "Internal error" },
         });
         assertStrictEquals(gateway.length, 0);
+      },
+    );
+
+    await t.step(
+      "create_instance registers the webhook on PUBLIC_API_URL, not SUPABASE_URL",
+      async () => {
+        const { gateway } = await run(
+          [
+            {
+              token: SERVICE_KEY,
+              body: {
+                action: "create_instance",
+                tenantId: TENANT,
+                displayName: "Carmen",
+              },
+            },
+          ],
+          {},
+          {
+            MANUS_GATEWAY_WORKER_SECRET: "worker-secret",
+            PUBLIC_API_URL: "https://api.aios.co.il",
+          },
+        );
+
+        assertStrictEquals(gateway.length, 1);
+        assertStrictEquals(gateway[0].url.pathname, "/api/admin/instances");
+        assertStrictEquals(
+          (gateway[0].body as { webhookUrl: string }).webhookUrl,
+          "https://api.aios.co.il/functions/v1/manus-wa-webhook",
+        );
       },
     );
   },

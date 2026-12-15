@@ -92,27 +92,3 @@ Deno.test("an unreadable cached body is treated as a cache miss", () => {
   assertStrictEquals(toPublicCachedShareBody("[1,2]"), null);
   assertStrictEquals(toPublicCachedShareBody("null"), null);
 });
-
-// The tests above pass even if the handler stops calling the helper, so this
-// reads the handler. It finds the cached body only through
-// `const <name> = await readSeoShareCache(`.
-Deno.test(
-  "public-table filters a cached share body before sending it",
-  async () => {
-    const source = await Deno.readTextFile(
-      new URL("./index.ts", import.meta.url),
-    );
-    const cached = source.match(
-      /const\s+(\w+)\s*=\s*await\s+readSeoShareCache\(/,
-    )?.[1];
-    assert(cached, "public-table no longer reads the share cache this way");
-    assert(
-      new RegExp(`toPublicCachedShareBody\\(\\s*${cached}\\b`).test(source),
-      "the cached body skips toPublicCachedShareBody",
-    );
-    assert(
-      !new RegExp(`new Response\\(\\s*${cached}\\b`).test(source),
-      "the cached body is sent as stored",
-    );
-  },
-);

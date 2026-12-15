@@ -12,7 +12,7 @@ import { Check, Search, UserPlus } from "lucide-react";
 import { useAssignableCampaigners } from "@/hooks/useAssignableCampaigners";
 
 interface CampaignerAssignmentPickerProps {
-  assignedCampaignerIds?: string[];
+  assignedCampaignerIds?: Array<string>;
   onAssign: (campaignerId: string) => void | Promise<void>;
   disabled?: boolean;
   triggerLabel?: string;
@@ -49,7 +49,7 @@ export function CampaignerAssignmentPicker({
     );
   }, [campaigners, assignedIds, search]);
 
-  const handleAssign = async (campaignerId: string) => {
+  async function handleAssign(campaignerId: string) {
     setAssigningId(campaignerId);
     try {
       await onAssign(campaignerId);
@@ -58,7 +58,7 @@ export function CampaignerAssignmentPicker({
     } finally {
       setAssigningId(null);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

@@ -16,7 +16,8 @@ import androidx.appcompat.widget.SwitchCompat
 
 /**
  * Carmen's home on the phone: her portrait, "דברו עם כרמן" for a live conversation right
- * away, and the "היי כרמן" listening switch. The system's chat opens from here.
+ * away, and the wake word listening switch (the phrases show only in settings, aios#1750). The chat
+ * opens from here.
  */
 class MainActivity : AppCompatActivity() {
 
@@ -24,6 +25,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var listenSwitch: SwitchCompat
     private lateinit var portrait: CarmenPortrait
+    private lateinit var organizationPicker: OrganizationPicker
     private var afterPermission: (() -> Unit)? = null
 
     private val refresh = object : Runnable {
@@ -55,7 +57,7 @@ class MainActivity : AppCompatActivity() {
         Notifications.createChannels(this)
         status = findViewById(R.id.home_status)
         listenSwitch = findViewById(R.id.listen_switch)
-        val portraitView = findViewById<android.view.View>(R.id.home_portrait)
+        val portraitView = findViewById<android.widget.ImageView>(R.id.home_portrait)
         // Rounded corners (the XML attribute needs API 31; minSdk is 30).
         portraitView.clipToOutline = true
         portrait = CarmenPortrait(portraitView, findViewById(R.id.home_glow))
@@ -63,6 +65,8 @@ class MainActivity : AppCompatActivity() {
         findViewById<android.view.View>(R.id.home_portrait_frame).setOnClickListener {
             withMic { WakeWordService.talk(this) }
         }
+        // The app's own organization; a pick re-reads what belongs to it, as a visit does.
+        organizationPicker = OrganizationPicker(this, findViewById(R.id.home_organization_button), ::showPortrait)
         listenSwitch.setOnClickListener { toggleListening(listenSwitch.isChecked) }
         findViewById<Button>(R.id.chat_button).setOnClickListener {
             startActivity(Intent(this, ChatActivity::class.java))
@@ -73,13 +77,17 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.home_settings_button).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        // First open after sign-in: turn on "היי כרמן" listening, as the app is for.
+        // First open after sign-in: turn on wake word listening, as the app is for.
         if (!ListeningPrefs.wasChosen(this)) withMic { WakeWordService.start(this) }
     }
 
     override fun onResume() {
         super.onResume()
         WakeWordService.resumeIfEnabled(this)
+        organizationPicker.render()
+        showPortrait()
+        // Carmen's style and the stored voice may have changed on the web; the next call speaks in it.
+        OrganizationPicker.refreshFor(this, AiosAccount(this), ::showPortrait) {}
         portrait.start()
         handler.post(refresh)
     }
@@ -88,6 +96,11 @@ class MainActivity : AppCompatActivity() {
         handler.removeCallbacks(refresh)
         portrait.stop()
         super.onPause()
+    }
+
+    /** Carmen's portrait in the organization's style as last read. */
+    private fun showPortrait() {
+        CarmenLook.showPortrait(findViewById(R.id.home_portrait))
     }
 
     private fun toggleListening(on: Boolean) {

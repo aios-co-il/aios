@@ -13,7 +13,10 @@ import { resolveOpenAIKey } from "./ai.ts";
 import {
   maybeCreateMarketingBrief,
   saveSummaryForTarget,
+  type SaveSummaryOptions,
 } from "./meeting-summary.ts";
+import { copyToMeetingRecordings } from "./meeting-summary/meeting-copy.ts";
+import { resolveSummaryUserId } from "./meeting-summary/summary-user.ts";
 import {
   buildMeetingSummaryCursorTask,
   meetingSummaryIdempotencyKey,
@@ -53,20 +56,27 @@ export async function dispatchMeetingSummaryToCursor(
     createdBy?: string | null;
     /** A person asked again. Automatic ingest stays one send per recording. */
     manual?: boolean;
+    /** The recording was unrecognized, so its summary may assign a client. */
+    assignClientFromSummary?: boolean;
   },
 ): Promise<SummaryDispatch> {
-  if (!cursorApiKey()) return { ok: false, reason: "not_configured" };
+  if (!cursorApiKey()) {
+    return { ok: false, reason: "not_configured" };
+  }
 
   const route = await loadRoute(admin, args.tenantId, { slug: "cursor" });
-  if (!route || route.provider !== "cursor")
+  if (!route || route.provider !== "cursor") {
     return { ok: false, reason: "no_route" };
+  }
 
   const userId = await resolveSummaryUserId(
     admin,
     args.tenantId,
     args.userId || args.createdBy,
   );
-  if (!userId) return { ok: false, reason: "no_user" };
+  if (!userId) {
+    return { ok: false, reason: "no_user" };
+  }
 
   const carmen = route.agent_id
     ? { id: route.agent_id }
@@ -90,6 +100,7 @@ export async function dispatchMeetingSummaryToCursor(
     client_id:
       args.clientId ?? (args.targetType === "client" ? args.targetId : null),
     brief_source: args.briefSource || "zoom_meeting",
+    assign_client_from_summary: !!args.assignClientFromSummary,
   };
 
   const claimKey = meetingSummaryIdempotencyKey(
@@ -183,7 +194,9 @@ async function claimSummarySend(
     );
     if (existing) {
       const age = Date.now() - new Date(existing.created_at).getTime();
-      if (age < MANUAL_RESEND_WINDOW_MS) return false;
+      if (age < MANUAL_RESEND_WINDOW_MS) {
+        return false;
+      }
       await admin
         .from("ai_conversation_messages")
         .update({ idempotency_key: `${args.claimKey}:spent:${existing.id}` })
@@ -211,9 +224,12 @@ export async function persistMeetingSummaryReply(
   admin: any,
   metadata: unknown,
   summary: string,
+  extras?: SaveSummaryOptions["extras"],
 ): Promise<boolean> {
   const job = meetingSummaryJobFromMetadata(metadata);
-  if (!job || !summary.trim()) return false;
+  if (!job || !summary.trim()) {
+    return false;
+  }
 
   const { fileUrl } = await saveSummaryForTarget(admin, {
     tenant_id: job.tenant_id,
@@ -223,20 +239,18 @@ export async function persistMeetingSummaryReply(
     summary,
     recording_id: job.recording_id,
     created_by: job.created_by,
+    assign_client_from_summary: job.assign_client_from_summary,
+    extras,
   });
 
-  const { data: recording } = await admin
-    .from("zoom_recordings")
-    .select("meeting_id")
-    .eq("id", job.recording_id)
-    .maybeSingle();
-  if (recording?.meeting_id) {
-    await admin
-      .from("zoom_recordings")
-      .update({ summary_md: summary, summary_file_url: fileUrl })
-      .eq("tenant_id", job.tenant_id)
-      .eq("meeting_id", recording.meeting_id);
-  }
+  await copyToMeetingRecordings(
+    admin,
+    { tenantId: job.tenant_id, recordingId: job.recording_id },
+    summary,
+    fileUrl,
+  ).catch((error) =>
+    console.error("[meeting-summary] sibling copy failed", error),
+  );
 
   if (job.target_type === "client") {
     const openaiKey = await resolveOpenAIKey();
@@ -252,21 +266,4 @@ export async function persistMeetingSummaryReply(
     }
   }
   return true;
-}
-
-async function resolveSummaryUserId(
-  // deno-lint-ignore no-explicit-any
-  admin: any,
-  tenantId: string,
-  preferred?: string | null,
-): Promise<string | null> {
-  if (preferred) return preferred;
-  const { data } = await admin
-    .from("user_roles")
-    .select("user_id")
-    .eq("tenant_id", tenantId)
-    .in("role", ["owner", "admin"])
-    .limit(1)
-    .maybeSingle();
-  return data?.user_id ?? null;
 }

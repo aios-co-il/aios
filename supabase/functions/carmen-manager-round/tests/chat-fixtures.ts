@@ -10,7 +10,9 @@ import { TENANT } from "./fake-world.ts";
 /** Tuesday 27.10.2026, 14:00 in Israel. */
 export const NOW = new Date("2026-10-27T12:00:00Z");
 
-export const SETTINGS = resolveManagerSettings(null);
+export const SETTINGS = resolveManagerSettings({
+  manager: { mode: "observe" },
+});
 
 export const CLIENT_KEY = "501234567";
 export const STAFF_KEY = "502222222";
@@ -59,7 +61,7 @@ export function staffRow(fields: Partial<ActivityRow> = {}): ActivityRow {
 }
 
 /** One thread from rows, with the staff key on the roster. */
-export function thread(rows: ActivityRow[]): Thread {
+export function thread(rows: Array<ActivityRow>): Thread {
   const [built] = buildThreads(rows, new Set([STAFF_KEY]), []);
   return built;
 }
@@ -110,13 +112,14 @@ export const REPORT_VERDICT: ChatVerdict = {
   needs_reply: true,
   is_request: true,
   complaint_ids: [],
+  read_ids: [],
   urgency: "normal",
   summary_he: "הדוח החודשי לא הגיע",
   confidence: 0.9,
 };
 
 /** A wait with a request but no request marker (c1), then the client's receipt (c2). */
-export function receiptRows(): ActivityRow[] {
+export function receiptRows(): Array<ActivityRow> {
   return [
     staffRow({ message_id: "hi", created_at: il("08:00") }),
     row({

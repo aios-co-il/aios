@@ -6,7 +6,7 @@ import {
 } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing@1/bdd";
 import { readUntilClosed, type Readable } from "./public-fetch-read.ts";
-import { bodyProblem, parseHttpResponse } from "./workshop/public-url.ts";
+import { bodyProblem, parseHttpResponse } from "./workshop/http-response.ts";
 
 const encode = (text: string) => new TextEncoder().encode(text);
 

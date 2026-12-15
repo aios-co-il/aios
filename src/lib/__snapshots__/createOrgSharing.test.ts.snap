@@ -1,0 +1,116 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`loadShareableResourcesForClient > filters each read by tenant 1`] = `
+[
+  "https://share.test/rest/v1/clients?select=id,name,meta_ads_account_id,google_ads_account_id,ga_property_id,gsc_site_url,ahrefs_domain,website,services&id=eq.client-1",
+  "https://share.test/rest/v1/social_pages?select=id,page_name,platform,client_id&tenant_id=eq.tenant-1",
+  "https://share.test/rest/v1/social_media_wordpress_sites?select=id,site_name,site_url,client_id&tenant_id=eq.tenant-1",
+  "https://share.test/rest/v1/crm_tables?select=id,name,integration_type,client_id&tenant_id=eq.tenant-1",
+  "https://share.test/rest/v1/automations?select=id,name,configuration,is_flow,active&tenant_id=eq.tenant-1&active=eq.true",
+  "https://share.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.tenant-1",
+  "https://share.test/rest/v1/tenant_integrations?select=id,integration_type,display_name,is_active,user_id,connection_visibility&tenant_id=eq.tenant-1&is_active=eq.true&shared_from_integration_id=is.null",
+]
+`;
+
+exports[`loadShareableResourcesForClient > lists the tenant's resources and marks the client's own 1`] = `
+[
+  {
+    "clientRelated": true,
+    "id": "i-fb",
+    "kind": "integration",
+    "label": "Facebook Insights",
+    "subtitle": "חיבור ארגוני",
+  },
+  {
+    "clientRelated": false,
+    "id": "i-gads",
+    "kind": "integration",
+    "label": "My Ads",
+    "subtitle": "חיבור אישי",
+  },
+  {
+    "clientRelated": true,
+    "id": "i-tg",
+    "kind": "integration",
+    "label": "Telegram",
+    "subtitle": "חיבור ארגוני",
+  },
+  {
+    "clientRelated": true,
+    "id": "i-zoom",
+    "kind": "integration",
+    "label": "Zoom",
+    "subtitle": "חיבור ארגוני",
+  },
+  {
+    "clientRelated": true,
+    "id": "i-x",
+    "kind": "integration",
+    "label": "custom_thing",
+    "subtitle": "חיבור ארגוני",
+  },
+  {
+    "clientRelated": true,
+    "id": "p1",
+    "kind": "social_page",
+    "label": "Acme Page",
+    "subtitle": "facebook",
+  },
+  {
+    "clientRelated": false,
+    "id": "p2",
+    "kind": "social_page",
+    "label": "עמוד",
+    "subtitle": null,
+  },
+  {
+    "clientRelated": true,
+    "id": "w1",
+    "kind": "wordpress_site",
+    "label": "https://blog.test",
+    "subtitle": "https://blog.test",
+  },
+  {
+    "clientRelated": true,
+    "id": "t1",
+    "kind": "crm_table",
+    "label": "Leads",
+    "subtitle": "zoom",
+  },
+  {
+    "clientRelated": false,
+    "id": "t2",
+    "kind": "crm_table",
+    "label": "Other",
+    "subtitle": undefined,
+  },
+  {
+    "clientRelated": true,
+    "id": "a1",
+    "kind": "automation",
+    "label": "Direct",
+    "subtitle": "אוטומציה",
+  },
+  {
+    "clientRelated": true,
+    "id": "a2",
+    "kind": "automation",
+    "label": "Steps",
+    "subtitle": "אוטומציה",
+  },
+  {
+    "clientRelated": true,
+    "id": "a3",
+    "kind": "automation",
+    "label": "Flow",
+    "subtitle": "זרימה",
+  },
+  {
+    "clientRelated": false,
+    "id": "a4",
+    "kind": "automation",
+    "label": "Unrelated",
+    "subtitle": "זרימה",
+  },
+]
+`;

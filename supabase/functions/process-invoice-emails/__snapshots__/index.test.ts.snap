@@ -1,0 +1,496 @@
+export const snapshot = {};
+
+snapshot[`review: each message becomes rows, skips or errors 1`] = `
+{
+  body: {
+    results: [
+      {
+        aiExtracted: true,
+        filename: "nov.pdf",
+        from: "Cloud Ltd <Billing@Cloud.co>",
+        fromEmail: "billing@cloud.co",
+        invoiceAmount: 450.5,
+        invoiceDate: "2026-11-25",
+        invoiceMonth: "2026-11",
+        invoiceName: "קבלה על ציוד",
+        matchedSupplierId: "s-cloud",
+        matchedSupplierName: "Cloud",
+        messageId: "known",
+        partId: "1",
+        subject: "חשבונית נובמבר",
+      },
+      {
+        error: "no_attachments",
+        from: "friend@mail.co",
+        messageId: "empty",
+        skipped: true,
+        subject: "שלום",
+      },
+      {
+        error: "Requested entity was not found.",
+        messageId: "missing",
+      },
+      {
+        error: "Failed to download attachment",
+        filename: "scan.png",
+        from: "x@y.co",
+        messageId: "brokenAttachment",
+        subject: "",
+      },
+      {
+        aiExtracted: true,
+        filename: "receipt.jpg",
+        from: "noreply@shop.co",
+        fromEmail: "noreply@shop.co",
+        invoiceAmount: 450.5,
+        invoiceDate: "2026-11-25",
+        invoiceMonth: "2026-11",
+        invoiceName: "קבלה על ציוד",
+        matchedSupplierId: "s-shop",
+        matchedSupplierName: "Shop Online",
+        messageId: "aiMatch",
+        partId: "1",
+        subject: "",
+      },
+      {
+        aiExtracted: false,
+        filename: "r.pdf",
+        from: "noreply@other.co",
+        fromEmail: "noreply@other.co",
+        invoiceAmount: 0,
+        invoiceDate: "2026-11-25",
+        invoiceMonth: "2026-11",
+        invoiceName: "קבלה",
+        matchedSupplierId: null,
+        matchedSupplierName: null,
+        messageId: "aiFails",
+        partId: "1",
+        subject: "קבלה",
+      },
+    ],
+  },
+  cors: "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  requests: [
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/suppliers?select=id%2Cname%2Cemail&tenant_id=eq.22222222-2222-4222-8222-222222222222",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/known?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/known/attachments/att-known",
+    },
+    {
+      body: {
+        messages: [
+          {
+            content: "You are an invoice data extraction assistant. Extract the invoice name/description, total amount, and supplier/vendor name from the provided invoice. The invoice may be in Hebrew or English. Always use the extract_invoice_data tool.",
+            role: "system",
+          },
+          {
+            content: [
+              {
+                image_url: {
+                  url: "data:application/pdf;base64,JVBERi0xLjc/+watt+known",
+                },
+                type: "image_url",
+              },
+              {
+                text: "Extract the invoice name/title, total amount, and supplier/vendor name from this invoice.",
+                type: "text",
+              },
+            ],
+            role: "user",
+          },
+        ],
+        model: "gpt-4o-mini",
+        tool_choice: {
+          function: {
+            name: "extract_invoice_data",
+          },
+          type: "function",
+        },
+        tools: [
+          {
+            function: {
+              description: "Extract invoice data",
+              name: "extract_invoice_data",
+              parameters: {
+                additionalProperties: false,
+                properties: {
+                  invoice_amount: {
+                    description: "Total amount",
+                    type: "number",
+                  },
+                  invoice_name: {
+                    description: "Invoice name/title/description",
+                    type: "string",
+                  },
+                  supplier_name: {
+                    description: "Supplier/vendor name",
+                    type: "string",
+                  },
+                },
+                required: [
+                  "invoice_name",
+                  "invoice_amount",
+                ],
+                type: "object",
+              },
+            },
+            type: "function",
+          },
+        ],
+      },
+      method: "POST",
+      url: "https://api.openai.com/v1/chat/completions",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/empty?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/missing?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/brokenAttachment?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/brokenAttachment/attachments/att-missing",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/aiMatch?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/aiMatch/attachments/att-ai",
+    },
+    {
+      body: {
+        messages: [
+          {
+            content: "You are an invoice data extraction assistant. Extract the invoice name/description, total amount, and supplier/vendor name from the provided invoice. The invoice may be in Hebrew or English. Always use the extract_invoice_data tool.",
+            role: "system",
+          },
+          {
+            content: [
+              {
+                image_url: {
+                  url: "data:image/jpeg;base64,JVBERi0xLjc/+watt+ai",
+                },
+                type: "image_url",
+              },
+              {
+                text: "Extract the invoice name/title, total amount, and supplier/vendor name from this invoice.",
+                type: "text",
+              },
+            ],
+            role: "user",
+          },
+        ],
+        model: "gpt-4o-mini",
+        tool_choice: {
+          function: {
+            name: "extract_invoice_data",
+          },
+          type: "function",
+        },
+        tools: [
+          {
+            function: {
+              description: "Extract invoice data",
+              name: "extract_invoice_data",
+              parameters: {
+                additionalProperties: false,
+                properties: {
+                  invoice_amount: {
+                    description: "Total amount",
+                    type: "number",
+                  },
+                  invoice_name: {
+                    description: "Invoice name/title/description",
+                    type: "string",
+                  },
+                  supplier_name: {
+                    description: "Supplier/vendor name",
+                    type: "string",
+                  },
+                },
+                required: [
+                  "invoice_name",
+                  "invoice_amount",
+                ],
+                type: "object",
+              },
+            },
+            type: "function",
+          },
+        ],
+      },
+      method: "POST",
+      url: "https://api.openai.com/v1/chat/completions",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/aiFails?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/aiFails/attachments/att-ai-fail",
+    },
+    {
+      body: {
+        messages: [
+          {
+            content: "You are an invoice data extraction assistant. Extract the invoice name/description, total amount, and supplier/vendor name from the provided invoice. The invoice may be in Hebrew or English. Always use the extract_invoice_data tool.",
+            role: "system",
+          },
+          {
+            content: [
+              {
+                image_url: {
+                  url: "data:application/pdf;base64,JVBERi0xLjc/+watt+ai+fail",
+                },
+                type: "image_url",
+              },
+              {
+                text: "Extract the invoice name/title, total amount, and supplier/vendor name from this invoice.",
+                type: "text",
+              },
+            ],
+            role: "user",
+          },
+        ],
+        model: "gpt-4o-mini",
+        tool_choice: {
+          function: {
+            name: "extract_invoice_data",
+          },
+          type: "function",
+        },
+        tools: [
+          {
+            function: {
+              description: "Extract invoice data",
+              name: "extract_invoice_data",
+              parameters: {
+                additionalProperties: false,
+                properties: {
+                  invoice_amount: {
+                    description: "Total amount",
+                    type: "number",
+                  },
+                  invoice_name: {
+                    description: "Invoice name/title/description",
+                    type: "string",
+                  },
+                  supplier_name: {
+                    description: "Supplier/vendor name",
+                    type: "string",
+                  },
+                },
+                required: [
+                  "invoice_name",
+                  "invoice_amount",
+                ],
+                type: "object",
+              },
+            },
+            type: "function",
+          },
+        ],
+      },
+      method: "POST",
+      url: "https://api.openai.com/v1/chat/completions",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`review without an OpenAI key keeps the email's own values 1`] = `
+{
+  body: {
+    results: [
+      {
+        aiExtracted: false,
+        filename: "nov.pdf",
+        from: "Cloud Ltd <Billing@Cloud.co>",
+        fromEmail: "billing@cloud.co",
+        invoiceAmount: 0,
+        invoiceDate: "2026-11-25",
+        invoiceMonth: "2026-11",
+        invoiceName: "חשבונית נובמבר",
+        matchedSupplierId: "s-cloud",
+        matchedSupplierName: "Cloud",
+        messageId: "known",
+        partId: "1",
+        subject: "חשבונית נובמבר",
+      },
+      {
+        aiExtracted: false,
+        filename: "receipt.jpg",
+        from: "noreply@shop.co",
+        fromEmail: "noreply@shop.co",
+        invoiceAmount: 0,
+        invoiceDate: "2026-11-25",
+        invoiceMonth: "2026-11",
+        invoiceName: "receipt.jpg",
+        matchedSupplierId: null,
+        matchedSupplierName: null,
+        messageId: "aiMatch",
+        partId: "1",
+        subject: "",
+      },
+    ],
+  },
+  cors: "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  requests: [
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/suppliers?select=id%2Cname%2Cemail&tenant_id=eq.22222222-2222-4222-8222-222222222222",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/known?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/known/attachments/att-known",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/aiMatch?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/aiMatch/attachments/att-ai",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`store: saved rows' attachments are uploaded as the user 1`] = `
+{
+  body: {
+    results: [
+      {
+        filePath: "22222222-2222-4222-8222-222222222222/gmail-invoices/<uuid>.pdf",
+        messageId: "known",
+        partId: "1",
+      },
+    ],
+  },
+  cors: "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  requests: [
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/known?format=full",
+    },
+    {
+      body: null,
+      method: "GET",
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/known/attachments/att-known",
+    },
+    {
+      body: "<application/pdf: 17 bytes>",
+      method: "POST",
+      url: "https://project.supabase.test/storage/v1/object/supplier-invoices/22222222-2222-4222-8222-222222222222/gmail-invoices/<uuid>.pdf",
+    },
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`refusals: preflight, no auth header, bad request 1`] = `
+{
+  badRequest: {
+    body: {
+      error: "Missing messageIds or tenantId",
+    },
+    cors: "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    requests: [
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/gmail_tokens?select=*&user_id=eq.user-1",
+      },
+    ],
+    status: 500,
+  },
+  noAuth: {
+    body: {
+      error: "No authorization header",
+    },
+    cors: "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    requests: [],
+    status: 500,
+  },
+  preflight: {
+    body: null,
+    cors: "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    requests: [],
+    status: 200,
+  },
+}
+`;

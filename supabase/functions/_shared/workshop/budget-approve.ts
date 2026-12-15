@@ -1,9 +1,5 @@
-import {
-  approvesRequest,
-  budgetOf,
-  requestFresh,
-  withBudget,
-} from "./budget.ts";
+import { requestFresh } from "./budget-check.ts";
+import { approvesRequest, budgetOf, withBudget } from "./budget.ts";
 import type { PaidTool } from "./budget-types.ts";
 
 /**
@@ -21,8 +17,12 @@ export function approveFromMessage(
 } | null {
   const budget = budgetOf(payload);
   const request = budget.request;
-  if (!request || !requestFresh(request, now)) return null;
-  if (!approvesRequest(userText, request.code)) return null;
+  if (!request || !requestFresh(request, now)) {
+    return null;
+  }
+  if (!approvesRequest(userText, request.code)) {
+    return null;
+  }
   return {
     payload: withBudget(payload, {
       ...budget,

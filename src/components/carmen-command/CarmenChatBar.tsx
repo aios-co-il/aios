@@ -1,6 +1,3 @@
-import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
-import { CarmenPortrait } from "@/components/carmen-profile/CarmenPortrait";
-import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import {
   forwardRef,
   useCallback,
@@ -47,9 +44,9 @@ import {
   workshopEventFrom,
   workshopRequestParts,
 } from "@/lib/workshopBridge";
-import { answerableIndex, hidePartialQuickReplies } from "@/lib/quickReplies";
+import { answerableIndex } from "@/lib/quickReplies";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import type { CarmenFaceState } from "./CarmenFace";
+import type { CarmenFaceState } from "./carmenFaceState";
 import {
   type RealtimeCallbacks,
   startRealtimeVoice,
@@ -59,16 +56,22 @@ import {
   type CarmenVoice,
   isElevenLabsVoice,
   toCarmenVoice,
-  VOICE_STORAGE_KEY,
 } from "./carmenVoices";
+import { isQuietChat } from "./choices/brainPickDecision";
+import { useApplyBrainPick } from "./choices/useApplyBrainPick";
+import { useCarmenVoicePick } from "./choices/useCarmenVoicePick";
 import { CarmenVoiceOptions } from "./CarmenVoiceOptions";
+import { SendOrStopButton } from "./SendOrStopButton";
+import { useRunControl } from "./useRunControl";
 import {
   type ElevenLabsSession,
   startElevenLabsVoice,
 } from "./elevenLabsVoice";
 import { useSavePronunciation } from "./useSavePronunciation";
 import { replyShownThisTurn } from "./chatDedupe";
-import { ChatMessageRow } from "./ChatMessageRow";
+import { ChatMessageList, type ListedMessage } from "./ChatMessageList";
+import { ProjectFocusBanner } from "./ProjectVoice";
+import { projectInFocus, projectOf } from "@/lib/projectChat";
 import { scrollToAnswerStart } from "./chatScroll";
 import { ChatTopicRail } from "./ChatTopicRail";
 import { ThinkingGalaxy } from "./ThinkingGalaxy";
@@ -116,28 +119,50 @@ import {
   transcribeAudioBlob,
   type MicCaptureMode,
 } from "@/lib/carmenTranscribeOnly";
-import type { SystemFixContextMetadata } from "@/lib/systemFixContext";
+import type { ScreenContextMetadata } from "@/lib/systemFixContext";
+import { SCREEN_CONTEXT_SOURCE } from "@functions/_shared/carmen/screen-context.ts";
 import { systemFixPromptAddon } from "@/lib/systemFixContext";
+import type { PanelChannel } from "./device/panelStep";
+import {
+  deviceToolsToSend,
+  stepRequestFields,
+  type StreamDevice,
+} from "./device/deviceRequest";
+import type { DeviceActionReply } from "@functions/_shared/carmen/device/contract.ts";
+import {
+  deviceActionFrom,
+  isStepUnavailable,
+  STEP_UNAVAILABLE_TEXT,
+} from "./device/deviceReply";
+import {
+  holdsReplyKey,
+  joinStepAnswer,
+  joinStepLine,
+  STEP_TIMEOUT_TEXT,
+  stepEndText,
+  withStepReplyKey,
+} from "./device/stepMessages";
+import { TrustedSites } from "./device/TrustedSites";
+import { useBrowserSteps } from "./device/useBrowserSteps";
 import {
   COMMAND_CENTER_FILE_ACCEPT,
   COMMAND_CENTER_MAX_FILES,
-  formatAttachmentsForPrompt,
+  carmenTurn,
   uploadCommandCenterAttachments,
   type CommandCenterAttachment,
 } from "@/lib/commandCenterAttachments";
+import type { TurnPictureAttachment } from "../../../supabase/functions/run-ai-agent/attachments/contract.ts";
 
-interface ChatMessage {
-  id?: string;
-  role: "user" | "assistant" | "tool_call";
-  content?: string;
-  attachments?: CommandCenterAttachment[];
-  tool?: string;
-  speaker?: string;
-  channel?: string;
+/** Shown while a browser step waits for the extension's panel (AIO-656). */
+const BROWSER_STEP_LABEL = "עובדת בדפדפן שלך…";
+
+interface ChatMessage extends ListedMessage {
   input_mode?: CarmenInputMode;
   delivery_mode?: "text" | "realtime";
   /** The turn's reply_key: the same answer saved by client and server. */
   replyKey?: string;
+  /** The reply_keys of the browser-step continuations joined into this answer. */
+  stepReplyKeys?: ReadonlyArray<string>;
 }
 
 export interface CarmenChatBarHandle {
@@ -161,7 +186,9 @@ interface CarmenChatBarProps {
   onHudModeChange?: (mode: HudStage) => void;
   /** sidecar = system-fix panel with screen context (text + attachments + transcribe) */
   mode?: "default" | "sidecar";
-  contextMetadata?: SystemFixContextMetadata | null;
+  contextMetadata?: ScreenContextMetadata | null;
+  /** The Chrome extension's side panel framing the chat, for browser steps; null elsewhere. */
+  browserPanel?: PanelChannel | null;
   sidecarPlaceholder?: string;
   /** Extra controls shown inside the composer, above the input row. */
   composerAccessory?: ReactNode;
@@ -191,6 +218,7 @@ export const CarmenChatBar = forwardRef<
     onHudModeChange,
     mode = "default",
     contextMetadata = null,
+    browserPanel = null,
     sidecarPlaceholder,
     composerAccessory,
     startFresh = false,
@@ -198,16 +226,27 @@ export const CarmenChatBar = forwardRef<
   },
   ref,
 ) {
-  const identity = useCarmenIdentity();
   const isSidecar = mode === "sidecar";
+  // A browser step may move the tab, so a continuation sends the tab the panel shares now.
+  const contextMetadataRef = useRef(contextMetadata);
+  contextMetadataRef.current = contextMetadata;
   const [input, setInput] = useState("");
-  const [attachments, setAttachments] = useState<CommandCenterAttachment[]>([]);
+  const [attachments, setAttachments] = useState<
+    Array<CommandCenterAttachment>
+  >([]);
   const [uploadingAttachments, setUploadingAttachments] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<Array<ChatMessage>>([]);
   const [streamingText, setStreamingText] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
-  const [liveStreamIds, setLiveStreamIds] = useState<string[]>([]);
-  const liveStreamIdsRef = useRef<string[]>([]);
+  // Read synchronously by sendText, so a message typed mid-answer is queued, not sent in parallel.
+  const isStreamingRef = useRef(false);
+  useEffect(() => {
+    isStreamingRef.current = isStreaming;
+  }, [isStreaming]);
+  const run = useRunControl(tenantId);
+  const browserSteps = useBrowserSteps(browserPanel);
+  const [liveStreamIds, setLiveStreamIds] = useState<Array<string>>([]);
+  const liveStreamIdsRef = useRef<Array<string>>([]);
   liveStreamIdsRef.current = liveStreamIds;
   const streamBufRef = useRef<Record<string, string>>({});
   const [inputMode, setInputMode] = useState<CarmenInputMode>("typed");
@@ -221,10 +260,8 @@ export const CarmenChatBar = forwardRef<
   const [isMuted, setIsMuted] = useState(false);
   const [isOutputMuted, setIsOutputMuted] = useState(false);
   const [isPreviewingVoice, setIsPreviewingVoice] = useState(false);
-  // null = no pick saved: live voice speaks Carmen's configured voice (ai_agents.voice).
-  const [selectedVoice, setSelectedVoice] = useState<CarmenVoice | null>(() =>
-    toCarmenVoice(localStorage.getItem(VOICE_STORAGE_KEY)),
-  );
+  // null = no pick stored: live voice speaks Carmen's configured voice (ai_agents.voice).
+  const { voice: selectedVoice, saveVoice } = useCarmenVoicePick(tenantId);
   const [showHistory, setShowHistory] = useState(false);
   const historyVisible = historyOpen ?? showHistory;
   const setHistory = (open: boolean) => {
@@ -240,7 +277,7 @@ export const CarmenChatBar = forwardRef<
   const audioCtxRef = useRef<AudioContext | null>(null);
   const playingRef = useRef<HTMLAudioElement | null>(null);
   // Sentence-streaming TTS: queue of segments + generation counter for cancellation
-  const ttsQueueRef = useRef<string[]>([]);
+  const ttsQueueRef = useRef<Array<string>>([]);
   const ttsPumpingRef = useRef(false);
   const ttsGenRef = useRef(0);
   // Continuous conversation mode (VAD): refs so async loops see fresh state
@@ -248,13 +285,22 @@ export const CarmenChatBar = forwardRef<
   const inputModeRef = useRef<CarmenInputMode>("typed");
   const micStreamRef = useRef<MediaStream | null>(null);
   const transcribeRecorderRef = useRef<MediaRecorder | null>(null);
-  const transcribeChunksRef = useRef<Blob[]>([]);
+  const transcribeChunksRef = useRef<Array<Blob>>([]);
   // OpenAI Realtime session — the only Command Center voice path
   const realtimeRef = useRef<RealtimeHandle | null>(null);
   const { toast } = useToast();
   const { userId } = useCurrentUser();
   const queryClient = useQueryClient();
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const chatIsQuiet = isQuietChat({
+    messageCount: messages.length,
+    conversationId,
+    streaming: isStreaming,
+    liveVoice: isConvMode,
+    voiceNote: isTranscribeRecording || isTranscribing,
+    channelStatus: brain.status,
+  });
+  useApplyBrainPick(brain, tenantId, chatIsQuiet);
   const hud = hudStage({
     routeType: brain.selected.route_type,
     debating: brain.status === "debating",
@@ -277,7 +323,9 @@ export const CarmenChatBar = forwardRef<
     revealPendingRef.current = true;
   };
   useLayoutEffect(() => {
-    if (!revealPendingRef.current) return;
+    if (!revealPendingRef.current) {
+      return;
+    }
     revealPendingRef.current = false;
     scrollToAnswerStart(listRef.current, answerRef.current);
   }, [messages, streamingText]);
@@ -297,7 +345,9 @@ export const CarmenChatBar = forwardRef<
         const {
           data: { session },
         } = await supabase.auth.getSession();
-        if (!session) return null;
+        if (!session) {
+          return null;
+        }
         const res = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/carmen-speak`,
           {
@@ -326,14 +376,18 @@ export const CarmenChatBar = forwardRef<
   /** Play one audio blob through an analyser so the face moves with it. Resolves on end. */
   const playBlob = useCallback(
     async (blob: Blob, gen: number) => {
-      if (ttsGenRef.current !== gen) return;
+      if (ttsGenRef.current !== gen) {
+        return;
+      }
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       playingRef.current = audio;
       try {
         const ctx = audioCtxRef.current ?? new AudioContext();
         audioCtxRef.current = ctx;
-        if (ctx.state === "suspended") await ctx.resume();
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
         const src = ctx.createMediaElementSource(audio);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
@@ -341,7 +395,9 @@ export const CarmenChatBar = forwardRef<
         analyser.connect(ctx.destination);
         const buf = new Uint8Array(analyser.frequencyBinCount);
         const tick = () => {
-          if (playingRef.current !== audio) return;
+          if (playingRef.current !== audio) {
+            return;
+          }
           analyser.getByteTimeDomainData(buf);
           let sum = 0;
           for (let i = 0; i < buf.length; i++) {
@@ -375,7 +431,9 @@ export const CarmenChatBar = forwardRef<
    * current one is playing, so speech flows continuously as text streams in.
    */
   const pumpTts = useCallback(async () => {
-    if (ttsPumpingRef.current) return;
+    if (ttsPumpingRef.current) {
+      return;
+    }
     ttsPumpingRef.current = true;
     const gen = ttsGenRef.current;
     onFaceState("speaking");
@@ -388,19 +446,27 @@ export const CarmenChatBar = forwardRef<
             ? fetchTts(ttsQueueRef.current.shift()!)
             : null);
         prefetch = null;
-        if (!next) break;
+        if (!next) {
+          break;
+        }
         const blob = await next;
-        if (ttsGenRef.current !== gen) break;
-        if (ttsQueueRef.current.length)
+        if (ttsGenRef.current !== gen) {
+          break;
+        }
+        if (ttsQueueRef.current.length) {
           prefetch = fetchTts(ttsQueueRef.current.shift()!);
-        if (blob) await playBlob(blob, gen);
+        }
+        if (blob) {
+          await playBlob(blob, gen);
+        }
       }
     } finally {
       ttsPumpingRef.current = false;
       if (ttsGenRef.current === gen) {
         // More sentences may have arrived while the last one was playing
-        if (ttsQueueRef.current.length) pumpTts();
-        else {
+        if (ttsQueueRef.current.length) {
+          pumpTts();
+        } else {
           audioLevelRef.current = 0;
           // Live speech is Realtime — never reopen the old transcribe loop.
           if (
@@ -419,7 +485,9 @@ export const CarmenChatBar = forwardRef<
   const enqueueSpeech = useCallback(
     (segment: string) => {
       const clean = segment.trim();
-      if (!clean) return;
+      if (!clean) {
+        return;
+      }
       ttsQueueRef.current.push(clean);
       pumpTts();
     },
@@ -431,18 +499,24 @@ export const CarmenChatBar = forwardRef<
     buf: string,
     minLen: number,
   ): [string, string] | null => {
-    if (buf.length < minLen) return null;
+    if (buf.length < minLen) {
+      return null;
+    }
     const re = /[.!?…]["']?(?=\s|$)|\n/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(buf))) {
       const end = m.index + m[0].length;
-      if (end >= minLen) return [buf.slice(0, end), buf.slice(end)];
+      if (end >= minLen) {
+        return [buf.slice(0, end), buf.slice(end)];
+      }
     }
     return null;
   };
 
   const rememberConv = (id: string | null | undefined, seatSlug?: string) => {
-    if (!id) return;
+    if (!id) {
+      return;
+    }
     conversationIdRef.current = id;
     setConversationId(id);
     onConversationIdChange?.(id);
@@ -461,23 +535,43 @@ export const CarmenChatBar = forwardRef<
       trimmed: string,
       history: Array<{ role: string; content: string }>,
       boundConvId: string,
-      ctxMeta: SystemFixContextMetadata | null,
+      ctxMeta: ScreenContextMetadata | null,
       // A model brain or "נתב חכם" that runs Carmen's loop (server re-checks it).
       runBrain?: string,
+      // The panel's tools to offer, or the browser step this request continues (AIO-656).
+      device?: StreamDevice,
+      // The pictures attached to this message, by storage path (AIO-675).
+      pictures: Array<TurnPictureAttachment> = [],
     ) => {
       // The reply belongs to the brain that started it, even if the picker changes.
       const persistSlug = runBrain ?? brain.selected?.slug;
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("לא מחוברת");
+      if (!session) {
+        throw new Error("לא מחוברת");
+      }
       const workshop = workshopRequestParts(getWorkshopContext());
       const promptAddon =
-        [ctxMeta ? systemFixPromptAddon(ctxMeta) : "", workshop?.promptAddon]
+        [
+          // Only an AIOS screen joins the system prompt. A browser tab is the page's own
+          // words, which the server adds to the user's turn as data.
+          ctxMeta?.source === SCREEN_CONTEXT_SOURCE.commandCenterSidebar
+            ? systemFixPromptAddon(ctxMeta)
+            : "",
+          workshop?.promptAddon,
+        ]
           .filter(Boolean)
           .join("\n\n") || undefined;
       // The server saves the answer under this key too, even if the panel closes.
       const replyKey = crypto.randomUUID();
+      const continuation = device?.continuation;
+      if (continuation) {
+        setMessages((prev) =>
+          withStepReplyKey(prev, continuation.intoReplyKey, replyKey),
+        );
+      }
+      const runId = continuation?.runId ?? run.begin();
       const res = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/run-ai-agent`,
         {
@@ -487,7 +581,8 @@ export const CarmenChatBar = forwardRef<
             Authorization: `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({
-            command_text: trimmed,
+            ...stepRequestFields(trimmed, device),
+            attachments: pictures.length ? pictures : undefined,
             tenant_id: tenantId,
             surface: "internal_chat",
             stream: true,
@@ -502,43 +597,59 @@ export const CarmenChatBar = forwardRef<
             workshop_artifact_id: workshop?.workshopArtifactId ?? undefined,
             workshop_client_id: workshop?.workshopClientId ?? undefined,
             brain_slug: runBrain || undefined,
+            run_id: runId,
           }),
         },
       );
-      if (!res.ok)
+      const refused =
+        Boolean(continuation) &&
+        res.status === 409 &&
+        isStepUnavailable(await res.json().catch(() => null));
+      if (!res.ok && !refused) {
         throw new Error(
           res.status === 429
             ? "חריגה ממגבלת הקצב — נסי שוב עוד רגע"
             : "שגיאה בתקשורת עם כרמן",
         );
+      }
 
-      const reader = res.body!.getReader();
+      const reader = refused ? null : (res.body?.getReader() ?? null);
       const decoder = new TextDecoder();
       let buffer = "";
       let answer = "";
-      let gotDone = false;
+      let gotDone = refused;
+      let unavailable = refused;
+      let deviceAction: DeviceActionReply | null = null;
       let streamError = "";
       let speechBuf = "";
       let firstSegmentSent = false;
       let boundId = boundConvId;
 
-      while (true) {
+      while (reader) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
         for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
+          if (!line.startsWith("data: ")) {
+            continue;
+          }
           const payload = line.slice(6);
-          if (payload === "[DONE]") continue;
+          if (payload === "[DONE]") {
+            continue;
+          }
           try {
             const parsed = JSON.parse(payload);
+            deviceAction = deviceActionFrom(parsed) ?? deviceAction;
             if (parsed.type === "token") {
               answer += parsed.content;
-              if (boundId)
+              if (boundId) {
                 streamBufRef.current[boundId] =
                   (streamBufRef.current[boundId] || "") + parsed.content;
+              }
               if (streamAppliesToActive(boundId, conversationIdRef.current)) {
                 setStreamingText(
                   boundId ? streamBufRef.current[boundId] : answer,
@@ -571,7 +682,9 @@ export const CarmenChatBar = forwardRef<
               }
             } else if (parsed.type === "workshop") {
               const event = workshopEventFrom(parsed);
-              if (event) emitWorkshopEvent(event);
+              if (event) {
+                emitWorkshopEvent(event);
+              }
             } else if (
               parsed.type === "skin" &&
               typeof parsed.slug === "string" &&
@@ -591,12 +704,28 @@ export const CarmenChatBar = forwardRef<
                 typeof parsed.error === "string" ? parsed.error : "שגיאה";
             } else if (parsed.type === "done") {
               gotDone = true;
-              if (!streamError && parsed.success === false)
+              unavailable = Boolean(continuation) && isStepUnavailable(parsed);
+              // A turn paused at a browser step without text of its own saves the pause line.
+              if (
+                deviceAction &&
+                !answer &&
+                typeof parsed.output === "string"
+              ) {
+                answer = parsed.output;
+              }
+              if (!streamError && !unavailable && parsed.success === false) {
                 streamError =
                   typeof parsed.error === "string" ? parsed.error : "";
+              }
               // A brain that failed before writing anything explains why here.
-              if (!answer && typeof parsed.error === "string" && parsed.error)
+              if (
+                !answer &&
+                !unavailable &&
+                typeof parsed.error === "string" &&
+                parsed.error
+              ) {
                 answer = `⚠️ ${parsed.error}`;
+              }
             }
           } catch {
             /* partial line */
@@ -604,38 +733,41 @@ export const CarmenChatBar = forwardRef<
         }
       }
 
-      if (shouldSpeakWithLegacyTts(inputModeRef.current) && speechBuf.trim())
+      if (shouldSpeakWithLegacyTts(inputModeRef.current) && speechBuf.trim()) {
         enqueueSpeech(speechBuf);
-      const finalText =
-        answer ||
-        (streamError
-          ? `⚠️ כרמן לא הצליחה לענות: ${streamError}`
-          : gotDone
-            ? ""
-            : "⚠️ החיבור נותק באמצע — נסי שוב.");
+      }
+      const finalText = unavailable
+        ? STEP_UNAVAILABLE_TEXT
+        : answer ||
+          (streamError
+            ? `⚠️ כרמן לא הצליחה לענות: ${streamError}`
+            : gotDone
+              ? ""
+              : "⚠️ החיבור נותק באמצע — נסי שוב.");
       if (finalText) {
         if (streamAppliesToActive(boundId, conversationIdRef.current)) {
-          // The server's saved copy of this turn may have arrived first.
+          const own: ChatMessage = {
+            role: "assistant",
+            content: finalText,
+            speaker: "carmen",
+            channel: runBrain || "internal",
+            replyKey,
+            ...tagChatTurn("typed"),
+          };
+          // A continuation's text joins the paused answer; otherwise the server's saved copy
+          // of this turn may have arrived first.
           setMessages((prev) =>
-            prev.some((m) => m.replyKey === replyKey)
-              ? prev
-              : [
-                  ...prev,
-                  {
-                    role: "assistant",
-                    content: finalText,
-                    speaker: "carmen",
-                    channel: runBrain || "internal",
-                    replyKey,
-                    ...tagChatTurn("typed"),
-                  },
-                ],
+            continuation
+              ? joinStepAnswer(prev, replyKey, finalText, own)
+              : prev.some((m) => holdsReplyKey(m, replyKey))
+                ? prev
+                : [...prev, own],
           );
           setStreamingText("");
         }
         if (boundId) {
           // A cut-off stream is not saved: the server saves the full answer.
-          if (gotDone)
+          if (gotDone) {
             brain
               .persistAssistant(boundId, finalText, replyKey, persistSlug)
               .then(() =>
@@ -643,14 +775,22 @@ export const CarmenChatBar = forwardRef<
                   queryKey: ["cc-conversations", tenantId],
                 }),
               );
+          }
           delete streamBufRef.current[boundId];
         }
       } else if (streamAppliesToActive(boundId, conversationIdRef.current)) {
         setStreamingText("");
       }
-      if (streamAppliesToActive(boundId, conversationIdRef.current))
+      if (streamAppliesToActive(boundId, conversationIdRef.current)) {
         revealAnswer();
-      return finalText;
+      }
+      return {
+        deviceAction: unavailable ? null : deviceAction,
+        unavailable,
+        runId,
+        replyKey,
+        conversationId: boundId,
+      };
     },
     [tenantId, enqueueSpeech, brain, queryClient],
   );
@@ -660,13 +800,24 @@ export const CarmenChatBar = forwardRef<
       text: string,
       opts?: {
         inputMode?: CarmenInputMode;
-        attachments?: CommandCenterAttachment[];
+        attachments?: Array<CommandCenterAttachment>;
       },
     ) => {
       const trimmed = text.trim();
       const pendingAttachments = opts?.attachments ?? attachments;
-      if ((!trimmed && pendingAttachments.length === 0) || !tenantId) return;
+      if ((!trimmed && pendingAttachments.length === 0) || !tenantId) {
+        return;
+      }
       const activeId = conversationIdRef.current;
+      // Typed while Carmen still answers this chat: send it once she finishes (or is stopped).
+      if (isStreamingRef.current) {
+        run.enqueue({ text: trimmed, attachments: pendingAttachments });
+        // A new message drops a browser step's card; the run then continues on the closed step.
+        browserSteps.cancelWaitingStep();
+        setInput("");
+        setAttachments([]);
+        return;
+      }
       if (
         composerLockedForChat({
           conversationId: activeId,
@@ -682,6 +833,7 @@ export const CarmenChatBar = forwardRef<
         return;
       }
       stopSpeech();
+      const stopMark = browserSteps.mark();
       const mode: CarmenInputMode =
         opts?.inputMode ??
         (convModeRef.current ? inputModeRef.current : "typed");
@@ -694,9 +846,11 @@ export const CarmenChatBar = forwardRef<
       const sendRoute = brain.selected;
       const displayText =
         trimmed || (pendingAttachments.length ? "📎 קבצים מצורפים" : "");
-      const agentText = pendingAttachments.length
-        ? formatAttachmentsForPrompt(pendingAttachments, trimmed)
-        : trimmed;
+      // Carmen's own loop also reads each picture from storage, by its path (AIO-675).
+      const { commandText: agentText, pictures } = carmenTurn(
+        pendingAttachments,
+        trimmed,
+      );
       setMessages((prev) => [
         ...prev,
         {
@@ -712,6 +866,7 @@ export const CarmenChatBar = forwardRef<
       ]);
       setInput("");
       setAttachments([]);
+      isStreamingRef.current = true;
       setIsStreaming(true);
       setStreamingText("");
       scrollDown();
@@ -737,20 +892,65 @@ export const CarmenChatBar = forwardRef<
         });
         rememberConv(routed.conversation_id);
         boundId = routed.conversation_id || conversationIdRef.current;
-        if (boundId)
+        if (boundId) {
           setLiveStreamIds((prev) =>
             prev.includes(boundId!) ? prev : [...prev, boundId!],
           );
+        }
         if (routed.stream) {
-          await streamInternal(
+          const offered = isSidecar
+            ? deviceToolsToSend(browserPanel)
+            : undefined;
+          const streamed = await streamInternal(
             agentText,
             history,
             boundId || "",
             ctxMeta,
             routed.run_brain,
+            { tools: offered },
+            pictures,
           );
-          if (mode === "transcribe_only")
+          if (streamed.deviceAction) {
+            /** Adds a line about the browser step to the paused answer. */
+            function addStepLine(line: string) {
+              setMessages((prev) =>
+                joinStepLine(prev, streamed.replyKey, line, {
+                  role: "assistant",
+                  content: line,
+                  speaker: "carmen",
+                }),
+              );
+            }
+            const end = await browserSteps.run({
+              first: streamed.deviceAction,
+              offered,
+              since: stopMark,
+              onTimeout: () => addStepLine(STEP_TIMEOUT_TEXT),
+              continueRun: (actionId, tools) =>
+                streamInternal(
+                  agentText,
+                  history,
+                  streamed.conversationId,
+                  isSidecar ? contextMetadataRef.current : null,
+                  routed.run_brain,
+                  {
+                    tools,
+                    continuation: {
+                      actionId,
+                      runId: streamed.runId,
+                      intoReplyKey: streamed.replyKey,
+                    },
+                  },
+                ),
+            });
+            const endLine = stepEndText(end);
+            if (endLine) {
+              addStepLine(endLine);
+            }
+          }
+          if (mode === "transcribe_only") {
             logTranscribeOnlyEvent("text_response", { stream: true });
+          }
         } else if (
           routed.inline_reply &&
           streamAppliesToActive(boundId, conversationIdRef.current)
@@ -793,9 +993,12 @@ export const CarmenChatBar = forwardRef<
           variant: "destructive",
         });
       } finally {
+        isStreamingRef.current = false;
         setIsStreaming(false);
-        if (boundId)
+        run.end();
+        if (boundId) {
           setLiveStreamIds((prev) => prev.filter((id) => id !== boundId));
+        }
         queryClient.invalidateQueries({
           queryKey: ["cc-conversations", tenantId],
         });
@@ -813,18 +1016,21 @@ export const CarmenChatBar = forwardRef<
       liveStreamIds,
       isSidecar,
       contextMetadata,
+      browserPanel,
+      browserSteps,
     ],
   );
 
   const handleAttachmentPick = useCallback(
     async (files: FileList | null) => {
       if (!files?.length || !userId) {
-        if (!userId)
+        if (!userId) {
           toast({
             title: "לא מחובר",
             description: "רענן את הדף ונסה שוב.",
             variant: "destructive",
           });
+        }
         return;
       }
       if (attachments.length >= COMMAND_CENTER_MAX_FILES) {
@@ -850,7 +1056,9 @@ export const CarmenChatBar = forwardRef<
         });
       } finally {
         setUploadingAttachments(false);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
       }
     },
     [attachments.length, toast, userId],
@@ -891,7 +1099,9 @@ export const CarmenChatBar = forwardRef<
 
   const askCarmenBrain = useCallback(
     async (question: string): Promise<string> => {
-      if (!question.trim() || !tenantId) return "לא התקבלה שאלה.";
+      if (!question.trim() || !tenantId) {
+        return "לא התקבלה שאלה.";
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -931,7 +1141,9 @@ export const CarmenChatBar = forwardRef<
         const {
           data: { session },
         } = await supabase.auth.getSession();
-        if (!session) return "שגיאת התחברות למערכת.";
+        if (!session) {
+          return "שגיאת התחברות למערכת.";
+        }
         const res = await fetch(
           `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/run-ai-agent`,
           {
@@ -956,7 +1168,9 @@ export const CarmenChatBar = forwardRef<
             signal: controller.signal,
           },
         );
-        if (!res.ok || !res.body) return "לא הצלחתי לגשת למערכת כרגע.";
+        if (!res.ok || !res.body) {
+          return "לא הצלחתי לגשת למערכת כרגע.";
+        }
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
@@ -964,30 +1178,39 @@ export const CarmenChatBar = forwardRef<
         let streamError: string | null = null;
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done) {
+            break;
+          }
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split("\n");
           buffer = lines.pop() ?? "";
           for (const line of lines) {
-            if (!line.startsWith("data: ")) continue;
+            if (!line.startsWith("data: ")) {
+              continue;
+            }
             const payload = line.slice(6);
-            if (payload === "[DONE]") continue;
+            if (payload === "[DONE]") {
+              continue;
+            }
             try {
               const parsed = JSON.parse(payload);
-              if (parsed.type === "token") answer += parsed.content;
-              else if (parsed.type === "conversation_id" && parsed.id)
+              if (parsed.type === "token") {
+                answer += parsed.content;
+              } else if (parsed.type === "conversation_id" && parsed.id) {
                 conversationIdRef.current = parsed.id;
+              }
               // the wrapper returns 200 and reports failures inside the stream
-              else if (parsed.type === "error")
+              else if (parsed.type === "error") {
                 streamError = String(
                   parsed.message ?? parsed.error ?? "שגיאה במערכת",
                 );
-              else if (
+              } else if (
                 parsed.type === "done" &&
                 parsed.success === false &&
                 !streamError
-              )
+              ) {
                 streamError = "הפעולה נכשלה";
+              }
             } catch {
               /* partial line */
             }
@@ -1029,7 +1252,9 @@ export const CarmenChatBar = forwardRef<
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/report-error`,
         {
@@ -1107,7 +1332,9 @@ export const CarmenChatBar = forwardRef<
         }
         const callbacks: RealtimeCallbacks = {
           onUserTranscript: (text) => {
-            if (!shouldLogRealtimeTranscript()) return;
+            if (!shouldLogRealtimeTranscript()) {
+              return;
+            }
             setMessages((prev) => [
               ...prev,
               { role: "user", content: text, ...tagChatTurn("realtime_voice") },
@@ -1115,12 +1342,16 @@ export const CarmenChatBar = forwardRef<
             scrollDown();
           },
           onAssistantDelta: (delta) => {
-            if (!shouldLogRealtimeTranscript()) return;
+            if (!shouldLogRealtimeTranscript()) {
+              return;
+            }
             setStreamingText((prev) => prev + delta);
             revealAnswer();
           },
           onAssistantDone: (text) => {
-            if (!shouldLogRealtimeTranscript()) return;
+            if (!shouldLogRealtimeTranscript()) {
+              return;
+            }
             setStreamingText("");
             setMessages((prev) => [
               ...prev,
@@ -1135,7 +1366,9 @@ export const CarmenChatBar = forwardRef<
           onToolCall: askCarmenBrain,
           onSavePronunciation: savePronunciation,
           onStateChange: (state) => {
-            if (convModeRef.current) onFaceState(state);
+            if (convModeRef.current) {
+              onFaceState(state);
+            }
           },
           onError: (msg) => reportRealtimeError(msg),
           audioLevelRef,
@@ -1203,7 +1436,9 @@ export const CarmenChatBar = forwardRef<
   }, []);
 
   const startTranscribeRecording = useCallback(async () => {
-    if (isTranscribeRecording || isTranscribing || isConvMode) return;
+    if (isTranscribeRecording || isTranscribing || isConvMode) {
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       micStreamRef.current = stream;
@@ -1216,7 +1451,9 @@ export const CarmenChatBar = forwardRef<
       logTranscribeOnlyEvent("record_start");
 
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) transcribeChunksRef.current.push(e.data);
+        if (e.data.size > 0) {
+          transcribeChunksRef.current.push(e.data);
+        }
       };
 
       recorder.onstop = async () => {
@@ -1230,7 +1467,9 @@ export const CarmenChatBar = forwardRef<
           type: mimeType,
         });
         transcribeChunksRef.current = [];
-        if (audioBlob.size < 1000) return;
+        if (audioBlob.size < 1000) {
+          return;
+        }
 
         setIsTranscribing(true);
         onFaceState("listening");
@@ -1238,7 +1477,9 @@ export const CarmenChatBar = forwardRef<
           const {
             data: { session },
           } = await supabase.auth.getSession();
-          if (!session) throw new Error("לא מחוברת");
+          if (!session) {
+            throw new Error("לא מחוברת");
+          }
           const text = await transcribeAudioBlob(
             audioBlob,
             session.access_token,
@@ -1247,7 +1488,9 @@ export const CarmenChatBar = forwardRef<
               filename: "voice.webm",
             },
           );
-          if (!text) throw new Error("תמלול ריק");
+          if (!text) {
+            throw new Error("תמלול ריק");
+          }
           logTranscribeOnlyEvent("transcribe_ok", { chars: text.length });
           await sendText(text, { inputMode: "transcribe_only" });
         } catch (err: unknown) {
@@ -1286,8 +1529,11 @@ export const CarmenChatBar = forwardRef<
 
   const handleMicClick = useCallback(() => {
     if (micCaptureMode === "transcribe_only") {
-      if (isTranscribeRecording) stopTranscribeRecording();
-      else startTranscribeRecording();
+      if (isTranscribeRecording) {
+        stopTranscribeRecording();
+      } else {
+        startTranscribeRecording();
+      }
       return;
     }
     void startVoice();
@@ -1301,9 +1547,15 @@ export const CarmenChatBar = forwardRef<
 
   const selectMicCaptureMode = useCallback(
     (mode: MicCaptureMode) => {
-      if (mode === micCaptureMode) return;
-      if (isConvMode) endConversation();
-      if (isTranscribeRecording) stopTranscribeRecording();
+      if (mode === micCaptureMode) {
+        return;
+      }
+      if (isConvMode) {
+        endConversation();
+      }
+      if (isTranscribeRecording) {
+        stopTranscribeRecording();
+      }
       setMicCaptureMode(mode);
       saveMicCaptureMode(mode);
     },
@@ -1321,7 +1573,7 @@ export const CarmenChatBar = forwardRef<
   // Save the thread to ai_conversations after every completed exchange, so
   // it survives refreshes and appears in the history drawer.
   const persistConversation = useCallback(
-    async (msgs: ChatMessage[]) => {
+    async (msgs: Array<ChatMessage>) => {
       const textMsgs = msgs
         .filter((m) => m.role !== "tool_call")
         .map((m) => ({
@@ -1330,12 +1582,16 @@ export const CarmenChatBar = forwardRef<
           input_mode: m.input_mode ?? "typed",
           delivery_mode: m.delivery_mode ?? "text",
         }));
-      if (textMsgs.length < 2 || !tenantId) return;
+      if (textMsgs.length < 2 || !tenantId) {
+        return;
+      }
       try {
         const {
           data: { user },
         } = await supabase.auth.getUser();
-        if (!user) return;
+        if (!user) {
+          return;
+        }
         const sbAny = supabase as any;
         if (!conversationIdRef.current) {
           const { data } = await sbAny
@@ -1349,7 +1605,9 @@ export const CarmenChatBar = forwardRef<
             .select("id")
             .single();
           conversationIdRef.current = data?.id ?? null;
-          if (data?.id) setConversationId(data.id);
+          if (data?.id) {
+            setConversationId(data.id);
+          }
         } else {
           await sbAny
             .from("ai_conversations")
@@ -1370,11 +1628,15 @@ export const CarmenChatBar = forwardRef<
   persistRef.current = persistConversation;
   useEffect(() => {
     const last = messages[messages.length - 1];
-    if (last?.role === "assistant") persistRef.current(messages);
+    if (last?.role === "assistant") {
+      persistRef.current(messages);
+    }
   }, [messages]);
 
   useEffect(() => {
-    if (!conversationId) return;
+    if (!conversationId) {
+      return;
+    }
     const channel = (supabase as any)
       .channel(`cc-channel-${conversationId}`)
       .on(
@@ -1387,19 +1649,29 @@ export const CarmenChatBar = forwardRef<
         },
         (payload: { new: any }) => {
           const row = payload.new;
-          if (!row?.content) return;
-          if (row.role === "user") return;
+          if (!row?.content) {
+            return;
+          }
+          if (row.role === "user") {
+            return;
+          }
           setMessages((prev) => {
-            if (row.id && prev.some((m) => m.id === row.id)) return prev;
+            if (row.id && prev.some((m) => m.id === row.id)) {
+              return prev;
+            }
             // A keyed row is one turn's answer: match the turn, not the text.
             if (row.idempotency_key) {
-              if (prev.some((m) => m.replyKey === row.idempotency_key))
+              if (prev.some((m) => holdsReplyKey(m, row.idempotency_key))) {
                 return prev;
+              }
             } else if (
               row.role === "assistant" &&
+              // Same words with files of their own are a different reply.
+              !row.metadata?.attachments?.length &&
               replyShownThisTurn(prev, row.content)
-            )
+            ) {
               return prev;
+            }
             return [
               ...prev,
               {
@@ -1411,12 +1683,17 @@ export const CarmenChatBar = forwardRef<
                       ? "tool_call"
                       : "assistant",
                 content: row.content,
+                // A direct brain's files (upload_aios_file) show as soon as its reply lands.
+                attachments: Array.isArray(row.metadata?.attachments)
+                  ? row.metadata.attachments
+                  : undefined,
                 tool:
                   row.event_type === "progress" || row.event_type === "system"
                     ? row.content
                     : undefined,
                 speaker: row.speaker,
                 channel: row.channel,
+                project: projectOf(row.metadata, row.content),
                 replyKey: row.idempotency_key ?? undefined,
                 ...tagChatTurn(
                   row.channel && row.channel !== "internal"
@@ -1445,7 +1722,9 @@ export const CarmenChatBar = forwardRef<
           filter: `id=eq.${conversationId}`,
         },
         (payload: { new: any }) => {
-          if (payload.new?.status) brain.setStatus(payload.new.status);
+          if (payload.new?.status) {
+            brain.setStatus(payload.new.status);
+          }
           // The topic list holds the status the composer trusts.
           queryClient.invalidateQueries({
             queryKey: ["cc-conversations", tenantId],
@@ -1463,12 +1742,16 @@ export const CarmenChatBar = forwardRef<
     const convId = conversationIdRef.current;
     const meaningful =
       messages.filter((m) => m.role !== "tool_call").length >= 4;
-    if (!convId || !meaningful) return;
+    if (!convId || !meaningful) {
+      return;
+    }
     try {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) return;
+      if (!session) {
+        return;
+      }
       fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/carmen-learn-from-session`,
         {
@@ -1508,6 +1791,9 @@ export const CarmenChatBar = forwardRef<
   const resumeRef = useRef(startFresh ? readResumeChat(tenantId) : null);
   const restoredRef = useRef(startFresh && !resumeRef.current);
   const seatSlugRef = useRef(brain.selected.slug);
+  // The selection on screen when a conversation was last opened: the render
+  // that still shows it has not caught up with the conversation's own seat.
+  const openedFromRef = useRef<BrainChannel["selected"] | null>(null);
   const loadConversation = useCallback(
     async (conv: TopicChat) => {
       learnFromConversation();
@@ -1515,6 +1801,7 @@ export const CarmenChatBar = forwardRef<
       const nextRoute = routeForRestoredChat(brain.routes, conv);
       // This chat picks its own seat; the seat-switch effect must not reset it.
       seatSlugRef.current = nextRoute.slug;
+      openedFromRef.current = brain.selected;
       brain.selectRoute(nextRoute, conv.id);
       const status = liveTopicStatus(conv.status, conv.updated_at);
       brain.setStatus(
@@ -1537,11 +1824,15 @@ export const CarmenChatBar = forwardRef<
           )
           .eq("conversation_id", conv.id)
           .order("created_at", { ascending: true });
-        if (Array.isArray(data) && data.length) msgs = data;
+        if (Array.isArray(data) && data.length) {
+          msgs = data;
+        }
       } catch {
         /* empty until messages arrive */
       }
-      if (conversationIdRef.current !== conv.id) return;
+      if (conversationIdRef.current !== conv.id) {
+        return;
+      }
       setMessages(
         msgs
           .filter(
@@ -1557,6 +1848,7 @@ export const CarmenChatBar = forwardRef<
             content: m.content ?? "",
             speaker: m.speaker,
             channel: m.channel,
+            project: projectOf((m as any).metadata, m.content),
             replyKey: (m as any).idempotency_key ?? undefined,
             attachments: Array.isArray((m as any).metadata?.attachments)
               ? (m as any).metadata.attachments
@@ -1578,7 +1870,7 @@ export const CarmenChatBar = forwardRef<
         .select("id, title, updated_at, status, routing_mode, brain_route_id")
         .order("updated_at", { ascending: false })
         .limit(40);
-      return (data ?? []) as TopicChat[];
+      return (data ?? []) as Array<TopicChat>;
     },
   });
 
@@ -1595,7 +1887,16 @@ export const CarmenChatBar = forwardRef<
   );
 
   useEffect(() => {
-    if (!tenantId || restoredRef.current || conversationIdRef.current) return;
+    // The placeholder brain list cannot name a conversation's own brain, so
+    // the restore waits for the user's real list.
+    if (
+      !tenantId ||
+      !brain.routesReady ||
+      restoredRef.current ||
+      conversationIdRef.current
+    ) {
+      return;
+    }
     const seat = brain.selected.slug || "cursor";
     const resumeId = resumeRef.current?.conversationId;
     const last =
@@ -1620,15 +1921,26 @@ export const CarmenChatBar = forwardRef<
     loadConversation,
     brain.selected,
     brain.routes,
+    brain.routesReady,
   ]);
 
   /** Switching seats must open that seat's thread — never keep Carmen lines inside Cursor Direct. */
   useEffect(() => {
     const nextSlug = brain.selected.slug;
+    // A conversation being opened selects its own seat. A render that still
+    // shows the selection it was opened from is not a seat switch.
+    if (openedFromRef.current === brain.selected) {
+      return;
+    }
+    openedFromRef.current = null;
     const prevSlug = seatSlugRef.current;
-    if (prevSlug === nextSlug) return;
+    if (prevSlug === nextSlug) {
+      return;
+    }
     seatSlugRef.current = nextSlug;
-    if (!tenantId) return;
+    if (!tenantId) {
+      return;
+    }
 
     const scoped = conversationsForRoute(
       pastConversations ?? [],
@@ -1642,7 +1954,9 @@ export const CarmenChatBar = forwardRef<
       ? undefined
       : scoped.find((c) => c.id === saved) || scoped[0];
     if (hit) {
-      if (hit.id !== conversationIdRef.current) loadConversation(hit);
+      if (hit.id !== conversationIdRef.current) {
+        loadConversation(hit);
+      }
       return;
     }
     conversationIdRef.current = null;
@@ -1670,8 +1984,9 @@ export const CarmenChatBar = forwardRef<
     if (
       !volumeControlsLiveSession(inputModeRef.current) &&
       !realtimeRef.current
-    )
+    ) {
       return;
+    }
     const next = !muteRef.current;
     muteRef.current = next;
     setIsMuted(next);
@@ -1682,24 +1997,24 @@ export const CarmenChatBar = forwardRef<
     if (
       !volumeControlsLiveSession(inputModeRef.current) &&
       !realtimeRef.current
-    )
+    ) {
       return;
+    }
     const next = !outputMutedRef.current;
     outputMutedRef.current = next;
     setIsOutputMuted(next);
     realtimeRef.current?.setOutputMuted(next);
-    if (next) stopSpeech();
+    if (next) {
+      stopSpeech();
+    }
   }, [stopSpeech]);
 
   const selectVoice = useCallback(
     async (voice: CarmenVoice | null) => {
-      setSelectedVoice(voice);
-      if (voice) {
-        localStorage.setItem(VOICE_STORAGE_KEY, voice);
-      } else {
-        localStorage.removeItem(VOICE_STORAGE_KEY);
+      saveVoice(voice);
+      if (!convModeRef.current || !realtimeRef.current) {
+        return;
       }
-      if (!convModeRef.current || !realtimeRef.current) return;
 
       realtimeRef.current.stop();
       realtimeRef.current = null;
@@ -1717,11 +2032,13 @@ export const CarmenChatBar = forwardRef<
         onFaceState("idle");
       }
     },
-    [beginRealtime, endConversation, onFaceState, toast],
+    [beginRealtime, endConversation, onFaceState, saveVoice, toast],
   );
 
   const previewVoice = useCallback(async () => {
-    if (isPreviewingVoice) return;
+    if (isPreviewingVoice) {
+      return;
+    }
     setIsPreviewingVoice(true);
     stopSpeech();
     try {
@@ -1740,23 +2057,30 @@ export const CarmenChatBar = forwardRef<
 
   // Session panel: remember its chat, and when it closed, for the reopen.
   useEffect(() => {
-    if (startFresh && tenantId && restoredRef.current)
+    if (startFresh && tenantId && restoredRef.current) {
       writeResumeChat(tenantId, conversationId);
+    }
   }, [startFresh, tenantId, conversationId]);
   useEffect(
     () => () => {
-      if (startFresh) markResumeChatClosed();
+      if (startFresh) {
+        markResumeChatClosed();
+      }
     },
     [startFresh],
   );
   // The workshop board's "comment on this scene" writes its line here and hands over the focus.
   useEffect(() => {
-    if (!isSidecar) return;
+    if (!isSidecar) {
+      return;
+    }
     return subscribeComposerPrefill((text) => {
       setInput((current) => prefilledDraft(current, text));
       requestAnimationFrame(() => {
         const el = inputRef.current;
-        if (!el) return;
+        if (!el) {
+          return;
+        }
         el.focus();
         el.setSelectionRange(el.value.length, el.value.length);
       });
@@ -1795,6 +2119,30 @@ export const CarmenChatBar = forwardRef<
         : brain.status),
   });
   const canSend = !!input.trim() || attachments.length > 0;
+
+  /** The stop button: Carmen stops at her next step and says what she already did. */
+  function stopRun() {
+    const stopped = run.stop();
+    // A step waiting for the panel is dropped; the run continues only once the stop is recorded.
+    browserSteps.stop(stopped);
+    stopped.catch((e: Error) =>
+      toast({
+        title: "לא הצלחתי לעצור",
+        description: e.message,
+        variant: "destructive",
+      }),
+    );
+  }
+
+  // Messages typed while she answered go out one by one once she is free.
+  useEffect(() => {
+    if (thisChatBusy || isStreamingRef.current || run.queue.length === 0) {
+      return;
+    }
+    const [next] = run.queue;
+    run.dequeue();
+    void sendText(next.text, { attachments: next.attachments });
+  }, [thisChatBusy, run, sendText]);
   const composerBusy =
     thisChatBusy ||
     isTranscribeRecording ||
@@ -1839,6 +2187,7 @@ export const CarmenChatBar = forwardRef<
           />
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <ProjectFocusBanner project={projectInFocus(visibleMessages)} />
           <div
             ref={listRef}
             className="cc-chat-scroll cc-scroll min-h-0 flex-1 space-y-3 p-3"
@@ -1852,54 +2201,27 @@ export const CarmenChatBar = forwardRef<
                     : "שיחה ישירה — רק אתה והאייג׳נט שנבחר. בלי הודעות מכרמן או ממושבים אחרים."}
               </p>
             )}
-            {visibleMessages.map((m, i) => (
-              <ChatMessageRow
-                key={m.id || i}
-                rowRef={
-                  !streamingText &&
-                  m.role === "assistant" &&
-                  i === visibleMessages.length - 1
-                    ? answerRef
-                    : undefined
-                }
-                role={m.role as "user" | "assistant" | "tool_call"}
-                content={m.content}
-                attachments={m.attachments}
-                speaker={m.speaker}
-                channel={m.channel}
-                tool={m.tool}
-                onQuickReply={
-                  i === lastAnswerIndex && !thisChatBusy
-                    ? (answer) => void sendText(answer)
-                    : undefined
-                }
-              />
-            ))}
-            {streamingText && (
-              <div ref={answerRef} className="cc-msg-row is-agent">
-                {streamSprite === CARMEN_CHARACTER ? (
-                  <CarmenPortrait
-                    image={identity.image}
-                    name={identity.name}
-                    custom={identity.custom}
-                  />
-                ) : (
-                  <span
-                    className="cc-msg-avatar"
-                    style={{ backgroundImage: `url(${streamSprite})` }}
-                    aria-hidden
-                  />
-                )}
-                <div className="cc-msg-bubble">
-                  <div className="cc-md prose prose-invert prose-sm max-w-none [&_p]:my-1">
-                    {hidePartialQuickReplies(streamingText)}
-                  </div>
-                </div>
-              </div>
-            )}
+            <ChatMessageList
+              messages={visibleMessages}
+              answerRef={answerRef}
+              lastAnswerIndex={lastAnswerIndex}
+              streamingText={streamingText}
+              streamSprite={streamSprite}
+              onQuickReply={
+                thisChatBusy ? undefined : (answer) => void sendText(answer)
+              }
+            />
             {thisChatBusy && !streamingText && (
-              <div className="flex justify-center py-2">
+              <div className="flex items-center justify-center gap-2 py-2">
                 <ThinkingGalaxy />
+                {browserSteps.waiting && (
+                  <span
+                    className="text-xs text-[var(--cc-text-dim)]"
+                    aria-live="polite"
+                  >
+                    {BROWSER_STEP_LABEL}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -1910,6 +2232,11 @@ export const CarmenChatBar = forwardRef<
           {brain.healthBanner}
         </p>
       )}
+      <TrustedSites
+        conversationId={conversationId}
+        active={browserPanel !== null}
+        waiting={browserSteps.waiting}
+      />
       {composerAccessory && (
         <div className="cc-composer-accessory flex shrink-0 items-center gap-2 border-t border-[var(--cc-line)] px-2 pt-2">
           {composerAccessory}
@@ -1920,7 +2247,7 @@ export const CarmenChatBar = forwardRef<
           {attachments.map((att, idx) => (
             <div
               key={`${att.url}-${idx}`}
-              className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--cc-line)] bg-[rgba(5,10,22,0.5)] px-2 py-1 text-xs text-[var(--cc-text)]"
+              className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.5)] px-2 py-1 text-xs text-[var(--cc-text)]"
             >
               {att.type === "image" ? (
                 <ImageIcon className="h-3.5 w-3.5 shrink-0" />
@@ -1971,7 +2298,7 @@ export const CarmenChatBar = forwardRef<
           <DropdownMenuContent
             align="start"
             side="top"
-            className="cc-root z-[120] w-[min(18rem,calc(100vw-1.5rem))] border-[var(--cc-line)] bg-[rgba(8,16,34,0.98)] p-3 text-[var(--cc-text)]"
+            className="cc-root z-[120] w-[min(18rem,calc(100vw-1.5rem))] border-[var(--cc-line)] bg-[rgba(var(--cc-surface-rgb),0.98)] p-3 text-[var(--cc-text)]"
           >
             {/* The menu renders in a portal outside the page's rtl root. */}
             <div dir="rtl">
@@ -2000,13 +2327,15 @@ export const CarmenChatBar = forwardRef<
                     selectMicCaptureMode(e.target.value as MicCaptureMode)
                   }
                   title="מצב מיקרופון"
-                  className="mt-1 h-10 w-full rounded-md border border-[var(--cc-line)] bg-[rgba(5,10,22,0.6)] px-2 text-sm text-[var(--cc-text)] outline-none"
+                  className="mt-1 h-10 w-full rounded-md border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.6)] px-2 text-sm text-[var(--cc-text)] outline-none"
                   disabled={
                     isConvMode || isTranscribeRecording || isTranscribing
                   }
                 >
                   {(
-                    Object.keys(MIC_CAPTURE_MODE_LABELS) as MicCaptureMode[]
+                    Object.keys(
+                      MIC_CAPTURE_MODE_LABELS,
+                    ) as Array<MicCaptureMode>
                   ).map((mode) => (
                     <option key={mode} value={mode}>
                       {MIC_CAPTURE_MODE_LABELS[mode]}
@@ -2022,7 +2351,7 @@ export const CarmenChatBar = forwardRef<
                     value={selectedVoice ?? ""}
                     onChange={(e) => selectVoice(toCarmenVoice(e.target.value))}
                     title="קול"
-                    className="h-10 min-w-0 flex-1 rounded-md border border-[var(--cc-line)] bg-[rgba(5,10,22,0.6)] px-2 text-sm text-[var(--cc-text)] outline-none"
+                    className="h-10 min-w-0 flex-1 rounded-md border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.6)] px-2 text-sm text-[var(--cc-text)] outline-none"
                   >
                     <CarmenVoiceOptions />
                   </select>
@@ -2062,7 +2391,7 @@ export const CarmenChatBar = forwardRef<
           )}
         </button>
         <div
-          className={`h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--cc-line)] bg-[rgba(5,10,22,0.6)] px-2 ${inlineVoiceSelects}`}
+          className={`h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.6)] px-2 ${inlineVoiceSelects}`}
         >
           <select
             value={micCaptureMode}
@@ -2073,17 +2402,17 @@ export const CarmenChatBar = forwardRef<
             className="max-w-[120px] bg-transparent text-xs text-[var(--cc-text)] outline-none"
             disabled={isConvMode || isTranscribeRecording || isTranscribing}
           >
-            {(Object.keys(MIC_CAPTURE_MODE_LABELS) as MicCaptureMode[]).map(
-              (mode) => (
-                <option key={mode} value={mode}>
-                  {MIC_CAPTURE_MODE_LABELS[mode]}
-                </option>
-              ),
-            )}
+            {(
+              Object.keys(MIC_CAPTURE_MODE_LABELS) as Array<MicCaptureMode>
+            ).map((mode) => (
+              <option key={mode} value={mode}>
+                {MIC_CAPTURE_MODE_LABELS[mode]}
+              </option>
+            ))}
           </select>
         </div>
         <div
-          className={`h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--cc-line)] bg-[rgba(5,10,22,0.6)] px-2 ${inlineVoiceSelects}`}
+          className={`h-11 shrink-0 items-center gap-1 rounded-lg border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.6)] px-2 ${inlineVoiceSelects}`}
         >
           <Headphones className="h-4 w-4 text-[var(--cc-accent)]" />
           <select
@@ -2124,7 +2453,7 @@ export const CarmenChatBar = forwardRef<
               ? "border-[var(--cc-crit)] bg-[rgba(248,113,113,0.15)] text-[var(--cc-crit)]"
               : isTranscribing
                 ? "border-[var(--cc-line)] opacity-60"
-                : "border-[var(--cc-line-strong)] text-[var(--cc-accent)] hover:bg-[rgba(76,195,255,0.15)]"
+                : "border-[var(--cc-line-strong)] text-[var(--cc-accent)] hover:bg-[rgba(var(--cc-accent-rgb),0.15)]"
           }`}
         >
           {isTranscribing ? (
@@ -2176,7 +2505,9 @@ export const CarmenChatBar = forwardRef<
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") sendText(input);
+            if (e.key === "Enter") {
+              sendText(input);
+            }
           }}
           placeholder={composerPlaceholder}
           disabled={
@@ -2185,20 +2516,17 @@ export const CarmenChatBar = forwardRef<
             // A live call owns the conversation: typing would start a parallel brain request.
             isConvMode
           }
-          className="order-2 h-11 min-w-0 flex-1 rounded-lg border border-[var(--cc-line)] bg-[rgba(5,10,22,0.6)] px-3 text-sm outline-none placeholder:text-[var(--cc-text-dim)] focus:border-[var(--cc-line-strong)] sm:order-none"
+          className="order-2 h-11 min-w-0 flex-1 rounded-lg border border-[var(--cc-line)] bg-[rgba(var(--cc-deep-rgb),0.6)] px-3 text-sm outline-none placeholder:text-[var(--cc-text-dim)] focus:border-[var(--cc-line-strong)] sm:order-none"
         />
-        <button
-          onClick={() => sendText(input)}
-          disabled={!canSend || composerBusy}
-          className="order-5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--cc-accent-dim)] text-white transition-opacity hover:opacity-90 disabled:opacity-40 sm:order-none"
-          title="שליחה"
-        >
-          {thisChatBusy ? (
-            <ThinkingGalaxy size="sm" />
-          ) : (
-            <Send className="h-4 w-4" />
-          )}
-        </button>
+        <SendOrStopButton
+          busy={thisChatBusy}
+          canSend={canSend}
+          disabled={composerBusy && !thisChatBusy}
+          stopping={run.stopping}
+          queued={run.queue.length}
+          onSend={() => sendText(input)}
+          onStop={stopRun}
+        />
       </div>
     </div>
   );

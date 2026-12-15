@@ -3,14 +3,23 @@ import { conversionCategorySide } from "./conversion-goal.ts";
 /** The fields the enrichment queries select, as searchStream returns them. */
 export type GaqlRow = {
   campaign?: { id?: string };
-  segments?: { date?: string; conversionActionCategory?: string };
+  segments?: {
+    date?: string;
+    conversionActionCategory?: string;
+    conversionAction?: string;
+  };
   metrics?: { conversions?: string; allConversions?: string };
   campaignConversionGoal?: { category?: string; biddable?: boolean };
+  conversionAction?: {
+    resourceName?: string;
+    type?: string;
+    category?: string;
+  };
 };
 
 export type RunGaqlSearch = (
   query: string,
-) => Promise<Array<{ results?: GaqlRow[] }>>;
+) => Promise<Array<{ results?: Array<GaqlRow> }>>;
 
 export type CampaignConversions = {
   purchaseConversions: number;
@@ -67,7 +76,7 @@ export async function fetchCategoryConversions(
 
 /** Categories each campaign bids on; empty when the goal query fails, so conversions decide. */
 export async function fetchBiddableCategories(runGaqlSearch: RunGaqlSearch) {
-  const biddableByCampaign = new Map<string, string[]>();
+  const biddableByCampaign = new Map<string, Array<string>>();
   try {
     const batches = await runGaqlSearch(`
       SELECT

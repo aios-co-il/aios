@@ -12,7 +12,7 @@ Deno.test("aiChat", async (t) => {
     async () => {
       const restoreEnv = setEnv(ENV);
       const realFetch = globalThis.fetch;
-      const posts: { url: string; body: unknown }[] = [];
+      const posts: Array<{ url: string; body: unknown }> = [];
       globalThis.fetch = (input, init) => {
         posts.push({
           url: new URL(input instanceof Request ? input.url : input).href,
@@ -28,7 +28,7 @@ Deno.test("aiChat", async (t) => {
       try {
         // ai.ts reads its keys when loaded, so it is loaded after setEnv.
         const { aiChat } = await import("./ai.ts");
-        const costs: number[] = [];
+        const costs: Array<number> = [];
         const text = await aiChat("prompt", {
           jsonMode: true,
           tenantId: "tenant-1",
@@ -54,12 +54,111 @@ Deno.test("aiChat", async (t) => {
   );
 });
 
+Deno.test("aiTranscribe", async (t) => {
+  await t.step(
+    "logs Whisper's error status and body and alerts David once on insufficient_quota (aios#1672)",
+    async () => {
+      const restoreEnv = setEnv(ENV);
+      const realFetch = globalThis.fetch;
+      const realError = console.error;
+      const errors: Array<string> = [];
+      const posts: Array<{ url: string; body: unknown }> = [];
+      console.error = (...args: Array<unknown>) => {
+        errors.push(JSON.stringify(args));
+      };
+      globalThis.fetch = (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input).href;
+        posts.push({
+          url,
+          body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
+        });
+        if (url.endsWith("/audio/transcriptions")) {
+          return Promise.resolve(
+            Response.json(
+              { error: { code: "insufficient_quota", message: "quota" } },
+              { status: 429 },
+            ),
+          );
+        }
+        if (url.includes("/integration_alerts_log?")) {
+          return Promise.resolve(Response.json([]));
+        }
+        return Promise.resolve(new Response(null, { status: 204 }));
+      };
+      try {
+        const { aiTranscribe } = await import("./ai.ts");
+
+        const text = await aiTranscribe(new Blob([new Uint8Array(10)]));
+
+        const notify = posts.find((post) =>
+          post.url.endsWith("/rpc/claude_notify_david"),
+        );
+        assertEquals(text, null);
+        assertEquals(
+          errors.some(
+            (e) =>
+              e.includes("[whisper] error response") &&
+              e.includes("429") &&
+              e.includes("insufficient_quota") &&
+              !e.includes("sk-test"),
+          ),
+          true,
+        );
+        assertEquals(typeof notify, "object");
+      } finally {
+        globalThis.fetch = realFetch;
+        console.error = realError;
+        restoreEnv();
+      }
+    },
+  );
+});
+
+Deno.test("aiDiarizeTranscribe", async (t) => {
+  await t.step("logs the Scribe usage priced by audio length", async () => {
+    const restoreEnv = setEnv({ ...ENV, ELEVENLABS_API_KEY: "xi-test" });
+    const realFetch = globalThis.fetch;
+    const posts: Array<{ url: string; body: unknown }> = [];
+    globalThis.fetch = (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input).href;
+      posts.push({
+        url,
+        body: typeof init?.body === "string" ? JSON.parse(init.body) : null,
+      });
+      return Promise.resolve(
+        Response.json({
+          words: [
+            { text: "שלום", start: 0, end: 900, speaker_id: "speaker_0" },
+            { text: " דני", start: 1700, end: 1800, speaker_id: "speaker_1" },
+          ],
+        }),
+      );
+    };
+    try {
+      const { aiDiarizeTranscribe } = await import("./ai.ts");
+
+      const segments = await aiDiarizeTranscribe(new Blob(["audio"]));
+
+      const log = posts.find((post) => post.url.endsWith("/ai_usage_log"));
+      assertEquals(segments?.length, 2);
+      assertEquals(log?.body, {
+        source: "aiDiarizeTranscribe",
+        model: "scribe_v2",
+        cost_usd: 0.1,
+        meta: { bytes: 5, seconds: 1800, estimated: true },
+      });
+    } finally {
+      globalThis.fetch = realFetch;
+      restoreEnv();
+    }
+  });
+});
+
 /** Sets environment variables; the returned function restores the old values. */
 function setEnv(values: Record<string, string>): () => void {
-  const old: [string, string | undefined][] = Object.keys(values).map((key) => [
-    key,
-    Deno.env.get(key),
-  ]);
+  const old: Array<[string, string | undefined]> = Object.keys(values).map(
+    (key) => [key, Deno.env.get(key)],
+  );
   for (const [key, value] of Object.entries(values)) {
     Deno.env.set(key, value);
   }

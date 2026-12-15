@@ -47,8 +47,10 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
         .from("social_media_wordpress_sites" as any)
         .select("*")
         .eq("client_id", clientId);
-      if (error) throw error;
-      return (data || []) as any[];
+      if (error) {
+        throw error;
+      }
+      return (data || []) as Array<any>;
     },
     enabled: !!clientId,
   });
@@ -59,15 +61,19 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
   const { data: orders = [], isLoading: loadingOrders } = useQuery({
     queryKey: ["client-woo-orders", siteIds],
     queryFn: async () => {
-      if (siteIds.length === 0) return [];
+      if (siteIds.length === 0) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("woocommerce_orders" as any)
         .select("*")
         .in("site_id", siteIds)
         .order("date_created", { ascending: false })
         .limit(50);
-      if (error) throw error;
-      return (data || []) as any[];
+      if (error) {
+        throw error;
+      }
+      return (data || []) as Array<any>;
     },
     enabled: siteIds.length > 0,
   });
@@ -75,15 +81,19 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
   const { data: products = [] } = useQuery({
     queryKey: ["client-woo-products", siteIds],
     queryFn: async () => {
-      if (siteIds.length === 0) return [];
+      if (siteIds.length === 0) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("woocommerce_products" as any)
         .select("*")
         .in("site_id", siteIds)
         .order("total_sales", { ascending: false })
         .limit(50);
-      if (error) throw error;
-      return (data || []) as any[];
+      if (error) {
+        throw error;
+      }
+      return (data || []) as Array<any>;
     },
     enabled: siteIds.length > 0,
   });
@@ -91,15 +101,19 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
   const { data: customers = [] } = useQuery({
     queryKey: ["client-woo-customers", siteIds],
     queryFn: async () => {
-      if (siteIds.length === 0) return [];
+      if (siteIds.length === 0) {
+        return [];
+      }
       const { data, error } = await supabase
         .from("woocommerce_customers" as any)
         .select("*")
         .in("site_id", siteIds)
         .order("total_spent", { ascending: false })
         .limit(50);
-      if (error) throw error;
-      return (data || []) as any[];
+      if (error) {
+        throw error;
+      }
+      return (data || []) as Array<any>;
     },
     enabled: siteIds.length > 0,
   });
@@ -113,7 +127,9 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
           body: { site_id: siteId },
         },
       );
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data;
     },
     onSuccess: (data) => {
@@ -183,7 +199,7 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
           <Card key={site.id}>
             <CardHeader className="flex flex-row items-center justify-between gap-2 py-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 rounded-lg bg-blue-100 text-blue-700">
+                <div className="p-2 rounded-lg bg-brand-ink/5 text-muted-foreground">
                   <Globe className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
@@ -258,25 +274,25 @@ export function ClientWordPressTab({ clientId }: ClientWordPressTabProps) {
               icon={ShoppingCart}
               label="סה״כ הזמנות"
               value={String(orders.length)}
-              color="text-blue-600"
+              color="text-brand-accent-600 dark:text-brand-accent-400"
             />
             <StatCard
               icon={ShoppingCart}
               label="הזמנות שהושלמו"
               value={String(completedOrders)}
-              color="text-green-600"
+              color="text-status-active"
             />
             <StatCard
               icon={Package}
               label="מוצרים"
               value={String(products.length)}
-              color="text-purple-600"
+              color="text-brand-accent-600 dark:text-brand-accent-400"
             />
             <StatCard
               icon={Users}
               label="לקוחות"
               value={String(customers.length)}
-              color="text-orange-600"
+              color="text-brand-accent-600 dark:text-brand-accent-400"
             />
           </div>
 

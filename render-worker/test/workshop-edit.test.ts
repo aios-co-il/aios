@@ -4,12 +4,9 @@ import {
   brandNameFromPayload,
 } from "../src/compose/brand.ts";
 import { buildTimeline } from "../src/compose/timeline.ts";
-import { loadFilmBrand, loadFilmSettings } from "../src/jobs/render.ts";
-import {
-  captionChunks,
-  wordsFromAlignment,
-  wordsToFrames,
-} from "../src/compose/captions.ts";
+import { loadFilmSettings } from "../src/jobs/film-settings.ts";
+import { captionChunks } from "../src/compose/caption-lines.ts";
+import { wordsFromAlignment, wordsToFrames } from "../src/compose/captions.ts";
 import {
   fitScenes,
   musicEnvelope,
@@ -150,7 +147,7 @@ test("brandFromPayload reads the brand kit fields and drops unsafe values", () =
   expect(brandFromPayload(null)).toBe(null);
 });
 
-test("loadFilmBrand reads the payload of the run's item in the run's tenant", async () => {
+test("loadFilmSettings reads the brand from the payload of the run's item in the run's tenant", async () => {
   const queries: Array<[string, string]> = [];
   const db = {
     async select(table: string, query: string) {
@@ -158,7 +155,7 @@ test("loadFilmBrand reads the payload of the run's item in the run's tenant", as
       return [{ payload: { cta_text: "קנו" } }];
     },
   };
-  const brand = await loadFilmBrand(
+  const { brand } = await loadFilmSettings(
     db,
     runOf({ item_id: "i 1", tenant_id: "t1" }),
   );

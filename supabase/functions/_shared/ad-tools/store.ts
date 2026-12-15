@@ -7,6 +7,7 @@ import type { DbClient } from "../supabase-clients.ts";
 import type { AdToolIdentity } from "./caller.ts";
 import { META_SETTING_KEYS, META_TABLE_TYPES } from "./meta-links.ts";
 import type { AdScopeStore } from "./scope.ts";
+import { isOAuthClientToken } from "../oauth-client-token.ts";
 
 /** The parts of the typed service-role client (serviceClient()) the identity
  * and store read with. Handlers still on supabase-js 2.45 pass serviceClient()
@@ -17,6 +18,9 @@ export type StoreDb = Pick<DbClient, "auth" | "rpc" | "from">;
 export function createAdToolIdentity(db: StoreDb): AdToolIdentity {
   return {
     async getUserId(token) {
+      if (isOAuthClientToken(token)) {
+        return null;
+      }
       const { data, error } = await db.auth.getUser(token);
       return error ? null : (data?.user?.id ?? null);
     },
@@ -128,7 +132,10 @@ export function createAdScopeStore(db: StoreDb): AdScopeStore {
 
 /** The rows, or the query's error thrown so a failed lookup is never read as
  * "no rows". */
-function rowsOrThrow<T>(res: { data: T[] | null; error: unknown }): T[] {
+function rowsOrThrow<T>(res: {
+  data: Array<T> | null;
+  error: unknown;
+}): Array<T> {
   if (res.error) {
     throw res.error;
   }
@@ -137,8 +144,8 @@ function rowsOrThrow<T>(res: { data: T[] | null; error: unknown }): T[] {
 
 /** clients.id or crm_tables.client_id of each row. */
 function clientIdsOf(
-  rows: { id?: string | null; client_id?: string | null }[],
-): string[] {
+  rows: Array<{ id?: string | null; client_id?: string | null }>,
+): Array<string> {
   return rows
     .map((r) => r.id ?? r.client_id)
     .filter((id): id is string => !!id);
@@ -146,6 +153,6 @@ function clientIdsOf(
 
 /** Variants are digits, "act_<digits>" or "ddd-ddd-dddd", so they are safe
  * inside a PostgREST in.(...) list. */
-function inList(variants: string[]): string {
+function inList(variants: Array<string>): string {
   return `in.(${variants.join(",")})`;
 }

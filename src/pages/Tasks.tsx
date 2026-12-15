@@ -1,4 +1,4 @@
-import { WeeklyTaskBoard } from "@/components/tasks/WeeklyTaskBoard";
+import { WeeklyTaskBoard } from "@/components/tasks/board/WeeklyTaskBoard";
 
 export default function Tasks() {
   return (

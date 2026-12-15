@@ -2,6 +2,9 @@ import { useState, useRef, useCallback, useEffect, ReactNode } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Pin, PinOff } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { applyColumnOrder } from "./resizableTableColumnOrder";
+import { useColumnReorder } from "./useColumnReorder";
 import {
   applyLeadTableColumnWidths,
   LEAD_TABLE_COLUMN_MIN_WIDTH,
@@ -25,11 +28,11 @@ export interface ColumnConfig {
 }
 
 interface ResizableTableProps {
-  columns: ColumnConfig[];
-  data: any[];
-  onColumnsChange?: (columns: ColumnConfig[]) => void;
+  columns: Array<ColumnConfig>;
+  data: Array<any>;
+  onColumnsChange?: (columns: Array<ColumnConfig>) => void;
   checkboxColumn?: {
-    checked: boolean[];
+    checked: Array<boolean>;
     onCheckedChange: (index: number, checked: boolean) => void;
     onSelectAll: (checked: boolean) => void;
   };
@@ -37,6 +40,10 @@ interface ResizableTableProps {
   getStickyCellClassName?: (row: any, rowIndex: number) => string;
   /** When set, resized widths are restored on the next CRM visit. */
   columnWidthStorageKey?: string;
+  /** Saved column-id order; columns it does not list keep their default place. */
+  columnOrder?: Array<string>;
+  /** When set, headers drag to reorder and this receives the new order. */
+  onColumnOrderChange?: (order: Array<string>) => void;
 }
 
 export function ResizableTable({
@@ -47,10 +54,13 @@ export function ResizableTable({
   getRowClassName,
   getStickyCellClassName,
   columnWidthStorageKey,
+  columnOrder,
+  onColumnOrderChange,
 }: ResizableTableProps) {
-  const [columns, setColumns] = useState<ColumnConfig[]>(() => {
-    if (!columnWidthStorageKey || typeof window === "undefined")
+  const [columns, setColumns] = useState<Array<ColumnConfig>>(() => {
+    if (!columnWidthStorageKey || typeof window === "undefined") {
       return initialColumns;
+    }
     return applyLeadTableColumnWidths(
       initialColumns,
       readLeadTableColumnWidths(window.localStorage),
@@ -122,7 +132,9 @@ export function ResizableTable({
 
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
-      if (!resizing) return;
+      if (!resizing) {
+        return;
+      }
 
       const diff = e.clientX - resizing.startX;
       const newWidth = Math.max(
@@ -143,7 +155,9 @@ export function ResizableTable({
   }, []);
 
   useEffect(() => {
-    if (!columnWidthStorageKey || typeof window === "undefined") return;
+    if (!columnWidthStorageKey || typeof window === "undefined") {
+      return;
+    }
     const applySavedWidths = () => {
       const saved = readLeadTableColumnWidths(window.localStorage);
       setColumns((prev) =>
@@ -175,18 +189,38 @@ export function ResizableTable({
   const toggleSticky = useCallback(
     (columnId: string) => {
       const column = columns.find((c) => c.id === columnId);
-      if (!column) return;
+      if (!column) {
+        return;
+      }
       updateColumn(columnId, { sticky: !column.sticky });
     },
     [columns, updateColumn],
   );
 
-  const stickyColumns = columns.filter((c) => c.sticky);
-  const regularColumns = columns.filter((c) => !c.sticky);
+  const { dragId, overId, getHeaderDragProps } =
+    useColumnReorder(onColumnOrderChange);
+  const orderedColumns = columnOrder
+    ? applyColumnOrder(columns, columnOrder)
+    : columns;
+  const stickyColumns = orderedColumns.filter((c) => c.sticky);
+  const regularColumns = orderedColumns.filter((c) => !c.sticky);
+  // The order as rendered (pinned first), so a saved drop matches the screen.
+  const displayedIds = [...stickyColumns, ...regularColumns].map((c) => c.id);
+  function headerDragClassName(columnId: string) {
+    return cn(
+      onColumnOrderChange && "cursor-grab active:cursor-grabbing",
+      dragId === columnId && "opacity-50",
+      overId === columnId &&
+        dragId !== columnId &&
+        "outline outline-2 -outline-offset-2 outline-primary",
+    );
+  }
 
   const getStickyOffset = (columnId: string) => {
     const stickyIndex = stickyColumns.findIndex((c) => c.id === columnId);
-    if (stickyIndex === -1) return 0;
+    if (stickyIndex === -1) {
+      return 0;
+    }
 
     let offset = checkboxColumn ? 50 : 0;
     for (let i = 0; i < stickyIndex; i++) {
@@ -196,15 +230,12 @@ export function ResizableTable({
   };
 
   return (
-    <div
-      className="relative w-full h-full overflow-auto border rounded-md"
-      ref={tableRef}
-    >
+    <div className="relative h-full w-full overflow-auto" ref={tableRef}>
       <table className="w-full table-fixed border-collapse">
-        <thead className="sticky top-0 z-20 bg-card">
+        <thead className="sticky top-0 z-20 bg-muted">
           <tr className="border-b">
             {checkboxColumn && (
-              <th className="sticky right-0 z-30 bg-card border-l px-2 py-1.5 text-center w-[50px]">
+              <th className="sticky right-0 z-30 w-[50px] border-l border-border/60 bg-muted px-2 py-2 text-center">
                 <Checkbox
                   checked={checkboxColumn.checked.every(Boolean)}
                   onCheckedChange={checkboxColumn.onSelectAll}
@@ -216,7 +247,11 @@ export function ResizableTable({
               return (
                 <th
                   key={column.id}
-                  className="sticky z-20 bg-card border-l px-2 py-1.5 text-right relative group overflow-hidden"
+                  {...getHeaderDragProps(column.id, displayedIds, "pinned")}
+                  className={cn(
+                    "group relative sticky z-20 overflow-hidden border-l border-border/60 bg-muted px-3 py-2 text-right",
+                    headerDragClassName(column.id),
+                  )}
                   style={{
                     width: column.width,
                     minWidth: column.minWidth || 80,
@@ -225,7 +260,9 @@ export function ResizableTable({
                   }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium">{column.label}</span>
+                    <span className="truncate text-xs font-semibold text-muted-foreground">
+                      {column.label}
+                    </span>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-5 w-5">
@@ -256,11 +293,17 @@ export function ResizableTable({
             {regularColumns.map((column) => (
               <th
                 key={column.id}
-                className="bg-card border-l px-2 py-1.5 text-right relative group"
+                {...getHeaderDragProps(column.id, displayedIds, "regular")}
+                className={cn(
+                  "group relative border-l border-border/60 bg-muted px-3 py-2 text-right",
+                  headerDragClassName(column.id),
+                )}
                 style={{ width: column.width }}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{column.label}</span>
+                  <span className="truncate text-xs font-semibold text-muted-foreground">
+                    {column.label}
+                  </span>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -306,11 +349,11 @@ export function ResizableTable({
             return (
               <tr
                 key={rowIndex}
-                className={`border-b hover:bg-muted/30 ${rowClassName}`}
+                className={`group border-b border-border/60 transition-colors hover:bg-muted ${rowClassName}`}
               >
                 {checkboxColumn && (
                   <td
-                    className={`sticky right-0 z-10 border-l px-2 py-1.5 text-center ${stickyCellClassName}`}
+                    className={`sticky right-0 z-10 px-2 py-2 text-center ${stickyCellClassName}`}
                   >
                     <Checkbox
                       checked={checkboxColumn.checked[rowIndex]}
@@ -328,7 +371,7 @@ export function ResizableTable({
                   return (
                     <td
                       key={column.id}
-                      className={`sticky z-10 border-l px-2 py-1.5 overflow-hidden ${stickyCellClassName}`}
+                      className={`sticky z-10 overflow-hidden border-l border-border/60 px-3 py-2 ${stickyCellClassName}`}
                       style={{
                         width: column.width,
                         minWidth: column.minWidth || 80,
@@ -343,7 +386,7 @@ export function ResizableTable({
                 {regularColumns.map((column) => (
                   <td
                     key={column.id}
-                    className="border-l px-2 py-1.5"
+                    className="px-3 py-2 text-sm"
                     style={{ width: column.width }}
                   >
                     {column.render(row)}

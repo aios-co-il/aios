@@ -5,19 +5,19 @@ import {
   type PaidTool,
   type Quote,
 } from "./budget-types.ts";
+import { checkBudget, requestFresh } from "./budget-check.ts";
+import { refundBudget } from "./budget-ledger.ts";
 import {
   budgetOf,
   budgetPrompt,
-  checkBudget,
-  refundBudget,
   remainingUsd,
   requestBudget,
-  requestFresh,
   suggestCap,
 } from "./budget.ts";
 import { type Db } from "./db.ts";
 import { type Format } from "./defaults.ts";
 import { type ImageProvider } from "./image-providers.ts";
+import { type LandingRepo } from "./landing/repo.ts";
 import { savePayload } from "./project-io.ts";
 import { asRecord } from "./record.ts";
 import { type SceneEngine, type VideoConnections } from "./scene-engine.ts";
@@ -26,14 +26,14 @@ export interface WorkshopDeps {
   generateImage?: (
     prompt: string,
     format: Format,
-    references?: string[],
+    references?: Array<string>,
     engine?: ImageProvider,
   ) => Promise<{ image_url?: string; error?: string }>;
   /** Image engines the tenant has keys for; more than one means the user chooses. */
-  imageEngines?: () => Promise<ImageProvider[]>;
+  imageEngines?: () => Promise<Array<ImageProvider>>;
   defaultEngine?: () => Promise<SceneEngine>;
   /** Scene engines the tenant can run; a pinned engine outside them is dropped. */
-  sceneEngines?: () => Promise<SceneEngine[]>;
+  sceneEngines?: () => Promise<Array<SceneEngine>>;
   /** Video engines connected outside the LLM settings (an OpenRouter brain connection). */
   videoConnections?: () => Promise<VideoConnections>;
   envOpenAiKey?: string;
@@ -72,6 +72,8 @@ export interface WorkshopDeps {
   /** The project open on the board; a new project needs the user to ask for one (start-project.ts). */
   openItemId?: string | null;
   newToken?: () => string;
+  /** The landing-pages repository; absent where its token is not configured. */
+  landingRepo?: LandingRepo;
   /** Waits between polls (narration-review.ts waits for the take); tests pass one that returns at once. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -100,7 +102,9 @@ export async function gatePaid(
     userText: deps.userText ?? null,
     approvedOutOfBand: deps.approvedOutOfBand === true,
   });
-  if (check.ok) return { payload: check.payload };
+  if (check.ok) {
+    return { payload: check.payload };
+  }
   const budget = budgetOf(payload);
   const open = budget.request;
   const keep =
@@ -122,7 +126,8 @@ export async function gatePaid(
     request = asked.request;
   }
   const reason: BudgetRefusal = check.reason;
-  const { message: _offerText, ...offerDetails } = offer;
+  const offerDetails = { ...offer };
+  delete offerDetails.message;
   return {
     stop: {
       ...offerDetails,
@@ -152,7 +157,9 @@ export async function refundMissing(
   tool: PaidTool,
   missing: number,
 ) {
-  if (missing <= 0) return;
+  if (missing <= 0) {
+    return;
+  }
   try {
     const { data } = await supabase
       .from("marketing_work_items")
@@ -162,8 +169,9 @@ export async function refundMissing(
       .maybeSingle();
     const payload = asRecord(data?.payload);
     const refunded = refundBudget(payload, tool, missing);
-    if (refunded !== payload)
+    if (refunded !== payload) {
       await savePayload(supabase, tenantId, itemId, refunded);
+    }
   } catch {
     // Keeping the reservation is the safe side of a refund that could not be written.
   }

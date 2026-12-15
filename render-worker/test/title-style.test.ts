@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { buildTimeline } from "../src/compose/timeline.ts";
-import { loadFilmSettings } from "../src/jobs/render.ts";
+import { loadFilmSettings } from "../src/jobs/film-settings.ts";
 import {
   titleEmphasisOf,
   titleSizeOf,

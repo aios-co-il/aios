@@ -1,7 +1,6 @@
 // Live GSC data fetch for the Search Console dashboard tab. Must be deployed to
 // production — the SEO dashboard calls it directly; when it is missing the tab
 // shows an "edge function" error (404 on the OPTIONS preflight).
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   GSC_PERIOD_DEFINITIONS,
@@ -9,6 +8,13 @@ import {
   gscPeriodBounds,
   readGscSnapshots,
 } from "../_shared/gscKeywords.ts";
+import { withGoogleTokens } from "../_shared/google-oauth/integration-tokens.ts";
+import {
+  isGscRefusal,
+  readClientGscAccess,
+} from "../_shared/seo/client-gsc-access.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,7 +22,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -37,6 +43,7 @@ serve(async (req) => {
 
   try {
     const {
+      clientId: seoClientId,
       integrationId,
       siteUrl,
       startDate,
@@ -56,24 +63,41 @@ serve(async (req) => {
       );
     }
 
+    const access = await readClientGscAccess(authHeader, seoClientId);
+    if (isGscRefusal(access)) {
+      return new Response(JSON.stringify({ error: access.error }), {
+        status: access.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
 
-    // Get integration
-    const { data: integration, error: intErr } = await supabase
+    // Only a Search Console connection that serves this client.
+    const { data: storedIntegration, error: intErr } = await supabase
       .from("tenant_integrations")
       .select("*")
       .eq("id", integrationId)
-      .single();
+      .eq("integration_type", "google_search_console")
+      .in("tenant_id", access.tenantIds)
+      .maybeSingle();
 
-    if (intErr || !integration) {
+    if (intErr) {
+      console.error("tenant_integrations lookup failed:", intErr.message);
+      throw new Error("Could not read the Search Console connection");
+    }
+    if (!storedIntegration) {
       return new Response(JSON.stringify({ error: "Integration not found" }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    const [integration] = await withGoogleTokens(serviceClient(), [
+      storedIntegration,
+    ]);
 
     // Refresh token if needed
     let accessToken = integration.api_key;
@@ -84,22 +108,14 @@ serve(async (req) => {
       ok: boolean;
       reason?: string;
     }> => {
-      if (!settings?.refresh_token)
+      if (!settings?.refresh_token) {
         return { ok: false, reason: "missing_refresh_token" };
-      const refreshResponse = await fetch(
-        "https://oauth2.googleapis.com/token",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: clientId,
-            client_secret: clientSecret,
-            refresh_token: settings.refresh_token,
-            grant_type: "refresh_token",
-          }),
-        },
+      }
+      const refreshResponse = await refreshGoogleAccessToken(
+        { clientId, clientSecret },
+        settings.refresh_token,
       );
-      const refreshData = await refreshResponse.json().catch(() => ({}));
+      const refreshData = refreshResponse.data;
       if (refreshData.access_token) {
         accessToken = refreshData.access_token;
         const newExpiresAt = new Date(
@@ -189,7 +205,7 @@ serve(async (req) => {
     // Otherwise, fetch a single page (1,000 rows).
     const maxPages = aggregateAll ? 5 : 1;
     const pageSize = 1000;
-    const collectedRows: any[] = [];
+    const collectedRows: Array<any> = [];
 
     for (let page = 0; page < maxPages; page++) {
       const pagedBody = {
@@ -278,7 +294,9 @@ serve(async (req) => {
       collectedRows.push(...pageRows);
 
       // Stop early if we got less than a full page (no more data).
-      if (pageRows.length < pageSize) break;
+      if (pageRows.length < pageSize) {
+        break;
+      }
     }
 
     // Transform response

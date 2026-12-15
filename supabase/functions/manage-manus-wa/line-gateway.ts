@@ -1,0 +1,58 @@
+// lineRoute lives in _shared/wa-gateway, shared with the group sync.
+export { lineRoute } from "../_shared/wa-gateway/line-gateway-url.ts";
+
+/** A line's REST call on `base`, the gateway the line lives on (lineRoute). */
+export function gatewayRest(
+  base: string,
+  path: string,
+  method: string,
+  apiKey: string,
+  body?: unknown,
+) {
+  return gatewayCall("REST", base, path, method, { "X-Api-Key": apiKey }, body);
+}
+
+/**
+ * Admin API calls on the gateway at `base`, signed with its worker secret. Only the Manus
+ * gateway's secret is configured here, so lines on another gateway never use these.
+ */
+export function gatewayAdminClient(base: string, workerSecret: string) {
+  return function gatewayAdmin(path: string, method: string, body?: unknown) {
+    if (!workerSecret) {
+      throw new Error(
+        "MANUS_GATEWAY_WORKER_SECRET is not configured. Add it to Supabase Edge Function secrets.",
+      );
+    }
+    return gatewayCall(
+      "admin",
+      base,
+      path,
+      method,
+      { "X-Worker-Secret": workerSecret },
+      body,
+    );
+  };
+}
+
+/** One JSON call on a gateway; a non-2xx answer throws with its status and first 300 chars. */
+async function gatewayCall(
+  kind: "REST" | "admin",
+  base: string,
+  path: string,
+  method: string,
+  auth: Record<string, string>,
+  body?: unknown,
+) {
+  const res = await fetch(`${base}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", ...auth },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(
+      `Gateway ${kind} ${method} ${path} failed: ${res.status} — ${text.slice(0, 300)}`,
+    );
+  }
+  return res.json();
+}

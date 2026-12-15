@@ -1,8 +1,7 @@
-import { buildDesignedCopyLayers, ensureLogoLayer } from "./designedLayers.ts";
-import {
-  pickVariationComposition,
-  type CompositionId,
-} from "./compositions.ts";
+import { buildDesignedCopyLayers } from "./designedLayers.ts";
+import { ensureLogoLayer } from "./designed/logo-layer.ts";
+import { pickVariationComposition } from "./compositions.ts";
+import type { CompositionId } from "./compositions-catalog.ts";
 import type {
   CreativeFormat,
   CreativeLayer,
@@ -15,11 +14,11 @@ export interface CompleteVariationMeta {
   format: CreativeFormat;
   visualStyle?: CreativeVisualStyleId;
   compositionId?: CompositionId;
-  brandColors?: string[];
+  brandColors?: Array<string>;
   logoUrl?: string;
   liveTextLayers?: boolean;
   compositionSeed?: string;
-  usedCompositionIds?: CompositionId[];
+  usedCompositionIds?: Array<CompositionId>;
 }
 
 export const buildLayersForComplete = ({
@@ -34,10 +33,12 @@ export const buildLayersForComplete = ({
   compositionSeed = "",
   usedCompositionIds = [],
 }: CompleteVariationMeta): {
-  layers: CreativeLayer[];
+  layers: Array<CreativeLayer>;
   compositionId?: CompositionId;
 } => {
-  if (!liveTextLayers) return { layers: [] };
+  if (!liveTextLayers) {
+    return { layers: [] };
+  }
   const resolvedComposition =
     compositionId ??
     pickVariationComposition({

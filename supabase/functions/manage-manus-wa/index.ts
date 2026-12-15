@@ -1,7 +1,8 @@
 /**
  * manage-manus-wa — Supabase Edge Function
  *
- * Secure proxy between Carmen (run-ai-agent) and the Manus WhatsApp Gateway.
+ * Secure proxy between Carmen (run-ai-agent) and the WhatsApp gateway of each line:
+ * the Manus gateway, or the line's own `settings.gateway_url` (line-gateway.ts).
  * Authentication: uses WORKER_SECRET (shared secret) — no session cookies needed.
  *
  * Supported actions:
@@ -18,12 +19,15 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
+import { sendAddress } from "./send-address.ts";
 import {
   anonRefusal,
   integrationLookupFailure,
   manusSendRefusal,
   stagingBlockResponse,
 } from "./send-guard.ts";
+import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import { gatewayAdminClient, gatewayRest, lineRoute } from "./line-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,69 +43,14 @@ const GATEWAY_WORKER_SECRET = Deno.env.get("MANUS_GATEWAY_WORKER_SECRET") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-// ── Gateway helpers ───────────────────────────────────────────────────────────
-
-async function gatewayAdmin(path: string, method: string, body?: unknown) {
-  if (!GATEWAY_WORKER_SECRET) {
-    throw new Error(
-      "MANUS_GATEWAY_WORKER_SECRET is not configured. Add it to Supabase Edge Function secrets.",
-    );
-  }
-  const res = await fetch(`${GATEWAY_BASE}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Worker-Secret": GATEWAY_WORKER_SECRET,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(
-      `Gateway admin ${method} ${path} failed: ${res.status} — ${text.slice(0, 300)}`,
-    );
-  }
-  return res.json();
-}
-
-async function gatewayRest(
-  path: string,
-  method: string,
-  apiKey: string,
-  body?: unknown,
-) {
-  const res = await fetch(`${GATEWAY_BASE}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Api-Key": apiKey,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(
-      `Gateway REST ${method} ${path} failed: ${res.status} — ${text.slice(0, 300)}`,
-    );
-  }
-  return res.json();
-}
-
-// ── Phone normalizer ──────────────────────────────────────────────────────────
-
-function normalizePhone(input: string, defaultCc = "972"): string {
-  let d = (input || "").replace(/[^0-9]/g, "");
-  if (d.startsWith("00")) d = d.slice(2);
-  if (d.startsWith(defaultCc)) return d;
-  if (d.startsWith("0")) return defaultCc + d.slice(1);
-  return defaultCc + d;
-}
+const gatewayAdmin = gatewayAdminClient(GATEWAY_BASE, GATEWAY_WORKER_SECRET);
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
 
   try {
     const authHeader = req.headers.get("Authorization") || "";
@@ -170,13 +119,16 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Lines moved off Manus: REST calls go to their gateway, and the Manus admin API is not theirs.
+    const line = lineRoute(integration?.settings, GATEWAY_BASE);
+
     // ── create_instance ───────────────────────────────────────────────────────
     if (action === "create_instance") {
       const { displayName, countryCode } = rest as {
         displayName?: string;
         countryCode?: string;
       };
-      if (!displayName)
+      if (!displayName) {
         return new Response(
           JSON.stringify({ error: "displayName is required" }),
           {
@@ -184,15 +136,17 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           },
         );
-      if (!tenantId)
+      }
+      if (!tenantId) {
         return new Response(JSON.stringify({ error: "tenantId is required" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
+      }
 
       // Generate a unique webhook secret for this instance
       const webhookSecret = crypto.randomUUID().replace(/-/g, "");
-      const webhookUrl = `${SUPABASE_URL}/functions/v1/manus-wa-webhook`;
+      const webhookUrl = publicFunctionUrl("manus-wa-webhook");
 
       // 1. Create instance in Gateway via Admin API (WORKER_SECRET authenticated)
       const newInstance = await gatewayAdmin("/api/admin/instances", "POST", {
@@ -220,8 +174,9 @@ Deno.serve(async (req) => {
         .select("id")
         .single();
 
-      if (insertErr)
+      if (insertErr) {
         throw new Error(`Failed to save integration: ${insertErr.message}`);
+      }
 
       return new Response(
         JSON.stringify({
@@ -237,7 +192,7 @@ Deno.serve(async (req) => {
 
     // ── get_qr_link ───────────────────────────────────────────────────────────
     if (action === "get_qr_link") {
-      if (!resolvedInstanceId)
+      if (!resolvedInstanceId) {
         return new Response(
           JSON.stringify({ error: "instanceId or integrationId is required" }),
           {
@@ -245,6 +200,20 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           },
         );
+      }
+
+      if (line.own) {
+        return new Response(
+          JSON.stringify({
+            error:
+              "This line is on the AIOS WhatsApp gateway: scan its QR in the gateway screen (menu → WhatsApp gateway).",
+          }),
+          {
+            status: 409,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
 
       // Create QR share token via Admin API and trigger connect
       const tokenRow = await gatewayAdmin(
@@ -268,7 +237,7 @@ Deno.serve(async (req) => {
 
     // ── get_status ────────────────────────────────────────────────────────────
     if (action === "get_status") {
-      if (!resolvedInstanceId)
+      if (!resolvedInstanceId) {
         return new Response(
           JSON.stringify({ error: "instanceId or integrationId is required" }),
           {
@@ -276,11 +245,19 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           },
         );
+      }
 
-      const statusData = await gatewayAdmin(
-        `/api/admin/instances/${resolvedInstanceId}/status`,
-        "GET",
-      );
+      const statusData = line.own
+        ? await gatewayRest(
+            line.base,
+            `/api/v1/instances/${resolvedInstanceId}/status`,
+            "GET",
+            resolvedApiKey ?? "",
+          )
+        : await gatewayAdmin(
+            `/api/admin/instances/${resolvedInstanceId}/status`,
+            "GET",
+          );
 
       return new Response(
         JSON.stringify({
@@ -309,10 +286,14 @@ Deno.serve(async (req) => {
         .eq("tenant_id", tenantId)
         .eq("integration_type", "manus_wa")
         .eq("is_active", true);
-      if (integrationId) query = query.eq("id", integrationId);
+      if (integrationId) {
+        query = query.eq("id", integrationId);
+      }
 
       const { data: integrations, error: integErr } = await query;
-      if (integErr) throw integErr;
+      if (integErr) {
+        throw integErr;
+      }
       if (!integrations?.length) {
         return new Response(
           JSON.stringify({
@@ -354,7 +335,7 @@ Deno.serve(async (req) => {
         message?: string;
         countryCode?: string;
       };
-      if (!resolvedInstanceId || !resolvedApiKey)
+      if (!resolvedInstanceId || !resolvedApiKey) {
         return new Response(
           JSON.stringify({ error: "integrationId (with api_key) is required" }),
           {
@@ -362,7 +343,8 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           },
         );
-      if (!phone || !message)
+      }
+      if (!phone || !message) {
         return new Response(
           JSON.stringify({ error: "phone and message are required" }),
           {
@@ -370,13 +352,14 @@ Deno.serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           },
         );
+      }
 
       const cc =
         ((integration?.settings as Record<string, unknown>)
           ?.country_code as string) ||
         countryCode ||
         "972";
-      const normalizedPhone = normalizePhone(phone, cc);
+      const normalizedPhone = sendAddress(phone, cc);
 
       const blocked = stagingBlockResponse(normalizedPhone, corsHeaders);
       if (blocked) {
@@ -384,6 +367,7 @@ Deno.serve(async (req) => {
       }
 
       const result = await gatewayRest(
+        line.base,
         `/api/v1/instances/${resolvedInstanceId}/send/text`,
         "POST",
         resolvedApiKey,

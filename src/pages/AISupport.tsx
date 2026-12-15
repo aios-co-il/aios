@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,7 +28,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 
 import { useIsMobile } from "@/hooks/use-mobile";
-import ReactMarkdown from "react-markdown";
+import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
 import { invalidateAIEntityQueries } from "@/lib/aiInvalidation";
 
 interface Message {
@@ -45,18 +44,17 @@ interface Conversation {
   id: string;
   title: string;
   created_at: string;
-  messages: Message[];
+  messages: Array<Message>;
 }
 
 export default function AISupport() {
-  const { tenantSlug } = useParams<{ tenantSlug: string }>();
   const { tenantId } = useCurrentTenant();
 
   const [input, setInput] = useState("");
   const [currentConversationId, setCurrentConversationId] = useState<
     string | null
   >(null);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Array<Message>>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -76,7 +74,9 @@ export default function AISupport() {
           .select("*")
           .order("updated_at", { ascending: false });
 
-        if (error) throw error;
+        if (error) {
+          throw error;
+        }
 
         return (data || []).map((conv) => ({
           id: conv.id,
@@ -84,7 +84,7 @@ export default function AISupport() {
           created_at: conv.created_at,
           messages: (Array.isArray(conv.messages)
             ? conv.messages
-            : []) as unknown as Message[],
+            : []) as unknown as Array<Message>,
         }));
       },
       enabled: !!userId,
@@ -119,7 +119,9 @@ export default function AISupport() {
         .from("ai_conversations")
         .delete()
         .eq("id", convId);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
 
       if (currentConversationId === convId) {
         startNewConversation();
@@ -139,7 +141,9 @@ export default function AISupport() {
   };
 
   const sendMessage = async () => {
-    if (!input.trim() || isStreaming) return;
+    if (!input.trim() || isStreaming) {
+      return;
+    }
 
     const userMessage: Message = {
       role: "user",
@@ -195,23 +199,30 @@ export default function AISupport() {
       const reader = response.body!.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let newConversationId = currentConversationId;
       let assistantContent = "";
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
 
         for (const line of lines) {
-          if (!line.trim() || line.startsWith(":")) continue;
-          if (!line.startsWith("data: ")) continue;
+          if (!line.trim() || line.startsWith(":")) {
+            continue;
+          }
+          if (!line.startsWith("data: ")) {
+            continue;
+          }
 
           const data = line.slice(6);
-          if (data === "[DONE]") continue;
+          if (data === "[DONE]") {
+            continue;
+          }
 
           try {
             const parsed = JSON.parse(data);
@@ -230,7 +241,6 @@ export default function AISupport() {
               };
               setMessages((prev) => [...prev, toolMessage]);
             } else if (parsed.type === "conversation_id") {
-              newConversationId = parsed.id;
               setCurrentConversationId(parsed.id);
             } else if (parsed.type === "title_update") {
               // Title was auto-generated, refresh conversation list
@@ -474,7 +484,7 @@ export default function AISupport() {
                     <div className="flex justify-start">
                       <Card className="p-2 md:p-3 max-w-[85%] md:max-w-[80%] bg-card border">
                         <div className="prose prose-sm dark:prose-invert max-w-none text-sm md:text-base">
-                          <ReactMarkdown>{msg.content || ""}</ReactMarkdown>
+                          <ReplyMarkdown>{msg.content || ""}</ReplyMarkdown>
                         </div>
                       </Card>
                     </div>
@@ -486,7 +496,7 @@ export default function AISupport() {
                 <div className="flex justify-start">
                   <Card className="p-2 md:p-3 max-w-[85%] md:max-w-[80%] bg-card border">
                     <div className="prose prose-sm dark:prose-invert max-w-none text-sm md:text-base">
-                      <ReactMarkdown>{streamingMessage}</ReactMarkdown>
+                      <ReplyMarkdown>{streamingMessage}</ReplyMarkdown>
                     </div>
                     <Loader2 className="h-3 w-3 animate-spin inline-block mr-1" />
                   </Card>

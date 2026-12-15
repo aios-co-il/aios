@@ -15,25 +15,53 @@ import {
   isOwnerSender,
   LABEL,
   parseWhatsAppDirectCommand,
-  whatsAppReplyText,
   type WhatsAppDirectProvider,
   type WhatsAppReplyTarget,
 } from "./whatsapp-direct-logic.ts";
 
 export { parseWhatsAppDirectCommand } from "./whatsapp-direct-logic.ts";
 
-export async function routeWhatsAppDirect(args: {
+/** A private WhatsApp message on the line, as the webhook resolved it. */
+type DirectMessage = {
   tenantId: string;
   integrationId: string;
   connectionUserId: string | null;
   senderPhone: string;
   messageText: string;
-}): Promise<
+};
+
+type DirectRouting =
   | { handled: false }
-  | { handled: true; provider: WhatsAppDirectProvider; ack: string }
-> {
+  | {
+      handled: true;
+      provider: WhatsAppDirectProvider;
+      ack: string;
+      /** The agent took the message; false when its launch failed. */
+      accepted: boolean;
+    };
+
+/** "קלוד …" / "קרסר …" / "גרוק …" from the owner goes straight to that agent. */
+export function routeWhatsAppDirect(
+  args: DirectMessage,
+): Promise<DirectRouting> {
   const command = parseWhatsAppDirectCommand(args.messageText);
-  if (!command || !args.connectionUserId) return { handled: false };
+  if (!command) {
+    return Promise.resolve({ handled: false });
+  }
+  return sendWhatsAppDirect(args, command);
+}
+
+/**
+ * Sends the owner's text to one direct agent; its answer comes back to the chat. Also the
+ * fallback when a Claude project could not take a message (project-routes/private.ts).
+ */
+export async function sendWhatsAppDirect(
+  args: DirectMessage,
+  command: { provider: WhatsAppDirectProvider; content: string },
+): Promise<DirectRouting> {
+  if (!args.connectionUserId) {
+    return { handled: false };
+  }
 
   const sb = serviceClient();
   const [{ data: profile }, { data: memberships }] = await Promise.all([
@@ -62,10 +90,14 @@ export async function routeWhatsAppDirect(args: {
   }
 
   const carmen = await resolveCarmenAgent(sb, args.tenantId);
-  if (!carmen) return { handled: false };
+  if (!carmen) {
+    return { handled: false };
+  }
   await ensureDefaultRoutes(sb, args.tenantId, carmen.id);
   const route = await loadRoute(sb, args.tenantId, { slug: command.provider });
-  if (!route) return { handled: false };
+  if (!route) {
+    return { handled: false };
+  }
 
   const title = `WhatsApp · ${route.label}`;
   const { data: existing } = await sb
@@ -94,10 +126,11 @@ export async function routeWhatsAppDirect(args: {
       })
       .select("id")
       .single();
-    if (error || !data)
+    if (error || !data) {
       throw new Error(
         `Failed to create WhatsApp conversation: ${error?.message || "unknown"}`,
       );
+    }
     conversationId = data.id;
   }
 
@@ -147,7 +180,7 @@ export async function routeWhatsAppDirect(args: {
     const result =
       command.provider === "claude"
         ? await launchClaude(ctx, undefined, { sessionMetadata })
-        : await launchCloudDirect(ctx, "cursor", undefined, undefined, {
+        : await launchCloudDirect(ctx, command.provider, undefined, undefined, {
             sessionMetadata,
           });
     await setConversationStatus(sb, conversationId!, result.status);
@@ -156,6 +189,7 @@ export async function routeWhatsAppDirect(args: {
     const reason = String((e as Error)?.message ?? e).slice(0, 300);
     return {
       handled: true,
+      accepted: false,
       provider: command.provider,
       ack: `לא הצלחתי לשלוח ל-${label}: ${reason}`,
     };
@@ -163,42 +197,8 @@ export async function routeWhatsAppDirect(args: {
 
   return {
     handled: true,
+    accepted: true,
     provider: command.provider,
     ack: `נשלח ל-${label} ✅ התשובה תגיע לכאן.`,
   };
-}
-
-/** Send an agent's callback reply back to the WhatsApp chat that asked for it. null = not a WhatsApp session. */
-export async function deliverWhatsAppReply(
-  sessionMetadata: unknown,
-  tenantId: string,
-  provider: string,
-  content: string,
-): Promise<boolean | null> {
-  const target = (sessionMetadata as any)?.reply_whatsapp as
-    WhatsAppReplyTarget | undefined;
-  if (
-    !target?.integration_id ||
-    !target.phone_number ||
-    !target.connection_user_id
-  )
-    return null;
-  const res = await fetch(
-    `${Deno.env.get("SUPABASE_URL")}/functions/v1/send-manus-wa-message`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
-      },
-      body: JSON.stringify({
-        integrationId: target.integration_id,
-        tenantId,
-        phoneNumber: target.phone_number,
-        senderUserId: target.connection_user_id,
-        message: whatsAppReplyText(provider, content),
-      }),
-    },
-  );
-  return res.ok;
 }

@@ -1,3 +1,4 @@
+import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
 import DOMPurify from "dompurify";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -79,9 +80,8 @@ const REPORT_TYPE_LABELS: Record<string, string> = {
 export default function AhrefsSettings() {
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
-  const { crossTenantAgencyIds, hasCrossTenantAccess, buildCrossTenantFilter } =
+  const { crossTenantAgencyIds, buildCrossTenantFilter } =
     useCrossTenantAgencyIds();
-  const [isConnecting, setIsConnecting] = useState(false);
   const [filterReportType, setFilterReportType] = useState<string>("all");
   const [selectedReport, setSelectedReport] = useState<AhrefsReport | null>(
     null,
@@ -93,7 +93,9 @@ export default function AhrefsSettings() {
   const { data: clients = [] } = useQuery({
     queryKey: ["clients-for-ahrefs", tenantId, crossTenantAgencyIds],
     queryFn: async () => {
-      if (!tenantId) return [];
+      if (!tenantId) {
+        return [];
+      }
       const crossFilter = buildCrossTenantFilter();
       if (crossFilter) {
         const { data } = await supabase
@@ -116,7 +118,6 @@ export default function AhrefsSettings() {
   // Link report to client mutation
   const linkClientMutation = useMutation({
     mutationFn: async ({
-      reportId,
       clientId,
       domain,
     }: {
@@ -153,7 +154,9 @@ export default function AhrefsSettings() {
         .from("ahrefs_reports")
         .select("id, report_data")
         .eq("domain", domain);
-      if (reportError) throw reportError;
+      if (reportError) {
+        throw reportError;
+      }
 
       const validIds = (reportsForDomain || [])
         .filter((report) => hasValidSeoReportData(report.report_data))
@@ -165,7 +168,9 @@ export default function AhrefsSettings() {
           .update({ client_id: clientId })
           .in("id", validIds);
 
-        if (validUpdateError) throw validUpdateError;
+        if (validUpdateError) {
+          throw validUpdateError;
+        }
       }
 
       // Update client website if not set
@@ -236,7 +241,9 @@ export default function AhrefsSettings() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) return { connected: false };
+      if (!session) {
+        return { connected: false };
+      }
 
       const statusResponse = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ahrefs-auth?action=status`,
@@ -248,7 +255,9 @@ export default function AhrefsSettings() {
         },
       );
 
-      if (!statusResponse.ok) return { connected: false };
+      if (!statusResponse.ok) {
+        return { connected: false };
+      }
       return statusResponse.json();
     },
   });
@@ -258,7 +267,9 @@ export default function AhrefsSettings() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ahrefs-auth?action=connect`,
@@ -293,7 +304,9 @@ export default function AhrefsSettings() {
       const {
         data: { session },
       } = await supabase.auth.getSession();
-      if (!session) throw new Error("Not authenticated");
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ahrefs-auth?action=disconnect`,
@@ -306,7 +319,9 @@ export default function AhrefsSettings() {
         },
       );
 
-      if (!response.ok) throw new Error("Failed to disconnect");
+      if (!response.ok) {
+        throw new Error("Failed to disconnect");
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -322,10 +337,8 @@ export default function AhrefsSettings() {
     reportType: filterReportType !== "all" ? filterReportType : undefined,
   });
 
-  const copyWebhookUrl = () => {
-    navigator.clipboard.writeText(WEBHOOK_URL);
-    toast.success("כתובת ה-Webhook הועתקה");
-  };
+  const copyWebhookUrl = () =>
+    void copyToClipboard(WEBHOOK_URL, "כתובת ה-Webhook הועתקה");
 
   const features = [
     {
@@ -349,8 +362,6 @@ export default function AhrefsSettings() {
       description: "ניתוח קישורים נכנסים ודומיינים מפנים",
     },
   ];
-
-  const reportTypes = [...new Set(reports.map((r) => r.report_type))];
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -626,7 +637,9 @@ export default function AhrefsSettings() {
                           open={clientSearchOpen === report.id}
                           onOpenChange={(open) => {
                             setClientSearchOpen(open ? report.id : null);
-                            if (!open) setClientSearch("");
+                            if (!open) {
+                              setClientSearch("");
+                            }
                           }}
                         >
                           <PopoverTrigger asChild>

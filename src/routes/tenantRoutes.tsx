@@ -2,12 +2,15 @@ import { Route, Navigate } from "react-router-dom";
 import { CarmenRedirect } from "@/components/carmen-command/CarmenRedirect";
 import { TenantAppShell } from "@/components/layout/TenantAppShell";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { TenantUnknownRoute } from "./TenantUnknownRoute";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
+import { chatIntegrationRoutes } from "./chatIntegrationRoutes";
 const DashboardRouter = lazy(() => import("@/pages/DashboardRouter"));
 
 const CarmenCommandCenter = lazy(() => import("@/pages/CarmenCommandCenter"));
 const Home = lazy(() => import("@/pages/Home"));
 const Branding = lazy(() => import("@/pages/Branding"));
+const SiteEditor = lazy(() => import("@/pages/SiteEditor"));
 const Agencies = lazy(() => import("@/pages/Agencies"));
 const Clients = lazy(() => import("@/pages/Clients"));
 const Campaigners = lazy(() => import("@/pages/Campaigners"));
@@ -39,13 +42,7 @@ const DynamicTables = lazy(() => import("@/pages/DynamicTables"));
 const DynamicTableView = lazy(() => import("@/pages/DynamicTableView"));
 const DashboardView = lazy(() => import("@/pages/DashboardView"));
 const Chat = lazy(() => import("@/pages/Chat"));
-const ManyChatSettings = lazy(() => import("@/pages/ManyChatSettings"));
-const ChatIntegrations = lazy(() => import("@/pages/ChatIntegrations"));
-const GreenAPISettings = lazy(() => import("@/pages/GreenAPISettings"));
-const ManusWhatsAppSettings = lazy(
-  () => import("@/pages/ManusWhatsAppSettings"),
-);
-const MetaWhatsAppSettings = lazy(() => import("@/pages/MetaWhatsAppSettings"));
+const CardDrafts = lazy(() => import("@/pages/CardDrafts"));
 const LLMSettings = lazy(() => import("@/pages/LLMSettings"));
 const FacebookSettings = lazy(() => import("@/pages/FacebookSettings"));
 const FacebookCallback = lazy(() => import("@/pages/FacebookCallback"));
@@ -80,7 +77,6 @@ const SkinsManager = lazy(() => import("@/pages/SkinsManager"));
 const TelephonySettings = lazy(() => import("@/pages/TelephonySettings"));
 const MaskyooSettings = lazy(() => import("@/pages/MaskyooSettings"));
 const PbxSettings = lazy(() => import("@/pages/PbxSettings"));
-const TelegramSettings = lazy(() => import("@/pages/TelegramSettings"));
 const GithubAgent = lazy(() => import("@/pages/GithubAgent"));
 const WordPressSettings = lazy(() => import("@/pages/WordPressSettings"));
 const LandingPageSubmissions = lazy(
@@ -89,11 +85,6 @@ const LandingPageSubmissions = lazy(
 const UnifiedSettings = lazy(() => import("@/pages/UnifiedSettings"));
 const UnifiedCallback = lazy(() => import("@/pages/UnifiedCallback"));
 const DMMDashboard = lazy(() => import("@/pages/DMMDashboard"));
-
-/** Unknown subpath under /t/:slug — stay in shell, redirect to home (avoids global 404 flash). */
-function TenantUnknownRoute() {
-  return <Navigate to="home" replace />;
-}
 
 /** Tenant-scoped routes. AppLayout + auth shell persist across child navigations. */
 export function tenantRoutes() {
@@ -194,16 +185,9 @@ export function tenantRoutes() {
         <Route path="dashboard/:dashboardId" element={<DashboardView />} />
         <Route path="chat" element={<Chat />} />
         <Route path="chat/:clientId" element={<Chat />} />
-        <Route path="chat-integrations" element={<ChatIntegrations />} />
-        <Route path="manychat-settings" element={<ManyChatSettings />} />
-        <Route path="green-api-settings" element={<GreenAPISettings />} />
-        <Route path="manus-wa-settings" element={<ManusWhatsAppSettings />} />
-        <Route
-          path="meta-whatsapp-settings"
-          element={<MetaWhatsAppSettings />}
-        />
+        <Route path="card-drafts" element={<CardDrafts />} />
+        {chatIntegrationRoutes()}
         <Route path="llm-settings" element={<LLMSettings />} />
-        <Route path="telegram-settings" element={<TelegramSettings />} />
         <Route path="integrations" element={<Integrations />} />
         <Route path="integrations/facebook" element={<FacebookSettings />} />
         <Route path="facebook-settings" element={<FacebookSettings />} />
@@ -278,6 +262,7 @@ export function tenantRoutes() {
           element={<LandingPageSubmissions />}
         />
         <Route path="unified-settings" element={<UnifiedSettings />} />
+        <Route path="site-editor" element={<SiteEditor />} />
         <Route path="*" element={<TenantUnknownRoute />} />
       </Route>
     </>

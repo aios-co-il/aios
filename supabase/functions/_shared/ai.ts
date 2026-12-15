@@ -7,6 +7,9 @@
 //   2. Fallback: the active `llm` tenant integration's settings.openai_api_key
 //      (the same place run-ai-agent's resolveLLMTarget reads). This keeps voice,
 //      embeddings, etc. working even when the env secret was never configured.
+import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
+import { requestWhisper } from "./openai/whisper.ts";
+
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const OPENAI_BASE = "https://api.openai.com/v1";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -26,11 +29,17 @@ let _resolvedKey: string | null | undefined = undefined;
  * isolate so the DB is hit at most once.
  */
 export async function resolveOpenAIKey(): Promise<string | null> {
-  if (OPENAI_API_KEY) return OPENAI_API_KEY;
-  if (_resolvedKey !== undefined) return _resolvedKey;
+  if (OPENAI_API_KEY) {
+    return OPENAI_API_KEY;
+  }
+  if (_resolvedKey !== undefined) {
+    return _resolvedKey;
+  }
   _resolvedKey = null;
   try {
-    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return _resolvedKey;
+    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+      return _resolvedKey;
+    }
     // Pull the active llm integration(s) and use the first one that carries an
     // openai key. Single-org deployment: the key is shared across the project.
     const url =
@@ -42,7 +51,9 @@ export async function resolveOpenAIKey(): Promise<string | null> {
         Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
       },
     });
-    if (!r.ok) return _resolvedKey;
+    if (!r.ok) {
+      return _resolvedKey;
+    }
     const rows = await r.json();
     if (Array.isArray(rows)) {
       for (const row of rows) {
@@ -65,9 +76,11 @@ export async function hasAiKey(): Promise<boolean> {
 }
 
 /** Embed text → 1536-dim vector, or null on any failure (best-effort). */
-export async function aiEmbed(text: string): Promise<number[] | null> {
+export async function aiEmbed(text: string): Promise<Array<number> | null> {
   const key = await resolveOpenAIKey();
-  if (!key || !text?.trim()) return null;
+  if (!key || !text?.trim()) {
+    return null;
+  }
   try {
     const r = await fetch(`${OPENAI_BASE}/embeddings`, {
       method: "POST",
@@ -81,7 +94,9 @@ export async function aiEmbed(text: string): Promise<number[] | null> {
         dimensions: 1536,
       }),
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      return null;
+    }
     const j = await r.json();
     logAiUsage({
       source: "aiEmbed",
@@ -102,10 +117,12 @@ export async function aiEmbed(text: string): Promise<number[] | null> {
 /** Embed many texts in one call (order preserved). Used by the tool router to
  *  populate tool embeddings cheaply. Returns null on any failure. */
 export async function aiEmbedBatch(
-  texts: string[],
-): Promise<number[][] | null> {
+  texts: Array<string>,
+): Promise<Array<Array<number>> | null> {
   const key = await resolveOpenAIKey();
-  if (!key || !texts?.length) return null;
+  if (!key || !texts?.length) {
+    return null;
+  }
   try {
     const r = await fetch(`${OPENAI_BASE}/embeddings`, {
       method: "POST",
@@ -119,7 +136,9 @@ export async function aiEmbedBatch(
         dimensions: 1536,
       }),
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      return null;
+    }
     const j = await r.json();
     logAiUsage({
       source: "aiEmbedBatch",
@@ -131,7 +150,7 @@ export async function aiEmbedBatch(
         0,
       ),
     });
-    const out: number[][] = (j?.data ?? [])
+    const out: Array<Array<number>> = (j?.data ?? [])
       .sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0))
       .map((d: any) => d.embedding);
     return out.length === texts.length ? out : null;
@@ -160,7 +179,9 @@ export function estimateOpenAICostUSD(
 ): number | null {
   const m = (model || "").toLowerCase();
   const price = Object.entries(USD_PER_M).find(([k]) => m.includes(k))?.[1];
-  if (!price || (!tokensIn && !tokensOut)) return null;
+  if (!price || (!tokensIn && !tokensOut)) {
+    return null;
+  }
   return +((tokensIn * price[0] + tokensOut * price[1]) / 1e6).toFixed(6);
 }
 
@@ -174,7 +195,9 @@ export function logAiUsage(row: {
   meta?: Record<string, unknown>;
 }): void {
   try {
-    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return;
+    if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+      return;
+    }
     fetch(`${SUPABASE_URL}/rest/v1/ai_usage_log`, {
       method: "POST",
       headers: {
@@ -205,13 +228,17 @@ export async function aiChat(
   },
 ): Promise<string | null> {
   const key = await resolveOpenAIKey();
-  if (!key) return null;
+  if (!key) {
+    return null;
+  }
   try {
     const body: any = {
       model: opts?.model || AI_CHAT_MODEL,
       messages: [{ role: "user", content: prompt }],
     };
-    if (opts?.jsonMode) body.response_format = { type: "json_object" };
+    if (opts?.jsonMode) {
+      body.response_format = { type: "json_object" };
+    }
     const r = await fetch(`${OPENAI_BASE}/chat/completions`, {
       method: "POST",
       headers: {
@@ -221,7 +248,9 @@ export async function aiChat(
       body: JSON.stringify(body),
       signal: opts?.signal,
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      return null;
+    }
     const j = await r.json();
     const model = opts?.model || AI_CHAT_MODEL;
     const costUsd = estimateOpenAICostUSD(
@@ -258,7 +287,9 @@ export async function aiChatJSON<T = any>(
     jsonMode: true,
     signal: opts?.signal,
   });
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
   try {
     return JSON.parse(raw) as T;
   } catch {
@@ -274,10 +305,12 @@ export async function aiChatJSON<T = any>(
 // real entity. Best-effort: returns the original text on any failure.
 export async function aiCleanTranscript(
   text: string,
-  opts?: { knownNames?: string[] },
+  opts?: { knownNames?: Array<string> },
 ): Promise<string> {
   const raw = (text || "").trim();
-  if (raw.length < 2) return raw;
+  if (raw.length < 2) {
+    return raw;
+  }
   const names = (opts?.knownNames || [])
     .map((n) => String(n || "").trim())
     .filter(Boolean)
@@ -293,7 +326,9 @@ ${raw}`;
     const cleaned = await aiChat(prompt);
     const out = (cleaned || "").trim();
     // Guard against the model echoing nothing or over-expanding (>3x length).
-    if (!out || out.length > raw.length * 3 + 40) return raw;
+    if (!out || out.length > raw.length * 3 + 40) {
+      return raw;
+    }
     return out;
   } catch {
     return raw;
@@ -307,32 +342,29 @@ export async function aiTranscribe(
   opts?: { language?: string; filename?: string; key?: string },
 ): Promise<string | null> {
   const key = opts?.key || (await resolveOpenAIKey());
-  if (!key) return null;
-  try {
-    const form = new FormData();
-    form.append("file", audio, opts?.filename || "audio.ogg");
-    form.append("model", "whisper-1");
-    form.append("language", opts?.language || "he");
-    const r = await fetch(`${OPENAI_BASE}/audio/transcriptions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}` }, // let fetch set the multipart boundary
-      body: form,
-    });
-    if (!r.ok) return null;
-    const j = await r.json();
-    // Whisper bills per audio minute ($0.006/min); duration estimated from
-    // blob size (webm/ogg opus ≈ 12KB/s) since the simple response has none.
-    const estMinutes = audio.size / (12 * 1024 * 60);
-    logAiUsage({
-      source: "aiTranscribe",
-      model: "whisper-1",
-      cost_usd: +(estMinutes * 0.006).toFixed(6),
-      meta: { bytes: audio.size, estimated: true },
-    });
-    return (j?.text ?? "").toString().trim() || null;
-  } catch {
+  if (!key) {
+    console.error(
+      "[aiTranscribe] no OpenAI key (env secret or llm integration)",
+    );
     return null;
   }
+  const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
+    model: "whisper-1",
+    language: opts?.language || "he",
+  });
+  if (!j) {
+    return null;
+  }
+  // Whisper bills per audio minute ($0.006/min); duration estimated from
+  // blob size (webm/ogg opus ≈ 12KB/s) since the simple response has none.
+  const estMinutes = audio.size / (12 * 1024 * 60);
+  logAiUsage({
+    source: "aiTranscribe",
+    model: "whisper-1",
+    cost_usd: +(estMinutes * 0.006).toFixed(6),
+    meta: { bytes: audio.size, estimated: true },
+  });
+  return (j.text ?? "").toString().trim() || null;
 }
 
 // Timestamped speech-to-text (OpenAI Whisper, verbose_json). Returns per-segment
@@ -350,48 +382,37 @@ export async function aiTranscribeVerbose(
   opts?: { language?: string; filename?: string },
 ): Promise<{
   text: string;
-  segments: TranscriptSegment[];
+  segments: Array<TranscriptSegment>;
   duration: number;
 } | null> {
   const key = await resolveOpenAIKey();
-  if (!key) return null;
-  try {
-    const form = new FormData();
-    form.append("file", audio, opts?.filename || "audio.ogg");
-    form.append("model", "whisper-1");
-    form.append("language", opts?.language || "he");
-    form.append("response_format", "verbose_json");
-    const r = await fetch(`${OPENAI_BASE}/audio/transcriptions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}` }, // let fetch set the multipart boundary
-      body: form,
-    });
-    if (!r.ok) return null;
-    const j = await r.json();
-    // deno-lint-ignore no-explicit-any
-    const segments: TranscriptSegment[] = (
-      Array.isArray(j?.segments) ? j.segments : []
-    )
-      // deno-lint-ignore no-explicit-any
-      .filter(
-        (s: any) => (s?.no_speech_prob ?? 0) < 0.6 && (s?.text ?? "").trim(),
-      )
-      // deno-lint-ignore no-explicit-any
-      .map((s: any) => ({
-        start: Number(s.start) || 0,
-        end: Number(s.end) || 0,
-        text: String(s.text).trim(),
-      }));
-    return {
-      text: (j?.text ?? "").toString().trim(),
-      segments,
-      duration:
-        Number(j?.duration) ||
-        (segments.length ? segments[segments.length - 1].end : 0),
-    };
-  } catch {
+  if (!key) {
     return null;
   }
+  const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
+    model: "whisper-1",
+    language: opts?.language || "he",
+    response_format: "verbose_json",
+  });
+  if (!j) {
+    return null;
+  }
+  const segments: Array<TranscriptSegment> = (
+    Array.isArray(j.segments) ? j.segments : []
+  )
+    .filter((s) => (s?.no_speech_prob ?? 0) < 0.6 && (s?.text ?? "").trim())
+    .map((s) => ({
+      start: Number(s.start) || 0,
+      end: Number(s.end) || 0,
+      text: String(s.text).trim(),
+    }));
+  return {
+    text: (j?.text ?? "").toString().trim(),
+    segments,
+    duration:
+      Number(j?.duration) ||
+      (segments.length ? segments[segments.length - 1].end : 0),
+  };
 }
 
 // Vision chat (gpt-4o-mini) returning parsed JSON. Images are inlined as
@@ -399,24 +420,25 @@ export async function aiTranscribeVerbose(
 // screenshots. Returns null on any failure.
 export async function aiVisionJSON(
   prompt: string,
-  images: Blob[],
+  images: Array<Blob>,
   opts?: { model?: string },
   // deno-lint-ignore no-explicit-any
 ): Promise<any | null> {
   const key = await resolveOpenAIKey();
-  if (!key || images.length === 0) return null;
+  if (!key || images.length === 0) {
+    return null;
+  }
   try {
     // deno-lint-ignore no-explicit-any
-    const content: any[] = [{ type: "text", text: prompt }];
+    const content: Array<any> = [{ type: "text", text: prompt }];
     for (const img of images) {
       const bytes = new Uint8Array(await img.arrayBuffer());
-      let binary = "";
-      for (let i = 0; i < bytes.length; i += 8192) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      }
       content.push({
         type: "image_url",
-        image_url: { url: `data:image/jpeg;base64,${btoa(binary)}` },
+        // Bytes of no known picture type keep the type this call always sent.
+        image_url: {
+          url: imageDataUrl(bytes, sniffImageMime(bytes) ?? "image/jpeg"),
+        },
       });
     }
     const r = await fetch(`${OPENAI_BASE}/chat/completions`, {
@@ -456,8 +478,9 @@ export async function aiVisionJSON(
 }
 
 // Diarized speech-to-text (ElevenLabs Scribe v2) — separates multiple speakers
-// in one audio file. Used for the system/tab channel of meeting recordings so
-// remote participants get individual labels. Requires ELEVENLABS_API_KEY;
+// in one audio file. Used for single-file recordings (manual uploads, calls)
+// and for the system/tab channel of meeting recordings, so each speaker gets a
+// label. Requires ELEVENLABS_API_KEY;
 // returns null when the key is missing or the request fails (callers fall
 // back to Whisper without diarization). Language is auto-detected (handles
 // mixed Hebrew/English meetings).
@@ -471,9 +494,11 @@ export interface DiarizedSegment {
 export async function aiDiarizeTranscribe(
   audio: Blob,
   opts?: { filename?: string },
-): Promise<DiarizedSegment[] | null> {
+): Promise<Array<DiarizedSegment> | null> {
   const key = Deno.env.get("ELEVENLABS_API_KEY");
-  if (!key) return null;
+  if (!key) {
+    return null;
+  }
   try {
     const form = new FormData();
     form.append("file", audio, opts?.filename || "audio.webm");
@@ -490,19 +515,25 @@ export async function aiDiarizeTranscribe(
     }
     const j = await r.json();
     // deno-lint-ignore no-explicit-any
-    const words: any[] = Array.isArray(j?.words) ? j.words : [];
-    const segments: DiarizedSegment[] = [];
+    const words: Array<any> = Array.isArray(j?.words) ? j.words : [];
+    const segments: Array<DiarizedSegment> = [];
     let current: DiarizedSegment | null = null;
     for (const w of words) {
-      if (w?.type === "audio_event") continue;
+      if (w?.type === "audio_event") {
+        continue;
+      }
       const text = String(w?.text ?? "");
-      if (!text) continue;
+      if (!text) {
+        continue;
+      }
       const speaker = String(w?.speaker_id ?? "speaker_0");
       if (current && current.speaker === speaker) {
         current.text += text;
         current.end = Number(w?.end) || current.end;
       } else {
-        if (current) segments.push(current);
+        if (current) {
+          segments.push(current);
+        }
         current = {
           start: Number(w?.start) || 0,
           end: Number(w?.end) || 0,
@@ -511,7 +542,10 @@ export async function aiDiarizeTranscribe(
         };
       }
     }
-    if (current) segments.push(current);
+    if (current) {
+      segments.push(current);
+    }
+    logScribeUsage(audio.size, words);
     const cleaned = segments
       .map((s) => ({ ...s, text: s.text.trim() }))
       .filter((s) => s.text);
@@ -522,58 +556,24 @@ export async function aiDiarizeTranscribe(
   }
 }
 
-// OpenAI TTS voices usable for Carmen. 'shimmer'/'nova' read Hebrew well.
-export const AI_VOICES = [
-  "alloy",
-  "echo",
-  "fable",
-  "onyx",
-  "nova",
-  "shimmer",
-  "coral",
-  "sage",
-] as const;
+// Scribe v2 API price per audio hour (elevenlabs.io/pricing/api).
+const SCRIBE_USD_PER_HOUR = 0.2;
 
-// Text-to-speech (OpenAI). Returns raw audio bytes (default opus/ogg, ideal for
-// WhatsApp voice notes) or null.
-export async function aiSpeak(
-  text: string,
-  opts?: {
-    voice?: string;
-    model?: string;
-    format?: "opus" | "mp3" | "aac" | "flac" | "wav";
-    instructions?: string;
-    key?: string;
-  },
-): Promise<Uint8Array | null> {
-  const key = opts?.key || (await resolveOpenAIKey());
-  if (!key || !text?.trim()) return null;
-  try {
-    const r = await fetch(`${OPENAI_BASE}/audio/speech`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: opts?.model || "gpt-4o-mini-tts",
-        voice: opts?.voice || "shimmer",
-        input: text.slice(0, 4000),
-        response_format: opts?.format || "opus",
-        // gpt-4o-mini-tts supports style steering (accent/tone/pacing)
-        ...(opts?.instructions ? { instructions: opts.instructions } : {}),
-      }),
-    });
-    if (!r.ok) return null;
-    // gpt-4o-mini-tts ≈ $0.015/min of audio; ~1000 chars ≈ 1 spoken minute.
-    logAiUsage({
-      source: "aiSpeak",
-      model: opts?.model || "gpt-4o-mini-tts",
-      cost_usd: +((Math.min(text.length, 4000) / 1000) * 0.015).toFixed(6),
-      meta: { chars: Math.min(text.length, 4000), estimated: true },
-    });
-    return new Uint8Array(await r.arrayBuffer());
-  } catch {
-    return null;
-  }
+/**
+ * Logs one Scribe call to ai_usage_log. Scribe bills per audio second, and the
+ * last word's end time is the closest measure of the audio length we get back.
+ */
+function logScribeUsage(bytes: number, words: Array<{ end?: unknown }>): void {
+  const seconds = words.reduce(
+    (max, w) => Math.max(max, Number(w.end) || 0),
+    0,
+  );
+  logAiUsage({
+    source: "aiDiarizeTranscribe",
+    model: "scribe_v2",
+    cost_usd: +((seconds / 3600) * SCRIBE_USD_PER_HOUR).toFixed(6),
+    meta: { bytes, seconds: Math.round(seconds), estimated: true },
+  });
 }
+
+export { AI_VOICES, aiSpeak } from "./openai/speech.ts";

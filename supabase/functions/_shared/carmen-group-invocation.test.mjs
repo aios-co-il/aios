@@ -100,7 +100,10 @@ Deno.test(
       /authorCandidates\.find\(\(c\) => c\.endsWith\(["']@c\.us["']\)\)/,
     );
     assertMatch(webhookSource, /isUnresolvedGroupAuthor/);
-    assertMatch(webhookSource, /provider:\s*["']carmen_group_turn["']/);
+    assertMatch(
+      webhookSource,
+      /isRepeatGroupTurn\(supabase,\s*["']carmen_group_turn["']/,
+    );
     assertMatch(webhookSource, /dedup:\s*["']group_fingerprint["']/);
   },
 );

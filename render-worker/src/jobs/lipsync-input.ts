@@ -1,11 +1,6 @@
 /** What a lip-sync provider is sent for a scene (lipsync-submit.ts). */
-import {
-  assertTenantPath,
-  finalError,
-  readMedia,
-  safeSegment,
-  storedObject,
-} from "../guard.ts";
+import { assertTenantPath, finalError, safeSegment } from "../guard.ts";
+import { readMedia, storedObject } from "../media-source.ts";
 import { audioMime } from "../providers/lipsync.ts";
 import type { LipsyncProvider, MediaInput } from "../providers/types.ts";
 import type { SupabaseRest } from "../supabaseRest.ts";

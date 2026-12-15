@@ -1,9 +1,11 @@
 /**
  * Production wiring of the chat collector's reads and model calls: the
- * round's service-role client (every query names the tenant) and
- * _shared/ai.ts, metered under the tenant with source manager_round:chat.
+ * round's service-role client (every query names the tenant) and the
+ * tenant's own Carmen brain (tenant-model.ts), metered under the tenant with
+ * source manager_round:chat.
  */
-import { aiChat } from "../../../_shared/ai.ts";
+import { tenantAppLink } from "../../app-link.ts";
+import { tenantModelAsker } from "../../tenant-model.ts";
 import type { CollectorContext } from "../types.ts";
 import {
   type ActivityQuery,
@@ -13,12 +15,8 @@ import {
   type UnlinkedGroupRow,
 } from "./activity.ts";
 import { type CallsRead, loadCompletedCalls } from "./calls.ts";
-import { type AskModel, CALL_MS, type ClassifyPorts } from "./classify.ts";
-import {
-  type MonitoredLines,
-  monitoredLines,
-  tenantSlug,
-} from "./connections.ts";
+import { CALL_MS, type ClassifyPorts } from "./classify.ts";
+import { type MonitoredLines, monitoredLines } from "./connections.ts";
 import type { LiveChatFinding } from "./gate.ts";
 import { loadClosedChatKeys, loadLiveChatFindings } from "./live.ts";
 import { CHAT_LLM_SOURCE } from "./llm-meter.ts";
@@ -28,14 +26,14 @@ import { loadStaffKeys } from "./roster.ts";
 export type ChatSources = {
   lines(): Promise<MonitoredLines>;
   activity(query: ActivityQuery): Promise<ActivityRead>;
-  unlinked(query: ActivityQuery): Promise<UnlinkedGroupRow[]>;
-  staffKeys(tenantIds: string[], since: Date): Promise<Set<string>>;
+  unlinked(query: ActivityQuery): Promise<Array<UnlinkedGroupRow>>;
+  staffKeys(tenantIds: Array<string>, since: Date): Promise<Set<string>>;
   calls(
-    tenantIds: string[],
-    clientIds: string[],
+    tenantIds: Array<string>,
+    clientIds: Array<string>,
     since: Date,
   ): Promise<CallsRead>;
-  live(): Promise<LiveChatFinding[]>;
+  live(): Promise<Array<LiveChatFinding>>;
   /** `kind|fingerprint` of closed findings about messages since `since`. */
   closed(since: Date): Promise<Set<string>>;
   /** `<app>/t/<slug>/chat/`, or null without APP_URL or a slug. */
@@ -59,34 +57,15 @@ export function dbChatSources(
       loadCompletedCalls(db, tenantIds, clientIds, since),
     live: () => loadLiveChatFindings(db, tenantId, collectorId),
     closed: (since) => loadClosedChatKeys(db, tenantId, collectorId, since),
-    async chatLinkBase() {
-      const slug = appUrl ? await tenantSlug(db, tenantId) : null;
-      return appUrl && slug
-        ? `${appUrl.replace(/\/+$/, "")}/t/${encodeURIComponent(slug)}/chat/`
-        : null;
-    },
+    chatLinkBase: () => tenantAppLink(db, tenantId, appUrl, "chat/"),
     classify: {
       cache: createReviewCache(db, tenantId),
-      ask: modelAsk(tenantId),
-    },
-  };
-}
-
-/** The chat model (AI_CHAT_MODEL) in JSON mode, logged under the tenant. */
-function modelAsk(tenantId: string): AskModel {
-  return async (prompt) => {
-    let costUsd = 0;
-    const text = await aiChat(prompt, {
-      jsonMode: true,
       // The round budget only leaves CALL_MS for the call: a slow reply is
       // cut there and counts as the model being down.
-      signal: AbortSignal.timeout(CALL_MS),
-      tenantId,
-      source: CHAT_LLM_SOURCE,
-      onUsage: (usage) => {
-        costUsd = usage.costUsd;
-      },
-    });
-    return { text, costUsd };
+      ask: tenantModelAsker(db, tenantId, {
+        source: CHAT_LLM_SOURCE,
+        timeoutMs: CALL_MS,
+      }),
+    },
   };
 }

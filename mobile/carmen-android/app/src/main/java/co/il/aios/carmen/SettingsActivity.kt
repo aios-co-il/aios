@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -20,7 +21,7 @@ import androidx.core.net.toUri
 import kotlin.concurrent.thread
 
 /**
- * Settings and test screen: AIOS sign-in, listening on/off, Carmen's voice, setup shortcuts,
+ * Settings and test screen: AIOS sign-in, the app's organization, listening on/off, Carmen's voice, setup shortcuts,
  * counters and log export.
  */
 class SettingsActivity : AppCompatActivity() {
@@ -33,6 +34,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var accountSection: AccountSection
     private lateinit var voiceButton: Button
     private lateinit var voicePreference: VoicePreference
+    private lateinit var organizationPicker: OrganizationPicker
 
     private val refresh = object : Runnable {
         override fun run() {
@@ -62,11 +64,12 @@ class SettingsActivity : AppCompatActivity() {
         }
         findViewById<Button>(R.id.full_screen_button).setOnClickListener { openFullScreenSetting() }
         findViewById<Button>(R.id.export_button).setOnClickListener { exportLog() }
-        accountSection = AccountSection(this)
+        accountSection = AccountSection(this, onSignedOut = ::renderAccountChoices)
         voicePreference = VoicePreference(this)
+        // Another organization has its own stored voice: show it once read.
+        organizationPicker = OrganizationPicker(this, findViewById(R.id.organization_button), onVoiceChanged = ::renderVoice)
         voiceButton = findViewById(R.id.voice_button)
         voiceButton.setOnClickListener { pickVoice() }
-        renderVoice()
         findViewById<Button>(R.id.clear_button).setOnClickListener {
             log.clear()
             render()
@@ -77,6 +80,11 @@ class SettingsActivity : AppCompatActivity() {
         super.onResume()
         WakeWordService.resumeIfEnabled(this)
         accountSection.render()
+        organizationPicker.render()
+        // The voice may have been picked on the web meanwhile: show the cached one now, and
+        // the row's once it is read.
+        renderVoice()
+        OrganizationPicker.refreshFor(this, AiosAccount(this), onLookChanged = {}, onVoiceChanged = ::renderVoice)
         handler.post(refresh)
     }
 
@@ -110,16 +118,17 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** Loads the server's voice list and saves the user's pick for the next conversation. */
+    /** Loads the server's voice list and stores the user's pick in their row, for every surface. */
     private fun pickVoice() {
         val account = AiosAccount(this)
         if (!account.isSignedIn) {
-            Toast.makeText(this, R.string.sign_in_to_talk, Toast.LENGTH_SHORT).show()
+            val signInFirst = CarmenLook.voice(this).line(getString(R.string.sign_in_to_talk))
+            Toast.makeText(this, signInFirst, Toast.LENGTH_SHORT).show()
             return
         }
         Toast.makeText(this, R.string.voice_loading, Toast.LENGTH_SHORT).show()
         thread(name = "carmen-voices") {
-            val choices = runCatching { VoicePreference.loadChoices(account, getString(R.string.voice_openai)) }
+            val choices = runCatching { VoicePreference.loadChoices(account) }
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
                 choices.onSuccess(::showVoiceDialog).onFailure {
@@ -129,18 +138,61 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Two steps (aios#1751): first the engine (OpenAI or ElevenLabs), then a voice of that
+     * engine. "Carmen's default" stays first in the engine step; it is null and clears the pick.
+     */
     private fun showVoiceDialog(choices: List<VoicePreference.Choice>) {
-        val current = choices.indexOfFirst { it.id == voicePreference.selected?.id }
+        val engines = VoiceEngines.of(choices)
+        val labels = listOf(getString(R.string.voice_default_option)) +
+            engines.map { getString(if (it == LiveConversation.ELEVENLABS) R.string.voice_engine_elevenlabs else R.string.voice_engine_openai) }
+        val selected = voicePreference.selected
+        val current = if (selected == null) 0 else engines.indexOf(selected.provider) + 1
+        AlertDialog.Builder(this)
+            .setTitle(R.string.voice_engine_title)
+            .setSingleChoiceItems(labels.toTypedArray(), current) { dialog, which ->
+                dialog.dismiss()
+                if (which == 0) saveVoice(null) else showEngineVoices(VoiceEngines.voicesOf(choices, engines[which - 1]))
+            }
+            .show()
+    }
+
+    /** The voices of one engine; picking one stores it. */
+    private fun showEngineVoices(voices: List<VoicePreference.Choice>) {
+        val current = voices.indexOfFirst { it.id == voicePreference.selected?.id }
         AlertDialog.Builder(this)
             .setTitle(R.string.voice_title)
-            .setSingleChoiceItems(choices.map { it.label }.toTypedArray(), current) { dialog, which ->
-                val choice = choices[which]
-                voicePreference.select(choice)
-                renderVoice()
-                Toast.makeText(this, getString(R.string.voice_saved, choice.label), Toast.LENGTH_SHORT).show()
+            .setSingleChoiceItems(voices.map { it.label }.toTypedArray(), current) { dialog, which ->
+                saveVoice(voices[which])
                 dialog.dismiss()
             }
             .show()
+    }
+
+    /** Writes the pick to the user's row; a failed write says so and keeps the voice as it was. */
+    private fun saveVoice(choice: VoicePreference.Choice?) {
+        thread(name = "carmen-voice-save") {
+            val saved = runCatching { voicePreference.select(choice) }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                saved.onSuccess {
+                    renderVoice()
+                    val message =
+                        if (choice == null) getString(R.string.voice_saved_default)
+                        else getString(R.string.voice_saved, choice.label)
+                    Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+                }.onFailure {
+                    Log.w(TAG, "Storing the voice pick failed", it)
+                    Toast.makeText(this, R.string.voice_save_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    /** What belongs to the signed-in account: its organization and its voice. */
+    private fun renderAccountChoices() {
+        organizationPicker.render()
+        renderVoice()
     }
 
     private fun renderVoice() {
@@ -186,5 +238,6 @@ class SettingsActivity : AppCompatActivity() {
 
     private companion object {
         const val REFRESH_MS = 1_000L
+        const val TAG = "SettingsActivity"
     }
 }

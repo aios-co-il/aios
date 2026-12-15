@@ -4,6 +4,8 @@ import {
   accessFlagsFor,
   GROUP_REPLY_LEVELS,
   groupReplyLevel,
+  levelHearsClient,
+  pickAccessFlags,
   replyLevelOfRow,
 } from "./group-reply-level.ts";
 import { loadGroupReplyLevel } from "./load-group-reply-level.ts";
@@ -18,7 +20,41 @@ Deno.test("group reply levels", async (t) => {
     }
   });
 
+  await t.step("a row stored before the reports flag reads as client", () => {
+    assertEquals(
+      replyLevelOfRow({
+        allow_assigned_campaigners: true,
+        allow_client_contacts: true,
+      } as Parameters<typeof replyLevelOfRow>[0]),
+      "client",
+    );
+  });
+
+  await t.step("only the client levels hear the client", () => {
+    assertEquals(GROUP_REPLY_LEVELS.filter(levelHearsClient), [
+      "client",
+      "client_reports",
+    ]);
+  });
+
+  await t.step("pickAccessFlags keeps the three flags only", () => {
+    assertEquals(
+      pickAccessFlags({
+        ...accessFlagsFor("client_reports"),
+        id: "x",
+      } as never),
+      accessFlagsFor("client_reports"),
+    );
+  });
+
   await t.step("no row answers staff; the strictest row wins", () => {
+    assertEquals(
+      groupReplyLevel([
+        accessFlagsFor("client_reports"),
+        accessFlagsFor("client"),
+      ]),
+      "client",
+    );
     assertEquals(groupReplyLevel([]), "staff");
     assertEquals(
       groupReplyLevel([accessFlagsFor("client"), accessFlagsFor("staff")]),

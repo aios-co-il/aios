@@ -3,20 +3,22 @@
  * Deno APIs, imported by the edge function tools and by the workshop UI.
  */
 
+import { asksForLanding } from "./landing/kind.ts";
+
 export const FORMATS = ["9:16", "4:5", "1:1", "16:9"] as const;
 export type Format = (typeof FORMATS)[number];
-export type ProjectKind = "video" | "static" | "campaign";
+export type ProjectKind = "video" | "static" | "campaign" | "landing";
 
 export const DEFAULT_VISUAL_STYLE = "adaptive";
 export const DEFAULT_FILM_SECONDS = 15;
-const MAX_FILM_SECONDS = 90;
+export const MAX_FILM_SECONDS = 90;
 const MAX_SCENES = 20;
 
-const VIDEO_WORDS =
+export const VIDEO_WORDS =
   /סרטון|(?<![א-ת])סרט(?![א-ת])|וידאו|ווידאו|ריל|רילס|קליפ|אנימציה|סטורי נע|טיקטוק|\bvideo\b|\breels?\b|\btiktok\b/i;
 const CAMPAIGN_WORDS = /קמפיין|קמפיינים|\bcampaign\b/i;
 
-const FORMAT_WORDS: { format: Format; words: RegExp }[] = [
+const FORMAT_WORDS: Array<{ format: Format; words: RegExp }> = [
   {
     format: "9:16",
     words:
@@ -32,17 +34,28 @@ const FORMAT_WORDS: { format: Format; words: RegExp }[] = [
 ];
 
 export function inferKind(text: string): ProjectKind {
-  if (VIDEO_WORDS.test(text)) return "video";
-  if (CAMPAIGN_WORDS.test(text)) return "campaign";
+  // A landing page named before any film word is the deliverable; named after one it is only
+  // where the film leads ("סרטון לקידום עמוד נחיתה").
+  if (asksForLanding(text, text.search(VIDEO_WORDS))) {
+    return "landing";
+  }
+  if (VIDEO_WORDS.test(text)) {
+    return "video";
+  }
+  if (CAMPAIGN_WORDS.test(text)) {
+    return "campaign";
+  }
   return "static";
 }
 
 /** Every format the request names, in the order of FORMAT_WORDS; the default when it names none. */
-export function inferFormats(text: string, kind: ProjectKind): Format[] {
+export function inferFormats(text: string, kind: ProjectKind): Array<Format> {
   const named = FORMAT_WORDS.filter((entry) => entry.words.test(text)).map(
     (entry) => entry.format,
   );
-  if (named.length > 0) return kind === "video" ? [named[0]] : named;
+  if (named.length > 0) {
+    return kind === "video" ? [named[0]] : named;
+  }
   return [kind === "video" ? "9:16" : "1:1"];
 }
 
@@ -57,9 +70,13 @@ export function inferFilmSeconds(request: string): number {
   const seconds = SECONDS.exec(text);
   const minutes = MINUTES.exec(text);
   let value = DEFAULT_FILM_SECONDS;
-  if (seconds) value = Number(seconds[1]);
-  else if (minutes) value = Number(minutes[1]) * 60;
-  else if (ONE_MINUTE.test(text)) value = 60;
+  if (seconds) {
+    value = Number(seconds[1]);
+  } else if (minutes) {
+    value = Number(minutes[1]) * 60;
+  } else if (ONE_MINUTE.test(text)) {
+    value = 60;
+  }
   return Math.min(Math.max(Math.round(value), 3), MAX_FILM_SECONDS);
 }
 
@@ -79,8 +96,12 @@ export function planScenes(totalSeconds: number) {
 export type ContentType = "posts" | "ads" | "script";
 
 export function inferContentType(text: string, kind: ProjectKind): ContentType {
-  if (kind === "video" || /תסריט|\bscript\b/i.test(text)) return "script";
-  if (/מודעה|מודעות|ממומן|\bads?\b/i.test(text)) return "ads";
+  if (kind === "video" || /תסריט|\bscript\b/i.test(text)) {
+    return "script";
+  }
+  if (/מודעה|מודעות|ממומן|\bads?\b/i.test(text)) {
+    return "ads";
+  }
   return "posts";
 }
 
@@ -95,69 +116,9 @@ export function titleFromBrief(brief: string, max = 6): string {
   return words.join(" ").replace(/[.,;:!?]+$/, "") || "פרויקט חדש";
 }
 
-export interface StartProjectInput {
-  brief: string;
-  title?: string;
-  kind?: ProjectKind;
-  formats?: string[];
-  duration_s?: number;
-  visual_style?: string;
-}
-
-export interface StartProjectPlan {
-  title: string;
-  kind: ProjectKind;
-  projectType: "video" | "static";
-  format: Format;
-  formats: Format[];
-  contentType: ContentType;
-  visualStyle: string;
-  film: { totalSeconds: number; scenes: number; sceneSeconds: number } | null;
-  summary: string;
-}
-
-const isFormat = (value: unknown): value is Format =>
-  typeof value === "string" && (FORMATS as readonly string[]).includes(value);
-
-/** Everything the project needs, from one free sentence plus whatever the model already knows. */
-export function planProject(input: StartProjectInput): StartProjectPlan {
-  const brief = input.brief.trim();
-  const kind = input.kind ?? inferKind(brief);
-  const projectType = kind === "video" ? "video" : "static";
-  const named = (input.formats ?? []).filter(isFormat);
-  const formats = named.length > 0 ? named : inferFormats(brief, kind);
-  const totalSeconds =
-    projectType === "video"
-      ? Number.isFinite(input.duration_s)
-        ? Math.min(
-            Math.max(Math.round(Number(input.duration_s)), 3),
-            MAX_FILM_SECONDS,
-          )
-        : inferFilmSeconds(brief)
-      : 0;
-  const film =
-    projectType === "video"
-      ? { totalSeconds, ...planScenes(totalSeconds) }
-      : null;
-  const title = input.title?.trim() || titleFromBrief(brief);
-  const visualStyle = input.visual_style?.trim() || DEFAULT_VISUAL_STYLE;
-  const summary = film
-    ? `סרטון ${formats[0]}, ${film.totalSeconds} שניות, ${film.scenes} סצנות`
-    : kind === "campaign"
-      ? `קמפיין: קונספטים, קופי ומודעות בפורמטים ${formats.join(", ")}`
-      : `מודעה בפורמטים ${formats.join(", ")}`;
-  return {
-    title,
-    kind,
-    projectType,
-    format: formats[0],
-    formats,
-    contentType: inferContentType(brief, kind),
-    visualStyle,
-    film,
-    summary,
-  };
-}
+export const isFormat = (value: unknown): value is Format =>
+  typeof value === "string" &&
+  (FORMATS as ReadonlyArray<string>).includes(value);
 
 /** Planning price of one OpenAI picture at default quality, by canvas; shown before any spend. */
 export const IMAGE_USD: Record<Format, number> = {
@@ -167,7 +128,7 @@ export const IMAGE_USD: Record<Format, number> = {
   "16:9": 0.25,
 };
 
-export function estimateImages(formats: Format[], perFormat = 1) {
+export function estimateImages(formats: Array<Format>, perFormat = 1) {
   const images = formats.length * perFormat;
   const usd = formats.reduce(
     (sum, format) => sum + IMAGE_USD[format] * perFormat,
@@ -178,8 +139,8 @@ export function estimateImages(formats: Format[], perFormat = 1) {
 
 export const imageFormatsFrom = (
   value: unknown,
-  fallback: Format[],
-): Format[] => {
+  fallback: Array<Format>,
+): Array<Format> => {
   const list = Array.isArray(value) ? value.filter(isFormat) : [];
   return list.length > 0 ? [...new Set(list)] : fallback;
 };

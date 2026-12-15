@@ -29,14 +29,14 @@ export interface EngineEstimate {
   label: string;
 }
 
-const SCENE_ENGINES: SceneEngine[] = [
+const SCENE_ENGINES: Array<SceneEngine> = [
   "mock",
   "kling",
   "elevenlabs",
   "higgsfield",
   "openrouter",
 ];
-const SOUND_ENGINES: SoundEngine[] = ["elevenlabs", "higgsfield"];
+const SOUND_ENGINES: Array<SoundEngine> = ["elevenlabs", "higgsfield"];
 
 export const SCENE_ENGINE_LABEL: Record<SceneEngine, string> = {
   mock: "חינם — תצוגה",
@@ -59,55 +59,63 @@ export const isSceneEngine = (value: unknown): value is SceneEngine =>
 export const isSoundEngine = (value: unknown): value is SoundEngine =>
   SOUND_ENGINES.includes(value as SoundEngine);
 
-const videoSettings = (payload: Record<string, unknown> | null | undefined) => {
+function videoSettings(payload: Record<string, unknown> | null | undefined) {
   const video = payload?.video;
   return video && typeof video === "object"
     ? (video as Record<string, unknown>)
     : {};
-};
+}
 
 /** Missing or unknown values stay on the free preview so nothing is billed by surprise. */
-export const getSceneEngine = (
+export function getSceneEngine(
   payload: Record<string, unknown> | null | undefined,
-): SceneEngine => {
+): SceneEngine {
   const engine = videoSettings(payload).scene_engine;
   return isSceneEngine(engine) ? engine : "mock";
-};
+}
 
-export const getSoundEngine = (
+export function getSoundEngine(
   payload: Record<string, unknown> | null | undefined,
-): SoundEngine => {
+): SoundEngine {
   const engine = videoSettings(payload).sound_engine;
   return isSoundEngine(engine) ? engine : "elevenlabs";
-};
+}
 
-export const getVoiceId = (
+export function getVoiceId(
   payload: Record<string, unknown> | null | undefined,
-): string | null => {
+): string | null {
   const voiceId = videoSettings(payload).voice_id;
   return typeof voiceId === "string" && voiceId.trim() ? voiceId.trim() : null;
-};
+}
 
 /** Veo on ElevenLabs only renders 4, 6 or 8 seconds. */
-export const elevenLabsClipSeconds = (duration: number) => {
+export function elevenLabsClipSeconds(duration: number) {
   const seconds = Number(duration) || 5;
-  if (seconds <= 4) return 4;
-  if (seconds <= 6) return 6;
+  if (seconds <= 4) {
+    return 4;
+  }
+  if (seconds <= 6) {
+    return 6;
+  }
   return 8;
-};
+}
 
 /**
  * Kling and the free preview render a 5 s or 10 s clip. Higgsfield uses the
  * scene length; OpenRouter (Kling 3) too, from 3 to 15 s.
  */
-export const sceneClipSeconds = (engine: SceneEngine, duration: number) => {
-  if (engine === "elevenlabs") return elevenLabsClipSeconds(duration);
-  if (engine === "higgsfield")
+export function sceneClipSeconds(engine: SceneEngine, duration: number) {
+  if (engine === "elevenlabs") {
+    return elevenLabsClipSeconds(duration);
+  }
+  if (engine === "higgsfield") {
     return Math.min(15, Math.max(1, Math.ceil(Number(duration) || 5)));
-  if (engine === "openrouter")
+  }
+  if (engine === "openrouter") {
     return Math.min(15, Math.max(3, Math.ceil(Number(duration) || 5)));
+  }
   return Number(duration) > 5 ? 10 : 5;
-};
+}
 
 /** Veo accepts 16:9 and 9:16. Square and 4:5 storyboards render as 9:16. */
 export const elevenLabsAspect = (aspect: string) =>
@@ -115,7 +123,7 @@ export const elevenLabsAspect = (aspect: string) =>
 
 export function sceneEstimate(
   engine: SceneEngine,
-  frames: StoryboardFrame[],
+  frames: Array<StoryboardFrame>,
 ): EngineEstimate {
   const seconds = frames.reduce(
     (sum, frame) => sum + sceneClipSeconds(engine, frame.duration),
@@ -172,7 +180,7 @@ export function sceneEstimate(
  * Scenes that need a (new) voiceover: they have text, and no current voice or one spoken
  * from different text. Unchanged voiceovers are not paid for again.
  */
-export const framesToVoice = (frames: StoryboardFrame[]) => {
+export function framesToVoice(frames: Array<StoryboardFrame>) {
   const spoken = frames.filter((frame) => frame.voiceover.trim());
   const stale = spoken.some((frame) => {
     const text = frame.voiceover.trim();
@@ -180,9 +188,9 @@ export const framesToVoice = (frames: StoryboardFrame[]) => {
   });
   // One changed line re-speaks the whole script, so the narration stays one take.
   return stale ? spoken : [];
-};
+}
 
-export function voiceEstimate(frames: StoryboardFrame[]): EngineEstimate {
+export function voiceEstimate(frames: Array<StoryboardFrame>): EngineEstimate {
   const spoken = framesToVoice(frames);
   const characters = spoken.reduce(
     (sum, frame) => sum + voiceCharacters(frame.voiceover),
@@ -204,7 +212,7 @@ export function voiceEstimate(frames: StoryboardFrame[]): EngineEstimate {
  * The music bed: `seconds` is the storyboard, the price covers the film the bed is made for
  * (the narration's stretch, the end card and a tail; musicQuoteSeconds in clip-prices.ts).
  */
-export function musicEstimate(frames: StoryboardFrame[]): EngineEstimate {
+export function musicEstimate(frames: Array<StoryboardFrame>): EngineEstimate {
   const seconds = frames.reduce(
     (sum, frame) => sum + (Number(frame.duration) || 0),
     0,

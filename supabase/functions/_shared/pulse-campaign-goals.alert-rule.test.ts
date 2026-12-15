@@ -136,6 +136,7 @@ Deno.test(
     }
     const alerts = evaluatePulseInstantAlerts([...byClient.values()], [], {
       instant_wa_enabled: true,
+      instant_wa_critical_only: false,
       no_contact_enabled: false,
       cpl_spike_enabled: false,
       disconnected_enabled: false,

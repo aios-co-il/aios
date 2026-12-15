@@ -204,11 +204,23 @@ jobs:
         with:
           ref: ${{ inputs.source_sha || github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/setup-pnpm
       - name: Check formatting (Prettier)
         run: pnpm format:check
       - name: Lint repository sources
         run: pnpm lint
+      # Every develop commit already passed this check in its own PR and merge-queue run,
+      # so a release PR or push to main would only re-flag growth from before the check.
+      - name: Reject new lint regressions
+        if: github.base_ref != 'main' && github.ref != 'refs/heads/main'
+        env:
+          LINT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [ -z "$LINT_BASE" ] || [ "$LINT_BASE" = "0000000000000000000000000000000000000000" ]; then
+            LINT_BASE=$(git rev-parse HEAD^)
+          fi
+          node scripts/check-lint-regressions.ts "$LINT_BASE"
 
   worker-typecheck:
     needs: changes

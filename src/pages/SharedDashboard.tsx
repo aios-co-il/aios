@@ -1,25 +1,29 @@
-import { CampaignContinentsTab } from "@/components/dynamic-tables/CampaignContinents/CampaignContinentsTab";
-import {
-  googleCampaignNames,
-  namesCampaignsByDestination,
-} from "@/components/dynamic-tables/CampaignContinents/continentSections";
+import { DashboardContinentsView } from "@/components/dynamic-tables/CampaignContinents/DashboardContinentsView";
+import { continentPlatforms } from "@/components/dynamic-tables/CampaignContinents/combinedContinents";
+import { continentsFallbackFilter } from "@/components/dynamic-tables/CampaignContinents/continentsFallback";
 import type { DashboardPlatformFilter } from "@/lib/dashboardPlatformFilter";
 import { GoogleAdsCampaignSection } from "@/components/dynamic-tables/GoogleAdsCampaignSection/GoogleAdsCampaignSection";
-import { DashboardTrackedEvents } from "@/components/dynamic-tables/TrackedEvents/DashboardTrackedEvents";
-import { parseTrackedEvents } from "@/components/dynamic-tables/TrackedEvents/trackedEvents";
+import { DashboardAnalyticsTab } from "@/components/report-ui/dashboard/DashboardAnalyticsTab";
 import { summarizeGoogleAdsCampaigns } from "@/components/dynamic-tables/GoogleAdsCampaignSection/summarizeGoogleAdsCampaigns";
 import { CombinedRoasCard } from "@/components/dynamic-tables/CombinedRoasCard";
 import { DashboardPlatformBreakdown } from "@/components/dynamic-tables/DashboardPlatformBreakdown/DashboardPlatformBreakdown";
 import { DashboardGoalOverview } from "@/components/dynamic-tables/DashboardGoalOverview/DashboardGoalOverview";
-import { FacebookSalesCampaignsCard } from "@/components/dynamic-tables/FacebookSalesCampaigns/FacebookSalesCampaignsCard";
+import { FacebookReportTab } from "@/components/FacebookReportTab/FacebookReportTab";
 import { hasSeveralGoals } from "@/lib/dashboardGoalSummary";
 import { useDashboardGoalTotals } from "@/hooks/useDashboardGoalTotals";
 import { useState, useMemo, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import type { DashboardDateRange } from "@/components/reports/ReportHeader/DashboardDateControls";
+import { attachTableSettings } from "@/components/SharedDashboard/attachTableSettings";
+import { SharedDashboardHeader } from "@/components/SharedDashboard/SharedDashboardHeader";
+import { RangeRefusedNotice } from "@/components/reports/ReportHeader/RangeRefusedNotice";
+import { useSharedDashboardData } from "@/components/SharedDashboard/useSharedDashboardData";
+import { useSharedPreviousPeriod } from "@/components/SharedDashboard/useSharedPreviousPeriod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ReportKpiCard } from "@/components/report-ui/ReportKpiCard";
+import { GoalReportOverview } from "@/components/report-ui/dashboard/GoalReportOverview";
+import { dashboardReportInput } from "@/components/report-ui/dashboard/dashboardReportInput";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
@@ -35,23 +39,22 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Facebook,
   FileSpreadsheet,
   Globe,
   MousePointerClick,
   TrendingUp,
   BarChart3,
-  RefreshCw,
   ShoppingCart,
   Search,
   FileText,
+  Activity,
+  Banknote,
+  Eye,
+  ShoppingBag,
+  Tag,
+  Users,
+  Wallet,
 } from "lucide-react";
 import { PublicSeoView } from "@/components/dynamic-tables/PublicSeoView";
 import { PublicGscView } from "@/components/dynamic-tables/PublicGscView";
@@ -60,7 +63,6 @@ import { PublicSeoMonthlyWorkView } from "@/components/dynamic-tables/PublicSeoM
 import { GoogleAnalyticsDashboard } from "@/components/dynamic-tables/GoogleAnalyticsDashboard";
 import { PublicWooCommerceView } from "@/components/dynamic-tables/PublicWooCommerceView";
 import { WeeklyCampaignComparison } from "@/components/reports/WeeklyCampaignComparison";
-import { FacebookDashboardTrafficCard } from "@/components/dynamic-tables/FacebookDashboardTrafficCard";
 import {
   getAddToCartFromData,
   getPurchasesFromData,
@@ -79,8 +81,13 @@ import {
   formatCurrency as formatCurrencyAmount,
   formatUnitCost as formatUnitCostAmount,
   getCurrencySymbol,
-  resolveDashboardCurrency,
 } from "@/lib/currency";
+import {
+  currencyOfSource,
+  resolveDashboardCurrencies,
+  spendKeyOf,
+} from "@/lib/dashboardCurrencies";
+import { dashboardMoneyView } from "@/components/dynamic-tables/dashboardMoneyView";
 import { resolveAnalyticsReportMode } from "@/lib/analyticsReportMode";
 import {
   LineChart,
@@ -97,7 +104,6 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import { SHARED_COMBINED_DASHBOARD_DATE_FILTERS } from "@/lib/dashboardDateFilters";
 import {
   shouldUseGoogleWooAttributionOverlay,
   summarizeGoogleAttributedWooOrders,
@@ -107,8 +113,8 @@ import {
   sumWooRevenue,
 } from "@/lib/wooOrderRevenue";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
-
-const DATE_FILTERS = SHARED_COMBINED_DASHBOARD_DATE_FILTERS;
+import { useSharedDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
+import { sharedDashboardQueryOptions } from "@/components/SharedDashboard/useSharedDashboardData";
 
 const PLATFORM_CONFIG: Record<string, { name: string; color: string }> = {
   facebook_insights: { name: "Facebook", color: "text-blue-600" },
@@ -135,17 +141,28 @@ const matchesPlatformFilter = (
   integrationType: string,
   filter: DashboardPlatformFilter,
 ): boolean => {
-  if (filter === "all") return true;
-  if (filter === "facebook") return isFacebookPlatform(integrationType);
-  if (filter === "google_ads") return integrationType === "google_ads";
-  if (filter === "google_analytics")
+  if (filter === "all") {
+    return true;
+  }
+  if (filter === "facebook") {
+    return isFacebookPlatform(integrationType);
+  }
+  if (filter === "google_ads") {
+    return integrationType === "google_ads";
+  }
+  if (filter === "google_analytics") {
     return isAnalyticsPlatform(integrationType);
+  }
   return true;
 };
 
 const formatNumber = (num: number) => {
-  if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
-  if (num >= 1000) return (num / 1000).toFixed(1) + "K";
+  if (num >= 1000000) {
+    return (num / 1000000).toFixed(1) + "M";
+  }
+  if (num >= 1000) {
+    return (num / 1000).toFixed(1) + "K";
+  }
   return Math.round(num).toString();
 };
 
@@ -193,59 +210,64 @@ interface SharedDashboardProps {
   initialDateFilter?: string;
   /** Hide refresh/date controls when rendering off-screen for report capture. */
   snapshotMode?: boolean;
+  /** The window, when the host holds it: the client card's live view and its send capture. */
+  dateFilter?: string;
+  onDateFilterChange?: (filter: string) => void;
+  /** The custom range, when the host holds the window. */
+  customDateRange?: DashboardDateRange;
+  onCustomDateRangeChange?: (range: DashboardDateRange) => void;
 }
 
 export default function SharedDashboard({
   shareTokenOverride,
   initialDateFilter = "last_30_days",
   snapshotMode = false,
+  dateFilter: hostDateFilter,
+  onDateFilterChange,
+  customDateRange: hostCustomDateRange,
+  onCustomDateRangeChange,
 }: SharedDashboardProps = {}) {
   const params = useParams();
   const shareToken = shareTokenOverride ?? params.shareToken;
-  const queryClient = useQueryClient();
-  const [dateFilter, setDateFilter] = useState(initialDateFilter);
+  const [ownDateFilter, setOwnDateFilter] = useState(initialDateFilter);
+  // The client card holds the window so its send capture shows the same one.
+  const dateFilter = hostDateFilter ?? ownDateFilter;
+  const setDateFilter = onDateFilterChange ?? setOwnDateFilter;
+  const [ownCustomDateRange, setOwnCustomDateRange] =
+    useState<DashboardDateRange>({});
+  const customDateRange = hostCustomDateRange ?? ownCustomDateRange;
+  const setCustomDateRange = onCustomDateRangeChange ?? setOwnCustomDateRange;
+  const dates = { dateFilter, customDateRange };
   const [platformFilter, setPlatformFilter] =
     useState<DashboardPlatformFilter>("all");
   const [seoActiveTab, setSeoActiveTab] = useState("seo");
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  // Off by default, like the signed-in dashboard's "השוואה לתקופה קודמת".
+  const [comparePrevious, setComparePrevious] = useState(false);
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["shared-dashboard", shareToken, dateFilter],
-    queryFn: async () => {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const apiKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-      if (!supabaseUrl || !apiKey) {
-        throw new Error(
-          "חסרה הגדרת Supabase בסביבת הפיתוח (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY)",
-        );
-      }
-      const params = new URLSearchParams({
-        token: shareToken!,
-        date_filter: dateFilter,
-      });
-      const baseUrl = `${supabaseUrl}/functions/v1/public-dashboard`;
-      const res = await fetch(`${baseUrl}?${params.toString()}`, {
-        method: "GET",
-        headers: {
-          apikey: apiKey,
-          Authorization: `Bearer ${apiKey}`,
-        },
-      });
-      if (!res.ok) {
-        const body = await res.text();
-        throw new Error(body || `public-dashboard failed (${res.status})`);
-      }
-      return res.json();
-    },
-    enabled: !!shareToken,
-    retry: false,
-    // Keep a warm cache so reopening / date flips don't flash a blank screen.
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-  });
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isPlaceholderData,
+    error,
+    rangeRefused,
+  } = useSharedDashboardData(shareToken, dates);
 
   const tables = data?.tables || [];
   const rawRecords = data?.records || [];
+  // The internal dashboard's level tables, with ad previews.
+  const adsLevels = useSharedDashboardAdsLevels({
+    records: rawRecords,
+    tables,
+    shareToken,
+  });
+  // Meta's ad set and ad rows are read only once their tab is open.
+  const metaLevels = useQuery(
+    sharedDashboardQueryOptions(shareToken, dates, {
+      levels: "meta",
+      enabled: platformFilter === "facebook" && adsLevels.level !== "campaign",
+    }),
+  );
 
   const { data: weeklyData, isPending: weeklyPending } = useQuery({
     queryKey: ["shared-dashboard", shareToken, "last_365_days", "weekly"],
@@ -262,17 +284,23 @@ export default function SharedDashboard({
           headers: { apikey: apiKey, Authorization: `Bearer ${apiKey}` },
         },
       );
-      if (!res.ok) throw new Error(await res.text());
-      return res.json();
+      if (!res.ok) {
+        throw new Error(await res.text());
+      }
+      return attachTableSettings(await res.json());
     },
     enabled: !!shareToken && platformFilter === "weekly",
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const dashboardCurrency = useMemo(
-    () => resolveDashboardCurrency(tables),
+  // Each ads platform keeps its account's currency; amounts are never added
+  // across currencies (resolveDashboardCurrencies). The primary currency is
+  // for amounts outside one platform (store, Analytics).
+  const currencies = useMemo(
+    () => resolveDashboardCurrencies(tables),
     [tables],
   );
+  const dashboardCurrency = currencies.primary;
   const formatCurrency = (num: number) =>
     formatCurrencyAmount(num, dashboardCurrency);
   const formatUnitCost = (num: number) =>
@@ -319,7 +347,6 @@ export default function SharedDashboard({
   const maskyooPeriodLabel = maskyooPeriod
     ? `${maskyooPeriod.start} – ${maskyooPeriod.end}`
     : undefined;
-  const hasSeoMaskyoo = maskyooSnapshots.length > 0;
   const hasSeoGsc = seoGscRecords.length > 0;
   const hasSeoGa = seoGaRecords.length > 0;
   const seoMonthly = (data as any)?.seo_monthly || null;
@@ -340,14 +367,15 @@ export default function SharedDashboard({
 
   // Aggregate GSC records per keyword (sum clicks/impressions, weighted-avg position)
   const seoGscAggregated = useMemo(() => {
-    if (seoGscRecords.length === 0)
-      return [] as {
+    if (seoGscRecords.length === 0) {
+      return [] as Array<{
         keyword: string;
         clicks: number;
         impressions: number;
         ctr: number;
         position: number;
-      }[];
+      }>;
+    }
     const acc = new Map<
       string,
       { clicks: number; impressions: number; positionWeighted: number }
@@ -355,7 +383,9 @@ export default function SharedDashboard({
     for (const rec of seoGscRecords) {
       const d = (rec as any).data || rec;
       const kw = String(d.query || d.keyword || "").trim();
-      if (!kw) continue;
+      if (!kw) {
+        continue;
+      }
       const clicks = Number(d.clicks) || 0;
       const impressions = Number(d.impressions) || 0;
       const position = Number(d.position) || 0;
@@ -386,8 +416,9 @@ export default function SharedDashboard({
 
   // Compute GA monthly non-paid sessions for the SEO traffic chart (mirrors SeoDashboardView).
   const seoGaOrganicByMonth = useMemo(() => {
-    if (seoGaRecords.length === 0)
-      return [] as { month: string; sessions: number }[];
+    if (seoGaRecords.length === 0) {
+      return [] as Array<{ month: string; sessions: number }>;
+    }
     const isPaidChannel = (cg: string) => {
       const v = cg.toLowerCase();
       return (
@@ -410,9 +441,13 @@ export default function SharedDashboard({
       const monthMap = new Map<string, number>();
       for (const r of monthlyChannelRows) {
         const cg = String(r.data?.channel_group || "");
-        if (isPaidChannel(cg)) continue;
+        if (isPaidChannel(cg)) {
+          continue;
+        }
         const month = r.data?.month as string;
-        if (!month) continue;
+        if (!month) {
+          continue;
+        }
         monthMap.set(
           month,
           (monthMap.get(month) || 0) + (Number(r.data?.sessions) || 0),
@@ -433,9 +468,13 @@ export default function SharedDashboard({
       const monthMap = new Map<string, number>();
       for (const r of dailySourceRows) {
         const sm = String(r.data?.source_medium || "");
-        if (isPaidMedium(sm)) continue;
+        if (isPaidMedium(sm)) {
+          continue;
+        }
         const date = r.data?.date;
-        if (!date) continue;
+        if (!date) {
+          continue;
+        }
         const monthKey = String(date).substring(0, 7);
         monthMap.set(
           monthKey,
@@ -475,37 +514,43 @@ export default function SharedDashboard({
   const availablePlatforms = useMemo(() => {
     const set = new Set<string>();
     tables.forEach((t: any) => {
-      if (t?.integration_type) set.add(t.integration_type);
+      if (t?.integration_type) {
+        set.add(t.integration_type);
+      }
     });
-    const platforms: DashboardPlatformFilter[] = [];
-    if (set.has("facebook_insights") || set.has("facebook_ecommerce"))
+    const platforms: Array<DashboardPlatformFilter> = [];
+    if (set.has("facebook_insights") || set.has("facebook_ecommerce")) {
       platforms.push("facebook");
-    if (set.has("google_ads")) platforms.push("google_ads");
-    if (set.has("google_analytics") && hasVisibleAnalyticsData)
+    }
+    if (set.has("google_ads")) {
+      platforms.push("google_ads");
+    }
+    if (set.has("google_analytics") && hasVisibleAnalyticsData) {
       platforms.push("google_analytics");
-    if (hasWooCommerce) platforms.push("woocommerce");
-    if (hasSeo) platforms.push("seo");
+    }
+    if (hasWooCommerce) {
+      platforms.push("woocommerce");
+    }
+    if (hasSeo) {
+      platforms.push("seo");
+    }
     return platforms;
   }, [tables, hasWooCommerce, hasSeo, hasVisibleAnalyticsData]);
 
   // Travel accounts name each campaign by its destination; they get a tab per continent.
-  const hasContinentsTab = useMemo(
-    () => namesCampaignsByDestination(googleCampaignNames(records)),
-    [records],
-  );
+  // Meta and Google each earn a continents view when their campaign names
+  // name destinations; the tab shows when either does.
+  const continentsBy = useMemo(() => continentPlatforms(records), [records]);
+  const hasContinentsTab = continentsBy.facebook || continentsBy.google;
   // A period whose campaigns stop naming destinations drops the tab; leave it too.
   useEffect(() => {
     if (platformFilter === "continents" && !hasContinentsTab) {
-      setPlatformFilter("google_ads");
+      setPlatformFilter(continentsFallbackFilter(availablePlatforms));
     }
-  }, [platformFilter, hasContinentsTab]);
+  }, [platformFilter, hasContinentsTab, availablePlatforms]);
 
-  // A dashboard that follows site events gets their tab; no picker on a share link.
-  const hasTrackedEvents =
-    parseTrackedEvents(data?.dashboard?.settings).length > 0;
-
-  const platformTabItems = useMemo((): ResponsiveTabItem[] => {
-    const items: ResponsiveTabItem[] = [{ value: "all", label: "📊 הכל" }];
+  const platformTabItems = useMemo((): Array<ResponsiveTabItem> => {
+    const items: Array<ResponsiveTabItem> = [{ value: "all", label: "📊 הכל" }];
     if (
       availablePlatforms.includes("facebook") ||
       availablePlatforms.includes("google_ads")
@@ -529,26 +574,19 @@ export default function SharedDashboard({
         label: "Google Ads",
         iconNode: getIntegrationIcon("google_ads"),
       });
-      if (hasContinentsTab) {
-        items.push({
-          value: "continents",
-          label: "לפי יבשות",
-          iconNode: <Globe className="h-4 w-4 text-sky-600" />,
-        });
-      }
+    }
+    if (hasContinentsTab) {
+      items.push({
+        value: "continents",
+        label: "לפי יבשות",
+        iconNode: <Globe className="h-4 w-4 text-sky-600" />,
+      });
     }
     if (availablePlatforms.includes("google_analytics")) {
       items.push({
         value: "google_analytics",
         label: "Analytics",
         iconNode: getIntegrationIcon("google_analytics"),
-      });
-    }
-    if (hasTrackedEvents) {
-      items.push({
-        value: "site_events",
-        label: "אירועים באתר",
-        iconNode: <MousePointerClick className="h-4 w-4 text-indigo-600" />,
       });
     }
     if (availablePlatforms.includes("woocommerce")) {
@@ -566,10 +604,10 @@ export default function SharedDashboard({
       });
     }
     return items;
-  }, [availablePlatforms, hasContinentsTab, hasTrackedEvents]);
+  }, [availablePlatforms, hasContinentsTab]);
 
-  const seoTabItems = useMemo((): ResponsiveTabItem[] => {
-    const items: ResponsiveTabItem[] = [
+  const seoTabItems = useMemo((): Array<ResponsiveTabItem> => {
+    const items: Array<ResponsiveTabItem> = [
       { value: "seo", label: "SEO", icon: TrendingUp },
     ];
     if (hasSeoGsc) {
@@ -596,24 +634,33 @@ export default function SharedDashboard({
   const filteredRecords = useMemo(() => {
     return records.filter((record: any) => {
       const source = record._source || "unknown";
-      if (!matchesPlatformFilter(source, platformFilter)) return false;
+      if (!matchesPlatformFilter(source, platformFilter)) {
+        return false;
+      }
       if (isAnalyticsPlatform(source)) {
-        if (!hasVisibleAnalyticsData) return false;
+        if (!hasVisibleAnalyticsData) {
+          return false;
+        }
         const data = record.data || {};
-        if (data.report_type !== "daily") return false;
+        if (data.report_type !== "daily") {
+          return false;
+        }
       }
       if (
         isAdsPlatform(source) &&
         !shouldIncludeInAdsDashboardAggregate(record.data, source)
-      )
+      ) {
         return false;
+      }
       return true;
     });
   }, [records, platformFilter, hasVisibleAnalyticsData]);
 
   // All analytics records (unfiltered by report_type) for GoogleAnalyticsDashboard
   const allAnalyticsRecords = useMemo(() => {
-    if (!hasVisibleAnalyticsData) return [];
+    if (!hasVisibleAnalyticsData) {
+      return [];
+    }
     return records
       .filter((r: any) => isAnalyticsPlatform(r._source || ""))
       .map((r: any) => ({ id: r.id, data: r.data }));
@@ -668,8 +715,12 @@ export default function SharedDashboard({
       const source = record._source || "unknown";
       if (isAdsPlatform(source)) {
         const data = record.data || {};
-        if (data.report_type && data.report_type !== "daily") return;
-        if (!shouldIncludeInAdsDashboardAggregate(data, source)) return;
+        if (data.report_type && data.report_type !== "daily") {
+          return;
+        }
+        if (!shouldIncludeInAdsDashboardAggregate(data, source)) {
+          return;
+        }
         spend += getSpendFromData(data);
         impressions += Number(data.impressions) || 0;
       }
@@ -734,25 +785,53 @@ export default function SharedDashboard({
   const hasWooData =
     hasWooCommerce && (wooSummary.revenue > 0 || wooSummary.orderCount > 0);
 
+  // The per-goal report on the overview: this range, and the one before it.
+  const reportCurrent = useMemo(
+    () =>
+      dashboardReportInput({
+        records,
+        tables,
+        woo: hasWooCommerce
+          ? { revenue: wooSummary.revenue, orders: wooSummary.orderCount }
+          : null,
+      }),
+    [records, tables, hasWooCommerce, wooSummary],
+  );
+  const previous = useSharedPreviousPeriod({
+    shareToken,
+    dates,
+    tables,
+    tab: platformFilter,
+    hasWooCommerce,
+    enabled: comparePrevious && !snapshotMode,
+  });
+
   // Analytics source breakdown
   const analyticsSourceBreakdown = useMemo(() => {
-    if (!hasVisibleAnalyticsData) return [];
+    if (!hasVisibleAnalyticsData) {
+      return [];
+    }
     const categorize = (sourceMedium: string): string => {
       const sm = sourceMedium.toLowerCase();
       if (sm.includes("facebook") || sm.includes("fb")) {
-        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm"))
+        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm")) {
           return "Facebook ממומן";
+        }
         return "Facebook אורגני";
       }
       if (sm.includes("instagram") || sm.includes("ig")) {
-        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm"))
+        if (sm.includes("paid") || sm.includes("cpc") || sm.includes("cpm")) {
           return "Instagram ממומן";
+        }
         return "Instagram אורגני";
       }
       if (sm.includes("google") || sm.includes("googleads")) {
-        if (sm.includes("organic")) return "Google אורגני";
-        if (sm.includes("cpc") || sm.includes("paid") || sm.includes("ads"))
+        if (sm.includes("organic")) {
+          return "Google אורגני";
+        }
+        if (sm.includes("cpc") || sm.includes("paid") || sm.includes("ads")) {
           return "Google ממומן";
+        }
         return "Google";
       }
       if (
@@ -761,18 +840,26 @@ export default function SharedDashboard({
         sm.includes("mailchimp") ||
         sm.includes("klaviyo") ||
         sm.includes("activetrail")
-      )
+      ) {
         return "דיוור";
-      if (sm.includes("whatsapp") || sm.includes("wa.me")) return "WhatsApp";
-      if (sm.includes("organic") || sm.includes("seo")) return "אורגני";
+      }
+      if (sm.includes("whatsapp") || sm.includes("wa.me")) {
+        return "WhatsApp";
+      }
+      if (sm.includes("organic") || sm.includes("seo")) {
+        return "אורגני";
+      }
       if (
         sm === "(direct) / (none)" ||
         sm === "direct" ||
         sm.includes("(direct)") ||
         sm.includes("(none)")
-      )
+      ) {
         return "ישיר (Direct)";
-      if (sm.includes("referral")) return "הפניות (Referral)";
+      }
+      if (sm.includes("referral")) {
+        return "הפניות (Referral)";
+      }
       return "אחר";
     };
 
@@ -788,12 +875,16 @@ export default function SharedDashboard({
     > = {};
     records.forEach((record: any) => {
       const source = record._source || "unknown";
-      if (!isAnalyticsPlatform(source)) return;
+      if (!isAnalyticsPlatform(source)) {
+        return;
+      }
       const data = record.data || {};
-      if (data.report_type !== "daily_source") return;
+      if (data.report_type !== "daily_source") {
+        return;
+      }
       const sm = data.source_medium || "Unknown";
       const category = categorize(sm);
-      if (!sources[category])
+      if (!sources[category]) {
         sources[category] = {
           sessions: 0,
           users: 0,
@@ -801,6 +892,7 @@ export default function SharedDashboard({
           revenue: 0,
           addToCart: 0,
         };
+      }
       sources[category].sessions += Number(data.sessions) || 0;
       sources[category].users += Number(data.users) || 0;
       sources[category].purchases += getPurchasesFromData(data);
@@ -814,7 +906,9 @@ export default function SharedDashboard({
 
   // Traffic Acquisition by Channel Group
   const channelGroupBreakdown = useMemo(() => {
-    if (!hasVisibleAnalyticsData) return [];
+    if (!hasVisibleAnalyticsData) {
+      return [];
+    }
     const channels: Record<
       string,
       {
@@ -831,11 +925,15 @@ export default function SharedDashboard({
     > = {};
     records.forEach((record: any) => {
       const source = record._source || "unknown";
-      if (!isAnalyticsPlatform(source)) return;
+      if (!isAnalyticsPlatform(source)) {
+        return;
+      }
       const data = record.data || {};
-      if (data.report_type !== "channel_group") return;
+      if (data.report_type !== "channel_group") {
+        return;
+      }
       const ch = data.channel_group || "Unknown";
-      if (!channels[ch])
+      if (!channels[ch]) {
         channels[ch] = {
           sessions: 0,
           engagedSessions: 0,
@@ -847,6 +945,7 @@ export default function SharedDashboard({
           eventsSum: 0,
           count: 0,
         };
+      }
       channels[ch].sessions += Number(data.sessions) || 0;
       channels[ch].engagedSessions += Number(data.engaged_sessions) || 0;
       channels[ch].users += Number(data.users) || 0;
@@ -877,7 +976,9 @@ export default function SharedDashboard({
     const byDate: Record<string, any> = {};
     filteredRecords.forEach((record: any) => {
       const date = record.data?.date;
-      if (!date) return;
+      if (!date) {
+        return;
+      }
       const source = record._source || "unknown";
       const data = record.data || {};
       if (!byDate[date]) {
@@ -899,7 +1000,10 @@ export default function SharedDashboard({
         byDate[date].addToCart += getAddToCartFromData(data);
         byDate[date].sessions += getSessionsFromData(data);
       } else if (isAdsPlatform(source)) {
+        const spendKey = spendKeyOf(currencyOfSource(currencies, source));
         byDate[date].spend += getSpendFromData(data);
+        byDate[date][spendKey] =
+          (byDate[date][spendKey] ?? 0) + getSpendFromData(data);
         byDate[date].clicks += Number(data.clicks) || 0;
         byDate[date].impressions += Number(data.impressions) || 0;
         byDate[date].leads += dashboardRecordLeads(record, recordGoalOf);
@@ -918,7 +1022,7 @@ export default function SharedDashboard({
         }),
         roas: d.spend > 0 ? d.revenue / d.spend : 0,
       }));
-  }, [filteredRecords, recordGoalOf]);
+  }, [filteredRecords, recordGoalOf, currencies]);
 
   // Facebook campaign tables: each campaign under its report's goal.
   const facebookCampaignGroups = useMemo(
@@ -940,6 +1044,17 @@ export default function SharedDashboard({
     records: filteredRecords,
     tables,
     woo: { revenue: wooSummary.revenue, orders: wooSummary.orderCount },
+  });
+  const money = dashboardMoneyView({
+    currencies,
+    spendBySource: Object.entries(summaryByPlatform).map(([source, d]) => ({
+      source,
+      spend: d.spend,
+    })),
+    goals: dashboardGoals,
+    store,
+    totalSpend: totalSummary.spend,
+    leadCpl: combinedLeads.cpl,
   });
 
   const googleAdsSummary = useMemo(
@@ -1006,7 +1121,8 @@ export default function SharedDashboard({
     );
   }
 
-  if (error || !data?.dashboard) {
+  // A refused window keeps the last served dashboard's header and dates.
+  if ((error && !rangeRefused) || !data?.dashboard) {
     const detail = error instanceof Error ? error.message : "";
     return (
       <div
@@ -1042,8 +1158,15 @@ export default function SharedDashboard({
       platformFilter === "woocommerce") &&
     (showAnalyticsCards || hasWooData);
 
+  // A cached answer that is being refetched (stale, or invalidated by a sync)
+  // is not ready: the send capture would photograph the old figures.
+  // Neither is the last window's answer kept while a custom range is picked.
   const isSnapshotReady =
-    !isLoading && !!data?.dashboard && Array.isArray(tables);
+    !isFetching &&
+    !isPlaceholderData &&
+    !rangeRefused &&
+    !!data?.dashboard &&
+    Array.isArray(tables);
 
   return (
     <div
@@ -1052,111 +1175,66 @@ export default function SharedDashboard({
       data-snapshot-ready={isSnapshotReady ? "true" : "false"}
       data-snapshot-frame="true"
     >
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <BarChart3 className="h-6 w-6 text-primary" />
-            <h1 className="text-xl md:text-3xl font-bold">{dashboard.name}</h1>
-          </div>
-          <div className="flex items-center gap-2 mt-2 text-muted-foreground">
-            <span>{dashboard.client_name}</span>
-            {dashboard.agency_name && (
-              <>
-                <span>•</span>
-                <span>{dashboard.agency_name}</span>
-              </>
-            )}
-          </div>
-        </div>
-        {!snapshotMode && (
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={async () => {
-                setIsRefreshing(true);
-                try {
-                  await queryClient.invalidateQueries({
-                    queryKey: ["shared-dashboard", shareToken],
-                  });
-                } finally {
-                  setIsRefreshing(false);
-                }
-              }}
-              disabled={isRefreshing}
-            >
-              <RefreshCw
-                className={`ml-2 h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
-              />
-              רענן נתונים
-            </Button>
-            <Select value={dateFilter} onValueChange={setDateFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DATE_FILTERS.map((f) => (
-                  <SelectItem key={f.value} value={f.value}>
-                    {f.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-      </div>
+      <SharedDashboardHeader
+        shareToken={shareToken}
+        dashboard={dashboard}
+        adAccountLinks={data.ad_account_links}
+        tabItems={platformTabItems}
+        tab={platformFilter}
+        onTabChange={(v) => setPlatformFilter(v as DashboardPlatformFilter)}
+        dateFilter={dateFilter}
+        onDateFilterChange={setDateFilter}
+        customDateRange={customDateRange}
+        onCustomDateRangeChange={setCustomDateRange}
+        comparePrevious={comparePrevious}
+        onComparePreviousChange={setComparePrevious}
+        previous={previous}
+        snapshotMode={snapshotMode}
+      />
 
-      {/* Platform Tabs */}
-      {platformTabItems.length > 1 && (
-        <Tabs
-          value={platformFilter}
-          onValueChange={(v) => setPlatformFilter(v as DashboardPlatformFilter)}
-        >
-          <ResponsiveTabsList
-            items={platformTabItems}
-            value={platformFilter}
-            onValueChange={(v) =>
-              setPlatformFilter(v as DashboardPlatformFilter)
-            }
-            mobileLabel="בחר פלטפורמה"
-          />
-        </Tabs>
-      )}
-
-      {/* Analytics Tab → Full GoogleAnalyticsDashboard */}
-      {platformFilter === "site_events" ? (
-        <DashboardTrackedEvents
-          records={records}
-          settings={data?.dashboard?.settings}
-          adsSpend={globalAdsMetrics.spend}
-          formatCurrency={formatCurrency}
-          formatNumber={formatNumber}
-          source={shareToken ? { shareToken } : null}
-          dateFilter={dateFilter}
-        />
+      {rangeRefused ? (
+        <RangeRefusedNotice />
       ) : platformFilter === "continents" ? (
-        <CampaignContinentsTab
-          campaigns={googleAdsSummary.campaigns}
-          formatCurrency={formatCurrency}
-          formatNumber={formatNumber}
-          formatUnitCost={formatUnitCost}
+        <DashboardContinentsView
+          platforms={continentsBy}
+          facebook={{
+            campaigns: facebookCampaignGroups,
+            records: filteredRecords,
+            tables,
+            formatNumber,
+            ...money.facebook,
+          }}
+          google={{
+            campaigns: googleAdsSummary.campaigns,
+            formatNumber,
+            ...money.google,
+          }}
         />
       ) : platformFilter === "weekly" ? (
         <WeeklyCampaignComparison
           records={weeklyRecords}
           currency={getCurrencySymbol(dashboardCurrency)}
+          currencyOf={(source) =>
+            getCurrencySymbol(currencyOfSource(currencies, source))
+          }
           isLoading={weeklyPending}
           tables={tables}
           sourceModes={weeklySourceModesForTables(tables)}
         />
       ) : platformFilter === "google_analytics" ? (
-        <GoogleAnalyticsDashboard
-          records={allAnalyticsRecords}
-          externalDateFilter={dateFilter}
-          tableId={analyticsTableIds[0]}
-          relatedTableIds={analyticsTableIds.slice(1)}
-          defaultReportMode={analyticsReportMode}
+        <DashboardAnalyticsTab
+          records={records}
+          analyticsRecords={allAnalyticsRecords}
+          settings={data?.dashboard?.settings}
+          // Spend in several currencies has no single cost per event.
+          adsSpend={currencies.mixed ? 0 : globalAdsMetrics.spend}
+          formatCurrency={formatCurrency}
+          formatNumber={formatNumber}
+          source={shareToken ? { shareToken } : null}
+          dateFilter={dateFilter}
+          customDateRange={customDateRange}
+          analyticsTableIds={analyticsTableIds}
+          reportMode={analyticsReportMode}
         />
       ) : platformFilter === "woocommerce" ? (
         <PublicWooCommerceView sites={wooSites} orders={wooOrders} />
@@ -1227,6 +1305,13 @@ export default function SharedDashboard({
         </Tabs>
       ) : (
         <>
+          {platformFilter === "all" && (
+            <GoalReportOverview
+              current={reportCurrent}
+              previous={comparePrevious ? previous.report : null}
+              currencies={currencies}
+            />
+          )}
           {/* Summary Cards - "All" tab: 7 KPI cards like DashboardView */}
           {platformFilter === "all" && hasSeveralGoals(dashboardGoals) && (
             <DashboardGoalOverview
@@ -1239,121 +1324,87 @@ export default function SharedDashboard({
                 icon: getIntegrationIcon(platform),
               })}
               format={{ formatCurrency, formatNumber, formatUnitCost }}
+              currencies={currencies}
+              hasStore={store !== null}
             />
           )}
           {platformFilter === "all" && !hasSeveralGoals(dashboardGoals) && (
             <div className="grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 auto-rows-fr">
               {(showAdsCards || showAnalyticsCards) && (
-                <Card className="h-full bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900">
-                  <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                    <p className="text-sm text-muted-foreground">הוצאה כוללת</p>
-                    <p className="text-3xl font-bold mt-2">
-                      {formatCurrency(totalSummary.spend)}
-                    </p>
-                  </CardContent>
-                </Card>
+                <ReportKpiCard
+                  icon={Wallet}
+                  label="הוצאה כוללת"
+                  value={money.totalSpendText}
+                />
               )}
 
               {dashboardCampaignType === "ecommerce" ? (
                 <>
                   {showAdsCards && (
-                    <Card className="h-full bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-950 dark:to-indigo-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">
-                          סה״כ חשיפות
-                        </p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatNumber(totalSummary.impressions)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Eye}
+                      label="סה״כ חשיפות"
+                      value={formatNumber(totalSummary.impressions)}
+                    />
                   )}
                   {showAdsCards && (
-                    <Card className="h-full bg-gradient-to-br from-violet-50 to-violet-100 dark:from-violet-950 dark:to-violet-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">
-                          סה״כ קליקים
-                        </p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatNumber(totalSummary.clicks)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={MousePointerClick}
+                      label="סה״כ קליקים"
+                      value={formatNumber(totalSummary.clicks)}
+                    />
                   )}
                   {showAdsCards && combinedLeads.leads > 0 && (
-                    <Card className="h-full bg-gradient-to-br from-cyan-50 to-cyan-100 dark:from-cyan-950 dark:to-cyan-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">לידים</p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatNumber(combinedLeads.leads)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Users}
+                      label="לידים"
+                      value={formatNumber(combinedLeads.leads)}
+                    />
                   )}
                   {showAdsCards && combinedLeads.leads > 0 && (
-                    <Card className="h-full bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-950 dark:to-teal-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">
-                          עלות לליד (CPL)
-                        </p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatCurrency(combinedLeads.cpl)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Tag}
+                      label="עלות לליד (CPL)"
+                      value={money.leadCplText}
+                    />
                   )}
                   {showRevenueCards && (
-                    <Card className="h-full bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">
-                          {hasWooData
-                            ? "סה״כ הכנסות (WooCommerce)"
-                            : "סה״כ הכנסות"}
-                        </p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatCurrency(
-                            hasWooData
-                              ? wooSummary.revenue
-                              : totalSummary.revenue,
-                          )}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Banknote}
+                      label={
+                        hasWooData ? "סה״כ הכנסות (WooCommerce)" : "סה״כ הכנסות"
+                      }
+                      value={formatCurrency(
+                        hasWooData ? wooSummary.revenue : totalSummary.revenue,
+                      )}
+                    />
                   )}
                   {showRevenueCards &&
                     ((hasWooData && wooSummary.orderCount > 0) ||
                       totalSummary.analyticsPurchases > 0 ||
                       dashboardGoals.goals.ecommerce.purchases > 0) && (
-                      <Card className="h-full bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900">
-                        <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                          <p className="text-sm text-muted-foreground">
-                            {hasWooData
-                              ? "רכישות (WooCommerce)"
-                              : "רכישות (Analytics)"}
-                          </p>
-                          <p className="text-3xl font-bold mt-2">
-                            {formatNumber(
-                              hasWooData
-                                ? wooSummary.orderCount
-                                : totalSummary.analyticsPurchases ||
-                                    dashboardGoals.goals.ecommerce.purchases,
-                            )}
-                          </p>
-                        </CardContent>
-                      </Card>
+                      <ReportKpiCard
+                        icon={ShoppingBag}
+                        label={
+                          hasWooData
+                            ? "רכישות (WooCommerce)"
+                            : "רכישות (Analytics)"
+                        }
+                        value={formatNumber(
+                          hasWooData
+                            ? wooSummary.orderCount
+                            : totalSummary.analyticsPurchases ||
+                                dashboardGoals.goals.ecommerce.purchases,
+                        )}
+                      />
                     )}
                   {showAnalyticsCards &&
                     totalSummary.analyticsAddToCart > 0 && (
-                      <Card className="h-full bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900">
-                        <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                          <p className="text-sm text-muted-foreground">
-                            הוספה לעגלה (ATC)
-                          </p>
-                          <p className="text-3xl font-bold mt-2">
-                            {formatNumber(totalSummary.analyticsAddToCart)}
-                          </p>
-                        </CardContent>
-                      </Card>
+                      <ReportKpiCard
+                        icon={ShoppingCart}
+                        label="הוספה לעגלה (ATC)"
+                        value={formatNumber(totalSummary.analyticsAddToCart)}
+                      />
                     )}
                   {(platformFilter === "all" ||
                     platformFilter === "google_analytics" ||
@@ -1361,166 +1412,72 @@ export default function SharedDashboard({
                     <CombinedRoasCard
                       sales={combinedSales}
                       formatCurrency={formatCurrency}
+                      money={money.salesMoney}
                     />
                   )}
                 </>
               ) : (
                 <>
                   {showAdsCards && (
-                    <Card className="h-full bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">לידים</p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatNumber(combinedLeads.leads)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Users}
+                      label="לידים"
+                      value={formatNumber(combinedLeads.leads)}
+                    />
                   )}
                   {showAdsCards && (
-                    <Card className="h-full bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">קליקים</p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatNumber(totalSummary.clicks)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={MousePointerClick}
+                      label="קליקים"
+                      value={formatNumber(totalSummary.clicks)}
+                    />
                   )}
                   {showAdsCards && (
-                    <Card className="h-full bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-950 dark:to-emerald-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">
-                          עלות לליד (CPL)
-                        </p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatCurrency(combinedLeads.cpl)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Tag}
+                      label="עלות לליד (CPL)"
+                      value={money.leadCplText}
+                    />
                   )}
                   {showAnalyticsCards && (
-                    <Card className="h-full bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-950 dark:to-orange-900">
-                      <CardContent className="p-6 flex flex-col items-center justify-center h-full text-center">
-                        <p className="text-sm text-muted-foreground">
-                          סשנים (Analytics)
-                        </p>
-                        <p className="text-3xl font-bold mt-2">
-                          {formatNumber(totalSummary.analyticsSessions)}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <ReportKpiCard
+                      icon={Activity}
+                      label="סשנים (Analytics)"
+                      value={formatNumber(totalSummary.analyticsSessions)}
+                    />
                   )}
                 </>
               )}
             </div>
           )}
 
-          {/* Facebook Campaign Summary Tables */}
-          {platformFilter === "facebook" &&
-            facebookCampaignGroups.all.length > 0 && (
-              <div className="space-y-4">
-                {facebookCampaignGroups.ecommerce.length > 0 && (
-                  <FacebookSalesCampaignsCard
-                    campaigns={facebookCampaignGroups.ecommerce}
-                    formatCurrency={formatCurrency}
-                    formatNumber={formatNumber}
-                  />
-                )}
-                {facebookCampaignGroups.leads.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Facebook className="h-5 w-5 text-blue-600" />
-                        קמפיינים לידים - Facebook
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="overflow-x-auto">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead className="text-right">
-                                קמפיין
-                              </TableHead>
-                              <TableHead className="text-right">
-                                חשיפות
-                              </TableHead>
-                              <TableHead className="text-right">
-                                קליקים
-                              </TableHead>
-                              <TableHead className="text-right">
-                                לידים
-                              </TableHead>
-                              <TableHead className="text-right">
-                                הוצאה
-                              </TableHead>
-                              <TableHead className="text-right">
-                                עלות לליד
-                              </TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {facebookCampaignGroups.leads.map((c) => {
-                              const cpl = c.leads > 0 ? c.spend / c.leads : 0;
-                              return (
-                                <TableRow key={`leads-${c.name}`}>
-                                  <TableCell className="font-medium max-w-[300px]">
-                                    {c.name}
-                                  </TableCell>
-                                  <TableCell>
-                                    {formatNumber(c.impressions)}
-                                  </TableCell>
-                                  <TableCell>
-                                    {formatNumber(c.clicks)}
-                                  </TableCell>
-                                  <TableCell
-                                    className={
-                                      c.leads > 0
-                                        ? "text-green-600 font-medium"
-                                        : ""
-                                    }
-                                  >
-                                    {formatNumber(c.leads)}
-                                  </TableCell>
-                                  <TableCell>
-                                    {formatCurrency(c.spend)}
-                                  </TableCell>
-                                  <TableCell>
-                                    {cpl > 0 ? formatCurrency(cpl) : "-"}
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            })}
-                          </TableBody>
-                        </Table>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-                {facebookCampaignGroups.traffic.length > 0 && (
-                  <FacebookDashboardTrafficCard
-                    rows={facebookCampaignGroups.traffic}
-                    formatCurrency={formatCurrency}
-                    formatUnitCost={formatUnitCost}
-                    formatNumber={formatNumber}
-                  />
-                )}
-                <p className="text-xs text-muted-foreground px-1">
-                  * נתוני רכישות וערך רכישות מבוססים על דיווח פייסבוק (כולל
-                  ייחוס צפייה וחלון 7 ימים). ה-ROAS הכללי בשורת הסה"כ מחושב לפי
-                  הכנסות WooCommerce / Analytics בפועל.
-                </p>
-              </div>
-            )}
+          {platformFilter === "facebook" && (
+            <FacebookReportTab
+              campaigns={facebookCampaignGroups}
+              records={filteredRecords}
+              tables={tables}
+              previous={comparePrevious ? previous.tabs.facebook : null}
+              formatCurrency={money.facebook.formatCurrency}
+              formatNumber={formatNumber}
+              formatUnitCost={money.facebook.formatUnitCost}
+              renderTables={adsLevels.renderTablesFor("facebook", {
+                records: metaLevels.data?.records,
+                loading: metaLevels.isFetching,
+                failed: metaLevels.isError,
+              })}
+            />
+          )}
 
           {platformFilter === "google_ads" && (
             <GoogleAdsCampaignSection
               summary={googleAdsSummary}
               icon={getIntegrationIcon("google_ads")}
-              formatCurrency={formatCurrency}
+              formatCurrency={money.google.formatCurrency}
               formatNumber={formatNumber}
-              formatUnitCost={formatUnitCost}
+              formatUnitCost={money.google.formatUnitCost}
               woo={useGoogleWooOverlay ? googleWooAttribution : null}
+              previous={comparePrevious ? previous.tabs.google : null}
+              renderTables={adsLevels.renderTablesFor("google_ads")}
             />
           )}
 
@@ -1536,6 +1493,7 @@ export default function SharedDashboard({
                 icon: getIntegrationIcon(platform),
               })}
               format={{ formatCurrency, formatNumber, formatUnitCost }}
+              currencies={currencies}
             />
           )}
 
@@ -1745,7 +1703,9 @@ export default function SharedDashboard({
                           <XAxis dataKey="dateLabel" fontSize={12} />
                           <YAxis fontSize={12} />
                           <Tooltip
-                            formatter={(v: number) => formatCurrency(v)}
+                            formatter={(v: number, _name, item) =>
+                              money.formatChartAmount(v, item.dataKey)
+                            }
                           />
                           <Legend />
                           {showAnalyticsCards && (
@@ -1758,9 +1718,7 @@ export default function SharedDashboard({
                               fillOpacity={0.3}
                             />
                           )}
-                          {showAdsCards && (
-                            <Bar dataKey="spend" name="הוצאה" fill="#3b82f6" />
-                          )}
+                          {showAdsCards && money.spendBars()}
                         </ComposedChart>
                       </ResponsiveContainer>
                     </CardContent>
@@ -1806,8 +1764,12 @@ export default function SharedDashboard({
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="dateLabel" fontSize={12} />
                         <YAxis fontSize={12} />
-                        <Tooltip formatter={(v: number) => formatCurrency(v)} />
-                        <Bar dataKey="spend" name="הוצאה" fill="#3b82f6" />
+                        <Tooltip
+                          formatter={(v: number, _name, item) =>
+                            money.formatChartAmount(v, item.dataKey)
+                          }
+                        />
+                        {money.spendBars()}
                       </BarChart>
                     </ResponsiveContainer>
                   </CardContent>

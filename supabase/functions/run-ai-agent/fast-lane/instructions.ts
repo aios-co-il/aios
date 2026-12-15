@@ -10,6 +10,8 @@ export type FastLaneContext = {
   /** How to address the user (`callerAddressLine`). */
   addressLine: string;
   brief: OrgBrief | null;
+  /** The memory the user's projects shared (`sharedMemoryPromptSection`); "" when none. */
+  sharedMemory?: string;
   now: Date;
 };
 
@@ -32,6 +34,7 @@ export function fastLaneInstructions(context: FastLaneContext): string {
       "- יש לך ספק כלשהו. עדיף להעביר מאשר לנחש.",
       "בכל מקרה אחר עני בעצמך. לעולם אל תמציאי נתונים, ואל תגידי שאין לך יכולת: את זה מחליט המוח המלא.",
       ...(context.brief ? orgFactsLines(context.brief) : []),
+      ...(context.sharedMemory ? [context.sharedMemory] : []),
     ].join("\n") + context.addressLine
   );
 }

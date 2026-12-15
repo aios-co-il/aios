@@ -23,17 +23,19 @@ const TIER_OPTIONS = [
   {
     value: "A",
     label: "A — עדיפות גבוהה",
-    color: "bg-red-100 text-red-700 border-red-300",
+    color: "bg-surface-status-red text-destructive border-destructive",
   },
   {
     value: "B",
     label: "B — עדיפות בינונית",
-    color: "bg-yellow-100 text-yellow-700 border-yellow-300",
+    color:
+      "bg-status-progress-surface text-status-foreground border-brand-highlight/60",
   },
   {
     value: "C",
     label: "C — עדיפות רגילה",
-    color: "bg-green-100 text-green-700 border-green-300",
+    color:
+      "bg-status-active-surface text-status-foreground border-status-active",
   },
 ];
 
@@ -48,9 +50,13 @@ const SERVICE_OPTIONS = [
 ];
 
 const SEO_STATUS_OPTIONS = [
-  { value: "up", label: "עלייה", color: "text-green-700" },
-  { value: "stable", label: "יציב", color: "text-blue-700" },
-  { value: "down", label: "ירידה", color: "text-red-700" },
+  {
+    value: "up",
+    label: "עלייה",
+    color: "text-brand-accent-700 dark:text-brand-accent-400",
+  },
+  { value: "stable", label: "יציב", color: "text-muted-foreground" },
+  { value: "down", label: "ירידה", color: "text-destructive" },
 ];
 
 // ── Main component ─────────────────────────────────────────────────────────────
@@ -70,10 +76,14 @@ export function CRMSettingsSection({
 
   // Current values (graceful fallback if columns don't exist yet)
   const currentTier: string = (client as any).tier ?? "";
-  const currentServices: string[] = (() => {
+  const currentServices: Array<string> = (() => {
     const raw = (client as any).services;
-    if (!raw) return [];
-    if (Array.isArray(raw)) return raw;
+    if (!raw) {
+      return [];
+    }
+    if (Array.isArray(raw)) {
+      return raw;
+    }
     try {
       return JSON.parse(raw);
     } catch {
@@ -87,13 +97,15 @@ export function CRMSettingsSection({
     queryKey: ["seo-history", client.id],
     queryFn: async () => {
       try {
-        const { data, error } = await (supabase as any)
+        const { data, error } = await supabase
           .from("seo_monthly_updates")
-          .select("month, status, notes, updated_at")
+          .select("month, status, notes")
           .eq("client_id", client.id)
           .order("month", { ascending: false })
           .limit(3);
-        if (error) return [];
+        if (error) {
+          return [];
+        }
         return data ?? [];
       } catch {
         return [];
@@ -104,7 +116,7 @@ export function CRMSettingsSection({
 
   // Optimistically patch one field of this client across all cached ["clients", ...] lists,
   // so toggles feel instant and we avoid refetching the whole (heavy) clients list per click.
-  const patchClientInCache = (patch: Record<string, any>) => {
+  function patchClientInCache(patch: Record<string, any>) {
     const snapshot = queryClient.getQueriesData({ queryKey: ["clients"] });
     queryClient.setQueriesData({ queryKey: ["clients"] }, (old: any) =>
       Array.isArray(old)
@@ -112,12 +124,12 @@ export function CRMSettingsSection({
         : old,
     );
     return snapshot;
-  };
-  const restoreClientsCache = (
-    snapshot: [readonly unknown[], unknown][] | undefined,
-  ) => {
+  }
+  function restoreClientsCache(
+    snapshot: Array<[ReadonlyArray<unknown>, unknown]> | undefined,
+  ) {
     snapshot?.forEach(([key, data]) => queryClient.setQueryData(key, data));
-  };
+  }
 
   // ── Mutation: update tier ───────────────────────────────────────────────────
   const updateTierMutation = useMutation({
@@ -126,7 +138,9 @@ export function CRMSettingsSection({
         .from("clients")
         .update({ tier } as any)
         .eq("id", client.id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onMutate: async (tier: string) => {
       await queryClient.cancelQueries({ queryKey: ["clients"] });
@@ -140,14 +154,16 @@ export function CRMSettingsSection({
 
   // ── Mutation: toggle service ────────────────────────────────────────────────
   const updateServicesMutation = useMutation({
-    mutationFn: async (services: string[]) => {
+    mutationFn: async (services: Array<string>) => {
       const { error } = await supabase
         .from("clients")
         .update({ services } as any)
         .eq("id", client.id);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
-    onMutate: async (services: string[]) => {
+    onMutate: async (services: Array<string>) => {
       await queryClient.cancelQueries({ queryKey: ["clients"] });
       return { snapshot: patchClientInCache({ services }) };
     },
@@ -168,7 +184,7 @@ export function CRMSettingsSection({
   return (
     <>
       <div
-        className="bg-card border border-border/60 rounded-xl p-4 space-y-4 text-right shadow-sm"
+        className="bg-card border border-border/60 rounded-xl p-4 space-y-4 text-right shadow-elevation-1"
         dir="rtl"
       >
         <h3 className="font-semibold text-sm flex items-center gap-2 justify-end">

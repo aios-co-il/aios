@@ -20,7 +20,7 @@ import {
 import { PulseCostRulesSection } from "@/components/pulse/PulseCostRulesSection";
 import { CardLogSystemSendsSwitch } from "./CardLogSystemSendsSwitch";
 import { UnansweredReplyHoursField } from "./UnansweredReplyHoursField";
-import { PulseRuleSwitch } from "./PulseRuleSwitch";
+import { PulseRuleSwitches } from "./PulseRuleSwitch";
 import { ManagerModeSection } from "./manager-round/ManagerModeSection";
 import { useManagerSettingsDraft } from "./manager-round/useManagerSettingsDraft";
 
@@ -58,8 +58,9 @@ export function PulseAlertRulesDialog({
           <DialogDescription>
             התראות מיידיות נשלחות לבעל הארגון ולקמפיינרים משויכים, וכל ההתראות
             של ריצת דופק מגיעות לכל נמען בהודעה אחת. סיכום דופק שבועי + בדיקת
-            תקינות — יום ראשון 07:30 (שעון ישראל). רענון נתוני הדשבורד מתבצע
-            פעמיים ביום (07:00 ו-16:00) בלי WhatsApp.
+            תקינות — יום ראשון 07:30 (שעון ישראל). רענון נתוני הדשבורד מתבצע 5
+            פעמים ביום (כל 3 שעות, 07:00–19:00 בחורף, 08:00–20:00 בקיץ) בלי
+            WhatsApp.
           </DialogDescription>
         </DialogHeader>
 
@@ -78,6 +79,12 @@ export function PulseAlertRulesDialog({
               }
             />
           </div>
+
+          <PulseRuleSwitches
+            keys={["instant_wa_critical_only"]}
+            rules={rules}
+            onChange={setRules}
+          />
 
           <div className="rounded-lg border p-3 space-y-3">
             <div className="flex items-center justify-between gap-3">
@@ -147,18 +154,8 @@ export function PulseAlertRulesDialog({
 
           <PulseCostRulesSection rules={rules} onChange={setRules} />
 
-          <PulseRuleSwitch
-            rule="disconnected_enabled"
-            label="ניתוק / חשבון לא פעיל"
-            description="חיבור שנותק (Google וכו׳), דוח מנותק, סנכרון ישן, קמפיין שנעצר או מודעה חסומה"
-            rules={rules}
-            onChange={setRules}
-          />
-
-          <PulseRuleSwitch
-            rule="report_off_spending_enabled"
-            label="דוח כבוי שעדיין מוציא"
-            description="דוח שסומן כבוי אבל הקמפיינים שלו הוציאו כסף ב-3 הימים האחרונים"
+          <PulseRuleSwitches
+            keys={["disconnected_enabled", "report_off_spending_enabled"]}
             rules={rules}
             onChange={setRules}
           />

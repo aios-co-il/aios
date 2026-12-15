@@ -83,21 +83,27 @@ export function SeoUpdateModal({
   const { data: seoHistory = [] } = useQuery({
     queryKey: ["seo-monthly-history", clientId],
     queryFn: async () => {
-      if (!clientId) return [];
+      if (!clientId) {
+        return [];
+      }
       const { data, error } = await (supabase as any)
         .from("seo_monthly_updates")
         .select("id, month, status, notes, work, created_at, tenant_id")
         .eq("client_id", clientId)
         .order("month", { ascending: false })
         .limit(6);
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
       return data ?? [];
     },
     enabled: !!clientId && open,
   });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const existing = (
       seoHistory as Array<{
         month?: string;
@@ -122,7 +128,9 @@ export function SeoUpdateModal({
 
   const mutation = useMutation({
     mutationFn: async () => {
-      if (!user?.id) throw new Error("Missing user");
+      if (!user?.id) {
+        throw new Error("Missing user");
+      }
 
       // Keep the row on the client's home / existing tenant so shared-agency
       // viewers don't fork a second empty history under their session tenant.
@@ -142,7 +150,9 @@ export function SeoUpdateModal({
           .maybeSingle();
         saveTenantId = clientRow?.tenant_id || saveTenantId;
       }
-      if (!saveTenantId) throw new Error("Missing tenant");
+      if (!saveTenantId) {
+        throw new Error("Missing tenant");
+      }
       const existingWork = parseSeoMonthlyWork(existing?.work);
       const nextWork = sanitizeSeoMonthlyWork({
         ...existingWork,
@@ -163,7 +173,9 @@ export function SeoUpdateModal({
           },
           { onConflict: "client_id,month" },
         );
-      if (error) throw error;
+      if (error) {
+        throw error;
+      }
     },
     onSuccess: () => {
       toast.success("עדכון SEO נשמר בהצלחה");
@@ -192,9 +204,9 @@ export function SeoUpdateModal({
   });
 
   const statusIcon = {
-    up: <TrendingUp className="h-4 w-4 text-green-600" />,
-    stable: <Minus className="h-4 w-4 text-blue-600" />,
-    down: <TrendingDown className="h-4 w-4 text-red-600" />,
+    up: <TrendingUp className="h-4 w-4 text-status-active" />,
+    stable: <Minus className="h-4 w-4 text-muted-foreground" />,
+    down: <TrendingDown className="h-4 w-4 text-destructive" />,
   };
 
   return (
@@ -238,19 +250,19 @@ export function SeoUpdateModal({
             >
               <label className="flex items-center gap-2 cursor-pointer">
                 <RadioGroupItem value="up" />
-                <span className="flex items-center gap-1 text-sm text-green-700 font-medium">
+                <span className="flex items-center gap-1 text-sm text-brand-accent-700 dark:text-brand-accent-400 font-medium">
                   {statusIcon.up} עלייה ↑
                 </span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <RadioGroupItem value="stable" />
-                <span className="flex items-center gap-1 text-sm text-blue-700 font-medium">
+                <span className="flex items-center gap-1 text-sm text-foreground font-medium">
                   {statusIcon.stable} יציב →
                 </span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <RadioGroupItem value="down" />
-                <span className="flex items-center gap-1 text-sm text-red-700 font-medium">
+                <span className="flex items-center gap-1 text-sm text-destructive font-medium">
                   {statusIcon.down} ירידה ↓
                 </span>
               </label>

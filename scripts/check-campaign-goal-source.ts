@@ -15,11 +15,14 @@ export const CAMPAIGN_GOAL_MODULE = "supabase/functions/_shared/campaign-goal/";
 /**
  * Files that may read a campaign objective outside the module: the objective
  * table the module imports, and the sync that stamps the module's inputs
- * (`campaign_type`, `result_kind`) on the rows it writes.
+ * (`campaign_type`, `result_kind`) on the rows it writes, with the result
+ * types it reads from each ad set.
  */
 export const ALLOWED_FILES = new Set([
   "supabase/functions/_shared/meta-ads/campaign-objectives.ts",
-  "supabase/functions/_shared/fbInsights.ts",
+  "supabase/functions/_shared/fb-insights/insight-record/lead-signals.ts",
+  "supabase/functions/_shared/fb-insights/insight-record/objective-flags.ts",
+  "supabase/functions/_shared/fb-insights/resultLeadTypes.ts",
 ]);
 
 /** A Meta campaign objective string literal, as in "OUTCOME_SALES". */
@@ -51,7 +54,7 @@ const TABLE_TYPE_RULE =
  */
 export const KNOWN_GAPS = new Map<string, Array<string>>([
   // Writer: picks which Google metrics a Make blueprint syncs per table type.
-  ["supabase/functions/make-api/index.ts", [TABLE_TYPE_RULE]],
+  ["supabase/functions/make-api/blueprint/edit.ts", [TABLE_TYPE_RULE]],
 ]);
 
 /** One way a file can decide a goal or count results on its own. */

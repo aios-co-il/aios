@@ -35,6 +35,7 @@ Deno.test("customer and project secrets are forbidden", () => {
     true,
   );
   assertStrictEquals(isForbiddenSecretName("FACEBOOK_APP_SECRET"), true);
+  assertStrictEquals(isForbiddenSecretName("KAPSO_API_KEY"), true);
   assertStrictEquals(isForbiddenSecretName("SUPABASE_SERVICE_ROLE_KEY"), true);
   assertStrictEquals(isForbiddenSecretName("CURSOR_API_KEY"), false);
 });

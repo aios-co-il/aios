@@ -1,5 +1,6 @@
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { CalendarDays } from "lucide-react";
+import { ReportSection } from "@/components/report-ui/ReportSection";
+import { StatusChip } from "@/components/report-ui/StatusChip";
 import {
   buildWeeklyCampaignSections,
   formatWeeklyRange,
@@ -10,23 +11,27 @@ import {
 } from "@/lib/weeklyAdsComparison";
 import { reportOffLookup } from "@/lib/campaignOffState";
 import type { GoogleReportTable } from "@/lib/googleCampaignGoals";
+import type { WeeklyGoalGroup } from "@/lib/weeklyCampaignGoals";
 import { AllGoalsSpendRow } from "./AllGoalsSpendRow";
 import { useWeeklyGoogleCampaignGoals } from "./useWeeklyGoogleCampaignGoals";
 import { WeeklyGoalTable } from "./WeeklyGoalTable";
 
 type Props = {
-  records: WeeklyAdsRecord[];
+  records: Array<WeeklyAdsRecord>;
   currency?: string;
+  /** A platform's currency symbol when it differs by platform; else `currency`. */
+  currencyOf?: (source: WeeklyAdsSource) => string;
   defaultSource?: WeeklyAdsSource;
   sourceModes?: WeeklySourceModes;
   /** The report's tables: Google campaigns then show by their own goal. */
-  tables?: GoogleReportTable[];
+  tables?: Array<GoogleReportTable>;
   isLoading?: boolean;
 };
 
 export function WeeklyCampaignComparison({
   records,
   currency = "₪",
+  currencyOf,
   defaultSource,
   sourceModes,
   tables,
@@ -48,20 +53,17 @@ export function WeeklyCampaignComparison({
     weeks.flatMap((week) => week.rows.map((row) => row.source)),
   );
   const showPlatform = sources.size > 1;
+  const symbolOf = currencyOf ?? (() => currency);
 
   if (isLoading) {
-    return (
-      <Card className="p-8 text-center text-sm text-muted-foreground">
-        טוען השוואה שבועית…
-      </Card>
-    );
+    return <div className={EMPTY_CARD}>טוען השוואה שבועית…</div>;
   }
 
   if (weeks.length === 0) {
     return (
-      <Card className="p-8 text-center text-sm text-muted-foreground" dir="rtl">
+      <div className={EMPTY_CARD} dir="rtl">
         אין עדיין נתונים שבועיים להשוואה.
-      </Card>
+      </div>
     );
   }
 
@@ -78,25 +80,25 @@ export function WeeklyCampaignComparison({
       {weeks.map((week) => {
         const multipleGoals = week.groups.length > 1;
         return (
-          <Card key={week.key} className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3">
-              <div>
-                <h3 className="font-semibold">{weekTitle(week)}</h3>
-                <p className="text-xs text-muted-foreground">
-                  {formatWeeklyRange(week.startDate, week.endDate)}
-                </p>
-              </div>
-              {week.isCurrentWeek && (
-                <Badge variant="secondary">שבוע נוכחי · נתונים חלקיים</Badge>
-              )}
-            </div>
-
-            <div className={multipleGoals ? "divide-y" : undefined}>
+          <ReportSection
+            key={week.key}
+            title={weekTitle(week)}
+            icon={CalendarDays}
+            description={formatWeeklyRange(week.startDate, week.endDate)}
+            actions={
+              week.isCurrentWeek && (
+                <StatusChip tone="progress">
+                  שבוע נוכחי · נתונים חלקיים
+                </StatusChip>
+              )
+            }
+          >
+            <div className="space-y-6">
               {week.groups.map((group) => (
                 <WeeklyGoalTable
                   key={group.kind}
                   group={group}
-                  currency={currency}
+                  currencyOf={symbolOf}
                   showPlatform={showPlatform}
                   showTitle={multipleGoals}
                 />
@@ -106,17 +108,20 @@ export function WeeklyCampaignComparison({
             {multipleGoals && (
               <AllGoalsSpendRow
                 label="הוצאה כוללת בשבוע (כל היעדים)"
-                currency={currency}
-                spend={week.totals.spend}
-                className="px-4"
+                spend={spendByCurrency(week.groups, symbolOf)}
+                className="mt-4 rounded-xl px-3"
               />
             )}
-          </Card>
+          </ReportSection>
         );
       })}
     </div>
   );
 }
+
+/** The loading and empty states, in the report card style. */
+const EMPTY_CARD =
+  "rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground shadow-elevation-1";
 
 /** Heading of a week: this week, last week, or how many weeks ago. */
 function weekTitle(week: WeeklyCampaignSection) {
@@ -127,4 +132,17 @@ function weekTitle(week: WeeklyCampaignSection) {
     return "שבוע שעבר";
   }
   return `לפני ${week.index} שבועות`;
+}
+
+/** The week's spend per currency, in the order the currencies first appear. */
+function spendByCurrency(
+  groups: Array<WeeklyGoalGroup>,
+  currencyOf: (source: WeeklyAdsSource) => string,
+): Array<{ currency: string; spend: number }> {
+  const spend = new Map<string, number>();
+  for (const row of groups.flatMap((group) => group.rows)) {
+    const currency = currencyOf(row.source);
+    spend.set(currency, (spend.get(currency) ?? 0) + row.spend);
+  }
+  return [...spend].map(([currency, value]) => ({ currency, spend: value }));
 }

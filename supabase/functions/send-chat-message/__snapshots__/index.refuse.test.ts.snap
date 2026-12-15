@@ -1,0 +1,305 @@
+export const snapshot = {};
+
+snapshot[`send-chat-message refusals 1`] = `
+{
+  body: "",
+  calls: [],
+  status: 200,
+}
+`;
+
+snapshot[`send-chat-message refusals 2`] = `
+{
+  body: {
+    error: "Missing authorization header",
+  },
+  calls: [],
+  status: 401,
+}
+`;
+
+snapshot[`send-chat-message refusals 3`] = `
+{
+  body: {
+    details: "expired",
+    error: "Unauthorized",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+  ],
+  status: 401,
+}
+`;
+
+snapshot[`send-chat-message refusals 4`] = `
+{
+  noContact: {
+    body: {
+      error: "clientId or leadId, and message are required",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+    ],
+    status: 400,
+  },
+  noText: {
+    body: {
+      error: "clientId or leadId, and message are required",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+    ],
+    status: 400,
+  },
+}
+`;
+
+snapshot[`send-chat-message refusals 5`] = `
+{
+  body: {
+    details: "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+    error: "Internal server error",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`send-chat-message refusals 6`] = `
+{
+  client: {
+    body: {
+      error: "Client not found",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+      },
+    ],
+    status: 404,
+  },
+  lead: {
+    body: {
+      error: "Lead not found",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/leads?select=id,name:company_name,manychat_subscriber_id,tenant_id,agency_id&id=eq.55555555-5555-4555-8555-555555555555",
+      },
+    ],
+    status: 404,
+  },
+}
+`;
+
+snapshot[`send-chat-message refusals 7`] = `
+{
+  error: {
+    body: {
+      error: "Access denied",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+      },
+    ],
+    status: 403,
+  },
+  none: {
+    body: {
+      error: "Access denied",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+      },
+    ],
+    status: 403,
+  },
+}
+`;
+
+snapshot[`send-chat-message refusals 8`] = `
+{
+  body: {
+    error: "Contact does not have ManyChat subscriber ID configured",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+    },
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-chat-message refusals 9`] = `
+{
+  body: {
+    error: "clientId or leadId, and message are required",
+  },
+  calls: [
+    {
+      body: null,
+      method: "GET",
+      prefer: null,
+      url: "http://db.test/auth/v1/user",
+    },
+  ],
+  status: 400,
+}
+`;
+
+snapshot[`send-chat-message refusals 10`] = `
+{
+  noKey: {
+    body: {
+      error: "ManyChat integration not configured for this tenant",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+      },
+    ],
+    status: 400,
+  },
+  none: {
+    body: {
+      error: "ManyChat integration not configured for this tenant",
+    },
+    calls: [
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/auth/v1/user",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/clients?select=id,name,manychat_subscriber_id,tenant_id,agency_id&id=eq.44444444-4444-4444-8444-444444444444",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.33333333-3333-4333-8333-333333333333&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+      },
+      {
+        body: null,
+        method: "GET",
+        prefer: null,
+        url: "http://db.test/rest/v1/tenant_integrations?select=api_key&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.manychat&is_active=eq.true",
+      },
+    ],
+    status: 400,
+  },
+}
+`;
