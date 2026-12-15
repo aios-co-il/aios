@@ -39,7 +39,13 @@ import {
   runDirect,
   type Ctx,
 } from "./direct-runner.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { SERVER_HANDSHAKE, SERVER_INFO } from "./instructions.ts";
+import {
+  executeTeamMemoryTool,
+  isTeamMemoryTool,
+  TEAM_MEMORY_TOOLS,
+} from "./team-memory.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
 const DEFAULT_USER_ID = "ac7b2493-dcfa-47d8-80cc-b3900a406c46"; // David
@@ -134,7 +140,11 @@ async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
         return rpcResult(id, {});
       case "tools/list":
         return rpcResult(id, {
-          tools: [...(await listDirectTools(ctx)), ...CURSOR_HANDOFF_TOOLS],
+          tools: [
+            ...(await listDirectTools(ctx)),
+            ...CURSOR_HANDOFF_TOOLS,
+            ...TEAM_MEMORY_TOOLS,
+          ],
         });
       case "tools/call":
         return await handleToolCall(id, rpcParams, ctx);
@@ -159,6 +169,19 @@ async function handleToolCall(
   try {
     if (isCursorHandoffTool(name)) {
       const result = await callCursorHandoffTool(name, args, ctx.tenantId);
+      return rpcTextResult(
+        id,
+        JSON.stringify(result).slice(0, MAX_RESULT),
+        false,
+      );
+    }
+    if (isTeamMemoryTool(name)) {
+      const result = await executeTeamMemoryTool(
+        serviceClient(),
+        ctx,
+        name,
+        args,
+      );
       return rpcTextResult(
         id,
         JSON.stringify(result).slice(0, MAX_RESULT),
