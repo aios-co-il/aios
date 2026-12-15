@@ -32,7 +32,7 @@ const MOVABLE_ROLES: Array<CreativeLayerRole> = [
   "logo",
 ];
 
-export const lumaFromHex = (hex: string): number => {
+export function lumaFromHex(hex: string): number {
   const value = hex.replace("#", "");
   if (value.length < 6) {
     return 0.5;
@@ -41,18 +41,18 @@ export const lumaFromHex = (hex: string): number => {
   const g = Number.parseInt(value.slice(2, 4), 16) / 255;
   const b = Number.parseInt(value.slice(4, 6), 16) / 255;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
+}
 
 export const inkOnLuma = (luma: number): string =>
   luma > 0.55 ? "#111111" : "#ffffff";
 
-const sampleCell = (
+function sampleCell(
   buffer: PixelBuffer,
   x0: number,
   y0: number,
   x1: number,
   y1: number,
-) => {
+) {
   let lumaSum = 0;
   let lumaSq = 0;
   let count = 0;
@@ -78,15 +78,15 @@ const sampleCell = (
   }
   const luma = lumaSum / count;
   return { luma, energy: Math.max(0, lumaSq / count - luma * luma) };
-};
+}
 
 const toPct = (value: number, total: number) =>
   Number(((value / total) * 100).toFixed(2));
 
 /** Lowest-variance rectangles — the quiet atmospheric pockets, not painted chrome. */
-export const proposeTextSlotsFromPixels = (
+export function proposeTextSlotsFromPixels(
   buffer: PixelBuffer,
-): Array<TextSlot> => {
+): Array<TextSlot> {
   if (buffer.width < 8 || buffer.height < 8) {
     return [];
   }
@@ -161,23 +161,23 @@ export const proposeTextSlotsFromPixels = (
     source: "pixels",
   });
   return slots;
-};
+}
 
-export const slotsFromComposition = (
+export function slotsFromComposition(
   compositionId?: CompositionId | null,
-): Array<TextSlot> => {
+): Array<TextSlot> {
   const composition = compositionById(compositionId);
   return [
     { role: "headline", ...composition.type, source: "composition" },
     { role: "cta", ...composition.cta, source: "composition" },
     { role: "logo", ...composition.logo, source: "composition" },
   ];
-};
+}
 
-export const applySlotsToLayers = (
+export function applySlotsToLayers(
   layers: Array<CreativeLayer>,
   slots: Array<TextSlot>,
-): Array<CreativeLayer> => {
+): Array<CreativeLayer> {
   const byRole = new Map(slots.map((slot) => [slot.role, slot]));
   let usedHeadline = false;
   return layers.map((layer) => {
@@ -226,12 +226,12 @@ export const applySlotsToLayers = (
         layer.type === "text" ? (slot.textColor ?? layer.color) : layer.color,
     };
   });
-};
+}
 
-export const proposeAndApplySlots = (
+export function proposeAndApplySlots(
   variation: CreativeVariation,
   buffer?: PixelBuffer | null,
-): { variation: CreativeVariation; slots: Array<TextSlot> } => {
+): { variation: CreativeVariation; slots: Array<TextSlot> } {
   const slots = buffer ? proposeTextSlotsFromPixels(buffer) : [];
   const nextSlots =
     slots.length > 0 ? slots : slotsFromComposition(variation.compositionId);
@@ -242,4 +242,4 @@ export const proposeAndApplySlots = (
     },
     slots: nextSlots,
   };
-};
+}
