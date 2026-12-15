@@ -63,7 +63,6 @@ const SUBCATEGORY_LABELS: Record<string, string> = {
   tasks: "משימות",
 };
 
-/** Render memory tab from its typed view data. */
 export function MemoryTab({
   agent,
 }: {
