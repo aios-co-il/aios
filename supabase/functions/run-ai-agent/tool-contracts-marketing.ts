@@ -15,7 +15,7 @@ export type MarketingWorkItemListRow = Pick<
   | "current_stage_id"
   | "payload"
   | "updated_at"
-> & { clients: ClientName | null };
+>;
 
 export type MarketingStageSummary = Pick<
   AgentRow<"marketing_pipeline_stages">,

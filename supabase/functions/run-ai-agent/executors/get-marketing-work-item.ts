@@ -2,6 +2,7 @@ import type { MarketingWorkItemListRow } from "../tool-contracts-marketing.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { MarketingStageSummary } from "../tool-contracts-marketing.ts";
+import { loadWorkItemClientNames } from "./marketing-work-client-names.ts";
 
 type GetMarketingWorkItemArgs = { item_id: string };
 
@@ -15,7 +16,7 @@ export async function executeGetMarketingWorkItem(
   const { data: item, error } = await supabase
     .from("marketing_work_items")
     .select(
-      "id, title, status, target_channel, client_id, pipeline_id, current_stage_id, payload, links, scheduled_date, created_at, updated_at, clients(name)",
+      "id, title, status, target_channel, client_id, pipeline_id, current_stage_id, payload, links, scheduled_date, created_at, updated_at",
     )
     .eq("id", args.item_id)
     .eq("tenant_id", tenantId)
@@ -48,8 +49,12 @@ export async function executeGetMarketingWorkItem(
       .order("sort_order");
     stages = sts || [];
   }
+  const clientNames = await loadWorkItemClientNames(context, [item.client_id]);
   return {
-    item: { ...item, client_name: item.clients?.name },
+    item: {
+      ...item,
+      client_name: (item.client_id && clientNames.get(item.client_id)) || null,
+    },
     current_stage: stage,
     pipeline_stages: stages,
   };

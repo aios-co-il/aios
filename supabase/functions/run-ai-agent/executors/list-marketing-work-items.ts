@@ -1,6 +1,7 @@
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { MarketingWorkItemListRow } from "../tool-contracts-marketing.ts";
 import { readMarketingWorkItemPayload } from "../tool-storage-contracts.ts";
+import { loadWorkItemClientNames } from "./marketing-work-client-names.ts";
 
 type ListMarketingWorkItemsArgs = {
   client_id?: string;
@@ -19,7 +20,7 @@ export async function executeListMarketingWorkItems(
   let q = supabase
     .from("marketing_work_items")
     .select(
-      "id, title, status, target_channel, client_id, pipeline_id, current_stage_id, payload, updated_at, clients(name)",
+      "id, title, status, target_channel, client_id, pipeline_id, current_stage_id, payload, updated_at",
     )
     .eq("tenant_id", tenantId)
     .order("updated_at", { ascending: false })
@@ -42,6 +43,10 @@ export async function executeListMarketingWorkItems(
         args.department,
     );
   }
+  const clientNames = await loadWorkItemClientNames(
+    context,
+    items.map((it) => it.client_id),
+  );
   return {
     count: items.length,
     items: items.map((it) => {
@@ -52,7 +57,7 @@ export async function executeListMarketingWorkItems(
         status: it.status,
         department: payload.department || null,
         client_id: it.client_id,
-        client_name: it.clients?.name || null,
+        client_name: (it.client_id && clientNames.get(it.client_id)) || null,
         target_channel: it.target_channel,
         current_stage_id: it.current_stage_id,
         updated_at: it.updated_at,
