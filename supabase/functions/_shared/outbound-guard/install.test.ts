@@ -36,6 +36,30 @@ Deno.test("outbound guard entrypoints", async (t) => {
       assertEquals(unguarded, []);
     },
   );
+
+  await t.step(
+    "every function folder is declared, so releases deploy it",
+    async () => {
+      const declared = new Set(
+        declaredEntrypoints(config).map(([name]) => name),
+      );
+      const undeclared: Array<string> = [];
+
+      for await (const entry of Deno.readDir(
+        new URL("functions/", supabaseDir),
+      )) {
+        if (
+          entry.isDirectory &&
+          !entry.name.startsWith("_") &&
+          !declared.has(entry.name)
+        ) {
+          undeclared.push(entry.name);
+        }
+      }
+
+      assertEquals(undeclared.sort(), []);
+    },
+  );
 });
 
 /** Each `[functions.<name>]` section with its `entrypoint`; only declared functions deploy. */

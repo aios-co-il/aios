@@ -8,6 +8,7 @@ import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
+import { resolveTarget } from "./contact/resolve-target.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -103,43 +104,16 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Resolve tenant + group chat id
-    let tenantId: string | undefined = providedTenantId;
-    let groupChatId: string | undefined;
-    if (!tenantId && clientId) {
-      const { data } = await supabase
-        .from("clients")
-        .select("tenant_id")
-        .eq("id", clientId)
-        .single();
-      tenantId = data?.tenant_id;
-    } else if (!tenantId && leadId) {
-      const { data } = await supabase
-        .from("leads")
-        .select("tenant_id")
-        .eq("id", leadId)
-        .single();
-      tenantId = data?.tenant_id;
-    }
-    if (groupId) {
-      const { data: group } = await supabase
-        .from("whatsapp_groups")
-        .select("tenant_id, group_chat_id")
-        .eq("id", groupId)
-        .single();
-      if (!tenantId) {
-        tenantId = group?.tenant_id;
-      }
-      groupChatId = group?.group_chat_id;
-    }
-    if (!tenantId) {
-      const { data } = await supabase
-        .from("user_active_tenant")
-        .select("tenant_id")
-        .eq("user_id", userId)
-        .single();
-      tenantId = data?.tenant_id;
-    }
+    const { tenantId, groupChatId } = await resolveTarget(
+      supabase,
+      {
+        tenantId: providedTenantId,
+        clientId,
+        leadId,
+        groupId,
+      },
+      userId,
+    );
 
     const access = await senderAccess(admin, tenantId ?? "", userId);
     if (access instanceof Response) {

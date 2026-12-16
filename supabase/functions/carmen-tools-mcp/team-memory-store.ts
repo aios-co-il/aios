@@ -1,3 +1,4 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   isTeamMemoryScope,
   type TeamMemoryContext,
@@ -7,6 +8,7 @@ import {
   type TeamMemoryWriteResult,
 } from "./team-memory-schema.ts";
 
+/** Minimal RPC surface for team-memory tests. Production code uses {@link DbClient}. */
 export type TeamMemoryRpcClient = {
   rpc: (
     fn: string,
@@ -16,15 +18,15 @@ export type TeamMemoryRpcClient = {
 
 /** Calls the service-role team_memory_read SQL RPC scoped to the trusted tenant and user. */
 export async function rpcReadTeamMemory(
-  db: TeamMemoryRpcClient,
+  db: DbClient,
   ctx: TeamMemoryContext,
   filters: { scope?: TeamMemoryScope; key?: string },
 ): Promise<Array<TeamMemoryItem>> {
   const { data, error } = await db.rpc("team_memory_read", {
     p_tenant_id: ctx.tenantId,
     p_user_id: ctx.userId,
-    p_scope: filters.scope ?? null,
-    p_key: filters.key ?? null,
+    p_scope: filters.scope,
+    p_key: filters.key,
   });
   if (error) {
     throw new Error(`team_memory_read failed: ${error.message}`);
@@ -56,7 +58,7 @@ export async function rpcReadTeamMemory(
 
 /** Calls the service-role team_memory_write SQL RPC scoped to the trusted tenant and user. */
 export async function rpcWriteTeamMemory(
-  db: TeamMemoryRpcClient,
+  db: DbClient,
   ctx: TeamMemoryContext,
   input: {
     scope: TeamMemoryScope;
