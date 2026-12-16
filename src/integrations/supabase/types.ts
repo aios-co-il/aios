@@ -5018,6 +5018,7 @@ export type Database = {
           emoji: string | null
           engine: string
           grok_webhook_auth: string | null
+          grok_webhook_secret_id: string | null
           grok_webhook_secret_last4: string | null
           grok_webhook_signature_header: string | null
           grok_webhook_url: string | null
@@ -5043,6 +5044,7 @@ export type Database = {
           emoji?: string | null
           engine?: string
           grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
           grok_webhook_secret_last4?: string | null
           grok_webhook_signature_header?: string | null
           grok_webhook_url?: string | null
@@ -5068,6 +5070,7 @@ export type Database = {
           emoji?: string | null
           engine?: string
           grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
           grok_webhook_secret_last4?: string | null
           grok_webhook_signature_header?: string | null
           grok_webhook_url?: string | null
@@ -5308,6 +5311,7 @@ export type Database = {
         Row: {
           brain_slug: string | null
           grok_webhook_auth: string | null
+          grok_webhook_secret_id: string | null
           grok_webhook_secret_last4: string | null
           grok_webhook_signature_header: string | null
           grok_webhook_url: string | null
@@ -5320,6 +5324,7 @@ export type Database = {
         Insert: {
           brain_slug?: string | null
           grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
           grok_webhook_secret_last4?: string | null
           grok_webhook_signature_header?: string | null
           grok_webhook_url?: string | null
@@ -5332,6 +5337,7 @@ export type Database = {
         Update: {
           brain_slug?: string | null
           grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
           grok_webhook_secret_last4?: string | null
           grok_webhook_signature_header?: string | null
           grok_webhook_url?: string | null
