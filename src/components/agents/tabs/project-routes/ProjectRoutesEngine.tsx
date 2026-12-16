@@ -3,6 +3,7 @@ import {
   LABEL,
   type WhatsAppDirectProvider,
 } from "../../../../../supabase/functions/_shared/agent-channel/whatsapp-direct-logic.ts";
+import { supabase } from "@/integrations/supabase/client";
 import { showWriteFailure } from "./showWriteFailure";
 import {
   useProjectRouteMutations,
@@ -32,7 +33,8 @@ export function ProjectRoutesEngine({
       <div className="text-sm">
         <div className="font-medium">עובד על</div>
         <div className="text-xs text-muted-foreground">
-          כש-Claude לא זמין, מה שהיה הולך לפרויקט נשלח ל-Cursor או ל-Grok.
+          Claude שולח לפרויקט; Grok Bot שולח ל־webhook של הפרויקט (או לברירת
+          מחדל משותפת). Cursor נשאר לגיבוי.
         </div>
       </div>
       <ToggleGroup
@@ -41,7 +43,12 @@ export function ProjectRoutesEngine({
         disabled={setEngine.isPending || routes.length === 0}
         onValueChange={(value) => {
           if (value) {
-            setEngine.mutate(value, { onError: showWriteFailure });
+            setEngine.mutate(value, {
+              onError: showWriteFailure,
+              onSuccess: () => {
+                void syncOwnerEngine(tenantId, value);
+              },
+            });
           }
         }}
       >
@@ -56,6 +63,26 @@ export function ProjectRoutesEngine({
 }
 
 /** The chat routes' engine: one they all share, else Claude, as the server's question reads it. */
+async function syncOwnerEngine(tenantId: string, engine: string) {
+  const { data: user } = await supabase.auth.getUser();
+  if (!user.user) {
+    return;
+  }
+  const pick =
+    engine === "grok" ? "grok" : engine === "claude" ? "claude" : null;
+  if (!pick) {
+    return;
+  }
+  await supabase.from("carmen_user_choices").upsert(
+    {
+      tenant_id: tenantId,
+      user_id: user.user.id,
+      whatsapp_project_engine: pick,
+    },
+    { onConflict: "tenant_id,user_id" },
+  );
+}
+
 function currentEngine(routes: Array<ProjectRouteRow>): WhatsAppDirectProvider {
   const engines = new Set(
     routes
