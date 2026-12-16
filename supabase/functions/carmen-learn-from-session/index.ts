@@ -1,5 +1,5 @@
-import { serviceClient } from "../_shared/supabase-clients.ts";
-import { normalizeTaskType } from "./sessionTaskType.ts";
+import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
+import { readInsight, type Insight } from "./sessionTaskType.ts";
 // Carmen Self-Learning — analyzes a closed WhatsApp session and extracts insights
 // into carmen_memory_pointers + carmen_memory_episodes.
 import { embed, upsertPointer, shortText } from "../_shared/carmen-memory.ts";
@@ -14,21 +14,6 @@ const corsHeaders = {
 };
 
 const MODEL = "gpt-4o-mini";
-
-type Insight = {
-  what_worked: Array<{ observation: string; example?: string }>;
-  what_failed: Array<{
-    observation: string;
-    example?: string;
-    reason?: string;
-  }>;
-  facts: Array<{ entity_type?: string; entity_id?: string; fact: string }>;
-  explicit_instructions: Array<{ instruction: string }>;
-  style_preferences: Array<{ preference: string }>;
-  session_summary: string;
-  quality_score: number; // 1-5
-  task_type?: string;
-};
 
 type LearnSession = {
   id: string;
@@ -190,7 +175,7 @@ async function analyze(
   }
 
   try {
-    return JSON.parse(args) as Insight;
+    return readInsight(JSON.parse(args));
   } catch {
     console.error("[carmen-learn] AI insights were not valid JSON");
 
@@ -198,7 +183,13 @@ async function analyze(
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve((req) => handleLearning(req));
+
+/** Validate session insights before persisting the episode and its pointers. */
+export async function handleLearning(
+  req: Request,
+  createMemoryClient: () => DbClient = serviceClient,
+): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -215,7 +206,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const supabase = serviceClient();
+    const supabase = createMemoryClient();
 
     // Load the conversation: a WhatsApp session, or (additive) a Command
     // Center / in-app conversation from ai_conversations — normalized to the
@@ -384,7 +375,7 @@ Deno.serve(async (req) => {
       style = 0,
       worked = 0,
       failed = 0;
-    const taskType = normalizeTaskType(insight.task_type);
+    const taskType = insight.task_type;
 
     for (const f of insight.facts) {
       await upsertPointer(supabase, {
@@ -512,4 +503,4 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}

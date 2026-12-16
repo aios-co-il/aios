@@ -13,6 +13,8 @@ const metadataSchema = z
     trigger: text,
     session_id: text,
     task_type: text,
+    task_status: text,
+    table_name: text,
     sender: text,
     kind: text,
     client_id: text,

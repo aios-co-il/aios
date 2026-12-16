@@ -5,7 +5,7 @@ import { seedMessages, seedTasks } from "./seedActivity.ts";
 
 for (const table of ["tasks", "chat_messages"] as const) {
   Deno.test(
-    `${table} backfill counts successful writes and continues after rejection`,
+    `${table} backfill preserves source access while counting successful writes`,
     async () => {
       let writes = 0;
       const warnings: Array<unknown> = [];
@@ -31,11 +31,13 @@ for (const table of ["tasks", "chat_messages"] as const) {
                         {
                           id: "first",
                           title: "First",
+                          notes: "Private note",
                           campaigner_id: "member",
                         },
                         {
                           id: "second",
                           title: "Second",
+                          notes: "Private note",
                           campaigner_id: "member",
                         },
                       ]
@@ -46,6 +48,8 @@ for (const table of ["tasks", "chat_messages"] as const) {
                 );
               }
               assertEquals(url.pathname, "/rest/v1/carmen_memory_pointers");
+              const row = await request.json();
+              assertEquals(row.summary, null);
               writes++;
               return writes === 1
                 ? Response.json(
@@ -69,9 +73,9 @@ for (const table of ["tasks", "chat_messages"] as const) {
             ? await seedTasks(client, "tenant")
             : await seedMessages(client, "tenant", 90);
 
-        assertEquals(count, 1);
-        assertEquals(writes, 2);
-        assertEquals(warnings.length, 1);
+        assertEquals(count, table === "tasks" ? 1 : 0);
+        assertEquals(writes, table === "tasks" ? 2 : 0);
+        assertEquals(warnings.length, table === "tasks" ? 1 : 2);
       } finally {
         console.warn = warn;
       }

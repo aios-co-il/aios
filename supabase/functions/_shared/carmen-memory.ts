@@ -36,6 +36,14 @@ export async function upsertPointer(
     withEmbedding?: boolean;
   },
 ) {
+  // AIO-100: tenant-wide readers cannot enforce a chat line's changing audience.
+  if (p.entity_type === "chat_message") {
+    console.warn("[carmen-memory] excluded source-scoped chat pointer", {
+      tenant_id: p.tenant_id,
+    });
+    return false;
+  }
+
   const row: PointerRow = {
     tenant_id: p.tenant_id,
     category: p.category,
@@ -44,13 +52,17 @@ export async function upsertPointer(
     entity_type: p.entity_type,
     entity_id: p.entity_id,
     title: p.title,
-    summary: p.summary ?? null,
+    // AIO-100: task notes have a narrower audience than the tenant-wide index.
+    summary: p.entity_type === "task" ? null : (p.summary ?? null),
     ref_date: p.ref_date ?? null,
     importance: p.importance ?? 50,
     metadata: p.metadata ?? {},
   };
-  if (p.withEmbedding && p.summary) {
-    const e = await embed(`${p.title}\n${p.summary}`);
+  if (p.entity_type === "task") {
+    row.summary_embedding = null;
+  }
+  if (p.withEmbedding && row.summary) {
+    const e = await embed(`${p.title}\n${row.summary}`);
     if (e) {
       row.summary_embedding = JSON.stringify(e);
     }

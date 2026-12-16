@@ -34,3 +34,12 @@ describe("memory metadata boundary", () => {
     warning.mockRestore();
   });
 });
+
+it.each([{ task_status: "open" }, { table_name: "clients" }])(
+  "preserves metadata emitted by existing pointer writers: %j",
+  (metadata) => {
+    expect(
+      readMemoryMetadata({ ...metadata, unknown_field: "ignored" }),
+    ).toEqual(metadata);
+  },
+);
