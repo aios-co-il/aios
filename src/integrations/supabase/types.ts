@@ -19843,7 +19843,7 @@ export type Database = {
         Returns: string
       }
       carmen_user_choices_grok_secret_set: {
-        Args: { p_tenant_id: string; p_user_id: string; p_secret: string }
+        Args: { p_secret: string; p_tenant_id: string; p_user_id: string }
         Returns: undefined
       }
       chat_allowed_connection_user_ids: {
