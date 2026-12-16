@@ -1,16 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { authenticateCaller } from "./caller.ts";
-import { cloneIntoTenant } from "./clone-entities.ts";
 import { copyClientProfile } from "./copy-client.ts";
+import { finalizeNewOrg } from "./finalize-new-org.ts";
 import { returnExistingProvision } from "./idempotent-return.ts";
 import { createChildTenant } from "./new-tenant.ts";
 import { asStringArray } from "./org-helpers.ts";
 import { assignOwner } from "./owner.ts";
 import { loadOwnerContact } from "./owner-contact.ts";
-import { findExistingProvision, recordProvision } from "./provision.ts";
+import { findExistingProvision } from "./provision.ts";
 import { json } from "./respond.ts";
-import { shareClientAssets } from "./share-assets.ts";
-import { shareIntegrations } from "./share-integrations.ts";
 import { loadSourceClient } from "./source-client.ts";
 
 /** POST handler body for create-org-for-client. */
@@ -36,14 +34,9 @@ export async function runCreateOrgForClient(req: Request): Promise<Response> {
     share_social_page_ids,
     share_wordpress_site_ids,
     share_crm_table_ids,
+    share_crm_dashboard_ids,
     share_automation_ids,
   } = body;
-
-  const selectedIntegrationIds = asStringArray(share_integration_ids);
-  const selectedPageIds = asStringArray(share_social_page_ids);
-  const selectedSiteIds = asStringArray(share_wordpress_site_ids);
-  const selectedTableIds = asStringArray(share_crm_table_ids);
-  const selectedAutomationIds = asStringArray(share_automation_ids);
 
   if (!client_id) {
     return json({ error: "client_id is required" }, 400);
@@ -103,62 +96,25 @@ export async function runCreateOrgForClient(req: Request): Promise<Response> {
     );
   }
 
-  const target = {
+  return await finalizeNewOrg(admin, {
+    supabaseUrl,
+    token,
     sourceTenantId,
     targetTenantId,
+    client_id,
     userId: user.id,
-    warnings,
-  };
-  const sharedIntegrationCount = await shareIntegrations(
-    admin,
-    target,
-    selectedIntegrationIds,
+    copiedClientId,
+    newTenant,
+    ownerStatus,
+    invitedEmail,
+    selectedIntegrationIds: asStringArray(share_integration_ids),
     share_llm,
-  );
-  const { sharedPagesCount, sharedSitesCount, sharedTablesCount } =
-    await shareClientAssets(admin, target, {
-      client_id,
-      selectedPageIds,
-      selectedSiteIds,
-      selectedTableIds,
-    });
-  const cloneResults = await cloneIntoTenant(
-    admin,
-    { supabaseUrl, token },
-    { sourceTenantId, targetTenantId },
-    { clone_carmen, selectedAutomationIds, warnings },
-  );
-
-  await recordProvision(admin, {
-    source_client_id: client_id,
-    source_tenant_id: sourceTenantId,
-    child_tenant_id: targetTenantId,
-    child_client_id: copiedClientId,
-    created_by: user.id,
-  });
-
-  const { error: campaignerSyncErr } = await admin.rpc(
-    "sync_child_tenant_campaigner_access",
-    { _source_client_id: client_id },
-  );
-  if (campaignerSyncErr) {
-    warnings.push("campaigner_child_access: " + campaignerSyncErr.message);
-  }
-
-  return json({
-    success: true,
-    tenant: newTenant,
-    owner_status: ownerStatus,
-    invited_email: invitedEmail,
-    copied_client_id: copiedClientId,
-    shared: {
-      integrations: sharedIntegrationCount,
-      pages: sharedPagesCount,
-      sites: sharedSitesCount,
-      tables: sharedTablesCount,
-      automations: selectedAutomationIds.length,
-    },
-    clone_results: cloneResults,
+    selectedPageIds: asStringArray(share_social_page_ids),
+    selectedSiteIds: asStringArray(share_wordpress_site_ids),
+    selectedTableIds: asStringArray(share_crm_table_ids),
+    selectedDashboardIds: asStringArray(share_crm_dashboard_ids),
+    selectedAutomationIds: asStringArray(share_automation_ids),
+    clone_carmen,
     warnings,
   });
 }
