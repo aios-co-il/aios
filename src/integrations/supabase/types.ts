@@ -16015,6 +16015,7 @@ export type Database = {
           id: string
           impersonated_by: string | null
           lead_id: string | null
+          metadata: Json
           notes: string | null
           overdue_creator_notified_at: string | null
           overdue_notified_at: string | null
@@ -16058,6 +16059,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          metadata?: Json
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -16101,6 +16103,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          metadata?: Json
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
