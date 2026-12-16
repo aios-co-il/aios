@@ -10,6 +10,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { isCarmenAppWebView } from "@/lib/carmenAppWebView";
+import { TenantBootstrapSpinner } from "./TenantBootstrapSpinner";
+import { TenantSlugNotFound } from "./TenantSlugNotFound";
 
 interface TenantContextType {
   currentTenantId: string | null;
@@ -369,22 +371,16 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timeoutId);
   }, [currentTenantId, isLoading]);
 
-  // CRITICAL: Block rendering until tenant is synced to DB
-  if (currentTenantId && !isActiveTenantSynced) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
+  const unknownSlug = !!tenantSlug && !isLoadingSlug && !tenantFromSlug;
+  if (unknownSlug) {
+    return <TenantSlugNotFound slug={tenantSlug} />;
   }
 
-  // Block while loading if no tenant yet (with fail-safe timeout)
-  if (isLoading && !isBootstrapTimedOut && !currentTenant && !userTenant) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-      </div>
-    );
+  const bootstrapping =
+    (currentTenantId && !isActiveTenantSynced) ||
+    (isLoading && !isBootstrapTimedOut && !currentTenant && !userTenant);
+  if (bootstrapping) {
+    return <TenantBootstrapSpinner />;
   }
 
   const effectiveTenantId = tenantFromSlug?.id || currentTenantId;
