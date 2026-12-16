@@ -1,4 +1,5 @@
 import { Bot, Loader2 } from "lucide-react";
+import { CarmenPortrait } from "@/components/carmen-profile/CarmenPortrait";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,8 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
-import { meetingBotName } from "../../../../supabase/functions/_shared/meeting-bot/bot-name.ts";
+import { useMeetingBotIdentity } from "@/hooks/useMeetingBotIdentity";
 import type { JoinMeetingBotDialogProps } from "./joinTypes";
 import { MeetingTargetPicker } from "./MeetingTargetPicker";
 import { useDispatchMeetingBot } from "./useDispatchMeetingBot";
@@ -20,9 +20,8 @@ import { useJoinForm } from "./useJoinForm";
 /** Sends the assistant's meeting bot to a Zoom / Meet / Teams link, with who the summary is for. */
 export function JoinMeetingBotDialog(props: JoinMeetingBotDialogProps) {
   const { open, onOpenChange } = props;
-  // The bot joins as this user's character, else the org's name (AIO-592).
-  const { name: assistantName } = useCarmenIdentity();
-  const botName = meetingBotName(assistantName);
+  const { assistantName, botName, portrait, portraitCustom } =
+    useMeetingBotIdentity();
   const form = useJoinForm(props.agencies, props.defaultClientId);
   const dispatchMutation = useDispatchMeetingBot({
     tenantId: props.tenantId,
@@ -37,7 +36,11 @@ export function JoinMeetingBotDialog(props: JoinMeetingBotDialogProps) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Bot className="h-5 w-5" />
+            <CarmenPortrait
+              image={portrait}
+              custom={portraitCustom}
+              className="h-9 w-9 shrink-0"
+            />
             שלחי את {assistantName} לפגישה
           </DialogTitle>
           <DialogDescription>

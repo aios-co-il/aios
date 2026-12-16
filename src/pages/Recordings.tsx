@@ -54,7 +54,7 @@ import { fetchRecordingsFeed } from "@/lib/recordingsFeedQuery";
 import { fetchRecordingFolders } from "@/lib/recordingsFeed";
 import { recordingsPollInterval } from "@/lib/recordingsPollInterval";
 import { MANUAL_RECORDING_TOPIC } from "../../supabase/functions/_shared/manual-recording-topic.ts";
-import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
+import { useMeetingBotIdentity } from "@/hooks/useMeetingBotIdentity";
 
 type SidebarSelection =
   | { kind: "all" }
@@ -64,7 +64,7 @@ type SidebarSelection =
 
 export default function Recordings() {
   const { currentTenantId } = useTenant();
-  const { name: assistantName } = useCarmenIdentity();
+  const { assistantName } = useMeetingBotIdentity();
   const { agencies: accessibleAgencies } = useAgency();
   const { toast } = useToast();
   const queryClient = useQueryClient();
