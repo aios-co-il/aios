@@ -21,9 +21,53 @@ AS $$
   LIMIT 1;
 $$;
 
-REVOKE ALL ON FUNCTION public.get_user_tenant_id(uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) TO service_role;
+
+-- Legacy read policy allowed every task-attachments object without signing in.
+DROP POLICY IF EXISTS "Users can view task attachments" ON storage.objects;
+
+-- Invoice file policies apply to authenticated callers only (anon must not evaluate
+-- get_user_tenant_id while checking storage.objects).
+DROP POLICY IF EXISTS "tenant members view invoice files" ON storage.objects;
+CREATE POLICY "tenant members view invoice files"
+  ON storage.objects
+  FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'invoices'
+    AND (
+      (storage.foldername(name))[1] = public.get_user_tenant_id(auth.uid())::text
+      OR public.is_super_admin(auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "tenant members upload invoice files" ON storage.objects;
+CREATE POLICY "tenant members upload invoice files"
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'invoices'
+    AND (
+      (storage.foldername(name))[1] = public.get_user_tenant_id(auth.uid())::text
+      OR public.is_super_admin(auth.uid())
+    )
+  );
+
+DROP POLICY IF EXISTS "tenant members delete invoice files" ON storage.objects;
+CREATE POLICY "tenant members delete invoice files"
+  ON storage.objects
+  FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'invoices'
+    AND (
+      (storage.foldername(name))[1] = public.get_user_tenant_id(auth.uid())::text
+      OR public.is_super_admin(auth.uid())
+    )
+  );
 
 -- Baseline tenant-logo storage policies used (bucket = logos AND super) OR folder =
 -- get_user_tenant_id(), so the folder branch ran on every bucket (including anon
