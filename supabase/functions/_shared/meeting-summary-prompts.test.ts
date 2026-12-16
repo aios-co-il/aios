@@ -41,10 +41,11 @@ Deno.test(
   () => {
     assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /שמור כל פרט אופרטיבי מהותי/);
     assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /אל תהפוך תאריך פגישה.*לדדליין/);
-    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /שאלות פתוחות ונושאים להכרעה/);
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /## שאלות פתוחות/);
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /## משימות לביצוע/);
     assertMatch(
       MEETING_SUMMARY_SYSTEM_PROMPT,
-      /לעולם אל תשלים אותם לפי ההיגיון/,
+      /\| משימה \| אחראי \| דדליין \|/,
     );
   },
 );
@@ -173,7 +174,7 @@ Deno.test(
   () => {
     assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /אחד אותם לשם אחד/);
     assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /\(\?\)/);
-    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /## רעיונות והצעות שעלו/);
+    assertMatch(MEETING_SUMMARY_SYSTEM_PROMPT, /## שלבים הבאים/);
   },
 );
 
