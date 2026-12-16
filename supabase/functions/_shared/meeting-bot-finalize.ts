@@ -5,12 +5,14 @@
 // never reached `done` (edge function killed mid-download, transcript artifact
 // still processing when the meeting ended, etc.).
 import {
-  AWAITING_VIDEO,
   meetingBotMediaPath,
   RECORDINGS_BUCKET,
-  startVideoStorage,
-  withinVideoRetention,
 } from "./meeting-bot/video-storage.ts";
+import {
+  queueMeetingBotVideoCopy,
+  waitForMeetingBotVideoCopy,
+} from "./meeting-bot/pipeline-video.ts";
+import { waitForStoredVideo } from "./meeting-bot/wait-stored-video.ts";
 import type { DbClient } from "./supabase-clients.ts";
 import {
   extractRecallDownloads,
@@ -245,6 +247,10 @@ export async function finalizeMeetingBotSession(
     })
     .eq("id", session.id);
 
+  // Queue the Recall copy as soon as the row exists so Storage keeps pace with
+  // summarization instead of starting only after the pipeline returns.
+  await queueMeetingBotVideoCopy(admin, session, videoUrl);
+
   // The webhook and the reconcile cron can both finalize a session; a second
   // run must not summarize again or undo the first run's name (AIO-587).
   if (alreadySummarized(existing)) {
@@ -319,6 +325,13 @@ export async function finalizeMeetingBotSession(
     return await finishAlreadySummarized(admin, session);
   }
 
+  await waitForMeetingBotVideoCopy(
+    admin,
+    session.tenant_id,
+    recording.id,
+    videoUrl,
+  );
+
   try {
     await runRecordingPipeline(admin, {
       recording,
@@ -329,9 +342,7 @@ export async function finalizeMeetingBotSession(
   } finally {
     // Queue the copy even when the pipeline throws: the video retry only
     // picks up done sessions, and Recall drops the media after retention.
-    if (videoUrl) {
-      await startVideoStorage(admin, session);
-    }
+    await queueMeetingBotVideoCopy(admin, session, videoUrl);
   }
 
   await admin
@@ -348,76 +359,6 @@ export async function finalizeMeetingBotSession(
       ? `transcript ${transcription.length} chars`
       : "transcribed via fallback",
   };
-}
-
-/**
- * With no Recall transcript and no usable audio, the stored video is the last
- * source transcribe-recording can read (it uses file_path). Null when the video
- * is stored and the pipeline can run. Otherwise starts the copy and parks the
- * session as done/awaiting_video, or marks it failed when there is no video or
- * Recall's media is past the retention window.
- */
-async function waitForStoredVideo(
-  admin: DbClient,
-  session: MeetingBotSession,
-  recordingId: string,
-  hasVideo: boolean,
-): Promise<FinalizeResult | null> {
-  const { data, error } = await admin
-    .from("zoom_recordings")
-    .select("file_path")
-    .eq("tenant_id", session.tenant_id)
-    .eq("id", recordingId)
-    .maybeSingle();
-  if (error) {
-    throw new Error(`load file_path failed: ${error.message}`);
-  }
-  if (data?.file_path) {
-    return null;
-  }
-
-  // The webhook writes ended_at just before finalizing, so a null here means
-  // the meeting ended now (as the transcript wait above assumes).
-  const endedAt = session.ended_at ?? new Date().toISOString();
-  if (hasVideo && withinVideoRetention(endedAt, Date.now())) {
-    // `done`, not `processing`: the reconcile sweep would re-run finalize every
-    // minute while the copy runs. Reconcile's video retry re-copies it instead.
-    // The copy starts only once the wait is recorded: a session left in
-    // `processing` would be re-finalized, and re-copied, every minute.
-    const { error: waitError } = await admin
-      .from("meeting_bot_sessions")
-      .update({
-        status: "done",
-        status_detail: AWAITING_VIDEO,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("tenant_id", session.tenant_id)
-      .eq("id", session.id);
-    if (waitError) {
-      throw new Error(`marking the video wait failed: ${waitError.message}`);
-    }
-    await startVideoStorage(admin, session);
-    return {
-      outcome: "awaiting_video",
-      detail: "transcribes from the stored video once it is copied",
-    };
-  }
-
-  const { error: failError } = await admin
-    .from("meeting_bot_sessions")
-    .update({
-      status: "failed",
-      error: "no transcript from Recall and no audio available for fallback",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("tenant_id", session.tenant_id)
-    .eq("id", session.id);
-  if (failError) {
-    throw new Error(
-      `recording the session failure failed: ${failError.message}`,
-    );
-  }
-  return { outcome: "failed", detail: "no transcript and no usable audio" };
 }
 
 /**
