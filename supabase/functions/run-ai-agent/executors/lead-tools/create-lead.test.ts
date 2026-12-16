@@ -25,10 +25,11 @@ Deno.test(
 );
 
 Deno.test(
-  "lead creation accepts omitted contact names and stores numeric names as text",
+  "lead creation accepts omitted or null contact names and stores numeric names as text",
   async () => {
     for (const [args, expected] of [
       [{ company_name: "Acme" }, undefined],
+      [{ company_name: "Acme", contact_name: null }, null],
       [{ company_name: "Acme", contact_name: 123 }, "123"],
     ] as const) {
       const fixture = executorClient([
