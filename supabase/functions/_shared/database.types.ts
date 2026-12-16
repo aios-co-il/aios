@@ -6559,14 +6559,14 @@ export type Database = {
           {
             foreignKeyName: "client_tenant_provisions_child_tenant_id_fkey"
             columns: ["child_tenant_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "client_tenant_provisions_source_client_id_fkey"
             columns: ["source_client_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "clients"
             referencedColumns: ["id"]
           },
