@@ -62,6 +62,19 @@ export function ToolRegistryTab() {
         >
           <div role="alert">הגדרת כלי לא תקינה: {tool.name}</div>
           <Button
+            variant="outline"
+            disabled={
+              tool.tenant_id !== tenantId ||
+              !tool.enabled ||
+              toggleEnabled.isPending
+            }
+            onClick={() =>
+              toggleEnabled.mutate({ id: tool.id, enabled: false })
+            }
+          >
+            {tool.enabled ? "השבתת כלי לא תקין" : "הכלי מושבת"}
+          </Button>
+          <Button
             variant="destructive"
             disabled={tool.tenant_id !== tenantId}
             onClick={() => confirmDelete(tool)}

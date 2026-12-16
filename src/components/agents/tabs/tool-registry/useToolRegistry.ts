@@ -58,6 +58,7 @@ export function useToolRegistry(
   const toggleEnabled = useMutation({
     mutationFn: setToolEnabled,
     onSuccess: () => invalidate(),
+    onError: (error: Error) => toast.error(error.message),
   });
 
   return { toolsQuery, save, remove, toggleEnabled };
@@ -77,7 +78,10 @@ async function listTools(tenantId: string | undefined) {
 
   const tools: Array<AgentTool> = [];
   const invalidTools: Array<
-    Pick<NonNullable<typeof data>[number], "id" | "name" | "tenant_id">
+    Pick<
+      NonNullable<typeof data>[number],
+      "id" | "name" | "tenant_id" | "enabled"
+    >
   > = [];
   for (const row of data ?? []) {
     try {
@@ -88,6 +92,7 @@ async function listTools(tenantId: string | undefined) {
         id: row.id,
         name: row.name,
         tenant_id: row.tenant_id,
+        enabled: row.enabled,
       });
     }
   }

@@ -213,6 +213,13 @@ it("keeps valid tools visible and offers deletion for an invalid stored definiti
   expect(screen.getByText("global_tool")).toBeVisible();
   expect(screen.getByText("send_email")).toBeVisible();
   await userEvent.click(
+    screen.getByRole("button", { name: "השבתת כלי לא תקין" }),
+  );
+  await waitFor(() =>
+    expect(callsOf("update")).toContainEqual([{ enabled: false }]),
+  );
+  expect(rows[2].input_schema.type).toBe("not-a-type");
+  await userEvent.click(
     screen.getByRole("button", { name: "מחיקת כלי לא תקין" }),
   );
 

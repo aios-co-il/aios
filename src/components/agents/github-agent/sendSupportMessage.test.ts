@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { parseChatSupportResponse } from "./useGithubAgentActions";
+import { describe, expect, it, vi } from "vitest";
+import { parseChatSupportResponse } from "./sendSupportMessage";
 
 describe("parseChatSupportResponse", () => {
   it("reads the reply fields", () => {
@@ -65,4 +65,22 @@ it("rejects numeric actions without coercing zero into a visible action", () => 
       action_needed,
     );
   }
+});
+
+it("records rejected paths without private values and keeps omitted fields quiet", () => {
+  const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  parseChatSupportResponse({});
+  parseChatSupportResponse({ action_needed: null, requires_approval: null });
+  expect(warning).not.toHaveBeenCalled();
+
+  const parsed = parseChatSupportResponse({
+    response: { secret: "private-response" },
+    action_needed: 0,
+  });
+
+  expect(parsed?.response).toBeUndefined();
+  expect(parsed?.action_needed).toBeUndefined();
+  expect(warning).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(warning.mock.calls)).not.toContain("private-response");
+  warning.mockRestore();
 });

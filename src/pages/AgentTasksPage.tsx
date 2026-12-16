@@ -1,3 +1,5 @@
+import { resetAgentTask } from "./AgentTasksPage/taskReplay";
+import { TaskRunResult } from "./AgentTasksPage/TaskRunResult";
 import { requireTenantId } from "../lib/requireTenantId";
 import { executeAgentTask } from "./AgentTasksPage/taskExecution";
 import { readTaskSkills } from "./AgentTasksPage/taskConfig";
@@ -56,8 +58,6 @@ import {
   Repeat,
   Zap,
   GitFork,
-  ChevronDown,
-  ChevronUp,
   Trash2,
   ToggleLeft,
   ToggleRight,
@@ -505,7 +505,6 @@ function TaskCard({
   onRerun: (task: AgentTaskRow) => void;
   isRunning: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const status = STATUS_CONFIG[task.status] || STATUS_CONFIG.pending;
   const agentName = task.ai_agents?.name || "—";
   const isRecurring = task.schedule_type === "recurring";
@@ -516,7 +515,6 @@ function TaskCard({
     .filter((s) => s !== undefined)
     .map((s) => `${s.icon} ${s.name}`);
   const taskMode = CARMEN_MODES.find((m) => m.id === task.task_mode);
-  const resultError = readTaskResult(task.result).error;
 
   return (
     <div
@@ -628,27 +626,9 @@ function TaskCard({
                 </>
               )}
             </div>
-            {task.status === "completed" && task.result && (
-              <div>
-                <button
-                  className="flex items-center gap-1 text-xs text-primary mt-2 hover:underline"
-                  onClick={() => setExpanded((e) => !e)}
-                >
-                  {expanded ? (
-                    <ChevronUp className="h-3 w-3" />
-                  ) : (
-                    <ChevronDown className="h-3 w-3" />
-                  )}
-                  {expanded ? "הסתר תוצאה" : "הצג תוצאה"}
-                </button>
-                {expanded && <TaskResultDisplay result={task.result} />}
-              </div>
-            )}
-            {task.status === "failed" && resultError && (
-              <div className="mt-2 p-2 bg-red-50 rounded-lg text-xs text-red-900">
-                {resultError}
-              </div>
-            )}
+            <TaskRunResult status={task.status} result={task.result}>
+              <TaskResultDisplay result={task.result} />
+            </TaskRunResult>
           </div>
         </div>
         <div className="flex flex-col items-end gap-2 shrink-0">
@@ -953,18 +933,13 @@ export default function AgentTasksPage() {
 
   /** Reset a completed task so its next run starts from a clean result. */
   async function handleRerun(task: AgentTaskRow) {
-    const { error } = await supabase
-      .from("agent_tasks")
-      .update({
-        status: "pending",
-        result: null,
-        completed_at: null,
-        started_at: null,
-      })
-      .eq("id", task.id);
-    if (error) {
-      toast.error("שגיאה באיפוס המשימה");
-
+    try {
+      if (!(await resetAgentTask(task, tenantId))) {
+        return;
+      }
+    } catch {
+      console.warn("Task replay was refused or reset failed");
+      toast.error("שגיאה באיפוס המשימה; התוצאה הקודמת נשמרה");
       return;
     }
 

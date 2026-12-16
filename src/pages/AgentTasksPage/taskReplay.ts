@@ -1,0 +1,44 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { requireTenantId } from "@/lib/requireTenantId";
+import { readTaskResult } from "@/components/agents/tabs/tasks/taskResult";
+import { readParallelSubtasks } from "./taskConfig";
+
+/** Validate and confirm replay before replacing the previous terminal result. */
+export async function resetAgentTask(
+  task: Pick<
+    Tables<"agent_tasks">,
+    "id" | "parallel_execution" | "parallel_subtasks" | "result"
+  >,
+  tenantId: string | null,
+  confirmReplay: (message: string) => boolean = window.confirm.bind(window),
+) {
+  if (task.parallel_execution) {
+    readParallelSubtasks(task.parallel_subtasks);
+  }
+  const tid = requireTenantId(tenantId);
+  const prior = readTaskResult(task.result).parallel_results;
+  if (
+    prior.some(
+      (outcome) => !outcome.error && outcome.result?.success !== false,
+    ) &&
+    !confirmReplay("הרצה מחדש תחזור גם על תתי־משימות שהצליחו. להמשיך?")
+  ) {
+    return false;
+  }
+  const { error } = await supabase
+    .from("agent_tasks")
+    .update({
+      status: "pending",
+      result: null,
+      completed_at: null,
+      started_at: null,
+    })
+    .eq("id", task.id)
+    .eq("tenant_id", tid);
+  if (error) {
+    throw error;
+  }
+
+  return true;
+}

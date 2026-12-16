@@ -1,4 +1,8 @@
-import { requiresApproval } from "../../../../supabase/functions/github-agent/actions/approval-decision.ts";
+import {
+  sendSupportMessage,
+  type ChatSupportResponse,
+} from "./sendSupportMessage";
+
 import { z } from "zod";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -60,19 +64,7 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
     setChatResponse(null);
 
     try {
-      const { data, error } = await supabase.functions.invoke("github-agent", {
-        body: {
-          action: "chat_support",
-          tenant_id: tenantId,
-          message: chatMessage,
-        },
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      setChatResponse(parseChatSupportResponse(data));
+      setChatResponse(await sendSupportMessage(tenantId, chatMessage));
       setChatMessage("");
       queryClient.invalidateQueries({
         queryKey: ["agent-approvals", tenantId],
@@ -128,30 +120,6 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
     sendChat,
     handleApproval,
   };
-}
-
-const text = z
-  .union([z.string(), z.number()])
-  .transform(String)
-  .optional()
-  .catch(undefined);
-
-const chatSupportResponseSchema = z.object({
-  response: text,
-  action_needed: z.string().optional().catch(undefined),
-  requires_approval: z.unknown().transform(requiresApproval),
-  severity: text,
-});
-
-export type ChatSupportResponse = z.infer<typeof chatSupportResponseSchema>;
-
-/** github-agent chat_support reply; null when the body is not an object. */
-export function parseChatSupportResponse(
-  data: unknown,
-): ChatSupportResponse | null {
-  const parsed = chatSupportResponseSchema.safeParse(data);
-
-  return parsed.success ? parsed.data : null;
 }
 
 const thrownSchema = z.object({ message: z.string().optional() });
