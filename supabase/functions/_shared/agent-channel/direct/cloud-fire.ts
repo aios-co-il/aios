@@ -4,7 +4,6 @@ import { fireGrokBotWebhook } from "../grok-webhook.ts";
 import type { serviceClient } from "../store.ts";
 import { clip } from "./clip.ts";
 import { envNameFor, modelIdFor } from "./cloud-config.ts";
-import { grokSharedMemoryContext } from "./grok-memory.ts";
 import { deliverToOpenCloudChat } from "./open-chat.ts";
 
 /** Hands the prompt to the provider: Grok's webhook, an open Cursor chat, or a new cloud agent. */
@@ -27,10 +26,6 @@ export async function fireCloudAgent(args: {
   const envName = envNameFor(provider);
 
   let fired: CloudAgentResult;
-  const grokMemory =
-    provider === "grok"
-      ? await grokSharedMemoryContext(sb, ctx.tenantId, ctx.userId)
-      : "";
   if (provider === "grok" && grokWebhook) {
     const delivered = await fireGrokBotWebhook({
       url: grokWebhookUrl,
@@ -38,7 +33,6 @@ export async function fireCloudAgent(args: {
       task: ctx.content,
       context:
         prompt +
-        grokMemory +
         "\nYou are Grok Bot Direct in David's Command Center. Reply to David in that chat. " +
         "Do NOT call ask_carmen. Use reply_to_aios_session or the HTTP callback above.",
     });
@@ -60,7 +54,7 @@ export async function fireCloudAgent(args: {
   } else {
     fired = await createCloudAgent({
       apiKey,
-      promptText: clip(prompt + grokMemory),
+      promptText: clip(prompt),
       name,
       modelId: modelId || undefined,
       envName,
