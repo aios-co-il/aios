@@ -38,10 +38,7 @@ export async function executeUpdateOnboardingStatus(
 /** Fields consumed by updateOnboardingStatus; parse once before executing the tool. */
 const updateOnboardingStatusInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    status: z.preprocess(
-      (value) => value || undefined,
-      z.enum(Constants.public.Enums.onboarding_status).optional(),
-    ),
+    status: z.enum(Constants.public.Enums.onboarding_status),
     onboarding_id: optionalToolTextSchema.pipe(
       z.string({ required_error: "onboarding_id is required" }),
     ),
