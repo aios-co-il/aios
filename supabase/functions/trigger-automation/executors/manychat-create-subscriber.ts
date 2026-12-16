@@ -41,6 +41,7 @@ async function createAndLink(
   lead: any,
   tagId: any,
   phoneCandidates: Array<string>,
+  tenantId: string,
 ) {
   const whatsappPhone = "+972" + lead.phone.replace(/\D/g, "").slice(-9);
   const contactName = lead.contact_name || lead.company_name || "Unknown";
@@ -57,11 +58,12 @@ async function createAndLink(
       phoneCandidates,
       tagId,
       createResult,
+      tenantId,
     );
   }
   const subscriberId: string = createResult.data.id.toString();
   await setPhoneCustomFieldMC(apiKey, subscriberId, whatsappPhone);
-  await saveLeadSubscriberId(supabase, lead.id, subscriberId);
+  await saveLeadSubscriberId(supabase, lead.id, subscriberId, tenantId);
   if (!hasLeadTag(tagId)) {
     return {
       success: true,
@@ -88,7 +90,7 @@ export async function executeCreateManychatSubscriber(
 ) {
   const { manychat_tag_id } = config;
   const apiKey = await readManyChatApiKey(supabase, tenantId);
-  const lead = await readSubscriberLead(supabase, data);
+  const lead = await readSubscriberLead(supabase, data, tenantId);
 
   if (isValidSubscriberId(lead.manychat_subscriber_id)) {
     if (hasLeadTag(manychat_tag_id)) {
@@ -117,9 +119,10 @@ export async function executeCreateManychatSubscriber(
       lead,
       manychat_tag_id,
       phoneCandidates,
+      tenantId,
     );
   }
-  await saveLeadSubscriberId(supabase, lead.id, found);
+  await saveLeadSubscriberId(supabase, lead.id, found, tenantId);
   if (hasLeadTag(manychat_tag_id)) {
     await addLeadTag(apiKey, found, manychat_tag_id);
   }

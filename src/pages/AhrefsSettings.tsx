@@ -80,9 +80,8 @@ const REPORT_TYPE_LABELS: Record<string, string> = {
 export default function AhrefsSettings() {
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
-  const { crossTenantAgencyIds, hasCrossTenantAccess, buildCrossTenantFilter } =
+  const { crossTenantAgencyIds, buildCrossTenantFilter } =
     useCrossTenantAgencyIds();
-  const [isConnecting, setIsConnecting] = useState(false);
   const [filterReportType, setFilterReportType] = useState<string>("all");
   const [selectedReport, setSelectedReport] = useState<AhrefsReport | null>(
     null,
@@ -119,7 +118,6 @@ export default function AhrefsSettings() {
   // Link report to client mutation
   const linkClientMutation = useMutation({
     mutationFn: async ({
-      reportId,
       clientId,
       domain,
     }: {
@@ -364,8 +362,6 @@ export default function AhrefsSettings() {
       description: "ניתוח קישורים נכנסים ודומיינים מפנים",
     },
   ];
-
-  const reportTypes = [...new Set(reports.map((r) => r.report_type))];
 
   return (
     <div className="container mx-auto py-6 space-y-6">

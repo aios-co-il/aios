@@ -1,0 +1,87 @@
+import {
+  isTeamMemoryScope,
+  type TeamMemoryContext,
+  type TeamMemoryItem,
+  type TeamMemoryScope,
+  type TeamMemorySource,
+  type TeamMemoryWriteResult,
+} from "./team-memory-schema.ts";
+
+export type TeamMemoryRpcClient = {
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+};
+
+/** Calls the service-role team_memory_read SQL RPC scoped to the trusted tenant and user. */
+export async function rpcReadTeamMemory(
+  db: TeamMemoryRpcClient,
+  ctx: TeamMemoryContext,
+  filters: { scope?: TeamMemoryScope; key?: string },
+): Promise<Array<TeamMemoryItem>> {
+  const { data, error } = await db.rpc("team_memory_read", {
+    p_tenant_id: ctx.tenantId,
+    p_user_id: ctx.userId,
+    p_scope: filters.scope ?? null,
+    p_key: filters.key ?? null,
+  });
+  if (error) {
+    throw new Error(`team_memory_read failed: ${error.message}`);
+  }
+  if (!Array.isArray(data)) {
+    throw new Error("team_memory_read returned no list");
+  }
+
+  const items: Array<TeamMemoryItem> = [];
+  for (const row of data) {
+    if (
+      typeof row === "object" &&
+      row !== null &&
+      isTeamMemoryScope((row as Record<string, unknown>).scope)
+    ) {
+      const r = row as Record<string, unknown>;
+      items.push({
+        scope: r.scope as TeamMemoryScope,
+        key: String(r.key ?? ""),
+        content: String(r.content ?? ""),
+        source: String(r.source ?? ""),
+        updated_at: String(r.updated_at ?? ""),
+        expires_at: typeof r.expires_at === "string" ? r.expires_at : null,
+      });
+    }
+  }
+  return items;
+}
+
+/** Calls the service-role team_memory_write SQL RPC scoped to the trusted tenant and user. */
+export async function rpcWriteTeamMemory(
+  db: TeamMemoryRpcClient,
+  ctx: TeamMemoryContext,
+  input: {
+    scope: TeamMemoryScope;
+    key: string;
+    content: string;
+    source: TeamMemorySource;
+  },
+): Promise<TeamMemoryWriteResult> {
+  const { data, error } = await db.rpc("team_memory_write", {
+    p_tenant_id: ctx.tenantId,
+    p_user_id: ctx.userId,
+    p_scope: input.scope,
+    p_key: input.key,
+    p_content: input.content,
+    p_source_label: input.source,
+  });
+  if (error) {
+    throw new Error(`team_memory_write failed: ${error.message}`);
+  }
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    saved: true,
+    scope: input.scope,
+    key: input.key,
+    source: input.source,
+    expires_at: typeof row.expires_at === "string" ? row.expires_at : null,
+  };
+}

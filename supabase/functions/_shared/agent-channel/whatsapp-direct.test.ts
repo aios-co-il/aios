@@ -22,6 +22,15 @@ Deno.test("parses Claude and Cursor prefixes in Hebrew and English", () => {
     provider: "cursor",
     content: "run tests",
   });
+  assertEquals(parseWhatsAppDirectCommand("גרוק, מה מצב הדופק"), {
+    provider: "grok",
+    content: "מה מצב הדופק",
+  });
+  assertEquals(parseWhatsAppDirectCommand("Grok: check the queue"), {
+    provider: "grok",
+    content: "check the queue",
+  });
+  assertStrictEquals(parseWhatsAppDirectCommand("grokking it"), null);
 });
 
 Deno.test(
@@ -41,6 +50,10 @@ Deno.test("own reply echo never re-triggers a channel", () => {
   );
   assertStrictEquals(
     parseWhatsAppDirectCommand(whatsAppReplyText("cursor", "קלוד done")),
+    null,
+  );
+  assertStrictEquals(
+    parseWhatsAppDirectCommand(whatsAppReplyText("grok", "גרוק done")),
     null,
   );
 });

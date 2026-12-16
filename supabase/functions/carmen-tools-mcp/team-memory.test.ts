@@ -1,0 +1,189 @@
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import {
+  buildTeamBrief,
+  executeTeamMemoryTool,
+  MAX_ITEMS_PER_OWNER,
+  readTeamMemory,
+  resolveSourceTag,
+  type TeamMemoryContext,
+  writeTeamMemory,
+} from "./team-memory.ts";
+import {
+  createFakeMemoryDb,
+  type StoredMemoryRow,
+} from "./team-memory.test-fixture.ts";
+
+const NOW = new Date("2026-12-15T12:00:00.000Z");
+
+const TENANT_A_CTX: TeamMemoryContext = {
+  tenantId: "tenant-a",
+  userId: "user-1",
+  caller: "cto",
+};
+
+const TENANT_B_CTX: TeamMemoryContext = {
+  tenantId: "tenant-b",
+  userId: "user-1",
+  caller: "cursor",
+};
+
+Deno.test(
+  "tenant scoping: writes and reads use trusted ctx and ignore caller args",
+  async () => {
+    const { db, rows } = createFakeMemoryDb([], NOW);
+
+    await writeTeamMemory(db, TENANT_A_CTX, {
+      scope: "long",
+      key: "rule.no-prod-push",
+      content: "Never push directly to main",
+      tenant_id: "tenant-b",
+      user_id: "user-999",
+    });
+
+    assertEquals(rows.length, 1);
+    assertEquals(rows[0].tenant_id, "tenant-a");
+    assertEquals(rows[0].user_id, "user-1");
+
+    const tenantBRead = await readTeamMemory(db, TENANT_B_CTX, {
+      tenant_id: "tenant-a",
+      user_id: "user-1",
+    });
+    assertEquals(tenantBRead.count, 0);
+
+    const tenantABrief = await buildTeamBrief(db, TENANT_A_CTX, NOW);
+    assertEquals(tenantABrief.standing_rules.length, 1);
+
+    const tenantBBrief = await buildTeamBrief(db, TENANT_B_CTX, NOW);
+    assertEquals(tenantBBrief.standing_rules.length, 0);
+  },
+);
+
+Deno.test(
+  "limit of 60 items per owner: blocks 61st key, allows updates and purges expired",
+  async () => {
+    const initial: Array<StoredMemoryRow> = [];
+    for (let i = 0; i < MAX_ITEMS_PER_OWNER; i++) {
+      initial.push({
+        id: `row-${i}`,
+        tenant_id: TENANT_A_CTX.tenantId,
+        user_id: TENANT_A_CTX.userId,
+        scope: "medium",
+        key: `item.${i}`,
+        content: `Content ${i}`,
+        source_label: "lilo",
+        source_route_id: null,
+        expires_at: "2027-01-01T00:00:00.000Z",
+        updated_at: "2026-12-15T10:00:00.000Z",
+      });
+    }
+    const { db, rows } = createFakeMemoryDb(initial, NOW);
+
+    await assertRejects(
+      () =>
+        writeTeamMemory(db, TENANT_A_CTX, {
+          scope: "short",
+          key: "item.overflow",
+          content: "Too many",
+        }),
+      Error,
+      `already has ${MAX_ITEMS_PER_OWNER} items`,
+    );
+
+    const updated = await writeTeamMemory(db, TENANT_A_CTX, {
+      scope: "long",
+      key: "item.0",
+      content: "Updated content 0",
+    });
+    assertEquals(updated.saved, true);
+    assertEquals(rows.length, MAX_ITEMS_PER_OWNER);
+
+    rows[1].expires_at = "2026-12-15T11:00:00.000Z";
+    const inserted = await writeTeamMemory(db, TENANT_A_CTX, {
+      scope: "short",
+      key: "item.new",
+      content: "Fresh item",
+    });
+    assertEquals(inserted.saved, true);
+    assertEquals(rows.length, MAX_ITEMS_PER_OWNER);
+  },
+);
+
+Deno.test(
+  "source tag: maps all canonical projects and records source_label on write",
+  async () => {
+    assertEquals(resolveSourceTag("lilo"), "lilo");
+    assertEquals(resolveSourceTag("claude"), "lilo");
+    assertEquals(resolveSourceTag("cto"), "cto");
+    assertEquals(resolveSourceTag("automator"), "automator");
+    assertEquals(resolveSourceTag("marketing"), "marketing");
+    assertEquals(resolveSourceTag("cursor"), "cursor");
+
+    const { db, rows } = createFakeMemoryDb([], NOW);
+    const sources = [
+      "lilo",
+      "cto",
+      "automator",
+      "marketing",
+      "cursor",
+    ] as const;
+
+    for (const source of sources) {
+      const res = await writeTeamMemory(
+        db,
+        { ...TENANT_A_CTX, caller: source },
+        { scope: "medium", key: `note.${source}`, content: `From ${source}` },
+      );
+      assertEquals(res.source, source);
+    }
+
+    assertEquals(
+      rows.map((r) => r.source_label),
+      ["lilo", "cto", "automator", "marketing", "cursor"],
+    );
+  },
+);
+
+Deno.test(
+  "team_memory_read filters by scope, key, and query; team_brief groups by scope",
+  async () => {
+    const { db } = createFakeMemoryDb([], NOW);
+
+    await executeTeamMemoryTool(
+      db,
+      { ...TENANT_A_CTX, caller: "lilo" },
+      "team_memory_write",
+      { scope: "long", key: "rule.lang", content: "Reply in Hebrew" },
+      NOW,
+    );
+    await executeTeamMemoryTool(
+      db,
+      { ...TENANT_A_CTX, caller: "cto" },
+      "team_memory_write",
+      { scope: "medium", key: "work.t3", content: "Shipping team memory MCP" },
+      NOW,
+    );
+    await executeTeamMemoryTool(
+      db,
+      { ...TENANT_A_CTX, caller: "cursor" },
+      "team_memory_write",
+      { scope: "short", key: "today.focus", content: "Finish T3 PR" },
+      NOW,
+    );
+
+    const byScope = await readTeamMemory(db, TENANT_A_CTX, { scope: "long" });
+    assertEquals(byScope.count, 1);
+    assertEquals(byScope.items[0].key, "rule.lang");
+
+    const byQuery = await readTeamMemory(db, TENANT_A_CTX, {
+      query: "memory mcp",
+    });
+    assertEquals(byQuery.count, 1);
+    assertEquals(byQuery.items[0].source, "cto");
+
+    const brief = await buildTeamBrief(db, TENANT_A_CTX, NOW);
+    assertEquals(brief.standing_rules.length, 1);
+    assertEquals(brief.medium.length, 1);
+    assertEquals(brief.short.length, 1);
+    assertEquals(brief.count, 3);
+  },
+);

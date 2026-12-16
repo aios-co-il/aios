@@ -4,6 +4,7 @@ import { optionalToolTextSchema } from "../tool-input-schemas.ts";
 import type { ManageTaskCollaboratorsArgs } from "./task-mutations.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { fireTaskPeerNotification } from "../../_shared/notify-task-peers.ts";
+import { assertLinkedRecordInTenants } from "./task-linked-ids.ts";
 
 /** Preserves the existing manage_task_collaborators executor and side-effect order. */
 export async function executeManageTaskCollaborators(
@@ -27,6 +28,13 @@ export async function executeManageTaskCollaborators(
     if (!taskRow?.tenant_id) {
       throw new Error("משימה לא נמצאה");
     }
+    await assertLinkedRecordInTenants(
+      supabase,
+      "campaigners",
+      input.campaigner_id,
+      [taskRow.tenant_id],
+      "Campaigner",
+    );
     const { data, error } = await supabase
       .from("task_collaborators")
       .insert({

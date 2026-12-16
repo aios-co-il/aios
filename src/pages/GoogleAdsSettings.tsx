@@ -37,18 +37,12 @@ import {
   Webhook,
   Settings,
   Plug,
-  Search,
   Share2,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useUserIntegrations } from "@/hooks/useUserIntegrations";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";
-import {
-  CLIENT_INTEGRATION_COLUMNS,
-  isGoogleIntegrationConnected,
-  toClientIntegration,
-} from "@/lib/tenantIntegrationsClient";
 
 // Google Ads icon component
 const GoogleAdsIcon = ({ className = "h-6 w-6" }: { className?: string }) => (
@@ -118,28 +112,6 @@ export default function GoogleAdsSettings() {
     (i: any) => i._isOwn,
   );
 
-  // Fetch Google Ads integration (direct API)
-  const { data: googleAdsIntegration, isLoading: loadingIntegration } =
-    useQuery({
-      queryKey: ["google-ads-integration", currentTenant?.id],
-      queryFn: async () => {
-        if (!currentTenant?.id) {
-          return null;
-        }
-        const { data, error } = await supabase
-          .from("tenant_integrations")
-          .select(CLIENT_INTEGRATION_COLUMNS)
-          .eq("tenant_id", currentTenant.id)
-          .eq("integration_type", "google_ads")
-          .maybeSingle();
-        if (error) {
-          throw error;
-        }
-        return data ? toClientIntegration(data) : null;
-      },
-      enabled: !!currentTenant?.id,
-    });
-
   // Fetch Make API integration (to get credentials)
   const { data: makeApiIntegration } = useQuery({
     queryKey: ["make-api-integration", currentTenant?.id],
@@ -162,10 +134,7 @@ export default function GoogleAdsSettings() {
   });
 
   // Fetch Google Ads via Make integration
-  const {
-    data: googleAdsViaMakeIntegration,
-    refetch: refetchGoogleAdsViaMake,
-  } = useQuery({
+  const { data: googleAdsViaMakeIntegration } = useQuery({
     queryKey: ["google-ads-via-make-integration", currentTenant?.id],
     queryFn: async () => {
       if (!currentTenant?.id) {
@@ -537,19 +506,11 @@ export default function GoogleAdsSettings() {
   const copyLabelled = (text: string, label: string) =>
     void copyToClipboard(text, `${label} הועתק ללוח`);
 
-  const isConnected = isGoogleIntegrationConnected(googleAdsIntegration);
   const isMakeConfigured = makeIntegration?.is_active;
   const isViaMakeConnected = googleAdsViaMakeIntegration?.is_active;
-  const settings = googleAdsIntegration?.settings as any;
   const viaMakeSettings = googleAdsViaMakeIntegration?.settings as {
     connection_name?: string;
   } | null;
-  const needsReauth =
-    Boolean(settings?.needs_reauth) ||
-    (googleAdsIntegration &&
-      googleAdsIntegration.is_active === false &&
-      googleAdsIntegration.has_credential);
-  const lastAuthError = settings?.last_auth_error as string | undefined;
 
   return (
     <div className="container mx-auto p-6 space-y-6" dir="rtl">
