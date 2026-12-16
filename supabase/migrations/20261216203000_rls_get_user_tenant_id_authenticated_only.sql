@@ -20,9 +20,13 @@ BEGIN
   _jwt_role := coalesce(auth.jwt() ->> 'role', '');
   _caller := auth.uid();
 
-  IF _jwt_role <> 'service_role'
-     AND _caller IS DISTINCT FROM _user_id
-     AND NOT (_caller IS NULL AND session_user IN ('postgres', 'supabase_admin')) THEN
+  IF _jwt_role = 'service_role' OR current_user::text = 'service_role' THEN
+    NULL;
+  ELSIF _caller IS NOT DISTINCT FROM _user_id THEN
+    NULL;
+  ELSIF _caller IS NULL AND session_user IN ('postgres', 'supabase_admin') THEN
+    NULL;
+  ELSE
     RETURN NULL;
   END IF;
 
@@ -126,14 +130,46 @@ BEGIN
       cmd,
       qual,
       with_check
-    FROM pg_policies
-    WHERE schemaname IN ('public', 'storage')
-      AND (
-        coalesce(qual, '') ILIKE '%get_user_tenant_id%'
-        OR coalesce(with_check, '') ILIKE '%get_user_tenant_id%'
-      )
-      AND roles IS DISTINCT FROM ARRAY['authenticated']::name[]
-      AND NOT (roles = ARRAY['service_role']::name[]);
+    FROM pg_policies p
+    WHERE p.schemaname IN ('public', 'storage')
+      AND p.roles IS DISTINCT FROM ARRAY['authenticated']::name[]
+      AND NOT (p.roles = ARRAY['service_role']::name[])
+      AND EXISTS (
+        SELECT 1
+        FROM unnest(
+          ARRAY[
+            'get_user_tenant_id',
+            'has_role',
+            'is_super_admin',
+            'is_seo_staff',
+            'user_owns_agency',
+            'user_manages_agency',
+            'user_has_agency_access',
+            'user_has_cross_tenant_agency_access',
+            'user_has_cross_tenant_client_access',
+            'user_has_cross_tenant_integration_access',
+            'user_has_seo_scope',
+            'user_is_restricted_client_viewer',
+            'user_can_access_client',
+            'user_can_access_crm_table',
+            'user_can_view_campaigner',
+            'can_access_agency',
+            'can_view_cross_tenant_campaigner',
+            'get_user_agency_ids',
+            'get_user_campaigner_id',
+            'get_user_client_ids',
+            'get_user_sales_person_id',
+            'get_user_sales_person_agency_ids',
+            'get_cross_tenant_campaigner_ids',
+            'is_channel_member',
+            'user_has_integration_permission',
+            'is_user_admin_of_automation_source_tenant',
+            'is_user_in_automation_source_tenant'
+          ]::text[]
+        ) AS fn(fn_name)
+        WHERE coalesce(p.qual, '') ILIKE '%' || fn.fn_name || '%'
+           OR coalesce(p.with_check, '') ILIKE '%' || fn.fn_name || '%'
+      );
 
   FOR _pol IN
     SELECT *
