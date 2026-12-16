@@ -97,8 +97,21 @@ GRANT SELECT (
   grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
   grok_webhook_secret_last4
 ) ON public.carmen_project_routes TO authenticated;
-GRANT INSERT, UPDATE, DELETE ON TABLE public.carmen_project_routes TO authenticated;
-REVOKE INSERT, UPDATE (grok_webhook_secret_id) ON public.carmen_project_routes FROM authenticated;
+GRANT INSERT (
+  id, tenant_id, owner_user_id, trigger_word, aliases, label, description,
+  cloud_session_id, claude_project_id, allowed_phones, allowed_groups, active,
+  created_at, updated_at, emoji, is_default, purpose, session_failed_at, engine,
+  grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
+  grok_webhook_secret_last4
+) ON public.carmen_project_routes TO authenticated;
+GRANT UPDATE (
+  tenant_id, owner_user_id, trigger_word, aliases, label, description,
+  cloud_session_id, claude_project_id, allowed_phones, allowed_groups, active,
+  created_at, updated_at, emoji, is_default, purpose, session_failed_at, engine,
+  grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
+  grok_webhook_secret_last4
+) ON public.carmen_project_routes TO authenticated;
+GRANT DELETE ON TABLE public.carmen_project_routes TO authenticated;
 GRANT ALL ON TABLE public.carmen_project_routes TO service_role;
 
 REVOKE ALL ON TABLE public.carmen_user_choices FROM PUBLIC, anon, authenticated;
@@ -107,8 +120,16 @@ GRANT SELECT (
   grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
   grok_webhook_secret_last4
 ) ON public.carmen_user_choices TO authenticated;
-GRANT INSERT, UPDATE ON TABLE public.carmen_user_choices TO authenticated;
-REVOKE INSERT, UPDATE (grok_webhook_secret_id) ON public.carmen_user_choices FROM authenticated;
+GRANT INSERT (
+  tenant_id, user_id, brain_slug, voice, updated_at, whatsapp_project_engine,
+  grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
+  grok_webhook_secret_last4
+) ON public.carmen_user_choices TO authenticated;
+GRANT UPDATE (
+  tenant_id, user_id, brain_slug, voice, updated_at, whatsapp_project_engine,
+  grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
+  grok_webhook_secret_last4
+) ON public.carmen_user_choices TO authenticated;
 GRANT ALL ON TABLE public.carmen_user_choices TO service_role;
 
 -- Vault helpers for project routes (service role only).
