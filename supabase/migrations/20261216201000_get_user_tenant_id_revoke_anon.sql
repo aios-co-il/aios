@@ -77,6 +77,7 @@ DROP POLICY IF EXISTS "Tenant members can view their tenant logo" ON storage.obj
 CREATE POLICY "Tenant members can view their tenant logo"
   ON storage.objects
   FOR SELECT
+  TO authenticated
   USING (
     bucket_id = 'tenant-logos'
     AND (
