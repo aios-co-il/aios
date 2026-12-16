@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- client chat shell; split tracked separately from create-org UI */
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import ChatViewComponent from "@/components/chat/ChatView";
@@ -9,7 +10,6 @@ import {
   User,
   Phone,
   PhoneCall,
-  Building2,
   Clock,
   Search,
   Mail,
@@ -42,7 +42,8 @@ import { Link as RouterLink } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DuplicateClientDialog } from "@/components/forms/DuplicateClientDialog";
-import { CreateOrgForClientDialog } from "@/components/clients/CreateOrgForClientDialog";
+import { ClientOrgProvisionToolbar } from "@/components/clients/ClientOrgProvisionToolbar";
+import { readStoredClientChildTenant } from "@/components/clients/clientChildTenantLink";
 import { AssignPhoneFromWhatsAppDialog } from "@/components/chat/AssignPhoneFromWhatsAppDialog";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -203,6 +204,7 @@ export function ClientsChatView({
   const [callDialogOpen, setCallDialogOpen] = useState(false);
   const [changeAgencyOpen, setChangeAgencyOpen] = useState(false);
   const [createOrgOpen, setCreateOrgOpen] = useState(false);
+  const [childTenantLinkRev, setChildTenantLinkRev] = useState(0);
   const [assignPhoneDialogOpen, setAssignPhoneDialogOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [confirmingBulkDelete, setConfirmingBulkDelete] = useState(false);
@@ -211,7 +213,6 @@ export function ClientsChatView({
   const { tenantId } = useCurrentTenant();
   const { hasPermission } = useUserPermissions();
   const { provision, provisioning } = useProvisionClientChannels();
-
   const { data: whatsappGroups = [] } = useQuery({
     queryKey: ["whatsapp-groups", tenantId],
     queryFn: async () => {
@@ -1137,15 +1138,21 @@ export function ClientsChatView({
                     <Copy className="h-4 w-4" />
                   </Button>
 
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setCreateOrgOpen(true)}
-                    title="צור ארגון ללקוח"
-                  >
-                    <Building2 className="h-4 w-4" />
-                  </Button>
+                  {selectedClient && (
+                    <ClientOrgProvisionToolbar
+                      client={{
+                        id: selectedClient.id,
+                        name: selectedClient.name,
+                        tenant_id: selectedClient.tenant_id,
+                      }}
+                      createOrgOpen={createOrgOpen}
+                      onCreateOrgOpenChange={setCreateOrgOpen}
+                      linkedChildTenant={linkedChildTenant}
+                      onChildTenantLinked={() =>
+                        setChildTenantLinkRev((n) => n + 1)
+                      }
+                    />
+                  )}
 
                   <Button
                     variant="outline"
@@ -1293,16 +1300,6 @@ export function ClientsChatView({
                         queryKey: ["clients", tenantId],
                       })
                     }
-                  />
-                  <CreateOrgForClientDialog
-                    inline
-                    open={createOrgOpen}
-                    onOpenChange={setCreateOrgOpen}
-                    client={{
-                      id: selectedClient.id,
-                      name: selectedClient.name,
-                      tenant_id: selectedClient.tenant_id,
-                    }}
                   />
                 </div>
               )}

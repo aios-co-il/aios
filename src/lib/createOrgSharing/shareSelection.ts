@@ -24,6 +24,18 @@ export function defaultSelectionFromResources(
   };
 }
 
+/** One-click preset: client integrations, pages and report tables; no automations. */
+export function quickShareSelectionFromResources(
+  resources: Array<ShareableResource>,
+): CreateOrgShareSelection {
+  const full = defaultSelectionFromResources(resources);
+  return {
+    ...full,
+    automation_ids: [],
+    wordpress_site_ids: full.wordpress_site_ids,
+  };
+}
+
 /** How many resources the selection shares. */
 export function countSelection(selection: CreateOrgShareSelection) {
   return (

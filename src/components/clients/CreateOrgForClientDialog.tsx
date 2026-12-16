@@ -33,7 +33,7 @@ export function CreateOrgForClientDialog({
           צור ארגון ללקוח
         </span>
       }
-      description={`יוצר תת-ארגון עבור "${client?.name}" — בחר מה לשתף`}
+      description={`הגדרות מתקדמות ל"${client?.name}" — בחר מה לשתף`}
       footer={
         view.result ? (
           <Button variant="outline" onClick={() => onOpenChange(false)}>
