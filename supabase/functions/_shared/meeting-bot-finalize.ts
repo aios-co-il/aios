@@ -6,8 +6,6 @@
 // still processing when the meeting ended, etc.).
 import {
   AWAITING_VIDEO,
-  meetingBotMediaPath,
-  RECORDINGS_BUCKET,
   startVideoStorage,
   withinVideoRetention,
 } from "./meeting-bot/video-storage.ts";
@@ -30,6 +28,11 @@ import {
   type RecordingName,
   recordingRowFor,
 } from "./meeting-bot/existing-recording.ts";
+import { storeMeetingBotMixedAudio } from "./meeting-bot/mixed-audio.ts";
+import {
+  meetingBotRetranscribeScribeEnabled,
+  refreshMeetingBotTranscriptionFromScribe,
+} from "./meeting-bot/scribe-retranscribe.ts";
 
 // Whisper's own ceiling is 25MB; only hand it the small mixed-audio artifact.
 const MAX_WHISPER_FALLBACK_BYTES = 24 * 1024 * 1024;
@@ -61,35 +64,6 @@ export interface MeetingBotSession {
   joined_at: string | null;
   ended_at: string | null;
   created_by: string | null;
-}
-
-interface FetchedMedia {
-  blob: Blob | null;
-  tooLarge: boolean;
-}
-
-/** Download a media artifact unless it is too big to hold in memory. */
-async function fetchMediaIfSmallEnough(
-  url: string,
-  maxBytes: number,
-): Promise<FetchedMedia> {
-  const res = await fetch(url);
-  if (!res.ok) {
-    await res.body?.cancel();
-    throw new Error(`media download failed (${res.status})`);
-  }
-
-  const declared = Number(res.headers.get("content-length") || 0);
-  if (declared > maxBytes) {
-    await res.body?.cancel();
-    return { blob: null, tooLarge: true };
-  }
-
-  const blob = await res.blob();
-  if (blob.size > maxBytes) {
-    return { blob: null, tooLarge: true };
-  }
-  return { blob, tooLarge: false };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -146,13 +120,14 @@ export async function finalizeMeetingBotSession(
     return { outcome: "no_recording", detail: "bot produced no media" };
   }
 
-  let transcription: string | null = null;
+  const preferScribeRetranscribe = meetingBotRetranscribeScribeEnabled();
+  let recallTranscription: string | null = null;
   if (transcriptUrl) {
     try {
       const trRes = await fetch(transcriptUrl);
       if (trRes.ok) {
         const parsed = recallTranscriptToText(await trRes.json());
-        transcription = parsed.trim() ? parsed : null;
+        recallTranscription = parsed.trim() ? parsed : null;
       } else {
         console.error(
           "[meeting-bot-finalize] transcript fetch failed",
@@ -163,6 +138,9 @@ export async function finalizeMeetingBotSession(
       console.error("[meeting-bot-finalize] transcript download error", trErr);
     }
   }
+  let transcription: string | null = preferScribeRetranscribe
+    ? null
+    : recallTranscription;
 
   // Reuse the row from an earlier attempt so retries never duplicate recordings.
   const existing = await findExistingRecording(admin, session, botId);
@@ -251,10 +229,26 @@ export async function finalizeMeetingBotSession(
     return await finishAlreadySummarized(admin, session);
   }
 
+  if (preferScribeRetranscribe && recordingId) {
+    const scribeText = await refreshMeetingBotTranscriptionFromScribe(
+      admin,
+      session,
+      recordingId,
+      recallTranscription,
+      audioUrl,
+      MAX_WHISPER_FALLBACK_BYTES,
+    );
+    if (scribeText) {
+      transcription = scribeText;
+      recording.transcription = scribeText;
+    }
+  }
+
   // No transcript yet. Recall's own artifact is still the best source, so wait
   // for a later retry rather than burning a Whisper pass on partial media.
   if (!transcription) {
-    if (!waitedTooLong && transcriptStatus !== "failed") {
+    const awaitingRecallOnly = !preferScribeRetranscribe || !audioUrl;
+    if (awaitingRecallOnly && !waitedTooLong && transcriptStatus !== "failed") {
       await admin
         .from("meeting_bot_sessions")
         .update({
@@ -274,28 +268,15 @@ export async function finalizeMeetingBotSession(
     // Fall back to Whisper on the small mixed-audio artifact when Recall's
     // transcription failed outright or is never going to arrive.
     let fallbackDone = false;
-    if (audioUrl) {
+    if (audioUrl && recordingId) {
       try {
-        const { blob } = await fetchMediaIfSmallEnough(
+        fallbackDone = await storeMeetingBotMixedAudio(
+          admin,
+          session,
+          recordingId,
           audioUrl,
           MAX_WHISPER_FALLBACK_BYTES,
         );
-        if (blob) {
-          const audioPath = meetingBotMediaPath(session, "mp3");
-          const { error: upErr } = await admin.storage
-            .from(RECORDINGS_BUCKET)
-            .upload(audioPath, blob, {
-              contentType: "audio/mpeg",
-              upsert: true,
-            });
-          if (!upErr) {
-            await admin
-              .from("zoom_recordings")
-              .update({ audio_file_path: audioPath })
-              .eq("id", recordingId);
-            fallbackDone = true;
-          }
-        }
       } catch (audErr) {
         console.error("[meeting-bot-finalize] audio fallback failed", audErr);
       }

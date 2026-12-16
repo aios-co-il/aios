@@ -56,6 +56,41 @@ Deno.test("aiChat", async (t) => {
 
 Deno.test("aiTranscribe", async (t) => {
   await t.step(
+    "sends Hebrew language and code-switch prompt to Whisper",
+    async () => {
+      const restoreEnv = setEnv(ENV);
+      const realFetch = globalThis.fetch;
+      let whisperBody: FormData | null = null;
+      globalThis.fetch = (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input).href;
+        if (
+          url.endsWith("/audio/transcriptions") &&
+          init?.body instanceof FormData
+        ) {
+          whisperBody = init.body;
+          return Promise.resolve(Response.json({ text: "שלום" }));
+        }
+        return Promise.resolve(new Response(null, { status: 204 }));
+      };
+      try {
+        const { aiTranscribe } = await import("./ai.ts");
+        const text = await aiTranscribe(new Blob([new Uint8Array(10)]), {
+          language: "he",
+        });
+        assertEquals(text, "שלום");
+        assertEquals(whisperBody?.get("language"), "he");
+        assertEquals(
+          String(whisperBody?.get("prompt") ?? "").includes("code-switching"),
+          true,
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+        restoreEnv();
+      }
+    },
+  );
+
+  await t.step(
     "logs Whisper's error status and body and alerts David once on insufficient_quota (aios#1672)",
     async () => {
       const restoreEnv = setEnv(ENV);
