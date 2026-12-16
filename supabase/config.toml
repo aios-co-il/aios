@@ -180,6 +180,12 @@ verify_jwt = false
 entrypoint = "./functions/grok-mcp/entry.ts"
 verify_jwt = false
 
+# Shared agents, tasks and messages for AIOS teammates (Codex, Cursor, Carmen, Grok). Validates its
+# own *_MCP_BEARER secrets (collaboration-mcp/auth.ts); those clients send no Supabase JWT.
+[functions.collaboration-mcp]
+entrypoint = "./functions/collaboration-mcp/entry.ts"
+verify_jwt = false
+
 # Channel gateway — Command Center Direct / Parliament. JWT is checked in-function.
 [functions.agent-channel-send]
 entrypoint = "./functions/agent-channel-send/entry.ts"
@@ -234,12 +240,6 @@ verify_jwt = false
 
 [functions.claude-byo-mcp]
 entrypoint = "./functions/claude-byo-mcp/entry.ts"
-verify_jwt = false
-
-# Shared agents, tasks and messages for AIOS teammates (Codex, Cursor, Carmen, Grok). Validates its
-# own *_MCP_BEARER secrets (collaboration-mcp/auth.ts); those clients send no Supabase JWT.
-[functions.collaboration-mcp]
-entrypoint = "./functions/collaboration-mcp/entry.ts"
 verify_jwt = false
 
 [functions.supplier-invoice-intake]
