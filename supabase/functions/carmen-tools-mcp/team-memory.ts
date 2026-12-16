@@ -1,4 +1,4 @@
-import { serviceClient } from "../_shared/supabase-clients.ts";
+import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
 import {
   parseOptionalScope,
   parseOptionalString,
@@ -11,11 +11,7 @@ import {
   type TeamMemoryReadResult,
   type TeamMemoryWriteResult,
 } from "./team-memory-schema.ts";
-import {
-  rpcReadTeamMemory,
-  rpcWriteTeamMemory,
-  type TeamMemoryRpcClient,
-} from "./team-memory-store.ts";
+import { rpcReadTeamMemory, rpcWriteTeamMemory } from "./team-memory-store.ts";
 
 export {
   MAX_ITEMS_PER_OWNER,
@@ -47,7 +43,7 @@ export async function teamMemoryText(
 
 /** Dispatches one of the team memory MCP tools using the trusted caller context. */
 export async function executeTeamMemoryTool(
-  db: TeamMemoryRpcClient,
+  db: DbClient,
   ctx: TeamMemoryContext,
   name: string,
   args: Record<string, unknown>,
@@ -67,7 +63,7 @@ export async function executeTeamMemoryTool(
 
 /** Reads live shared memory items for the trusted owner and tenant via SQL RPC. */
 export async function readTeamMemory(
-  db: TeamMemoryRpcClient,
+  db: DbClient,
   ctx: TeamMemoryContext,
   args: Record<string, unknown>,
 ): Promise<TeamMemoryReadResult> {
@@ -88,7 +84,7 @@ export async function readTeamMemory(
 
 /** Writes or updates one shared memory item via the atomic team_memory_write SQL RPC. */
 export async function writeTeamMemory(
-  db: TeamMemoryRpcClient,
+  db: DbClient,
   ctx: TeamMemoryContext,
   args: Record<string, unknown>,
 ): Promise<TeamMemoryWriteResult> {
@@ -102,7 +98,7 @@ export async function writeTeamMemory(
 
 /** Builds the owner's first-turn brief: standing rules (long) plus latest medium and short items. */
 export async function buildTeamBrief(
-  db: TeamMemoryRpcClient,
+  db: DbClient,
   ctx: TeamMemoryContext,
   now: Date = new Date(),
 ): Promise<TeamBriefResult> {
