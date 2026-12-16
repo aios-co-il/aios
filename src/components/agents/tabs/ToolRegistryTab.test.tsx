@@ -188,6 +188,7 @@ describe("ToolRegistryTab", () => {
 });
 
 it("keeps valid tools visible and offers deletion for an invalid stored definition", async () => {
+  const user = userEvent.setup();
   calls.length = 0;
   rows.splice(2);
   rows.push({
@@ -212,16 +213,29 @@ it("keeps valid tools visible and offers deletion for an invalid stored definiti
   expect(await screen.findByText("הגדרת כלי לא תקינה: broken")).toBeVisible();
   expect(screen.getByText("global_tool")).toBeVisible();
   expect(screen.getByText("send_email")).toBeVisible();
-  await userEvent.click(
-    screen.getByRole("button", { name: "השבתת כלי לא תקין" }),
-  );
+  await user.click(screen.getByRole("button", { name: "השבתת כלי לא תקין" }));
   await waitFor(() =>
     expect(callsOf("update")).toContainEqual([{ enabled: false }]),
   );
   expect(rows[2].input_schema.type).toBe("not-a-type");
-  await userEvent.click(
-    screen.getByRole("button", { name: "מחיקת כלי לא תקין" }),
-  );
+  await user.click(screen.getByRole("button", { name: "תיקון כלי לא תקין" }));
+  const dialog = await screen.findByRole("dialog");
+  const schema = within(dialog).getByDisplayValue(/not-a-type/);
+  await user.click(within(dialog).getByRole("button", { name: "שמור" }));
+  await waitFor(() => expect(toastError).toHaveBeenCalled());
+  expect(callsOf("update")).toHaveLength(1);
+  await user.clear(schema);
+  await user.paste('{"type":"object","properties":{}}');
+  await user.click(within(dialog).getByRole("button", { name: "שמור" }));
+  await waitFor(() => expect(callsOf("update")).toHaveLength(2));
+  expect(callsOf("update")[1][0]).toMatchObject({
+    id: "bad",
+    input_schema: { type: "object", properties: {} },
+  });
+  expect(callsOf("eq")).toContainEqual(["id", "bad"]);
+  expect(callsOf("insert")).toHaveLength(0);
+
+  await user.click(screen.getByRole("button", { name: "מחיקת כלי לא תקין" }));
 
   await waitFor(() => expect(callsOf("delete")).toHaveLength(1));
   expect(callsOf("eq")).toContainEqual(["id", "bad"]);

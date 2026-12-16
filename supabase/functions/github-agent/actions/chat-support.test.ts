@@ -13,10 +13,18 @@ for (const { flag, expected, action, queued } of [
     `chat support normalizes approval ${JSON.stringify(flag)} and action ${JSON.stringify(action)}`,
     async () => {
       const tables: Array<string> = [];
+      const logs: Array<{ status?: string }> = [];
       const client = {
         from(table: string) {
           tables.push(table);
-          return { insert: () => Promise.resolve({ error: null }) };
+          return {
+            insert: (row: { status?: string }) => {
+              if (table === "agent_action_log") {
+                logs.push(row);
+              }
+              return Promise.resolve({ error: null });
+            },
+          };
         },
       };
       const originalFetch = globalThis.fetch;
@@ -51,6 +59,10 @@ for (const { flag, expected, action, queued } of [
         assertEquals(tables.includes("agent_approval_queue"), queued);
         assertEquals(body.requires_approval, expected);
         assertEquals(body.response.includes("⏳"), queued);
+        assertEquals(
+          logs.map((log) => log.status),
+          [queued ? "pending_approval" : "success"],
+        );
       } finally {
         globalThis.fetch = originalFetch;
       }

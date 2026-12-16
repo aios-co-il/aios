@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { AgentTool } from "./agentTool";
+import type { ToolDraft } from "./agentTool";
 import { ToolEditorFields } from "./ToolEditorFields";
 
 /** The dialog that creates or edits one tool; open while `tool` is set. */
@@ -19,10 +19,10 @@ export function ToolEditorDialog({
   onClose,
   onSave,
 }: {
-  tool: AgentTool | null;
+  tool: ToolDraft | null;
   schemaText: string;
   saving: boolean;
-  onChange: (tool: AgentTool) => void;
+  onChange: (tool: ToolDraft) => void;
   onSchemaChange: (text: string) => void;
   onClose: () => void;
   onSave: () => void;

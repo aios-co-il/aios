@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   readAgentTool,
   type AgentTool,
+  type ToolDraft,
   readToolInputSchema,
   EMPTY_TOOL,
 } from "./agentTool";
@@ -35,7 +36,7 @@ export function useToolRegistry(
       tool,
       schemaText,
     }: {
-      tool: AgentTool;
+      tool: ToolDraft;
       schemaText: string;
     }) => saveTool(toToolPayload(tool, schemaText, tenantId), tool.id),
     onSuccess: () => {
@@ -81,7 +82,7 @@ async function listTools(tenantId: string | undefined) {
     Pick<
       NonNullable<typeof data>[number],
       "id" | "name" | "tenant_id" | "enabled"
-    >
+    > & { draft: ToolDraft; schemaText: string }
   > = [];
   for (const row of data ?? []) {
     try {
@@ -93,6 +94,13 @@ async function listTools(tenantId: string | undefined) {
         name: row.name,
         tenant_id: row.tenant_id,
         enabled: row.enabled,
+        draft: {
+          ...row,
+          input_schema: EMPTY_TOOL.input_schema,
+          enabled: row.enabled ?? false,
+          requires_approval: row.requires_approval ?? false,
+        },
+        schemaText: JSON.stringify(row.input_schema, null, 2),
       });
     }
   }
@@ -143,7 +151,7 @@ async function setToolEnabled({
  * schema parsed (empty text means an empty object schema).
  */
 export function toToolPayload(
-  tool: AgentTool,
+  tool: ToolDraft,
   schemaText: string,
   tenantId: string | undefined,
 ) {
@@ -157,7 +165,7 @@ export function toToolPayload(
   const parsedSchema = readToolInputSchema(decoded);
 
   return {
-    ...tool,
+    ...readAgentTool({ ...tool, input_schema: parsedSchema }),
     tenant_id: tenantId,
     input_schema: parsedSchema,
     category: tool.category ?? "general",

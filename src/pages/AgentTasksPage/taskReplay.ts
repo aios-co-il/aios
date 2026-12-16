@@ -20,9 +20,11 @@ export async function resetAgentTask(
   const prior = readTaskResult(task.result).parallel_results;
   if (
     prior.some(
-      (outcome) => !outcome.error && outcome.result?.success !== false,
+      (outcome) => !!outcome.error || outcome.result?.success !== false,
     ) &&
-    !confirmReplay("הרצה מחדש תחזור גם על תתי־משימות שהצליחו. להמשיך?")
+    !confirmReplay(
+      "הרצה מחדש תחזור גם על תתי־משימות שהצליחו או שתוצאתן אינה ודאית. יש לבדוק את השפעות ההרצה הקודמת לפני שממשיכים. להמשיך?",
+    )
   ) {
     return false;
   }

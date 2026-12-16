@@ -16,6 +16,10 @@ export type AgentTool = {
   enabled: boolean;
 };
 
+export type ToolDraft = Omit<AgentTool, "handler_kind"> & {
+  handler_kind: string;
+};
+
 const EMPTY_SCHEMA: ToolInputSchema = { type: "object", properties: {} };
 
 export const EMPTY_TOOL: AgentTool = {

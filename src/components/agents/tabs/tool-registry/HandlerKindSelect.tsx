@@ -15,7 +15,7 @@ export function HandlerKindSelect({
   value,
   onChange,
 }: {
-  value: HandlerKind;
+  value: string;
   onChange: (value: HandlerKind) => void;
 }) {
   return (

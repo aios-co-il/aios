@@ -77,3 +77,19 @@ it("resets validated tasks only within the current tenant", async () => {
   });
   expect(calls.eq).toHaveBeenCalledWith("tenant_id", "tenant");
 });
+
+it("requires confirmation for an error-only dispatch whose remote effects are unknown", async () => {
+  const confirmation = vi.fn().mockReturnValue(false);
+  const result = {
+    parallel_results: [{ subtask: "Send", error: "Response lost" }],
+  };
+  expect(
+    await resetAgentTask(
+      { ...task, result, parallel_subtasks: [{ title: "Send" }] },
+      "tenant",
+      confirmation,
+    ),
+  ).toBe(false);
+  expect(confirmation).toHaveBeenCalledOnce();
+  expect(calls.from).not.toHaveBeenCalled();
+});

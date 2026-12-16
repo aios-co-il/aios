@@ -118,7 +118,10 @@ ${JSON.stringify(userContext, null, 2)}
     tenant_id: tenantId,
     action_type: "chat_support",
     action_details: { message, response: parsed },
-    status: parsed.action_needed ? "pending_approval" : "success",
+    status:
+      parsed.action_needed && parsed.requires_approval
+        ? "pending_approval"
+        : "success",
     user_id: userId,
     conversation_id: request.conversation_id,
   });

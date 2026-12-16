@@ -4,7 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-import { type AgentTool, EMPTY_TOOL } from "./tool-registry/agentTool";
+import {
+  type AgentTool,
+  type ToolDraft,
+  EMPTY_TOOL,
+} from "./tool-registry/agentTool";
 import { ToolEditorDialog } from "./tool-registry/ToolEditorDialog";
 import { ToolRegistryRow } from "./tool-registry/ToolRegistryRow";
 import { useToolRegistry } from "./tool-registry/useToolRegistry";
@@ -13,7 +17,7 @@ import { useToolRegistry } from "./tool-registry/useToolRegistry";
 export function ToolRegistryTab() {
   const { tenant } = useCurrentTenant();
   const tenantId = tenant?.id;
-  const [editing, setEditing] = useState<AgentTool | null>(null);
+  const [editing, setEditing] = useState<ToolDraft | null>(null);
   const [schemaText, setSchemaText] = useState("");
   const { toolsQuery, save, remove, toggleEnabled } = useToolRegistry(
     tenantId,
@@ -61,6 +65,16 @@ export function ToolRegistryTab() {
           className="p-3 flex items-center justify-between gap-2"
         >
           <div role="alert">הגדרת כלי לא תקינה: {tool.name}</div>
+          <Button
+            variant="outline"
+            disabled={tool.tenant_id !== tenantId}
+            onClick={() => {
+              setEditing(tool.draft);
+              setSchemaText(tool.schemaText);
+            }}
+          >
+            תיקון כלי לא תקין
+          </Button>
           <Button
             variant="outline"
             disabled={
