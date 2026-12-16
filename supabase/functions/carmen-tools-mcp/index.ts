@@ -24,11 +24,7 @@ import {
   type McpRpcMessage,
 } from "../_shared/mcp-streamable-http.ts";
 import { timingSafeEqualStr } from "../_shared/timing-safe-equal.ts";
-import {
-  CURSOR_HANDOFF_TOOLS,
-  callCursorHandoffTool,
-  isCursorHandoffTool,
-} from "./cursor-handoff-tools.ts";
+import { callLocalTool, isLocalTool, LOCAL_TOOLS } from "./local-tools.ts";
 import {
   corsHeaders,
   listDirectTools,
@@ -134,7 +130,7 @@ async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
         return rpcResult(id, {});
       case "tools/list":
         return rpcResult(id, {
-          tools: [...(await listDirectTools(ctx)), ...CURSOR_HANDOFF_TOOLS],
+          tools: [...(await listDirectTools(ctx)), ...LOCAL_TOOLS],
         });
       case "tools/call":
         return await handleToolCall(id, rpcParams, ctx);
@@ -157,13 +153,8 @@ async function handleToolCall(
   const name = String(rpcParams.name || "");
   const args = (rpcParams.arguments ?? {}) as Record<string, unknown>;
   try {
-    if (isCursorHandoffTool(name)) {
-      const result = await callCursorHandoffTool(name, args, ctx.tenantId);
-      return rpcTextResult(
-        id,
-        JSON.stringify(result).slice(0, MAX_RESULT),
-        false,
-      );
+    if (isLocalTool(name)) {
+      return rpcTextResult(id, await callLocalTool(name, args, ctx), false);
     }
     const data = await runDirect(ctx, { action: "call", name, args });
     const result = data.result as Record<string, unknown> | undefined;
