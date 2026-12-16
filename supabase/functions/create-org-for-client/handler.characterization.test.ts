@@ -9,7 +9,7 @@ import { scenario } from "./handler-scenarios.test-fixture.ts";
 import { stdServedHandler } from "./std-served-handler.test-fixture.ts";
 
 const DIGEST =
-  "538f01d4b45b11b9b84e0bb6e96862522beb1cf36effc3d57847f9536ef9a8a0";
+  "f912ce6188cd2b4d0ff5b5a8029b205ef4d38bdd06b3a554a57620b8dd00d907";
 
 type Handler = (req: Request) => Promise<Response>;
 
