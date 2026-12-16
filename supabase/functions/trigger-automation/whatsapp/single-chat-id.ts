@@ -10,6 +10,7 @@ export async function resolveSingleChat(
   supabase: any,
   config: any,
   data: any,
+  tenantId: string,
 ): Promise<SingleChat> {
   const {
     send_to_type,
@@ -50,7 +51,7 @@ export async function resolveSingleChat(
   ) {
     return { chatId: phoneFieldChatId(data, phone_field), contactRecord: null };
   }
-  return await contactChat(supabase, data);
+  return await contactChat(supabase, data, tenantId);
 }
 
 /** A group id with its `@g.us` suffix. */
@@ -101,7 +102,11 @@ function phoneFieldChatId(data: any, phoneField: string): string {
 }
 
 /** The lead's or client's phone, else the payload's own phone. */
-async function contactChat(supabase: any, data: any): Promise<SingleChat> {
+async function contactChat(
+  supabase: any,
+  data: any,
+  tenantId: string,
+): Promise<SingleChat> {
   let contactPhone: string | null = null;
   let contactRecord: any = null;
   if (data.lead_id || data.id) {
@@ -110,6 +115,7 @@ async function contactChat(supabase: any, data: any): Promise<SingleChat> {
       .from("leads")
       .select("id, phone, contact_name, company_name")
       .eq("id", leadId)
+      .eq("tenant_id", tenantId)
       .single();
     contactRecord = lead;
     contactPhone = lead?.phone;

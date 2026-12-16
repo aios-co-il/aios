@@ -72,7 +72,7 @@ export default function GreenAPISettings({
   const [selectedUserId, setSelectedUserId] = useState<string>("");
 
   // Fetch existing integration for current user
-  const { data: integration, isLoading } = useQuery({
+  const { data: integration } = useQuery({
     queryKey: ["green-api-integration", tenantId, userId],
     queryFn: async () => {
       if (!tenantId || !userId) {

@@ -1,16 +1,19 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { AgentRow } from "../database-contracts.ts";
 
 type GetFinanceSummaryArgs = { month?: string };
 
-/** Preserves the existing get_finance_summary executor and side-effect order. */
 export async function executeGetFinanceSummary(
   args: GetFinanceSummaryArgs,
   context: ToolExecutionContext,
 ) {
+  const input = getFinanceSummaryInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
-  const month = args.month || new Date().toISOString().slice(0, 7);
+  const month = input.month || new Date().toISOString().slice(0, 7);
   const startDate = `${month}-01`;
   const endDate = new Date(
     parseInt(month.split("-")[0]),
@@ -45,3 +48,12 @@ export async function executeGetFinanceSummary(
     note: "legacy finance table — prefer get_accounting_overview",
   };
 }
+
+const getFinanceSummaryInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    month: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+      .optional(),
+  }),
+);

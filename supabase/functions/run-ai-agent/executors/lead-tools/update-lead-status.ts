@@ -28,7 +28,12 @@ export async function executeUpdateLeadStatus(
 
 const updateLeadStatusInputSchema = toolInputObjectSchema.pipe(
   z.object({
-    status: optionalToolTextSchema,
+    status: optionalToolTextSchema.pipe(
+      z
+        .string({ required_error: "status is required" })
+        .trim()
+        .min(1, "status is required"),
+    ),
     lead_id: optionalToolTextSchema.pipe(
       z.string({ required_error: "lead_id is required" }),
     ),

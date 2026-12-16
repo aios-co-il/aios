@@ -1,5 +1,10 @@
 import { leadToolRoute } from "../../tool-execution/lead-tool-route.ts";
-import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
+import {
+  assert,
+  assertEquals,
+  assertObjectMatch,
+  assertRejects,
+} from "jsr:@std/assert@1";
 import { executorClient } from "../executor-client.test-fixture.ts";
 import { executeLeadTool } from "./dispatch.ts";
 
@@ -199,6 +204,37 @@ Deno.test("lead writes propagate provider errors", async () => {
   assert(caught !== null && typeof caught === "object");
   assertObjectMatch(caught, { message: "write denied", code: "42501" });
 });
+
+Deno.test(
+  "lead status update rejects omitted, malformed, or blank status before database work",
+  async (t) => {
+    for (const { label, args } of [
+      { label: "omitted status", args: { lead_id: "lead" } },
+      { label: "null status", args: { lead_id: "lead", status: null } },
+      { label: "object status", args: { lead_id: "lead", status: {} } },
+      { label: "blank status", args: { lead_id: "lead", status: "   " } },
+    ]) {
+      await t.step(`rejects ${label}`, async () => {
+        const fixture = executorClient([]);
+
+        await assertRejects(
+          () =>
+            executeLeadTool(
+              {
+                name: "update_lead_status",
+                args: args as { lead_id: string; status: string },
+              },
+              fixture.context,
+            ),
+          Error,
+          "status is required",
+        );
+
+        assertEquals(fixture.calls.length, 0);
+      });
+    }
+  },
+);
 
 Deno.test(
   "lead updates preserve nullable actor attribution and tenant scope",
