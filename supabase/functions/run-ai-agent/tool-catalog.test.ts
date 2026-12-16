@@ -24,7 +24,8 @@ Deno.test(
     // after list_invoice_uploads, and when send_message learned the group and phone
     // contact types, and when get_client_card_gaps followed the pulse-target tools, and when
     // the three report-schedule tools followed the messaging tools, and when
-    // preview_report_picture followed them.
+    // preview_report_picture followed them, and when list_tasks and search_tasks
+    // added the task_status enum to status (aios#1584).
     // Includes descriptions, parameters, required fields, and object-key ordering.
     const digest = await crypto.subtle.digest(
       "SHA-256",
@@ -35,7 +36,7 @@ Deno.test(
     ).join("");
     assertEquals(
       hex,
-      "8ddd476f8f5dbb11203323c30b0f3e4b73cc39fe4f509edb42a4f6f04248b326",
+      "889da30ab12589374375bf1c0ddc589f57028f38e5ced8d962513fb8f4ec4dec",
     );
   },
 );
