@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./use-toast";
-import { useCurrentTenant } from "./useCurrentTenant";
+import { useOptionalTenant } from "@/contexts/TenantContext";
 import {
   CLASSIC_MINIME_PACK,
   ORG_MINIME_PACK_SETTING_KEY,
@@ -19,7 +19,8 @@ import {
  * built-in WebP renders; choosing לילו does not change persona or main character.
  */
 export function useCarmenMinimePack() {
-  const { tenantId } = useCurrentTenant();
+  const tenantContext = useOptionalTenant();
+  const tenantId = tenantContext?.currentTenantId;
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const query = useQuery({
