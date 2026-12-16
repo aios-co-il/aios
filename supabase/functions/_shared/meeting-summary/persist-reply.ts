@@ -9,6 +9,24 @@ import { copyToMeetingRecordings } from "./meeting-copy.ts";
 import { splitClaudeSummaryAnswer } from "./claude-answer.ts";
 import { meetingSummaryJobFromMetadata } from "../meeting-summary-prompts.ts";
 
+/** When extras are not passed separately, strip `---extras---` JSON from the agent reply. */
+export function applyInlineExtrasSplit(
+  summary: string,
+  extras?: SaveSummaryOptions["extras"],
+): {
+  summaryMd: string;
+  resolvedExtras: SaveSummaryOptions["extras"] | undefined;
+} {
+  if (extras !== undefined) {
+    return { summaryMd: summary, resolvedExtras: extras };
+  }
+  const split = splitClaudeSummaryAnswer(summary);
+  return {
+    summaryMd: split.summary,
+    resolvedExtras: split.extras ?? undefined,
+  };
+}
+
 /** Stores the agent's summary markdown and optional inline extras on the recording. */
 export async function persistMeetingSummaryReply(
   // deno-lint-ignore no-explicit-any
@@ -22,19 +40,13 @@ export async function persistMeetingSummaryReply(
     return false;
   }
 
-  let summaryMd = summary;
-  let resolvedExtras = extras;
-  if (resolvedExtras === undefined) {
-    const split = splitClaudeSummaryAnswer(summary);
-    summaryMd = split.summary;
-    if (split.extras) {
-      resolvedExtras = split.extras;
-      console.log("[meeting-summary] inline extras from agent reply", {
-        tenantId: job.tenant_id,
-        recordingId: job.recording_id,
-        taskCount: split.extras.tasks.length,
-      });
-    }
+  const { summaryMd, resolvedExtras } = applyInlineExtrasSplit(summary, extras);
+  if (extras === undefined && resolvedExtras) {
+    console.log("[meeting-summary] inline extras from agent reply", {
+      tenantId: job.tenant_id,
+      recordingId: job.recording_id,
+      taskCount: resolvedExtras.tasks.length,
+    });
   }
 
   const { fileUrl } = await saveSummaryForTarget(admin, {

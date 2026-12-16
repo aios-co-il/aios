@@ -100,7 +100,7 @@ Deno.test("meetingSummaryExtrasModel defaults to gpt-4o-mini", () => {
 });
 
 Deno.test(
-  "without the platform OpenAI key the extras are skipped",
+  "without platform OpenAI key summaryExtrasForRecording uses markdown fallback",
   async () => {
     const saved = Deno.env.get("OPENAI_API_KEY");
     Deno.env.delete("OPENAI_API_KEY");

@@ -4,6 +4,7 @@ import {
   assertNotStrictEquals,
   assertStrictEquals,
 } from "jsr:@std/assert@1";
+import { EXTRAS_MARKER } from "./meeting-summary/claude-answer.ts";
 import {
   buildExtractionSystemPrompt,
   buildMeetingSummaryCursorTask,
@@ -81,6 +82,10 @@ Deno.test(
     assertMatch(task, /אל תערוך קוד/);
     assertMatch(task, /בינת: 20 שקל לליד/);
     assertMatch(task, /אל תערבב החלטות בין הלקוחות/);
+    assertMatch(
+      task,
+      new RegExp(EXTRAS_MARKER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
   },
 );
 

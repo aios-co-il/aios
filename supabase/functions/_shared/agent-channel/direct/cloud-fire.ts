@@ -1,6 +1,6 @@
 import type { CloudDirectProvider, SendContext } from "../types.ts";
 import { createCloudAgent, type CloudAgentResult } from "../cursor-api.ts";
-import { fireGrokBotWebhook } from "../grok-webhook.ts";
+import { fireGrokBotWebhook, type GrokWebhookAuth } from "../grok-webhook.ts";
 import type { serviceClient } from "../store.ts";
 import { clip } from "./clip.ts";
 import { envNameFor, modelIdFor } from "./cloud-config.ts";
@@ -14,7 +14,12 @@ export async function fireCloudAgent(args: {
   sb: ReturnType<typeof serviceClient>;
   apiKey: string;
   externalSessionId?: string | null;
-  grok: { webhook: boolean; url: string; key: string };
+  grok: {
+    webhook: boolean;
+    url: string;
+    key: string;
+    auth?: GrokWebhookAuth | null;
+  };
   options?: { allowCreate?: boolean; autoCreatePR?: boolean };
 }): Promise<CloudAgentResult> {
   const { ctx, provider, prompt, sb, apiKey, options } = args;
@@ -29,7 +34,8 @@ export async function fireCloudAgent(args: {
   if (provider === "grok" && grokWebhook) {
     const delivered = await fireGrokBotWebhook({
       url: grokWebhookUrl,
-      key: grokWebhookKey,
+      key: args.grok.auth ? undefined : grokWebhookKey,
+      auth: args.grok.auth ?? undefined,
       task: ctx.content,
       context:
         prompt +
