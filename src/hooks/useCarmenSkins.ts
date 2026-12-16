@@ -98,8 +98,16 @@ export function useCarmenSkins() {
         ? await uploadProfileImage(tenantId, `skins/${slug}`, file)
         : null;
       await patchMetadata.mutateAsync((m) => {
-        const vi = { ...(m.visual_identity ?? {}) };
-        const map = { ...(vi.skins ?? {}) };
+        const rawVi = m.visual_identity;
+        const vi =
+          rawVi && typeof rawVi === "object" && !Array.isArray(rawVi)
+            ? { ...(rawVi as Record<string, unknown>) }
+            : {};
+        const rawSkins = vi.skins;
+        const map =
+          rawSkins && typeof rawSkins === "object" && !Array.isArray(rawSkins)
+            ? { ...(rawSkins as Record<string, { avatarPath?: string }>) }
+            : {};
         if (path) {
           map[slug] = { avatarPath: path };
         } else {

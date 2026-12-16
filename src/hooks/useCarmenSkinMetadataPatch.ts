@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 
 /** Merges into Carmen's ai_agents.metadata without dropping unrelated keys. */
 export function useCarmenSkinMetadataPatch(
@@ -28,7 +28,7 @@ export function useCarmenSkinMetadataPatch(
         fresh?.metadata && typeof fresh.metadata === "object"
           ? { ...(fresh.metadata as Record<string, unknown>) }
           : {};
-      const next = patch(base);
+      const next = patch(base) as Json;
       const { error } = await supabase
         .from("ai_agents")
         .update({ metadata: next })
