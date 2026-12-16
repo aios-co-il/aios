@@ -313,6 +313,14 @@ export function ClientsChatView({
     return clients.find((c) => c.id === selectedClientId) || null;
   }, [clients, selectedClientId]);
 
+  const linkedChildTenant = useMemo(() => {
+    if (!selectedClient?.id) {
+      return null;
+    }
+    void childTenantLinkRev;
+    return readStoredClientChildTenant(selectedClient.id);
+  }, [selectedClient?.id, childTenantLinkRev]);
+
   // Progressive rendering of the (potentially long) client list: render a growing
   // window instead of all rows at once, so the sidebar mounts fast even with 300+ clients.
   const LIST_PAGE = 50;
