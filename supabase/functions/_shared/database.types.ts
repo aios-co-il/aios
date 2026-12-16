@@ -19768,7 +19768,7 @@ export type Database = {
       }
       carmen_project_route_grok_secret_get: {
         Args: { p_route_id: string }
-        Returns: string | null
+        Returns: string
       }
       carmen_project_route_grok_secret_set: {
         Args: { p_route_id: string; p_secret: string }
@@ -19840,7 +19840,7 @@ export type Database = {
       }
       carmen_user_choices_grok_secret_get: {
         Args: { p_tenant_id: string; p_user_id: string }
-        Returns: string | null
+        Returns: string
       }
       carmen_user_choices_grok_secret_set: {
         Args: { p_tenant_id: string; p_user_id: string; p_secret: string }
@@ -22374,4 +22374,3 @@ export const Constants = {
     },
   },
 } as const
-
