@@ -128,7 +128,7 @@ export async function routePrivateToProject(
   if (!trigger) {
     return { handled: false };
   }
-  const engine = await sendToEngine(message, trigger, inbound);
+  const engine = await sendToEngine(sb, message, trigger, inbound);
   if (engine) {
     return engine;
   }
