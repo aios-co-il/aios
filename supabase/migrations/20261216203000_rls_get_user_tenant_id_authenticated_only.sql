@@ -1,5 +1,6 @@
 -- Follow-up to get_user_tenant_id anon revoke (#2326): align effective tenant resolution,
 -- scope RLS that calls get_user_tenant_id to authenticated, and revoke anon on role/agency helpers.
+-- Supabase applies each migration file in a single database transaction.
 
 CREATE OR REPLACE FUNCTION public.get_user_tenant_id(_user_id uuid)
 RETURNS uuid
@@ -63,7 +64,6 @@ GRANT EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) TO authenticated, serv
 REVOKE EXECUTE ON FUNCTION public.get_effective_tenant_id() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_effective_tenant_id() TO authenticated, service_role;
 
--- Role / membership helpers must not be callable with arbitrary user ids as anon.
 DO $revoke_helpers$
 DECLARE
   _fn record;
@@ -111,14 +111,21 @@ BEGIN
 END;
 $revoke_helpers$;
 
--- Idempotent DROP/CREATE: same USING/WITH CHECK, TO authenticated only (staging + prod catalog).
+-- Snapshot then recreate: preserve cmd, permissive flag, qual and with_check verbatim.
 DO $policy_scope$
 DECLARE
   _pol record;
   _sql text;
 BEGIN
-  FOR _pol IN
-    SELECT schemaname, tablename, policyname, permissive, cmd, qual, with_check
+  CREATE TEMP TABLE _get_user_tenant_id_public_policies ON COMMIT DROP AS
+    SELECT
+      schemaname,
+      tablename,
+      policyname,
+      permissive,
+      cmd,
+      qual,
+      with_check
     FROM pg_policies
     WHERE schemaname IN ('public', 'storage')
       AND (
@@ -126,7 +133,12 @@ BEGIN
         OR coalesce(with_check, '') ILIKE '%get_user_tenant_id%'
       )
       AND roles IS DISTINCT FROM ARRAY['authenticated']::name[]
-      AND NOT (roles = ARRAY['service_role']::name[])
+      AND NOT (roles = ARRAY['service_role']::name[]);
+
+  FOR _pol IN
+    SELECT *
+    FROM _get_user_tenant_id_public_policies
+    ORDER BY schemaname, tablename, policyname
   LOOP
     EXECUTE format(
       'DROP POLICY IF EXISTS %I ON %I.%I',
@@ -143,12 +155,15 @@ BEGIN
       CASE WHEN _pol.permissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
       _pol.cmd
     );
+
     IF _pol.qual IS NOT NULL THEN
       _sql := _sql || format(' USING (%s)', _pol.qual);
     END IF;
+
     IF _pol.with_check IS NOT NULL THEN
       _sql := _sql || format(' WITH CHECK (%s)', _pol.with_check);
     END IF;
+
     EXECUTE _sql;
   END LOOP;
 END;

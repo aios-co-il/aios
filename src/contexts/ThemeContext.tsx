@@ -7,6 +7,7 @@ import {
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "./TenantContext";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useQuery } from "@tanstack/react-query";
 import {
   AIOS_BRAND,
@@ -28,6 +29,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const { currentTenantId } = useTenant();
+  const { userId } = useCurrentUser();
   const [palette, setPaletteState] = useState<ColorPalette>("default");
   const [logoUrl, setLogoUrlState] = useState<string | null>(null);
 
@@ -55,7 +57,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
       // IMPORTANT: React Query does not allow `undefined` as resolved data.
       return (data?.setting_value ?? null) as any;
     },
-    enabled: !!currentTenantId,
+    enabled: !!currentTenantId && !!userId,
   });
 
   // Apply branding when loaded
