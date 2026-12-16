@@ -221,11 +221,9 @@ async function seedConversations(supabase: DbClient, tenant_id: string) {
     const messages = readMemoryMessages(c.messages);
     const summary = messages
       .slice(-4)
-      .map((raw) => {
-        const m = raw;
-
-        return `${m.role}: ${shortText(m.content, 80)}`;
-      })
+      .flatMap((message) =>
+        message ? [`${message.role}: ${shortText(message.content, 80)}`] : [],
+      )
       .join("\n");
     const month = (c.created_at ?? "").slice(0, 7);
     const topic = c.title ?? "שיחה";

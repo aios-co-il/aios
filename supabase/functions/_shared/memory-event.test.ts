@@ -30,8 +30,8 @@ Deno.test(
       ],
     });
     assertEquals(
-      c.messages.map((m) => m.content),
-      ["hello"],
+      c.messages.map((m) => m?.content ?? null),
+      ["hello", null],
     );
   },
 );

@@ -9,10 +9,24 @@ describe("memory metadata boundary", () => {
       tools_used: ["search"],
       active: true,
       access_count: 3,
-      participants: { phone: null, sender_name: "Sender", chat_id: "chat" },
+      participants: {
+        phone: null,
+        caller_phone: "123",
+        sender_name: "Sender",
+        chat_id: "chat",
+        extra: "ignored",
+      },
     };
 
-    expect(readMemoryMetadata(metadata)).toEqual(metadata);
+    expect(readMemoryMetadata(metadata)).toEqual({
+      ...metadata,
+      participants: {
+        phone: null,
+        caller_phone: "123",
+        sender_name: "Sender",
+        chat_id: "chat",
+      },
+    });
   });
 
   it("rejects malformed fields without discarding valid siblings or logging contents", () => {
@@ -33,13 +47,13 @@ describe("memory metadata boundary", () => {
     expect(JSON.stringify(warning.mock.calls)).not.toContain("private");
     warning.mockRestore();
   });
-});
 
-it.each([{ task_status: "open" }, { table_name: "clients" }])(
-  "preserves metadata emitted by existing pointer writers: %j",
-  (metadata) => {
-    expect(
-      readMemoryMetadata({ ...metadata, unknown_field: "ignored" }),
-    ).toEqual(metadata);
-  },
-);
+  it.each([{ task_status: "open" }, { table_name: "clients" }])(
+    "preserves metadata emitted by existing pointer writers: %j",
+    (metadata) => {
+      expect(
+        readMemoryMetadata({ ...metadata, unknown_field: "ignored" }),
+      ).toEqual(metadata);
+    },
+  );
+});

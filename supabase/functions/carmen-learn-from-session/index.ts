@@ -378,7 +378,7 @@ export async function handleLearning(
     const taskType = insight.task_type;
 
     for (const f of insight.facts) {
-      await upsertPointer(supabase, {
+      const written = await upsertPointer(supabase, {
         tenant_id,
         category: "learned_facts",
         subcategory: f.entity_type ?? null,
@@ -395,7 +395,9 @@ export async function handleLearning(
           task_type: taskType,
         },
       });
-      facts++;
+      if (written) {
+        facts++;
+      }
     }
 
     for (const i of insight.explicit_instructions) {
@@ -491,7 +493,14 @@ export async function handleLearning(
         ok: true,
         session_id: session.id,
         quality_score: insight.quality_score,
-        counts: { facts, instructions, style, worked, failed },
+        counts: {
+          facts,
+          excluded_facts: insight.excluded_facts,
+          instructions,
+          style,
+          worked,
+          failed,
+        },
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );

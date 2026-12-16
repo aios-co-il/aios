@@ -61,10 +61,16 @@ const messagesSchema = z
   .array(z.unknown())
   .catch([])
   .transform((entries) =>
-    entries.flatMap((entry) => {
+    entries.map((entry) => {
       const parsed = messageSchema.safeParse(entry);
 
-      return parsed.success ? [parsed.data] : [];
+      if (!parsed.success) {
+        console.warn("Rejected stored conversation entry", {
+          paths: parsed.error.issues.map((issue) => issue.path),
+        });
+      }
+      // AIO-100: keep positions so the last-four window never reaches older content.
+      return parsed.success ? parsed.data : null;
     }),
   );
 

@@ -75,11 +75,9 @@ export async function indexAiConversation(
   const messages = Array.isArray(c.messages) ? c.messages : [];
   const summary = messages
     .slice(-4)
-    .map((raw) => {
-      const m = raw;
-
-      return `${m.role}: ${shortText(m.content, 80)}`;
-    })
+    .flatMap((message) =>
+      message ? [`${message.role}: ${shortText(message.content, 80)}`] : [],
+    )
     .join("\n");
   const month = (c.created_at ?? new Date().toISOString()).slice(0, 7);
   const topic = c.title ?? "שיחה";

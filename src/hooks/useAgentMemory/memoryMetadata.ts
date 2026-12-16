@@ -34,7 +34,12 @@ const metadataSchema = z
     message_count: number,
     active: z.boolean().nullish().catch(rejectedMetadata),
     participants: z
-      .object({ phone: text, sender_name: text, chat_id: text })
+      .object({
+        phone: text,
+        caller_phone: text,
+        sender_name: text,
+        chat_id: text,
+      })
       .nullish()
       .catch(rejectedMetadata),
   })

@@ -8,6 +8,7 @@ for (const table of ["tasks", "chat_messages"] as const) {
     `${table} backfill preserves source access while counting successful writes`,
     async () => {
       let writes = 0;
+      const payloads: Array<{ summary?: unknown }> = [];
       const warnings: Array<unknown> = [];
       const warn = console.warn;
       console.warn = (...args: Array<unknown>) => {
@@ -48,9 +49,8 @@ for (const table of ["tasks", "chat_messages"] as const) {
                 );
               }
               assertEquals(url.pathname, "/rest/v1/carmen_memory_pointers");
-              const row = await request.json();
-              assertEquals(row.summary, null);
               writes++;
+              payloads.push(await request.json());
               return writes === 1
                 ? Response.json(
                     {
@@ -75,6 +75,10 @@ for (const table of ["tasks", "chat_messages"] as const) {
 
         assertEquals(count, table === "tasks" ? 1 : 0);
         assertEquals(writes, table === "tasks" ? 2 : 0);
+        assertEquals(
+          payloads.map((row) => row.summary),
+          table === "tasks" ? [null, null] : [],
+        );
         assertEquals(warnings.length, table === "tasks" ? 1 : 2);
       } finally {
         console.warn = warn;

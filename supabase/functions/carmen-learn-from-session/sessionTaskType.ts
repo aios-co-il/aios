@@ -57,7 +57,9 @@ const insightSchema = z.object({
     .transform(normalizeTaskType),
 });
 
-export type Insight = z.infer<typeof insightSchema>;
+export type Insight = z.infer<typeof insightSchema> & {
+  excluded_facts: number;
+};
 
 /** Validate model insights before any episode or pointer is persisted. */
 export function readInsight(value: unknown): Insight | null {
@@ -69,5 +71,15 @@ export function readInsight(value: unknown): Insight | null {
     return null;
   }
 
-  return result.data;
+  const facts = result.data.facts.filter(
+    (fact) =>
+      fact.entity_type !== "chat_message" && fact.entity_type !== "task",
+  );
+  const excluded_facts = result.data.facts.length - facts.length;
+  if (excluded_facts) {
+    console.warn("[carmen-learn] excluded source-scoped facts", {
+      count: excluded_facts,
+    });
+  }
+  return { ...result.data, facts, excluded_facts };
 }
