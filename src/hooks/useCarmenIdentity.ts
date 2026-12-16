@@ -40,6 +40,8 @@ export function useCarmenIdentity() {
     queryFn: () => signProfileImage(tenantId!, skinPath),
   });
   // A skin's own avatar wins over Carmen's base avatar while that skin is active.
+  const identityPortrait =
+    query.data?.avatarUrl || getSkinPortrait("carmen", undefined);
   const image =
     (skinPath ? skinAvatar.data : undefined) ||
     defaultPortrait ||
@@ -50,6 +52,11 @@ export function useCarmenIdentity() {
     orgName,
     image: image || CARMEN_CHARACTER,
     custom: !!image && image !== defaultPortrait,
+    /** The org Carmen identity image from settings, without the user's session skin. */
+    identityPortrait: identityPortrait || CARMEN_CHARACTER,
+    identityCustom:
+      !!query.data?.avatarUrl &&
+      query.data.avatarUrl !== getSkinPortrait("carmen", undefined),
     activeSkin,
   };
 }

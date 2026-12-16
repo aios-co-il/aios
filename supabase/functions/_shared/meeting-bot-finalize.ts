@@ -20,7 +20,7 @@ import {
 import { runRecordingPipeline } from "./recording-pipeline.ts";
 import { defaultBotTopic, type MeetingPlatform } from "./meeting-url.ts";
 import { DEFAULT_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
-import { loadPersonalAssistantName } from "./carmen/load-carmen-agent.ts";
+import { loadMeetingBotAssistantName } from "./meeting-bot/load-assistant.ts";
 import {
   alreadySummarized,
   findExistingRecording,
@@ -173,10 +173,9 @@ export async function finalizeMeetingBotSession(
     : null;
   const platform = session.platform as MeetingPlatform;
   // The same name dispatch-meeting-bot joined with (AIO-592).
-  const assistantName = await loadPersonalAssistantName(
+  const assistantName = await loadMeetingBotAssistantName(
     admin,
     session.tenant_id,
-    session.created_by,
   );
   const topic =
     session.meeting_topic || defaultBotTopic(platform, assistantName);
