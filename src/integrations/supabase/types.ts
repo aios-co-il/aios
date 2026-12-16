@@ -21511,6 +21511,10 @@ export type Database = {
         Args: { p_last_sent_at: string; p_now: string; p_window_end: string }
         Returns: boolean
       }
+      sync_child_tenant_campaigner_access: {
+        Args: { _source_client_id: string }
+        Returns: undefined
+      }
       sync_lead_origin_tags_for_lead: {
         Args: { p_lead_id: string }
         Returns: undefined
