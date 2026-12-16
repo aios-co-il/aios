@@ -35,6 +35,27 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 }
 
 /** Parses `[functions.<name>]` sections and their `entrypoint` values from a config.toml string. */
+/** Names declared more than once as `[functions.<name>]` (invalid TOML for Supabase). */
+export function duplicateFunctionSections(configToml: string): Array<string> {
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+
+  for (const rawLine of configToml.split(/\r?\n/)) {
+    const line = rawLine.replace(/#.*$/, "").trim();
+    const sectionMatch = line.match(SECTION_RE);
+    if (!sectionMatch) {
+      continue;
+    }
+    const name = sectionMatch[1];
+    if (seen.has(name)) {
+      duplicates.add(name);
+    }
+    seen.add(name);
+  }
+
+  return [...duplicates].sort();
+}
+
 export function parseDeclaredFunctions(
   configToml: string,
 ): Map<string, string | null> {
@@ -78,8 +99,15 @@ export function checkEdgeFunctionConfig(
   const functionsDir = join(supabaseDir, "functions");
   const configPath = join(supabaseDir, "config.toml");
   const failures: Array<string> = [];
+  const configToml = readFileSync(configPath, "utf8");
 
-  const declared = parseDeclaredFunctions(readFileSync(configPath, "utf8"));
+  for (const name of duplicateFunctionSections(configToml)) {
+    failures.push(
+      `supabase/config.toml declares [functions.${name}] more than once`,
+    );
+  }
+
+  const declared = parseDeclaredFunctions(configToml);
   const folders = readdirSync(functionsDir, { withFileTypes: true })
     .filter(
       (entry) =>

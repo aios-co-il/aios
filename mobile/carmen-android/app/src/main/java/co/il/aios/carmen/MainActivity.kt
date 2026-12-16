@@ -98,9 +98,15 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    /** Carmen's portrait in the organization's style as last read. */
+    /** Carmen's portrait and labels in the organization's style as last read. */
     private fun showPortrait() {
         CarmenLook.showPortrait(findViewById(R.id.home_portrait))
+        val voice = CarmenLook.voice(this)
+        val talkLabel = voice.line(getString(R.string.talk_to_carmen))
+        findViewById<Button>(R.id.talk_button).text = talkLabel
+        findViewById<android.view.View>(R.id.home_portrait_frame).contentDescription = talkLabel
+        findViewById<Button>(R.id.chat_button).text = voice.line(getString(R.string.write_to_carmen))
+        findViewById<Button>(R.id.home_settings_button).text = voice.line(getString(R.string.settings))
     }
 
     private fun toggleListening(on: Boolean) {
@@ -133,13 +139,15 @@ class MainActivity : AppCompatActivity() {
     private fun render() {
         val serviceStatus = WakeWordService.status
         listenSwitch.isChecked = serviceStatus != WakeWordService.Status.STOPPED
-        status.setText(
-            when (serviceStatus) {
-                WakeWordService.Status.STOPPED -> R.string.home_off
-                WakeWordService.Status.STARTING -> R.string.home_starting
-                WakeWordService.Status.ARMED -> R.string.home_listening
-                WakeWordService.Status.ACTIVE -> R.string.home_active
-            },
+        status.text = CarmenLook.voice(this).line(
+            getString(
+                when (serviceStatus) {
+                    WakeWordService.Status.STOPPED -> R.string.home_off
+                    WakeWordService.Status.STARTING -> R.string.home_starting
+                    WakeWordService.Status.ARMED -> R.string.home_listening
+                    WakeWordService.Status.ACTIVE -> R.string.home_active
+                },
+            ),
         )
         portrait.state = when (serviceStatus) {
             WakeWordService.Status.STOPPED -> CarmenSession.State.ENDED
