@@ -22,6 +22,8 @@ BEGIN
 
   IF _jwt_role = 'service_role' OR current_user::text = 'service_role' THEN
     NULL;
+  ELSIF current_user::text IN ('postgres', 'supabase_admin') THEN
+    NULL;
   ELSIF _caller IS NOT DISTINCT FROM _user_id THEN
     NULL;
   ELSIF _caller IS NULL AND session_user IN ('postgres', 'supabase_admin') THEN
