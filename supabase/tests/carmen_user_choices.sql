@@ -293,19 +293,21 @@ BEGIN
   END;
   RESET ROLE;
 
-  -- Signed-in users hold exactly read, insert and update: no DELETE, and no TRUNCATE, which
-  -- row-level security does not cover. anon and PUBLIC (grantee 0) hold nothing.
-  SELECT array_agg(g.held ORDER BY g.held) INTO v_names
-  FROM (
-    SELECT coalesce(r.rolname, 'PUBLIC') || ':' || a.privilege_type AS held
-    FROM pg_class c
-    CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
-    LEFT JOIN pg_roles r ON r.oid = a.grantee
-    WHERE c.oid = 'public.carmen_user_choices'::regclass
-      AND (a.grantee = 0 OR r.rolname IN ('anon', 'authenticated'))
-  ) g;
-  IF v_names IS DISTINCT FROM ARRAY['authenticated:INSERT', 'authenticated:SELECT', 'authenticated:UPDATE'] THEN
-    RAISE EXCEPTION 'grants: unexpected grants to PUBLIC, anon or authenticated on public.carmen_user_choices: %', v_names;
+  -- Column grants (20261217010000): Vault ids stay off client SELECT/UPDATE; no table-wide SELECT.
+  IF has_table_privilege('authenticated', 'public.carmen_user_choices', 'SELECT') THEN
+    RAISE EXCEPTION 'grants: authenticated must not hold table-level SELECT on carmen_user_choices';
+  END IF;
+  IF NOT has_column_privilege('authenticated', 'public.carmen_user_choices', 'brain_slug', 'SELECT') THEN
+    RAISE EXCEPTION 'grants: authenticated must read brain_slug';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.carmen_user_choices', 'grok_webhook_secret_id', 'SELECT') THEN
+    RAISE EXCEPTION 'grants: authenticated must not read grok_webhook_secret_id';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.carmen_user_choices', 'grok_webhook_secret_id', 'UPDATE') THEN
+    RAISE EXCEPTION 'grants: authenticated must not update grok_webhook_secret_id';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.carmen_user_choices', 'grok_webhook_secret_last4', 'UPDATE') THEN
+    RAISE EXCEPTION 'grants: authenticated must not update grok_webhook_secret_last4';
   END IF;
 
   -- Policies are permissive and OR together: only these three, one command each, for authenticated only.

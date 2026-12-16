@@ -65,7 +65,7 @@ GRANT INSERT (
   grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header
 ) ON public.carmen_user_choices TO authenticated;
 GRANT UPDATE (
-  brain_slug, voice, updated_at, whatsapp_project_engine,
+  tenant_id, brain_slug, voice, updated_at, whatsapp_project_engine,
   grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header
 ) ON public.carmen_user_choices TO authenticated;
 GRANT ALL ON TABLE public.carmen_user_choices TO service_role;
