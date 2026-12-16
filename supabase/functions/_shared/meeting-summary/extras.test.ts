@@ -1,5 +1,10 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { deriveSummaryExtras, summaryExtrasForRecording } from "./extras.ts";
+import {
+  deriveSummaryExtras,
+  deriveSummaryExtrasWithFallback,
+  meetingSummaryExtrasModel,
+  summaryExtrasForRecording,
+} from "./extras.ts";
 import type { DbClient } from "../supabase-clients.ts";
 
 const input = {
@@ -53,6 +58,48 @@ Deno.test("a stalled extras request is aborted at the deadline", async () => {
 });
 
 Deno.test(
+  "deriveSummaryExtrasWithFallback uses markdown when the model fails",
+  async () => {
+    function failFetch() {
+      return Promise.resolve(new Response("error", { status: 500 }));
+    }
+    const summary = `## תקציר מנהלים
+• נקודה
+
+## משימות לביצוע
+| משימה | אחראי | דדליין |
+| --- | --- | --- |
+| לשלוח | דוד | מחר |`;
+
+    const extras = await deriveSummaryExtrasWithFallback(
+      {
+        apiKey: "oa-key",
+        tenantId: "tenant",
+        summary,
+        meetingDate: null,
+        recordingId: "rec",
+      },
+      failFetch,
+    );
+
+    assertEquals(extras?.tasks.length, 1);
+    assertEquals(extras?.tasks[0].title, "לשלוח");
+  },
+);
+
+Deno.test("meetingSummaryExtrasModel defaults to gpt-4o-mini", () => {
+  const saved = Deno.env.get("MEETING_SUMMARY_EXTRAS_MODEL");
+  Deno.env.delete("MEETING_SUMMARY_EXTRAS_MODEL");
+  try {
+    assertEquals(meetingSummaryExtrasModel(), "gpt-4o-mini");
+  } finally {
+    if (saved !== undefined) {
+      Deno.env.set("MEETING_SUMMARY_EXTRAS_MODEL", saved);
+    }
+  }
+});
+
+Deno.test(
   "without the platform OpenAI key the extras are skipped",
   async () => {
     const saved = Deno.env.get("OPENAI_API_KEY");
@@ -62,10 +109,11 @@ Deno.test(
         {} as DbClient,
         "tenant",
         "recording",
-        "## סיכום",
+        "## תקציר מנהלים\n• ללא משימות",
       );
 
-      assertEquals(extras, null);
+      assertEquals(extras?.tasks.length, 0);
+      assertEquals(extras?.short.includes("ללא משימות"), true);
     } finally {
       if (saved !== undefined) {
         Deno.env.set("OPENAI_API_KEY", saved);
