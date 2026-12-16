@@ -1,9 +1,16 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { handleChatSupport } from "./chat-support.ts";
 
-for (const flag of [true, false, "true", "false"]) {
+for (const { flag, expected, action, queued } of [
+  { flag: true, expected: true, action: "deploy", queued: true },
+  { flag: false, expected: false, action: "deploy", queued: false },
+  { flag: "true", expected: true, action: "deploy", queued: true },
+  { flag: "false", expected: false, action: "deploy", queued: false },
+  { flag: true, expected: true, action: 0, queued: false },
+  { flag: true, expected: true, action: 1, queued: false },
+] as const) {
   Deno.test(
-    `chat support normalizes approval flag ${JSON.stringify(flag)}`,
+    `chat support normalizes approval ${JSON.stringify(flag)} and action ${JSON.stringify(action)}`,
     async () => {
       const tables: Array<string> = [];
       const client = {
@@ -21,7 +28,7 @@ for (const flag of [true, false, "true", "false"]) {
                 message: {
                   content: JSON.stringify({
                     response: "Reply",
-                    action_needed: "deploy",
+                    action_needed: action,
                     requires_approval: flag,
                   }),
                 },
@@ -40,11 +47,10 @@ for (const flag of [true, false, "true", "false"]) {
           null,
         );
         const body = await response.json();
-        const expected = flag === true || flag === "true";
 
-        assertEquals(tables.includes("agent_approval_queue"), expected);
+        assertEquals(tables.includes("agent_approval_queue"), queued);
         assertEquals(body.requires_approval, expected);
-        assertEquals(body.response.includes("⏳"), expected);
+        assertEquals(body.response.includes("⏳"), queued);
       } finally {
         globalThis.fetch = originalFetch;
       }

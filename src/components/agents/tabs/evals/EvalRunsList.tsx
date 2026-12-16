@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Tables } from "../../../../integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";

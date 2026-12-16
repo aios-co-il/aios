@@ -1,4 +1,4 @@
-import type { Tables } from "../../../../integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
 import { GitBranch, RotateCw } from "lucide-react";

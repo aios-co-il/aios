@@ -1,5 +1,5 @@
 import { countEvalCases } from "./evalDataset";
-import type { Tables } from "../../../../integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { Play, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

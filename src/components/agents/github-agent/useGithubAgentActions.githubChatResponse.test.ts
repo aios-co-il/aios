@@ -49,3 +49,20 @@ describe("parseChatSupportResponse", () => {
     }
   });
 });
+
+it("rejects numeric actions without coercing zero into a visible action", () => {
+  for (const action_needed of [0, 1, -1]) {
+    expect(
+      parseChatSupportResponse({
+        response: "Reply",
+        action_needed,
+        requires_approval: true,
+      })?.action_needed,
+    ).toBeUndefined();
+  }
+  for (const action_needed of ["0", "code_fix"]) {
+    expect(parseChatSupportResponse({ action_needed })?.action_needed).toBe(
+      action_needed,
+    );
+  }
+});

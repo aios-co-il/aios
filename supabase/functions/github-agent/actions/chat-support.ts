@@ -83,7 +83,18 @@ ${JSON.stringify(userContext, null, 2)}
     parsed = { response: content, action_needed: null };
   }
 
-  parsed.requires_approval = requiresApproval(parsed.requires_approval);
+  if (
+    parsed.action_needed != null &&
+    typeof parsed.action_needed !== "string"
+  ) {
+    console.warn("[github-agent] rejected non-string action type");
+    parsed.action_needed = null;
+  }
+
+  // Preserve omitted optional fields in the existing response contract.
+  if (parsed.requires_approval !== undefined) {
+    parsed.requires_approval = requiresApproval(parsed.requires_approval);
+  }
 
   // If action needed and requires approval, add to queue
   if (parsed.action_needed && parsed.requires_approval) {

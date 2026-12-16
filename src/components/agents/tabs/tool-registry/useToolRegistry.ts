@@ -1,7 +1,13 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { readAgentTool, type AgentTool, toToolPayload } from "./agentTool";
+import {
+  readAgentTool,
+  type AgentTool,
+  readToolInputSchema,
+  EMPTY_TOOL,
+} from "./agentTool";
 
 /**
  * The tenant's tools plus the global ones (`tenant_id` null), and the writes
@@ -125,4 +131,32 @@ async function setToolEnabled({
   if (error) {
     throw error;
   }
+}
+
+/**
+ * The row to write: always stamped with the current tenant, the edited JSON
+ * schema parsed (empty text means an empty object schema).
+ */
+export function toToolPayload(
+  tool: AgentTool,
+  schemaText: string,
+  tenantId: string | undefined,
+) {
+  let decoded: unknown;
+  try {
+    decoded = schemaText ? JSON.parse(schemaText) : EMPTY_TOOL.input_schema;
+  } catch {
+    throw new Error("Input schema אינו JSON תקין");
+  }
+
+  const parsedSchema = readToolInputSchema(decoded);
+
+  return {
+    ...tool,
+    tenant_id: tenantId,
+    input_schema: parsedSchema,
+    category: tool.category ?? "general",
+    handler_ref: tool.handler_ref || null,
+    display_name: tool.display_name || tool.name,
+  } satisfies TablesInsert<"agent_tools">;
 }

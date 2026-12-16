@@ -1,5 +1,5 @@
 import { readActionDetails } from "./actionDetails";
-import type { Tables } from "../../../../integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { Activity } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";

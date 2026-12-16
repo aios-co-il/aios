@@ -20,7 +20,10 @@ it("shows valid tool names and excludes invalid siblings from the count", () => 
         tenant_id: "tenant",
         transport: "sse",
         url: "https://example.com/mcp",
-        available_tools: [{ name: "valid" }, { name: 42 }],
+        available_tools: [
+          { name: "valid" },
+          { name: 42, private_marker: "private-mcp-payload" },
+        ],
       }}
       resyncing={false}
       onResync={vi.fn()}
@@ -32,6 +35,8 @@ it("shows valid tool names and excludes invalid siblings from the count", () => 
   expect(screen.getByText("1")).toBeVisible();
   expect(screen.queryByText("42")).not.toBeInTheDocument();
   expect(warning).toHaveBeenCalledOnce();
-  expect(JSON.stringify(warning.mock.calls)).not.toContain("Invalid task");
+  expect(JSON.stringify(warning.mock.calls)).not.toContain(
+    "private-mcp-payload",
+  );
   warning.mockRestore();
 });

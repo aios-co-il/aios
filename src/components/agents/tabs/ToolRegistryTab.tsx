@@ -4,12 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-import {
-  type AgentTool,
-  EMPTY_TOOL,
-  groupByCategory,
-  schemaTextOf,
-} from "./tool-registry/agentTool";
+import { type AgentTool, EMPTY_TOOL } from "./tool-registry/agentTool";
 import { ToolEditorDialog } from "./tool-registry/ToolEditorDialog";
 import { ToolRegistryRow } from "./tool-registry/ToolRegistryRow";
 import { useToolRegistry } from "./tool-registry/useToolRegistry";
@@ -31,7 +26,7 @@ export function ToolRegistryTab() {
   function openEditor(tool?: AgentTool) {
     const draft = { ...(tool ?? EMPTY_TOOL) };
     setEditing(draft);
-    setSchemaText(schemaTextOf(draft));
+    setSchemaText(JSON.stringify(draft.input_schema, null, 2));
   }
 
   /** Delete a tool after the user confirms. */
@@ -119,4 +114,15 @@ export function ToolRegistryTab() {
       />
     </div>
   );
+}
+
+/** The tools grouped by category, in the order they arrive. */
+function groupByCategory(tools: Array<AgentTool>) {
+  const byCategory: Record<string, Array<AgentTool>> = {};
+  for (const tool of tools) {
+    const category = tool.category || "general";
+    (byCategory[category] ||= []).push(tool);
+  }
+
+  return byCategory;
 }

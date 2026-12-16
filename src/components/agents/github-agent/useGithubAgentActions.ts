@@ -138,7 +138,7 @@ const text = z
 
 const chatSupportResponseSchema = z.object({
   response: text,
-  action_needed: text,
+  action_needed: z.string().optional().catch(undefined),
   requires_approval: z.unknown().transform(requiresApproval),
   severity: text,
 });

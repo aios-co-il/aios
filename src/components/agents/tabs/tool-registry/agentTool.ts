@@ -1,8 +1,5 @@
 import { z } from "zod";
-import type {
-  Json,
-  TablesInsert,
-} from "../../../../integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 /** One `agent_tools` row as the registry edits it. */
 export type AgentTool = {
@@ -33,50 +30,6 @@ export const EMPTY_TOOL: AgentTool = {
   requires_approval: false,
   enabled: true,
 };
-
-/** The tools grouped by category, in the order they arrive. */
-export function groupByCategory(tools: Array<AgentTool>) {
-  const byCategory: Record<string, Array<AgentTool>> = {};
-  for (const tool of tools) {
-    const category = tool.category || "general";
-    (byCategory[category] ||= []).push(tool);
-  }
-
-  return byCategory;
-}
-
-/** The schema text the editor starts with. */
-export function schemaTextOf(tool: AgentTool) {
-  return JSON.stringify(tool.input_schema ?? EMPTY_SCHEMA, null, 2);
-}
-
-/**
- * The row to write: always stamped with the current tenant, the edited JSON
- * schema parsed (empty text means an empty object schema).
- */
-export function toToolPayload(
-  tool: AgentTool,
-  schemaText: string,
-  tenantId: string | undefined,
-) {
-  let decoded: unknown;
-  try {
-    decoded = schemaText ? JSON.parse(schemaText) : EMPTY_SCHEMA;
-  } catch {
-    throw new Error("Input schema אינו JSON תקין");
-  }
-
-  const parsedSchema = readToolInputSchema(decoded);
-
-  return {
-    ...tool,
-    tenant_id: tenantId,
-    input_schema: parsedSchema,
-    category: tool.category ?? "general",
-    handler_ref: tool.handler_ref || null,
-    display_name: tool.display_name || tool.name,
-  } satisfies TablesInsert<"agent_tools">;
-}
 
 const handlerKind = z.enum(["edge", "internal", "mcp"]);
 
@@ -121,13 +74,31 @@ const schemaType = z.enum([
 type SchemaType = z.infer<typeof schemaType>;
 
 /** JSON Schema keywords consumed by tool callers; extensions remain validated JSON. */
+type ToolSubschema = boolean | ToolInputSchema;
+
 type ToolInputSchema = {
   type?: SchemaType | Array<SchemaType>;
-  properties?: Record<string, ToolInputSchema>;
-  items?: ToolInputSchema;
+  properties?: Record<string, ToolSubschema>;
+  items?: ToolSubschema;
+  anyOf?: Array<ToolSubschema>;
+  allOf?: Array<ToolSubschema>;
+  oneOf?: Array<ToolSubschema>;
+  prefixItems?: Array<ToolSubschema>;
+  $defs?: Record<string, ToolSubschema>;
+  definitions?: Record<string, ToolSubschema>;
+  patternProperties?: Record<string, ToolSubschema>;
+  dependentSchemas?: Record<string, ToolSubschema>;
+  not?: ToolSubschema;
+  if?: ToolSubschema;
+  then?: ToolSubschema;
+  else?: ToolSubschema;
+  contains?: ToolSubschema;
+  propertyNames?: ToolSubschema;
+  unevaluatedProperties?: ToolSubschema;
+  unevaluatedItems?: ToolSubschema;
   required?: Array<string>;
   description?: string;
-  additionalProperties?: boolean | ToolInputSchema;
+  additionalProperties?: ToolSubschema;
 };
 
 // Only extension keywords and literal defaults use the storage JSON boundary.
@@ -142,20 +113,40 @@ const jsonValue: z.ZodType<Json> = z.lazy(() =>
   ]),
 );
 
+const subschema: z.ZodType<ToolSubschema> = z.lazy(() =>
+  z.union([z.boolean(), toolInputSchema]),
+);
+
 const toolInputSchema: z.ZodType<ToolInputSchema> = z.lazy(() =>
   z
     .object({
       type: z.union([schemaType, z.array(schemaType)]).optional(),
-      properties: z.record(toolInputSchema).optional(),
-      items: toolInputSchema.optional(),
+      properties: z.record(subschema).optional(),
+      items: subschema.optional(),
+      anyOf: z.array(subschema).optional(),
+      allOf: z.array(subschema).optional(),
+      oneOf: z.array(subschema).optional(),
+      prefixItems: z.array(subschema).optional(),
+      $defs: z.record(subschema).optional(),
+      definitions: z.record(subschema).optional(),
+      patternProperties: z.record(subschema).optional(),
+      dependentSchemas: z.record(subschema).optional(),
+      not: subschema.optional(),
+      if: subschema.optional(),
+      then: subschema.optional(),
+      else: subschema.optional(),
+      contains: subschema.optional(),
+      propertyNames: subschema.optional(),
+      unevaluatedProperties: subschema.optional(),
+      unevaluatedItems: subschema.optional(),
       required: z.array(z.string()).optional(),
       description: z.string().optional(),
-      additionalProperties: z.union([z.boolean(), toolInputSchema]).optional(),
+      additionalProperties: subschema.optional(),
     })
     .catchall(jsonValue),
 );
 
 /** Reject invalid schema keywords before tool definitions reach storage or callers. */
-function readToolInputSchema(value: unknown): ToolInputSchema {
+export function readToolInputSchema(value: unknown): ToolInputSchema {
   return toolInputSchema.parse(value);
 }
