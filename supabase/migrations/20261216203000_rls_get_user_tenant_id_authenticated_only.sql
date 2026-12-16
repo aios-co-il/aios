@@ -152,7 +152,10 @@ BEGIN
       _pol.policyname,
       _pol.schemaname,
       _pol.tablename,
-      CASE WHEN _pol.permissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
+      CASE
+        WHEN _pol.permissive = 'PERMISSIVE' THEN 'PERMISSIVE'
+        ELSE 'RESTRICTIVE'
+      END,
       _pol.cmd
     );
 
