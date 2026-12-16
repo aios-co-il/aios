@@ -2,7 +2,10 @@ import { buildTree } from "./useAgentMemory/buildTree";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import type { Json } from "@/integrations/supabase/types";
+import {
+  readMemoryMetadata,
+  type MemoryMetadata,
+} from "./useAgentMemory/memoryMetadata";
 
 export interface MemoryItem {
   id: string;
@@ -15,7 +18,7 @@ export interface MemoryItem {
   summary: string | null;
   importance: number;
   ref_date?: string | null;
-  metadata?: Json;
+  metadata?: MemoryMetadata;
   created_at: string;
 }
 
@@ -64,7 +67,10 @@ export function useAgentMemory(
         throw error;
       }
 
-      return data ?? [];
+      return (data ?? []).map((row) => ({
+        ...row,
+        metadata: readMemoryMetadata(row.metadata),
+      }));
     },
   });
 }
@@ -171,7 +177,10 @@ export function useCarmenMemoryPointers(
         throw error;
       }
 
-      return data ?? [];
+      return (data ?? []).map((row) => ({
+        ...row,
+        metadata: readMemoryMetadata(row.metadata),
+      }));
     },
   });
 }

@@ -1,16 +1,11 @@
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { normalizeTaskType } from "./sessionTaskType.ts";
 // Carmen Self-Learning — analyzes a closed WhatsApp session and extracts insights
 // into carmen_memory_pointers + carmen_memory_episodes.
-import {
-  svc,
-  embed,
-  upsertPointer,
-  shortText,
-} from "../_shared/carmen-memory.ts";
+import { embed, upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { analysisKey } from "./analysis-key.ts";
-import type { Json } from "../_shared/database.types.ts";
-import { readHistoryEntry } from "./history-entry.ts";
+import { readHistory, type HistoryEntry } from "./history-entry.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,7 +33,7 @@ type Insight = {
 type LearnSession = {
   id: string;
   tenant_id: string;
-  conversation_history: Json | null;
+  conversation_history: Array<HistoryEntry>;
   user_id?: string | null;
   sender_name: string | null;
   phone: string | null;
@@ -136,7 +131,7 @@ function buildSchema() {
 
 /** Analyze the accepted session history for durable learning. */
 async function analyze(
-  history: Array<unknown>,
+  history: Array<HistoryEntry>,
   apiKey: string | null,
 ): Promise<Insight | null> {
   if (!apiKey) {
@@ -149,9 +144,7 @@ async function analyze(
 
   const trimmed = history.slice(-40);
   const transcript = trimmed
-    .map((raw) => {
-      const m = readHistoryEntry(raw);
-
+    .map((m) => {
       return `[${m.role || m.direction || "?"}] ${shortText(m.content || m.message || m.text, 500)}`;
     })
     .join("\n");
@@ -222,7 +215,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const supabase = svc();
+    const supabase = serviceClient();
 
     // Load the conversation: a WhatsApp session, or (additive) a Command
     // Center / in-app conversation from ai_conversations — normalized to the
@@ -243,7 +236,10 @@ Deno.serve(async (req) => {
         });
       }
 
-      session = data;
+      session = {
+        ...data,
+        conversation_history: readHistory(data.conversation_history),
+      };
     } else {
       const { data, error: cErr } = await supabase
         .from("ai_conversations")
@@ -265,7 +261,7 @@ Deno.serve(async (req) => {
       session = {
         id: data.id,
         tenant_id: data.tenant_id,
-        conversation_history: data.messages,
+        conversation_history: readHistory(data.messages),
         user_id: data.user_id,
         sender_name: data.title || "שיחת דשבורד",
         phone: null,

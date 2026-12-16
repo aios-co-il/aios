@@ -1,5 +1,5 @@
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { requireAuth } from "../_shared/security.ts";
-import { svc } from "../_shared/carmen-memory.ts";
 import { errorMessage } from "../_shared/error-message.ts";
 
 export const corsHeaders = {
@@ -48,7 +48,7 @@ export function createBackfillHandler(
 
 /** Only verified super admins and internal service callers run tenant-wide backfills. */
 async function isBackfillAdmin(userId: string): Promise<boolean> {
-  const { data, error } = await svc().rpc("is_super_admin", {
+  const { data, error } = await serviceClient().rpc("is_super_admin", {
     _user_id: userId,
   });
   if (error) {

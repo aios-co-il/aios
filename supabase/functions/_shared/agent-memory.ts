@@ -3,7 +3,6 @@ export { summarizeAndStoreAgentMemory } from "./agent-memory/summarize.ts";
 // Per-agent automatic memory: summarize + embed + store after each non-Carmen run.
 
 import { aiEmbed } from "./ai.ts";
-import type { Json } from "./database.types.ts";
 import { errorMessage } from "./error-message.ts";
 import type { DbClient } from "./supabase-clients.ts";
 
@@ -116,7 +115,13 @@ export async function saveAgentMemory(opts: {
   title: string;
   summary: string;
   importance?: number;
-  metadata?: Json;
+  metadata?: {
+    source?: string;
+    key?: string;
+    user_id?: string;
+    surface?: string;
+    trigger?: string;
+  };
 }) {
   try {
     if (!opts.summary?.trim() || !opts.agent_id) {

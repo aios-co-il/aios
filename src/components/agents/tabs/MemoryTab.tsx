@@ -1,3 +1,4 @@
+import { readMemoryMetadata } from "@/hooks/useAgentMemory/memoryMetadata";
 import { CATEGORY_META } from "./memory-library/categoryMeta";
 import { useState, useMemo } from "react";
 import {
@@ -107,11 +108,11 @@ function useCarmenItems(cat: string | null, sub: string | null | undefined) {
       importance: e.importance,
       ref_date: e.ref_date,
       created_at: e.created_at,
-      metadata: {
+      metadata: readMemoryMetadata({
         topic_tags: e.topic_tags,
         participants: e.participants,
         access_count: e.access_count,
-      },
+      }),
     }));
 
     return { data: items, isLoading: episodes.isLoading };

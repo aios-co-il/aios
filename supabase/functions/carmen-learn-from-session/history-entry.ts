@@ -16,3 +16,8 @@ export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export function readHistoryEntry(raw: unknown): HistoryEntry {
   return historyEntrySchema.parse(raw);
 }
+
+/** Validate stored session history before exposing typed conversation entries. */
+export function readHistory(value: unknown): Array<HistoryEntry> {
+  return Array.isArray(value) ? value.map(readHistoryEntry) : [];
+}

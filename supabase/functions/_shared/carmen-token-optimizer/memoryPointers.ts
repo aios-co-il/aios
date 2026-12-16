@@ -14,7 +14,7 @@ export async function fetchRelevantMemoryPointers(
   queryText: string,
   limit = 8,
 ): Promise<Array<MemoryPointerHit>> {
-  const q = String(queryText || "").trim();
+  const q = queryText.trim();
   if (!q || !tenantIds.length) {
     return [];
   }

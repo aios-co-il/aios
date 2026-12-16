@@ -1,12 +1,6 @@
 // Shared helpers for Carmen Memory Kingdom
 import { aiEmbed } from "./ai.ts";
 import type { TablesInsert } from "./database.types.ts";
-import { type DbClient, serviceClient } from "./supabase-clients.ts";
-
-/** Create the service-role client used by memory indexing. */
-export function svc(): DbClient {
-  return serviceClient();
-}
 
 // Embeddings via OpenAI (text-embedding-3-small, 1536 dims). Re-exported under
 // the historical name so existing callers keep working.

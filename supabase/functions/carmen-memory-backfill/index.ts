@@ -1,9 +1,10 @@
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { createBackfillHandler, corsHeaders } from "./handler.ts";
 import { seedTasks, seedMessages } from "./seedActivity.ts";
 // (provider migrated to OpenAI via _shared — touch to force redeploy)
 // Carmen Memory Backfill — seed knowledge kingdom from existing data
 // Idempotent. Run per-tenant or for all tenants.
-import { svc, upsertPointer, shortText } from "../_shared/carmen-memory.ts";
+import { upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 import { readMemoryMessages } from "../_shared/memory-event.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 
@@ -12,7 +13,7 @@ type SeedModule =
 
 Deno.serve(
   createBackfillHandler(async (req) => {
-    const supabase = svc();
+    const supabase = serviceClient();
     const url = new URL(req.url);
     const tenantParam = url.searchParams.get("tenant_id");
     const module = url.searchParams.get("module") ?? "all";

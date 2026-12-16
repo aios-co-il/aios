@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { readHistoryEntry } from "./history-entry.ts";
+import { readHistoryEntry, readHistory } from "./history-entry.ts";
 
 Deno.test("readHistoryEntry keeps the entry fields of object entries", () => {
   const entry = { role: "user", content: "hi", text: 3 };
@@ -18,3 +18,22 @@ Deno.test("readHistoryEntry maps non-object entries to an empty entry", () => {
     assertEquals(readHistoryEntry(raw), {});
   }
 });
+
+Deno.test(
+  "stored history is parsed into explicit entries before session analysis",
+  () => {
+    assertEquals(
+      readHistory([
+        { role: "user", content: "Question" },
+        { direction: "out", message: "Answer" },
+        null,
+      ]),
+      [
+        { role: "user", content: "Question" },
+        { direction: "out", message: "Answer" },
+        {},
+      ],
+    );
+    assertEquals(readHistory({ content: "not an array" }), []);
+  },
+);

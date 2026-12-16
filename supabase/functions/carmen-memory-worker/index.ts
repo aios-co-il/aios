@@ -1,8 +1,9 @@
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { indexChatMessage, indexAiConversation } from "./conversationIndex.ts";
 // (provider migrated to OpenAI via _shared — touch to force redeploy)
 // Carmen Memory Worker — processes outbox into pointers/episodes
 // Idempotent, batch-based, durable (failed rows get retried)
-import { svc, upsertPointer, shortText } from "../_shared/carmen-memory.ts";
+import { upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 import type { Tables } from "../_shared/database.types.ts";
 import { errorMessage } from "../_shared/error-message.ts";
 import {
@@ -32,7 +33,7 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const supabase = svc();
+  const supabase = serviceClient();
 
   // Pull a batch of unprocessed outbox rows
   const { data: rows, error } = await supabase
