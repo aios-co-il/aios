@@ -19517,30 +19517,6 @@ export type Database = {
         Args: { p_connection_id: string; p_secret: string }
         Returns: undefined
       }
-      carmen_project_route_grok_secret_delete: {
-        Args: { p_route_id: string }
-        Returns: undefined
-      }
-      carmen_project_route_grok_secret_get: {
-        Args: { p_route_id: string }
-        Returns: string
-      }
-      carmen_project_route_grok_secret_set: {
-        Args: { p_route_id: string; p_secret: string }
-        Returns: undefined
-      }
-      carmen_user_choices_grok_secret_delete: {
-        Args: { p_tenant_id: string; p_user_id: string }
-        Returns: undefined
-      }
-      carmen_user_choices_grok_secret_get: {
-        Args: { p_tenant_id: string; p_user_id: string }
-        Returns: string
-      }
-      carmen_user_choices_grok_secret_set: {
-        Args: { p_tenant_id: string; p_user_id: string; p_secret: string }
-        Returns: undefined
-      }
       carmen_delivery_went_out: { Args: { p_status: string }; Returns: boolean }
       carmen_finding_apply_route: {
         Args: { p_decisions: Json; p_round_id: string; p_tenant_id: string }
@@ -19786,6 +19762,18 @@ export type Database = {
           project_label: string
         }[]
       }
+      carmen_project_route_grok_secret_delete: {
+        Args: { p_route_id: string }
+        Returns: undefined
+      }
+      carmen_project_route_grok_secret_get: {
+        Args: { p_route_id: string }
+        Returns: string
+      }
+      carmen_project_route_grok_secret_set: {
+        Args: { p_route_id: string; p_secret: string }
+        Returns: undefined
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -19845,6 +19833,18 @@ export type Database = {
       carmen_send_activation: {
         Args: { p_integration: string; p_phone: string; p_tenant: string }
         Returns: Json
+      }
+      carmen_user_choices_grok_secret_delete: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      carmen_user_choices_grok_secret_get: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: string
+      }
+      carmen_user_choices_grok_secret_set: {
+        Args: { p_tenant_id: string; p_user_id: string; p_secret: string }
+        Returns: undefined
       }
       chat_allowed_connection_user_ids: {
         Args: { p_tenant_id: string; p_user_id: string }
