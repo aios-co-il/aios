@@ -15,6 +15,9 @@ export async function tagUnread(
   target: TagTarget,
 ): Promise<void> {
   const { supabaseClient, tenantId, connectionUserId } = call;
+  if (!connectionUserId) {
+    return;
+  }
   const { data: unreadTag } = await supabaseClient
     .from("chat_tags")
     .select("id")

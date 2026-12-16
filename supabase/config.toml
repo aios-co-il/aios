@@ -180,7 +180,8 @@ verify_jwt = false
 entrypoint = "./functions/grok-mcp/entry.ts"
 verify_jwt = false
 
-# Teammate collaboration MCP — custom bearer (COLLABORATION_MCP_BEARER, falls back to CURSOR/GROK/CARMEN), not a JWT.
+# Shared agents, tasks and messages for AIOS teammates (Codex, Cursor, Carmen, Grok). Validates its
+# own *_MCP_BEARER secrets (collaboration-mcp/auth.ts); those clients send no Supabase JWT.
 [functions.collaboration-mcp]
 entrypoint = "./functions/collaboration-mcp/entry.ts"
 verify_jwt = false

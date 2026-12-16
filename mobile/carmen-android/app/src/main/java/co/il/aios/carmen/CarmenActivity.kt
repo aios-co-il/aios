@@ -52,6 +52,7 @@ class CarmenActivity : AppCompatActivity() {
         findViewById<View>(R.id.call_tile).clipToOutline = true
         voice = CarmenLook.voice(this)
         findViewById<TextView>(R.id.call_name).text = voice.line(getString(R.string.call_name))
+        findViewById<TextView>(R.id.call_tile_name).text = voice.line(getString(R.string.call_tile_name))
         val portrait = findViewById<ImageView>(R.id.carmen_portrait)
         CarmenLook.showPortrait(portrait)
         face = CarmenPortrait(portrait, findViewById(R.id.portrait_glow), fixedFrame = true)
