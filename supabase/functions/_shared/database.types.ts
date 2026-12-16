@@ -21674,6 +21674,10 @@ export type Database = {
         Args: { p_meta: Json; p_voice: string }
         Returns: boolean
       }
+      wa_gateway_client_belongs_to_tenant: {
+        Args: { client_id: string; tenant_id: string }
+        Returns: boolean
+      }
       wa_media_link: {
         Args: {
           p_message_id: string
