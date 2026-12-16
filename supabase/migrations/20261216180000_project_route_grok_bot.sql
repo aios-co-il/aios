@@ -87,8 +87,9 @@ COMMENT ON COLUMN public.carmen_user_choices.whatsapp_project_engine IS
 COMMENT ON COLUMN public.carmen_user_choices.grok_webhook_url IS
   'Owner default Grok Bot webhook for גרוק/grok prefix on WhatsApp; same Vault pattern as project routes.';
 
--- Browsers may not read or write grok_webhook_secret_id (Vault only); column grants stay explicit.
-REVOKE SELECT ON TABLE public.carmen_project_routes FROM authenticated;
+-- Browsers may not read or write grok_webhook_secret_id (Vault only); re-grant like
+-- 20261206190000 / 20261125173000 with explicit column SELECT (see 20261126143000).
+REVOKE ALL ON TABLE public.carmen_project_routes FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   id, tenant_id, owner_user_id, trigger_word, aliases, label, description,
   cloud_session_id, claude_project_id, allowed_phones, allowed_groups, active,
@@ -98,8 +99,9 @@ GRANT SELECT (
 ) ON public.carmen_project_routes TO authenticated;
 GRANT INSERT, UPDATE, DELETE ON TABLE public.carmen_project_routes TO authenticated;
 REVOKE INSERT, UPDATE (grok_webhook_secret_id) ON public.carmen_project_routes FROM authenticated;
+GRANT ALL ON TABLE public.carmen_project_routes TO service_role;
 
-REVOKE SELECT ON TABLE public.carmen_user_choices FROM authenticated;
+REVOKE ALL ON TABLE public.carmen_user_choices FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   tenant_id, user_id, brain_slug, voice, updated_at, whatsapp_project_engine,
   grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
@@ -107,6 +109,7 @@ GRANT SELECT (
 ) ON public.carmen_user_choices TO authenticated;
 GRANT INSERT, UPDATE ON TABLE public.carmen_user_choices TO authenticated;
 REVOKE INSERT, UPDATE (grok_webhook_secret_id) ON public.carmen_user_choices FROM authenticated;
+GRANT ALL ON TABLE public.carmen_user_choices TO service_role;
 
 -- Vault helpers for project routes (service role only).
 
