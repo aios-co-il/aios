@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CarmenLoadingScreen } from "@/components/shared/CarmenLoadingScreen";
 import { isQueryResolving } from "@/lib/queryUi";
 import { Badge } from "@/components/ui/badge";
-import { Truck, Phone, Mail, Coins, Pencil, Trash2 } from "lucide-react";
+import { Truck, Phone, Mail, Pencil, Trash2 } from "lucide-react";
 import { AddSupplierForm } from "@/components/forms/AddSupplierForm";
 import { EditSupplierDialog } from "@/components/forms/EditSupplierDialog";
 import { Button } from "@/components/ui/button";

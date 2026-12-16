@@ -1,5 +1,7 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { jsonPayloadSchema } from "../tool-input-schemas.ts";
 import type { Json } from "../../_shared/database.types.ts";
-import type { Database } from "../../_shared/database.types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { stripServerOnlyPayloadKeys } from "../../_shared/workshop/blocked-tools.ts";
@@ -11,33 +13,33 @@ type UpdateMarketingWorkItemArgs = {
   payload_patch?: Json;
 };
 
-/** Preserves the existing update_marketing_work_item executor and side-effect order. */
 export async function executeUpdateMarketingWorkItem(
   args: UpdateMarketingWorkItemArgs,
   context: ToolExecutionContext,
 ) {
+  const input = updateMarketingWorkItemInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   // The workshop's budget and project state are written only by its own server code.
   let droppedKeys: Array<string> = [];
-  let payloadPatch: Record<string, unknown> | null = null;
-  if (args.payload_patch && typeof args.payload_patch === "object") {
-    const safe = stripServerOnlyPayloadKeys(
-      args.payload_patch as Record<string, unknown>,
-    );
+  let payloadPatch: Json | undefined;
+  const patch = input.payload_patch;
+  if (patch) {
+    const safe = stripServerOnlyPayloadKeys(patch);
     droppedKeys = safe.dropped;
-    payloadPatch = safe.patch;
+    payloadPatch = workshopPayloadPatchSchema.parse(safe.patch);
   }
   // Merges the patch in SQL (payload || patch), so a concurrent workshop write survives.
   const { data: rows, error } = await supabase.rpc(
     "patch_marketing_work_item",
     {
-      p_item_id: args.item_id,
+      p_item_id: input.item_id,
       p_tenant_id: tenantId,
-      p_title: args.title != null ? String(args.title) : null,
-      p_status: args.status != null ? String(args.status) : null,
-      p_payload_patch: payloadPatch,
-    } as Database["public"]["Functions"]["patch_marketing_work_item"]["Args"],
+      p_title: input.title ?? undefined,
+      p_status: input.status ?? undefined,
+      p_payload_patch: payloadPatch ?? undefined,
+    },
   );
   if (error) {
     throw error;
@@ -56,3 +58,14 @@ export async function executeUpdateMarketingWorkItem(
     message: `לא עודכנו: ${droppedKeys.join(", ")}. את התקציב ואת מצב הפרויקט של הסדנה כותבת רק הסדנה עצמה.`,
   };
 }
+
+const updateMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    payload_patch: z.record(jsonPayloadSchema).optional(),
+    item_id: z.string({ required_error: "item_id is required" }),
+    title: z.string().optional(),
+    status: z.string().optional(),
+  }),
+);
+
+const workshopPayloadPatchSchema = z.record(jsonPayloadSchema).optional();

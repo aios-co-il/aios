@@ -336,7 +336,6 @@ export function CampaignPulseDashboard({
     isLoading: pulseSnapshotsLoading,
     isFetching: pulseSnapshotsFetching,
     refetch: refetchPulse,
-    dataUpdatedAt,
   } = useQuery({
     queryKey: [
       "pulse-dash-snapshots",

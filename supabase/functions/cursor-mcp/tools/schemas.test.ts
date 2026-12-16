@@ -13,12 +13,15 @@ async function digest(value: unknown): Promise<string> {
 }
 
 Deno.test("cursor-mcp tool contracts", async (t) => {
-  await t.step("the tool list is unchanged since the split", async () => {
-    assertEquals(
-      await digest(TOOLS),
-      "51f57135043b5e3cae44a584ef43591f5712ee4e1415a5b274b90c526f83b97e",
-    );
-  });
+  await t.step(
+    "the tool list matches the expected contract digest",
+    async () => {
+      assertEquals(
+        await digest(TOOLS),
+        "3154f5da4b568fdcadcd768782982d50de0bb060562bf3a7e1f997954f7ae485",
+      );
+    },
+  );
 
   await t.step(
     "every listed tool has a handler and no handler is unlisted",

@@ -71,7 +71,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Edit,
-  Key,
   Link2,
   UserPlus,
   MapPin,
@@ -245,7 +244,7 @@ const emptyForm = {
 };
 
 export default function WordPressSettings() {
-  const { tenant: currentTenant, tenantId } = useCurrentTenant();
+  const { tenantId } = useCurrentTenant();
   const { isSuperAdmin } = useUserRole();
   const { crossTenantAgencyIds } = useCrossTenantAgencyIds();
 
@@ -843,7 +842,7 @@ export default function WordPressSettings() {
       mode: "form" | "slug";
     }) => {
       const clean = Object.fromEntries(
-        Object.entries(mapping).filter(([_, v]) => v && v.length > 0),
+        Object.entries(mapping).filter(([, v]) => v && v.length > 0),
       );
       const payload: any = { updated_at: new Date().toISOString() };
       if (mode === "form") {
