@@ -5,18 +5,20 @@
 // never reached `done` (edge function killed mid-download, transcript artifact
 // still processing when the meeting ended, etc.).
 import {
-  AWAITING_VIDEO,
   meetingBotMediaPath,
   RECORDINGS_BUCKET,
   startVideoStorage,
-  withinVideoRetention,
 } from "./meeting-bot/video-storage.ts";
-import type { DbClient } from "./supabase-clients.ts";
+import { waitForStoredVideo } from "./meeting-bot/wait-stored-video.ts";
 import {
   extractRecallDownloads,
   recallTranscriptToText,
   retrieveRecallBot,
 } from "./recall.ts";
+import {
+  logMeetingBotFinalize,
+  logMeetingBotStep,
+} from "./meeting-pipeline-log.ts";
 import { runRecordingPipeline } from "./recording-pipeline.ts";
 import { defaultBotTopic, type MeetingPlatform } from "./meeting-url.ts";
 import { DEFAULT_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
@@ -98,8 +100,18 @@ export async function finalizeMeetingBotSession(
   session: MeetingBotSession,
 ): Promise<FinalizeResult> {
   const botId = session.external_bot_id;
+  logMeetingBotStep(session, session.zoom_recording_id, "start", "started");
   if (!botId) {
-    return { outcome: "failed", detail: "session has no external_bot_id" };
+    return logMeetingBotFinalize(
+      session,
+      session.zoom_recording_id,
+      "validate",
+      {
+        outcome: "failed",
+        detail: "session has no external_bot_id",
+      },
+      "error",
+    );
   }
 
   const botData = await retrieveRecallBot(botId);
@@ -130,10 +142,15 @@ export async function finalizeMeetingBotSession(
           updated_at: new Date().toISOString(),
         })
         .eq("id", session.id);
-      return {
-        outcome: "awaiting_transcript",
-        detail: "no media available yet",
-      };
+      return logMeetingBotFinalize(
+        session,
+        session.zoom_recording_id,
+        "media",
+        {
+          outcome: "awaiting_transcript",
+          detail: "no media available yet",
+        },
+      );
     }
     // status_detail already carries Recall's sub_code, so leave it in place.
     await admin
@@ -143,7 +160,10 @@ export async function finalizeMeetingBotSession(
         updated_at: new Date().toISOString(),
       })
       .eq("id", session.id);
-    return { outcome: "no_recording", detail: "bot produced no media" };
+    return logMeetingBotFinalize(session, session.zoom_recording_id, "media", {
+      outcome: "no_recording",
+      detail: "bot produced no media",
+    });
   }
 
   let transcription: string | null = null;
@@ -154,13 +174,22 @@ export async function finalizeMeetingBotSession(
         const parsed = recallTranscriptToText(await trRes.json());
         transcription = parsed.trim() ? parsed : null;
       } else {
-        console.error(
-          "[meeting-bot-finalize] transcript fetch failed",
-          trRes.status,
+        logMeetingBotStep(
+          session,
+          session.zoom_recording_id,
+          "transcript",
+          `fetch_http_${trRes.status}`,
+          "error",
         );
       }
-    } catch (trErr) {
-      console.error("[meeting-bot-finalize] transcript download error", trErr);
+    } catch {
+      logMeetingBotStep(
+        session,
+        session.zoom_recording_id,
+        "transcript",
+        "fetch_error",
+        "error",
+      );
     }
   }
 
@@ -248,7 +277,8 @@ export async function finalizeMeetingBotSession(
   // The webhook and the reconcile cron can both finalize a session; a second
   // run must not summarize again or undo the first run's name (AIO-587).
   if (alreadySummarized(existing)) {
-    return await finishAlreadySummarized(admin, session);
+    const result = await finishAlreadySummarized(admin, session);
+    return logMeetingBotFinalize(session, recordingId, "idempotent", result);
   }
 
   // No transcript yet. Recall's own artifact is still the best source, so wait
@@ -265,10 +295,10 @@ export async function finalizeMeetingBotSession(
           updated_at: new Date().toISOString(),
         })
         .eq("id", session.id);
-      return {
+      return logMeetingBotFinalize(session, recordingId, "transcript", {
         outcome: "awaiting_transcript",
         detail: `transcript status: ${transcriptStatus}`,
-      };
+      });
     }
 
     // Fall back to Whisper on the small mixed-audio artifact when Recall's
@@ -296,8 +326,14 @@ export async function finalizeMeetingBotSession(
             fallbackDone = true;
           }
         }
-      } catch (audErr) {
-        console.error("[meeting-bot-finalize] audio fallback failed", audErr);
+      } catch {
+        logMeetingBotStep(
+          session,
+          recordingId,
+          "audio_fallback",
+          "error",
+          "error",
+        );
       }
     }
 
@@ -316,9 +352,11 @@ export async function finalizeMeetingBotSession(
 
   // A run that started before ours may have summarized while we downloaded.
   if (await hasSummaryNow(admin, session.tenant_id, recording.id)) {
-    return await finishAlreadySummarized(admin, session);
+    const result = await finishAlreadySummarized(admin, session);
+    return logMeetingBotFinalize(session, recordingId, "idempotent", result);
   }
 
+  logMeetingBotStep(session, recordingId, "pipeline", "started");
   try {
     await runRecordingPipeline(admin, {
       recording,
@@ -342,82 +380,12 @@ export async function finalizeMeetingBotSession(
     })
     .eq("id", session.id);
 
-  return {
+  return logMeetingBotFinalize(session, recordingId, "complete", {
     outcome: "done",
     detail: transcription
       ? `transcript ${transcription.length} chars`
       : "transcribed via fallback",
-  };
-}
-
-/**
- * With no Recall transcript and no usable audio, the stored video is the last
- * source transcribe-recording can read (it uses file_path). Null when the video
- * is stored and the pipeline can run. Otherwise starts the copy and parks the
- * session as done/awaiting_video, or marks it failed when there is no video or
- * Recall's media is past the retention window.
- */
-async function waitForStoredVideo(
-  admin: DbClient,
-  session: MeetingBotSession,
-  recordingId: string,
-  hasVideo: boolean,
-): Promise<FinalizeResult | null> {
-  const { data, error } = await admin
-    .from("zoom_recordings")
-    .select("file_path")
-    .eq("tenant_id", session.tenant_id)
-    .eq("id", recordingId)
-    .maybeSingle();
-  if (error) {
-    throw new Error(`load file_path failed: ${error.message}`);
-  }
-  if (data?.file_path) {
-    return null;
-  }
-
-  // The webhook writes ended_at just before finalizing, so a null here means
-  // the meeting ended now (as the transcript wait above assumes).
-  const endedAt = session.ended_at ?? new Date().toISOString();
-  if (hasVideo && withinVideoRetention(endedAt, Date.now())) {
-    // `done`, not `processing`: the reconcile sweep would re-run finalize every
-    // minute while the copy runs. Reconcile's video retry re-copies it instead.
-    // The copy starts only once the wait is recorded: a session left in
-    // `processing` would be re-finalized, and re-copied, every minute.
-    const { error: waitError } = await admin
-      .from("meeting_bot_sessions")
-      .update({
-        status: "done",
-        status_detail: AWAITING_VIDEO,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("tenant_id", session.tenant_id)
-      .eq("id", session.id);
-    if (waitError) {
-      throw new Error(`marking the video wait failed: ${waitError.message}`);
-    }
-    await startVideoStorage(admin, session);
-    return {
-      outcome: "awaiting_video",
-      detail: "transcribes from the stored video once it is copied",
-    };
-  }
-
-  const { error: failError } = await admin
-    .from("meeting_bot_sessions")
-    .update({
-      status: "failed",
-      error: "no transcript from Recall and no audio available for fallback",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("tenant_id", session.tenant_id)
-    .eq("id", session.id);
-  if (failError) {
-    throw new Error(
-      `recording the session failure failed: ${failError.message}`,
-    );
-  }
-  return { outcome: "failed", detail: "no transcript and no usable audio" };
+  });
 }
 
 /**
