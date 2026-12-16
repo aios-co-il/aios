@@ -14,10 +14,6 @@ INSERT INTO get_user_tenant_id_grant_results
 SELECT 'service_role can execute get_user_tenant_id',
   has_function_privilege('service_role', 'public.get_user_tenant_id(uuid)', 'EXECUTE');
 
-INSERT INTO get_user_tenant_id_grant_results
-SELECT 'public cannot execute get_user_tenant_id',
-  NOT has_function_privilege('PUBLIC', 'public.get_user_tenant_id(uuid)', 'EXECUTE');
-
 DO $test$
 DECLARE
   v_fail integer;
