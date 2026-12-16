@@ -20558,6 +20558,10 @@ export type Database = {
       }
       get_user_sales_person_id: { Args: { _user_id: string }; Returns: string }
       get_user_tenant_id: { Args: { _user_id: string }; Returns: string }
+      get_wa_gateway_tenant_for_auth_user: {
+        Args: { auth_user_id: string }
+        Returns: string
+      }
       github_agent_token: { Args: { p_tenant_id: string }; Returns: string }
       github_agent_token_marker: { Args: never; Returns: string }
       github_agent_token_secret_name: {
