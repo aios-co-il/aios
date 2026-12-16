@@ -65,7 +65,9 @@ BEGIN
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'member: must see only their own picks (saw % rows)', v_rows;
   END IF;
-  SELECT * INTO v_row FROM public.carmen_user_choices;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices;
   IF v_row.user_id IS DISTINCT FROM v_me OR v_row.brain_slug IS DISTINCT FROM 'smart' OR v_row.voice IS NOT NULL THEN
     RAISE EXCEPTION 'member: the first pick must store my user, the brain and no voice (got %)', v_row;
   END IF;
@@ -74,7 +76,9 @@ BEGIN
   INSERT INTO public.carmen_user_choices (tenant_id, voice) VALUES (v_own, 'shimmer')
   ON CONFLICT (tenant_id, user_id) DO UPDATE
     SET tenant_id = EXCLUDED.tenant_id, voice = EXCLUDED.voice;
-  SELECT * INTO v_row FROM public.carmen_user_choices;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices;
   IF v_row.brain_slug IS DISTINCT FROM 'smart' OR v_row.voice IS DISTINCT FROM 'shimmer' THEN
     RAISE EXCEPTION 'member: picking a voice must keep the brain (got %)', v_row;
   END IF;
@@ -83,7 +87,9 @@ BEGIN
   INSERT INTO public.carmen_user_choices (tenant_id, brain_slug) VALUES (v_own, NULL)
   ON CONFLICT (tenant_id, user_id) DO UPDATE
     SET tenant_id = EXCLUDED.tenant_id, brain_slug = EXCLUDED.brain_slug;
-  SELECT * INTO v_row FROM public.carmen_user_choices;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices;
   IF v_row.brain_slug IS NOT NULL OR v_row.voice IS DISTINCT FROM 'shimmer' THEN
     RAISE EXCEPTION 'member: clearing the brain must keep the voice (got %)', v_row;
   END IF;
@@ -272,7 +278,9 @@ BEGIN
   IF v_rows <> 3 THEN
     RAISE EXCEPTION 'service role: must read every user''s picks in the org (saw % rows)', v_rows;
   END IF;
-  SELECT * INTO v_row FROM public.carmen_user_choices WHERE tenant_id = v_own AND user_id = v_me;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices WHERE tenant_id = v_own AND user_id = v_me;
   IF v_row.brain_slug IS DISTINCT FROM repeat('b', 64) OR v_row.voice IS DISTINCT FROM repeat('v', 64) THEN
     RAISE EXCEPTION 'member: nobody else may change my picks (got %)', v_row;
   END IF;
