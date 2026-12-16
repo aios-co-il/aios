@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
+import type { CarmenPersona } from "@/components/carmen/personas/carmenPersonas";
 import { useCarmenPersonas } from "@/components/carmen/personas/useCarmenPersonas";
 import { personalAssistantName } from "../../supabase/functions/_shared/carmen/assistant-name.ts";
 import {
@@ -16,15 +17,15 @@ import { meetingBotName } from "../../supabase/functions/_shared/meeting-bot/bot
 export function useMeetingBotIdentity() {
   const { orgName, identityPortrait, identityCustom } = useCarmenIdentity();
   const { orgStyle } = useCarmenAvatarStyle();
-  const { list } = useCarmenPersonas();
+  const { personas } = useCarmenPersonas();
 
   const assistantName = useMemo(() => {
     const orgKey = orgStylePersonaKey(orgStyle);
     const orgCharacterName = orgKey
-      ? orgBuiltinDisplayName(list.data, orgKey)
+      ? orgBuiltinDisplayName(personas, orgKey)
       : undefined;
     return personalAssistantName(orgCharacterName, orgName);
-  }, [list.data, orgName, orgStyle]);
+  }, [personas, orgName, orgStyle]);
 
   return {
     assistantName,
@@ -36,9 +37,9 @@ export function useMeetingBotIdentity() {
 
 /** The org's edit of a built-in character's display name, when the style maps to one. */
 function orgBuiltinDisplayName(
-  personas: ReturnType<typeof useCarmenPersonas>["list"]["data"],
+  personas: Array<CarmenPersona>,
   builtinKey: BuiltinPersonaKey,
 ): string | undefined {
-  const card = personas?.find((persona) => persona.builtinKey === builtinKey);
+  const card = personas.find((persona) => persona.builtinKey === builtinKey);
   return card?.orgDisplayName?.trim() || undefined;
 }
