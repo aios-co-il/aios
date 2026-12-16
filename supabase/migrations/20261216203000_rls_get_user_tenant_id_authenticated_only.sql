@@ -1,5 +1,5 @@
--- Follow-up to get_user_tenant_id anon revoke (#2326): stop evaluating the helper under anon-facing RLS,
--- deterministic tenant ordering, and block cross-user RPC lookup for JWT callers.
+-- Follow-up to get_user_tenant_id anon revoke (#2326): align effective tenant resolution,
+-- scope RLS that calls get_user_tenant_id to authenticated, and revoke anon on role/agency helpers.
 
 CREATE OR REPLACE FUNCTION public.get_user_tenant_id(_user_id uuid)
 RETURNS uuid
@@ -28,38 +28,97 @@ BEGIN
   RETURN (
     SELECT tenant_id
     FROM (
-      SELECT tenant_id, 0 AS ord
-      FROM public.user_active_tenant
-      WHERE user_id = _user_id
+      SELECT uat.tenant_id, 0 AS ord
+      FROM public.user_active_tenant uat
+      WHERE uat.user_id = _user_id
       UNION ALL
-      SELECT tenant_id, 1 AS ord
+      SELECT picked.tenant_id, 1 AS ord
       FROM (
-        SELECT tenant_id
-        FROM public.tenant_users
-        WHERE user_id = _user_id
-        ORDER BY created_at ASC, tenant_id ASC
+        SELECT tu.tenant_id
+        FROM public.tenant_users tu
+        WHERE tu.user_id = _user_id
+        ORDER BY tu.created_at ASC, tu.id ASC
         LIMIT 1
-      ) fallback
+      ) picked
     ) ranked
-    ORDER BY ord ASC, tenant_id ASC
+    ORDER BY ranked.ord ASC
     LIMIT 1
   );
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.get_effective_tenant_id()
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+  SELECT public.get_user_tenant_id(auth.uid());
+$function$;
+
 REVOKE EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.get_user_tenant_id(uuid) TO authenticated, service_role;
 
+REVOKE EXECUTE ON FUNCTION public.get_effective_tenant_id() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_effective_tenant_id() TO authenticated, service_role;
 
--- Policies that call get_user_tenant_id apply to authenticated callers only (discovered from catalog;
--- static names drift from schema.sql).
+-- Role / membership helpers must not be callable with arbitrary user ids as anon.
+DO $revoke_helpers$
+DECLARE
+  _fn record;
+BEGIN
+  FOR _fn IN
+    SELECT p.oid::regprocedure AS sig
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef
+      AND p.proname = ANY (
+        ARRAY[
+          'has_role',
+          'is_super_admin',
+          'is_seo_staff',
+          'user_owns_agency',
+          'user_manages_agency',
+          'user_has_agency_access',
+          'user_has_cross_tenant_agency_access',
+          'user_has_cross_tenant_client_access',
+          'user_has_cross_tenant_integration_access',
+          'user_has_seo_scope',
+          'user_is_restricted_client_viewer',
+          'user_can_access_client',
+          'user_can_access_crm_table',
+          'user_can_view_campaigner',
+          'can_access_agency',
+          'can_view_cross_tenant_campaigner',
+          'get_user_agency_ids',
+          'get_user_campaigner_id',
+          'get_user_client_ids',
+          'get_user_sales_person_id',
+          'get_user_sales_person_agency_ids',
+          'get_cross_tenant_campaigner_ids',
+          'is_channel_member',
+          'user_has_integration_permission',
+          'is_user_admin_of_automation_source_tenant',
+          'is_user_in_automation_source_tenant'
+        ]::name[]
+      )
+  LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', _fn.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', _fn.sig);
+  END LOOP;
+END;
+$revoke_helpers$;
+
+-- Idempotent DROP/CREATE: same USING/WITH CHECK, TO authenticated only (staging + prod catalog).
 DO $policy_scope$
 DECLARE
   _pol record;
+  _sql text;
 BEGIN
   FOR _pol IN
-    SELECT schemaname, tablename, policyname, roles
+    SELECT schemaname, tablename, policyname, permissive, cmd, qual, with_check
     FROM pg_policies
     WHERE schemaname IN ('public', 'storage')
       AND (
@@ -70,11 +129,27 @@ BEGIN
       AND NOT (roles = ARRAY['service_role']::name[])
   LOOP
     EXECUTE format(
-      'ALTER POLICY %I ON %I.%I TO authenticated',
+      'DROP POLICY IF EXISTS %I ON %I.%I',
       _pol.policyname,
       _pol.schemaname,
       _pol.tablename
     );
+
+    _sql := format(
+      'CREATE POLICY %I ON %I.%I AS %s FOR %s TO authenticated',
+      _pol.policyname,
+      _pol.schemaname,
+      _pol.tablename,
+      CASE WHEN _pol.permissive THEN 'PERMISSIVE' ELSE 'RESTRICTIVE' END,
+      _pol.cmd
+    );
+    IF _pol.qual IS NOT NULL THEN
+      _sql := _sql || format(' USING (%s)', _pol.qual);
+    END IF;
+    IF _pol.with_check IS NOT NULL THEN
+      _sql := _sql || format(' WITH CHECK (%s)', _pol.with_check);
+    END IF;
+    EXECUTE _sql;
   END LOOP;
 END;
 $policy_scope$;
