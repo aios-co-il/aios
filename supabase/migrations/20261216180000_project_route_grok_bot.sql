@@ -115,13 +115,9 @@ GRANT DELETE ON TABLE public.carmen_project_routes TO authenticated;
 GRANT ALL ON TABLE public.carmen_project_routes TO service_role;
 
 REVOKE ALL ON TABLE public.carmen_user_choices FROM PUBLIC, anon, authenticated;
-GRANT SELECT (
-  tenant_id, user_id, brain_slug, voice, updated_at, whatsapp_project_engine,
-  grok_webhook_url, grok_webhook_auth, grok_webhook_signature_header,
-  grok_webhook_secret_last4
-) ON public.carmen_user_choices TO authenticated;
--- Table INSERT/UPDATE (not column-scoped): upserts omit user_id and rely on defaults.
-GRANT INSERT, UPDATE ON TABLE public.carmen_user_choices TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.carmen_user_choices TO authenticated;
+-- Hide Vault id from SELECT * while keeping upserts and brain/voice picks working.
+REVOKE SELECT (grok_webhook_secret_id) ON public.carmen_user_choices FROM authenticated;
 GRANT ALL ON TABLE public.carmen_user_choices TO service_role;
 
 -- Vault helpers for project routes (service role only).
