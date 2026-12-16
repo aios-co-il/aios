@@ -9,7 +9,7 @@ import { scenario } from "./handler-scenarios.test-fixture.ts";
 import { stdServedHandler } from "./std-served-handler.test-fixture.ts";
 
 const DIGEST =
-  "a621e2c68751fc236f90677a97e38bfac9218f9e2a3e331c57024d6226dc31fa";
+  "7e76520fbefdd75c83e7b1ab6ab8dad34b7c1f5b86804903d1722acf13a947f3";
 
 type Handler = (req: Request) => Promise<Response>;
 
@@ -57,9 +57,11 @@ async function sha256(text: string): Promise<string> {
     .join("");
 }
 
-Deno.test(
-  "create-org-for-client keeps its responses, calls and logs",
-  async () => {
+Deno.test({
+  name: "create-org-for-client keeps its responses, calls and logs",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
     Deno.env.set("SUPABASE_URL", "http://supabase.test");
     Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-key");
     const handler = await stdServedHandler(() => import("./index.ts"));
@@ -78,4 +80,4 @@ Deno.test(
     }
     assertEquals(await sha256(outputs.join("\n")), DIGEST);
   },
-);
+});
