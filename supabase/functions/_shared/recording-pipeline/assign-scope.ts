@@ -51,6 +51,7 @@ export async function assignRecordingScope(
         const { data: matchedClient } = await admin
           .from("clients")
           .select("agency_id")
+          .eq("tenant_id", opts.recording.tenant_id)
           .eq("id", clientId)
           .maybeSingle();
         await admin
@@ -62,11 +63,13 @@ export async function assignRecordingScope(
             campaigner_ids: [],
             summary_scope: "client",
           })
+          .eq("tenant_id", opts.recording.tenant_id)
           .eq("id", opts.recordingId);
       } else {
         await admin
           .from("zoom_recordings")
           .update({ suggested_client_id: match.clientId })
+          .eq("tenant_id", opts.recording.tenant_id)
           .eq("id", opts.recordingId);
       }
     } else if (
@@ -83,6 +86,7 @@ export async function assignRecordingScope(
           campaigner_ids: campaignerIds,
           summary_scope: "campaigner",
         })
+        .eq("tenant_id", opts.recording.tenant_id)
         .eq("id", opts.recordingId);
     }
   }
@@ -115,6 +119,7 @@ export async function assignRecordingScope(
         campaigner_ids: campaignerIds,
         summary_scope: summaryScope,
       })
+      .eq("tenant_id", opts.recording.tenant_id)
       .eq("id", opts.recordingId);
   }
 

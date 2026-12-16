@@ -88,6 +88,7 @@ export async function runRecordingPipeline(
 מארח: ${recording.host_email || "לא צוין"}`;
 
   const target = await resolveSummaryTarget(admin, {
+    tenantId: recording.tenant_id,
     clientId: scope.clientId,
     leadId,
     campaignerIds: scope.campaignerIds,

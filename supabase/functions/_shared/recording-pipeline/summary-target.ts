@@ -11,6 +11,7 @@ export type SummaryTarget = {
 export async function resolveSummaryTarget(
   admin: any,
   opts: {
+    tenantId: string;
     clientId: string | null;
     leadId: string | null;
     campaignerIds: Array<string>;
@@ -18,12 +19,14 @@ export async function resolveSummaryTarget(
     summaryScope: RecordingRow["summary_scope"];
   },
 ): Promise<SummaryTarget | null> {
-  const { clientId, leadId, campaignerIds, agencyId, summaryScope } = opts;
+  const { tenantId, clientId, leadId, campaignerIds, agencyId, summaryScope } =
+    opts;
 
   if (clientId) {
     const { data: client } = await admin
       .from("clients")
       .select("name")
+      .eq("tenant_id", tenantId)
       .eq("id", clientId)
       .maybeSingle();
     return {
@@ -36,6 +39,7 @@ export async function resolveSummaryTarget(
     const { data: lead } = await admin
       .from("leads")
       .select("company_name")
+      .eq("tenant_id", tenantId)
       .eq("id", leadId)
       .maybeSingle();
     return {
@@ -48,6 +52,7 @@ export async function resolveSummaryTarget(
     const { data: team } = await admin
       .from("campaigners")
       .select("id, full_name")
+      .eq("tenant_id", tenantId)
       .in("id", campaignerIds);
     return {
       targetType: "campaigner",
@@ -67,6 +72,7 @@ export async function resolveSummaryTarget(
   const { data: agency } = await admin
     .from("agencies")
     .select("name")
+    .eq("tenant_id", tenantId)
     .eq("id", agencyId)
     .maybeSingle();
   return {
