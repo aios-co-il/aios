@@ -15,6 +15,7 @@ DECLARE
   v_tag text := left(gen_random_uuid()::text, 8);
   v_agency uuid;
   v_child uuid;
+  v_child_agency uuid;
   v_client uuid;
   v_child_client uuid;
   v_owner uuid;
@@ -51,8 +52,12 @@ BEGIN
     RAISE EXCEPTION 'need agency client';
   END IF;
 
-  INSERT INTO public.clients (tenant_id, name, status)
-  VALUES (v_child, 'Child copy ' || v_tag, 'active')
+  INSERT INTO public.agencies (tenant_id, name, is_default, status)
+  VALUES (v_child, 'QA child agency ' || v_tag, true, 'active')
+  RETURNING id INTO v_child_agency;
+
+  INSERT INTO public.clients (tenant_id, agency_id, name, status)
+  VALUES (v_child, v_child_agency, 'Child copy ' || v_tag, 'active')
   RETURNING id INTO v_child_client;
 
   INSERT INTO public.client_tenant_provisions (
