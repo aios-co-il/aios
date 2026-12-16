@@ -150,8 +150,6 @@ export function useUserRole() {
 
   const hasRole = (role: Enums<"app_role">) =>
     roles?.some((userRole) => userRole === role) || false;
-  const isTenantOwner =
-    tenantMembership === "owner" || tenantMembership === "agency_owner";
   const isSeoTaggedCampaigner = (campaignerRoleTags || []).includes("SEO");
 
   return {
