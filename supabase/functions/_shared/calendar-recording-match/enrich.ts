@@ -20,7 +20,10 @@ export async function enrichRecordingFromCalendar(
     context?: CalendarMatchContext;
   },
 ): Promise<CalendarRecordingMatch | null> {
-  if (!recording.start_time || recording.calendar_event_id) {
+  if (!recording.start_time) {
+    return null;
+  }
+  if (recording.calendar_event_id && recording.client_id) {
     return null;
   }
   const start = new Date(recording.start_time);
@@ -39,25 +42,30 @@ export async function enrichRecordingFromCalendar(
       preferredUserId: opts?.preferredUserId,
       hostEmail: recording.host_email,
     }));
-  const match = chooseCalendarRecordingMatch(
-    recording,
-    context.events,
-    context.clients,
-  );
+
+  const match = recording.calendar_event_id
+    ? matchFromExistingCalendarEvent(recording, context)
+    : chooseCalendarRecordingMatch(recording, context.events, context.clients);
   if (!match) {
     return null;
   }
 
+  const mayRename = !recording.topic_set_manually;
   const updates: Record<string, unknown> = {
-    meeting_topic: match.eventTitle,
     calendar_event_id: match.eventId,
     calendar_matched_at: new Date().toISOString(),
   };
+  if (mayRename) {
+    updates.meeting_topic = match.meetingTopic;
+  }
 
   let query = admin
     .from("zoom_recordings")
     .update(updates)
     .eq("tenant_id", recording.tenant_id);
+  if (mayRename) {
+    query = query.eq("topic_set_manually", false);
+  }
   query = recording.meeting_id
     ? query.eq("meeting_id", recording.meeting_id)
     : query.eq("id", recording.id);
@@ -87,7 +95,22 @@ export async function enrichRecordingFromCalendar(
 
   console.log(
     `[calendar-recording-match] matched "${match.eventTitle}" (${match.startDeltaMinutes}m)` +
-      (match.clientName ? ` → client ${match.clientName}` : ""),
+      (match.clientName ? ` → client ${match.clientName}` : "") +
+      (mayRename ? ` → "${match.meetingTopic}"` : " → title kept"),
   );
   return match;
+}
+
+/** Re-runs client matching when a row already has calendar_event_id but no client. */
+function matchFromExistingCalendarEvent(
+  recording: CalendarRecording,
+  context: CalendarMatchContext,
+): CalendarRecordingMatch | null {
+  const event = context.events.find(
+    (candidate) => candidate.id === recording.calendar_event_id,
+  );
+  if (!event?.id) {
+    return null;
+  }
+  return chooseCalendarRecordingMatch(recording, [event], context.clients);
 }
