@@ -79,6 +79,7 @@ export async function saveRouteGrok(
   const { data: last4 } = await sb
     .from("carmen_project_routes")
     .select("grok_webhook_secret_last4")
+    .eq("tenant_id", tenantId)
     .eq("id", routeId)
     .maybeSingle();
   if (!last4?.grok_webhook_secret_last4) {

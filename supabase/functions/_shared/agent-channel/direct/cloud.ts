@@ -14,7 +14,7 @@ import { launchCodexViaOpenAiApi } from "../codex-api.ts";
 import { sendEnv } from "../brain-env.ts";
 import { clip, MAX_TEXT } from "./clip.ts";
 import { fireCloudAgent } from "./cloud-fire.ts";
-import type { GrokWebhookDestination } from "../whatsapp-direct.ts";
+import type { GrokWebhookDestination } from "../whatsapp-direct-types.ts";
 
 export async function launchCloudDirect(
   ctx: SendContext,

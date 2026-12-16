@@ -48,6 +48,7 @@ export async function openWhatsAppDirectSession(
     ? await sb
         .from("campaigners")
         .select("phone")
+        .eq("tenant_id", args.tenantId)
         .eq("id", profile.campaigner_id)
         .maybeSingle()
     : { data: null };
@@ -107,6 +108,7 @@ export async function openWhatsAppDirectSession(
   const { data: recent } = await sb
     .from("ai_conversation_messages")
     .select("role, content")
+    .eq("tenant_id", args.tenantId)
     .eq("conversation_id", conversationId)
     .eq("event_type", "message")
     .order("created_at", { ascending: false })
