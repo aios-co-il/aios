@@ -55,8 +55,8 @@ BEGIN
     source_client_id, source_tenant_id, child_tenant_id, child_client_id, created_by
   ) VALUES (v_client, v_agency, v_child, v_child_client, v_owner);
 
-  INSERT INTO public.crm_tables (tenant_id, name, client_id)
-  VALUES (v_agency, 'Report ' || v_tag, v_client)
+  INSERT INTO public.crm_tables (tenant_id, name, slug, client_id)
+  VALUES (v_agency, 'Report ' || v_tag, 'qa-rpt-' || v_tag, v_client)
   RETURNING id INTO v_table;
 
   INSERT INTO public.crm_tables_shared_tenants (crm_table_id, tenant_id, shared_by)
