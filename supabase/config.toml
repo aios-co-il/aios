@@ -81,13 +81,14 @@ additional_redirect_urls = [
   "https://mcbbbameikghbbjfjgofafahfilhnhpb.chromiumapp.org/auth",
 ]
 
-# Off in Production until David decides how far a Claude sign-in token may reach (it is a full
-# user JWT: REST and edge functions accept it too). Branches and Staging use the base value.
+# On in Production since David's go-ahead for פ.ד פסגות (Dec 16), with the base path and dynamic
+# registration. The token hook stays on whenever the OAuth server is: it keeps a Claude sign-in
+# token off REST, Storage and Realtime. Who can connect is per org (tenant_claude_settings).
 [remotes.production.auth.oauth_server]
-enabled = false
+enabled = true
 
 [remotes.production.auth.hook.custom_access_token]
-enabled = false
+enabled = true
 
 [remotes.production.auth.mfa.totp]
 enroll_enabled = true
