@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../_shared/database.types.ts";
-import { seedMessages, seedTasks } from "./seedActivity.ts";
+import { seedMessages, seedTasks, seedConversations } from "./seedActivity.ts";
 
 for (const table of ["tasks", "chat_messages"] as const) {
   Deno.test(
@@ -86,3 +86,35 @@ for (const table of ["tasks", "chat_messages"] as const) {
     },
   );
 }
+
+Deno.test(
+  "conversation backfill skips malformed excerpts and continues with valid rows",
+  async () => {
+    const writes: Array<{ entity_id: string; summary: string }> = [];
+    const client = createClient<Database>("https://memory.test", "key", {
+      auth: { autoRefreshToken: false, persistSession: false },
+      global: {
+        fetch: async (input, init) => {
+          const request = new Request(input, init);
+          if (request.method === "GET") {
+            return Response.json([
+              {
+                id: "private",
+                messages: [{ role: "user", content: "private-marker" }, null],
+              },
+              { id: "valid", messages: [{ role: "user", content: "Valid" }] },
+            ]);
+          }
+          writes.push(await request.json());
+          return Response.json([], { status: 201 });
+        },
+      },
+    });
+    assertEquals(await seedConversations(client, "tenant"), 1);
+    assertEquals(
+      writes.map((row) => row.entity_id),
+      ["valid"],
+    );
+    assertEquals(JSON.stringify(writes).includes("private-marker"), false);
+  },
+);

@@ -1,3 +1,7 @@
+import {
+  readMemoryMessages,
+  summarizeMemoryMessages,
+} from "../_shared/memory-event.ts";
 import { upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { readLegacyMessageRow, readLegacyTaskRow } from "./legacy-rows.ts";
@@ -101,6 +105,41 @@ export async function seedMessages(
     if (written) {
       n++;
     }
+  }
+
+  return n;
+}
+
+/** Backfill memory pointers from supported conversation rows. */
+export async function seedConversations(supabase: DbClient, tenant_id: string) {
+  const { data } = await supabase
+    .from("ai_conversations")
+    .select("id,title,messages,user_id,created_at,updated_at")
+    .eq("tenant_id", tenant_id)
+    .limit(500);
+  let n = 0;
+  for (const c of data ?? []) {
+    const messages = readMemoryMessages(c.messages);
+    const summary = summarizeMemoryMessages(messages);
+    if (summary === null) {
+      continue;
+    }
+    const month = (c.created_at ?? "").slice(0, 7);
+    const topic = c.title ?? "שיחה";
+    await upsertPointer(supabase, {
+      tenant_id,
+      category: "conversations",
+      subcategory: month,
+      path: `conversations/${topic}/${month}`,
+      entity_type: "ai_conversation",
+      entity_id: c.id,
+      title: shortText(topic, 100),
+      summary: shortText(summary, 400),
+      ref_date: c.updated_at ?? c.created_at,
+      importance: 50,
+      metadata: { user_id: c.user_id, message_count: messages.length },
+    });
+    n++;
   }
 
   return n;

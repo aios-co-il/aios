@@ -1,3 +1,4 @@
+import { summarizeMemoryMessages } from "../_shared/memory-event.ts";
 import { upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 import type {
   ChatMemory,
@@ -73,12 +74,10 @@ export async function indexAiConversation(
 ) {
   // Index as episode pointer
   const messages = Array.isArray(c.messages) ? c.messages : [];
-  const summary = messages
-    .slice(-4)
-    .flatMap((message) =>
-      message ? [`${message.role}: ${shortText(message.content, 80)}`] : [],
-    )
-    .join("\n");
+  const summary = summarizeMemoryMessages(messages);
+  if (summary === null) {
+    return;
+  }
   const month = (c.created_at ?? new Date().toISOString()).slice(0, 7);
   const topic = c.title ?? "שיחה";
   await upsertPointer(supabase, {

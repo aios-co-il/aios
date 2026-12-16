@@ -382,7 +382,7 @@ export async function handleLearning(
         tenant_id,
         category: "learned_facts",
         subcategory: f.entity_type ?? null,
-        path: `learned_facts/${session.id}/${facts}`,
+        path: `learned_facts/${session.id}/${f.source_index}`,
         entity_type: f.entity_type || "session",
         entity_id: f.entity_id || session.id,
         title: shortText(f.fact, 80),

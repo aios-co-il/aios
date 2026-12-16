@@ -69,12 +69,12 @@ Deno.test(
 );
 
 Deno.test(
-  "conversation writers preserve the final four stored positions",
+  "conversation publication refuses invalid recent entries",
   async () => {
     const messages = [
       { role: "user", content: "older-private-excerpt" },
       { role: "user", content: "Recent one" },
-      { role: "assistant", content: { invalid: true } },
+      null,
       { role: "user", content: "Recent two" },
       { role: "assistant", content: "Recent three" },
     ];
@@ -95,8 +95,23 @@ Deno.test(
     });
     assertEquals(readMemoryMessages(messages), parsed.messages);
     await indexAiConversation(client, "tenant", parsed);
+    assertEquals(summaries, []);
+    await indexAiConversation(
+      client,
+      "tenant",
+      conversationMemorySchema.parse({
+        id: "safe",
+        messages: [
+          null,
+          { role: "user", content: "Valid one" },
+          { role: "user", content: "Valid two" },
+          { role: "user", content: "Valid three" },
+          { role: "user", content: "Valid four" },
+        ],
+      }),
+    );
     assertEquals(summaries, [
-      "user: Recent one user: Recent two assistant: Recent three",
+      "user: Valid one user: Valid two user: Valid three user: Valid four",
     ]);
   },
 );

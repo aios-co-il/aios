@@ -1,11 +1,10 @@
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { createBackfillHandler, corsHeaders } from "./handler.ts";
-import { seedTasks, seedMessages } from "./seedActivity.ts";
+import { seedTasks, seedMessages, seedConversations } from "./seedActivity.ts";
 // (provider migrated to OpenAI via _shared — touch to force redeploy)
 // Carmen Memory Backfill — seed knowledge kingdom from existing data
 // Idempotent. Run per-tenant or for all tenants.
-import { upsertPointer, shortText } from "../_shared/carmen-memory.ts";
-import { readMemoryMessages } from "../_shared/memory-event.ts";
+import { upsertPointer } from "../_shared/carmen-memory.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 
 type SeedModule =
@@ -204,43 +203,6 @@ async function seedTeam(supabase: DbClient, tenant_id: string) {
       importance: 50,
       metadata: { campaigner_id: l.campaigner_id },
     });
-  }
-
-  return n;
-}
-
-/** Backfill memory pointers from supported conversation rows. */
-async function seedConversations(supabase: DbClient, tenant_id: string) {
-  const { data } = await supabase
-    .from("ai_conversations")
-    .select("id,title,messages,user_id,created_at,updated_at")
-    .eq("tenant_id", tenant_id)
-    .limit(500);
-  let n = 0;
-  for (const c of data ?? []) {
-    const messages = readMemoryMessages(c.messages);
-    const summary = messages
-      .slice(-4)
-      .flatMap((message) =>
-        message ? [`${message.role}: ${shortText(message.content, 80)}`] : [],
-      )
-      .join("\n");
-    const month = (c.created_at ?? "").slice(0, 7);
-    const topic = c.title ?? "שיחה";
-    await upsertPointer(supabase, {
-      tenant_id,
-      category: "conversations",
-      subcategory: month,
-      path: `conversations/${topic}/${month}`,
-      entity_type: "ai_conversation",
-      entity_id: c.id,
-      title: shortText(topic, 100),
-      summary: shortText(summary, 400),
-      ref_date: c.updated_at ?? c.created_at,
-      importance: 50,
-      metadata: { user_id: c.user_id, message_count: messages.length },
-    });
-    n++;
   }
 
   return n;

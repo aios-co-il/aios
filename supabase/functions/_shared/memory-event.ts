@@ -1,6 +1,7 @@
 import { z } from "npm:zod@3.25.76";
+import { shortText } from "./carmen-memory.ts";
 
-const text = z.string().nullish().catch(undefined);
+const text = z.string().nullish().catch(rejectedMemoryField);
 
 const identity = { id: z.string() };
 
@@ -21,9 +22,9 @@ export const campaignerMemorySchema = z.object({
   role: z
     .union([z.string(), z.array(z.string())])
     .nullish()
-    .catch(undefined),
+    .catch(rejectedMemoryField),
   phone: text,
-  active: z.boolean().nullish().catch(undefined),
+  active: z.boolean().nullish().catch(rejectedMemoryField),
 });
 
 export const taskMemorySchema = z.object({
@@ -59,7 +60,10 @@ const messageSchema = z.object({ role: z.string(), content: z.string() });
 
 const messagesSchema = z
   .array(z.unknown())
-  .catch([])
+  .catch((ctx) => {
+    rejectedMemoryField(ctx);
+    return [];
+  })
   .transform((entries) =>
     entries.map((entry) => {
       const parsed = messageSchema.safeParse(entry);
@@ -96,4 +100,28 @@ export type ConversationMemory = z.infer<typeof conversationMemorySchema>;
 /** Read stored conversation messages without exposing arbitrary JSON keys. */
 export function readMemoryMessages(value: unknown) {
   return messagesSchema.parse(value);
+}
+
+/** Contain AIO-100: a malformed recent message must not publish its neighbors. */
+export function summarizeMemoryMessages(
+  messages: ConversationMemory["messages"],
+): string | null {
+  const recent = messages.slice(-4);
+  if (recent.some((message) => message === null)) {
+    console.warn("Skipped malformed conversation excerpt");
+    return null;
+  }
+  return recent
+    .flatMap((message) =>
+      message ? [`${message.role}: ${shortText(message.content, 80)}`] : [],
+    )
+    .join("\n");
+}
+
+/** Log only validation paths; source values may contain private content. */
+function rejectedMemoryField(ctx: { error: z.ZodError }): undefined {
+  console.warn("Rejected memory field", {
+    paths: ctx.error.issues.map((issue) => issue.path),
+  });
+  return undefined;
 }

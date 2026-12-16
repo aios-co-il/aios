@@ -2,9 +2,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../_shared/database.types.ts";
 import { assertEquals } from "jsr:@std/assert@1";
 
-for (const rejectWrite of [false, true]) {
+for (const scenario of [
+  "saved",
+  "reject-first",
+  "invalid-history",
+  "invalid-app-history",
+] as const) {
   Deno.test(
-    `learning validates optional types and reports only saved facts (write rejected: ${rejectWrite})`,
+    `learning preserves fact positions and contains malformed history: ${scenario}`,
     async () => {
       const savedServe = Object.getOwnPropertyDescriptor(Deno, "serve");
       if (!savedServe) {
@@ -19,6 +24,13 @@ for (const rejectWrite of [false, true]) {
       const previous = keys.map((key) => Deno.env.get(key));
       let episodes = 0;
       const pointerTypes: Array<unknown> = [];
+      const paths: Array<string> = [];
+      const stored = new Map([
+        ["learned_facts/session/1", "Fact A"],
+        ["learned_facts/session/2", "Fact B"],
+      ]);
+      let aiRequests = 0;
+      let episodeMutations = 0;
       Object.defineProperty(Deno, "serve", {
         configurable: true,
         value: () => ({}),
@@ -33,6 +45,7 @@ for (const rejectWrite of [false, true]) {
         const request = new Request(input, init);
         const url = new URL(request.url);
         if (url.pathname.endsWith("/chat/completions")) {
+          aiRequests++;
           return Response.json({
             choices: [
               {
@@ -44,12 +57,21 @@ for (const rejectWrite of [false, true]) {
                           what_worked: [],
                           what_failed: [],
                           facts: [
-                            { fact: "Keep this fact" },
+                            { entity_type: "task", fact: "Private task fact" },
+                            {
+                              entity_type: "client",
+                              entity_id: "client",
+                              fact: "Fact A",
+                            },
+                            {
+                              entity_type: "client",
+                              entity_id: "client",
+                              fact: "Fact B",
+                            },
                             {
                               entity_type: "chat_message",
                               fact: "Private chat fact",
                             },
-                            { entity_type: "task", fact: "Private task fact" },
                           ],
                           explicit_instructions: [],
                           style_preferences: [],
@@ -66,17 +88,32 @@ for (const rejectWrite of [false, true]) {
           });
         }
         if (url.pathname.endsWith("/embeddings")) {
+          aiRequests++;
           return Response.json({ data: [{ embedding: [0.1, 0.2] }] });
+        }
+        if (url.pathname.endsWith("/ai_conversations")) {
+          return Response.json([
+            {
+              id: "conversation",
+              tenant_id: "tenant",
+              user_id: "owner",
+              title: "Private",
+              messages: [{ role: "user", content: "Private" }, null],
+            },
+          ]);
         }
         if (url.pathname.endsWith("/carmen_whatsapp_sessions")) {
           return Response.json([
             {
               id: "session",
               tenant_id: "tenant",
-              conversation_history: [
-                { role: "user", content: "Question" },
-                { role: "assistant", content: "Answer" },
-              ],
+              conversation_history:
+                scenario === "invalid-history"
+                  ? [{ role: "user", content: "Private" }, null]
+                  : [
+                      { role: "user", content: "Question" },
+                      { role: "assistant", content: "Answer" },
+                    ],
               user_id: null,
               sender_name: "Sender",
               phone: null,
@@ -89,17 +126,23 @@ for (const rejectWrite of [false, true]) {
         }
         if (url.pathname.endsWith("/carmen_memory_episodes")) {
           if (request.method === "GET") {
-            return Response.json([]);
+            return Response.json({ id: "prior-episode" });
           }
-          episodes++;
+          episodeMutations++;
+          if (request.method === "POST") {
+            episodes++;
+          }
           return Response.json([], { status: 201 });
         }
         if (url.pathname.endsWith("/carmen_memory_pointers")) {
           const row = await request.json();
           pointerTypes.push(row.metadata.task_type);
-          return rejectWrite
-            ? Response.json({ message: "Rejected" }, { status: 400 })
-            : Response.json([], { status: 201 });
+          paths.push(row.path);
+          if (scenario === "reject-first" && paths.length === 1) {
+            return Response.json({ message: "Rejected" }, { status: 400 });
+          }
+          stored.set(row.path, row.summary);
+          return Response.json([], { status: 201 });
         }
         throw new Error(`Unexpected test request: ${url.pathname}`);
       };
@@ -115,17 +158,42 @@ for (const rejectWrite of [false, true]) {
         const response = await handleLearning(
           new Request("https://learning.test/session", {
             method: "POST",
-            body: JSON.stringify({ session_id: "session" }),
+            body: JSON.stringify(
+              scenario === "invalid-app-history"
+                ? { ai_conversation_id: "conversation", force: true }
+                : { session_id: "session", force: true },
+            ),
           }),
           () => client,
         );
 
-        assertEquals(response.status, 200);
-        assertEquals(episodes, 1);
-        const body = await response.json();
-        assertEquals(body.counts.facts, rejectWrite ? 0 : 1);
-        assertEquals(body.counts.excluded_facts, 2);
-        assertEquals(pointerTypes, ["other"]);
+        if (
+          scenario === "invalid-history" ||
+          scenario === "invalid-app-history"
+        ) {
+          assertEquals(response.status, 500);
+          assertEquals(aiRequests, 0);
+          assertEquals(episodeMutations, 0);
+          assertEquals(paths, []);
+        } else {
+          assertEquals(response.status, 200);
+          assertEquals(episodes, 1);
+          const body = await response.json();
+          assertEquals(body.counts.facts, scenario === "reject-first" ? 1 : 2);
+          assertEquals(body.counts.excluded_facts, 2);
+          assertEquals(pointerTypes, ["other", "other"]);
+          assertEquals(paths, [
+            "learned_facts/session/1",
+            "learned_facts/session/2",
+          ]);
+        }
+        assertEquals(
+          [...stored],
+          [
+            ["learned_facts/session/1", "Fact A"],
+            ["learned_facts/session/2", "Fact B"],
+          ],
+        );
       } finally {
         globalThis.fetch = originalFetch;
         Object.defineProperty(Deno, "serve", savedServe);

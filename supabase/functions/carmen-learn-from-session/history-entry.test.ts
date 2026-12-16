@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { readHistoryEntry, readHistory } from "./history-entry.ts";
 
 Deno.test("readHistoryEntry keeps the entry fields of object entries", () => {
@@ -13,9 +13,9 @@ Deno.test("readHistoryEntry keeps the entry fields of object entries", () => {
   });
 });
 
-Deno.test("readHistoryEntry maps non-object entries to an empty entry", () => {
+Deno.test("readHistoryEntry rejects non-object entries before learning", () => {
   for (const raw of [null, undefined, "text", 3, true, ["user"]]) {
-    assertEquals(readHistoryEntry(raw), {});
+    assertThrows(() => readHistoryEntry(raw));
   }
 });
 
@@ -26,14 +26,15 @@ Deno.test(
       readHistory([
         { role: "user", content: "Question" },
         { direction: "out", message: "Answer" },
-        null,
       ]),
       [
         { role: "user", content: "Question" },
         { direction: "out", message: "Answer" },
-        {},
       ],
     );
-    assertEquals(readHistory({ content: "not an array" }), []);
+    assertThrows(() => readHistory({ content: "not an array" }));
+    assertThrows(() =>
+      readHistory([{ role: "user", content: "Private" }, null]),
+    );
   },
 );
