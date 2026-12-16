@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { OrgCreatedResult } from "@/components/clients/CreateOrgForClientResult";
-import { rememberClientChildTenant } from "@/components/clients/clientChildTenantLink";
+import { rememberClientChildTenant } from "@/components/clients/childTenantSession";
 import { toast } from "sonner";
 import type { CreateOrgShareSelection } from "@/lib/createOrgSharing";
 

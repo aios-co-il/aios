@@ -43,7 +43,7 @@ import { useTenantPath } from "@/hooks/useTenantPath";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DuplicateClientDialog } from "@/components/forms/DuplicateClientDialog";
 import { ClientOrgProvisionToolbar } from "@/components/clients/ClientOrgProvisionToolbar";
-import { readStoredClientChildTenant } from "@/components/clients/clientChildTenantLink";
+import { readStoredClientChildTenant } from "@/components/clients/childTenantSession";
 import { AssignPhoneFromWhatsAppDialog } from "@/components/chat/AssignPhoneFromWhatsAppDialog";
 import { Calendar } from "@/components/ui/calendar";
 import {

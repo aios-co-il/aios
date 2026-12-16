@@ -6,7 +6,7 @@ import {
   quickShareSelectionFromResources,
 } from "@/lib/createOrgSharing";
 import type { OrgCreatedResult } from "@/components/clients/CreateOrgForClientResult";
-import { rememberClientChildTenant } from "@/components/clients/clientChildTenantLink";
+import { rememberClientChildTenant } from "@/components/clients/childTenantSession";
 
 export function useCreateOrgQuickCreate(input: {
   client: { id: string; tenant_id?: string | null } | null;
