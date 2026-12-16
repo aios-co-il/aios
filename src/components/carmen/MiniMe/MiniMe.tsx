@@ -1,9 +1,9 @@
 import { useContext } from "react";
 import { cn } from "@/lib/utils";
 import type { OrbBuddyState } from "../CarmenOrbBuddy";
-import { getCarmenRole } from "../../../../supabase/functions/_shared/carmen/skin-roles";
 import type { MiniMeGender } from "../../../../supabase/functions/_shared/carmen/minime-gender";
 import { MiniMeGenderContext } from "./miniMeGender";
+import { MiniMePackContext } from "./miniMePack";
 import { miniMeImage } from "./miniMeImages";
 import "./mini-me.css";
 
@@ -33,9 +33,8 @@ export function MiniMe({
   className,
 }: MiniMeProps) {
   const userGender = useContext(MiniMeGenderContext);
+  const packId = useContext(MiniMePackContext);
   const set = gender ?? userGender;
-  const role = getCarmenRole(skin);
-
   return (
     <span
       role={label ? "img" : undefined}
@@ -47,7 +46,7 @@ export function MiniMe({
     >
       <img
         className="mini-me-figure"
-        src={miniMeImage(role?.slug, set)}
+        src={miniMeImage(skin ?? undefined, set, packId)}
         alt=""
         draggable={false}
       />
