@@ -164,7 +164,8 @@ export function useUserRole() {
     isSalesPerson: hasRole("sales_person"),
     isSuperAdmin: hasRole("super_admin"),
     isSeo: hasRole("seo") || isSeoTaggedCampaigner,
-    isLoading: !!(tenantId && effectiveUserId) && (rolesPending || membershipPending),
+    isLoading:
+      !!(tenantId && effectiveUserId) && (rolesPending || membershipPending),
     isFetching: rolesFetching,
     isError: rolesError,
     isReady: !tenantId || roles !== undefined,
