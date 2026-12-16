@@ -939,7 +939,12 @@ export default function AgentTasksPage() {
       }
     } catch {
       console.warn("Task replay was refused or reset failed");
-      toast.error("שגיאה באיפוס המשימה; התוצאה הקודמת נשמרה");
+      await queryClient.invalidateQueries({
+        queryKey: ["agent_tasks", tenantId],
+      });
+      toast.error(
+        "המשימה השתנתה או שהאיפוס נכשל; הרשימה רועננה. יש לבדוק שוב לפני הרצה.",
+      );
       return;
     }
 

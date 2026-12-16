@@ -8,7 +8,14 @@ import { readParallelSubtasks } from "./taskConfig";
 export async function resetAgentTask(
   task: Pick<
     Tables<"agent_tasks">,
-    "id" | "parallel_execution" | "parallel_subtasks" | "result"
+    | "id"
+    | "parallel_execution"
+    | "parallel_subtasks"
+    | "result"
+    | "status"
+    | "run_count"
+    | "started_at"
+    | "completed_at"
   >,
   tenantId: string | null,
   confirmReplay: (message: string) => boolean = window.confirm.bind(window),
@@ -17,6 +24,33 @@ export async function resetAgentTask(
     readParallelSubtasks(task.parallel_subtasks);
   }
   const tid = requireTenantId(tenantId);
+  const { data: current, error: readError } = await supabase
+    .from("agent_tasks")
+    .select("status,run_count,started_at,completed_at,result,updated_at")
+    .eq("id", task.id)
+    .eq("tenant_id", tid)
+    .maybeSingle();
+  if (readError) {
+    throw readError;
+  }
+  if (!current) {
+    throw new Error(
+      "Task attempt changed before replay; reload before trying again",
+    );
+  }
+  for (const column of [
+    "status",
+    "run_count",
+    "started_at",
+    "completed_at",
+    "result",
+  ] as const) {
+    if (JSON.stringify(current[column]) !== JSON.stringify(task[column])) {
+      throw new Error(
+        "Task attempt changed before replay; reload before trying again",
+      );
+    }
+  }
   const prior = readTaskResult(task.result).parallel_results;
   if (
     prior.some(
@@ -28,7 +62,7 @@ export async function resetAgentTask(
   ) {
     return false;
   }
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("agent_tasks")
     .update({
       status: "pending",
@@ -37,9 +71,17 @@ export async function resetAgentTask(
       started_at: null,
     })
     .eq("id", task.id)
-    .eq("tenant_id", tid);
+    .eq("tenant_id", tid)
+    .eq("updated_at", current.updated_at)
+    .select("id");
   if (error) {
     throw error;
+  }
+
+  if (!data?.length) {
+    throw new Error(
+      "Task attempt changed before replay; reload before trying again",
+    );
   }
 
   return true;

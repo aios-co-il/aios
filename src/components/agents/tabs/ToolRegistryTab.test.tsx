@@ -4,61 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import { ToolRegistryTab } from "./ToolRegistryTab";
 
-type Call = { op: string; args: Array<unknown> };
-
-const rows = [
-  {
-    id: "g1",
-    tenant_id: null,
-    name: "global_tool",
-    display_name: "כלי גלובלי",
-    category: "core",
-    description: "shared",
-    input_schema: { type: "object", properties: {} },
-    handler_kind: "internal",
-    handler_ref: null,
-    requires_approval: true,
-    enabled: true,
-  },
-  {
-    id: "t1",
-    tenant_id: "tenant-1",
-    name: "send_email",
-    display_name: "שליחת אימייל",
-    category: "comms",
-    description: "sends mail",
-    input_schema: { type: "object", properties: { to: { type: "string" } } },
-    handler_kind: "edge",
-    handler_ref: "send-email",
-    requires_approval: false,
-    enabled: true,
-  },
-];
-
-const calls: Array<Call> = [];
-
-/** A PostgREST-like chain that records every call and resolves to `rows`. */
-function chain(): Record<string, unknown> {
-  const result = { data: rows, error: null };
-  const target: Record<string, unknown> = {
-    then: (resolve: (v: unknown) => unknown) => resolve(result),
-  };
-  for (const op of [
-    "select",
-    "or",
-    "order",
-    "insert",
-    "update",
-    "delete",
-    "eq",
-  ]) {
-    target[op] = (...args: Array<unknown>) => {
-      calls.push({ op, args });
-      return target;
-    };
-  }
-  return target;
-}
+import {
+  calls,
+  chain,
+  addInvalidTool,
+  resetRegistry,
+  pauseRegistry,
+} from "./ToolRegistryTab.test-fixture";
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -83,8 +35,7 @@ function callsOf(op: string) {
 
 describe("ToolRegistryTab", () => {
   beforeEach(() => {
-    calls.length = 0;
-    rows.splice(2);
+    resetRegistry();
     toastError.mockReset();
   });
 
@@ -185,59 +136,73 @@ describe("ToolRegistryTab", () => {
     await waitFor(() => expect(callsOf("delete")).toHaveLength(1));
     expect(callsOf("eq")).toContainEqual(["id", "t1"]);
   });
-});
 
-it("keeps valid tools visible and offers deletion for an invalid stored definition", async () => {
-  const user = userEvent.setup();
-  calls.length = 0;
-  rows.splice(2);
-  rows.push({
-    id: "bad",
-    tenant_id: "tenant-1",
-    name: "broken",
-    display_name: "Broken tool",
-    category: "comms",
-    description: "",
-    handler_kind: "edge",
-    handler_ref: "broken",
-    requires_approval: false,
-    enabled: true,
-    input_schema: {
-      type: "not-a-type",
-      properties: { to: { type: "string" } },
-    },
+  it("waits for disable and refetch before repairing without re-enabling the tool", async () => {
+    const user = userEvent.setup();
+    addInvalidTool();
+    render(withTestQuery(<ToolRegistryTab />));
+    expect(await screen.findByText("הגדרת כלי לא תקינה: broken")).toBeVisible();
+    const repair = screen.getByRole("button", { name: "תיקון כלי לא תקין" });
+    const finishUpdate = pauseRegistry("update");
+    const finishRead = pauseRegistry("read");
+    const selects = callsOf("select").length;
+    try {
+      await user.click(
+        screen.getByRole("button", { name: "השבתת כלי לא תקין" }),
+      );
+      expect(repair).toBeDisabled();
+      await user.click(repair);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      finishUpdate();
+      await waitFor(() =>
+        expect(callsOf("select").length).toBeGreaterThan(selects),
+      );
+      expect(repair).toBeDisabled();
+      finishRead();
+      expect(
+        await screen.findByRole("button", { name: "הכלי מושבת" }),
+      ).toBeDisabled();
+      await waitFor(() => expect(repair).toBeEnabled());
+      await user.click(repair);
+      const dialog = await screen.findByRole("dialog");
+      const schema = within(dialog).getByDisplayValue(/not-a-type/);
+      await user.click(within(dialog).getByRole("button", { name: "שמור" }));
+      await waitFor(() => expect(toastError).toHaveBeenCalled());
+      await user.clear(schema);
+      await user.paste('{"type":"object","properties":{}}');
+      await user.click(within(dialog).getByRole("button", { name: "שמור" }));
+      await waitFor(() =>
+        expect(
+          screen.queryByText("הגדרת כלי לא תקינה: broken"),
+        ).not.toBeInTheDocument(),
+      );
+      expect(screen.getByText("broken")).toBeVisible();
+      expect(screen.getAllByRole("switch").at(-1)).not.toBeChecked();
+      expect(callsOf("update")[1][0]).toMatchObject({
+        id: "bad",
+        enabled: false,
+      });
+      expect(callsOf("insert")).toHaveLength(0);
+    } finally {
+      finishUpdate();
+      finishRead();
+    }
   });
-  const confirmation = vi.spyOn(window, "confirm").mockReturnValue(true);
-  render(withTestQuery(<ToolRegistryTab />));
 
-  expect(await screen.findByText("הגדרת כלי לא תקינה: broken")).toBeVisible();
-  expect(screen.getByText("global_tool")).toBeVisible();
-  expect(screen.getByText("send_email")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "השבתת כלי לא תקין" }));
-  await waitFor(() =>
-    expect(callsOf("update")).toContainEqual([{ enabled: false }]),
-  );
-  expect(rows[2].input_schema.type).toBe("not-a-type");
-  await user.click(screen.getByRole("button", { name: "תיקון כלי לא תקין" }));
-  const dialog = await screen.findByRole("dialog");
-  const schema = within(dialog).getByDisplayValue(/not-a-type/);
-  await user.click(within(dialog).getByRole("button", { name: "שמור" }));
-  await waitFor(() => expect(toastError).toHaveBeenCalled());
-  expect(callsOf("update")).toHaveLength(1);
-  await user.clear(schema);
-  await user.paste('{"type":"object","properties":{}}');
-  await user.click(within(dialog).getByRole("button", { name: "שמור" }));
-  await waitFor(() => expect(callsOf("update")).toHaveLength(2));
-  expect(callsOf("update")[1][0]).toMatchObject({
-    id: "bad",
-    input_schema: { type: "object", properties: {} },
+  it("deletes a malformed row and refetches while keeping valid rows visible", async () => {
+    const user = userEvent.setup();
+    addInvalidTool();
+    const confirmation = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(withTestQuery(<ToolRegistryTab />));
+    expect(await screen.findByText("הגדרת כלי לא תקינה: broken")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "מחיקת כלי לא תקין" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText("הגדרת כלי לא תקינה: broken"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText("global_tool")).toBeVisible();
+    expect(screen.getByText("send_email")).toBeVisible();
+    confirmation.mockRestore();
   });
-  expect(callsOf("eq")).toContainEqual(["id", "bad"]);
-  expect(callsOf("insert")).toHaveLength(0);
-
-  await user.click(screen.getByRole("button", { name: "מחיקת כלי לא תקין" }));
-
-  await waitFor(() => expect(callsOf("delete")).toHaveLength(1));
-  expect(callsOf("eq")).toContainEqual(["id", "bad"]);
-  confirmation.mockRestore();
 });

@@ -67,7 +67,7 @@ export function ToolRegistryTab() {
           <div role="alert">הגדרת כלי לא תקינה: {tool.name}</div>
           <Button
             variant="outline"
-            disabled={tool.tenant_id !== tenantId}
+            disabled={tool.tenant_id !== tenantId || toggleEnabled.isPending}
             onClick={() => {
               setEditing(tool.draft);
               setSchemaText(tool.schemaText);

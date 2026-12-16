@@ -1,95 +1,150 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAgentTask } from "./taskReplay";
 
-const calls = vi.hoisted(() => ({
-  from: vi.fn(),
-  update: vi.fn(),
-  eq: vi.fn(),
-}));
+const calls = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: calls.from },
 }));
-const task: Parameters<typeof resetAgentTask>[0] = {
+type Task = Parameters<typeof resetAgentTask>[0];
+const task: Task = {
   id: "task",
   parallel_execution: true,
-  parallel_subtasks: [],
+  parallel_subtasks: [{ title: "Valid" }],
   result: null,
+  status: "failed",
+  run_count: 1,
+  started_at: null,
+  completed_at: null,
 };
+let stored: Task & { tenant_id: string; updated_at: string };
+let writes = 0;
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  calls.from.mockReturnValue({ update: calls.update });
-  calls.update.mockReturnValue({ eq: calls.eq });
-  calls.eq.mockImplementation((column: string) =>
-    column === "tenant_id"
-      ? Promise.resolve({ error: null })
-      : { eq: calls.eq },
-  );
-});
-
-it("rejects invalid rerun configurations before clearing prior results", async () => {
-  const confirmation = vi.fn().mockReturnValue(true);
-  const prior = { output: "Prior result" };
-
-  await expect(
-    resetAgentTask(
-      { ...task, result: prior, parallel_subtasks: [{ title: 42 }] },
-      "tenant",
-      confirmation,
-    ),
-  ).rejects.toThrow();
-
-  expect(calls.from).not.toHaveBeenCalled();
-  expect(confirmation).not.toHaveBeenCalled();
-});
-
-it("preserves partial outcomes when replay of successful work is declined", async () => {
-  const confirmation = vi.fn().mockReturnValue(false);
-  const previous = {
-    output: "Successful output",
-    parallel_results: [{ subtask: "Succeeded", result: { success: true } }],
+/** Match the snapshot filters before applying any reset to the stored attempt. */
+function resetQuery(patch: Partial<Task>) {
+  const filters: Array<(row: typeof stored) => boolean> = [];
+  const query = {
+    eq(column: keyof typeof stored, value: unknown) {
+      filters.push((row) =>
+        column === "result"
+          ? JSON.stringify(row.result) === value
+          : row[column] === value,
+      );
+      return query;
+    },
+    is(column: keyof typeof stored, value: null) {
+      filters.push((row) => row[column] === value);
+      return query;
+    },
+    async maybeSingle() {
+      return {
+        data: filters.every((matches) => matches(stored))
+          ? structuredClone(stored)
+          : null,
+        error: null,
+      };
+    },
+    async select() {
+      if (!filters.every((matches) => matches(stored))) {
+        return { data: [], error: null };
+      }
+      writes++;
+      Object.assign(stored, patch);
+      return { data: [{ id: stored.id }], error: null };
+    },
   };
+  return query;
+}
 
-  const reset = await resetAgentTask(
-    { ...task, result: previous, parallel_subtasks: [{ title: "Succeeded" }] },
-    "tenant",
-    confirmation,
-  );
-
-  expect(reset).toBe(false);
-  expect(confirmation).toHaveBeenCalledOnce();
-  expect(calls.from).not.toHaveBeenCalled();
-});
-
-it("resets validated tasks only within the current tenant", async () => {
-  const reset = await resetAgentTask(
-    { ...task, result: null, parallel_subtasks: [{ title: "Valid" }] },
-    "tenant",
-    vi.fn(),
-  );
-
-  expect(reset).toBe(true);
-  expect(calls.update).toHaveBeenCalledWith({
-    status: "pending",
-    result: null,
-    completed_at: null,
-    started_at: null,
+describe("task replay", () => {
+  beforeEach(() => {
+    stored = {
+      ...structuredClone(task),
+      tenant_id: "tenant",
+      updated_at: "2026-12-16T20:00:00Z",
+    };
+    writes = 0;
+    vi.clearAllMocks();
+    calls.from.mockReturnValue({
+      update: resetQuery,
+      select: () => resetQuery({}),
+    });
   });
-  expect(calls.eq).toHaveBeenCalledWith("tenant_id", "tenant");
-});
 
-it("requires confirmation for an error-only dispatch whose remote effects are unknown", async () => {
-  const confirmation = vi.fn().mockReturnValue(false);
-  const result = {
-    parallel_results: [{ subtask: "Send", error: "Response lost" }],
-  };
-  expect(
-    await resetAgentTask(
-      { ...task, result, parallel_subtasks: [{ title: "Send" }] },
-      "tenant",
-      confirmation,
-    ),
-  ).toBe(false);
-  expect(confirmation).toHaveBeenCalledOnce();
-  expect(calls.from).not.toHaveBeenCalled();
+  it("rejects invalid configurations before writes or confirmation", async () => {
+    const confirm = vi.fn().mockReturnValue(true);
+    await expect(
+      resetAgentTask(
+        { ...task, parallel_subtasks: [{ title: 42 }] },
+        "tenant",
+        confirm,
+      ),
+    ).rejects.toThrow();
+    expect(calls.from).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { subtask: "Succeeded", result: { success: true } },
+    { subtask: "Uncertain", error: "Response lost" },
+  ])("preserves outcomes when replay is declined: %j", async (outcome) => {
+    stored.result = { parallel_results: [outcome] };
+    const snapshot = structuredClone(stored);
+    const confirm = vi.fn().mockReturnValue(false);
+    expect(await resetAgentTask(snapshot, "tenant", confirm)).toBe(false);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(stored).toEqual(snapshot);
+    expect(writes).toBe(0);
+  });
+
+  it("resets an unchanged attempt within the current tenant", async () => {
+    expect(await resetAgentTask(task, "tenant", vi.fn())).toBe(true);
+    expect(stored.status).toBe("pending");
+    expect(writes).toBe(1);
+  });
+
+  it("cannot reset the task in another tenant", async () => {
+    await expect(resetAgentTask(task, "other-tenant", vi.fn())).rejects.toThrow(
+      "Task attempt changed",
+    );
+    expect(writes).toBe(0);
+  });
+
+  it("refuses the editor's old result when a newer attempt has completed", async () => {
+    const snapshot = {
+      ...task,
+      result: {
+        parallel_results: [{ subtask: "Old", result: { success: false } }],
+      },
+    };
+    stored = {
+      ...stored,
+      run_count: 2,
+      completed_at: "2026-12-16T20:00:00Z",
+      result: { output: "New successful result" },
+    };
+    const current = structuredClone(stored);
+    const confirm = vi.fn();
+    await expect(resetAgentTask(snapshot, "tenant", confirm)).rejects.toThrow(
+      "Task attempt changed",
+    );
+    expect(stored).toEqual(current);
+    expect(writes).toBe(0);
+  });
+
+  it("refuses a result that changes after confirmation even within the same attempt", async () => {
+    stored.result = {
+      parallel_results: [{ subtask: "Done", result: { success: true } }],
+    };
+    const snapshot = structuredClone(stored);
+    const confirm = vi.fn(() => {
+      stored.result = { output: "Late completion" };
+      stored.updated_at = "2026-12-16T20:01:00Z";
+      return true;
+    });
+    await expect(resetAgentTask(snapshot, "tenant", confirm)).rejects.toThrow(
+      "Task attempt changed",
+    );
+    expect(stored.result).toEqual({ output: "Late completion" });
+    expect(writes).toBe(0);
+  });
 });
