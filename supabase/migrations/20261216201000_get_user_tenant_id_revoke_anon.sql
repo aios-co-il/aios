@@ -129,3 +129,33 @@ CREATE POLICY "Owners can upload tenant logo"
       )
     )
   );
+
+DROP POLICY IF EXISTS "Users can view attachments from their tenant" ON storage.objects;
+CREATE POLICY "Users can view attachments from their tenant"
+  ON storage.objects
+  FOR SELECT
+  TO authenticated
+  USING (
+    bucket_id = 'entity-attachments'
+    AND (storage.foldername(name))[1] = public.get_user_tenant_id(auth.uid())::text
+  );
+
+DROP POLICY IF EXISTS "Users can upload attachments to their tenant folder" ON storage.objects;
+CREATE POLICY "Users can upload attachments to their tenant folder"
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'entity-attachments'
+    AND (storage.foldername(name))[1] = public.get_user_tenant_id(auth.uid())::text
+  );
+
+DROP POLICY IF EXISTS "Users can delete attachments from their tenant" ON storage.objects;
+CREATE POLICY "Users can delete attachments from their tenant"
+  ON storage.objects
+  FOR DELETE
+  TO authenticated
+  USING (
+    bucket_id = 'entity-attachments'
+    AND (storage.foldername(name))[1] = public.get_user_tenant_id(auth.uid())::text
+  );
