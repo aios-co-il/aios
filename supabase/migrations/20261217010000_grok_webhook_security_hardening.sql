@@ -279,7 +279,8 @@ CREATE TRIGGER trg_carmen_user_choices_grok_secret_orphan
   AFTER UPDATE OF grok_webhook_secret_id ON public.carmen_user_choices
   FOR EACH ROW EXECUTE FUNCTION public.carmen_user_choices_grok_secret_orphan_cleanup();
 
-REVOKE ALL ON FUNCTION public.carmen_grok_webhook_url_allowed(text) FROM PUBLIC, anon, authenticated;
+-- CHECK constraints invoke this as the inserting role; authenticated must execute.
+GRANT EXECUTE ON FUNCTION public.carmen_grok_webhook_url_allowed(text) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION public.carmen_project_route_grok_vault_owned(uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.carmen_user_choices_grok_vault_owned(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.carmen_project_routes_grok_secret_orphan_cleanup() FROM PUBLIC, anon, authenticated;

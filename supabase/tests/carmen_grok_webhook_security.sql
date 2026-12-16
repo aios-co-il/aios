@@ -64,9 +64,6 @@ BEGIN
     IF public.carmen_user_choices_grok_secret_get(v_tenant, v_user_a) IS NOT NULL THEN
       RAISE EXCEPTION 'get must not decrypt another user''s vault secret';
     END IF;
-    PERFORM public.carmen_user_choices_grok_secret_set(
-      v_tenant, v_user_a, 'owner-a-secret-1111'
-    );
   END IF;
 
   IF has_column_privilege(
