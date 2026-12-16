@@ -129,7 +129,7 @@ Deno.test(
 
 Deno.test("manus group path persists chat_messages with authorPhone", () => {
   const source = readFileSync(
-    new URL("../manus-wa-webhook/index.ts", import.meta.url),
+    new URL("../manus-wa-webhook/group/store.ts", import.meta.url),
     "utf8",
   );
   assertMatch(source, /\[manus-wa group\] chat_messages saved/);

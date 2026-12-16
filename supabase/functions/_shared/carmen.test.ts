@@ -879,26 +879,10 @@ Deno.test(
       },
     );
 
-    await t.step(
-      "only private Manus chats and Green API lines vouch for an owner; Meta and Manus groups do not",
-      async () => {
-        /** For each handleCarmenMessage call of a webhook, whether it sets the flag. */
-        async function vouches(webhook: string) {
-          const source = await Deno.readTextFile(
-            new URL(`../${webhook}/index.ts`, import.meta.url),
-          );
-
-          return source
-            .split("await handleCarmenMessage({")
-            .slice(1)
-            .map((call) => /\bfollowOwnerBrain\b/.test(call.split("});")[0]));
-        }
-
-        assertEquals(await vouches("manus-wa-webhook"), [false, true]);
-        // Green API lines: green-api-webhook/contact/carmen-turn.test.ts.
-        // Meta lines: meta-whatsapp-webhook/carmen/carmen-turn.test.ts.
-      },
-    );
+    // Which lines vouch for an owner is tested beside each webhook's Carmen call:
+    // manus-wa-webhook/{group,private}/carmen-turn.test.ts,
+    // green-api-webhook/contact/carmen-turn.test.ts and
+    // meta-whatsapp-webhook/carmen/carmen-turn.test.ts.
 
     await t.step(
       "only the call word that called Carmen leaves the request",

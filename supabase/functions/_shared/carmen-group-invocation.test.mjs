@@ -87,10 +87,14 @@ Deno.test("uncertain mid-sentence mention stays silent", () => {
 Deno.test(
   "Manus group identity reads senderLid and semantically deduplicates retries",
   () => {
-    const webhookSource = readFileSync(
-      new URL("../manus-wa-webhook/index.ts", import.meta.url),
-      "utf8",
-    );
+    const webhookSource = ["author.ts", "paired-author.ts", "guards.ts"]
+      .map((file) =>
+        readFileSync(
+          new URL(`../manus-wa-webhook/group/${file}`, import.meta.url),
+          "utf8",
+        ),
+      )
+      .join("\n");
     assertMatch(
       webhookSource,
       /payload\.author,\s*payload\.participant,\s*payload\.senderLid,\s*key\.participant/,

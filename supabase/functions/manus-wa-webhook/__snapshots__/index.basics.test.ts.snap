@@ -1,0 +1,287 @@
+export const snapshot = {};
+
+snapshot[`manus-wa-webhook request and line > answers a CORS preflight 1`] = `
+{
+  body: null,
+  digest: "4f53cda18c2baa0c0354bb5f9a3ecbe5",
+  requests: [],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > acks a body that is not an object 1`] = `
+{
+  body: {
+    ignored: "invalid_payload",
+    received: true,
+  },
+  digest: "4f53cda18c2baa0c0354bb5f9a3ecbe5",
+  requests: [],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > refuses a call without an instance 1`] = `
+{
+  body: {
+    error: "Missing instanceId",
+  },
+  digest: "4f53cda18c2baa0c0354bb5f9a3ecbe5",
+  requests: [],
+  status: 400,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > takes the instance from the header 1`] = `
+{
+  body: {
+    ignored: "ping",
+    received: true,
+  },
+  digest: "7653ddfad09a475b3568ee1e10200abb",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > takes the instance from the query 1`] = `
+{
+  body: {
+    ignored: "ping",
+    received: true,
+  },
+  digest: "7653ddfad09a475b3568ee1e10200abb",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > answers 404 for an unknown line 1`] = `
+{
+  body: {
+    error: "No active integration",
+  },
+  digest: "58f811ae6b9329f8cf0589a60a607a31",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.nope&order=created_at.desc&limit=1",
+  ],
+  status: 404,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > adopts the first secret of a line without one 1`] = `
+{
+  body: {
+    ignored: "ping",
+    received: true,
+  },
+  digest: "8b96246b5af41a5afb70a4d9a4104e3c",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "PATCH db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > records a secret mismatch and acks 1`] = `
+{
+  body: {
+    ignored: "secret_mismatch",
+    received: true,
+  },
+  digest: "8feb9041baa1c9321a21869e82ee58da",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "PATCH db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > takes the secret from the body and clears a stored mismatch 1`] = `
+{
+  body: {
+    ignored: "ping",
+    received: true,
+  },
+  digest: "d7027255e4dd753283e2f29b54e0f5c4",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "PATCH db.test/rest/v1/tenant_integrations?id=eq.88888888-8888-4888-8888-888888888888&tenant_id=eq.11111111-1111-4111-8111-111111111111",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > keeps an event that is not a message 1`] = `
+{
+  body: {
+    ignored: "presence",
+    received: true,
+  },
+  digest: "7653ddfad09a475b3568ee1e10200abb",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > treats a bare payload as a ping 1`] = `
+{
+  body: {
+    ignored: "ping",
+    received: true,
+  },
+  digest: "7653ddfad09a475b3568ee1e10200abb",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > acks a receipt without a message id 1`] = `
+{
+  body: {
+    received: true,
+  },
+  digest: "7653ddfad09a475b3568ee1e10200abb",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > marks a read receipt on an unread message 1`] = `
+{
+  body: {
+    received: true,
+  },
+  digest: "3cea658af1ec4e47de24938145f00ef2",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=id,read_at&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>messageId=eq.OUT-1",
+    "PATCH db.test/rest/v1/chat_messages?id=eq.m-1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > leaves a read message as it is 1`] = `
+{
+  body: {
+    received: true,
+  },
+  digest: "59fcd0ffc30436dacbda7cfec54c4fce",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=id,read_at&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>messageId=eq.OUT-1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > ignores a delivery receipt 1`] = `
+{
+  body: {
+    received: true,
+  },
+  digest: "59fcd0ffc30436dacbda7cfec54c4fce",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=id,read_at&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>messageId=eq.OUT-1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > reads a wrapped message event 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "cc5ee671f3c1bab84f2a6572a6715306",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.K-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972521234567@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > answers 500 when the message cannot be stored 1`] = `
+{
+  body: {
+    error: "Unknown error",
+  },
+  digest: "04a9005c646b0974adf3d11c4863c767",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.M-9",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    "POST db.test/rest/v1/chat_messages",
+  ],
+  status: 500,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > drops a webhook it already claimed 1`] = `
+{
+  body: {
+    duplicate: true,
+    received: true,
+  },
+  digest: "88887d25eb657b4e7a034122de55ffed",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook request and line > continues when the claim fails for another reason 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: "client-1",
+    contactType: "client",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "f805a9868abb59bb2fc8cc7197d80155",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.M-3",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%521234567%,phone.ilike.%972521234567%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972521234567@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;

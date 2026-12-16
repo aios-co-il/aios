@@ -659,7 +659,7 @@
     "unscoped": 2,
     "tenantList": 0
   },
-  "supabase/functions/manus-wa-webhook/index.ts": {
+  "supabase/functions/manus-wa-webhook/group/paired-author.ts": {
     "unscoped": 1,
     "tenantList": 0
   },

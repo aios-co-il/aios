@@ -1,0 +1,575 @@
+export const snapshot = {};
+
+snapshot[`manus-wa-webhook private LID message > takes the phone from the payload 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "0e41d962c7e980e58d351d5d788806a5",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972531112222@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > takes the phone from the learned map 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "135bba7ccf0cabe3883d024aeb9b8331",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972531112222@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > reads the real phone the gateway puts in from 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "e1b8036d34df956dd4b6251ed3e7d80e",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972531112222@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > reads a sender LID that repeats from 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "03602e17429048800b7da3f484f3ea59",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.123456789012345@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > leaves an outbound LID message as it came 1`] = `
+{
+  body: {
+    ignored: "outbound_third_party",
+    received: true,
+  },
+  digest: "f5bc68fb915692fd4a4730c9a5444525",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972531112222@c.us",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > drops the echo of our own send 1`] = `
+{
+  body: {
+    ignored: "self_echo",
+    received: true,
+  },
+  digest: "a5a84d97f30de3cec7b880a07dc3626f",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > keeps a message typed on a Green API phone 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "366f7de5ba32f9d113b927ee36ab0b5b",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.123456789012345@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > pairs with the Green API outbound of the same message 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "outbound",
+    success: true,
+  },
+  digest: "e2a4984741b11f83e6f6bea5d44418c6",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972500000001@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > pairs with the newest Green API outbound when none has the id 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "outbound",
+    success: true,
+  },
+  digest: "4082202923f32d25da4bfd634d20d099",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972500000009@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > completes an activation by its code 1`] = `
+{
+  body: {
+    activation: "completed",
+    received: true,
+  },
+  digest: "0e349499a91508e847fbf7eade2b49a3",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "PATCH db.test/rest/v1/wa_pending_activations?id=eq.act-1",
+    "PATCH db.test/rest/v1/carmen_whatsapp_identities?tenant_id=eq.11111111-1111-4111-8111-111111111111&phone=eq.972531112222&status=eq.approved",
+    "POST db.test/functions/v1/send-manus-wa-message",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > completes an activation by its quote 1`] = `
+{
+  body: {
+    activation: "completed",
+    received: true,
+  },
+  digest: "0e349499a91508e847fbf7eade2b49a3",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "PATCH db.test/rest/v1/wa_pending_activations?id=eq.act-1",
+    "PATCH db.test/rest/v1/carmen_whatsapp_identities?tenant_id=eq.11111111-1111-4111-8111-111111111111&phone=eq.972531112222&status=eq.approved",
+    "POST db.test/functions/v1/send-manus-wa-message",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > reads pending activations without the group column 1`] = `
+{
+  body: {
+    activation: "completed",
+    received: true,
+  },
+  digest: "ac03ad23b6414f40a83a8f486ca6d3e1",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "PATCH db.test/rest/v1/wa_pending_activations?id=eq.act-1",
+    "PATCH db.test/rest/v1/carmen_whatsapp_identities?tenant_id=eq.11111111-1111-4111-8111-111111111111&phone=eq.972531112222&status=eq.approved",
+    "POST db.test/functions/v1/send-manus-wa-message",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > completes an activation by the quoted stanza 1`] = `
+{
+  body: {
+    activation: "completed",
+    received: true,
+  },
+  digest: "0e349499a91508e847fbf7eade2b49a3",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "PATCH db.test/rest/v1/wa_pending_activations?id=eq.act-1",
+    "PATCH db.test/rest/v1/carmen_whatsapp_identities?tenant_id=eq.11111111-1111-4111-8111-111111111111&phone=eq.972531112222&status=eq.approved",
+    "POST db.test/functions/v1/send-manus-wa-message",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > ignores a group's pending activation 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "1597b07d6af59de647f40712273a797e",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.482913&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.482913&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.123456789012345@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > ignores a code that is part of a longer number 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "209cfada5859912fbaeb3aca65cf590c",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.14829135&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.14829135&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.123456789012345@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > resolves through Carmen's LID aliases 1`] = `
+{
+  body: {
+    carmen: "error",
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "88c457f9eb6fe0991324dfe44e0b4f87",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.כרמן?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.כרמן?&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/ai_agents?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(is_carmen.eq.true,name.ilike.%carmen%,name.ilike.%כרמן%)&limit=50",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972531112222@c.us&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/ai_agents?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(is_carmen.eq.true,name.ilike.%carmen%,name.ilike.%כרמן%)&limit=50",
+    "GET db.test/rest/v1/automation_flow_steps?select=action_type,configuration,created_at&automation_id=eq.auto-1&step_type=eq.action&action_type=in.(send_manus_message,send_greenapi_message,send_green_api_message,send_meta_whatsapp_message)&order=created_at.asc&limit=1",
+    "POST db.test/functions/v1/send-green-api-message",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > resolves to the one phone a specific-phone Carmen allows 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "f3188fde5be6a881336e818db5a80999",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "POST db.test/rest/v1/wa_lid_map?on_conflict=lid",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%531112222%,phone.ilike.%972531112222%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/ai_agents?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(is_carmen.eq.true,name.ilike.%carmen%,name.ilike.%כרמן%)&limit=50",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.972531112222@c.us&order=created_at.desc&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > leaves a LID unresolved when Carmen allows several phones 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "f48b3b226b9de0ff09e867f1ad61a516",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/wa_pending_activations?select=id,phone,code,activation_message_id,group_chat_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.pending&created_at=gte.<time>&limit=10",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=sender_phone,raw_provider_data,created_at,connection_user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.green_api&direction=eq.outbound&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=5",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/ai_agents?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(is_carmen.eq.true,name.ilike.%carmen%,name.ilike.%כרמן%)&limit=50",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.123456789012345@c.us&order=created_at.desc&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > resolves a short LID through the fallback's allowed phones 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "d12977771fa47a6054c0b06af7c9e202",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/chat_messages?select=provider,typed:raw_provider_data->>typeWebhook&tenant_id=eq.11111111-1111-4111-8111-111111111111&direction=eq.outbound&provider=in.(manus_wa,green_api)&message_text=eq.מה+נשמע?&created_at=gte.<time>&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%765432101%,phone.ilike.%98765432101%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%765432101%,phone.ilike.%98765432101%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/automations?select=id,name,configuration&id=in.(auto-1)&active=eq.true",
+    "GET db.test/rest/v1/ai_agents?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(is_carmen.eq.true,name.ilike.%carmen%,name.ilike.%כרמן%)&limit=50",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=*&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.98765432101@c.us&order=created_at.desc&limit=5",
+  ],
+  status: 200,
+}
+`;
+
+snapshot[`manus-wa-webhook private LID message > keeps an empty LID message unresolved 1`] = `
+{
+  body: {
+    carmen: null,
+    contactId: null,
+    contactType: "unknown",
+    direction: "inbound",
+    success: true,
+  },
+  digest: "ef46c083eb95f4e17542e788d9682e96",
+  requests: [
+    "GET db.test/rest/v1/tenant_integrations?select=id,tenant_id,user_id,settings,api_key&integration_type=eq.manus_wa&is_active=eq.true&settings->>instance_id=eq.inst-1&order=created_at.desc&limit=1",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "POST db.test/rest/v1/processed_webhook_messages",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/wa_lid_map?select=phone&lid=eq.123456789012345",
+    "GET db.test/rest/v1/chat_messages?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&provider=eq.manus_wa&raw_provider_data->>id=eq.MSG-1",
+    "GET db.test/rest/v1/clients?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "GET db.test/rest/v1/leads?select=id&tenant_id=eq.11111111-1111-4111-8111-111111111111&or=(phone.ilike.%789012345%,phone.ilike.%123456789012345%)",
+    "POST db.test/rest/v1/chat_messages",
+    "GET db.test/rest/v1/carmen_project_routes?select=id,tenant_id,owner_user_id,trigger_word,aliases,label,description,cloud_session_id,allowed_phones,emoji,is_default&tenant_id=eq.11111111-1111-4111-8111-111111111111&active=eq.true&purpose=eq.chat&order=created_at.asc",
+    "GET db.test/rest/v1/tenant_settings?select=setting_value&tenant_id=eq.11111111-1111-4111-8111-111111111111&setting_key=eq.carmen_avatar_style",
+    "GET db.test/rest/v1/automation_flow_steps?select=automation_id,configuration&tenant_id=eq.11111111-1111-4111-8111-111111111111&step_type=eq.trigger&action_type=eq.carmen_whatsapp_session",
+    "GET db.test/rest/v1/carmen_whatsapp_sessions?select=id,integration_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&status=eq.active&connection_user_id=eq.44444444-4444-4444-8444-444444444444&chat_id=eq.123456789012345@c.us&limit=5",
+  ],
+  status: 200,
+}
+`;
