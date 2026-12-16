@@ -47,7 +47,9 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
         .maybeSingle();
 
       if (error) {
-        throw error;
+        // Pre-login / anon sessions must not break tenant routes when RLS denies settings.
+        console.error("Error fetching tenant branding:", error);
+        return null;
       }
 
       // IMPORTANT: React Query does not allow `undefined` as resolved data.
