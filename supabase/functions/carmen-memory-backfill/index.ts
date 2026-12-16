@@ -1,3 +1,4 @@
+import { createBackfillHandler, corsHeaders } from "./handler.ts";
 import { seedTasks, seedMessages } from "./seedActivity.ts";
 // (provider migrated to OpenAI via _shared — touch to force redeploy)
 // Carmen Memory Backfill — seed knowledge kingdom from existing data
@@ -9,70 +10,64 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 type SeedModule =
   "system_map" | "clients" | "team" | "tasks" | "messages" | "conversations";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+Deno.serve(
+  createBackfillHandler(async (req) => {
+    const supabase = svc();
+    const url = new URL(req.url);
+    const tenantParam = url.searchParams.get("tenant_id");
+    const module = url.searchParams.get("module") ?? "all";
+    const messagesDays = parseInt(
+      url.searchParams.get("messages_days") ?? "90",
+    );
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
-  const supabase = svc();
-  const url = new URL(req.url);
-  const tenantParam = url.searchParams.get("tenant_id");
-  const module = url.searchParams.get("module") ?? "all";
-  const messagesDays = parseInt(url.searchParams.get("messages_days") ?? "90");
-
-  let tenants: Array<string> = [];
-  if (tenantParam) {
-    tenants = [tenantParam];
-  } else {
-    const { data } = await supabase.from("tenants").select("id");
-    tenants = (data ?? []).map((t) => t.id);
-  }
-
-  const stats: Record<string, Partial<Record<SeedModule, number>>> = {};
-  for (const tenant_id of tenants) {
-    stats[tenant_id] = {};
-    if (module === "all" || module === "system_map") {
-      stats[tenant_id].system_map = await seedSystemMap(supabase, tenant_id);
+    let tenants: Array<string> = [];
+    if (tenantParam) {
+      tenants = [tenantParam];
+    } else {
+      const { data } = await supabase.from("tenants").select("id");
+      tenants = (data ?? []).map((t) => t.id);
     }
 
-    if (module === "all" || module === "clients") {
-      stats[tenant_id].clients = await seedClients(supabase, tenant_id);
+    const stats: Record<string, Partial<Record<SeedModule, number>>> = {};
+    for (const tenant_id of tenants) {
+      stats[tenant_id] = {};
+      if (module === "all" || module === "system_map") {
+        stats[tenant_id].system_map = await seedSystemMap(supabase, tenant_id);
+      }
+
+      if (module === "all" || module === "clients") {
+        stats[tenant_id].clients = await seedClients(supabase, tenant_id);
+      }
+
+      if (module === "all" || module === "team") {
+        stats[tenant_id].team = await seedTeam(supabase, tenant_id);
+      }
+
+      if (module === "all" || module === "tasks") {
+        stats[tenant_id].tasks = await seedTasks(supabase, tenant_id);
+      }
+
+      if (module === "all" || module === "messages") {
+        stats[tenant_id].messages = await seedMessages(
+          supabase,
+          tenant_id,
+          messagesDays,
+        );
+      }
+
+      if (module === "all" || module === "conversations") {
+        stats[tenant_id].conversations = await seedConversations(
+          supabase,
+          tenant_id,
+        );
+      }
     }
 
-    if (module === "all" || module === "team") {
-      stats[tenant_id].team = await seedTeam(supabase, tenant_id);
-    }
-
-    if (module === "all" || module === "tasks") {
-      stats[tenant_id].tasks = await seedTasks(supabase, tenant_id);
-    }
-
-    if (module === "all" || module === "messages") {
-      stats[tenant_id].messages = await seedMessages(
-        supabase,
-        tenant_id,
-        messagesDays,
-      );
-    }
-
-    if (module === "all" || module === "conversations") {
-      stats[tenant_id].conversations = await seedConversations(
-        supabase,
-        tenant_id,
-      );
-    }
-  }
-
-  return new Response(JSON.stringify({ ok: true, stats }), {
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-});
+    return new Response(JSON.stringify({ ok: true, stats }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }),
+);
 
 const SYSTEM_MAP_ENTRIES = [
   [

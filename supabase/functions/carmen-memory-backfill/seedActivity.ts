@@ -23,7 +23,7 @@ export async function seedTasks(supabase: DbClient, tenant_id: string) {
       continue;
     }
 
-    await upsertPointer(supabase, {
+    const written = await upsertPointer(supabase, {
       tenant_id,
       category: "team",
       subcategory: "tasks",
@@ -39,7 +39,9 @@ export async function seedTasks(supabase: DbClient, tenant_id: string) {
         client_id: t.client_id ?? null,
       },
     });
-    n++;
+    if (written) {
+      n++;
+    }
   }
 
   return n;
@@ -77,7 +79,7 @@ export async function seedMessages(
 
     const date = (m.created_at ?? "").slice(0, 10);
     const channel = m.provider ?? "unknown";
-    await upsertPointer(supabase, {
+    const written = await upsertPointer(supabase, {
       tenant_id,
       category: "messages",
       subcategory: channel,
@@ -96,7 +98,9 @@ export async function seedMessages(
         sender_phone: m.sender_phone ?? null,
       },
     });
-    n++;
+    if (written) {
+      n++;
+    }
   }
 
   return n;

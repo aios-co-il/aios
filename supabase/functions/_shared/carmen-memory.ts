@@ -20,7 +20,7 @@ type PointerWriter = {
     upsert(
       values: PointerRow,
       options: { onConflict: string },
-    ): PromiseLike<unknown>;
+    ): PromiseLike<{ error: unknown }>;
   };
 };
 
@@ -62,9 +62,19 @@ export async function upsertPointer(
     }
   }
 
-  await supabase.from("carmen_memory_pointers").upsert(row, {
+  const { error } = await supabase.from("carmen_memory_pointers").upsert(row, {
     onConflict: "tenant_id,path,entity_type,entity_id,subcategory",
   });
+
+  if (error) {
+    console.warn("[carmen-memory] pointer write failed", {
+      tenant_id: p.tenant_id,
+      entity_type: p.entity_type,
+    });
+    return false;
+  }
+
+  return true;
 }
 
 /** Bound the text retained in a memory pointer. */
