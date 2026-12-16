@@ -11,6 +11,7 @@ import { assertCallerCanAccessEntityClient } from "../../_shared/auth-helpers.ts
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 import { mapHumanTaskStatus } from "./task-status.ts";
 import { tryCreateCalendarEventForTask } from "./task-calendar.ts";
+import { validateTaskLinkedIds } from "./task-linked-ids.ts";
 
 /** Preserves the existing update_task executor and side-effect order. */
 export async function executeUpdateTask(
@@ -51,18 +52,19 @@ export async function executeUpdateTask(
   if (input.notes !== undefined) {
     updates.notes = input.notes;
   }
+  const movedAgencyId = await validateTaskLinkedIds(
+    supabase,
+    {
+      clientId: input.client_id,
+      leadId: input.lead_id,
+      campaignerId: input.campaigner_id,
+    },
+    accessibleTenantIds,
+  );
   if (input.client_id !== undefined) {
     updates.client_id = input.client_id;
-    // Keep the agency stamp on the client the task now belongs to.
-    if (input.client_id) {
-      const { data: movedClient } = await supabase
-        .from("clients")
-        .select("agency_id")
-        .eq("id", input.client_id ?? "")
-        .maybeSingle();
-      if (movedClient?.agency_id) {
-        updates.agency_id = movedClient.agency_id;
-      }
+    if (movedAgencyId) {
+      updates.agency_id = movedAgencyId;
     }
   }
   if (input.lead_id !== undefined) {

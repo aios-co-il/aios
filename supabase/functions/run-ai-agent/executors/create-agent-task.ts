@@ -9,6 +9,7 @@ import type { TablesInsert } from "../../_shared/database.types.ts";
 import { recurringScheduleFor } from "./recurring-schedule.ts";
 import type { CreateAgentTaskArgs } from "./task-creation.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
+import { assertLinkedRecordInTenants } from "./task-linked-ids.ts";
 
 /** Preserves the existing create_agent_task executor and side-effect order. */
 export async function executeCreateAgentTask(
@@ -17,8 +18,15 @@ export async function executeCreateAgentTask(
 ) {
   const input = createAgentTaskInputSchema.parse(args);
 
-  const { waNotify, supabase, tenantId, agentId, callerPhone, actorUserId } =
-    context;
+  const {
+    waNotify,
+    supabase,
+    tenantId,
+    accessibleTenantIds,
+    agentId,
+    callerPhone,
+    actorUserId,
+  } = context;
 
   // Create task in agent_tasks table (for Carmen herself)
   // If this looks like a reminder and we know the caller's WhatsApp phone,
@@ -40,7 +48,17 @@ export async function executeCreateAgentTask(
     finalDescription = (descStr ? descStr : titleStr) + instruction;
   }
   const recurring = recurringScheduleFor(args, new Date());
-  const resolvedAgentId = agentId || input.agent_id;
+  let resolvedAgentId = agentId;
+  if (!resolvedAgentId && input.agent_id) {
+    await assertLinkedRecordInTenants(
+      supabase,
+      "ai_agents",
+      input.agent_id,
+      accessibleTenantIds,
+      "Agent",
+    );
+    resolvedAgentId = input.agent_id;
+  }
   if (resolvedAgentId == null) {
     throw new Error("agent_tasks.agent_id is required");
   }

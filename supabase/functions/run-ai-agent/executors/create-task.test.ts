@@ -10,6 +10,7 @@ describe("executeCreateTask", () => {
   it("task creation preserves client agency, explicit assignment, and attribution", async () => {
     const fixture = executorClient(
       [
+        { id: "explicit-campaigner" },
         { agency_id: "client-agency" },
         { id: "task", title: "Follow up", status: "open" },
       ],
@@ -36,11 +37,20 @@ describe("executeCreateTask", () => {
     assertEquals(
       fixture.calls.map((call) => [call.method, new URL(call.url).pathname]),
       [
+        ["GET", "/rest/v1/campaigners"],
         ["GET", "/rest/v1/clients"],
         ["POST", "/rest/v1/tasks"],
       ],
     );
-    assertEquals(fixture.calls[1].body, {
+    assertEquals(
+      new URL(fixture.calls[0].url).searchParams.get("tenant_id"),
+      "in.(t1,shared)",
+    );
+    assertEquals(
+      new URL(fixture.calls[1].url).searchParams.get("tenant_id"),
+      "in.(t1,shared)",
+    );
+    assertEquals(fixture.calls[2].body, {
       title: "Follow up",
       agency_id: "client-agency",
       campaigner_id: "explicit-campaigner",
@@ -53,6 +63,75 @@ describe("executeCreateTask", () => {
       duration_minutes: null,
       created_by: USER,
     });
+  });
+
+  it("rejects a client_id from another tenant before inserting", async () => {
+    const fixture = executorClient([null], 200, {
+      callerCampaignerId: "caller-campaigner",
+    });
+
+    await assertRejects(
+      () =>
+        executeCreateTask(
+          { title: "Follow up", client_id: "other-tenant-client" },
+          fixture.context,
+        ),
+      Error,
+      "Client not found in accessible tenants",
+    );
+
+    assertEquals(
+      fixture.calls.map((call) => [call.method, new URL(call.url).pathname]),
+      [["GET", "/rest/v1/clients"]],
+    );
+    assertEquals(
+      new URL(fixture.calls[0].url).searchParams.get("tenant_id"),
+      "in.(t1,shared)",
+    );
+  });
+
+  it("rejects a lead_id or campaigner_id from another tenant before inserting", async () => {
+    const leadFixture = executorClient([null], 200, {
+      callerCampaignerId: "caller-campaigner",
+    });
+
+    await assertRejects(
+      () =>
+        executeCreateTask(
+          { title: "Follow up", lead_id: "other-tenant-lead" },
+          leadFixture.context,
+        ),
+      Error,
+      "Lead not found in accessible tenants",
+    );
+
+    assertEquals(
+      leadFixture.calls.map((call) => [
+        call.method,
+        new URL(call.url).pathname,
+      ]),
+      [["GET", "/rest/v1/leads"]],
+    );
+
+    const campaignerFixture = executorClient([null], 200);
+
+    await assertRejects(
+      () =>
+        executeCreateTask(
+          { title: "Follow up", campaigner_id: "other-tenant-campaigner" },
+          campaignerFixture.context,
+        ),
+      Error,
+      "Campaigner not found in accessible tenants",
+    );
+
+    assertEquals(
+      campaignerFixture.calls.map((call) => [
+        call.method,
+        new URL(call.url).pathname,
+      ]),
+      [["GET", "/rest/v1/campaigners"]],
+    );
   });
 
   it("a task without a client goes to the campaigner's default agency", async () => {
