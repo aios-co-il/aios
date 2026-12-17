@@ -8,7 +8,7 @@ export async function getFbToken(
   supabase: ControlDb,
   tenant_id: string,
 ): Promise<string | null> {
-  let { data: integ, error: integrationError } = await supabase
+  const { data: ownIntegration, error: integrationError } = await supabase
     .from("tenant_integrations")
     .select("api_key, shared_from_integration_id")
     .eq("tenant_id", tenant_id)
@@ -16,6 +16,7 @@ export async function getFbToken(
     .eq("is_active", true)
     .limit(1)
     .maybeSingle();
+  let integ = ownIntegration;
   if (integrationError) {
     console.error(
       "[fb-campaign-control] integration lookup failed",

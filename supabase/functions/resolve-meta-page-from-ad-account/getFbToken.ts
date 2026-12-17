@@ -6,7 +6,7 @@ export async function getFbToken(
   tenantId: string,
 ): Promise<string | null> {
   // Try own integration first, then shared
-  let { data: integ, error: integrationError } = await supabase
+  const { data: ownIntegration, error: integrationError } = await supabase
     .from("tenant_integrations")
     .select("api_key, shared_from_integration_id")
     .eq("tenant_id", tenantId)
@@ -16,6 +16,7 @@ export async function getFbToken(
     .limit(1)
     .maybeSingle();
 
+  let integ = ownIntegration;
   if (integrationError) {
     console.error(
       "[resolve-meta-page-from-ad-account] integration lookup failed",
