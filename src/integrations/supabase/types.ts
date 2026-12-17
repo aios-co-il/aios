@@ -19855,11 +19855,7 @@ export type Database = {
         Returns: undefined
       }
       carmen_user_choices_grok_vault_owned: {
-        Args: {
-          p_secret_id: string
-          p_tenant_id: string
-          p_user_id: string
-        }
+        Args: { p_secret_id: string; p_tenant_id: string; p_user_id: string }
         Returns: boolean
       }
       chat_allowed_connection_user_ids: {
