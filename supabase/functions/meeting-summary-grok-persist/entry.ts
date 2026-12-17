@@ -1,12 +1,3 @@
-import { createGrokPersistHandler } from "./handler.ts";
-import { serviceClient } from "../_shared/supabase-clients.ts";
-
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-
-Deno.serve(
-  createGrokPersistHandler({
-    isServiceCaller: (req) =>
-      req.headers.get("Authorization") === `Bearer ${serviceKey}`,
-    admin: serviceClient,
-  }),
-);
+// Deploy entrypoint (supabase/config.toml): the outbound guard loads before the function.
+import "../_shared/outbound-guard/install.ts";
+import "./index.ts";
