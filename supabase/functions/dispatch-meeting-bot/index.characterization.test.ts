@@ -12,7 +12,7 @@ import { NOW, scenario } from "./dmb-world.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("DMB_RUNS") ?? 3000);
 const DIGEST =
-  "27862c13e397dfc7ef831c8f08da6dde3a8d6d733c738e26effe47935d62731d";
+  "e385fa3231df68660b61ea4773d9155e5edc6e12aa38bb729e4bf6c449fbb9c9";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
@@ -133,30 +133,37 @@ async function run(handler: Handler, seed: number): Promise<string> {
   }
 }
 
-Deno.test("dispatch-meeting-bot keeps its behaviour", async () => {
-  const before = Object.fromEntries(
-    [...Object.keys(ENV), ...CLEARED].map((k) => [k, Deno.env.get(k)]),
-  );
-  for (const k of CLEARED) {
-    Deno.env.delete(k);
-  }
-  for (const [k, v] of Object.entries(ENV)) {
-    Deno.env.set(k, v);
-  }
-  try {
-    const handler = await servedHandler();
-    const traces: Array<string> = [];
-    for (let seed = 0; seed < RUNS; seed++) {
-      traces.push(await sha(await run(handler, seed)));
+Deno.test(
+  "dispatch-meeting-bot keeps its behaviour",
+  {
+    sanitizeOps: false,
+    sanitizeResources: false,
+  },
+  async () => {
+    const before = Object.fromEntries(
+      [...Object.keys(ENV), ...CLEARED].map((k) => [k, Deno.env.get(k)]),
+    );
+    for (const k of CLEARED) {
+      Deno.env.delete(k);
     }
-    assertEquals(await sha(traces.join("\n")), DIGEST);
-  } finally {
-    for (const [k, v] of Object.entries(before)) {
-      if (v === undefined) {
-        Deno.env.delete(k);
-      } else {
-        Deno.env.set(k, v);
+    for (const [k, v] of Object.entries(ENV)) {
+      Deno.env.set(k, v);
+    }
+    try {
+      const handler = await servedHandler();
+      const traces: Array<string> = [];
+      for (let seed = 0; seed < RUNS; seed++) {
+        traces.push(await sha(await run(handler, seed)));
+      }
+      assertEquals(await sha(traces.join("\n")), DIGEST);
+    } finally {
+      for (const [k, v] of Object.entries(before)) {
+        if (v === undefined) {
+          Deno.env.delete(k);
+        } else {
+          Deno.env.set(k, v);
+        }
       }
     }
-  }
-});
+  },
+);

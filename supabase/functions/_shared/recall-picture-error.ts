@@ -11,6 +11,8 @@ export function isRecallPictureError(err: unknown): boolean {
   const body = err.body.toLowerCase();
   return (
     (err.status === 400 || err.status === 422) &&
-    /automatic_video|b64_data|video_output|jpeg|picture|image|avatar/.test(body)
+    /automatic_video|b64_data|video_output|(?:^|[^a-z])jpeg|picture_jpeg|invalid.*jpeg/.test(
+      body,
+    )
   );
 }

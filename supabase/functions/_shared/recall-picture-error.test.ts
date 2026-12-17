@@ -21,5 +21,15 @@ Deno.test(
       ),
       false,
     );
+    assertStrictEquals(
+      isRecallPictureError(
+        new RecallApiError(
+          400,
+          '{"meeting_url":"https://cdn.example.test/path/image.png"}',
+          "x",
+        ),
+      ),
+      false,
+    );
   },
 );

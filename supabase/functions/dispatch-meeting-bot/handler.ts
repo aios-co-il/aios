@@ -4,7 +4,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recallApiKey } from "../_shared/recall.ts";
 import { loadMeetingBotAssistantName } from "../_shared/meeting-bot/load-assistant.ts";
-import { meetingBotName } from "../_shared/meeting-bot/bot-name.ts";
+import {
+  meetingBotAssistantLabel,
+  meetingBotName,
+} from "../_shared/meeting-bot/bot-name.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
   defaultBotTopic,
@@ -81,8 +84,20 @@ export async function handleDispatchMeetingBot(
       );
     }
 
+    // The bot joins as this org's identity and persona, not the sender's personal character.
+    const assistantName = await loadMeetingBotAssistantName(
+      serviceClient(),
+      tenantId,
+    );
+    const topicAssistant = meetingBotAssistantLabel(assistantName);
+    const botName = meetingBotName(assistantName);
+    const target = await resolveSummaryTarget(admin, tenantId, body);
+    if (target instanceof Response) {
+      return target;
+    }
+
     // The bot's tile is the sender's copywriter Mini Me, from this environment's web app
-    // (AIO-668). It loads while the rest is prepared, so it does not delay the bot.
+    // (AIO-668). It loads while the session is prepared, so it does not delay the bot.
     const pictureLoading = loadMeetingBotPicture({
       db: serviceClient(),
       tenantId,
@@ -90,16 +105,6 @@ export async function handleDispatchMeetingBot(
       appUrl: Deno.env.get("APP_URL"),
       fetch,
     });
-    // The bot joins as this org's identity and persona, not the sender's personal character.
-    const assistantName = await loadMeetingBotAssistantName(
-      serviceClient(),
-      tenantId,
-    );
-    const botName = meetingBotName(assistantName);
-    const target = await resolveSummaryTarget(admin, tenantId, body);
-    if (target instanceof Response) {
-      return target;
-    }
 
     const sessionId = await insertSession(admin, {
       tenant_id: tenantId,
@@ -111,7 +116,7 @@ export async function handleDispatchMeetingBot(
       meeting_url,
       platform,
       meeting_topic:
-        body.meeting_topic || defaultBotTopic(platform, assistantName),
+        body.meeting_topic || defaultBotTopic(platform, topicAssistant),
       status: "scheduled",
       scheduled_start: join_at || new Date().toISOString(),
       created_by: userId,
