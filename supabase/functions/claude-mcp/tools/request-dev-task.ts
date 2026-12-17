@@ -1,3 +1,4 @@
+import type { ClaudeToolArguments } from "./input.ts";
 import { fireRoutine, resolveRoutine } from "../routine.ts";
 import { logDispatch, recentDispatchContext } from "../dispatch-context.ts";
 import { dispatchedReply, teachingBlock } from "../teaching.ts";
@@ -6,7 +7,7 @@ import { serviceClient } from "../../_shared/supabase-clients.ts";
 
 /** The request_dev_task tool. */
 export async function requestDevTaskTool(
-  args: Record<string, any>,
+  args: ClaudeToolArguments,
   ctx: { tenantId: string | null; agentId: string | null },
 ): Promise<string> {
   const task = String(args?.task ?? "").trim();

@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { ANTHROPIC_BETA, ANTHROPIC_VERSION, MAX_TEXT } from "./config.ts";
 
 // Fire a Claude Code routine session and return its public session URL.
@@ -30,15 +31,16 @@ export async function fireRoutine(
     }
     throw new Error(`Claude routine fire ${resp.status}: ${detail}`);
   }
-  let data: any = {};
+  let data: unknown = {};
   try {
     data = JSON.parse(raw);
   } catch {
     /* ignore */
   }
+  const reply = routineReply.parse(data);
   return (
-    data?.claude_code_session_url ||
-    data?.claude_code_session_id ||
+    reply.claude_code_session_url ||
+    reply.claude_code_session_id ||
     "(session created)"
   );
 }
@@ -57,3 +59,10 @@ export function resolveRoutine(kind: "dev" | "general"): {
   }
   return { id: generalId, token: generalToken };
 }
+
+const routineReply = z
+  .object({
+    claude_code_session_url: z.string().optional().catch(undefined),
+    claude_code_session_id: z.string().optional().catch(undefined),
+  })
+  .catch({});

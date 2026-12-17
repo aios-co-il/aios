@@ -36,7 +36,7 @@ export async function insertMessage(
     .select("*")
     .single();
   if (error) {
-    const code = (error as any).code;
+    const code = error.code;
     if (code === "23505" && row.idempotency_key) {
       const { data: existing } = await sb
         .from("ai_conversation_messages")
@@ -60,8 +60,8 @@ export async function insertMessage(
     content: row.content,
     speaker: row.speaker,
     channel: row.channel,
-    input_mode: (row.metadata as any)?.input_mode,
-    delivery_mode: (row.metadata as any)?.delivery_mode,
+    input_mode: row.metadata?.input_mode,
+    delivery_mode: row.metadata?.delivery_mode,
   });
   return { row: data as ConversationMessageRow, duplicate: false };
 }

@@ -1,10 +1,11 @@
+import type { ClaudeToolArguments } from "./input.ts";
 import { fireRoutine, resolveRoutine } from "../routine.ts";
 import { logDispatch, recentDispatchContext } from "../dispatch-context.ts";
 import { teachingBlock } from "../teaching.ts";
 
 /** The ask_claude tool. */
 export async function askClaudeTool(
-  args: Record<string, any>,
+  args: ClaudeToolArguments,
   ctx: { tenantId: string | null; agentId: string | null },
 ): Promise<string> {
   const request = String(args?.request ?? "").trim();

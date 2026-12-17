@@ -1,3 +1,4 @@
+import { openChatClient } from "./sticky-agent.test-fixture.ts";
 import {
   assert,
   assertEquals,
@@ -87,33 +88,10 @@ Deno.test(
   "collectOpenChatIds without sticky only returns the current session",
   async () => {
     const calls: Array<string> = [];
-    const sb = {
-      from(table: string) {
-        calls.push(table);
-        const chain: any = {
-          select() {
-            return chain;
-          },
-          eq() {
-            return chain;
-          },
-          not() {
-            return chain;
-          },
-          order() {
-            return chain;
-          },
-          limit() {
-            return chain;
-          },
-          maybeSingle: async () => ({ data: { cursor_agent_id: "bc-sticky" } }),
-          then(resolve: (v: { data: unknown }) => unknown) {
-            return Promise.resolve({ data: [] }).then(resolve);
-          },
-        };
-        return chain;
-      },
-    };
+    const sb = openChatClient(calls, () => ({
+      row: { cursor_agent_id: "bc-sticky" },
+      rows: [],
+    }));
 
     const ids = await collectOpenChatIds(sb, {
       tenantId: "t1",
@@ -130,44 +108,19 @@ Deno.test(
   "collectOpenChatIds with sticky merges session, env, sticky table, then last sessions",
   async () => {
     const calls: Array<string> = [];
-    const sb = {
-      from(table: string) {
-        calls.push(table);
-        const row =
-          table === "cursor_sticky_agents"
-            ? {
-                cursor_agent_id: "bc-sticky",
-                session_url: "https://cursor.com/agents/bc-sticky",
-              }
-            : null;
-        const rows =
-          table === "agent_channel_sessions"
-            ? [{ external_session_id: "bc-session-old" }]
-            : null;
-        const chain: any = {
-          select() {
-            return chain;
-          },
-          eq() {
-            return chain;
-          },
-          not() {
-            return chain;
-          },
-          order() {
-            return chain;
-          },
-          limit() {
-            return chain;
-          },
-          maybeSingle: async () => ({ data: row }),
-          then(resolve: (v: { data: unknown }) => unknown) {
-            return Promise.resolve({ data: rows }).then(resolve);
-          },
-        };
-        return chain;
-      },
-    };
+    const sb = openChatClient(calls, (table) => ({
+      row:
+        table === "cursor_sticky_agents"
+          ? {
+              cursor_agent_id: "bc-sticky",
+              session_url: "https://cursor.com/agents/bc-sticky",
+            }
+          : null,
+      rows:
+        table === "agent_channel_sessions"
+          ? [{ external_session_id: "bc-session-old" }]
+          : null,
+    }));
 
     const ids = await collectOpenChatIds(sb, {
       tenantId: "t1",
@@ -186,32 +139,7 @@ Deno.test(
 Deno.test(
   "Cursor Direct without sticky and without session returns empty list",
   async () => {
-    const sb = {
-      from() {
-        const chain: any = {
-          select() {
-            return chain;
-          },
-          eq() {
-            return chain;
-          },
-          not() {
-            return chain;
-          },
-          order() {
-            return chain;
-          },
-          limit() {
-            return chain;
-          },
-          maybeSingle: async () => ({ data: null }),
-          then(resolve: (v: { data: unknown }) => unknown) {
-            return Promise.resolve({ data: [] }).then(resolve);
-          },
-        };
-        return chain;
-      },
-    };
+    const sb = openChatClient([], () => ({ row: null, rows: [] }));
     const ids = await collectOpenChatIds(sb, {
       tenantId: "t1",
       provider: "cursor",

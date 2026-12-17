@@ -54,7 +54,7 @@ Deno.test(
       tenantId: "t",
       environment: "production",
       attachments: [
-        { type: "image", name: "a.png", url: "https://x/a.png" } as any,
+        { type: "image", name: "a.png", url: "https://x/a.png" },
       ],
     });
     assertMatch(input, /no text — see attached files/);

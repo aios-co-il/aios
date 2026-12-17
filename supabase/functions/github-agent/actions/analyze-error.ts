@@ -1,11 +1,17 @@
-import { AI_GATEWAY_URL, type AgentRequest, corsHeaders } from "../config.ts";
+import {
+  AI_GATEWAY_URL,
+  type AgentRequest,
+  type GithubClient,
+  corsHeaders,
+} from "../config.ts";
 import { readGithubFile } from "../github-file.ts";
 
 // ==========================================
 // Analyze Error
 // ==========================================
+/** Analyze an error and queue a proposed fix for approval. */
 export async function handleAnalyzeError(
-  supabase: any,
+  supabase: GithubClient,
   request: AgentRequest,
   userId: string | null,
   tenantId: string,

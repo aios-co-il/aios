@@ -5,6 +5,10 @@ import {
   resolveCursorDirectSession,
 } from "../cursor-direct-session.ts";
 import { lightweightBrainEnabled } from "../carmen-brain-flags.ts";
+import {
+  readSessionRows,
+  type OpenChatClient,
+} from "./sticky-agent/session-rows.ts";
 
 export type OpenChatProvider = "cursor";
 
@@ -100,9 +104,7 @@ export function busyOpenChatMessage(
 }
 
 export async function collectOpenChatIds(
-  sb: {
-    from: (table: string) => any;
-  },
+  sb: OpenChatClient,
   args: {
     tenantId: string;
     provider: OpenChatProvider;
@@ -141,8 +143,8 @@ export async function collectOpenChatIds(
       .not("external_session_id", "is", null)
       .order("last_activity_at", { ascending: false })
       .limit(5);
-    for (const row of sessions || []) {
-      ids.push(...uniqueCloudAgentIds(row?.external_session_id));
+    for (const row of readSessionRows(sessions)) {
+      ids.push(...uniqueCloudAgentIds(String(row.external_session_id || "")));
     }
   } catch {
     /* ignore */

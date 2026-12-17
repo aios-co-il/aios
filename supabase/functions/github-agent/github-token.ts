@@ -1,10 +1,12 @@
+import type { GithubClient } from "./config.ts";
+
 // ==========================================
 // Get GitHub token from secure storage
 // ==========================================
 // The tenant's GitHub token from Vault (migration 20261211230000);
 // agent_credentials keeps only a marker. A failed read throws.
 export async function getGithubToken(
-  db: any,
+  db: GithubClient,
   tenant: string,
 ): Promise<string | null> {
   const { data, error } = await db.rpc("github_agent_token", {

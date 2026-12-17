@@ -1,3 +1,5 @@
+import type { Database } from "../_shared/database.types.ts";
+import { errorMessageOr } from "../_shared/errors/error-value.ts";
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
@@ -5,7 +7,7 @@ function sbClient() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return null;
   }
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });
 }
@@ -30,7 +32,7 @@ export async function recentDispatchContext(
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .limit(5);
-    const rows = (data || []) as Array<any>;
+    const rows = data || [];
     if (!rows.length) {
       return "";
     }
@@ -55,7 +57,7 @@ export async function recentDispatchContext(
   } catch (e) {
     console.error(
       "[claude-mcp] recentDispatchContext failed:",
-      (e as any)?.message ?? e,
+      errorMessageOr(e),
     );
     return "";
   }
@@ -87,6 +89,6 @@ export async function logDispatch(args: {
       session_url: args.sessionUrl || null,
     });
   } catch (e) {
-    console.error("[claude-mcp] logDispatch failed:", (e as any)?.message ?? e);
+    console.error("[claude-mcp] logDispatch failed:", errorMessageOr(e));
   }
 }

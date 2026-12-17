@@ -1,11 +1,17 @@
-import { AI_GATEWAY_URL, type AgentRequest, corsHeaders } from "../config.ts";
+import {
+  AI_GATEWAY_URL,
+  type AgentRequest,
+  type GithubClient,
+  corsHeaders,
+} from "../config.ts";
 import { getUserContext } from "../user-context.ts";
 
 // ==========================================
 // Chat Support - understands user requests
 // ==========================================
+/** Answer a support request using the caller's tenant context. */
 export async function handleChatSupport(
-  supabase: any,
+  supabase: GithubClient,
   request: AgentRequest,
   userId: string | null,
   tenantId: string,
