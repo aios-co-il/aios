@@ -31,5 +31,15 @@ Deno.test(
       ),
       false,
     );
+    assertStrictEquals(
+      isRecallPictureError(
+        new RecallApiError(
+          422,
+          '{"avatar_path":["must be a valid path"]}',
+          "x",
+        ),
+      ),
+      true,
+    );
   },
 );

@@ -45,6 +45,7 @@ export async function sendBot(
   sessionId: string,
   picture: Promise<string | null>,
   { meeting_url, bot_name, join_at, tenantId }: BotRequest,
+  createBotImpl: typeof createRecallBot = createRecallBot,
 ): Promise<string | Response> {
   const botOpts = {
     meeting_url,
@@ -54,7 +55,7 @@ export async function sendBot(
   };
   let bot;
   try {
-    bot = await createBotWithPicture(picture, botOpts, createRecallBot);
+    bot = await createBotWithPicture(picture, botOpts, createBotImpl);
   } catch (firstErr) {
     let failure: unknown = firstErr;
     const hadPicture = Boolean(await picture);
@@ -64,7 +65,7 @@ export async function sendBot(
         firstErr instanceof Error ? firstErr.message : firstErr,
       );
       try {
-        bot = await createRecallBot({ ...botOpts, picture_jpeg_b64: null });
+        bot = await createBotImpl({ ...botOpts, picture_jpeg_b64: null });
       } catch (retryErr) {
         failure = retryErr;
       }
