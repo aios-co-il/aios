@@ -21276,8 +21276,16 @@ export type Database = {
         Args: { p_destination_key: string }
         Returns: undefined
       }
+      client_belongs_to_tenant: {
+        Args: { p_client_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
       replace_sales_person_agencies: {
         Args: { p_agency_ids?: string[]; p_sales_person_id: string }
+        Returns: undefined
+      }
+      replace_user_managed_agencies: {
+        Args: { p_agency_ids?: string[]; p_user_id: string }
         Returns: undefined
       }
       report_whatsapp_sender_usable: {

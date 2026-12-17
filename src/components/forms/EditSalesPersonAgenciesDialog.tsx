@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
@@ -40,24 +40,13 @@ export default function EditSalesPersonAgenciesDialog({
 
   const updateMutation = useMutation({
     mutationFn: async (agencyIds: Array<string>) => {
-      // Delete existing sales person agencies
-      await supabase
-        .from("sales_person_agencies")
-        .delete()
-        .eq("sales_person_id", salesPerson.id);
+      const { error } = await supabase.rpc("replace_sales_person_agencies", {
+        p_sales_person_id: salesPerson.id,
+        p_agency_ids: agencyIds,
+      });
 
-      // Insert new sales person agencies
-      if (agencyIds.length > 0) {
-        const { error } = await supabase.from("sales_person_agencies").insert(
-          agencyIds.map((agencyId) => ({
-            sales_person_id: salesPerson.id,
-            agency_id: agencyId,
-          })),
-        );
-
-        if (error) {
-          throw error;
-        }
+      if (error) {
+        throw error;
       }
     },
     onSuccess: () => {
