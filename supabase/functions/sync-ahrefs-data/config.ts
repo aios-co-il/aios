@@ -1,20 +1,11 @@
-import { z } from "npm:zod@3.25.76";
-import { getString, getNumber } from "../_shared/provider-json.ts";
-
-const dataTypeSchema = z.enum([
-  "site_explorer",
-  "backlinks",
-  "organic_traffic",
-  "referring_domains",
-]);
+import { getString, getPath } from "../_shared/provider-json.ts";
 
 /** What to sync: the domain and which Site Explorer report. */
 export interface AhrefsConfig {
   target?: string; // Domain to analyze
-  dataType:
-    "site_explorer" | "backlinks" | "organic_traffic" | "referring_domains";
+  dataType: string;
   country?: string;
-  limit?: number;
+  limit?: string | number | null;
 }
 
 /**
@@ -34,16 +25,13 @@ export function resolveConfig(
       getString(settings, "targetDomain") ||
       getString(settings, "target") ||
       getString(settings, "domain"),
-    dataType: dataTypeSchema
-      .catch("site_explorer")
-      .parse(
-        config?.dataType ||
-          getString(settings, "reportType") ||
-          getString(settings, "dataType") ||
-          "site_explorer",
-      ),
+    dataType:
+      config?.dataType ||
+      getString(settings, "reportType") ||
+      getString(settings, "dataType") ||
+      "site_explorer",
     country: config?.country || getString(settings, "country"),
-    limit: config?.limit || getNumber(settings, "limit"),
+    limit: config?.limit || storedLimit(settings),
   };
 }
 
@@ -57,4 +45,14 @@ export function isReportsBacked(settings: unknown): boolean {
     getString(settings, "data_source") === "ahrefs_reports" ||
     getString(settings, "data_source") === "seo_unified"
   );
+}
+
+/** Stored numeric text remains text when the settings are written back. */
+function storedLimit(settings: unknown): string | number | null | undefined {
+  const value = getPath(settings, "limit");
+  return typeof value === "string" ||
+    typeof value === "number" ||
+    value === null
+    ? value
+    : undefined;
 }
