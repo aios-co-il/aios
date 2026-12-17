@@ -33,6 +33,16 @@ describe("tool registry schema boundary", () => {
   });
 });
 
+it("accepts tuple-style array items in input schemas", () => {
+  const input = {
+    type: "array",
+    items: [{ type: "string" }, { type: "number" }],
+  };
+  expect(
+    toToolPayload(EMPTY_TOOL, JSON.stringify(input), "tenant").input_schema,
+  ).toEqual(input);
+});
+
 it("preserves boolean property and item schemas in stored tools and writes", () => {
   const input = {
     type: "object",
