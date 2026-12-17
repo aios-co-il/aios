@@ -2,6 +2,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { normalizeOptionalClientDate } from "@/lib/clientTimelineDate";
 import type { ClientFormValues } from "./schema";
 
 interface SaveClientInput {
@@ -43,6 +44,12 @@ function clientUpdate(input: SaveClientInput, values: ClientFormValues) {
       : {}),
     ...(dirtyFields.meta_ads_url
       ? { meta_ads_url: values.meta_ads_url?.trim() || null }
+      : {}),
+    ...(dirtyFields.start_date
+      ? { start_date: normalizeOptionalClientDate(values.start_date) }
+      : {}),
+    ...(dirtyFields.end_date
+      ? { end_date: normalizeOptionalClientDate(values.end_date) }
       : {}),
   };
 }

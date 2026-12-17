@@ -38,7 +38,7 @@ object Notifications {
         )
         return NotificationCompat.Builder(context, CHANNEL_LISTENING)
             .setSmallIcon(R.drawable.ic_carmen)
-            .setContentTitle(context.getString(R.string.listening_title))
+            .setContentTitle(CarmenLook.voice(context).line(context.getString(R.string.listening_title)))
             .setContentText(context.getString(R.string.listening_text))
             .setOngoing(true)
             .setContentIntent(activity(context, MainActivity::class.java, 1))
@@ -81,7 +81,7 @@ object Notifications {
     fun resume(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_RESUME)
             .setSmallIcon(R.drawable.ic_carmen)
-            .setContentTitle(context.getString(R.string.resume_title))
+            .setContentTitle(CarmenLook.voice(context).line(context.getString(R.string.resume_title)))
             .setContentText(context.getString(R.string.resume_text))
             .setContentIntent(activity(context, MainActivity::class.java, 3))
             .setAutoCancel(true)

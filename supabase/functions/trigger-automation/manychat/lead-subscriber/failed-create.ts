@@ -22,6 +22,7 @@ async function linkOnRetry(
   lead: any,
   phoneCandidates: Array<string>,
   tagId: any,
+  tenantId: string,
 ) {
   for (const candidate of phoneCandidates) {
     try {
@@ -29,7 +30,7 @@ async function linkOnRetry(
       if (!subscriberId) {
         continue;
       }
-      await saveLeadSubscriberId(supabase, lead.id, subscriberId);
+      await saveLeadSubscriberId(supabase, lead.id, subscriberId, tenantId);
       if (hasLeadTag(tagId)) {
         await addLeadTagUnread(apiKey, subscriberId, tagId);
       }
@@ -57,9 +58,15 @@ export async function handleFailedCreate(
   phoneCandidates: Array<string>,
   tagId: any,
   createResult: any,
+  tenantId: string,
 ) {
   if (holdsWaId(createResult)) {
-    await saveLeadSubscriberId(supabase, lead.id, EXISTING_WA_SUBSCRIBER);
+    await saveLeadSubscriberId(
+      supabase,
+      lead.id,
+      EXISTING_WA_SUBSCRIBER,
+      tenantId,
+    );
     return {
       success: false,
       subscriber_id: null,
@@ -74,11 +81,12 @@ export async function handleFailedCreate(
     lead,
     phoneCandidates,
     tagId,
+    tenantId,
   );
   if (linked) {
     return linked;
   }
-  await saveLeadSubscriberId(supabase, lead.id, "NEEDS_MANUAL_LINK");
+  await saveLeadSubscriberId(supabase, lead.id, "NEEDS_MANUAL_LINK", tenantId);
   throw new Error(
     `שגיאה ביצירת subscriber ב-ManyChat: ${JSON.stringify(createResult)}`,
   );

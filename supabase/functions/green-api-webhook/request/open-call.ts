@@ -81,11 +81,15 @@ async function describeCall(
   integration: WebhookCall["integration"],
 ): Promise<WebhookCall> {
   const connectionUserId = integration.user_id;
-  const { data: connectionProfile } = await supabaseClient
-    .from("profiles")
-    .select("full_name")
-    .eq("id", connectionUserId)
-    .maybeSingle();
+  let connectionDisplayName: string | null = null;
+  if (connectionUserId) {
+    const { data: connectionProfile } = await supabaseClient
+      .from("profiles")
+      .select("full_name")
+      .eq("id", connectionUserId)
+      .maybeSingle();
+    connectionDisplayName = connectionProfile?.full_name || null;
+  }
 
   const typeWebhook = webhookData.typeWebhook;
 
@@ -97,7 +101,7 @@ async function describeCall(
     tenantId: integration.tenant_id,
     connectionUserId,
     apiToken: integration.api_key,
-    connectionDisplayName: connectionProfile?.full_name || null,
+    connectionDisplayName,
     typeWebhook,
     selfWid: webhookData?.instanceData?.wid || null,
     senderWid: webhookData?.senderData?.sender || null,

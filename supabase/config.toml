@@ -81,13 +81,14 @@ additional_redirect_urls = [
   "https://mcbbbameikghbbjfjgofafahfilhnhpb.chromiumapp.org/auth",
 ]
 
-# Off in Production until David decides how far a Claude sign-in token may reach (it is a full
-# user JWT: REST and edge functions accept it too). Branches and Staging use the base value.
+# On in Production since David's go-ahead for פ.ד פסגות (Dec 16), with the base path and dynamic
+# registration. The token hook stays on whenever the OAuth server is: it keeps a Claude sign-in
+# token off REST, Storage and Realtime. Who can connect is per org (tenant_claude_settings).
 [remotes.production.auth.oauth_server]
-enabled = false
+enabled = true
 
 [remotes.production.auth.hook.custom_access_token]
-enabled = false
+enabled = true
 
 [remotes.production.auth.mfa.totp]
 enroll_enabled = true
@@ -179,6 +180,12 @@ verify_jwt = false
 entrypoint = "./functions/grok-mcp/entry.ts"
 verify_jwt = false
 
+# Shared agents, tasks and messages for AIOS teammates (Codex, Cursor, Carmen, Grok). Validates its
+# own *_MCP_BEARER secrets (collaboration-mcp/auth.ts); those clients send no Supabase JWT.
+[functions.collaboration-mcp]
+entrypoint = "./functions/collaboration-mcp/entry.ts"
+verify_jwt = false
+
 # Channel gateway — Command Center Direct / Parliament. JWT is checked in-function.
 [functions.agent-channel-send]
 entrypoint = "./functions/agent-channel-send/entry.ts"
@@ -187,6 +194,10 @@ verify_jwt = false
 # Carmen settings → מוחות: manager-only brain connections; keys go to Vault.
 [functions.carmen-brain-connections]
 entrypoint = "./functions/carmen-brain-connections/entry.ts"
+verify_jwt = false
+
+[functions.carmen-project-grok-settings]
+entrypoint = "./functions/carmen-project-grok-settings/entry.ts"
 verify_jwt = false
 
 [functions.agent-channel-callback]
@@ -268,6 +279,11 @@ verify_jwt = false
 # Called from pg_cron with the service-role key (aios#1769); the handler checks it.
 [functions.meeting-summary-sweep]
 entrypoint = "./functions/meeting-summary-sweep/entry.ts"
+verify_jwt = true
+
+# Called from pg_cron with the service-role key; the handler checks it.
+[functions.cursor-handoff-sweep]
+entrypoint = "./functions/cursor-handoff-sweep/entry.ts"
 verify_jwt = true
 
 # Called from Postgres (carmen_send_activation) with the CLAUDE_MCP_BEARER

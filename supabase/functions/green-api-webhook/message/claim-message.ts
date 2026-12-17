@@ -48,11 +48,15 @@ export async function claimMessage(
   };
 
   if (incomingIdMessage) {
-    const { data: dupMsg, error: dupMsgError } = await supabaseClient
+    const dupQuery = supabaseClient
       .from("chat_messages")
       .select("id, team_forward:raw_provider_data->>team_forward")
-      .eq("tenant_id", tenantId)
-      .eq("connection_user_id", connectionUserId)
+      .eq("tenant_id", tenantId);
+    const scopedDupQuery =
+      connectionUserId === null
+        ? dupQuery.is("connection_user_id", null)
+        : dupQuery.eq("connection_user_id", connectionUserId);
+    const { data: dupMsg, error: dupMsgError } = await scopedDupQuery
       .eq("raw_provider_data->>idMessage", incomingIdMessage)
       .limit(1)
       .maybeSingle();

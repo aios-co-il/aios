@@ -78,13 +78,23 @@ export async function handleRequest(req: Request): Promise<Response> {
     results.has_more = nextOffset !== null;
     await finishBatch(supabase, nextOffset, tableIds);
 
+    const allFailed = results.failed > 0 && results.synced === 0;
+    if (allFailed) {
+      console.error(
+        `[cron-sync-facebook-insights] every attempted table failed (${results.failed}/${results.batch_size})`,
+      );
+    }
+
     return new Response(
       JSON.stringify({
-        success: true,
+        success: !allFailed,
         ...results,
         completed_at: new Date().toISOString(),
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      {
+        status: allFailed ? 500 : 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
     );
   } catch (error: unknown) {
     console.error("❌ Cron sync error:", error);

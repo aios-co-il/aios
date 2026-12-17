@@ -9,6 +9,7 @@ import {
   useSharedMeetingSummary,
   useSharedTaskAction,
 } from "@/components/SharedMeetingSummary/useSharedMeetingSummary";
+import { stripPlaybackFromSummary } from "@/lib/summaryPlaybackMarkdown";
 
 /** Public meeting summary: short, full, tasks and (when shared) transcript tabs, opened by a share link. */
 export default function SharedMeetingSummary() {
@@ -69,13 +70,17 @@ export default function SharedMeetingSummary() {
 
         <TabsContent value="short" className={SUMMARY_PROSE_CLASS}>
           <ReplyMarkdown>
-            {data.summary_short || "אין סיכום קצר לפגישה הזו."}
+            {data.summary_short
+              ? stripPlaybackFromSummary(data.summary_short)
+              : "אין סיכום קצר לפגישה הזו."}
           </ReplyMarkdown>
         </TabsContent>
 
         <TabsContent value="full" className={SUMMARY_PROSE_CLASS}>
           <ReplyMarkdown>
-            {data.summary_md || "אין סיכום לפגישה הזו."}
+            {data.summary_md
+              ? stripPlaybackFromSummary(data.summary_md)
+              : "אין סיכום לפגישה הזו."}
           </ReplyMarkdown>
         </TabsContent>
 

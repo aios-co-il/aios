@@ -26,4 +26,13 @@ class AssistantVoiceTest {
 
         assertEquals("עוד רגע הכול על המסך…", line)
     }
+
+    @Test
+    fun rendersDefaultLiloNameInAppStrings() {
+        val voice = AssistantVoice("לילו", male = false)
+
+        assertEquals("דברו עם לילו", voice.line("דברו עם {name}"))
+        assertEquals("לילו מאזינה", voice.line("{name} {מאזינה|מאזין}"))
+        assertEquals("מהשיחה הבאה לילו תדבר בקול ברירת המחדל שלה", voice.line("מהשיחה הבאה {name} {תדבר|ידבר} בקול ברירת המחדל {שלה|שלו}"))
+    }
 }

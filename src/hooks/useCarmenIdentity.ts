@@ -1,3 +1,4 @@
+import { carmenCollaborationQueryOptions } from "@/lib/carmenSettingsQueryOptions";
 import { useCarmenSkins } from "./useCarmenSkins";
 import { getSkinPortrait } from "@/lib/carmenSkinPortraits";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -15,12 +16,19 @@ import {
   personalAssistantName,
 } from "../../supabase/functions/_shared/carmen/assistant-name.ts";
 
+/** True only when the active session skin has a stored org upload (not the main Carmen avatar). */
+export function carmenSkinHasUpload(
+  skinPath: string | undefined,
+  signedUrl: string | undefined,
+): boolean {
+  return !!skinPath && !!signedUrl;
+}
+
 export function useCarmenIdentity() {
   const { tenantId } = useCurrentTenant();
   const query = useQuery({
     queryKey: ["carmen-identity", tenantId],
-    staleTime: 30 * 60 * 1000,
-    refetchInterval: 30 * 60 * 1000,
+    ...carmenCollaborationQueryOptions(),
     queryFn: tenantId ? () => loadIdentity(tenantId) : skipToken,
   });
   const persona = useActivePersona();
@@ -40,16 +48,22 @@ export function useCarmenIdentity() {
     queryFn: () => signProfileImage(tenantId!, skinPath),
   });
   // A skin's own avatar wins over Carmen's base avatar while that skin is active.
-  const image =
-    (skinPath ? skinAvatar.data : undefined) ||
-    defaultPortrait ||
-    query.data?.avatarUrl;
+  const identityPortrait =
+    query.data?.avatarUrl || getSkinPortrait("carmen", undefined);
+  const skinUploadUrl = skinPath ? skinAvatar.data : undefined;
+  const image = skinUploadUrl || defaultPortrait || query.data?.avatarUrl;
   return {
     // The character the user picked names the assistant for them; else the org's name (AIO-592).
     name: personalAssistantName(persona?.displayName, orgName),
     orgName,
     image: image || CARMEN_CHARACTER,
-    custom: !!image && image !== defaultPortrait,
+    /** Skin upload only — org main avatar must not override Mini Me in chat. */
+    custom: carmenSkinHasUpload(skinPath, skinUploadUrl),
+    /** The org Carmen identity image from settings, without the user's session skin. */
+    identityPortrait: identityPortrait || CARMEN_CHARACTER,
+    identityCustom:
+      !!query.data?.avatarUrl &&
+      query.data.avatarUrl !== getSkinPortrait("carmen", undefined),
     activeSkin,
   };
 }

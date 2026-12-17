@@ -533,7 +533,7 @@ function AllowedLabelsSection({
         throw error;
       }
       setAvailableLabels(data.labels || []);
-    } catch (e) {
+    } catch {
       toast.error("שגיאה בטעינת תגיות");
     } finally {
       setLoadingLabels(false);

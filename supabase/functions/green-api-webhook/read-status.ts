@@ -81,8 +81,11 @@ async function markInboundRead(
   let query = call.supabaseClient
     .from("chat_messages")
     .update({ read_at: new Date().toISOString() })
-    .eq("tenant_id", call.tenantId)
-    .eq("connection_user_id", call.connectionUserId);
+    .eq("tenant_id", call.tenantId);
+  query =
+    call.connectionUserId === null
+      ? query.is("connection_user_id", null)
+      : query.eq("connection_user_id", call.connectionUserId);
   for (const [column, value] of columns) {
     query = value === null ? query.is(column, null) : query.eq(column, value);
   }

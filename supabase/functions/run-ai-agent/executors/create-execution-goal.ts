@@ -50,6 +50,7 @@ export async function executeCreateExecutionGoal(
     !autonomous && Array.isArray(args.milestones)
       ? z.array(goalMilestoneInputSchema).parse(args.milestones)
       : [];
+  const successCriteria = successCriterionArgs(args.success_criteria);
   const duplicates = await findDuplicateGoals(supabase, tenantId, title);
   const { goal, criteria } = await createUnifiedGoal(supabase, {
     tenantId,
@@ -66,7 +67,7 @@ export async function executeCreateExecutionGoal(
     constraints: input.constraints,
     scope: input.scope,
     riskLevel: input.risk_level,
-    successCriteria: successCriterionArgs(args.success_criteria),
+    successCriteria,
   });
   for (const [i, milestone] of milestones.entries()) {
     if (milestone.title) {
@@ -112,7 +113,10 @@ const successCriterionArgSchema = z
   .object({
     key: z.string().optional(),
     description: z.string(),
-    required: z.boolean().optional(),
+    required: z
+      .boolean()
+      .nullish()
+      .transform((value) => value ?? true),
     verification_type: z.string().optional(),
     evidence_required: z.string().optional(),
   })
@@ -120,14 +124,11 @@ const successCriterionArgSchema = z
 
 type SuccessCriterionArg = z.infer<typeof successCriterionArgSchema>;
 
-const argListSchema = z.array(z.unknown()).optional().catch(undefined);
+const successCriteriaSchema = z.array(successCriterionArgSchema).optional();
 
-/** Valid criteria of an LLM-supplied list; a missing or non-array value stays undefined. */
+/** Validate the full list before creating a goal or any completion checks. */
 export function successCriterionArgs(
   value: unknown,
 ): Array<SuccessCriterionArg> | undefined {
-  return argListSchema.parse(value)?.flatMap((entry) => {
-    const criterion = successCriterionArgSchema.safeParse(entry);
-    return criterion.success ? [criterion.data] : [];
-  });
+  return successCriteriaSchema.parse(value);
 }

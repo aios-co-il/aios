@@ -23,7 +23,8 @@ export function useCommandCenterAccess(): {
     queryFn: () =>
       resolveCommandCenterAccess(tenantId ?? null, viewAsUserId ?? null),
   });
-  // isPending stays true until the tenant is known, so pages wait instead of
-  // treating "no tenant yet" as "no access".
-  return { allowed: query.data ?? false, loading: query.isPending };
+  // Wait until the URL tenant is known, then while the access check is in flight.
+  // Disabled queries stay pending; isLoading is false only when idle.
+  const loading = !tenantId || query.isLoading;
+  return { allowed: query.data ?? false, loading };
 }

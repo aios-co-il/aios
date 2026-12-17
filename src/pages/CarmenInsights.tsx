@@ -81,7 +81,7 @@ function CarmenInsights({ embedded = false }: CarmenInsightsProps = {}) {
   });
 
   // Sessions
-  const { data: sessions = [], refetch: refetchSessions } = useQuery({
+  const { data: sessions = [] } = useQuery({
     queryKey: ["carmen-sessions", tenantId],
     queryFn: async () => {
       const { data } = await supabase

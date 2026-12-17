@@ -85,8 +85,6 @@ import { toast } from "sonner";
 import { AgencyDashboardContent } from "@/components/dynamic-tables/AgencyDashboardContent";
 import { ShareDashboardDialog } from "@/components/dynamic-tables/ShareDashboardDialog";
 import { useTenant } from "@/contexts/TenantContext";
-import { SeoDashboardView } from "@/components/dynamic-tables/SeoDashboardView";
-import { SeoDashboardWithGa } from "@/components/dynamic-tables/SeoDashboardWithGa";
 import { SeoReportTabs } from "@/components/dynamic-tables/SeoReportTabs";
 import { WooCommerceDashboard } from "@/components/dynamic-tables/WooCommerceDashboard";
 import {
@@ -135,10 +133,7 @@ import {
   getWooDashboardDateRangeIso,
   invalidateWooDashboardQueries,
 } from "@/lib/wooDashboardQueries";
-import {
-  shouldUseGoogleWooAttributionOverlay,
-  summarizeGoogleAttributedWooOrders,
-} from "@/lib/wooAttribution";
+import { shouldUseGoogleWooAttributionOverlay } from "@/lib/wooAttribution";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
 import { useDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
 import {
@@ -360,7 +355,7 @@ export default function DashboardView() {
   }, [isOrganizationDashboard, orgAgencies, selectedOrgAgencyId]);
 
   // Fetch tables for the client
-  const { data: tables = [], isPending: tablesPending } = useQuery<Array<any>>({
+  const { data: tables = [] } = useQuery<Array<any>>({
     queryKey: dashboardTablesQueryKey(dashboard?.client_id),
     queryFn: async () => {
       if (!dashboard?.client_id) {
@@ -1359,21 +1354,6 @@ export default function DashboardView() {
     totalSpend: totalSummary.spend,
     leadCpl: combinedLeads.cpl,
   });
-
-  // Group records by date for table
-  const recordsByDate = useMemo(() => {
-    const byDate: Record<string, Array<any>> = {};
-    filteredRecords.forEach((record: any) => {
-      const date = record.data?.date || "unknown";
-      if (!byDate[date]) {
-        byDate[date] = [];
-      }
-      byDate[date].push(record);
-    });
-    return Object.entries(byDate)
-      .sort(([a], [b]) => new Date(b).getTime() - new Date(a).getTime())
-      .slice(0, 30);
-  }, [filteredRecords]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);

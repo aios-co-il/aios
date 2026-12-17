@@ -3,7 +3,7 @@
 // deploy: recall 402 WhatsApp alert (2026-08-26)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recallApiKey } from "../_shared/recall.ts";
-import { loadPersonalAssistantName } from "../_shared/carmen/load-carmen-agent.ts";
+import { loadMeetingBotAssistantName } from "../_shared/meeting-bot/load-assistant.ts";
 import { meetingBotName } from "../_shared/meeting-bot/bot-name.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
@@ -85,15 +85,15 @@ export async function handleDispatchMeetingBot(
     // (AIO-668). It loads while the rest is prepared, so it does not delay the bot.
     const pictureLoading = loadMeetingBotPicture({
       db: serviceClient(),
+      tenantId,
       userId,
       appUrl: Deno.env.get("APP_URL"),
       fetch,
     });
-    // The bot joins as the sender's character, else the org's name for its assistant (AIO-592).
-    const assistantName = await loadPersonalAssistantName(
+    // The bot joins as this org's identity and persona, not the sender's personal character.
+    const assistantName = await loadMeetingBotAssistantName(
       serviceClient(),
       tenantId,
-      userId,
     );
     const botName = meetingBotName(assistantName);
     const target = await resolveSummaryTarget(admin, tenantId, body);
