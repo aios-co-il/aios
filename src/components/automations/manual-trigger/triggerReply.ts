@@ -11,8 +11,9 @@ const flowSchema = z.object({
   output: z.string().optional(),
   success: z.boolean().optional(),
   error: z.string().optional(),
-  skipped: z.string().optional(),
+  skipped: z.union([z.string(), z.boolean()]).optional(),
   held: z.boolean().optional(),
+  queued: z.boolean().optional(),
   steps: z.array(z.unknown()).optional(),
 });
 const envelopeSchema = z.object({ results: z.array(z.unknown()) });
@@ -26,6 +27,10 @@ export function triggerReplyContent(data: unknown): string {
   }
 
   const first = envelope.data.results.find((item) => item !== null);
+  if (first === undefined && envelope.data.results.length > 0) {
+    return "⏭ האוטומציה דולגה";
+  }
+  const outer = flowSchema.safeParse(first);
   const wrapper = wrappedSchema.safeParse(first);
   const parsed = flowSchema.safeParse(
     wrapper.success && wrapper.data.response !== undefined
@@ -37,11 +42,24 @@ export function triggerReplyContent(data: unknown): string {
   }
 
   const flow = parsed.data;
-  if (flow.error || flow.success === false) {
-    throw new Error(flow.error || "האוטומציה נכשלה");
+  if (
+    flow.error ||
+    flow.success === false ||
+    (outer.success && outer.data.success === false)
+  ) {
+    throw new Error(
+      flow.error ||
+        (outer.success ? outer.data.error : undefined) ||
+        "האוטומציה נכשלה",
+    );
+  }
+  if (flow.held && flow.queued === false) {
+    throw new Error("לא ניתן לשמור את ההתראה להמשך");
   }
   if (flow.held || flow.skipped) {
-    return `⏸ ${flow.skipped || "האוטומציה ממתינה"}`;
+    return flow.held
+      ? "⏸ האוטומציה ממתינה לסיום שעות השקט"
+      : "⏭ האוטומציה דולגה";
   }
 
   const steps = (flow.steps ?? []).flatMap((value) => {
@@ -74,8 +92,18 @@ export function triggerReplyContent(data: unknown): string {
 /** Notification holds can return directly instead of a results envelope. */
 function standaloneReply(data: unknown): string {
   const parsed = flowSchema.safeParse(data);
+  if (
+    parsed.success &&
+    (parsed.data.error ||
+      parsed.data.success === false ||
+      (parsed.data.held && parsed.data.queued === false))
+  ) {
+    throw new Error(parsed.data.error || "לא ניתן לשמור את ההתראה להמשך");
+  }
   if (parsed.success && (parsed.data.held || parsed.data.skipped)) {
-    return `⏸ ${parsed.data.skipped || "האוטומציה ממתינה"}`;
+    return parsed.data.held
+      ? "⏸ האוטומציה ממתינה לסיום שעות השקט"
+      : "⏭ האוטומציה דולגה";
   }
   throw new Error(
     parsed.success

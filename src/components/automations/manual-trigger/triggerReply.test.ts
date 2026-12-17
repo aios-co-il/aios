@@ -34,7 +34,7 @@ describe("triggerReplyContent", () => {
 
   it("shows quiet-hours holds without a success message", () => {
     expect(triggerReplyContent({ held: true, skipped: "shabbat" })).toBe(
-      "⏸ shabbat",
+      "⏸ האוטומציה ממתינה לסיום שעות השקט",
     );
   });
 
@@ -55,5 +55,28 @@ describe("triggerReplyContent", () => {
         ],
       }),
     ).toBe("done\n\n---\n✅ email");
+  });
+  it("keeps condition-skipped runs distinct from malformed replies", () => {
+    expect(triggerReplyContent({ results: [null] })).toBe("⏭ האוטומציה דולגה");
+    expect(triggerReplyContent({ results: [{ skipped: true }] })).toBe(
+      "⏭ האוטומציה דולגה",
+    );
+  });
+
+  it("honors an outer failure even when its response exists", () => {
+    expect(() =>
+      triggerReplyContent({
+        results: [{ success: false, response: { output: "partial" } }],
+      }),
+    ).toThrow("האוטומציה נכשלה");
+  });
+  it("does not promise a queued delivery when holding failed", () => {
+    expect(() =>
+      triggerReplyContent({
+        held: true,
+        queued: false,
+        not_queued: "queue_failed",
+      }),
+    ).toThrow("לא ניתן לשמור");
   });
 });
