@@ -9,7 +9,7 @@ import { logStep } from "./log-step.ts";
 // Who may start or resume a run: ./run-access.ts (AIO-661).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import type { Json } from "../_shared/database.types.ts";
+import type { Database, Json } from "../_shared/database.types.ts";
 import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import type { ToolRow, RunRow } from "./rows.ts";
 import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     const auth = await requireAuth(req);
     // No caller: the gate below answers 401 with the request unread.
     const body = auth ? await req.json() : {};
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     const gate = await authorizeRunRequest(supabase, auth, body);
     if (!gate.ok) {
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
       if (!data) {
         throw new Error("run not found");
       }
-      run = data as RunRow;
+      run = data;
       if (
         run.status === "completed" ||
         run.status === "failed" ||
@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
       if (error) {
         throw error;
       }
-      run = data as RunRow;
+      run = data;
     }
 
     // Load agent + tools
@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
     const openaiTools = buildOpenAITools(allTools);
 
     const systemPrompt =
-      (agent.system_prompt as string | null) ??
+      agent.system_prompt ??
       "אתה סוכן AI אוטונומי. עבוד בלולאת ReAct: חשוב על הצעד הבא, השתמש בכלים זמינים, צפה בתוצאות, והמשך עד שתשיג את המטרה. ענה בקצרה ובעברית.";
 
     const messages: Array<RunMessage> = isResume
