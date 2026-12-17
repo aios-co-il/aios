@@ -1,12 +1,17 @@
 import { getRepoSlug } from "../../_shared/github-repo.ts";
-import { type AgentRequest, corsHeaders } from "../config.ts";
+import {
+  type AgentRequest,
+  type GithubClient,
+  corsHeaders,
+} from "../config.ts";
 import { openFixPullRequest } from "../github-pr.ts";
+import { z } from "npm:zod@3.25.76";
 
 // ==========================================
 // Fix Code - creates PR on GitHub
 // ==========================================
 export async function handleFixCode(
-  supabase: any,
+  supabase: GithubClient,
   request: AgentRequest,
   userId: string | null,
   tenantId: string,
@@ -44,10 +49,12 @@ export async function handleFixCode(
     throw new Error("Approved action not found");
   }
 
-  const { file_path, new_code } = approval.proposed_changes;
-  if (!file_path || !new_code) {
+  const fix = proposedFix.safeParse(approval.proposed_changes);
+  if (!fix.success) {
+    console.error("[github-agent] invalid approved fix details");
     throw new Error("Missing fix details");
   }
+  const { file_path, new_code } = fix.data;
 
   // Get repo info from credentials metadata
   const { data: cred } = await supabase
@@ -57,7 +64,13 @@ export async function handleFixCode(
     .eq("credential_type", "github_token")
     .single();
 
-  const repo = cred?.metadata?.repo || getRepoSlug();
+  const metadata = credentialMetadata.parse(cred?.metadata);
+  const repo = metadata.repo || getRepoSlug();
+  if (typeof repo !== "string") {
+    console.error("[github-agent] invalid configured repository");
+    throw new Error("Invalid repository configuration");
+  }
+
   const [owner, repoName] = repo.split("/");
 
   try {
@@ -106,3 +119,10 @@ export async function handleFixCode(
     throw err;
   }
 }
+
+const proposedFix = z.object({
+  file_path: z.string().min(1),
+  new_code: z.string().min(1),
+});
+
+const credentialMetadata = z.object({ repo: z.unknown() }).catch({});
