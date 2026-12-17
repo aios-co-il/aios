@@ -363,8 +363,9 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
-    if (isLineGatewayRefusedError(e))
+    if (isLineGatewayRefusedError(e)) {
       return gatewayRefusedResponse(e, corsHeaders);
+    }
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("send-manus-wa-message error:", msg);
     return new Response(JSON.stringify({ error: msg }), {
