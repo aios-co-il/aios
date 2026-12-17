@@ -90,72 +90,73 @@ Deno.test(
           error: "Unable to load callback session",
         });
 
-        Deno.test(
-          "a session failure during reply ingestion also remains retryable",
-          async () => {
-            let reads = 0;
-
-            await withRuntime(
-              {
-                env: {
-                  SUPABASE_URL: "https://channel-test.supabase.co",
-                  SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
-                  AGENT_CHANNEL_CALLBACK_SECRET: "test-callback-secret",
-                },
-                fetch: (input, init) => {
-                  const url = new URL(new Request(input, init).url);
-                  assertEquals(url.pathname, "/rest/v1/agent_channel_sessions");
-                  reads++;
-                  return Promise.resolve(
-                    reads === 1
-                      ? Response.json({
-                          id: "session",
-                          tenant_id: "tenant",
-                          conversation_id: "conversation",
-                          provider: "cursor",
-                        })
-                      : Response.json(
-                          {
-                            code: "XX000",
-                            message: "private database failure",
-                          },
-                          { status: 400 },
-                        ),
-                  );
-                },
-              },
-              async () => {
-                const token = await mintCallbackToken({
-                  sessionId: "session",
-                  conversationId: "conversation",
-                  tenantId: "tenant",
-                });
-                const handler = await servedHandler(
-                  new URL("./index.ts", import.meta.url),
-                );
-                const response = await handler(
-                  new Request("https://channel-test.invalid", {
-                    method: "POST",
-                    headers: { Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({
-                      conversation_id: "conversation",
-                      session_id: "session",
-                      tenant_id: "tenant",
-                      content: "reply",
-                    }),
-                  }),
-                );
-
-                assertEquals(response.status, 503);
-                assertEquals(await response.json(), {
-                  error: "Unable to load callback session",
-                });
-                assertEquals(reads, 2);
-              },
-            );
-          },
-        );
         assertEquals(calls, ["/rest/v1/agent_channel_sessions"]);
+      },
+    );
+  },
+);
+
+Deno.test(
+  "a session failure during reply ingestion also remains retryable",
+  async () => {
+    let reads = 0;
+
+    await withRuntime(
+      {
+        env: {
+          SUPABASE_URL: "https://channel-test.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
+          AGENT_CHANNEL_CALLBACK_SECRET: "test-callback-secret",
+        },
+        fetch: (input, init) => {
+          const url = new URL(new Request(input, init).url);
+          assertEquals(url.pathname, "/rest/v1/agent_channel_sessions");
+          reads++;
+          return Promise.resolve(
+            reads === 1
+              ? Response.json({
+                  id: "session",
+                  tenant_id: "tenant",
+                  conversation_id: "conversation",
+                  provider: "cursor",
+                })
+              : Response.json(
+                  {
+                    code: "XX000",
+                    message: "private database failure",
+                  },
+                  { status: 400 },
+                ),
+          );
+        },
+      },
+      async () => {
+        const token = await mintCallbackToken({
+          sessionId: "session",
+          conversationId: "conversation",
+          tenantId: "tenant",
+        });
+        const handler = await servedHandler(
+          new URL("./index.ts", import.meta.url),
+        );
+        const response = await handler(
+          new Request("https://channel-test.invalid", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              conversation_id: "conversation",
+              session_id: "session",
+              tenant_id: "tenant",
+              content: "reply",
+            }),
+          }),
+        );
+
+        assertEquals(response.status, 503);
+        assertEquals(await response.json(), {
+          error: "Unable to load callback session",
+        });
+        assertEquals(reads, 2);
       },
     );
   },
