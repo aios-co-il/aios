@@ -61,7 +61,7 @@ export function ManyChatConnectionFields({
         {state.integration?.id ? (
           <>
             <div className="p-3 bg-muted rounded-lg font-mono text-sm break-all">
-              {webhookUrl(state.integration.id)}
+              {webhookUrl(String(state.integration.id))}
             </div>
             <p className="text-sm text-muted-foreground">
               העתק URL זה והגדר אותו ב-ManyChat → Flows → External Request

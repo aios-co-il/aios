@@ -2,7 +2,6 @@ import { useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
-  integrationHasCredential,
   TENANT_INTEGRATION_PUBLIC_COLUMNS,
   toClientIntegration,
 } from "@/lib/tenantIntegrationsClient";
@@ -74,7 +73,7 @@ export function useManyChatIntegration(tenantId: string | null | undefined) {
     integration,
     isLoading,
     isActive: Boolean(integration?.is_active),
-    hasCredential: integration ? integrationHasCredential(integration) : false,
+    hasCredential: Boolean(integration?.has_credential),
     apiTokenLast4: integration?.api_token_last_4 ?? null,
     apiKey,
     setApiKey,
