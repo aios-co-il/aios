@@ -15,6 +15,7 @@ export const CAMPAIGN_TABLE_TYPES = [
   "google_ads",
 ];
 
+/** Campaign services enabled for the client. */
 export function campaignServices(
   client: Pick<Tables<"clients">, "services">,
 ): Set<string> {
@@ -27,6 +28,7 @@ export function campaignServices(
   );
 }
 
+/** Keep the report tables of the requested advertising platform. */
 export function platformTables<
   T extends Pick<Tables<"crm_tables">, "integration_type">,
 >(tables: Array<T>, platform: "meta" | "google"): Array<T> {
@@ -38,6 +40,7 @@ export function platformTables<
   );
 }
 
+/** Whether the stored platform settings contain a configured account. */
 export function isAccountConnected(table: {
   integration_type?: string | null;
   integration_settings?: unknown;

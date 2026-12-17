@@ -1,3 +1,4 @@
+import type { MetaLinkData } from "../contracts.ts";
 import type { FbActionCtx, FbActionResult } from "./context.ts";
 import { err } from "../http.ts";
 import { FB_VERSION, fbPost } from "../graph.ts";
@@ -88,15 +89,7 @@ export async function createCreativeFromMedia(
     imageHash = hashes?.hash;
   }
 
-  const link_data: {
-    message: string;
-    link: string;
-    call_to_action: {
-      type: string;
-      value: { lead_gen_form_id: string } | { link: string };
-    };
-    image_hash?: string;
-  } = {
+  const link_data: MetaLinkData = {
     message,
     link: link || `https://fb.me/${page_id}`,
     call_to_action: {
