@@ -103,6 +103,7 @@ export function busyOpenChatMessage(
   );
 }
 
+/** Collect the existing preferred and stored open-chat candidates. */
 export async function collectOpenChatIds(
   sb: OpenChatClient,
   args: {

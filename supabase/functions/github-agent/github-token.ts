@@ -5,6 +5,7 @@ import type { GithubClient } from "./config.ts";
 // ==========================================
 // The tenant's GitHub token from Vault (migration 20261211230000);
 // agent_credentials keeps only a marker. A failed read throws.
+/** Read the tenant's GitHub token from Vault, failing loudly on lookup errors. */
 export async function getGithubToken(
   db: GithubClient,
   tenant: string,

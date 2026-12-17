@@ -2,6 +2,7 @@ import { z } from "npm:zod@3.25.76";
 import { ANTHROPIC_BETA, ANTHROPIC_VERSION, MAX_TEXT } from "./config.ts";
 
 // Fire a Claude Code routine session and return its public session URL.
+/** Fire a Claude Code routine and return its session link. */
 export async function fireRoutine(
   routineId: string,
   token: string,

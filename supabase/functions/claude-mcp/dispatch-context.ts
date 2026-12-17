@@ -3,6 +3,7 @@ import { errorMessageOr } from "../_shared/errors/error-value.ts";
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
+/** Create the existing service client with its generated database contract. */
 function sbClient() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return null;
@@ -15,6 +16,7 @@ function sbClient() {
 // MEMORY: pull the last few Carmen → Claude dispatches for this tenant so a fresh
 // routine session knows what was already asked (and where it landed) instead of
 // starting cold. Returns a prompt block, or '' when there's nothing / no tenant.
+/** Recall the tenant's recent dispatches before preparing the routine prompt. */
 export async function recentDispatchContext(
   tenantId: string | null,
 ): Promise<string> {
@@ -65,6 +67,7 @@ export async function recentDispatchContext(
 
 // VISIBILITY (durable): persist the dispatch so David has a record of what Carmen
 // asked + the live session URL, and future sessions can recall it. Never throws.
+/** Record the dispatch for the tenant's durable activity history. */
 export async function logDispatch(args: {
   tenantId: string | null;
   agentId: string | null;

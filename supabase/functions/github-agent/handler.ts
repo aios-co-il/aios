@@ -14,6 +14,7 @@ import { callerDenied } from "./caller-access.ts";
 import { type AgentRequest, corsHeaders } from "./config.ts";
 import { getGithubToken } from "./github-token.ts";
 
+/** Check the caller before dispatching one tenant-scoped GitHub action. */
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });

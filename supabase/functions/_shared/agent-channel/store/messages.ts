@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { ConversationMessageRow, SendResult } from "../types.ts";
 
+/** Persist the message, retaining idempotency and legacy history writes. */
 export async function insertMessage(
   sb: SupabaseClient,
   row: {
