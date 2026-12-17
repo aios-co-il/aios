@@ -11,13 +11,14 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 const DIGEST =
-  "e3cb51ad7ae390bc6038d924d0d69a266e6b7cf389d0d8e550378cdf924a1a96";
+  "68bd8ae0368d2fe1f94f2ff9a62c785a5a247c4638f1039701f7f10b2f424943";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_ANON_KEY: "anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
   OPENAI_API_KEY: "platform-key",
+  MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS: "0",
 };
 
 /** Env the summary path reads that another test file may have left set. */

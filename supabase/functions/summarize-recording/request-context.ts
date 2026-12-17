@@ -8,7 +8,6 @@ const FOCUS_LABELS: Record<string, string> = {
   pain_points: "נקודות כאב של הלקוח",
   pricing: "הצעות מחיר ותמחור",
   next_steps: "שלבים הבאים",
-  key_quotes: "ציטוטים מרכזיים",
 };
 
 /** The recording's topic, date, length and host, read with the caller's own client; "" without one. */

@@ -102,6 +102,7 @@ const MODEL_ENV = [
   "MEETING_SUMMARY_MODEL",
   "MEETING_SUMMARY_OPENAI_MODEL",
   "MEETING_SUMMARY_EXTRAS_MODEL",
+  "MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS",
 ];
 
 function isolateEnv(): Map<string, string | undefined> {
@@ -109,6 +110,7 @@ function isolateEnv(): Map<string, string | undefined> {
   for (const key of MODEL_ENV) {
     Deno.env.delete(key);
   }
+  Deno.env.set("MEETING_SUMMARY_EXTRAS_RETRY_DELAY_MS", "0");
   return saved;
 }
 
