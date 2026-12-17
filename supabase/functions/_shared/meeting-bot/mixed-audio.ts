@@ -1,4 +1,5 @@
 import type { DbClient } from "../supabase-clients.ts";
+import { describeFetchFailureForLog } from "../fetch-error-log.ts";
 import { meetingBotMediaPath, RECORDINGS_BUCKET } from "./video-storage.ts";
 
 export type FetchSmallMedia = (
@@ -92,7 +93,7 @@ export async function loadMeetingBotMixedAudio(
     } catch (err) {
       console.error(
         "[meeting-bot] Recall audio download failed",
-        err instanceof Error ? err.message : err,
+        describeFetchFailureForLog(err, audioUrl),
       );
       return null;
     }

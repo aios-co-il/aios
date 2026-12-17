@@ -7,6 +7,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./use-toast";
 import { useCurrentTenant } from "./useCurrentTenant";
+import { carmenCollaborationQueryOptions } from "@/lib/carmenSettingsQueryOptions";
 import { useOptionalTenant } from "@/contexts/TenantContext";
 import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
 import {
@@ -36,7 +37,7 @@ export function useCarmenAvatarStyle() {
   const { toast } = useToast();
   const query = useQuery({
     queryKey: styleQueryKey(tenantId),
-    staleTime: 30 * 60 * 1000,
+    ...carmenCollaborationQueryOptions(),
     queryFn: tenantId ? () => fetchStyle(tenantId) : skipToken,
   });
 
@@ -75,7 +76,7 @@ export function useKnownCarmenAvatarStyle(): CarmenAvatarStyle {
   const tenantId = useOptionalTenant()?.currentTenantId;
   const query = useQuery({
     queryKey: styleQueryKey(tenantId),
-    staleTime: 30 * 60 * 1000,
+    ...carmenCollaborationQueryOptions(),
     queryFn: tenantId ? () => fetchStyle(tenantId) : skipToken,
   });
   const persona = useActivePersona();
@@ -88,8 +89,12 @@ interface StyleSave {
 }
 
 /** One cache entry per organization. */
+export function carmenAvatarStyleQueryKey(tenantId: string | null | undefined) {
+  return ["carmen-avatar-style", tenantId] as const;
+}
+
 function styleQueryKey(tenantId: string | null | undefined) {
-  return ["carmen-avatar-style", tenantId];
+  return carmenAvatarStyleQueryKey(tenantId);
 }
 
 /** Reads the stored style; anything unknown falls back to the default. */

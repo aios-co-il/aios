@@ -1,5 +1,6 @@
 // Optional Scribe re-transcription for meeting-bot audio instead of Recall's transcript.
-import { aiDiarizeTranscribe } from "../ai.ts";
+import { describeFetchFailureForLog } from "../fetch-error-log.ts";
+import { diarizeMeetingAudioWithTimeout } from "./scribe-request.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { formatDiarizedTranscript } from "../../transcribe-recording/diarized-transcript.ts";
 import {
@@ -7,7 +8,6 @@ import {
   storeMeetingBotMixedAudio,
 } from "./mixed-audio.ts";
 import { meetingBotMediaPath } from "./video-storage.ts";
-
 export const MEETING_BOT_RETRANSCRIBE_SCRIBE_ENV =
   "MEETING_BOT_RETRANSCRIBE_SCRIBE";
 
@@ -24,9 +24,7 @@ export async function transcribeMeetingBotWithScribe(
   audio: Blob,
   recallFallback: string | null,
 ): Promise<{ text: string | null; via: MeetingBotTranscriptVia | null }> {
-  const segments = await aiDiarizeTranscribe(audio, {
-    filename: "meeting.mp3",
-  });
+  const segments = await diarizeMeetingAudioWithTimeout(audio);
   if (segments?.length) {
     return {
       text: formatDiarizedTranscript(segments),
@@ -100,7 +98,7 @@ export async function refreshMeetingBotTranscriptionFromScribe(
       } catch (err) {
         console.error(
           "[meeting-bot] mixed audio store failed, using Recall transcript",
-          err instanceof Error ? err.message : err,
+          describeFetchFailureForLog(err, audioUrl),
         );
         if (recall) {
           await persistTranscription(
@@ -126,7 +124,7 @@ export async function refreshMeetingBotTranscriptionFromScribe(
     } catch (err) {
       console.error(
         "[meeting-bot] mixed audio load failed, using Recall transcript",
-        err instanceof Error ? err.message : err,
+        describeFetchFailureForLog(err, audioUrl ?? undefined),
       );
       if (recall) {
         await persistTranscription(
@@ -150,7 +148,7 @@ export async function refreshMeetingBotTranscriptionFromScribe(
   } catch (err) {
     console.error(
       "[meeting-bot] Scribe re-transcribe failed, using Recall transcript",
-      err instanceof Error ? err.message : err,
+      describeFetchFailureForLog(err),
     );
     if (recall) {
       await persistTranscription(admin, session.tenant_id, recordingId, recall);
