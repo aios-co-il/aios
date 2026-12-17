@@ -1,3 +1,4 @@
+import type { Database } from "../../_shared/database.types.ts";
 import { inputText } from "./input-text.ts";
 import { automationTrigger } from "./trigger-type.ts";
 import {
@@ -46,9 +47,17 @@ export async function editAutomation(run: ApprovalRun): Promise<Response> {
   });
 }
 
+/** Editable fields; the trigger's registered configuration remains opaque JSON on the wire. */
+type AutomationPatch = {
+  name?: string;
+  description?: string;
+  trigger_type?: Database["public"]["Enums"]["automation_trigger"];
+  configuration?: object;
+};
+
 /** The automations columns the input changes. */
-function automationPatch(inp: ToolInput): Record<string, unknown> {
-  const patch: Record<string, unknown> = {};
+function automationPatch(inp: ToolInput): AutomationPatch {
+  const patch: AutomationPatch = {};
   if (inp.name != null) {
     patch.name = String(inp.name);
   }

@@ -1,3 +1,4 @@
+import type { TablesInsert } from "../../_shared/database.types.ts";
 import { requiredText, inputText } from "./input-text.ts";
 import { toolInput, type ApprovalRun } from "../run.ts";
 
@@ -7,7 +8,7 @@ export async function updateClientRetainer(run: ApprovalRun): Promise<unknown> {
   if (inp.retainer == null && inp.monthly_budget == null && !inp.notes) {
     throw new Error("retainer / monthly_budget / notes required");
   }
-  const payload: Record<string, unknown> = {
+  const payload: TablesInsert<"client_tenant_financial_data"> = {
     client_id: requiredText(inp.client_id, "client_id"),
     tenant_id: run.row.tenant_id,
     updated_at: new Date().toISOString(),
