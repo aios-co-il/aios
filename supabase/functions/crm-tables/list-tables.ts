@@ -29,6 +29,11 @@ export async function listTables(call: TableCall): Promise<Response> {
     url.searchParams.get("tenant_id"),
   );
 
+  if (!tenantId) {
+    console.error("[crm-tables] no resolved tenant for user", call.userId);
+    return jsonResponse({ error: "No tenant found" }, 403);
+  }
+
   const { data: sharedAgencies } = await supabase
     .from("agency_tenant_access")
     .select("agency_id")
