@@ -62,10 +62,10 @@ function isEngine(value: string | null | undefined): value is RouteEngine {
 export function engineLine(engine: RouteEngine, switched: boolean): string {
   const opening = switched ? "✅ עברנו" : "ℹ️ אתה עובד";
   if (engine === "claude") {
-    return `${opening} על Claude: ההודעות הולכות לפרויקטים כרגיל.`;
+    return `${opening} על קלוד: ההודעות הולכות לפרויקטים כרגיל.`;
   }
   const label = LABEL[engine];
-  return `${opening} על ${label}: מה שהיה הולך לפרויקט נשלח ל-${label}, והתשובה חוזרת לכאן. "עבור לקלוד" מחזיר.`;
+  return `${opening} על ${label}: מה שהיה הולך לפרויקט נשלח ל${label}, והתשובה חוזרת לכאן. "עבור לקלוד" מחזיר.`;
 }
 
 /** What private.ts does with a message the engine took: ✅ on it, and this line to the chat. */
@@ -122,6 +122,7 @@ type EngineMessage = {
   integrationId: string;
   connectionUserId: string | null;
   senderPhone: string;
+  messageText: string;
 };
 
 /**
