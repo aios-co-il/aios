@@ -41,7 +41,10 @@ Deno.serve(async (req) => {
     const auth = await requireAuth(req);
     // No caller: the gate below answers 401 with the request unread.
     const body = auth ? await req.json() : {};
-    const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
 
     const gate = await authorizeRunRequest(supabase, auth, body);
     if (!gate.ok) {
