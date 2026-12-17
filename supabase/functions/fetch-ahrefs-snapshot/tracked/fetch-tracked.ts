@@ -1,3 +1,4 @@
+import { numericMetric } from "../keyword-metrics.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import { ahrefsHeaders } from "../domain.ts";
 import { type JsonObject, jsonObjects } from "../json.ts";
@@ -138,9 +139,9 @@ function normalizeTracked(
     position_prev_month: k.position_prev ?? k.best_position_prev ?? null,
     traffic: k.traffic ?? 0,
     traffic_prev_month: k.traffic_prev ?? 0,
-    volume: k.volume ?? 0,
-    kd: k.keyword_difficulty ?? null,
-    cpc: k.cost_per_click ?? null,
+    volume: numericMetric(k.volume ?? 0),
+    kd: numericMetric(k.keyword_difficulty),
+    cpc: numericMetric(k.cost_per_click),
     url: k.url ?? "",
     country: k.country ?? null,
     location: k.location ?? null,

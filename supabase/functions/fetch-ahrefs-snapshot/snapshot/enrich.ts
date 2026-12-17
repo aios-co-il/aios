@@ -1,3 +1,4 @@
+import { numericMetric } from "../keyword-metrics.ts";
 import { ahrefsHeaders } from "../domain.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import { isJsonObject, type JsonObject, jsonObjects } from "../json.ts";
@@ -41,9 +42,9 @@ export async function enrichKeywordMetrics(
           continue;
         }
         metrics[key] = {
-          volume: r.volume ?? null,
-          kd: r.difficulty ?? r.keyword_difficulty ?? null,
-          cpc: r.cpc ?? null,
+          volume: numericMetric(r.volume),
+          kd: numericMetric(r.difficulty ?? r.keyword_difficulty),
+          cpc: numericMetric(r.cpc),
         };
       }
     }
