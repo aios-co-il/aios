@@ -38,7 +38,9 @@ async function sendThroughManus(send: SingleSend): Promise<SingleSendResult> {
   const { idInstance, apiTokenInstance } = sender;
   const isGroup = chatId.includes("@g.us");
   const manusRecipient = isGroup ? chatId : chatId.replace(/[^0-9]/g, "");
-  const manusBase = lineGatewayUrl(sender.integration?.settings);
+  const manusBase = lineGatewayUrl(sender.integration?.settings, undefined, {
+    integrationId: sender.integration?.id,
+  });
   const post = (endpoint: string, payload: Record<string, unknown>) =>
     fetch(`${manusBase}/api/v1/instances/${idInstance}/${endpoint}`, {
       method: "POST",

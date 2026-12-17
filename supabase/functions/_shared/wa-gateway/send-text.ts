@@ -2,7 +2,12 @@ import { lineGatewayUrl } from "./line-gateway-url.ts";
 
 /** Send a text to a person or group through the gateway the line's settings name. */
 export function sendManusText(
-  line: { settings: unknown; instanceId: string; apiKey: string },
+  line: {
+    settings: unknown;
+    instanceId: string;
+    apiKey: string;
+    integrationId?: string;
+  },
   chatId: string,
   body: string,
 ): Promise<Response> {
@@ -12,7 +17,9 @@ export function sendManusText(
     : { to: chatId.replace(/[^0-9]/g, ""), body };
   const path = isGroup ? "send/group" : "send/text";
   return fetch(
-    `${lineGatewayUrl(line.settings)}/api/v1/instances/${line.instanceId}/${path}`,
+    `${lineGatewayUrl(line.settings, undefined, {
+      integrationId: line.integrationId,
+    })}/api/v1/instances/${line.instanceId}/${path}`,
     {
       method: "POST",
       headers: {

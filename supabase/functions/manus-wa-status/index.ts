@@ -1,6 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
-import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import {
+  isLineGatewayRefusedError,
+  lineGatewayRefusedBody,
+  lineGatewayUrl,
+} from "../_shared/wa-gateway/line-gateway-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -124,8 +128,20 @@ Deno.serve(async (req) => {
       );
     }
 
+    let gatewayBase: string;
+    try {
+      gatewayBase = lineGatewayUrl(lineSettings);
+    } catch (error) {
+      if (isLineGatewayRefusedError(error)) {
+        return new Response(JSON.stringify(lineGatewayRefusedBody(error)), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      throw error;
+    }
     const res = await fetch(
-      `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
+      `${gatewayBase}/api/v1/instances/${realInstanceId}/status`,
       {
         headers: { "X-Api-Key": realApiKey },
       },

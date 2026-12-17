@@ -27,6 +27,10 @@ import {
   stagingBlockResponse,
 } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import {
+  isLineGatewayRefusedError,
+  lineGatewayRefusedBody,
+} from "../_shared/wa-gateway/line-gateway-url.ts";
 import { gatewayAdminClient, gatewayRest, lineRoute } from "./line-gateway.ts";
 
 const corsHeaders = {
@@ -120,7 +124,22 @@ Deno.serve(async (req) => {
     }
 
     // Lines moved off Manus: REST calls go to their gateway, and the Manus admin API is not theirs.
-    const line = lineRoute(integration?.settings, GATEWAY_BASE);
+    let line: { base: string; own: boolean };
+    try {
+      line = lineRoute(
+        integration?.settings,
+        GATEWAY_BASE,
+        integration?.id ? { integrationId: integration.id } : undefined,
+      );
+    } catch (error) {
+      if (isLineGatewayRefusedError(error)) {
+        return new Response(JSON.stringify(lineGatewayRefusedBody(error)), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      throw error;
+    }
 
     // ── create_instance ───────────────────────────────────────────────────────
     if (action === "create_instance") {

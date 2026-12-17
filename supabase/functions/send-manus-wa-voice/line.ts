@@ -5,7 +5,10 @@
 import { resolveCarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
-import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import {
+  isLineGatewayRefusedError,
+  lineGatewayUrl,
+} from "../_shared/wa-gateway/line-gateway-url.ts";
 import type { VoiceLine } from "./handler.ts";
 import { isRecord } from "../_shared/is-record.ts";
 
@@ -46,6 +49,29 @@ export async function loadVoiceLine(
   return gatewayLine(data);
 }
 
+/** Own gateway URL when settings name one; null when unset or refused. */
+function resolveVoiceGatewayUrl(
+  settings: Record<string, unknown>,
+  integrationId: string,
+): string | null {
+  if (typeof settings.gateway_url !== "string") {
+    return null;
+  }
+  try {
+    return lineGatewayUrl(settings, undefined, { integrationId });
+  } catch (error) {
+    if (isLineGatewayRefusedError(error)) {
+      console.error("[send-manus-wa-voice] line gateway_url refused:", {
+        integrationId: error.detail.integrationId,
+        host: error.detail.host,
+        reason: error.detail.reason,
+      });
+      return null;
+    }
+    throw error;
+  }
+}
+
 /** The line's gateway fields, or null when its key or instance is missing. */
 function gatewayLine(row: LineRow | null): VoiceLine | null {
   const settings = isRecord(row?.settings) ? row.settings : {};
@@ -65,9 +91,6 @@ function gatewayLine(row: LineRow | null): VoiceLine | null {
     ),
     apiKey: row.api_key,
     instanceId,
-    gatewayUrl:
-      typeof settings.gateway_url === "string"
-        ? lineGatewayUrl(settings)
-        : null,
+    gatewayUrl: resolveVoiceGatewayUrl(settings, row.id),
   };
 }
