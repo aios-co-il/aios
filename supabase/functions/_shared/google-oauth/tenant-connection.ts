@@ -1,5 +1,3 @@
-import { jsonSchema } from "../json-column.ts";
-export { jsonSchema } from "../json-column.ts";
 // Saving a tenant-level Google connection (Analytics, Search Console, Ads) in
 // tenant_integrations. Each caller picks which existing row a reconnect
 // replaces; the update or insert and the settings merge are shared.
@@ -8,6 +6,9 @@ import type { Json } from "../database.types.ts";
 import { serviceClient } from "../supabase-clients.ts";
 import type { GoogleTokens } from "./exchange-code.ts";
 import { UserFacingError } from "./user-facing-error.ts";
+import { jsonSchema } from "../json-column.ts";
+
+export { jsonSchema } from "../json-column.ts";
 
 /** Where a settings value that is not an object is kept when the row is rewritten. */
 const UNREADABLE_SETTINGS_KEY = "unreadable_settings";
