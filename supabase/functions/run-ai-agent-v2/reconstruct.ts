@@ -1,6 +1,6 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { RunRow } from "./rows.ts";
-import { storedToolAction } from "./stored-fields.ts";
+import { readToolAction } from "./tool-contracts.ts";
 import type { RunMessage } from "./contracts.ts";
 
 // Reconstruct OpenAI-style messages from action log (for resume).
@@ -21,7 +21,14 @@ export async function reconstructMessages(
     .order("step_index", { ascending: true });
   for (const row of log ?? []) {
     if (row.step_kind === "tool") {
-      const action = storedToolAction(row.action_details);
+      const action = readToolAction(row.action_details);
+      if (!action) {
+        console.warn("[run-ai-agent-v2] skipping malformed saved tool action", {
+          runId: run.id,
+          step: row.step_index,
+        });
+        continue;
+      }
       const toolName = action?.tool_name;
       const toolInput = action?.tool_input ?? {};
       const callId = `call_${row.step_index}`;

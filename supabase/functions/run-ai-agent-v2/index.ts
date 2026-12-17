@@ -12,7 +12,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Json } from "../_shared/database.types.ts";
 import { errorMessage } from "../_shared/error-message.ts";
 import type { ToolRow, RunRow } from "./rows.ts";
-import { storedMcpTool } from "./stored-fields.ts";
+import { readMcpTool } from "./tool-contracts.ts";
 import type { RunMessage } from "./contracts.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -147,7 +147,14 @@ Deno.serve(async (req) => {
     for (const c of mcpConns ?? []) {
       const list = Array.isArray(c.available_tools) ? c.available_tools : [];
       for (const rawTool of list) {
-        const t = storedMcpTool(rawTool);
+        const descriptor = readMcpTool(rawTool);
+        if (!descriptor.success) {
+          console.warn("[run-ai-agent-v2] skipping malformed MCP descriptor", {
+            connectionId: c.id,
+          });
+          continue;
+        }
+        const t = descriptor.data;
         mcpTools.push({
           id: `mcp_${c.id}_${t.name}`,
           name: `mcp__${c.id.replace(/-/g, "")}__${t.name}`.slice(0, 64),

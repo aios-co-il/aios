@@ -1,8 +1,5 @@
-import type {
-  RunMessage,
-  OpenAITool,
-  CompletionResponse,
-} from "./contracts.ts";
+import { readChatCompletion } from "./llm-response.ts";
+import type { RunMessage, OpenAITool } from "./contracts.ts";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
@@ -31,9 +28,9 @@ export async function callLLM(
     const text = await resp.text();
     throw new Error(`LLM ${resp.status}: ${text}`);
   }
-  const data: CompletionResponse = await resp.json();
+  const data = readChatCompletion(await resp.json());
   return {
-    choice: data.choices?.[0],
+    choice: { message: data.message },
     usage: data.usage ?? {},
     duration_ms,
   };

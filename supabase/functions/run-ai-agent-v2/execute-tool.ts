@@ -2,7 +2,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { Json } from "../_shared/database.types.ts";
 import type { RunRow, ToolRow } from "./rows.ts";
 import { toolPayloadSchema } from "../_shared/tool-wire-value.ts";
-import { storedBearer } from "./stored-fields.ts";
+import { readMcpOAuth, readMcpResult } from "./tool-contracts.ts";
 
 /** executeTool for the persisted ReAct run. */
 export async function executeTool(
@@ -14,7 +14,9 @@ export async function executeTool(
   if (tool.handler_kind === "edge" && tool.handler_ref) {
     const { data, error } = await supabase.functions.invoke(tool.handler_ref, {
       body: {
-        ...Object(input),
+        ...(input && typeof input === "object" && !Array.isArray(input)
+          ? input
+          : {}),
         _run_id: run.id,
         _tenant_id: run.tenant_id,
         _agent_id: run.agent_id,
@@ -39,7 +41,7 @@ export async function executeTool(
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
     };
-    const bearer = storedBearer(conn.oauth_tokens);
+    const bearer = readMcpOAuth(conn.oauth_tokens).bearer;
     if (bearer) {
       headers["Authorization"] = `Bearer ${bearer}`;
     }
@@ -68,12 +70,7 @@ export async function executeTool(
       } else {
         parsed = toolPayloadSchema.parse(JSON.parse(text));
       }
-      if (parsed === null) {
-        throw new TypeError("Null MCP response");
-      }
-      const envelope =
-        typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-      return envelope.result ?? parsed;
+      return readMcpResult(parsed);
     } catch {
       return { ok: true, raw: text.slice(0, 500) };
     }
