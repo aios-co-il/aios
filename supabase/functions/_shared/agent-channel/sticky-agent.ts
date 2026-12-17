@@ -1,3 +1,4 @@
+import type { DbClient } from "../supabase-clients.ts";
 /** Cursor / Codex Direct — optional reuse of an open Cloud Agent chat (bc-…). */
 
 import {
@@ -5,10 +6,7 @@ import {
   resolveCursorDirectSession,
 } from "../cursor-direct-session.ts";
 import { lightweightBrainEnabled } from "../carmen-brain-flags.ts";
-import {
-  loadOpenChatRows,
-  type OpenChatClient,
-} from "./sticky-agent/session-rows.ts";
+import { loadOpenChatRows } from "./sticky-agent/session-rows.ts";
 
 export type OpenChatProvider = "cursor";
 
@@ -104,7 +102,7 @@ export function busyOpenChatMessage(
 }
 
 export async function collectOpenChatIds(
-  sb: OpenChatClient,
+  sb: DbClient,
   args: {
     tenantId: string;
     provider: OpenChatProvider;
