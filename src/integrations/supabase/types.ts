@@ -19505,6 +19505,31 @@ export type Database = {
         }
         Returns: Json
       }
+      carmen_app_list_tasks: {
+        Args: {
+          p_filter?: string
+          p_limit?: number
+          p_tenant_id: string
+          p_today?: string
+        }
+        Returns: {
+          client_name: string
+          due_date: string
+          due_time: string
+          id: string
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at: string
+        }[]
+      }
+      carmen_app_set_task_status: {
+        Args: {
+          p_status: Database["public"]["Enums"]["task_status"]
+          p_task_id: string
+          p_tenant_id: string
+        }
+        Returns: string
+      }
       carmen_brain_secret_delete: {
         Args: { p_connection_id: string }
         Returns: undefined

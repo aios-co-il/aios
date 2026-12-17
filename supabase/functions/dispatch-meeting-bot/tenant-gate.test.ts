@@ -22,8 +22,11 @@ const ROWS = {
 };
 const MEETING = { meeting_url: "https://zoom.us/j/123456789" };
 
+const GATE_TEST = { sanitizeOps: false, sanitizeResources: false } as const;
+
 Deno.test(
   "dispatch-meeting-bot refuses a caller outside the tenant, before any write",
+  GATE_TEST,
   async () => {
     const run = await runGated(
       ENTRY,
@@ -38,25 +41,30 @@ Deno.test(
 );
 
 for (const caller of ["member", "superAdmin"] as const) {
-  Deno.test(`dispatch-meeting-bot lets a ${caller} past the gate`, async () => {
-    const run = await runGated(
-      ENTRY,
-      {
-        ...MEETING,
-        tenant_id: TENANT,
-        client_id: "client-own",
-        lead_id: "lead-own",
-      },
-      caller,
-      ROWS,
-    );
-    assertEquals(run.status, 503);
-  });
+  Deno.test(
+    `dispatch-meeting-bot lets a ${caller} past the gate`,
+    GATE_TEST,
+    async () => {
+      const run = await runGated(
+        ENTRY,
+        {
+          ...MEETING,
+          tenant_id: TENANT,
+          client_id: "client-own",
+          lead_id: "lead-own",
+        },
+        caller,
+        ROWS,
+      );
+      assertEquals(run.status, 503);
+    },
+  );
 }
 
 for (const field of ["client_id", "lead_id"] as const) {
   Deno.test(
     `dispatch-meeting-bot refuses another tenant's ${field} from a member`,
+    GATE_TEST,
     async () => {
       const run = await runGated(
         ENTRY,
