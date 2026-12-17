@@ -64,7 +64,7 @@ export function useMappingMutations(
         throw new Error("חסרים פרטי אינטגרציה או טופס");
       }
       const currentSettings = existingSettings || {};
-      const formMappings = currentSettings.form_mappings || {};
+      const formMappings = { ...(currentSettings.form_mappings || {}) };
       const ids = s.selectedSalesPersonIds;
       formMappings[s.selectedFormId] = {
         field_mappings: s.fieldMappings,
