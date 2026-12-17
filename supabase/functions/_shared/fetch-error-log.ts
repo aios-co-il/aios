@@ -35,3 +35,13 @@ export function describeFetchFailureForLog(
   const target = requestUrl ? urlForSafeLog(requestUrl) : "";
   return target ? `fetch_error:${name}:${target}` : `fetch_error:${name}`;
 }
+
+const ELEVENLABS_SCRIBE_URL = "https://api.elevenlabs.io/v1/speech-to-text";
+
+/** Sanitized console log when ElevenLabs Scribe diarization fetch fails. */
+export function logScribeFailure(err: unknown): void {
+  console.error(
+    "[scribe] failed",
+    describeFetchFailureForLog(err, ELEVENLABS_SCRIBE_URL),
+  );
+}

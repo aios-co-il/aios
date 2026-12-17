@@ -1,6 +1,8 @@
 import { describeFetchFailureForLog } from "../fetch-error-log.ts";
 import { recallTranscriptToText } from "../recall.ts";
 
+export { describeFetchFailureForLog };
+
 export async function fetchRecallTranscriptText(
   transcriptUrl: string,
 ): Promise<{ text: string | null; fetchOutcome?: string }> {
