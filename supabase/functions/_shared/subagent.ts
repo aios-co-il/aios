@@ -12,6 +12,10 @@
  *    instead of inventing a new queue.
  */
 
+import type { DbClient } from "./supabase-clients.ts";
+import { errorMessage } from "./error-message.ts";
+import { subagentOutput } from "./subagent-output.ts";
+import type { TablesInsert } from "./database.types.ts";
 import type { CarmenWaNotify } from "./carmen-session-identity.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -64,7 +68,7 @@ export interface SpawnSubagentResult {
  * Returns the sub_task_id immediately so the parent agent can continue.
  */
 export async function spawnSubagent(
-  supabase: any,
+  supabase: DbClient,
   params: SpawnSubagentParams,
 ): Promise<SpawnSubagentResult> {
   const promptWithMarker = params.parentTaskId
@@ -107,7 +111,12 @@ export async function spawnSubagent(
   const isDangerous = params.isDangerous ?? true;
   const initialStatus = params.deferFire ? "queued" : "pending";
 
-  const taskRow: any = {
+  if (params.parentAgentId === null) {
+    throw new Error(
+      'spawnSubagent insert failed: null value in column "agent_id" of relation "agent_tasks" violates not-null constraint',
+    );
+  }
+  const taskRow: TablesInsert<"agent_tasks"> = {
     agent_id: params.parentAgentId,
     tenant_id: params.tenantId,
     title: params.title.slice(0, 200),
@@ -130,7 +139,7 @@ export async function spawnSubagent(
     // Seed the result jsonb with the notify target so run-agent-task can find
     // it on completion. Kept under `result` (not a new column) to avoid a
     // schema migration; run-agent-task preserves `result.notify` across runs.
-    result: params.notify ? { notify: params.notify } : null,
+    result: params.notify ? { notify: { ...params.notify } } : null,
   };
 
   const { data, error } = await supabase
@@ -199,8 +208,8 @@ function fireRunAgentTask(taskId: string) {
     }).catch((e) =>
       console.error("[subagent] run-agent-task fire failed:", e?.message),
     );
-  } catch (e: any) {
-    console.error("[subagent] run-agent-task invoke threw:", e?.message);
+  } catch (e) {
+    console.error("[subagent] run-agent-task invoke threw:", errorMessage(e));
   }
 }
 
@@ -212,7 +221,7 @@ function fireRunAgentTask(taskId: string) {
  * untouched — they run in parallel.
  */
 export async function advanceDangerLane(
-  supabase: any,
+  supabase: DbClient,
   tenantId: string,
 ): Promise<{ fired: boolean; task_id?: string; reason?: string }> {
   // Is a dangerous task already running for this tenant? Then the lane is busy.
@@ -291,7 +300,7 @@ function itemIsDangerous(it: {
  * They share a batch_id so results aggregate with getBatchResults.
  */
 export async function spawnSubagentBatch(
-  supabase: any,
+  supabase: DbClient,
   common: Omit<SpawnSubagentParams, "title" | "prompt" | "idempotencyKey">,
   items: Array<{
     title: string;
@@ -331,7 +340,7 @@ export async function spawnSubagentBatch(
  * others. `all_done` is true only when every member reached a terminal state.
  */
 export async function getBatchResults(
-  supabase: any,
+  supabase: DbClient,
   tenantId: string,
   batchId: string,
 ): Promise<{
@@ -352,26 +361,11 @@ export async function getBatchResults(
     throw new Error(`getBatchResults: ${error.message}`);
   }
 
-  const rows = (data || []) as Array<any>;
+  const rows = data || [];
   const tasks: Array<SubagentResultPayload> = rows.map((row) => {
-    const result = (row.result || {}) as any;
-    const status = row.status as string;
-    let output: string | undefined;
-    if (typeof result.final_output === "string") {
-      output = result.final_output;
-    } else if (Array.isArray(result.conversation_history)) {
-      const last = [...result.conversation_history]
-        .reverse()
-        .find(
-          (m: any) =>
-            m?.role === "assistant" &&
-            typeof m.content === "string" &&
-            m.content.trim().length > 0,
-        );
-      if (last) {
-        output = last.content;
-      }
-    }
+    const result = subagentOutput(row.result);
+    const status = row.status;
+    const output = result.output;
     return {
       sub_task_id: row.id,
       title: row.title ?? null,
@@ -417,7 +411,7 @@ export interface SubagentResultPayload {
  * conversation history & final output into agent_tasks.result on each loop.
  */
 export async function getSubagentResult(
-  supabase: any,
+  supabase: DbClient,
   tenantId: string,
   subTaskId: string,
 ): Promise<SubagentResultPayload> {
@@ -437,28 +431,10 @@ export async function getSubagentResult(
     throw new Error(`subagent task not found: ${subTaskId}`);
   }
 
-  const result = (data.result || {}) as any;
-  const status = data.status as string;
+  const result = subagentOutput(data.result);
+  const status = data.status;
   const done = status === "completed" || status === "failed";
-
-  // run-agent-task stores conversation_history + tools_used inside `result`.
-  // Pull the last assistant text as the user-facing output.
-  let output: string | undefined;
-  if (typeof result.final_output === "string") {
-    output = result.final_output;
-  } else if (Array.isArray(result.conversation_history)) {
-    const lastAssistant = [...result.conversation_history]
-      .reverse()
-      .find(
-        (m: any) =>
-          m?.role === "assistant" &&
-          typeof m.content === "string" &&
-          m.content.trim().length > 0,
-      );
-    if (lastAssistant) {
-      output = lastAssistant.content;
-    }
-  }
+  const output = result.output;
 
   return {
     sub_task_id: data.id,

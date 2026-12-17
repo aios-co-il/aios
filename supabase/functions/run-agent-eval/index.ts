@@ -3,6 +3,7 @@
 // Who may run an eval, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
+import { errorMessage } from "../_shared/error-message.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
 
@@ -17,7 +18,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
-function jsonResponse(body: any, status = 200) {
+function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -147,13 +148,13 @@ Deno.serve(async (req) => {
           passed: pass,
           run_id: invokeData?.run_id,
         });
-      } catch (e: any) {
+      } catch (e) {
         results.push({
           input,
           expected,
           actual: null,
           score: 0,
-          reasoning: String(e?.message ?? e),
+          reasoning: String(errorMessage(e)),
           passed: false,
         });
       }
@@ -178,8 +179,8 @@ Deno.serve(async (req) => {
       total: dataset.length,
       avg_score: avg,
     });
-  } catch (e: any) {
-    console.error("[run-agent-eval]", e?.message);
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+  } catch (e) {
+    console.error("[run-agent-eval]", errorMessage(e));
+    return jsonResponse({ error: String(errorMessage(e)) }, 500);
   }
 });

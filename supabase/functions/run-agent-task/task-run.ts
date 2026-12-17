@@ -20,7 +20,13 @@ export interface TaskCheckpoint {
   tool_log?: Array<unknown>;
   notify?: TaskNotify;
   reminder_delivery?: { message?: unknown };
-  [key: string]: unknown;
+  final_output?: string;
+  last_output?: string;
+  error?: string;
+  last_error?: string;
+  run_count?: number;
+  execution_time_ms?: number;
+  completed?: boolean;
 }
 
 /** One run of an agent_tasks row, after it was marked running. */

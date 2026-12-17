@@ -1,0 +1,27 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { ToolRow } from "./rows.ts";
+
+/** loadTools for the persisted ReAct run. */
+export async function loadTools(
+  supabase: DbClient,
+  tenantId: string,
+): Promise<Array<ToolRow>> {
+  const { data } = await supabase
+    .from("agent_tools")
+    .select("*")
+    .or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
+    .eq("enabled", true);
+  return data ?? [];
+}
+
+/** buildOpenAITools for the model. */
+export function buildOpenAITools(tools: Array<ToolRow>) {
+  return tools.map((t) => ({
+    type: "function",
+    function: {
+      name: t.name,
+      description: t.description ?? t.display_name ?? t.name,
+      parameters: t.input_schema ?? { type: "object", properties: {} },
+    },
+  }));
+}

@@ -1,15 +1,24 @@
-/** The agent fields run-agent-task reads; ai_agents rows carry more. */
-type AgentRow = Record<string, any>;
+/** The query seam used by production and the tenant-isolation fixture. */
+interface AgentQuery<Row> {
+  select(columns: string): AgentQuery<Row>;
+  eq(column: string, value: string | boolean): AgentQuery<Row>;
+  limit(count: number): AgentQuery<Row>;
+  maybeSingle(): PromiseLike<{ data: Row | null }>;
+}
+
+interface AgentClient<Row> {
+  from(table: "ai_agents"): { select(columns: string): AgentQuery<Row> };
+}
 
 /**
  * The agent that runs a task: the task's own agent, else any active agent, and
  * in both cases only an agent of the task's tenant. Without a tenant there is
  * no agent, so the task fails instead of running under another tenant's agent.
  */
-export async function findTaskAgent(
-  supabase: any,
+export async function findTaskAgent<Row>(
+  supabase: AgentClient<Row>,
   task: { agent_id?: string | null; tenant_id?: string | null },
-): Promise<AgentRow | null> {
+): Promise<Row | null> {
   if (!task.tenant_id) {
     return null;
   }

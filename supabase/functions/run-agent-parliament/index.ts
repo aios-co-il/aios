@@ -23,6 +23,11 @@ import {
   serviceClient,
   userHasTenantAccess,
 } from "../_shared/agent-channel/store.ts";
+import {
+  type ParliamentRequest,
+  readHistory,
+  readParliamentRequest,
+} from "./request.ts";
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -44,14 +49,14 @@ Deno.serve(async (req) => {
     return json(401, { error: "Unauthorized" });
   }
 
-  let body: any;
+  let body: ParliamentRequest;
   try {
-    body = await req.json();
+    body = readParliamentRequest(await req.json());
   } catch {
     return json(400, { error: "Invalid JSON" });
   }
 
-  const tenantId = String(body.tenant_id || "").trim();
+  const tenantId = body.tenant_id;
   if (!tenantId) {
     return json(400, { error: "tenant_id is required" });
   }
@@ -60,8 +65,8 @@ Deno.serve(async (req) => {
     return json(403, { error: "Forbidden" });
   }
 
-  const action = String(body.action || "start");
-  const conversationId = String(body.conversation_id || "");
+  const action = body.action;
+  const conversationId = body.conversation_id;
   if (action === "cancel") {
     if (!conversationId) {
       return json(400, { error: "conversation_id is required" });
@@ -98,8 +103,8 @@ Deno.serve(async (req) => {
     return json(200, await forceSynthesizeParliament(conversationId));
   }
   if (action === "clarify") {
-    const provider = String(body.provider || "");
-    const question = String(body.content || body.question || "").trim();
+    const provider = body.provider;
+    const question = body.content || body.question;
     if (!conversationId || !question) {
       return json(400, { error: "conversation_id and content are required" });
     }
@@ -112,7 +117,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  const content = String(body.content || body.goal || "").trim();
+  const content = body.content || body.goal;
   if (!content) {
     return json(400, { error: "content is required" });
   }
@@ -139,10 +144,8 @@ Deno.serve(async (req) => {
     route,
     content: limit(content),
     inputMode: "typed",
-    idempotencyKey: String(body.idempotency_key || crypto.randomUUID()),
-    history: Array.isArray(body.conversation_history)
-      ? body.conversation_history
-      : [],
+    idempotencyKey: body.idempotency_key || crypto.randomUUID(),
+    history: readHistory(body.conversation_history),
   });
   return json(200, result);
 });

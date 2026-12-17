@@ -1,3 +1,4 @@
+import type { DispatchedTask, DispatchError } from "./contracts.ts";
 // Cron-driven dispatcher for scheduled agent_tasks.
 // Picks pending tasks whose scheduled_at <= now() (one-shot) or
 // cron-scheduled recurring tasks (schedule_type='recurring') whose next_run
@@ -9,6 +10,7 @@ import {
   decideRecurringRun,
   freshOccurrenceResult,
 } from "../_shared/agent-task-schedule.ts";
+import { errorMessage } from "../_shared/error-message.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,8 +30,8 @@ Deno.serve(async (req) => {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const nowIso = new Date().toISOString();
 
-  const dispatched: Array<any> = [];
-  const errors: Array<any> = [];
+  const dispatched: Array<DispatchedTask> = [];
+  const errors: Array<DispatchError> = [];
 
   // Per-tenant cap on agent tasks running at the same time
   // (tenant_heartbeat_settings.max_concurrent_tasks, default 3). Tasks left
@@ -54,10 +56,7 @@ Deno.serve(async (req) => {
           .eq("status", "running")
           .gte("last_run", stuckCutoffIso),
       ]);
-      const limit = Math.max(
-        1,
-        Number((settings as any)?.max_concurrent_tasks) || 3,
-      );
+      const limit = Math.max(1, Number(settings?.max_concurrent_tasks) || 3);
       slots.set(tenantId, limit - (count ?? 0));
     }
     const left = slots.get(tenantId)!;
@@ -110,7 +109,7 @@ Deno.serve(async (req) => {
       errors.push({ stage: "cron_select", error: cronErr.message });
     }
 
-    const skipped: Array<any> = [];
+    const skipped: Array<{ id: string; missed: string | null }> = [];
     for (const task of cronDue || []) {
       const decision = decideRecurringRun(task, new Date(nowIso));
       if (decision.action === "invalid") {
@@ -266,9 +265,9 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       },
     );
-  } catch (e: any) {
+  } catch (e) {
     console.error("[dispatch-agent-tasks] error:", e);
-    return new Response(JSON.stringify({ ok: false, error: e.message }), {
+    return new Response(JSON.stringify({ ok: false, error: errorMessage(e) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
