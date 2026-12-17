@@ -77,7 +77,7 @@ export function useIntegrationPermissions(integrationId: string | undefined) {
       });
       toast.success("ההרשאה נוספה בהצלחה");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       console.error("Grant permission error:", error);
       toast.error("שגיאה במתן הרשאה");
     },
@@ -106,7 +106,7 @@ export function useIntegrationPermissions(integrationId: string | undefined) {
       });
       toast.success("ההרשאה נשללה בהצלחה");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       console.error("Revoke permission error:", error);
       toast.error("שגיאה בשלילת הרשאה");
     },

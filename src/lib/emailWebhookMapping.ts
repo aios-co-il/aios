@@ -20,12 +20,6 @@ export function extractTemplateVariables(
 
 export type EmailFieldUsage = "subject" | "body" | "recipient";
 
-export type EmailMappingConfiguration = {
-  subject_template?: string | null;
-  body_template?: string | null;
-  email_recipients?: unknown;
-};
-
 export type EmailMappedField = {
   key: string;
   label: string;
@@ -68,7 +62,7 @@ function sampleValueForKey(key: string): string {
 }
 
 export function collectEmailMappedFields(
-  configuration: EmailMappingConfiguration,
+  configuration: Record<string, any>,
   availableFields: Array<{ key: string; label: string }>,
 ): Array<EmailMappedField> {
   const labelByKey = new Map(availableFields.map((f) => [f.key, f.label]));

@@ -1,19 +1,44 @@
-import { formSchema, type FormValues } from "./campaignerFormSchema";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-
+import * as z from "zod";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus } from "lucide-react";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTeamRoles } from "@/hooks/useTeamRoles";
+
+const formSchema = z.object({
+  full_name: z.string().min(1, "שם מלא הוא שדה חובה"),
+  agency_ids: z.array(z.string()).min(1, "יש לבחור לפחות סוכנות אחת"),
+  roles: z.array(z.string()).optional(),
+  phone: z.string().optional(),
+  email: z.string().email("כתובת אימייל לא תקינה").optional().or(z.literal("")),
+  folder_link: z.string().url("קישור לא תקין").optional().or(z.literal("")),
+  notes: z.string().optional(),
+  whatsapp_group_id: z.string().optional(),
+});
+
+type FormValues = z.infer<typeof formSchema>;
 
 export function AddCampaignerForm() {
   const [open, setOpen] = useState(false);
@@ -73,17 +98,14 @@ export function AddCampaignerForm() {
 
       // Combine and remove duplicates
       const combined = [...(ownedAgencies || []), ...shared];
-      const uniqueMap = new Map<
-        string,
-        NonNullable<(typeof combined)[number]>
-      >();
+      const uniqueMap = new Map();
       combined.forEach((agency) => {
         if (agency && agency.id && !uniqueMap.has(agency.id)) {
           uniqueMap.set(agency.id, agency);
         }
       });
 
-      return Array.from(uniqueMap.values()).sort((a, b) =>
+      return Array.from(uniqueMap.values()).sort((a: any, b: any) =>
         a.name.localeCompare(b.name, "he"),
       );
     },

@@ -8,8 +8,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar as CalendarIcon, Clock, UserPlus, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  UserPlus,
+  CheckCircle2,
+  Loader2,
+} from "lucide-react";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 
@@ -250,7 +262,7 @@ export function CampaignerMeetingTab({
               </p>
             ) : teamMembers.length > 0 ? (
               <div className="space-y-1.5 max-h-[150px] overflow-y-auto">
-                {teamMembers.map((member) => (
+                {teamMembers.map((member: any) => (
                   <label
                     key={member.id}
                     className="flex items-center gap-2 p-2 rounded-md bg-muted/50 cursor-pointer text-sm"

@@ -1,15 +1,79 @@
-import { SenderFields } from "./senderFields";
 import { useState } from "react";
 import { useBroadcastDomains, SenderDomain } from "@/hooks/useBroadcastDomains";
 import { formatSenderEmail } from "@/lib/senderEmailDomain";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { errorMessage } from "@/components/broadcast/templateUtils";
-import { Plus, Trash2, Star, Globe, Loader2, Pencil, Check, X } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Star,
+  Globe,
+  Loader2,
+  Pencil,
+  Check,
+  X,
+} from "lucide-react";
+
+function SenderFields({
+  local,
+  domain,
+  fromName,
+  onLocalChange,
+  onDomainChange,
+  onFromNameChange,
+}: {
+  local: string;
+  domain: string;
+  fromName: string;
+  onLocalChange: (v: string) => void;
+  onDomainChange: (v: string) => void;
+  onFromNameChange: (v: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="space-y-1">
+        <Label className="text-xs text-muted-foreground">
+          שם תיבה (לפני @)
+        </Label>
+        <Input
+          value={local}
+          onChange={(e) => onLocalChange(e.target.value)}
+          placeholder="pdpsagot"
+          className="w-32"
+          dir="ltr"
+        />
+      </div>
+      <span className="pb-2 text-muted-foreground">@</span>
+      <div className="space-y-1">
+        <Label className="text-xs text-muted-foreground">
+          דומיין מאומת ב-Resend
+        </Label>
+        <Input
+          value={domain}
+          onChange={(e) => onDomainChange(e.target.value)}
+          placeholder="aios.co.il"
+          className="w-48"
+          dir="ltr"
+        />
+      </div>
+      <div className="space-y-1">
+        <Label className="text-xs text-muted-foreground">
+          שם תצוגה (אופציונלי)
+        </Label>
+        <Input
+          value={fromName}
+          onChange={(e) => onFromNameChange(e.target.value)}
+          placeholder="Pd Psagot"
+          className="w-44"
+        />
+      </div>
+    </div>
+  );
+}
 
 export function BroadcastDomainSettings() {
   const { list, add, update, remove, setDefault } = useBroadcastDomains();
@@ -27,7 +91,7 @@ export function BroadcastDomainSettings() {
     }
   };
 
-  async function handleAdd() {
+  const handleAdd = async () => {
     if (!domain.trim() || !local.trim()) {
       toast.error("הזן שם תיבה ודומיין מאומת");
       return;
@@ -43,14 +107,13 @@ export function BroadcastDomainSettings() {
       setFromName("");
       setLocal("noreply");
       toast.success(`נוסף: ${result.email}`);
-    } catch (e) {
-      const message = errorMessage(e);
+    } catch (e: any) {
       toast.error(
         "שגיאה: " +
-          (message.includes("duplicate") ? "הדומיין כבר קיים" : message),
+          (e?.message?.includes("duplicate") ? "הדומיין כבר קיים" : e?.message),
       );
     }
-  }
+  };
 
   const startEdit = (row: SenderDomain) => {
     setEditingId(row.id);
@@ -66,7 +129,7 @@ export function BroadcastDomainSettings() {
     setEditFromName("");
   };
 
-  async function saveEdit() {
+  const saveEdit = async () => {
     if (!editingId || !editDomain.trim() || !editLocal.trim()) {
       return;
     }
@@ -80,10 +143,10 @@ export function BroadcastDomainSettings() {
       showSwapToast(result.wasSwapped);
       toast.success(`עודכן: ${result.email}`);
       cancelEdit();
-    } catch (e) {
-      toast.error("שגיאה בעדכון: " + errorMessage(e));
+    } catch (e: any) {
+      toast.error("שגיאה בעדכון: " + e?.message);
     }
-  }
+  };
 
   return (
     <div className="space-y-4" dir="rtl">

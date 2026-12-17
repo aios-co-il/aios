@@ -4,10 +4,22 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTerminology } from "@/hooks/useTerminology";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
@@ -91,7 +103,7 @@ export function LinkCampaignerDialog({
       onOpenChange(false);
       setSelectedCampaignerId("");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       console.error("Link to campaigner error:", error);
       toast.error(error.message || `שגיאה בשיוך ל${t("role_campaigner")}`);
     },

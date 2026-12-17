@@ -2,7 +2,13 @@ import { hasIntegrationId } from "@/lib/integrationIdentity";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { CLIENT_INTEGRATION_COLUMNS, CLIENT_INTEGRATION_COLUMNS_WITH_API_KEY, getClientIntegrationSelect, toClientIntegration, type ClientIntegration, type TenantIntegrationRow } from "@/lib/tenantIntegrationsClient";
+import {
+  CLIENT_INTEGRATION_COLUMNS,
+  CLIENT_INTEGRATION_COLUMNS_WITH_API_KEY,
+  getClientIntegrationSelect,
+  toClientIntegration,
+  type ClientIntegration,
+} from "@/lib/tenantIntegrationsClient";
 import { isReportTenantScopedIntegration } from "@/lib/reportIntegrationTypes";
 
 /**
@@ -118,7 +124,7 @@ export function useUserIntegrations(
         (p) => p.integration_id,
       );
 
-      let sharedIntegrations: Array<TenantIntegrationRow> = [];
+      let sharedIntegrations: Array<any> = [];
       if (sharedIntegrationIds.length > 0) {
         const { data: shared, error: sharedError } = await selectIntegrations()
           .in("tenant_id", tenantIds)

@@ -1,5 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
@@ -7,9 +13,31 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { toast } from "sonner";
-import { Users, Plus, Trash2, UserPlus, Calendar, Eye, Edit, CalendarCheck } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Users,
+  Plus,
+  Trash2,
+  UserPlus,
+  Calendar,
+  Eye,
+  Edit,
+  CalendarCheck,
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -127,7 +155,7 @@ export function CalendarSharingSettings() {
         }));
       }
 
-      return data.map((share) => ({ ...share, owner_profile: null }));
+      return data;
     },
     enabled: !!userId,
   });
@@ -519,7 +547,7 @@ export function CalendarSharingSettings() {
           <div className="space-y-4 pt-4 border-t">
             <h3 className="font-semibold text-sm">יומנים ששותפו איתי</h3>
             <div className="space-y-2">
-              {sharedWithMe.map((share) => (
+              {sharedWithMe.map((share: any) => (
                 <div
                   key={share.id}
                   className="flex items-center justify-between p-3 bg-muted/30 rounded-lg"

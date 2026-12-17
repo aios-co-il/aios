@@ -1,9 +1,6 @@
-import { toDetailTask } from "./toDetailTask";
-import type { CampaignerTasksTabProps, DateFilter, DetailTask } from "./CampaignerTasksTabTypes";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
-
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +16,19 @@ import { chunkIds } from "@/lib/taskFilters";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCrossTenantAgencyIds } from "@/hooks/useCrossTenantAgencyIds";
 
+interface CampaignerTasksTabProps {
+  campaignerId: string;
+  campaignerName: string;
+}
+
+type DateFilter = "week" | "month" | "all";
+
 export function CampaignerTasksTab({
   campaignerId,
   campaignerName,
 }: CampaignerTasksTabProps) {
   const [dateFilter, setDateFilter] = useState<DateFilter>("month");
-  const [editingTask, setEditingTask] = useState<DetailTask | null>(null);
+  const [editingTask, setEditingTask] = useState<any>(null);
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
   const { crossTenantAgencyIds } = useCrossTenantAgencyIds();
@@ -54,8 +58,8 @@ export function CampaignerTasksTab({
         new Set((collabRows || []).map((row) => row.task_id)),
       );
 
-      function tasksQuery() {
-        let q = supabase.from("tasks").select(TASK_SELECT);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const applyTabFilters = (q: any) => {
         if (crossTenantAgencyIds.length > 0) {
           q = q.or(
             `tenant_id.eq.${tenantId},agency_id.in.(${crossTenantAgencyIds.join(",")})`,
@@ -73,21 +77,29 @@ export function CampaignerTasksTab({
           q = q.gte("created_at", monthAgo.toISOString());
         }
         return q;
-      }
+      };
 
-      const { data, error } = await tasksQuery()
-        .eq("campaigner_id", campaignerId)
-        .order("due_date", { ascending: false });
+      const { data, error } = await applyTabFilters(
+        supabase
+          .from("tasks")
+          .select(TASK_SELECT)
+          .eq("campaigner_id", campaignerId)
+          .order("due_date", { ascending: false }),
+      );
       if (error) {
         throw error;
       }
       let rows = data || [];
-      const have = new Set(rows.map((task) => task.id));
+      const have = new Set(rows.map((task: { id: string }) => task.id));
       const missing = collaboratorTaskIds.filter((id) => !have.has(id));
       for (const chunk of chunkIds(missing)) {
-        const { data: extra, error: extraError } = await tasksQuery()
-          .in("id", chunk)
-          .order("due_date", { ascending: false });
+        const { data: extra, error: extraError } = await applyTabFilters(
+          supabase
+            .from("tasks")
+            .select(TASK_SELECT)
+            .in("id", chunk)
+            .order("due_date", { ascending: false }),
+        );
         if (extraError) {
           throw extraError;
         }
@@ -197,7 +209,7 @@ export function CampaignerTasksTab({
                   key={task.id}
                   task={task}
                   isCompleted={false}
-                  onEdit={() => setEditingTask(toDetailTask(task))}
+                  onEdit={() => setEditingTask(task)}
                   onToggleComplete={() =>
                     updateStatusMutation.mutate({
                       taskId: task.id,
@@ -235,7 +247,7 @@ export function CampaignerTasksTab({
                   key={task.id}
                   task={task}
                   isCompleted
-                  onEdit={() => setEditingTask(toDetailTask(task))}
+                  onEdit={() => setEditingTask(task)}
                   onToggleComplete={() =>
                     updateStatusMutation.mutate({
                       taskId: task.id,

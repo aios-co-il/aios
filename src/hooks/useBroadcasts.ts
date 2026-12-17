@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { EmailAttachment } from "../../supabase/functions/_shared/broadcast/template/email-attachments.ts";
 import { supabase } from "@/integrations/supabase/client";
-import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { requireTenantId } from "@/lib/requireTenantId";
@@ -11,7 +10,7 @@ export type BroadcastStatus =
 
 export type AudienceFilterMode = "include" | "exclude";
 
-export type AudienceFilter = {
+export interface AudienceFilter {
   source: "clients" | "leads" | "campaigners" | "list" | "wa_groups" | "manual";
   statuses?: Array<string>; // clients
   statusMode?: AudienceFilterMode;
@@ -31,7 +30,7 @@ export type AudienceFilter = {
   manualContacts?: Array<string>; // source = manual: typed emails / phones
   includeIds?: Array<string>; // manual selection within a source
   excludeIds?: Array<string>;
-};
+}
 
 export interface Broadcast {
   id: string;
@@ -116,7 +115,9 @@ export function useBroadcasts() {
           from_email: payload.from_email ?? null,
           from_name: payload.from_name ?? null,
           reply_to: payload.reply_to ?? null,
-          audience_filter: payload.audience_filter ?? { source: "leads" },
+          audience_filter: (payload.audience_filter ?? {
+            source: "leads",
+          }) as any,
           scheduled_at: payload.scheduled_at ?? null,
           throttle_min_seconds: payload.throttle_min_seconds ?? 12,
           throttle_max_seconds: payload.throttle_max_seconds ?? 20,
@@ -140,7 +141,7 @@ export function useBroadcasts() {
     }: Partial<Broadcast> & { id: string }) => {
       const { error } = await supabase
         .from("broadcasts")
-        .update(patch)
+        .update(patch as any)
         .eq("id", id);
       if (error) {
         throw error;
@@ -162,10 +163,10 @@ export function useBroadcasts() {
   });
 
   /** Preview the audience size without committing recipients. */
-  async function previewAudience(
+  const previewAudience = async (
     filter: AudienceFilter,
     channel: "whatsapp" | "email",
-  ) {
+  ) => {
     const { data, error } = await supabase.functions.invoke(
       "broadcast-enqueue",
       {
@@ -175,8 +176,8 @@ export function useBroadcasts() {
     if (error) {
       throw error;
     }
-    return data as { success: boolean; total: number; sample: Array<unknown> };
-  }
+    return data as { success: boolean; total: number; sample: Array<any> };
+  };
 
   /** Freeze the recipient snapshot for a saved broadcast. */
   const enqueue = async (broadcastId: string) => {
@@ -214,7 +215,7 @@ export function useBroadcasts() {
       if (res.total === 0) {
         throw new Error("אין נמענים תקינים לדיוור");
       }
-      const patch: TablesUpdate<"broadcasts"> = sendNow
+      const patch: any = sendNow
         ? {
             status: "sending",
             scheduled_at: new Date().toISOString(),

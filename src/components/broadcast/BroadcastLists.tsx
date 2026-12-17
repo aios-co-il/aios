@@ -1,6 +1,8 @@
-import { parseBroadcastContacts } from "./parseBroadcastContacts";
 import { useState } from "react";
-import { useBroadcastLists, type BroadcastList } from "@/hooks/useBroadcastLists";
+import {
+  useBroadcastLists,
+  type BroadcastList,
+} from "@/hooks/useBroadcastLists";
 import { useListSyncAutomation } from "@/hooks/useListSyncAutomation";
 import { useUserRole } from "@/hooks/useUserRole";
 import { listKind } from "@/lib/broadcastListKind";
@@ -19,11 +21,30 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
-import { Plus, Trash2, Users, FileSpreadsheet, Upload, Zap, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Users,
+  FileSpreadsheet,
+  Upload,
+  Zap,
+  Loader2,
+} from "lucide-react";
 
 export function BroadcastLists() {
   const { lists, deleteList } = useBroadcastLists();
@@ -159,7 +180,13 @@ function ListDetailDialog({
   };
 
   const importCsv = () => {
-    const rows = parseBroadcastContacts(csv);
+    const rows = csv
+      .split("\n")
+      .map((line) => {
+        const [name, phone, email] = line.split(",").map((c) => c?.trim());
+        return { name, phone, email };
+      })
+      .filter((r) => r.phone || r.email);
     if (!rows.length) {
       toast.error("לא נמצאו שורות תקינות");
       return;
@@ -176,7 +203,7 @@ function ListDetailDialog({
     );
   };
 
-  async function loadHeaders() {
+  const loadHeaders = async () => {
     if (!sheetUrl.trim()) {
       return;
     }
@@ -185,15 +212,14 @@ function ListDetailDialog({
       const res = await sheetHeaders(sheetUrl.trim());
       setHeaders(res.headers);
       setMap(res.suggestedMap || {});
-    } catch (e) {
+    } catch (e: any) {
       toast.error(
-        "שגיאה בטעינת הגיליון: " +
-          (errorMessage(e) || "ודא שהגיליון משותף לצפייה"),
+        "שגיאה בטעינת הגיליון: " + (e?.message || "ודא שהגיליון משותף לצפייה"),
       );
     } finally {
       setLoadingHeaders(false);
     }
-  }
+  };
 
   const runSheetImport = () =>
     sheetImport.mutate(

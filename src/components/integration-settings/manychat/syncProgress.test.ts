@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { isSyncJobStatus, parseSyncProgress } from "./manyChatSyncProgress.ts";
+import { isSyncJobStatus, parseSyncProgress } from "./syncProgress";
 
 test("parseSyncProgress keeps well-formed progress", () => {
   const progress = parseSyncProgress({

@@ -1,21 +1,48 @@
-import { isActiveClientStatus } from "./isActiveClientStatus";
-import type { ActiveFilter, ClientStatusFilter } from "./CampaignersChatViewTypes";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { TablesUpdate } from "@/integrations/supabase/types";
 import { Input } from "@/components/ui/input";
-import { ContactValue, type ContactKind } from "@/components/contact/ContactValue";
+import {
+  ContactValue,
+  type ContactKind,
+} from "@/components/contact/ContactValue";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Megaphone, Phone, Mail, Briefcase, Search, Users, ListChecks, Calendar as CalendarIcon, Pencil, Check, X, ChevronDown, ArrowRight, CheckSquare, ExternalLink } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Megaphone,
+  Phone,
+  Mail,
+  Briefcase,
+  Search,
+  Users,
+  ListChecks,
+  Calendar as CalendarIcon,
+  Building2,
+  Pencil,
+  Check,
+  X,
+  ChevronDown,
+  ArrowRight,
+  CheckSquare,
+  ExternalLink,
+} from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
@@ -24,10 +51,24 @@ import { useAgency } from "@/contexts/AgencyContext";
 import { EditCampaignerDialog } from "@/components/forms/EditCampaignerDialog";
 import { EditClientDialog } from "@/components/forms/EditClientDialog";
 import AddTaskForm from "@/components/forms/AddTaskForm";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { CampaignerTasksTab } from "./CampaignerTasksTab";
 import { CampaignerMeetingTab } from "./CampaignerMeetingTab";
 import { toast } from "sonner";
+
+type ActiveFilter = "active" | "inactive" | "all";
+type ClientStatusFilter = "active_only" | "all";
+
+function isActiveClientStatus(status: string | null | undefined) {
+  return status === "active" || status === "onboarding";
+}
 
 const CLIENT_STATUS_LABELS: Record<string, string> = {
   active: "פעיל",
@@ -91,16 +132,13 @@ export function CampaignersChatView({
     enabled: !!tenantId,
   });
 
-  function refetchCampaigners() {
-    return queryClient.invalidateQueries({
-      queryKey: ["campaigners", tenantId],
-    });
-  }
+  const refetchCampaigners = () =>
+    queryClient.invalidateQueries({ queryKey: ["campaigners", tenantId] });
 
-  async function updateCampaignerField(
+  const updateCampaignerField = async (
     id: string,
-    patch: TablesUpdate<"campaigners">,
-  ) {
+    patch: Record<string, any>,
+  ) => {
     const { error } = await supabase
       .from("campaigners")
       .update(patch)
@@ -134,7 +172,7 @@ export function CampaignersChatView({
     toast.success("עודכן");
     refetchCampaigners();
     return true;
-  }
+  };
 
   const updateCampaignerAgencies = async (
     campaignerId: string,
@@ -181,7 +219,7 @@ export function CampaignersChatView({
           .select("campaigner_id")
           .in("agency_id", crossTenantAgencyIds);
         crossTenantCampaignerIds = Array.from(
-          new Set((caRows || []).map((r) => r.campaigner_id)),
+          new Set((caRows || []).map((r: any) => r.campaigner_id)),
         );
       }
 
@@ -215,9 +253,9 @@ export function CampaignersChatView({
         throw error;
       }
 
-      return (data || []).map((c) => ({
+      return (data || []).map((c: any) => ({
         ...c,
-        client_team: (c.client_team || []).filter((ct) => ct.clients),
+        client_team: (c.client_team || []).filter((ct: any) => ct.clients),
       }));
     },
     enabled: !!tenantId,
@@ -230,30 +268,32 @@ export function CampaignersChatView({
     let list = campaigners;
 
     if (selectedAgency && selectedAgency !== "all") {
-      list = list.filter((c) =>
-        c.campaigner_agencies?.some((ca) => ca.agency_id === selectedAgency),
+      list = list.filter((c: any) =>
+        c.campaigner_agencies?.some(
+          (ca: any) => ca.agency_id === selectedAgency,
+        ),
       );
     }
 
     if (activeFilter === "active") {
-      list = list.filter((c) => c.active);
+      list = list.filter((c: any) => c.active);
     } else if (activeFilter === "inactive") {
-      list = list.filter((c) => !c.active);
+      list = list.filter((c: any) => !c.active);
     }
 
     const q = search.trim().toLowerCase();
     if (q) {
-      list = list.filter((c) =>
+      list = list.filter((c: any) =>
         [c.full_name, c.phone, c.email]
-          .filter((v): v is string => Boolean(v))
-          .some((v) => v.toLowerCase().includes(q)),
+          .filter(Boolean)
+          .some((v: string) => v.toLowerCase().includes(q)),
       );
     }
     return list;
   }, [campaigners, selectedAgency, activeFilter, search]);
 
   const selected = useMemo(
-    () => filteredCampaigners.find((c) => c.id === selectedId) || null,
+    () => filteredCampaigners.find((c: any) => c.id === selectedId) || null,
     [filteredCampaigners, selectedId],
   );
 
@@ -269,7 +309,7 @@ export function CampaignersChatView({
     if (clientStatusFilter === "all") {
       return team;
     }
-    return team.filter((assignment) =>
+    return team.filter((assignment: any) =>
       isActiveClientStatus(assignment.clients?.status),
     );
   }, [selected?.client_team, clientStatusFilter]);
@@ -339,10 +379,10 @@ export function CampaignersChatView({
               </div>
             ) : (
               <div className="divide-y w-full">
-                {filteredCampaigners.map((c) => {
+                {filteredCampaigners.map((c: any) => {
                   const isSelected = c.id === selectedId;
                   const agencyNames = (c.campaigner_agencies || [])
-                    .map((ca) => ca?.agencies?.name)
+                    .map((ca: any) => ca?.agencies?.name)
                     .filter(Boolean)
                     .join(", ");
                   return (
@@ -385,7 +425,7 @@ export function CampaignersChatView({
                           <span className="block text-xs text-muted-foreground mt-0.5 truncate">
                             לקוחות פעילים:{" "}
                             {
-                              (c.client_team || []).filter((ct) =>
+                              (c.client_team || []).filter((ct: any) =>
                                 isActiveClientStatus(ct.clients?.status),
                               ).length
                             }
@@ -543,10 +583,10 @@ export function CampaignersChatView({
                         <AgenciesRow
                           currentAgencyIds={(
                             selected.campaigner_agencies || []
-                          ).map((ca) => ca.agency_id)}
+                          ).map((ca: any) => ca.agency_id)}
                           currentLabels={
                             (selected.campaigner_agencies || [])
-                              .map((ca) => ca?.agencies?.name)
+                              .map((ca: any) => ca?.agencies?.name)
                               .filter(Boolean)
                               .join(", ") || ""
                           }
@@ -624,7 +664,7 @@ export function CampaignersChatView({
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {visibleClientTeam.map((assignment) => {
+                            {visibleClientTeam.map((assignment: any) => {
                               const client = assignment.clients;
                               if (!client?.id) {
                                 return null;
@@ -772,7 +812,7 @@ function EditableRow({
   type?: "text" | "email" | "number" | "textarea";
   placeholder?: string;
   contactKind?: ContactKind;
-  onSave: (v: string) => void | Promise<unknown>;
+  onSave: (v: string) => void | Promise<any>;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value || "");
@@ -781,12 +821,12 @@ function EditableRow({
     setDraft(value || "");
   }, [value, editing]);
 
-  async function commit() {
+  const commit = async () => {
     if ((draft || "") !== (value || "")) {
       await onSave(draft);
     }
     setEditing(false);
-  }
+  };
 
   const cancel = () => {
     setDraft(value || "");
@@ -888,7 +928,7 @@ function AgenciesRow({
   currentAgencyIds: Array<string>;
   currentLabels: string;
   allAgencies: Array<{ id: string; name: string }>;
-  onSave: (ids: Array<string>) => void | Promise<unknown>;
+  onSave: (ids: Array<string>) => void | Promise<any>;
 }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Array<string>>(currentAgencyIds);

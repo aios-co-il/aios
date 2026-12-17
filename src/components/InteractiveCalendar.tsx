@@ -1,16 +1,22 @@
-import type { CalendarEvent } from "./InteractiveCalendarTypes";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import "react-big-calendar/lib/css/react-big-calendar.css";
-import { Calendar, dateFnsLocalizer } from "react-big-calendar";
+import {
+  Calendar,
+  dateFnsLocalizer,
+  Event as BigCalendarEvent,
+} from "react-big-calendar";
 import { format, parse, startOfWeek, getDay } from "date-fns";
 import { he } from "date-fns/locale";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-import { getCalendarEvents, updateCalendarEvent, deleteCalendarEvent, CalendarProvider } from "@/lib/calendarApi";
+import {
+  getCalendarEvents,
+  updateCalendarEvent,
+  deleteCalendarEvent,
+  CalendarProvider,
+} from "@/lib/calendarApi";
 import { markLinkedTaskDoneForCalendarEvent } from "@/lib/taskCalendarSync";
-import { parseCalendarEventsPayload } from "@/lib/calendarEventsPayload";
-import { errorMessage } from "@/components/broadcast/templateUtils";
 
 function getStoredProvider(): CalendarProvider {
   return (
@@ -18,12 +24,21 @@ function getStoredProvider(): CalendarProvider {
     "direct"
   );
 }
-import { listenForUnifiedConnection, openUnifiedCalendarConnection } from "@/lib/unifiedCalendarConnection";
+import {
+  listenForUnifiedConnection,
+  openUnifiedCalendarConnection,
+} from "@/lib/unifiedCalendarConnection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -39,6 +54,16 @@ const localizer = dateFnsLocalizer({
   getDay,
   locales,
 });
+
+interface CalendarEvent {
+  id: string;
+  title: string;
+  start: Date;
+  end: Date;
+  description?: string;
+  calendarName?: string;
+  calendarColor?: string;
+}
 
 export function InteractiveCalendar() {
   const { userId } = useCurrentUser();
@@ -59,7 +84,7 @@ export function InteractiveCalendar() {
   }, []);
 
   // Reconnect Google Calendar flow through Unified
-  async function handleReconnect() {
+  const handleReconnect = async () => {
     if (!tenantId) {
       toast.error("לא נמצא ארגון פעיל");
       return;
@@ -79,12 +104,12 @@ export function InteractiveCalendar() {
       });
 
       await openUnifiedCalendarConnection({ tenantId });
-    } catch (e) {
+    } catch (e: any) {
       listenerCleanupRef.current?.();
       listenerCleanupRef.current = null;
-      toast.error(`שגיאה בהתחברות ליומן: ${errorMessage(e)}`);
+      toast.error(`שגיאה בהתחברות ליומן: ${e?.message || ""}`);
     }
-  }
+  };
   // Fetch events
   const {
     data: eventsData,
@@ -97,12 +122,11 @@ export function InteractiveCalendar() {
       const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       const twoMonthsLater = new Date(now.getFullYear(), now.getMonth() + 2, 0);
 
-      const data: unknown = await getCalendarEvents(
+      return await getCalendarEvents(
         oneMonthAgo.toISOString(),
         twoMonthsLater.toISOString(),
         { tenantId: tenantId!, provider: getStoredProvider() },
       );
-      return parseCalendarEventsPayload(data);
     },
     enabled: !!userId && !!tenantId,
     staleTime: 1000 * 60 * 2,
@@ -164,7 +188,7 @@ export function InteractiveCalendar() {
       return [];
     }
     return eventsData.events
-      .map((event) => {
+      .map((event: any) => {
         const startStr = event?.start?.dateTime || event?.start?.date;
         const endStr = event?.end?.dateTime || event?.end?.date;
         if (!startStr) {
@@ -181,7 +205,7 @@ export function InteractiveCalendar() {
           end = new Date(start.getTime() + 60 * 60 * 1000);
         }
         return {
-          id: event.id ?? "",
+          id: event.id,
           title: event.summary || "ללא כותרת",
           start,
           end,
@@ -244,7 +268,7 @@ export function InteractiveCalendar() {
           <AlertTitle>יומנים מחוברים ({calendars.length})</AlertTitle>
           <AlertDescription>
             <div className="flex flex-wrap gap-2 mt-2">
-              {calendars.map((cal) => (
+              {calendars.map((cal: any) => (
                 <div
                   key={cal.id}
                   className="flex items-center gap-2 px-3 py-1 rounded-full border bg-background"
@@ -261,9 +285,9 @@ export function InteractiveCalendar() {
           </AlertDescription>
         </Alert>
       )}
-      {error?.message &&
-        ((error.message || "").includes("invalid_grant") ||
-          (error.message || "").includes("401")) && (
+      {(error as any)?.message &&
+        (((error as any).message || "").includes("invalid_grant") ||
+          ((error as any).message || "").includes("401")) && (
           <Alert>
             <AlertTitle>נדרש להתחבר מחדש ליומן</AlertTitle>
             <AlertDescription className="flex items-center justify-between gap-2">

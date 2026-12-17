@@ -1,3 +1,4 @@
+import type { ALERT_FILTERS } from "./isAlertFilter";
 import type { Json } from "@/integrations/supabase/types";
 
 export type Alert = {

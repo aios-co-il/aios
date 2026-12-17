@@ -1,12 +1,21 @@
 import { useState } from "react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
-import { useBroadcastLists, type NewMemberRow } from "@/hooks/useBroadcastLists";
+import {
+  useBroadcastLists,
+  type NewMemberRow,
+} from "@/hooks/useBroadcastLists";
 import { fieldKeyFromHeader } from "../../../supabase/functions/_shared/broadcast/template/template-vars.ts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { errorMessage } from "@/components/broadcast/templateUtils";
 import { toast } from "sonner";
 import { FileUp, Loader2 } from "lucide-react";
@@ -61,7 +70,7 @@ export function ListFileImport({ listId }: { listId: string }) {
   const [rows, setRows] = useState<Array<Array<string>>>([]);
   const [map, setMap] = useState<Array<Target>>([]);
 
-  async function onFile(file?: File) {
+  const onFile = async (file?: File) => {
     if (!file) {
       return;
     }
@@ -74,10 +83,10 @@ export function ListFileImport({ listId }: { listId: string }) {
       setHeaders(parsed.headers);
       setRows(parsed.rows);
       setMap(parsed.headers.map(guess));
-    } catch (e) {
-      toast.error("לא הצלחתי לקרוא את הקובץ: " + errorMessage(e));
+    } catch (e: any) {
+      toast.error("לא הצלחתי לקרוא את הקובץ: " + (e?.message || ""));
     }
-  }
+  };
 
   const runImport = () => {
     if (!headers) {

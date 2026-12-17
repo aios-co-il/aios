@@ -1,4 +1,13 @@
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { ChatConnection } from "@/hooks/useChatConnections";
 
 export type ChatFilter =
@@ -32,27 +41,12 @@ function encode(v: ChatFilter): string {
   return `conn:${v.integrationId}`;
 }
 
-type ChatPlatform = Extract<ChatFilter, { kind: "platform" }>["platform"];
-const PLATFORMS: ReadonlyArray<ChatPlatform> = [
-  "whatsapp",
-  "telegram",
-  "manychat",
-  "agents",
-];
-
-function isChatPlatform(s: string): s is ChatPlatform {
-  return PLATFORMS.some((p) => p === s);
-}
-
 function decode(s: string): ChatFilter {
   if (s === VALUE_ALL) {
     return { kind: "all" };
   }
   if (s.startsWith("platform:")) {
-    const platform = s.slice("platform:".length);
-    return isChatPlatform(platform)
-      ? { kind: "platform", platform }
-      : { kind: "all" };
+    return { kind: "platform", platform: s.slice("platform:".length) as any };
   }
   if (s.startsWith("conn:")) {
     return { kind: "connection", integrationId: s.slice("conn:".length) };

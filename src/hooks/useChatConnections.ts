@@ -71,7 +71,7 @@ export function useChatConnections(tenantId: string | null | undefined) {
         .eq("user_id", userId);
       const sharedIds = (perms || []).map((p) => p.integration_id);
 
-      let shared: NonNullable<typeof own> = [];
+      let shared: Array<any> = [];
       if (sharedIds.length > 0) {
         const { data, error } = await supabase
           .from("tenant_integrations")
@@ -132,7 +132,7 @@ export function useChatConnections(tenantId: string | null | undefined) {
         }));
       }
 
-      const ownIds = new Set((own || []).map((i) => i.id));
+      const ownIds = new Set((own || []).map((i: any) => i.id));
       const combinedRaw = [
         ...(own || []),
         ...shared.filter((i) => !ownIds.has(i.id)),
@@ -155,11 +155,11 @@ export function useChatConnections(tenantId: string | null | undefined) {
           .select("id, full_name")
           .in("id", ownerIds);
         ownerProfiles = Object.fromEntries(
-          (profiles || []).map((p) => [p.id, p.full_name || ""]),
+          (profiles || []).map((p: any) => [p.id, p.full_name || ""]),
         );
       }
 
-      return combinedRaw.map((i): ChatConnection => {
+      return combinedRaw.map((i: any): ChatConnection => {
         const type = i.integration_type as ChatProviderKey;
         const isOwn = i.user_id === userId;
         const baseLabel = PROVIDER_LABEL[type];
@@ -183,7 +183,7 @@ export function useChatConnections(tenantId: string | null | undefined) {
               ? "meta_whatsapp"
               : type === "green_api"
                 ? "green_api"
-                : type;
+                : (type as any);
         const platform: ChatConnection["platform"] =
           type === "telegram"
             ? "telegram"
