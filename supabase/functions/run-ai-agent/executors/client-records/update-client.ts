@@ -10,15 +10,10 @@ import {
   type TablesUpdate,
 } from "../../../_shared/database.types.ts";
 import { assertCallerCanAccessClient } from "../../../_shared/auth-helpers.ts";
-
-/** Normalize optional yyyy-MM-dd tool input; empty string clears the column. */
-function optionalClientDate(value: string | null | undefined): string | null {
-  if (value == null) {
-    return null;
-  }
-  const trimmed = String(value).trim();
-  return trimmed === "" ? null : trimmed;
-}
+import {
+  clientTimelineRangeValid,
+  parseClientTimelineDateArg,
+} from "../../../_shared/client-timeline-date.ts";
 
 /** Applies client field changes after checking caller access. */
 export async function executeUpdateClient(
@@ -33,6 +28,36 @@ export async function executeUpdateClient(
     input.client_id ?? "",
     callerScope,
   );
+
+  const parsedStart = parseClientTimelineDateArg(
+    input.start_date,
+    "start_date",
+  );
+  const parsedEnd = parseClientTimelineDateArg(input.end_date, "end_date");
+
+  let storedStart: string | null = null;
+  let storedEnd: string | null = null;
+  if (parsedStart !== undefined || parsedEnd !== undefined) {
+    // tenant-scope: accessibleTenantIds after assertCallerCanAccessClient on this client.
+    const { data: stored, error: storedError } = await supabase
+      .from("clients")
+      .select("start_date, end_date")
+      .eq("id", input.client_id ?? "")
+      .in("tenant_id", accessibleTenantIds)
+      .maybeSingle();
+    if (storedError) {
+      throw storedError;
+    }
+    storedStart = stored?.start_date ?? null;
+    storedEnd = stored?.end_date ?? null;
+  }
+
+  const effectiveStart = parsedStart !== undefined ? parsedStart : storedStart;
+  const effectiveEnd = parsedEnd !== undefined ? parsedEnd : storedEnd;
+  if (!clientTimelineRangeValid(effectiveStart, effectiveEnd)) {
+    throw new Error("end_date must be on or after start_date");
+  }
+
   const updates: TablesUpdate<"clients"> = {};
   if (args.name) {
     updates.name = String(args.name);
@@ -55,12 +80,13 @@ export async function executeUpdateClient(
   if (input.follow_up_date !== undefined) {
     updates.follow_up_date = input.follow_up_date;
   }
-  if (input.start_date !== undefined) {
-    updates.start_date = optionalClientDate(input.start_date);
+  if (parsedStart !== undefined) {
+    updates.start_date = parsedStart;
   }
-  if (input.end_date !== undefined) {
-    updates.end_date = optionalClientDate(input.end_date);
+  if (parsedEnd !== undefined) {
+    updates.end_date = parsedEnd;
   }
+  // tenant-scope: accessibleTenantIds after assertCallerCanAccessClient on this client.
   const { data, error } = await supabase
     .from("clients")
     .update(updates)

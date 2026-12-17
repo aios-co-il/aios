@@ -152,6 +152,22 @@ describe("TenantProvider slug lookup", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends a signed-out visitor to sign in when slug lookup errors", async () => {
+    authState.userId = undefined;
+    tenantLookup.mode = "error";
+
+    renderTenantRoute("/t/captain/command-center", true);
+
+    expect(
+      await screen.findByText(
+        `/auth?next=${encodeURIComponent("/t/captain/command-center")}`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "ניסיון חוזר" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows retry instead of not-found when the slug lookup fails", async () => {
     tenantLookup.mode = "error";
 

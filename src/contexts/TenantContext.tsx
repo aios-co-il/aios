@@ -64,7 +64,6 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { userId, isLoading: sessionLoading } = useCurrentUser();
-  const slugLookupAuthKey = userId ?? "signed-out";
 
   // Parse tenantSlug directly from URL instead of useParams (which doesn't work outside Routes)
   const [tenantSlug, setTenantSlug] = useState<string | null>(() =>
@@ -112,11 +111,12 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const {
-    data: tenantFromSlug,
-    isLoading: isLoadingSlug,
-    isError: isSlugLookupError,
-    refetch: refetchSlugLookup,
-  } = useTenantSlugLookup(tenantSlug, slugLookupAuthKey);
+    tenantFromSlug,
+    isLoadingSlug,
+    isSlugLookupError,
+    slugLookupRetrying,
+    refetchSlugLookup,
+  } = useTenantSlugLookup(tenantSlug, sessionLoading, userId);
 
   // CRITICAL: "URL wins" strategy - URL is always the source of truth
   useEffect(() => {
@@ -376,10 +376,9 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       userId={userId}
       slugLookupLoading={isLoadingSlug}
       slugLookupError={isSlugLookupError}
+      slugLookupRetrying={slugLookupRetrying}
       tenantFromSlug={tenantFromSlug}
-      onRetrySlugLookup={() => {
-        void refetchSlugLookup();
-      }}
+      onRetrySlugLookup={() => void refetchSlugLookup()}
     >
       <TenantContext.Provider
         value={{
