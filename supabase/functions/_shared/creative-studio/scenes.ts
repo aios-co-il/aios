@@ -2,7 +2,7 @@ import { addScene } from "./add-scene.ts";
 import { deleteScene } from "./delete-scene.ts";
 import { editScene } from "./edit-scene.ts";
 import { loadScenes } from "./scenes-db.ts";
-import { isVideo, text, type StudioCall } from "./values.ts";
+import { isVideo, text, type SceneFields, type StudioCall } from "./values.ts";
 
 /**
  * edit_scene, add_scene and delete_scene on a video project: reads the scene fields the call
@@ -17,14 +17,14 @@ export async function changeScene(
     return { error: "זה לא פרויקט וידאו" };
   }
   const scenes = await loadScenes(supabase, tenantId, itemId);
-  const fields: Record<string, unknown> = {};
+  const fields: SceneFields = {};
   for (const key of [
     "title",
     "visual_prompt",
     "motion_prompt",
     "overlay_text",
     "voiceover_text",
-  ]) {
+  ] as const) {
     const value = text(args[key]);
     if (value !== undefined) {
       fields[key] = value;

@@ -140,7 +140,7 @@ serve(async (req) => {
 
     // Update integration.settings (delivery_mode + page_subscriptions[page_id])
     const settings = asRecord(integration.settings);
-    const pageSubs: Record<string, unknown> = {
+    const pageSubs = {
       ...asRecord(settings.page_subscriptions),
     };
     if (action === "subscribe") {

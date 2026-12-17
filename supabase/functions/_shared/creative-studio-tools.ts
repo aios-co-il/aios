@@ -1,3 +1,5 @@
+import type { TablesInsert, TablesUpdate } from "./database.types.ts";
+
 /**
  * Carmen tools for the Creative studio chat. Plain TypeScript, no Deno APIs.
  *
@@ -20,6 +22,12 @@ import { getStudioState } from "./creative-studio/state.ts";
 import { studioUiAction } from "./creative-studio/ui-action.ts";
 import { asRecord, type Project } from "./creative-studio/values.ts";
 
+/** Project payload is an opaque JSON transport boundary; other columns use generated fields. */
+type StudioProjectUpdate = Omit<
+  TablesUpdate<"marketing_work_items">,
+  "payload"
+> & { payload?: unknown };
+
 type QueryResult = { data: unknown; error: { message: string } | null };
 
 export interface CreativeStudioQuery extends PromiseLike<QueryResult> {
@@ -35,8 +43,10 @@ export interface CreativeStudioQuery extends PromiseLike<QueryResult> {
 
 export interface CreativeStudioTable {
   select(columns: string): CreativeStudioQuery;
-  update(values: Record<string, unknown>): CreativeStudioQuery;
-  insert(values: Record<string, unknown>): CreativeStudioQuery;
+  update(
+    values: StudioProjectUpdate | TablesUpdate<"marketing_video_scenes">,
+  ): CreativeStudioQuery;
+  insert(values: TablesInsert<"marketing_video_scenes">): CreativeStudioQuery;
   delete(): CreativeStudioQuery;
 }
 

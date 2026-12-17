@@ -1,11 +1,11 @@
 import { sceneAt } from "./scenes-db.ts";
-import type { StudioCall } from "./values.ts";
+import type { SceneFields, StudioCall } from "./values.ts";
 
 /** edit_scene: updates the numbered scene's text fields and focuses it in the studio. */
 export async function editScene(
   { supabase, tenantId, args }: StudioCall,
   scenes: Array<Record<string, unknown>>,
-  fields: Record<string, unknown>,
+  fields: SceneFields,
 ) {
   const scene = sceneAt(scenes, args.scene_number);
   if (!scene) {

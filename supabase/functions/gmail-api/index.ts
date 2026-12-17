@@ -31,8 +31,8 @@ function decodeBase64Utf8(base64url: string): string {
   return new TextDecoder("utf-8").decode(bytes);
 }
 
-function bodyData(part: Record<string, unknown> | undefined) {
-  return optString(asRecord(part?.body).data);
+function bodyData(part: unknown) {
+  return optString(asRecord(asRecord(part).body).data);
 }
 
 function getEmailBody(message: unknown): string {

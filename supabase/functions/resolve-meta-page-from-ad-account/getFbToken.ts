@@ -17,6 +17,7 @@ export async function getFbToken(
     .maybeSingle();
 
   if (integ?.shared_from_integration_id && !integ?.api_key) {
+    // tenant-scope: this source id comes only from the active tenant integration resolved above.
     const { data: src } = await supabase
       .from("tenant_integrations")
       .select("api_key")

@@ -1,3 +1,4 @@
+import type { SchedulePayload, ScheduleResult } from "./scheduleContracts.ts";
 import { pickFn } from "./pickFn.ts";
 // Campaign Scheduler Cron — picks campaign_schedules rows whose next_run_at has arrived
 // and executes pause/resume via carmen-fb-tools / carmen-google-tools.
@@ -67,7 +68,7 @@ function naiveNextRun(
   return null;
 }
 
-async function invokeEdgeFn(name: string, payload: Record<string, unknown>) {
+async function invokeEdgeFn(name: string, payload: SchedulePayload) {
   const r = await fetch(`${SB_URL}/functions/v1/${name}`, {
     method: "POST",
     headers: {
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
       .lte("next_run_at", nowIso)
       .limit(50);
 
-    const results: Array<Record<string, unknown>> = [];
+    const results: Array<ScheduleResult> = [];
     for (const row of due || []) {
       const route = pickFn(row.entity_type);
       if (!route) {
@@ -113,7 +114,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      const payload: Record<string, unknown> = {
+      const payload: SchedulePayload = {
         tenant_id: row.tenant_id,
         action: row.action,
         confirmed: true,

@@ -1,11 +1,11 @@
 import { asRecord } from "./values.ts";
-import type { StudioCall } from "./values.ts";
+import type { SceneFields, StudioCall } from "./values.ts";
 
 /** add_scene: inserts a scene after the given number (default: at the end) and focuses it. */
 export async function addScene(
   { supabase, tenantId, itemId, args }: StudioCall,
   scenes: Array<Record<string, unknown>>,
-  fields: Record<string, unknown>,
+  fields: SceneFields,
 ) {
   const after =
     args.after_scene_number === undefined || args.after_scene_number === null

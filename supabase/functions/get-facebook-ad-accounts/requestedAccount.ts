@@ -1,10 +1,9 @@
+import { asRecord } from "../_shared/provider-json.ts";
 /** Read the existing optional selectors after the handler authenticates its caller. */
 export async function requestedAccount(req: Request) {
   const url = new URL(req.url);
   const requestBody =
-    req.method === "POST"
-      ? ((await req.json().catch(() => ({}))) as Record<string, unknown>)
-      : {};
+    req.method === "POST" ? asRecord(await req.json().catch(() => ({}))) : {};
   const requestedIntegrationId =
     (typeof requestBody.integration_id === "string"
       ? requestBody.integration_id
@@ -20,5 +19,5 @@ export async function requestedAccount(req: Request) {
     ? rawAdAccountId.replace(/^act_/i, "")
     : "";
 
-  return { requestedIntegrationId, requestedAdAccountId };
+  return { rawAdAccountId, requestedIntegrationId, requestedAdAccountId };
 }

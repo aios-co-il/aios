@@ -1,3 +1,4 @@
+import { getPath } from "../_shared/provider-json.ts";
 /**
  * The picture of a Meta Cloud API `image` message (AIO-683), not downloaded yet: Carmen's
  * turn reads it only once the message is going to her brain. The Graph API names the file
@@ -56,7 +57,7 @@ export function metaPicture(
   if (message.type !== "image") {
     return null;
   }
-  const mediaId = message.image?.id;
+  const mediaId = getPath(message.image, "id");
 
   return {
     read: () =>

@@ -1,3 +1,12 @@
+import {
+  templateRecords,
+  componentRecords,
+} from "./meta-whatsapp/template-records.ts";
+import type { MetaWhatsAppMessage } from "./meta-whatsapp/message-types.ts";
+export type {
+  MetaWhatsAppMessage,
+  MetaWhatsAppSessionInfo,
+} from "./meta-whatsapp/message-types.ts";
 import { asArray, asRecord, asRecords } from "./provider-json.ts";
 
 export const DEFAULT_META_GRAPH_VERSION = "v25.0";
@@ -91,16 +100,6 @@ export async function uploadMetaTemplateMediaHandle(
   return handle;
 }
 
-export type MetaWhatsAppSessionInfo = {
-  waba_id?: string;
-  waba_ids?: Array<string>;
-  phone_number_id?: string;
-  business_id?: string;
-};
-
-/** Raw message object from a Meta webhook; every field is read through narrowing. */
-export type MetaWhatsAppMessage = Record<string, unknown>;
-
 export function digitsOnly(value: unknown): string {
   return String(value ?? "").replace(/\D/g, "");
 }
@@ -173,7 +172,7 @@ export function messageText(message: MetaWhatsAppMessage): string {
         "[הודעה אינטראקטיבית]",
     );
   }
-  const caption = asRecord(message[type]).caption;
+  const caption = asRecord(asRecord(message)[type]).caption;
   if (caption) {
     return String(caption);
   }
@@ -324,18 +323,12 @@ export async function renderTemplateText(
       return null;
     }
     const payload = await response.json();
-    const templates: Array<MetaWhatsAppMessage> = Array.isArray(payload?.data)
-      ? payload.data
-      : [];
+    const templates = templateRecords(payload?.data);
     const template =
       templates.find(
         (item) => item.name === templateName && item.language === language,
       ) ?? templates.find((item) => item.name === templateName);
-    const components: Array<MetaWhatsAppMessage> = Array.isArray(
-      template?.components,
-    )
-      ? template.components
-      : [];
+    const components = componentRecords(template?.components);
     const text = components
       .filter((component) =>
         ["HEADER", "BODY", "FOOTER"].includes(String(component.type ?? "")),

@@ -1,3 +1,4 @@
+import type { TikTokSyncResult } from "./syncResult.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { errorMessage } from "../_shared/provider-json.ts";
 
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const results: Array<Record<string, unknown>> = [];
+    const results: Array<TikTokSyncResult> = [];
 
     for (const table of tables || []) {
       try {

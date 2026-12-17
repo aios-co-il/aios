@@ -1,10 +1,10 @@
+import { graphEntities, type GraphEntity } from "./graphEntities.ts";
 import { requestedAccount } from "./requestedAccount.ts";
 import { corsHeaders, jsonResponse } from "./jsonResponse.ts";
 import type { FacebookIntegration } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   asRecord,
-  asRecords,
   errorMessage,
   isJsonObject,
   optString,
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "No tenant found" }, 403);
     }
 
-    const { requestedIntegrationId, requestedAdAccountId } =
+    const { rawAdAccountId, requestedIntegrationId, requestedAdAccountId } =
       await requestedAccount(req);
 
     const supabaseAdmin = createClient(
@@ -215,10 +215,8 @@ Deno.serve(async (req) => {
     }
 
     // Compatibility fallback for older callers that still expect enumeration.
-    async function fetchEdge(
-      edgeUrl: string,
-    ): Promise<Array<Record<string, unknown>>> {
-      const rows: Array<Record<string, unknown>> = [];
+    async function fetchEdge(edgeUrl: string): Promise<Array<GraphEntity>> {
+      const rows: Array<GraphEntity> = [];
       let next: string | null = edgeUrl;
       try {
         while (next) {
@@ -227,7 +225,7 @@ Deno.serve(async (req) => {
           if (!response.ok || data.error) {
             break;
           }
-          rows.push(...asRecords(data.data));
+          rows.push(...graphEntities(data.data));
           next = optString(asRecord(data.paging).next) || null;
         }
       } catch (error) {
@@ -242,7 +240,7 @@ Deno.serve(async (req) => {
     const businesses = await fetchEdge(
       `https://graph.facebook.com/v21.0/me/businesses?fields=id,name&limit=100&access_token=${accessToken}`,
     );
-    const businessAccounts: Array<Record<string, unknown>> = [];
+    const businessAccounts: Array<GraphEntity> = [];
 
     for (const business of businesses) {
       const [clientAccounts, ownedAccounts] = await Promise.all([
@@ -262,7 +260,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const byId = new Map<string, Record<string, unknown>>();
+    const byId = new Map<string, GraphEntity>();
     for (const account of [...owned, ...businessAccounts]) {
       const id = optString(account.id);
       if (id && !byId.has(id)) {
