@@ -4,6 +4,7 @@ import { insertMessage, logChannelAction, serviceClient } from "./store.ts";
 import { persistMeetingSummaryReply } from "../meeting-summary-cursor.ts";
 import { resolveSession } from "./ingest/session.ts";
 import { resolveIngestTargets } from "./ingest/resolve-targets.ts";
+import { channelReplyNotFound } from "./ingest/errors.ts";
 import { relayReplyToWhatsApp } from "./ingest/whatsapp-reply.ts";
 import { finishAnsweredTurn } from "./ingest/finish.ts";
 
@@ -28,6 +29,9 @@ export async function ingestChannelReply(
   );
   const session =
     sessionFromTargets || (await resolveSession(sb, payload, origin));
+  if (session && session.tenant_id !== tenantId) {
+    throw channelReplyNotFound();
+  }
 
   const eventType = payload.event_type || "message";
   const { row, duplicate } = await insertMessage(sb, {

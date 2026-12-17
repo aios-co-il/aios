@@ -1,19 +1,11 @@
+import { isAuthorizedMcpBearer } from "../_shared/mcp-bearer-gate.ts";
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-function acceptedBearers(): Array<string> {
-  return [
-    Deno.env.get("CURSOR_MCP_BEARER") || "",
-    Deno.env.get("GROK_CURSOR_MCP_BEARER") || "",
-  ].filter(Boolean);
-}
+const BEARER_ENV_KEYS = ["CURSOR_MCP_BEARER", "GROK_CURSOR_MCP_BEARER"];
 
 export function isAuthorizedBearer(bearer: string | undefined): boolean {
-  const allowed = acceptedBearers();
-  if (!allowed.length) {
-    return true;
-  }
-  return !!bearer && allowed.includes(bearer);
+  return isAuthorizedMcpBearer(bearer, BEARER_ENV_KEYS, "cursor-mcp");
 }
 
 export function bearerFrom(req: Request): string | undefined {

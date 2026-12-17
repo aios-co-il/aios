@@ -2,7 +2,10 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { ingestChannelReply } from "../_shared/agent-channel/ingest.ts";
 import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
 import { resolveCallbackOrigin } from "../_shared/agent-channel/logic.ts";
-import { verifyCallbackToken } from "../_shared/agent-channel/hmac.ts";
+import {
+  isCallbackSecretConfigured,
+  verifyCallbackToken,
+} from "../_shared/agent-channel/hmac.ts";
 import { loadSession, serviceClient } from "../_shared/agent-channel/store.ts";
 import type {
   CallbackPayload,
@@ -29,6 +32,9 @@ Deno.serve(async (req) => {
   }
   if (req.method !== "POST") {
     return json(405, { error: "POST only" });
+  }
+  if (!isCallbackSecretConfigured()) {
+    return json(401, { error: "Invalid callback token" });
   }
 
   let body: any;
