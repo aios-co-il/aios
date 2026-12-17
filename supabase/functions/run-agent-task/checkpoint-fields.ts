@@ -50,16 +50,20 @@ const checkpointSchema = z
       .catch(undefined),
   })
   .catch({ conversation_history: [], tool_log: [] });
+
 export type TaskCheckpoint = z.infer<typeof checkpointSchema>;
+
 /** Known task checkpoint fields, validated before resume or reporting. */
 export function readTaskCheckpoint(value: unknown): TaskCheckpoint {
   return checkpointSchema.parse(value);
 }
+
 const agentExecutionSchema = z.object({
   output: z.string().catch(""),
   tools_used: z.array(z.string()).catch([]),
   tool_log: z.array(checkpointToolSchema).catch([]),
 });
+
 /** The run-ai-agent response consumed when advancing a task checkpoint. */
 export function readAgentExecution(value: unknown) {
   return agentExecutionSchema.parse(value);
