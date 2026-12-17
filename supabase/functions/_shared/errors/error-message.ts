@@ -1,5 +1,8 @@
 /** Extract a readable error message consistently across edge functions and the UI. */
-export function getErrorMessage(value: unknown): string {
+export function getErrorMessage(
+  value: unknown,
+  fallback = "Unknown error",
+): string {
   if (typeof value === "string") {
     return value;
   }
@@ -13,5 +16,5 @@ export function getErrorMessage(value: unknown): string {
     return value.message;
   }
 
-  return "Unknown error";
+  return fallback;
 }

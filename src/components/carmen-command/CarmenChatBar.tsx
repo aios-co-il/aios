@@ -994,7 +994,7 @@ export const CarmenChatBar = forwardRef<
       } catch (err) {
         toast({
           title: "שגיאה",
-          description: getErrorMessage(err),
+          description: getErrorMessage(err, "שגיאה בשליחה"),
           variant: "destructive",
         });
       } finally {
