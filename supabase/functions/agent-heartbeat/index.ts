@@ -1,3 +1,4 @@
+import { buildHeartbeatSummary } from "./summary.ts";
 import type { Database } from "../_shared/database.types.ts";
 import type { HeartbeatAction } from "./heartbeat-action.ts";
 import { corsHeaders } from "./config.ts";
@@ -166,21 +167,14 @@ Deno.serve(async (req) => {
       const anomalyCount = anomalyTasks?.length || 0;
 
       // 6. Summary for heartbeat_logs
-      const summaryLines = [
-        `סקירת Heartbeat - ${now.toISOString().split("T")[0]}`,
-        `משימות שנסקרו: ${tasksReviewed}`,
-        `משימות באיחור: ${overdueTasks?.length || 0}`,
-        `משימות חסומות (סוכן): ${staleTasks?.length || 0}`,
-        `🚨 חריגות חשבונות (24 שעות): ${anomalyCount}`,
-        `פעולות שבוצעו: ${actionsLog.length}`,
-      ];
-      if (anomalyTasks && anomalyTasks.length > 0) {
-        summaryLines.push("", "חריגות שזוהו:");
-        for (const t of anomalyTasks.slice(0, 5)) {
-          summaryLines.push(`• ${t.title}`);
-        }
-      }
-      const summary = summaryLines.join("\n");
+      const summary = buildHeartbeatSummary({
+        date: now.toISOString().split("T")[0],
+        reviewed: tasksReviewed,
+        overdue: overdueTasks?.length || 0,
+        stale: staleTasks?.length || 0,
+        anomalies: anomalyTasks || [],
+        actions: actionsLog.length,
+      });
 
       // Heartbeat sends no WhatsApp; Carmen's morning brief owns digests.
 

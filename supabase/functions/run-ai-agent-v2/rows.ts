@@ -15,7 +15,10 @@ export type ToolRow = Pick<
 >;
 
 /** A legacy MCP descriptor crosses the provider wire before recovery validation lands. */
-export type McpToolWire = Omit<ToolRow, "description"> & { description: Json };
+export type McpToolWire = Omit<
+  ToolRow,
+  "description" | "requires_approval" | "handler_kind"
+> & { description: Json; requires_approval: false; handler_kind: "mcp" };
 
 /** Tools originate either in typed rows or in unvalidated MCP wire descriptors. */
 export type RuntimeTool = ToolRow | McpToolWire;
