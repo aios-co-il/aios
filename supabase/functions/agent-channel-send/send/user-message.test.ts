@@ -1,5 +1,6 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { serviceClient } from "../../_shared/agent-channel/store.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../../_shared/database.types.ts";
 import { withRuntime } from "../../_shared/testing/served-handler.ts";
 import { earlierSend } from "./user-message.ts";
 
@@ -23,8 +24,14 @@ Deno.test(
         },
       },
       async () => {
+        const sb = createClient<Database>(
+          "https://dispatch-test.supabase.co",
+          "test-service-key",
+          { auth: { persistSession: false, autoRefreshToken: false } },
+        );
+
         await assertRejects(
-          () => earlierSend({ sb: serviceClient(), tenantId: "tenant" }, "key"),
+          () => earlierSend({ sb, tenantId: "tenant" }, "key"),
           Error,
           "Unable to replay stored dispatch result",
         );
