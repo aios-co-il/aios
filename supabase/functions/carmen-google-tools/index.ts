@@ -1,3 +1,4 @@
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 import { getGadsAuth, exchangeAccessToken } from "./auth.ts";
 import type { GoogleMutation, GoogleActionResult } from "./contracts.ts";
 // Carmen Google Ads Tools — pause/resume/update_budget at campaign level via Google Ads API v23.
