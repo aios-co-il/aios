@@ -2,44 +2,36 @@ import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { unarchiveExistingLead } from "./unarchive-lead.ts";
 
 function makeStagesClient(activeKeys: ReadonlyArray<string>) {
-  const chain = {
-    eq: (_col: string, val: string | boolean) => {
-      if (val === true) {
-        return chain;
-      }
-      if (typeof val === "string" && activeKeys.includes(val)) {
-        return {
-          maybeSingle: async () => ({ data: { stage_key: val }, error: null }),
-        };
-      }
-      return {
-        maybeSingle: async () => ({ data: null, error: null }),
-        order: () => ({
-          limit: () => ({
-            maybeSingle: async () => ({
-              data: activeKeys[0] ? { stage_key: activeKeys[0] } : null,
-              error: null,
-            }),
+  function selectChain(filters: Record<string, unknown> = {}) {
+    return {
+      eq: (col: string, val: string | boolean) =>
+        selectChain({ ...filters, [col]: val }),
+      order: () => ({
+        limit: () => ({
+          maybeSingle: async () => ({
+            data: activeKeys[0] ? { stage_key: activeKeys[0] } : null,
+            error: null,
           }),
         }),
-      };
-    },
-    order: () => ({
-      limit: () => ({
-        maybeSingle: async () => ({
-          data: activeKeys[0] ? { stage_key: activeKeys[0] } : null,
-          error: null,
-        }),
       }),
-    }),
-  };
+      maybeSingle: async () => {
+        const stageKey = filters.stage_key as string | undefined;
+        if (
+          filters.is_active === true &&
+          stageKey &&
+          activeKeys.includes(stageKey)
+        ) {
+          return { data: { stage_key: stageKey }, error: null };
+        }
+        return { data: null, error: null };
+      },
+    };
+  }
 
   return {
     from: (table: string) => {
       assertEquals(table, "lead_pipeline_stages");
-      return {
-        select: () => chain,
-      };
+      return { select: () => selectChain() };
     },
   };
 }
