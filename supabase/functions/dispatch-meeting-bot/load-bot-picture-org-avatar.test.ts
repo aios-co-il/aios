@@ -40,21 +40,21 @@ Deno.test(
       ],
       profiles: [{ id: "user-1", minime_gender: "male" }],
     });
-    const db = fakeClient(base) as unknown as Pick<
-      DbClient,
-      "from" | "storage"
-    >;
-    db.storage = {
-      from: () => ({
-        download: (path: string) => {
-          downloads.push(path);
-          return Promise.resolve({
-            data: new Blob([JPEG]),
-            error: null,
-          });
-        },
-      }),
-    } as Pick<DbClient, "storage">;
+    const tableClient = fakeClient(base);
+    const db = {
+      from: tableClient.from.bind(tableClient),
+      storage: {
+        from: () => ({
+          download: (path: string) => {
+            downloads.push(path);
+            return Promise.resolve({
+              data: new Blob([JPEG]),
+              error: null,
+            });
+          },
+        }),
+      },
+    } as unknown as Pick<DbClient, "from" | "storage">;
 
     const { asked, fetch } = fakeFetch(() => new Response(JPEG));
     const warnings: Array<string> = [];
