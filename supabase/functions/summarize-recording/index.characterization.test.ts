@@ -11,7 +11,7 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 const DIGEST =
-  "de583bd656d00833cd7e8d459bb104fd051df0e30ba72046f1a1b9652a919363";
+  "e3cb51ad7ae390bc6038d924d0d69a266e6b7cf389d0d8e550378cdf924a1a96";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
@@ -67,14 +67,21 @@ function freeze(): () => void {
   };
 }
 
-/** Waits until the background summary stops calling out. */
-async function settle(calls: Array<unknown>): Promise<void> {
+/** Waits until background summary network and console output go quiet. */
+async function settle(
+  calls: Array<unknown>,
+  logCount: () => number,
+): Promise<void> {
   let quiet = 0;
-  let seen = calls.length;
-  for (let tick = 0; tick < 8_000 && quiet < 120; tick++) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    quiet = calls.length === seen ? quiet + 1 : 0;
-    seen = calls.length;
+  let seenCalls = calls.length;
+  let seenLogs = logCount();
+  for (let tick = 0; tick < 30_000 && quiet < 200; tick++) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    const stableCalls = calls.length === seenCalls;
+    const stableLogs = logCount() === seenLogs;
+    quiet = stableCalls && stableLogs ? quiet + 1 : 0;
+    seenCalls = calls.length;
+    seenLogs = logCount();
   }
 }
 
@@ -111,7 +118,7 @@ async function run(handler: Handler, seed: number): Promise<string> {
   try {
     const response = await handler(request);
     const body = await response.text();
-    await settle(network.calls);
+    await settle(network.calls, () => logs.length);
     return JSON.stringify({
       status: response.status,
       headers: [...response.headers].filter(([k]) => k !== "date"),
