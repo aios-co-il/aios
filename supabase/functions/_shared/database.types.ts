@@ -5017,6 +5017,11 @@ export type Database = {
           description: string | null
           emoji: string | null
           engine: string
+          grok_webhook_auth: string | null
+          grok_webhook_secret_id: string | null
+          grok_webhook_secret_last4: string | null
+          grok_webhook_signature_header: string | null
+          grok_webhook_url: string | null
           id: string
           is_default: boolean
           label: string
@@ -5038,6 +5043,11 @@ export type Database = {
           description?: string | null
           emoji?: string | null
           engine?: string
+          grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
+          grok_webhook_secret_last4?: string | null
+          grok_webhook_signature_header?: string | null
+          grok_webhook_url?: string | null
           id?: string
           is_default?: boolean
           label: string
@@ -5059,6 +5069,11 @@ export type Database = {
           description?: string | null
           emoji?: string | null
           engine?: string
+          grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
+          grok_webhook_secret_last4?: string | null
+          grok_webhook_signature_header?: string | null
+          grok_webhook_url?: string | null
           id?: string
           is_default?: boolean
           label?: string
@@ -5295,24 +5310,42 @@ export type Database = {
       carmen_user_choices: {
         Row: {
           brain_slug: string | null
+          grok_webhook_auth: string | null
+          grok_webhook_secret_id: string | null
+          grok_webhook_secret_last4: string | null
+          grok_webhook_signature_header: string | null
+          grok_webhook_url: string | null
           tenant_id: string
           updated_at: string
           user_id: string
           voice: string | null
+          whatsapp_project_engine: string | null
         }
         Insert: {
           brain_slug?: string | null
+          grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
+          grok_webhook_secret_last4?: string | null
+          grok_webhook_signature_header?: string | null
+          grok_webhook_url?: string | null
           tenant_id: string
           updated_at?: string
           user_id?: string
           voice?: string | null
+          whatsapp_project_engine?: string | null
         }
         Update: {
           brain_slug?: string | null
+          grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
+          grok_webhook_secret_last4?: string | null
+          grok_webhook_signature_header?: string | null
+          grok_webhook_url?: string | null
           tenant_id?: string
           updated_at?: string
           user_id?: string
           voice?: string | null
+          whatsapp_project_engine?: string | null
         }
         Relationships: [
           {
@@ -19788,6 +19821,18 @@ export type Database = {
           project_label: string
         }[]
       }
+      carmen_project_route_grok_secret_delete: {
+        Args: { p_route_id: string }
+        Returns: undefined
+      }
+      carmen_project_route_grok_secret_get: {
+        Args: { p_route_id: string }
+        Returns: string
+      }
+      carmen_project_route_grok_secret_set: {
+        Args: { p_route_id: string; p_secret: string }
+        Returns: undefined
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -19847,6 +19892,18 @@ export type Database = {
       carmen_send_activation: {
         Args: { p_integration: string; p_phone: string; p_tenant: string }
         Returns: Json
+      }
+      carmen_user_choices_grok_secret_delete: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      carmen_user_choices_grok_secret_get: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: string
+      }
+      carmen_user_choices_grok_secret_set: {
+        Args: { p_secret: string; p_tenant_id: string; p_user_id: string }
+        Returns: undefined
       }
       chat_allowed_connection_user_ids: {
         Args: { p_tenant_id: string; p_user_id: string }
@@ -20617,6 +20674,10 @@ export type Database = {
       }
       get_user_sales_person_id: { Args: { _user_id: string }; Returns: string }
       get_user_tenant_id: { Args: { _user_id: string }; Returns: string }
+      get_wa_gateway_tenant_for_auth_user: {
+        Args: { auth_user_id: string }
+        Returns: string
+      }
       github_agent_token: { Args: { p_tenant_id: string }; Returns: string }
       github_agent_token_marker: { Args: never; Returns: string }
       github_agent_token_secret_name: {
@@ -21731,6 +21792,10 @@ export type Database = {
       }
       video_voice_matches: {
         Args: { p_meta: Json; p_voice: string }
+        Returns: boolean
+      }
+      wa_gateway_client_belongs_to_tenant: {
+        Args: { client_id: string; tenant_id: string }
         Returns: boolean
       }
       wa_media_link: {

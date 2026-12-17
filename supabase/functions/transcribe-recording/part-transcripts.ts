@@ -1,6 +1,6 @@
 // Groups the pre-segmented parts per channel and transcribes them with
 // Whisper's verbose output (per-segment timings).
-import { aiTranscribeVerbose } from "../_shared/ai.ts";
+import { meetingWhisperVerbose } from "./meeting-whisper.ts";
 import { WHISPER_MAX_BYTES } from "./audio-format.ts";
 
 export type PartResult = {
@@ -73,13 +73,7 @@ export function transcribeParts(
           console.log(
             `🎙️ Transcribing ${channel} part ${part} (${(blob.size / 1024 / 1024).toFixed(1)}MB)`,
           );
-          const verbose = await aiTranscribeVerbose(blob, {
-            language: "he",
-            filename: `part.webm`,
-          });
-          if (!verbose) {
-            throw new Error(`Whisper failed on segment ${path}`);
-          }
+          const verbose = await meetingWhisperVerbose(blob, "part.webm");
           return {
             channel,
             part,

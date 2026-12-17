@@ -38,8 +38,9 @@ vi.mock("@/components/carmen/personas/useActivePersona", () => ({
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-  useMutation: () => ({ mutateAsync: vi.fn() }),
+  skipToken: Symbol("skipToken"),
+  useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: vi.fn() }),
+  useMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useQuery: ({ queryKey }: { queryKey: ReadonlyArray<unknown> }) => ({
     isLoading: false,
     isSuccess: true,
@@ -54,22 +55,24 @@ vi.mock("@tanstack/react-query", () => ({
               ? queryKey[2]
                 ? "https://example.com/tenant-portrait.webp"
                 : undefined
-              : queryKey[0] === "carmen-skins-options"
-                ? [
-                    ...CARMEN_ROLES.map((role) => ({
-                      slug: role.slug,
-                      name: role.name,
-                      description: null,
-                    })),
-                    {
-                      slug: "tenant-editor",
-                      name: "עורכת וידאו",
-                      description: null,
-                    },
-                    { slug: "qa", name: "QA", description: null },
-                    { slug: "legal", name: "משפטי", description: null },
-                  ]
-                : undefined,
+              : queryKey[0] === "carmen-minime-pack"
+                ? "classic"
+                : queryKey[0] === "carmen-skins-options"
+                  ? [
+                      ...CARMEN_ROLES.map((role) => ({
+                        slug: role.slug,
+                        name: role.name,
+                        description: null,
+                      })),
+                      {
+                        slug: "tenant-editor",
+                        name: "עורכת וידאו",
+                        description: null,
+                      },
+                      { slug: "qa", name: "QA", description: null },
+                      { slug: "legal", name: "משפטי", description: null },
+                    ]
+                  : undefined,
   }),
 }));
 
