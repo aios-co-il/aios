@@ -1,8 +1,12 @@
+/// <reference lib="webworker" />
+
 import { dispatchMeetingBotDigest } from "./dmb-characterization-digest.ts";
 
 interface DigestRequest {
   runs: number;
 }
+
+declare const self: DedicatedWorkerGlobalScope;
 
 self.onmessage = async (event: MessageEvent<DigestRequest>) => {
   try {

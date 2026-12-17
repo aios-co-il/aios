@@ -16,10 +16,16 @@ export function useTenantSlugLookup(
   const authReady = !sessionLoading;
   const lastUserIdRef = useRef<string | null>(userId ?? null);
   const [retryingSlugLookup, setRetryingSlugLookup] = useState(false);
+  const retryAttemptRef = useRef(0);
 
   useEffect(() => {
     lastUserIdRef.current = userId ?? null;
   }, [userId]);
+
+  useEffect(() => {
+    retryAttemptRef.current += 1;
+    setRetryingSlugLookup(false);
+  }, [tenantSlug, slugLookupAuthKey]);
 
   useEffect(() => {
     const {
@@ -62,11 +68,14 @@ export function useTenantSlugLookup(
   const { refetch } = query;
 
   const refetchSlugLookup = useCallback(async () => {
+    const attemptId = (retryAttemptRef.current += 1);
     setRetryingSlugLookup(true);
     try {
       return await refetch();
     } finally {
-      setRetryingSlugLookup(false);
+      if (retryAttemptRef.current === attemptId) {
+        setRetryingSlugLookup(false);
+      }
     }
   }, [refetch]);
 

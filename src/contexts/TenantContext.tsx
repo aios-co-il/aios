@@ -19,8 +19,8 @@ import {
   setCachedSlugId,
   setSelectedTenantId,
 } from "./tenantSlugStorage";
-import { tenantProviderRenderState } from "./tenantProviderRenderState";
 import { useSyncActiveTenantDb } from "./useSyncActiveTenantDb";
+import { useTenantProviderBootstrap } from "./useTenantProviderBootstrap";
 import { useTenantSlugLookup } from "./useTenantSlugLookup";
 
 interface TenantContextType {
@@ -64,7 +64,6 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     },
   );
   const [isActiveTenantDbSynced, setIsActiveTenantDbSynced] = useState(false);
-  const [isBootstrapTimedOut, setIsBootstrapTimedOut] = useState(false);
   const previousTenantIdRef = useRef<string | null>(null);
 
   // Update tenantSlug when location changes (react-router navigation)
@@ -255,28 +254,20 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const isLoading =
     sessionLoading || isLoadingUserTenant || isLoadingTenant || isLoadingSlug;
 
-  useEffect(() => {
-    if (currentTenantId || !isLoading) {
-      setIsBootstrapTimedOut(false);
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      console.warn("⚠️ Tenant bootstrap timed out after 8s, unblocking UI");
-      setIsBootstrapTimedOut(true);
-    }, 8000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [currentTenantId, isLoading]);
-
-  const { bootstrapping, effectiveTenantId } = tenantProviderRenderState({
+  const {
+    bootstrapping,
+    effectiveTenantId,
+    tenantContextReady,
+    slugLookupStalled,
+  } = useTenantProviderBootstrap({
     tenantSlug,
     isLoadingSlug,
     tenantFromSlug,
     currentTenantId,
     isActiveTenantSynced,
     isLoading,
-    isBootstrapTimedOut,
+    slugLookupRetrying,
+    isSlugLookupError,
     currentTenant,
     userTenant,
   });
@@ -291,9 +282,10 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       tenantSlug={tenantSlug}
       sessionLoading={sessionLoading}
       userId={userId}
-      slugLookupLoading={isLoadingSlug}
+      slugLookupLoading={isLoadingSlug && !slugLookupRetrying}
       slugLookupError={isSlugLookupError}
       slugLookupRetrying={slugLookupRetrying}
+      slugLookupStalled={slugLookupStalled}
       tenantFromSlug={tenantFromSlug}
       onRetrySlugLookup={() => void refetchSlugLookup()}
     >
@@ -308,7 +300,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           isActiveTenantDbSynced,
         }}
       >
-        {children}
+        {tenantContextReady ? children : null}
       </TenantContext.Provider>
     </TenantSlugRouteGate>
   );

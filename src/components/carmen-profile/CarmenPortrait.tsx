@@ -1,7 +1,6 @@
 import { isBuiltInSkinPortrait } from "@/lib/carmenSkinPortraits";
 import { CARMEN_CHARACTER } from "@/lib/agentSeats";
-import { signProfileImage } from "@/lib/profileAvatars";
-import { useCallback, useEffect, useState } from "react";
+import { useSignedPortraitDisplay } from "@/hooks/useSignedPortraitDisplay";
 import "./carmen-portrait.css";
 
 export function CarmenPortrait({
@@ -21,36 +20,11 @@ export function CarmenPortrait({
   /** When set, a broken custom image triggers one forced re-sign for this storage path. */
   signedStorage?: { tenantId: string; path: string };
 }) {
-  const [displaySrc, setDisplaySrc] = useState(image);
-  const [retriedSign, setRetriedSign] = useState(false);
-  const [useFallback, setUseFallback] = useState(false);
-
-  useEffect(() => {
-    setDisplaySrc(image);
-    setRetriedSign(false);
-    setUseFallback(false);
-  }, [image, signedStorage?.tenantId, signedStorage?.path]);
-
-  const onImgError = useCallback(() => {
-    if (!signedStorage || retriedSign) {
-      setUseFallback(true);
-      setDisplaySrc(fallbackImage);
-      return;
-    }
-    setRetriedSign(true);
-    void signProfileImage(signedStorage.tenantId, signedStorage.path, {
-      force: true,
-    }).then((url) => {
-      if (url) {
-        setDisplaySrc(url);
-        return;
-      }
-      setUseFallback(true);
-      setDisplaySrc(fallbackImage);
-    });
-  }, [signedStorage, retriedSign, fallbackImage]);
-
-  const resolvedSrc = useFallback ? fallbackImage : displaySrc;
+  const { src: resolvedSrc, onImgError } = useSignedPortraitDisplay({
+    image,
+    fallbackImage,
+    signedStorage,
+  });
   const isCustomFrame =
     custom &&
     resolvedSrc !== CARMEN_CHARACTER &&

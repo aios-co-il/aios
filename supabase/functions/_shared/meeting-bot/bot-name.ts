@@ -4,6 +4,13 @@
  */
 
 import { DEFAULT_ASSISTANT_NAME } from "../carmen/assistant-name.ts";
+import { defaultBotTopic, type MeetingPlatform } from "../meeting-url.ts";
+import { trimMeetingBotAssistantLabel } from "./bot-name-trim.ts";
+
+export {
+  meetingBotNameIsWellFormed,
+  resetMeetingBotGraphemeSegmenterForTests,
+} from "./bot-name-trim.ts";
 
 /** What every bot name adds after the assistant's name. */
 const BOT_NAME_SUFFIX = "מתמלל ומסכם";
@@ -12,27 +19,10 @@ const BOT_NAME_SUFFIX = "מתמלל ומסכם";
 export const RECALL_BOT_NAME_MAX_LENGTH = 100;
 
 const BIDI_OVERRIDES = /[\u202a-\u202e\u2066-\u2069]/g;
-const INVISIBLE_CHARS = /[\u200b-\u200d\u200e\u200f\u061c\ufeff]/g;
+/** Invisible chars Recall mishandles; ZWJ (U+200D) is kept for emoji sequences. */
+const INVISIBLE_CHARS = /[\u200b\u200c\u200e\u200f\u061c\ufeff]/g;
 
 const NAME_SUFFIX = ` · ${BOT_NAME_SUFFIX}`;
-
-type GraphemeSegmenter = {
-  segment: (input: string) => Iterable<{ segment: string }>;
-};
-
-let graphemeSegmenter: GraphemeSegmenter | undefined;
-
-function graphemeSegmenterForHebrew(): GraphemeSegmenter {
-  const ctor = (
-    Intl as typeof Intl & {
-      Segmenter: new (
-        locales: string,
-        options: { granularity: "grapheme" },
-      ) => GraphemeSegmenter;
-    }
-  ).Segmenter;
-  return new ctor("he", { granularity: "grapheme" });
-}
 
 function stripControlChars(text: string): string {
   let out = "";
@@ -47,21 +37,6 @@ function stripControlChars(text: string): string {
     out += char;
   }
   return out;
-}
-
-function graphemeLimit(text: string, maxGraphemes: number): string {
-  if (maxGraphemes <= 0) {
-    return "";
-  }
-  graphemeSegmenter ??= graphemeSegmenterForHebrew();
-  const graphemes: Array<string> = [];
-  for (const part of graphemeSegmenter.segment(text)) {
-    graphemes.push(part.segment);
-    if (graphemes.length >= maxGraphemes) {
-      break;
-    }
-  }
-  return graphemes.join("");
 }
 
 /** Strips unsafe characters Recall or meeting UIs mishandle; collapses whitespace. */
@@ -79,6 +54,25 @@ export function meetingBotAssistantLabel(assistantName: string): string {
   return clean || DEFAULT_ASSISTANT_NAME;
 }
 
+/** Default meeting topic after dispatch sanitization (same label as handler + finalize). */
+export function defaultMeetingBotTopic(
+  platform: MeetingPlatform,
+  assistantName: string,
+): string {
+  return defaultBotTopic(platform, meetingBotAssistantLabel(assistantName));
+}
+
+/** True when the bot assigned the topic from an unnamed meeting (dispatch + finalize). */
+export function isAutoMeetingBotTopic(
+  topic: string,
+  platform: MeetingPlatform,
+  assistantName: string,
+): boolean {
+  return [meetingBotAssistantLabel(assistantName), DEFAULT_ASSISTANT_NAME].some(
+    (name) => topic === defaultBotTopic(platform, name),
+  );
+}
+
 /** The participant name the bot joins with, e.g. "מיני מי · מתמלל ומסכם". */
 export function meetingBotName(assistantName: string): string {
   const label = meetingBotAssistantLabel(assistantName);
@@ -86,6 +80,6 @@ export function meetingBotName(assistantName: string): string {
     0,
     RECALL_BOT_NAME_MAX_LENGTH - NAME_SUFFIX.length,
   );
-  const trimmed = graphemeLimit(label, maxAssistant);
+  const trimmed = trimMeetingBotAssistantLabel(label, maxAssistant);
   return `${trimmed}${NAME_SUFFIX}`;
 }

@@ -185,4 +185,30 @@ describe("finalizeMeetingBotSession names an unnamed meeting", () => {
       topic_set_manually: false,
     });
   });
+
+  it("treats a default topic from dispatch as automatic when the stored name was sanitized", async () => {
+    const { client, calls } = fakeDb({
+      ai_agents: [
+        ok([
+          {
+            name: "כרמן",
+            is_carmen: true,
+            active: true,
+            metadata: { visual_identity: { displayName: "מיני  מי" } },
+          },
+        ]),
+      ],
+      zoom_recordings: [ok(null), ok({ id: "rec-1", tenant_id: "tenant-1" })],
+    });
+    await finalizeMeetingBotSession(client, {
+      ...session,
+      zoom_recording_id: null,
+      meeting_topic: "Microsoft Teams — מיני מי",
+    }).catch(() => null);
+    const insert = callsOn(calls, "zoom_recordings").find(
+      (call) => call[0] === "insert",
+    );
+    const row = insert?.[1] as Record<string, unknown> | undefined;
+    assertEquals(row?.topic_set_manually, false);
+  });
 });

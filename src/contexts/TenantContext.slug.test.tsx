@@ -8,10 +8,17 @@ import {
 } from "./TenantContext.slug.test-fixture";
 import { TenantProvider } from "./TenantContext";
 import userEvent from "@testing-library/user-event";
-import { screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+} from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestQueryHarness } from "@/test/withTestQuery";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { withTestQuery } from "@/test/withTestQuery";
 
@@ -128,31 +135,38 @@ describe("TenantProvider slug lookup", () => {
     window.localStorage.setItem("selectedTenantId", "org-m");
     window.localStorage.setItem("tenantSlugId_captain", "org-m");
 
-    const { rerender } = renderTenantRoute("/t/captain/command-center");
+    window.history.replaceState(null, "", "/t/captain/command-center");
+
+    const { wrapper: TestQueryProvider } = createTestQueryHarness();
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/t/:tenantSlug/*",
+          element: (
+            <TenantProvider>
+              <Probe />
+            </TenantProvider>
+          ),
+        },
+      ],
+      { initialEntries: ["/t/captain/command-center"] },
+    );
+
+    render(
+      <TestQueryProvider>
+        <RouterProvider router={router} />
+      </TestQueryProvider>,
+    );
 
     await screen.findByText("org-m:true");
     expect(document.querySelector(".animate-spin")).not.toBeInTheDocument();
 
     tenantLookup.pendingSlug = "other";
+    await router.navigate("/t/other/command-center");
 
-    rerender(
-      withTestQuery(
-        <MemoryRouter initialEntries={["/t/other/command-center"]}>
-          <Routes>
-            <Route
-              path="/t/:tenantSlug/*"
-              element={
-                <TenantProvider>
-                  <Probe />
-                </TenantProvider>
-              }
-            />
-          </Routes>
-        </MemoryRouter>,
-      ),
-    );
-
-    expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+    });
     expect(screen.queryByText("org-m:true")).not.toBeInTheDocument();
   });
 
@@ -167,5 +181,43 @@ describe("TenantProvider slug lookup", () => {
     await user.click(retry);
 
     expect(await screen.findByText("org-m:true")).toBeInTheDocument();
+  });
+
+  it("keeps the lookup error view visible during retry", async () => {
+    const user = userEvent.setup();
+    tenantLookup.mode = "error";
+
+    renderTenantRoute("/t/captain/command-center");
+
+    const retry = await screen.findByRole("button", { name: "ניסיון חוזר" });
+    tenantLookup.mode = "found";
+    tenantLookup.pendingSlug = "captain";
+    await user.click(retry);
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "טוען" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "ניסיון חוזר" })).toBeDisabled();
+    expect(screen.queryByText("org-m:true")).not.toBeInTheDocument();
+  });
+
+  it("sends a signed-out visitor to auth when slug lookup stalls", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      authState.userId = undefined;
+      tenantLookup.pendingSlug = "captain";
+
+      renderTenantRoute("/t/captain/command-center", true);
+
+      await vi.advanceTimersByTimeAsync(8000);
+
+      expect(
+        await screen.findByText(
+          `/auth?next=${encodeURIComponent("/t/captain/command-center")}`,
+        ),
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

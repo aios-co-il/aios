@@ -1,4 +1,4 @@
-import type { DbClient } from "./store.ts";
+import type { DbClient } from "../supabase-clients.ts";
 import { isOwnerSender } from "./whatsapp-direct-logic.ts";
 
 /** True when the sender is the connection owner writing from an allowed phone. */
