@@ -16,11 +16,11 @@ export function useSaveManyChat(
       if (!tenantId) {
         throw new Error("No tenant");
       }
-      const integrationData = {
+      const integrationData: Record<string, unknown> = {
         tenant_id: tenantId,
         integration_type: "manychat",
-        api_key: apiKey,
-        is_active: apiKey.trim().length > 0,
+        is_active:
+          apiKey.trim().length > 0 || Boolean(integration?.has_credential),
         auto_sync_enabled: false,
         settings: {
           meeting_trigger_name: meeting.triggerName,
@@ -32,6 +32,10 @@ export function useSaveManyChat(
           },
         },
       };
+      if (apiKey.trim()) {
+        integrationData.api_key = apiKey;
+        integrationData.api_token_last_4 = apiKey.slice(-4);
+      }
       const { error } = integration
         ? await supabase
             .from("tenant_integrations")

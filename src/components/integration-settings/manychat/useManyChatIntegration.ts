@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
+import {
+  integrationHasCredential,
+  TENANT_INTEGRATION_PUBLIC_COLUMNS,
+  toClientIntegration,
+} from "@/lib/tenantIntegrationsClient";
 
 /** The meeting-notification fields of the ManyChat settings. */
 export interface MeetingFields {
@@ -61,7 +65,7 @@ export function useManyChatIntegration(tenantId: string | null | undefined) {
             setApiKey("");
             setMeeting(readMeeting(data.settings));
           }
-          return data;
+          return data ? toClientIntegration(data) : null;
         }
       : skipToken,
   });
@@ -70,6 +74,8 @@ export function useManyChatIntegration(tenantId: string | null | undefined) {
     integration,
     isLoading,
     isActive: Boolean(integration?.is_active),
+    hasCredential: integration ? integrationHasCredential(integration) : false,
+    apiTokenLast4: integration?.api_token_last_4 ?? null,
     apiKey,
     setApiKey,
     meeting,

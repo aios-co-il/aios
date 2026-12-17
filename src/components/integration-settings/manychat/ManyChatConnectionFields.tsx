@@ -43,7 +43,11 @@ export function ManyChatConnectionFields({
         <Input
           id="apiKey"
           type="password"
-          placeholder="הזן את ה-API Key מ-ManyChat"
+          placeholder={
+            state.apiTokenLast4
+              ? `שמור (מסתיים ב-${state.apiTokenLast4})`
+              : "הזן את ה-API Key מ-ManyChat"
+          }
           value={state.apiKey}
           onChange={(e) => state.setApiKey(e.target.value)}
           disabled={state.isLoading}
