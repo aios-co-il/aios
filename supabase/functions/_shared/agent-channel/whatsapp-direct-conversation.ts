@@ -1,4 +1,4 @@
-import type { DbClient } from "./store.ts";
+import type { DbClient } from "../supabase-clients.ts";
 
 /** Finds or creates the sticky WhatsApp conversation for one agent label. */
 export async function openWhatsAppConversation(

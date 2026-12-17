@@ -20,14 +20,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import { sendAddress } from "./send-address.ts";
-import {
-  anonRefusal,
-  integrationLookupFailure,
-  manusSendRefusal,
-  stagingBlockResponse,
-} from "./send-guard.ts";
+// prettier-ignore
+import { anonRefusal, integrationLookupFailure, lineRouteOrRefusal, manusSendRefusal, stagingBlockResponse } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
-import { gatewayAdminClient, gatewayRest, lineRoute } from "./line-gateway.ts";
+import { gatewayAdminClient, gatewayRest } from "./line-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -120,7 +116,12 @@ Deno.serve(async (req) => {
     }
 
     // Lines moved off Manus: REST calls go to their gateway, and the Manus admin API is not theirs.
-    const line = lineRoute(integration?.settings, GATEWAY_BASE);
+    // prettier-ignore
+    const lineResult = lineRouteOrRefusal(integration?.settings, GATEWAY_BASE, corsHeaders, integration?.id ? { integrationId: integration.id } : undefined);
+    if (lineResult instanceof Response) {
+      return lineResult;
+    }
+    const line = lineResult;
 
     // ── create_instance ───────────────────────────────────────────────────────
     if (action === "create_instance") {

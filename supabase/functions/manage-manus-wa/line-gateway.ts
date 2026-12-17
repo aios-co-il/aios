@@ -1,5 +1,6 @@
 // lineRoute lives in _shared/wa-gateway, shared with the group sync.
 export { lineRoute } from "../_shared/wa-gateway/line-gateway-url.ts";
+export { resolveLineRoute } from "../_shared/wa-gateway/line-gateway-resolve.ts";
 
 /** A line's REST call on `base`, the gateway the line lives on (lineRoute). */
 export function gatewayRest(

@@ -10,14 +10,19 @@ export function useGithubAgentData(tenantId: string | null | undefined) {
       if (!tenantId) {
         return null;
       }
-      const { data } = await supabase
-        .from("agent_credentials" as any)
+
+      const { data, error } = await supabase
+        .from("agent_credentials")
         // Never the token column: the browser has no grant on it.
         .select("id, credential_name, metadata")
         .eq("tenant_id", tenantId)
         .eq("credential_type", "github_token")
         .single();
-      return data as any;
+      if (error) {
+        throw error;
+      }
+
+      return data;
     },
     enabled: !!tenantId,
   });
@@ -29,13 +34,18 @@ export function useGithubAgentData(tenantId: string | null | undefined) {
       if (!tenantId) {
         return [];
       }
-      const { data } = await supabase
-        .from("agent_approval_queue" as any)
+
+      const { data, error } = await supabase
+        .from("agent_approval_queue")
         .select("*")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
         .limit(20);
-      return (data || []) as Array<any>;
+      if (error) {
+        throw error;
+      }
+
+      return data ?? [];
     },
     enabled: !!tenantId,
   });
@@ -47,13 +57,18 @@ export function useGithubAgentData(tenantId: string | null | undefined) {
       if (!tenantId) {
         return [];
       }
-      const { data } = await supabase
-        .from("agent_action_log" as any)
+
+      const { data, error } = await supabase
+        .from("agent_action_log")
         .select("*")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false })
         .limit(30);
-      return (data || []) as Array<any>;
+      if (error) {
+        throw error;
+      }
+
+      return data ?? [];
     },
     enabled: !!tenantId,
   });

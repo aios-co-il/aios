@@ -17,8 +17,9 @@ import { worldRoutes } from "./handler-world.test-fixture.ts";
 const SEEDS = 3000;
 /** The clock every run reads, so dates in the output don't follow the wall clock. */
 const CLOCK = Date.UTC(2026, 11, 12, 10, 30);
+// Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "911f235e2dff565d0618b1dea925c4cd562d809c56271097faa522a6c04a4868";
+  "3e2ca6b60edc956ecd9d5248782bf3ae36abd40e056c551b5bf000c407b5a136";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",

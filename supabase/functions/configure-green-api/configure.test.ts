@@ -222,4 +222,21 @@ Deno.test("configureGreenApi", async (t) => {
       assertEquals(greenCalls.length, 0);
     },
   );
+
+  await t.step(
+    "refreshes webhooks from integrationId without a browser token",
+    async () => {
+      const { deps, stored } = setup();
+
+      const res = await configureGreenApi(
+        configureCall({ integrationId: LINE_ID }),
+        deps,
+      );
+
+      assertStrictEquals(res.status, 200);
+      assertEquals(stored, [
+        { p_integration_id: LINE_ID, p_token: "fresh-token" },
+      ]);
+    },
+  );
 });

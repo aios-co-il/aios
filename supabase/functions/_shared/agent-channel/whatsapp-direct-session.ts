@@ -16,6 +16,7 @@ import type {
   WhatsAppDirectOptions,
 } from "./whatsapp-direct-types.ts";
 import { openWhatsAppConversation } from "./whatsapp-direct-conversation.ts";
+import { hebrewWhatsAppRouteLabel } from "../whatsapp-channel/direct-route-label.ts";
 
 /** Opens or reuses the sticky WhatsApp direct conversation for this provider. */
 export async function openWhatsAppDirectSession(
@@ -58,7 +59,10 @@ export async function openWhatsAppDirectSession(
     return { ok: false };
   }
 
-  const agentLabel = options.projectRoute?.label?.trim() || route.label;
+  const storedLabel = options.projectRoute?.label?.trim() || route.label;
+  const agentLabel = options.projectRoute
+    ? storedLabel
+    : hebrewWhatsAppRouteLabel(command.provider, storedLabel);
   const title = `WhatsApp · ${agentLabel}`;
   const conversationId = await openWhatsAppConversation(sb, {
     tenantId: args.tenantId,

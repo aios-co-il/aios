@@ -336,6 +336,8 @@ Carmen must support voice on **both** her surfaces — keep this true going forw
 
 ## Carmen report recipients (Carmen → Heartbeat → כרמן מדווחת ל, AIO-260)
 
+- Private notify routing normalizes international `00` prefixes before Israeli local numbers and only accepts phone suffix matches of at least nine digits (`_shared/carmen-notify-target/phone.ts`); exact matches remain valid.
+
 - Each organization (tenant) has one Carmen. `carmen_report_recipients` lists whom she reports to: staff members (`user_id`; the phone comes from their campaigner card, else their profile; inactive profiles are not staff) or extra E.164 phones with a label (valid as the table's CHECK and `dialablePhone` in `_shared/carmen-report-recipients/candidates.ts` define it). Owners and agency owners edit it; staff and super admins read it.
 - An empty list means the organization's owners and agency owners who have a phone. So does a list none of whose entries reaches a phone (every member inactive or without a phone, every extra phone a client's): `campaign-pulse-snapshot` and the health digest log a warning naming the tenant, `heartbeat_logs` records `report_recipients_list_unreachable`, and the settings screen names the owners Carmen reports to instead.
 - Clients are never recipients. The guard trigger refuses a phone of a client or client contact and a user without a role in the organization, after it refuses anyone signed in who is not an owner. A listed phone that became a client's later is skipped by each send and flagged on the settings screen; both read `carmen_report_client_phones` (service role and the organization's owners).
