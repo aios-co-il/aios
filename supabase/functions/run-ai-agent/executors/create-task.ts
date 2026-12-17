@@ -19,11 +19,11 @@ export async function executeCreateTask(
     accessibleTenantIds,
   } = context;
 
-  let campaignerId: string | null | undefined = args.campaigner_id;
+  let campaignerId: string | null | undefined = input.campaigner_id;
   let agencyId = await validateTaskLinkedIds(
     supabase,
     {
-      campaignerId: args.campaigner_id,
+      campaignerId: input.campaigner_id,
       clientId: input.client_id ? String(input.client_id) : null,
       leadId: input.lead_id,
     },
@@ -34,11 +34,14 @@ export async function executeCreateTask(
     campaignerId = callerCampaignerId;
   }
   if (!campaignerId && actorUserId) {
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("campaigner_id")
       .eq("id", actorUserId)
       .single();
+    if (profileError) {
+      throw profileError;
+    }
     campaignerId = profile?.campaigner_id;
   }
   // Fallback for system/WhatsApp without phone match: assign to tenant owner

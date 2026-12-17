@@ -1,117 +1,11 @@
 import { corsHeaders } from "../_shared/cors.ts";
-import { ingestChannelReply } from "../_shared/agent-channel/ingest.ts";
-import { resolveCallbackOrigin } from "../_shared/agent-channel/logic.ts";
+import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
 import { mcpBearer } from "../_shared/agent-channel/hmac.ts";
-import {
-  findMessageByIdempotency,
-  loadSession,
-  serviceClient,
-} from "../_shared/agent-channel/store.ts";
-import type {
-  CallbackPayload,
-  ChannelProvider,
-} from "../_shared/agent-channel/types.ts";
-import {
-  bucketFileStore,
-  createSessionUpload,
-  replyAttachments,
-  requireRunningSession,
-} from "./session-files.ts";
-
-/** Files the agent made, shown under its message: each one uploaded with upload_aios_file first. */
-const ATTACHMENTS_SCHEMA = {
-  type: "array",
-  description:
-    "Files to show under the message, each uploaded first with upload_aios_file: [{ path, name }].",
-  items: {
-    type: "object",
-    properties: { path: { type: "string" }, name: { type: "string" } },
-    required: ["path"],
-  },
-};
+import { TOOLS } from "./tool-schemas.ts";
+import { handleTool } from "./tools.ts";
 
 const SERVER_INFO = { name: "agent-channel-mcp", version: "1.0.0" };
 const PROTOCOL_VERSION = "2024-11-05";
-
-const TOOLS = [
-  {
-    name: "reply_to_aios_session",
-    description:
-      "Deliver a finished answer into the AIOS Carmen conversation that dispatched this agent. " +
-      "Writes directly to the Command Center thread. Do not call ask_carmen or ask_cursor to deliver the answer.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        conversation_id: { type: "string" },
-        session_id: { type: "string" },
-        tenant_id: { type: "string" },
-        origin: {
-          type: "string",
-          description: "cursor | grok | codex | claude | chatgpt | parliament",
-        },
-        content: {
-          type: "string",
-          description: "Full answer to show David in Carmen's chat.",
-        },
-        idempotency_key: { type: "string" },
-        parliament_round: { type: "number" },
-        attachments: ATTACHMENTS_SCHEMA,
-      },
-      required: ["conversation_id", "content"],
-    },
-  },
-  {
-    name: "upload_aios_file",
-    description:
-      "Get a link to upload one file you made (image, video, audio, document) into this AIOS conversation. " +
-      "PUT the file bytes to upload_url with its Content-Type header, then name the returned path in " +
-      "attachments of reply_to_aios_session.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        conversation_id: { type: "string" },
-        session_id: { type: "string" },
-        file_name: { type: "string" },
-      },
-      required: ["conversation_id", "session_id", "file_name"],
-    },
-  },
-  {
-    name: "publish_aios_progress",
-    description:
-      "Post a short progress note into the AIOS conversation without closing the turn.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        conversation_id: { type: "string" },
-        session_id: { type: "string" },
-        tenant_id: { type: "string" },
-        origin: { type: "string" },
-        content: { type: "string" },
-      },
-      required: ["conversation_id", "content"],
-    },
-  },
-  {
-    name: "request_aios_approval",
-    description:
-      "Ask David to approve a write action (PR merge, deploy, prod data change). Does not execute the action.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        conversation_id: { type: "string" },
-        session_id: { type: "string" },
-        tenant_id: { type: "string" },
-        origin: { type: "string" },
-        content: {
-          type: "string",
-          description: "What needs approval and why.",
-        },
-      },
-      required: ["conversation_id", "content"],
-    },
-  },
-];
 
 function rpcResult(id: unknown, result: unknown) {
   return new Response(
@@ -152,104 +46,6 @@ function bearerFrom(req: Request): string | undefined {
   return m ? m[1].trim() : undefined;
 }
 
-async function handleTool(
-  name: string,
-  args: Record<string, any>,
-): Promise<string> {
-  const conversationId = String(
-    args?.conversation_id ?? args?.conversationId ?? "",
-  ).trim();
-  const sb = serviceClient();
-  const sessionId = String(args?.session_id ?? args?.sessionId ?? "").trim();
-  const session = sessionId ? await loadSession(sb, sessionId) : null;
-  if (name === "upload_aios_file") {
-    return await uploadLinkText(sb, session, conversationId, args?.file_name);
-  }
-
-  const content = String(args?.content ?? args?.message ?? "").trim();
-  if (!conversationId || !content) {
-    throw new Error("conversation_id and content are required");
-  }
-  if (args?.attachments != null && name !== "reply_to_aios_session") {
-    throw new Error("attachments go with reply_to_aios_session");
-  }
-  const idempotencyKey = args?.idempotency_key
-    ? String(args.idempotency_key)
-    : undefined;
-  const attachments = await replyAttachments({
-    store: bucketFileStore(sb),
-    session,
-    conversationId,
-    requested: args?.attachments,
-    alreadyDelivered: async () =>
-      Boolean(
-        idempotencyKey &&
-        session &&
-        (await findMessageByIdempotency(sb, session.tenant_id, idempotencyKey)),
-      ),
-  });
-  const tenantId =
-    String(args?.tenant_id ?? args?.tenantId ?? "").trim() ||
-    session?.tenant_id;
-  const origin = resolveCallbackOrigin(args?.origin, session?.provider);
-
-  const eventType =
-    name === "publish_aios_progress"
-      ? "progress"
-      : name === "request_aios_approval"
-        ? "approval_request"
-        : "message";
-
-  const payload: CallbackPayload = {
-    tenant_id: tenantId,
-    conversation_id: conversationId,
-    session_id: session ? sessionId : undefined,
-    origin,
-    content,
-    event_type: eventType,
-    idempotency_key: idempotencyKey,
-    parliament_round:
-      args?.parliament_round != null
-        ? Number(args.parliament_round)
-        : undefined,
-    metadata: attachments.length ? { attachments } : undefined,
-  };
-  const result = await ingestChannelReply(payload);
-  if (result.duplicate) {
-    return "Already delivered (idempotent). No duplicate message was created.";
-  }
-  if (eventType === "approval_request") {
-    return "Approval request posted to the AIOS conversation. Wait for David.";
-  }
-  if (eventType === "progress") {
-    return "Progress note posted to the AIOS conversation.";
-  }
-  return "Answer delivered to the AIOS Carmen conversation.";
-}
-
-/** The upload link for one file, as the JSON text the agent reads. */
-async function uploadLinkText(
-  sb: ReturnType<typeof serviceClient>,
-  session: Awaited<ReturnType<typeof loadSession>>,
-  conversationId: string,
-  fileName: unknown,
-): Promise<string> {
-  if (typeof fileName !== "string" || !fileName.trim()) {
-    throw new Error("file_name is required");
-  }
-  const upload = await createSessionUpload(
-    bucketFileStore(sb),
-    requireRunningSession(session, conversationId),
-    fileName,
-  );
-  return JSON.stringify({
-    ...upload,
-    next:
-      "PUT the file bytes to upload_url with the file's Content-Type header, then pass " +
-      "{ path, name } in attachments of reply_to_aios_session.",
-  });
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -269,13 +65,17 @@ Deno.serve(async (req) => {
     );
   }
 
-  let msg: any;
+  let msg: unknown;
   try {
     msg = await req.json();
   } catch {
     return rpcError(null, -32700, "Parse error");
   }
-  const { id, method, params } = msg ?? {};
+  const { id, method, params } = (msg ?? {}) as {
+    id?: unknown;
+    method?: string;
+    params?: { name?: string; arguments?: Record<string, unknown> };
+  };
 
   const gate = mcpBearer();
   if (gate && bearerFrom(req) !== gate) {
@@ -304,13 +104,21 @@ Deno.serve(async (req) => {
         return rpcResult(id, { tools: TOOLS });
       case "tools/call": {
         const name = params?.name as string;
-        const args = (params?.arguments ?? {}) as Record<string, any>;
+        const args = (params?.arguments ?? {}) as Record<string, unknown>;
         try {
           const text = await handleTool(name, args);
           return rpcResult(id, { content: [{ type: "text", text }] });
-        } catch (e: any) {
+        } catch (e: unknown) {
+          if (e instanceof ChannelReplyValidationError) {
+            return rpcError(id, -32000, e.message, e.httpStatus);
+          }
           return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
+            content: [
+              {
+                type: "text",
+                text: `❌ ${String((e as Error)?.message ?? e)}`,
+              },
+            ],
             isError: true,
           });
         }
@@ -318,8 +126,12 @@ Deno.serve(async (req) => {
       default:
         return rpcError(id, -32601, `Method not found: ${method}`);
     }
-  } catch (e: any) {
-    console.error("[agent-channel-mcp]", e?.message ?? e);
-    return rpcError(id, -32603, `Internal error: ${String(e?.message ?? e)}`);
+  } catch (e: unknown) {
+    console.error("[agent-channel-mcp]", (e as Error)?.message ?? e);
+    return rpcError(
+      id,
+      -32603,
+      `Internal error: ${String((e as Error)?.message ?? e)}`,
+    );
   }
 });

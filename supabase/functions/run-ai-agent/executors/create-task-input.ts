@@ -9,6 +9,7 @@ import {
 export const createTaskInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,
+    campaigner_id: optionalToolTextSchema,
     title: optionalToolTextSchema.pipe(
       z.string({ required_error: "title is required" }),
     ),

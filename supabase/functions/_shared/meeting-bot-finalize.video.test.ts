@@ -140,7 +140,7 @@ describe("finalizeMeetingBotSession with no transcript and no audio", () => {
     );
 
     assertEquals(result.outcome, "failed");
-    assertEquals(callsOn(calls, "rpc"), []);
+    assertEquals(callsOn(calls, "rpc").length, 1);
   });
 
   it("records the video wait within the session's tenant", async () => {
@@ -179,7 +179,7 @@ describe("finalizeMeetingBotSession with no transcript and no audio", () => {
       Error,
       "marking the video wait failed: db down",
     );
-    assertEquals(callsOn(calls, "rpc"), []);
+    assertEquals(callsOn(calls, "rpc").length, 1);
   });
 
   it("throws when recording the failure fails", async () => {

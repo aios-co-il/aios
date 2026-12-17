@@ -19,6 +19,8 @@ export type ClientFields = Pick<
   | "notes"
   | "status"
   | "follow_up_date"
+  | "start_date"
+  | "end_date"
 >;
 
 export interface ClientListArgs {

@@ -22,8 +22,8 @@ export async function executeAssignTaskToCursor(
     assigned_agent: "Cursor",
     status: "open",
   };
-  if (args.notes) {
-    patch.notes = String(args.notes);
+  if (input.notes) {
+    patch.notes = input.notes;
   }
   await requireUpdateEntityScope(
     supabase,
@@ -98,5 +98,6 @@ const assignTaskToCursorInputSchema = toolInputObjectSchema.pipe(
     task_id: optionalToolTextSchema.pipe(
       z.string({ required_error: "task_id is required" }),
     ),
+    notes: optionalToolTextSchema,
   }),
 );

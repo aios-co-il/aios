@@ -30,6 +30,15 @@ export function createFakeDb(tables: Record<string, Array<Row>>): FakeDb {
 export function fakeClient(db: FakeDb): DbClient {
   return {
     from: (table: string) => new FakeQuery(db, table),
+    storage: {
+      from: () => ({
+        download: () =>
+          Promise.resolve({
+            data: null,
+            error: { message: "not found" },
+          }),
+      }),
+    },
   } as unknown as DbClient;
 }
 

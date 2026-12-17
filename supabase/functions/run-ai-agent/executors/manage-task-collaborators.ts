@@ -15,7 +15,7 @@ export async function executeManageTaskCollaborators(
 
   const { supabase, actorUserId, accessibleTenantIds, SUPABASE_URL } = context;
 
-  if (args.action === "add") {
+  if (input.action === "add") {
     const { data: taskRow, error: taskErr } = await supabase
       .from("tasks")
       .select("tenant_id")
@@ -81,5 +81,6 @@ const manageTaskCollaboratorsInputSchema = toolInputObjectSchema.pipe(
     campaigner_id: optionalToolTextSchema.pipe(
       z.string({ required_error: "campaigner_id is required" }),
     ),
+    action: optionalToolTextSchema,
   }),
 );
