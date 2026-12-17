@@ -18,9 +18,7 @@ type TaskRunResult = {
   reminder_delivery?: Json;
 };
 
-export type StoredAgentTask = Omit<Tables<"agent_tasks">, "result"> & {
-  result: TaskRunResult | null;
-};
+export type StoredAgentTask = Tables<"agent_tasks">;
 
 /** Reads one stored agent task by id (RLS decides what the user sees). */
 export function useStoredAgentTask(taskId: string | null) {
@@ -36,9 +34,7 @@ export function useStoredAgentTask(taskId: string | null) {
       if (full.error) {
         throw full.error;
       }
-      return full.data
-        ? { ...full.data, result: readTaskRunResult(full.data.result) }
-        : null;
+      return full.data;
     },
   });
 }
@@ -76,7 +72,9 @@ export function taskMode(task: StoredAgentTask): string {
 }
 
 /** Narrow the stored JSON boundary before exposing the run fields this editor reads. */
-function readTaskRunResult(value: Json): TaskRunResult | null {
+export function readTaskRunResult(
+  value: Json | undefined,
+): TaskRunResult | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }
