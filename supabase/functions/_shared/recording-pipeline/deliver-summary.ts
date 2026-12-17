@@ -5,6 +5,7 @@ import {
 import { generateMeetingSummary } from "../meeting-summary/generate.ts";
 import { dispatchMeetingSummary } from "../meeting-summary/dispatch.ts";
 import { tenantSummaryKey } from "../meeting-summary-openrouter.ts";
+import { logRecordingPipeline } from "../meeting-pipeline-log.ts";
 import type { RecordingRow } from "./types.ts";
 import type { SummaryTarget } from "./summary-target.ts";
 
@@ -60,15 +61,21 @@ export async function deliverRecordingSummary(
     return;
   }
   if (dispatched.reason !== "not_configured") {
-    console.error(
-      "[recording-pipeline] summary hand-off failed:",
+    logRecordingPipeline(
+      recording,
+      "summary_dispatch",
       dispatched.reason,
-      dispatched.detail || "",
+      "error",
     );
   }
 
   if (!openaiKey) {
-    console.error("[recording-pipeline] OPENAI_API_KEY not configured");
+    logRecordingPipeline(
+      recording,
+      "summary",
+      "openai_not_configured",
+      "error",
+    );
     return;
   }
   const { markdown: summary, model } = await generateMeetingSummary(

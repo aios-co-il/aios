@@ -1,5 +1,6 @@
 // Shared post-recording pipeline: transcribe → match client → summary → brief.
 import { resolveOpenAIKey } from "../ai.ts";
+import { logRecordingPipeline } from "../meeting-pipeline-log.ts";
 import { enrichRecordingFromCalendar } from "../calendar-recording-match.ts";
 import { assignRecordingScope } from "./assign-scope.ts";
 import { deliverRecordingSummary } from "./deliver-summary.ts";
@@ -51,10 +52,8 @@ export async function runRecordingPipeline(
       },
     );
     if (!transcribeResponse.ok) {
-      console.error(
-        "[recording-pipeline] transcription failed:",
-        await transcribeResponse.text(),
-      );
+      await transcribeResponse.text();
+      logRecordingPipeline(recording, "transcribe", "failed", "error");
       return;
     }
     const transcribeResult = await transcribeResponse.json();
@@ -63,7 +62,7 @@ export async function runRecordingPipeline(
   }
 
   if (!transcription?.trim()) {
-    console.log("[recording-pipeline] no transcription, stopping");
+    logRecordingPipeline(recording, "transcribe", "empty");
     return;
   }
 
@@ -96,6 +95,7 @@ export async function runRecordingPipeline(
     summaryScope: scope.summaryScope,
   });
   if (!target) {
+    logRecordingPipeline(recording, "summary", "no_agency", "error");
     return;
   }
 
