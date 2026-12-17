@@ -1,5 +1,5 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import type { ToolRow, RuntimeTool } from "./rows.ts";
+import type { ToolRow } from "./rows.ts";
 
 /** Read enabled tenant or global tool definitions. */
 export async function loadTools(
@@ -15,7 +15,7 @@ export async function loadTools(
 }
 
 /** Describe registered tools in the provider's function-call format. */
-export function buildOpenAITools(tools: Array<RuntimeTool>) {
+export function buildOpenAITools(tools: Array<ToolRow>) {
   return tools.map((t) => ({
     type: "function",
     function: {

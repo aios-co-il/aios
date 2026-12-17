@@ -52,6 +52,8 @@ A group is opted in by a `specific_group` scope or by open-member-groups mode on
 
 `run-ai-agent` validates report settings, configured Meta pages/form mappings and lead-trigger selectors before using them. The readers reuse account-ID and automation-editor schemas, preserve unrelated stored keys on writes, and retain the webhook's canonical `field_mappings` contract. Form binding validates both documents before writing and attempts to restore the trigger if the integration mapping write fails. A rollback failure raises an `AggregateError` with a redacted `message`; its `errors` array retains the original, potentially unredacted database errors. Operators must check for rollback failure because the trigger may remain changed.
 
+ReAct resume skips malformed stored tool actions; MCP descriptors and provider replies are validated by `supabase/functions/run-ai-agent-v2/tool-contracts.ts` and `llm-response.ts` before reconstruction or dispatch. V2’s immediate edge execution forwards object arguments; `resume-agent-run` retains its existing approval execution contract. Parliament validates nullable textual request fields after authentication and bounds submitted history through `supabase/functions/run-agent-parliament/request.ts` before forwarding valid role/content text.
+
 ## AI providers (replacing the former Lovable AI gateway)
 
 - Agents configured with `manus-1` delegate to `manus-api` through the injected Supabase client (`functions.invoke`, via `invokeExecutorFunction`); the run boundary returns their task confirmation as JSON `{ success: true, output }`. Streaming also emits the confirmation token and uses this JSON for the final `done` output (`run-ai-agent/run/orchestrate.ts`).

@@ -4,6 +4,7 @@ import type { Json } from "../_shared/database.types.ts";
 export interface ToolCall {
   id?: string;
   type?: string;
+  extra_content?: Record<string, unknown>;
   function?: { name?: Json; arguments?: string };
 }
 

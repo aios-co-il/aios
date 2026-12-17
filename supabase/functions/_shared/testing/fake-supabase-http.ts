@@ -1,9 +1,11 @@
+import { matchesRestFilter } from "./fake-supabase-filters.ts";
+
 /**
  * A fetch that serves Supabase's REST, RPC and auth endpoints from memory, so
  * a test can run an edge function's real handler, supabase-js included.
  *
  * - GET /rest/v1/<table>: the rows matching its eq./neq./is./in./lt./lte./
- *   gt./gte. filters, each optionally negated with not., limited. Any other
+ *   gt./gte. filters, each optionally negated with not., plus simple OR clauses, limited. Any other
  *   operator throws, so a test cannot pass on a filter the fake ignores.
  *   A `.single()` read gets the one row as an object, else PostgREST's 406.
  * - POST, PATCH, DELETE /rest/v1/<table>: recorded in `calls`, answered empty.
@@ -103,51 +105,10 @@ function insertedRows(body: unknown): Array<Row> {
 function selectRows(rows: Array<Row>, params: URLSearchParams): Array<Row> {
   const filters = [...params].filter(([key]) => !CONTROL_PARAMS.includes(key));
   const out = rows.filter((row) =>
-    filters.every(([col, expr]) => matches(row[col], expr)),
+    filters.every(([col, expr]) => matchesRestFilter(row, col, expr)),
   );
   const limit = Number(params.get("limit"));
   return limit > 0 ? out.slice(0, limit) : out;
-}
-
-/** The PostgREST operators the fake models, by name. */
-const OPERATORS: Record<string, (value: unknown, arg: string) => boolean> = {
-  eq: (value, arg) => String(value) === arg,
-  neq: (value, arg) => String(value) !== arg,
-  is: (value, arg) => (arg === "null" ? value == null : String(value) === arg),
-  in: (value, arg) =>
-    arg
-      .replace(/^\(|\)$/g, "")
-      .split(",")
-      .includes(String(value)),
-  lt: (value, arg) => value != null && compare(value, arg) < 0,
-  lte: (value, arg) => value != null && compare(value, arg) <= 0,
-  gt: (value, arg) => value != null && compare(value, arg) > 0,
-  gte: (value, arg) => value != null && compare(value, arg) >= 0,
-};
-
-/** Whether a value passes one PostgREST filter expression; an operator the fake does not model throws. */
-function matches(value: unknown, expr: string): boolean {
-  if (expr.startsWith("not.")) {
-    return !matches(value, expr.slice(4));
-  }
-  const dot = expr.indexOf(".");
-  const op = OPERATORS[expr.slice(0, dot)];
-  if (!op) {
-    throw new Error(`fake-supabase-http: unsupported filter "${expr}"`);
-  }
-  return op(value, expr.slice(dot + 1));
-}
-
-/** Orders a column value against a filter argument: as numbers when both are, else as text. */
-function compare(value: unknown, arg: string): number {
-  const x = String(value);
-  if (x !== "" && arg !== "" && !isNaN(Number(x)) && !isNaN(Number(arg))) {
-    return Number(x) - Number(arg);
-  }
-  if (x === arg) {
-    return 0;
-  }
-  return x < arg ? -1 : 1;
 }
 
 /** A JSON body parsed; any other body (an OAuth form post, say) as its text. */
