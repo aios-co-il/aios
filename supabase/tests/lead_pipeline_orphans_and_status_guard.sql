@@ -1,0 +1,101 @@
+-- Orphan kanban bucket, status validation, stage-delete lock (#1692 follow-up).
+BEGIN;
+
+DO $test$
+DECLARE
+  v_tag text := replace(gen_random_uuid()::text, '-', '');
+  v_tenant_a uuid;
+  v_tenant_b uuid;
+  v_tenant_cascade uuid;
+  v_stage_a uuid;
+  v_orphan_lead uuid;
+  v_result jsonb;
+  v_blocked boolean;
+  v_count bigint;
+BEGIN
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK orphan A', 'qa-orphan-a-' || v_tag) RETURNING id INTO v_tenant_a;
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK orphan B', 'qa-orphan-b-' || v_tag) RETURNING id INTO v_tenant_b;
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK orphan cascade', 'qa-orphan-c-' || v_tag) RETURNING id INTO v_tenant_cascade;
+
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant_a, 'contacted', 'Contacted');
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant_b, 'new', 'New');
+
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_a, 'Orphan lead', 'deleted_stage_key') RETURNING id INTO v_orphan_lead;
+
+  v_result := public.get_leads_by_stages(p_tenant_id => v_tenant_a, p_limit_per_stage => 50);
+  IF NOT (v_result ? 'unassigned') THEN
+    RAISE EXCEPTION 'tenant A orphan lead should appear in unassigned bucket';
+  END IF;
+  IF (v_result->'unassigned'->>'total_count')::bigint < 1 THEN
+    RAISE EXCEPTION 'unassigned bucket should have a positive count';
+  END IF;
+  IF (v_result->'unassigned'->>'label') <> 'לא משויך' THEN
+    RAISE EXCEPTION 'unassigned bucket label should be Hebrew';
+  END IF;
+
+  v_result := public.get_leads_by_stages(p_tenant_id => v_tenant_b, p_limit_per_stage => 50);
+  IF v_result ? 'unassigned' THEN
+    RAISE EXCEPTION 'tenant B should not expose tenant A orphans';
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.leads (tenant_id, company_name, status)
+    VALUES (v_tenant_a, 'Bad status', 'not_a_real_stage');
+  EXCEPTION WHEN check_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'unknown stage_key insert should fail with check_violation';
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.leads (tenant_id, company_name, status)
+    VALUES (v_tenant_a, 'Cross tenant stage', 'new');
+  EXCEPTION WHEN check_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'other tenant stage_key on insert should fail';
+  END IF;
+
+  UPDATE public.leads SET status = 'contacted' WHERE id = v_orphan_lead;
+
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant_a, 'custom_guard', 'Custom') RETURNING id INTO v_stage_a;
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_a, 'On guarded stage', 'custom_guard');
+
+  v_blocked := false;
+  BEGIN
+    DELETE FROM public.lead_pipeline_stages WHERE id = v_stage_a;
+  EXCEPTION WHEN foreign_key_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'deleting stage with active lead should still fail with 23503';
+  END IF;
+
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant_cascade, 'cascade_stage', 'Cascade');
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_cascade, 'Cascade lead', 'cascade_stage');
+  DELETE FROM public.tenants WHERE id = v_tenant_cascade;
+
+  SELECT COUNT(*) INTO v_count FROM public.lead_pipeline_stages WHERE tenant_id = v_tenant_cascade;
+  IF v_count > 0 THEN
+    RAISE EXCEPTION 'tenant cascade delete should remove pipeline stages';
+  END IF;
+END;
+$test$;
+
+SELECT 'lead_pipeline_orphans_and_status_guard passed';
+
+ROLLBACK;
