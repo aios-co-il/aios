@@ -1,3 +1,5 @@
+import { readMemoryMetadata } from "@/hooks/useAgentMemory/memoryMetadata";
+import { CATEGORY_META } from "./memory-library/categoryMeta";
 import { useState, useMemo } from "react";
 import {
   useAgentMemory,
@@ -27,12 +29,6 @@ import {
   ChevronDown,
   Search,
   Trash2,
-  Users,
-  MessageSquare,
-  UserCog,
-  Map,
-  FileText,
-  BookOpen,
   Brain,
   Crown,
 } from "lucide-react";
@@ -42,27 +38,17 @@ import { isCarmenAgentRow } from "../../../../supabase/functions/_shared/carmen/
 import { he } from "date-fns/locale";
 import { MemoryLayersPanel } from "../MemoryLayersPanel";
 
-const CATEGORY_META: Record<string, { icon: any; label: string }> = {
-  clients: { icon: Users, label: "לקוחות" },
-  conversations: { icon: MessageSquare, label: "שיחות" },
-  team: { icon: UserCog, label: "צוות" },
-  system_map: { icon: Map, label: "מפת מערכת" },
-  episodes: { icon: BookOpen, label: "אפיזודים" },
-  conversation: { icon: MessageSquare, label: "שיחה" },
-  instruction: { icon: FileText, label: "הנחיה" },
-  fact: { icon: FileText, label: "עובדה" },
-  task: { icon: FileText, label: "משימה" },
-  preference: { icon: FileText, label: "העדפה" },
-  other: { icon: Folder, label: "אחר" },
-};
-
 const SUBCATEGORY_LABELS: Record<string, string> = {
   updates: "עדכונים",
   assigned_clients: "לקוחות מוקצים",
   tasks: "משימות",
 };
 
-export function MemoryTab({ agent }: { agent: any }) {
+export function MemoryTab({
+  agent,
+}: {
+  agent: { id: string; name: string; is_carmen?: boolean | null };
+}) {
   return (
     <div className="space-y-3">
       <MemoryLayersPanel agentId={agent.id} />
@@ -112,7 +98,7 @@ function useCarmenItems(cat: string | null, sub: string | null | undefined) {
   const episodes = useCarmenMemoryEpisodes(cat === "episodes");
   const pointers = useCarmenMemoryPointers(cat ?? undefined, sub);
   if (cat === "episodes") {
-    const items: Array<MemoryItem> = (episodes.data ?? []).map((e: any) => ({
+    const items: Array<MemoryItem> = (episodes.data ?? []).map((e) => ({
       id: e.id,
       category: "episodes",
       subcategory: e.source_table,
@@ -122,14 +108,16 @@ function useCarmenItems(cat: string | null, sub: string | null | undefined) {
       importance: e.importance,
       ref_date: e.ref_date,
       created_at: e.created_at,
-      metadata: {
+      metadata: readMemoryMetadata({
         topic_tags: e.topic_tags,
         participants: e.participants,
         access_count: e.access_count,
-      },
+      }),
     }));
+
     return { data: items, isLoading: episodes.isLoading };
   }
+
   return { data: pointers.data ?? [], isLoading: pointers.isLoading };
 }
 
@@ -142,6 +130,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
 
   const useItems = (cat: string | null, sub: string | null | undefined) => {
     const q = useAgentMemory(agentId, cat ?? undefined, sub);
+
     return { data: q.data ?? [], isLoading: q.isLoading };
   };
 
@@ -248,6 +237,7 @@ function Library({
                 const isSelectedHere =
                   selected.category === node.category &&
                   selected.subcategory === undefined;
+
                 return (
                   <div key={node.category}>
                     <div className="flex items-center group">
@@ -297,6 +287,7 @@ function Library({
                           selected.subcategory === sub.name;
                         const subLabel =
                           SUBCATEGORY_LABELS[sub.name] ?? sub.name;
+
                         return (
                           <button
                             key={sub.name}
@@ -390,6 +381,7 @@ function OverviewPanel({
         {tree.map((n) => {
           const meta = CATEGORY_META[n.category] ?? CATEGORY_META.other;
           const Icon = meta.icon;
+
           return (
             <div
               key={n.category}
