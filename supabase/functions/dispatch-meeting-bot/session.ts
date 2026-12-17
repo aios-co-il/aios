@@ -2,7 +2,11 @@
 // with the picture that loaded meanwhile, and record the outcome.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isRecallPictureError } from "../_shared/recall-picture-error.ts";
-import { createRecallBot, isRecallCreditError } from "../_shared/recall.ts";
+import {
+  createRecallBot,
+  isRecallCreditError,
+  RecallApiError,
+} from "../_shared/recall.ts";
 import { notifyRecallCreditEmpty } from "../_shared/recall-credit-alert.ts";
 import { json } from "./http.ts";
 import { createBotWithPicture } from "./load-bot-picture.ts";
@@ -39,6 +43,14 @@ export interface BotRequest {
   tenantId: string;
 }
 
+/** Short log detail when Recall already echoed a large body in createRecallBot. */
+function recallPictureRetryDetail(err: unknown): string {
+  if (err instanceof RecallApiError) {
+    return `HTTP ${err.status}`;
+  }
+  return err instanceof Error ? err.name : "error";
+}
+
 /** The bot's id, or the 402/502 answer after marking the session failed. */
 export async function sendBot(
   admin: SupabaseClient,
@@ -62,7 +74,7 @@ export async function sendBot(
     if (hadPicture && isRecallPictureError(firstErr)) {
       console.warn(
         "[dispatch-meeting-bot] Recall rejected bot picture, retrying without it",
-        firstErr instanceof Error ? firstErr.message : firstErr,
+        recallPictureRetryDetail(firstErr),
       );
       try {
         bot = await createBotImpl({ ...botOpts, picture_jpeg_b64: null });

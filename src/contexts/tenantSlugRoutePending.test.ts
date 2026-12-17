@@ -1,7 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isTenantSlugRoutePending } from "./tenantSlugRoutePending";
 
 describe("isTenantSlugRoutePending", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("is false when there is no tenant slug in the URL", () => {
     expect(
       isTenantSlugRoutePending({
@@ -35,6 +43,30 @@ describe("isTenantSlugRoutePending", () => {
         tenantSlug: "captain",
         isLoadingSlug: false,
         tenantFromSlug: { slug: "captain", id: "org-m" },
+      }),
+    ).toBe(false);
+  });
+
+  it("stops blocking after the bootstrap deadline while lookup is still loading", () => {
+    void vi.advanceTimersByTime(8000);
+
+    expect(
+      isTenantSlugRoutePending({
+        tenantSlug: "captain",
+        isLoadingSlug: true,
+        tenantFromSlug: undefined,
+        isBootstrapTimedOut: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("does not block during a manual lookup retry", () => {
+    expect(
+      isTenantSlugRoutePending({
+        tenantSlug: "captain",
+        isLoadingSlug: true,
+        tenantFromSlug: undefined,
+        slugLookupRetrying: true,
       }),
     ).toBe(false);
   });
