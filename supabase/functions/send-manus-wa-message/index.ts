@@ -6,11 +6,8 @@ import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
-import {
-  gatewayRefusedResponse,
-  isLineGatewayRefusedError,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
-import { manusSendUrl } from "./gateway-url.ts";
+// prettier-ignore
+import { gatewayRefusedResponse, isLineGatewayRefusedError, lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
 import { resolveTarget } from "./contact/resolve-target.ts";
 
@@ -217,12 +214,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    const url = manusSendUrl(
-      integ.settings,
-      integ.id,
-      instanceId,
-      Boolean(groupChatId),
-    );
+    const url = groupChatId
+      ? `${lineGatewayUrl(integ.settings, undefined, { integrationId: integ.id })}/api/v1/instances/${instanceId}/send/group`
+      : `${lineGatewayUrl(integ.settings, undefined, { integrationId: integ.id })}/api/v1/instances/${instanceId}/send/text`;
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };
@@ -366,9 +360,7 @@ Deno.serve(async (req) => {
 
     return new Response(
       JSON.stringify({ success: true, messageId: respData.messageId }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
     if (isLineGatewayRefusedError(e))
