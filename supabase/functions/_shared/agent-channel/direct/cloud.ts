@@ -14,6 +14,7 @@ import { launchCodexViaOpenAiApi } from "../codex-api.ts";
 import { sendEnv } from "../brain-env.ts";
 import { clip, MAX_TEXT } from "./clip.ts";
 import { fireCloudAgent } from "./cloud-fire.ts";
+import { grokSharedMemoryContext } from "./grok-memory.ts";
 import type { GrokWebhookDestination } from "../whatsapp-direct-types.ts";
 
 export async function launchCloudDirect(
@@ -78,6 +79,10 @@ export async function launchCloudDirect(
     readOnly: !!parliament,
     callbackIntent: options?.callbackIntent,
   });
+  const grokMemory =
+    provider === "grok"
+      ? await grokSharedMemoryContext(sb, ctx.tenantId, ctx.userId)
+      : "";
   const prompt =
     clip(
       extraPrompt ||
@@ -87,8 +92,10 @@ export async function launchCloudDirect(
           history: ctx.history,
           attachments: ctx.attachments,
         }),
-      MAX_TEXT - callback.length,
-    ) + callback;
+      MAX_TEXT - callback.length - grokMemory.length,
+    ) +
+    grokMemory +
+    callback;
 
   const fired = await fireCloudAgent({
     ctx,
