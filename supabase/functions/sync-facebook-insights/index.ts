@@ -1,16 +1,32 @@
 import { latestInsightsUntil } from "./latestInsightsUntil.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import { buildAllLevelInsightRecords, buildCampaignOptimizationGoalMap, buildResultLeadTypeMaps, buildResultMetricMaps, type CampaignStatus, FB_INSIGHTS_FIELD_KEYS, FB_INSIGHTS_FIELD_NAMES, FB_INSIGHTS_FIELD_TYPES, latestCampaignUpdatedTime } from "../_shared/fbInsights.ts";
+import {
+  buildAllLevelInsightRecords,
+  buildCampaignOptimizationGoalMap,
+  buildResultLeadTypeMaps,
+  buildResultMetricMaps,
+  type CampaignStatus,
+  FB_INSIGHTS_FIELD_KEYS,
+  FB_INSIGHTS_FIELD_NAMES,
+  FB_INSIGHTS_FIELD_TYPES,
+  latestCampaignUpdatedTime,
+} from "../_shared/fbInsights.ts";
 import { fetchLastMetaCampaignActivity } from "../_shared/fb-insights/lastActivity.ts";
 import { getPath } from "../_shared/provider-json.ts";
 
-import { buildDestinationTypeMaps, fetchAdsets } from "../_shared/fb-insights/adsets.ts";
+import {
+  buildDestinationTypeMaps,
+  fetchAdsets,
+} from "../_shared/fb-insights/adsets.ts";
 import { toDateString } from "../_shared/report-sync-window.ts";
 import { resolveManualSyncWindow } from "../_shared/ads-sync/requested-window.ts";
 import { isWriteSuccess } from "../_shared/ads-sync/outcome.ts";
 import { redactSyncError } from "../_shared/ads-sync/redact.ts";
 import { syncRunBody } from "../_shared/ads-sync/run-response.ts";
-import { failedRunRecorder, saveSyncRun } from "../_shared/ads-sync/save-run.ts";
+import {
+  failedRunRecorder,
+  saveSyncRun,
+} from "../_shared/ads-sync/save-run.ts";
 import { syncAdsWindow } from "../_shared/ads-sync/write-window.ts";
 import { resolveFacebookToken } from "../_shared/fb-insights/table-token.ts";
 

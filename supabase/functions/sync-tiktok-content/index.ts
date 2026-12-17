@@ -1,6 +1,11 @@
 import type { VideoRecord } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import { getArray, getNumber, getPath, getString } from "../_shared/provider-json.ts";
+import {
+  getArray,
+  getNumber,
+  getPath,
+  getString,
+} from "../_shared/provider-json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

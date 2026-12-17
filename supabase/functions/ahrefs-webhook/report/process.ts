@@ -8,7 +8,12 @@ import { ensureSeoTable } from "../crm/table.ts";
 import type { Db } from "../db.ts";
 import { missingDomain, readReport, type ReportResult } from "./fields.ts";
 import { previousClientId, resolveTenantId } from "./owner.ts";
-import { findExisting, insertReport, type OwnedReport, updateExisting } from "./save.ts";
+import {
+  findExisting,
+  insertReport,
+  type OwnedReport,
+  updateExisting,
+} from "./save.ts";
 
 /** The report with its tenant and client filled in, or null without a domain. */
 async function ownReport(

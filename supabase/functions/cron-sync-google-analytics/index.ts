@@ -2,7 +2,10 @@ import type { TableSyncResult } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { kickNextBatch } from "../_shared/kick-next-batch.ts";
 import { asRecord, errorMessage } from "../_shared/provider-json.ts";
-import { countCronTables, cronRunResponse } from "../_shared/sync-cron/run-body.ts";
+import {
+  countCronTables,
+  cronRunResponse,
+} from "../_shared/sync-cron/run-body.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

@@ -1,5 +1,9 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
-import { FB_INSIGHTS_FIELD_KEYS, FB_INSIGHTS_FIELD_NAMES, FB_INSIGHTS_FIELD_TYPES } from "../../_shared/fbInsights.ts";
+import {
+  FB_INSIGHTS_FIELD_KEYS,
+  FB_INSIGHTS_FIELD_NAMES,
+  FB_INSIGHTS_FIELD_TYPES,
+} from "../../_shared/fbInsights.ts";
 
 /**
  * Adds the table's missing insight fields (admin client: the table can be in
