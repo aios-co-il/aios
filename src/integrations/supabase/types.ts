@@ -19266,7 +19266,6 @@ export type Database = {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }
         Returns: boolean
       }
-      aios_db_session_may_bypass_lead_guards: { Args: never; Returns: boolean }
       advance_video_production: { Args: { p_item_id: string }; Returns: string }
       agent_storage_file_link: {
         Args: {
@@ -19291,6 +19290,7 @@ export type Database = {
         Args: { p_file_id: string; p_tenant_id: string }
         Returns: Json
       }
+      aios_db_session_may_bypass_lead_guards: { Args: never; Returns: boolean }
       archive_leads: { Args: { p_lead_ids: string[] }; Returns: number }
       assign_role_by_email: {
         Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] }
