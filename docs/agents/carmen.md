@@ -93,6 +93,8 @@ We use the org's own connected models. Standardized helper: `supabase/functions/
 - Semantic retrieval via the `kb_match_pointers` RPC; agent memory via `match_agent_memory`. FTS is a fallback.
 - Write path: `carmen-learn-from-session` (extract) → `upsertPointer` (dedup on `tenant_id,path,entity_type,entity_id,subcategory`). Known gap: dedup is by storage key, not semantic — near-duplicate instructions from different sessions can still accumulate.
 - Always-injected layer is kept small (curated instructions/style + top `ai_memory`); everything else is retrieved on demand.
+- Backfills require service authorization or a super admin. The tenant-wide pointer index excludes chat messages and clears task summaries and embeddings because their source audiences can be narrower (AIO-100). Session learning excludes those protected sources too; this does not replace source-level read authorization.
+- A malformed entry in a conversation's last four messages prevents publication for that conversation. Learned-fact keys retain their original source index even when a preceding write fails; reported counts include successful writes only (AIO-100).
 
 ## Agents
 
