@@ -26,7 +26,9 @@ DECLARE
   v_agency_b uuid;
   v_integration uuid;
   v_n integer;
+  v_row_cnt bigint;
   v_key text;
+  v_agency_name text;
 BEGIN
   INSERT INTO public.tenants (name, slug)
   VALUES ('QA RLS QA A', 'qa-rls-qa-a-' || v_tag) RETURNING id INTO v_t_a;
@@ -111,12 +113,15 @@ BEGIN
 
   PERFORM pg_temp.qa_sign_in(v_team_mgr);
   SET LOCAL ROLE authenticated;
-  BEGIN
-    UPDATE public.agencies SET name = 'Hijack' WHERE id = v_agency_a;
-    RAISE EXCEPTION 'team_manager must not update agencies';
-  EXCEPTION
-    WHEN insufficient_privilege THEN NULL;
-  END;
+  UPDATE public.agencies SET name = 'Hijack' WHERE id = v_agency_a;
+  GET DIAGNOSTICS v_row_cnt = ROW_COUNT;
+  IF v_row_cnt <> 0 THEN
+    RAISE EXCEPTION 'team_manager must not update agencies (updated % rows)', v_row_cnt;
+  END IF;
+  SELECT name INTO v_agency_name FROM public.agencies WHERE id = v_agency_a;
+  IF v_agency_name IS DISTINCT FROM 'Agency A renamed' THEN
+    RAISE EXCEPTION 'agency name changed to %', coalesce(v_agency_name, '<null>');
+  END IF;
   RESET ROLE;
 
   -- Multi-tenant owner B cannot insert into tenant A agencies.

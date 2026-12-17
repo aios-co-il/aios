@@ -20168,6 +20168,10 @@ export type Database = {
         Args: { p_tenant: string }
         Returns: boolean
       }
+      client_agency_in_tenant: {
+        Args: { p_agency_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
       client_card_profile_or_null: { Args: { p_user: string }; Returns: string }
       client_update_reports_contact: {
         Args: { p_content: string }
@@ -20198,10 +20202,6 @@ export type Database = {
           p_tenant_id: string
         }
         Returns: number
-      }
-      client_agency_in_tenant: {
-        Args: { p_agency_id: string; p_tenant_id: string }
-        Returns: boolean
       }
       create_client_with_assignment: {
         Args: {
@@ -21575,10 +21575,6 @@ export type Database = {
         Returns: string
       }
       tenant_ancestors: { Args: { p_tenant_id: string }; Returns: string[] }
-      tenant_integration_api_key: {
-        Args: { p_integration_id: string }
-        Returns: string
-      }
       tenant_can_use_integration: {
         Args: { p_integration_id: string; p_tenant_id: string }
         Returns: boolean
@@ -21599,6 +21595,10 @@ export type Database = {
       tenant_holds_agency: {
         Args: { _agency_id: string; _need_write: boolean; _tenant_id: string }
         Returns: boolean
+      }
+      tenant_integration_api_key: {
+        Args: { p_integration_id: string }
+        Returns: string
       }
       tenant_member_is_owner: {
         Args: { p_tenant_id: string; p_user_id: string }
