@@ -1,10 +1,8 @@
+import { z } from "zod";
 import { format } from "date-fns";
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { Tables } from "@/integrations/supabase/types";
-
-/** One action a heartbeat run logged in `actions_taken`. */
-type HeartbeatAction = { type?: string; task_title?: string };
 
 /** The last heartbeat runs, each with its summary and actions. */
 export function HeartbeatLogList({
@@ -35,7 +33,8 @@ export function HeartbeatLogList({
 
 /** One run: when, how many tasks it reviewed, summary and actions. */
 function HeartbeatLogItem({ log }: { log: Tables<"heartbeat_logs"> }) {
-  const actions = (log.actions_taken ?? []) as Array<HeartbeatAction>;
+  const actions = readHeartbeatActions(log.actions_taken);
+
   return (
     <div className="border rounded-lg p-3 bg-background text-xs space-y-1">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -70,8 +69,51 @@ function ActionIcon({ type }: { type: string | undefined }) {
   if (type === "reminder_sent") {
     return <CheckCircle2 className="h-3 w-3 text-green-500 shrink-0" />;
   }
+
   if (type === "stale_task_released") {
     return <AlertTriangle className="h-3 w-3 text-amber-500 shrink-0" />;
   }
+
   return <XCircle className="h-3 w-3 text-red-500 shrink-0" />;
+}
+
+const text = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined)
+  .catch((ctx) => {
+    console.warn("Rejected heartbeat action field", {
+      paths: ctx.error.issues.map((issue) => issue.path),
+    });
+    return undefined;
+  });
+
+const heartbeatAction = z.object({ type: z.string(), task_title: text });
+
+/** The heartbeat panel displays known action and task labels only. */
+function readHeartbeatActions(value: unknown) {
+  return z
+    .array(z.unknown())
+    .catch((ctx) => {
+      if (ctx.input != null) {
+        console.warn("Rejected heartbeat action list", {
+          paths: ctx.error.issues.map((issue) => issue.path),
+        });
+      }
+      return [];
+    })
+    .parse(value)
+    .flatMap((raw, index) => {
+      const p = heartbeatAction.safeParse(raw);
+
+      if (!p.success) {
+        console.warn("Rejected heartbeat action", {
+          index,
+          paths: p.error.issues.map((issue) => issue.path),
+        });
+        return [];
+      }
+
+      return [p.data];
+    });
 }

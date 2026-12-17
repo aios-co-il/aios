@@ -1,20 +1,24 @@
+import { readActionDetails } from "./actionDetails";
+import type { Tables } from "@/integrations/supabase/types";
 import { Activity } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { STEP_ICON } from "./runMeta";
 
 /** One logged step: kind, tool, timing, thought, input, observation, error. */
-export function RunStepCard({ s }: { s: any }) {
-  const Icon = STEP_ICON[s.step_kind] ?? Activity;
+export function RunStepCard({ s }: { s: Tables<"agent_action_log"> }) {
+  const details = readActionDetails(s.action_details);
+  const Icon = STEP_ICON[s.step_kind ?? ""] ?? Activity;
+
   return (
     <Card className="p-3">
       <div className="flex items-center gap-2 mb-2">
         <Icon className="h-4 w-4 text-primary" />
         <Badge variant="outline">צעד {s.step_index}</Badge>
         <Badge variant="secondary">{s.step_kind}</Badge>
-        {s.action_details?.tool_name && (
+        {details.tool_name && (
           <code className="text-xs bg-muted px-1.5 py-0.5 rounded">
-            {s.action_details.tool_name}
+            {details.tool_name}
           </code>
         )}
         {s.status === "error" && <Badge variant="destructive">שגיאה</Badge>}
@@ -28,9 +32,9 @@ export function RunStepCard({ s }: { s: any }) {
           💭 {s.thought}
         </div>
       )}
-      {s.action_details?.tool_input && (
+      {!!details.tool_input && (
         <pre className="text-[10px] bg-muted p-2 rounded overflow-x-auto mb-2">
-          {JSON.stringify(s.action_details.tool_input, null, 2)}
+          {JSON.stringify(details.tool_input, null, 2)}
         </pre>
       )}
       {s.observation && (

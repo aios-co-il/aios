@@ -54,7 +54,7 @@ export async function loadRouteGrokDestination(
   route: Pick<ProjectRoute, "id"> & GrokDestinationRow,
 ): Promise<{ url: string; auth: GrokWebhookAuth } | null> {
   const url = route.grok_webhook_url?.trim();
-  if (!url) {
+  if (!url || !isAllowedGrokWebhookUrl(url)) {
     return null;
   }
   const { data, error } = await sb.rpc("carmen_project_route_grok_secret_get", {
@@ -88,7 +88,7 @@ export async function loadOwnerGrokDestination(
     return null;
   }
   const url = row.grok_webhook_url?.trim();
-  if (!url) {
+  if (!url || !isAllowedGrokWebhookUrl(url)) {
     return null;
   }
   const { data: secret, error: secretErr } = await sb.rpc(
