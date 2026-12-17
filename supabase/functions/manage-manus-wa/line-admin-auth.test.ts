@@ -146,6 +146,36 @@ Deno.test({
     );
 
     await t.step(
+      "an admin naming their own tenant gets 403 for an unknown line or a non-Manus line, as for another org's line",
+      async () => {
+        function status(integrationId: string) {
+          return { action: "get_status", integrationId, tenantId: TENANT };
+        }
+        const { replies, gateway } = await run(
+          [
+            { token: OWNER, body: status("missing-line") },
+            { token: OWNER, body: status("green-1") },
+            { token: OWNER, body: status("manus-b") },
+            { token: OWNER, body: status("manus-1") },
+          ],
+          {},
+          WORKER_ENV,
+        );
+
+        assertEquals(replies.slice(0, 3), [
+          { status: 403, body: { error: "Forbidden" } },
+          { status: 403, body: { error: "Forbidden" } },
+          { status: 403, body: { error: "Forbidden" } },
+        ]);
+        assertStrictEquals(replies[3].status, 200);
+        assertEquals(
+          gateway.map((c) => c.url.pathname),
+          ["/api/admin/instances/inst-1/status"],
+        );
+      },
+    );
+
+    await t.step(
       "sync_groups: an admin of another org gets 403 and nothing is read from the gateway or written",
       async () => {
         function sync(tenantId: string) {

@@ -61,8 +61,20 @@ export const OWN_GATEWAY = "https://own-gateway.test";
 export const GATEWAY_LINE = {
   id: "gateway-1",
   tenant_id: TENANT,
+  integration_type: "manus_wa",
+  is_active: true,
   api_key: "key-2",
   settings: { instance_id: "inst-2", gateway_url: OWN_GATEWAY },
+};
+
+/** TENANT's Green API line: not a Manus line, so manage-manus-wa never finds it. */
+export const GREEN_LINE = {
+  id: "green-1",
+  tenant_id: TENANT,
+  integration_type: "green_api",
+  is_active: true,
+  api_key: "green-token",
+  settings: { instance_id: "green-inst" },
 };
 
 export type Call = { token: string; body: Record<string, unknown> };
@@ -76,7 +88,7 @@ export async function run(
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
     tables: {
-      tenant_integrations: [LINE, GATEWAY_LINE, LINE_B],
+      tenant_integrations: [LINE, GATEWAY_LINE, LINE_B, GREEN_LINE],
       tenant_users: [
         { tenant_id: TENANT, user_id: MEMBER_ID },
         { tenant_id: TENANT, user_id: OWNER_ID, role: "owner" },

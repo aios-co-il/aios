@@ -10,9 +10,10 @@
  *   or no signed-in user: 401.
  * - A signed-in user: a super admin, or a member of the tenant with an admin
  *   role there (ADMIN_ROLES, in tenant_users or user_roles). The tenant is
- *   the requested tenantId, else the line's. Another tenant's line, an
- *   unknown line without a tenantId, and a raw instanceId that is not the
- *   line's are 403, so a caller cannot tell whether a line exists.
+ *   the requested tenantId, else the line's. Another tenant's line, a
+ *   requested integrationId with no Manus line (even with the caller's own
+ *   tenantId), and a raw instanceId that is not the line's are 403, so a
+ *   caller cannot tell whether a line exists.
  */
 
 import { bearerToken, callerUserId } from "../_shared/automation-run-auth.ts";
@@ -37,6 +38,8 @@ export type LineAdminAuthInput = {
   authorization: string | null | undefined;
   serviceRoleKey: string;
   integration: Pick<ManagedLine, "id" | "tenant_id" | "settings"> | null;
+  /** The integrationId the request named; `integration` is null when no Manus line has it. */
+  requestedIntegrationId: string | null;
   requestedTenantId: string | null;
   requestedInstanceId: string | null;
   /** Service-role client for the caller, membership and role lookups. */
@@ -68,6 +71,9 @@ export async function authorizeLineAdmin(
   }
 
   const { integration } = input;
+  if (input.requestedIntegrationId && !integration) {
+    return { ok: false, status: 403, error: "Forbidden" };
+  }
   const tenantId = input.requestedTenantId || integration?.tenant_id;
   if (!tenantId || !(await mayManageTenant(input.supabase, tenantId, userId))) {
     return { ok: false, status: 403, error: "Forbidden" };

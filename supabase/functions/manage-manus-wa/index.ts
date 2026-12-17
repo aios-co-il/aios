@@ -96,11 +96,8 @@ Deno.serve(async (req) => {
     let resolvedApiKey: string | null = null;
 
     if (integrationId) {
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select("id, tenant_id, api_key, settings")
-        .eq("id", integrationId)
-        .maybeSingle();
+      // prettier-ignore
+      const { data, error } = await supabase.from("tenant_integrations").select("id, tenant_id, api_key, settings").eq("id", integrationId).eq("integration_type", "manus_wa").maybeSingle();
       if (error) {
         return integrationLookupFailure(integrationId, error, corsHeaders);
       }
@@ -114,7 +111,7 @@ Deno.serve(async (req) => {
     }
 
     // prettier-ignore
-    const adminRefusal = await lineAdminRefusal(action, { authorization: authHeader, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY, integration, requestedTenantId: tenantId ?? null, requestedInstanceId: instanceId ?? null, supabase }, corsHeaders);
+    const adminRefusal = await lineAdminRefusal(action, { authorization: authHeader, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY, integration, requestedIntegrationId: integrationId ?? null, requestedTenantId: tenantId ?? null, requestedInstanceId: instanceId ?? null, supabase }, corsHeaders);
     if (adminRefusal) {
       return adminRefusal;
     }

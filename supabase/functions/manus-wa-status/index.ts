@@ -1,5 +1,5 @@
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import { lineForCaller } from "./line-access.ts";
+import { lineForCaller, recordLineStatus } from "./line-access.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
@@ -110,8 +110,7 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const realInstanceId =
-      (line?.settings?.instance_id as string) || instanceId;
+    const realInstanceId = line ? line.instanceId : instanceId;
     const realApiKey = line ? line.api_key : apiKey;
     const lineSettings = line?.settings;
 
@@ -156,23 +155,10 @@ Deno.serve(async (req) => {
 
     // Persist status + phone_number to settings if integrationId provided
     if (line && data?.success) {
-      const supabaseSvc = serviceClient();
-      const { data: cur } = await supabaseSvc
-        .from("tenant_integrations")
-        .select("settings")
-        .eq("id", line.id)
-        .eq("tenant_id", line.tenant_id)
-        .maybeSingle();
-      const merged = {
-        ...((cur?.settings as any) || {}),
+      await recordLineStatus(serviceClient(), line, {
         status: data.status,
         phone_number: data.phoneNumber,
-      };
-      await supabaseSvc
-        .from("tenant_integrations")
-        .update({ settings: merged })
-        .eq("id", line.id)
-        .eq("tenant_id", line.tenant_id);
+      });
     }
 
     return new Response(JSON.stringify(data), {
@@ -181,7 +167,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("manus-wa-status error:", msg);
-    return new Response(JSON.stringify({ error: msg }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
