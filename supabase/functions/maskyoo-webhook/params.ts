@@ -1,6 +1,8 @@
+import { mergeJsonStringParams } from "../_shared/provider-json.ts";
+
 /** Maskyoo sends its fields in the query string, a body, or both. */
 
-export type HookParams = Record<string, any>;
+export type HookParams = Record<string, string>;
 
 /** Query fields, then body fields over them; a body field wins a conflict. */
 export async function readHookParams(
@@ -42,7 +44,7 @@ async function addBody(req: Request, params: HookParams): Promise<void> {
   const ct = req.headers.get("content-type") || "";
   try {
     if (ct.includes("application/json")) {
-      Object.assign(params, await req.json());
+      mergeJsonStringParams(params, await req.json());
     } else if (ct.includes("form")) {
       const fd = await req.formData();
       fd.forEach((v, k) => {
@@ -53,7 +55,7 @@ async function addBody(req: Request, params: HookParams): Promise<void> {
     } else {
       const text = await req.text();
       if (text.trim().startsWith("{")) {
-        Object.assign(params, JSON.parse(text));
+        mergeJsonStringParams(params, JSON.parse(text));
       } else if (text.includes("=")) {
         const bodyParams = new URLSearchParams(text);
         bodyParams.forEach((v, k) => {

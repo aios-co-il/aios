@@ -1,12 +1,21 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Ad, readAdLists } from "./response.ts";
+
+type AdMetrics = {
+  spend: number;
+  leads: number;
+  impressions: number;
+  clicks: number;
+  cpl: number | null;
+};
+type AdLists = ReturnType<typeof readAdLists>;
 import { leadsFromActions } from "./metrics.ts";
 
 /** One ad with its last-7-day spend, leads and cost per lead. */
 export type AdRow = {
-  ad_id: any;
-  ad_name: any;
-  status: any;
-  effective_status: any;
+  ad_id: Ad["id"];
+  ad_name: Ad["id"];
+  status: Ad["id"];
+  effective_status: Ad["id"];
   spend_7d: number;
   leads_7d: number;
   cpl_7d: number | null;
@@ -15,8 +24,10 @@ export type AdRow = {
 };
 
 /** Last-7-day metrics per ad id from the ad-level insights answer. */
-function metricsByAdId(adInsightsJson: any): Map<string, any> {
-  const metricsByAd = new Map<string, any>();
+function metricsByAdId(
+  adInsightsJson: AdLists["adInsightsJson"],
+): Map<string, AdMetrics> {
+  const metricsByAd = new Map<string, AdMetrics>();
   for (const row of adInsightsJson?.data || []) {
     const leads = leadsFromActions(row.actions || []);
     const spend = Number(row.spend || 0);
@@ -32,11 +43,14 @@ function metricsByAdId(adInsightsJson: any): Map<string, any> {
 }
 
 /** The campaign's ads with their metrics, cheapest cost per lead first. */
-export function buildAdRows(adsJson: any, adInsightsJson: any): Array<AdRow> {
+export function buildAdRows(
+  adsJson: AdLists["adsJson"],
+  adInsightsJson: AdLists["adInsightsJson"],
+): Array<AdRow> {
   const adsMeta = Array.isArray(adsJson?.data) ? adsJson.data : [];
   const metricsByAd = metricsByAdId(adInsightsJson);
   return adsMeta
-    .map((ad: any) => {
+    .map((ad) => {
       const m = metricsByAd.get(String(ad.id)) || {
         spend: 0,
         leads: 0,
@@ -56,5 +70,5 @@ export function buildAdRows(adsJson: any, adInsightsJson: any): Array<AdRow> {
         clicks_7d: m.clicks,
       };
     })
-    .sort((a: any, b: any) => (a.cpl_7d ?? 999999) - (b.cpl_7d ?? 999999));
+    .sort((a, b) => (a.cpl_7d ?? 999999) - (b.cpl_7d ?? 999999));
 }

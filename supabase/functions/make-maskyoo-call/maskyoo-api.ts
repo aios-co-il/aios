@@ -1,3 +1,4 @@
+import { getPath } from "../_shared/provider-json.ts";
 // Maskyoo's Click2Call (onetouch) request, which rings the user's phone and
 // connects it to the destination.
 
@@ -12,7 +13,7 @@ export interface MaskyooSettings {
 /** Maskyoo's answer: whether it accepted the call, and its parsed body. */
 export interface MaskyooAnswer {
   ok: boolean;
-  data: any;
+  data: unknown;
 }
 
 /** Asks Maskyoo to connect userPhone to toNumber. */
@@ -35,7 +36,7 @@ export async function requestClick2Call(
     headers: { Authorization: `Bearer ${settings.api_token}` },
   });
   const maskyooBody = await maskyooRes.text();
-  let maskyooData: any = {};
+  let maskyooData: unknown = {};
   try {
     maskyooData = JSON.parse(maskyooBody);
   } catch {
@@ -43,6 +44,7 @@ export async function requestClick2Call(
   }
   const refused =
     !maskyooRes.ok ||
-    (maskyooData?.status?.code && maskyooData.status.code !== "200");
+    (getPath(maskyooData, "status", "code") &&
+      getPath(maskyooData, "status", "code") !== "200");
   return { ok: !refused, data: maskyooData };
 }

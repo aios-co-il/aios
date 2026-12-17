@@ -1,9 +1,18 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Campaign, Insights } from "./response.ts";
+
+type Recommendation = {
+  action: string;
+  reason: string;
+  severity: string;
+  candidate_ad_ids?: Array<
+    Pick<AdRow, "ad_id" | "ad_name" | "cpl_7d" | "leads_7d">
+  >;
+};
 import type { AdRow } from "./ads.ts";
 
 /** What the anomaly and recommendation rules read. */
 export type Signals = {
-  meta: any;
+  meta: Campaign;
   cplToday: number | null;
   cpl7: number | null;
   freq: number;
@@ -13,11 +22,11 @@ export type Signals = {
 
 /** Signals from the campaign and its 7- and 30-day insights rows. */
 export function readSignals(
-  meta: any,
+  meta: Campaign,
   cplToday: number | null,
   cpl7: number | null,
-  last7: any,
-  last30: any,
+  last7: Insights | null,
+  last30: Insights | null,
 ): Signals {
   const freq = Number(last7?.frequency || 0);
   const ctr7 = Number(last7?.ctr || 0);
@@ -57,9 +66,12 @@ export function findAnomalies(s: Signals): Array<string> {
 }
 
 /** Suggested actions (pause, refresh, enable cheap paused ads); none runs here. */
-export function recommend(s: Signals, ads: Array<AdRow>): Array<any> {
+export function recommend(
+  s: Signals,
+  ads: Array<AdRow>,
+): Array<Recommendation> {
   const { cplToday, cpl7, freq, ctr7, ctr30 } = s;
-  const recommendations: Array<any> = [];
+  const recommendations: Array<Recommendation> = [];
   if (cplToday && cpl7 && cplToday > cpl7 * 2) {
     recommendations.push({
       action: "pause",

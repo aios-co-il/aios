@@ -1,19 +1,14 @@
+import { sha256Hash } from "./sha256Hash.ts";
+import type { CapiEvent } from "./indexTypes.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { asRecord } from "../_shared/provider-json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-async function sha256Hash(data: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const dataBuffer = encoder.encode(data.toLowerCase().trim());
-  const hashBuffer = await crypto.subtle.digest("SHA-256", dataBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -66,8 +61,8 @@ serve(async (req) => {
       );
     }
 
-    const settings = integration.settings as any;
-    const pixelId = settings?.pixel_id;
+    const settings = asRecord(integration.settings);
+    const pixelId = settings.pixel_id;
     const accessToken = integration.api_key;
 
     if (!pixelId || !accessToken) {
@@ -81,7 +76,7 @@ serve(async (req) => {
     }
 
     // Build user data with hashing
-    const hashedUserData: Record<string, any> = {};
+    const hashedUserData: Record<string, Array<string>> = {};
 
     if (user_data?.email) {
       hashedUserData.em = [await sha256Hash(user_data.email)];
@@ -105,7 +100,7 @@ serve(async (req) => {
     }
 
     // Build event data
-    const eventData: any = {
+    const eventData: CapiEvent = {
       event_name,
       event_time: Math.floor(Date.now() / 1000),
       action_source: "website",
@@ -126,12 +121,12 @@ serve(async (req) => {
     }
 
     // Build request body
-    const requestBody: any = {
+    const requestBody: { data: Array<CapiEvent>; test_event_code?: unknown } = {
       data: [eventData],
     };
 
     // Add test_event_code if provided or from settings
-    const effectiveTestCode = test_event_code || settings?.test_event_code;
+    const effectiveTestCode = test_event_code || settings.test_event_code;
     if (effectiveTestCode) {
       requestBody.test_event_code = effectiveTestCode;
     }

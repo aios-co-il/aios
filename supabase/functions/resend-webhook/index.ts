@@ -1,3 +1,5 @@
+import { verifySvix } from "./verifySvix.ts";
+import { json } from "./json.ts";
 // resend-webhook — receives Resend (Svix-signed) email events and updates the
 // matching broadcast_recipients row by provider_message_id (= Resend email id),
 // then recomputes the broadcast's aggregate stats.
@@ -8,68 +10,39 @@
 // Deploy WITHOUT JWT verification (Resend calls it directly):
 //   supabase functions deploy resend-webhook --no-verify-jwt
 // Set RESEND_WEBHOOK_SECRET (whsec_...) to enable signature verification.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import {
+  createClient,
+  type SupabaseClient,
+} from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import type { Database, TablesUpdate } from "../_shared/database.types.ts";
+import { getPath, getString } from "../_shared/provider-json.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const WEBHOOK_SECRET = Deno.env.get("RESEND_WEBHOOK_SECRET") ?? "";
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-
-// Svix signature verification (Resend uses Svix). Signed content: `${id}.${ts}.${body}`.
-async function verifySvix(
-  secret: string,
-  id: string,
-  ts: string,
-  body: string,
-  sigHeader: string,
-): Promise<boolean> {
-  try {
-    const key = secret.startsWith("whsec_") ? secret.slice(6) : secret;
-    const keyBytes = Uint8Array.from(atob(key), (c) => c.charCodeAt(0));
-    const cryptoKey = await crypto.subtle.importKey(
-      "raw",
-      keyBytes,
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"],
-    );
-    const sig = await crypto.subtle.sign(
-      "HMAC",
-      cryptoKey,
-      new TextEncoder().encode(`${id}.${ts}.${body}`),
-    );
-    const expected = btoa(String.fromCharCode(...new Uint8Array(sig)));
-    // Header is space-separated list of "v1,<base64sig>"
-    return sigHeader
-      .split(" ")
-      .some((p) => (p.includes(",") ? p.split(",")[1] : p) === expected);
-  } catch {
-    return false;
-  }
-}
-
-async function recomputeStats(db: any, broadcastId: string) {
-  const c = async (apply: (q: any) => any) => {
-    let q = db
+async function recomputeStats(
+  db: SupabaseClient<Database>,
+  broadcastId: string,
+) {
+  function countQuery() {
+    return db
       .from("broadcast_recipients")
       .select("id", { count: "exact", head: true })
       .eq("broadcast_id", broadcastId);
-    q = apply(q);
-    const { count } = await q;
+  }
+  type CountQuery = ReturnType<typeof countQuery>;
+  async function c(apply: (q: CountQuery) => CountQuery) {
+    const { count } = await apply(countQuery());
     return count ?? 0;
-  };
+  }
   const [total, sent, delivered, failed, opened, clicked] = await Promise.all([
-    c((q: any) => q),
-    c((q: any) => q.not("sent_at", "is", null)),
-    c((q: any) => q.not("delivered_at", "is", null)),
-    c((q: any) => q.eq("status", "failed")),
-    c((q: any) => q.not("opened_at", "is", null)),
-    c((q: any) => q.not("clicked_at", "is", null)),
+    c((q) => q),
+    c((q) => q.not("sent_at", "is", null)),
+    c((q) => q.not("delivered_at", "is", null)),
+    c((q) => q.eq("status", "failed")),
+    c((q) => q.not("opened_at", "is", null)),
+    c((q) => q.not("clicked_at", "is", null)),
   ]);
   await db
     .from("broadcasts")
@@ -102,16 +75,16 @@ Deno.serve(async (req) => {
       }
     }
 
-    const event = JSON.parse(raw);
-    const type: string = event?.type || "";
+    const event: unknown = JSON.parse(raw);
+    const type: string = getString(event, "type") || "";
     const emailId: string | undefined =
-      event?.data?.email_id || event?.data?.id;
-    const at = event?.created_at || new Date().toISOString();
+      getString(event, "data", "email_id") || getString(event, "data", "id");
+    const at = getString(event, "created_at") || new Date().toISOString();
     if (!emailId) {
       return json({ ok: true, skipped: "no_email_id" });
     }
 
-    const db = createClient(SB_URL, SB_SERVICE, {
+    const db = createClient<Database>(SB_URL, SB_SERVICE, {
       auth: { persistSession: false },
     });
     const { data: r } = await db
@@ -123,7 +96,7 @@ Deno.serve(async (req) => {
       return json({ ok: true, skipped: "recipient_not_found" });
     }
 
-    const patch: any = {};
+    const patch: TablesUpdate<"broadcast_recipients"> = {};
     switch (type) {
       case "email.sent":
         if (!r.status || r.status === "pending") {
@@ -169,8 +142,8 @@ Deno.serve(async (req) => {
     await db.from("broadcast_recipients").update(patch).eq("id", r.id);
     await recomputeStats(db, r.broadcast_id);
     return json({ ok: true, type });
-  } catch (e: any) {
+  } catch (e) {
     console.error("[resend-webhook]", e);
-    return json({ error: String(e?.message || e) }, 500);
+    return json({ error: String(getPath(e, "message") || e) }, 500);
   }
 });

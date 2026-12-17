@@ -1,5 +1,10 @@
+import { publishToFacebook } from "./publishToFacebook.ts";
+import type { PublishRequest, SocialChannel, SocialPost, WordPressResult, LinkedInShareContent } from "./indexTypes.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { errorText, getString } from "../_shared/provider-json.ts";
 import { requireAuth } from "../_shared/security.ts";
 import { publishAccessLookups } from "../_shared/tenant-publish-access.ts";
 import { authorizePostPublisher } from "./publish-access.ts";
@@ -11,10 +16,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-interface PublishRequest {
-  post_id: string;
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -22,7 +23,9 @@ serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+  const supabase = createClient<Database>(supabaseUrl, supabaseServiceKey);
+  // The publish-access lookups take table names as plain strings.
+  const accessDb = createClient(supabaseUrl, supabaseServiceKey);
 
   try {
     // The service role publishes as today; a signed-in user only a post of a
@@ -60,10 +63,10 @@ serve(async (req) => {
     }
 
     const access = await authorizePostPublisher(
-      supabase,
+      accessDb,
       auth,
       post,
-      publishAccessLookups(supabase),
+      publishAccessLookups(accessDb),
     );
     if (!access.allowed) {
       return new Response(JSON.stringify({ error: access.error }), {
@@ -94,7 +97,7 @@ serve(async (req) => {
     // Publish to each social media channel
     if (postChannels && postChannels.length > 0) {
       for (const pc of postChannels) {
-        const channel = (pc as any).social_media_channels;
+        const channel = pc.social_media_channels;
         if (!channel) {
           continue;
         }
@@ -141,40 +144,44 @@ serve(async (req) => {
             success: true,
             platform_post_id: platformPostId || undefined,
           });
-        } catch (err: any) {
+        } catch (err) {
           console.error(`Error publishing to ${channel.platform}:`, err);
           await supabase
             .from("social_media_post_channels")
-            .update({ status: "failed", error_message: err.message })
+            .update({ status: "failed", error_message: errorText(err) })
             .eq("id", pc.id);
 
           results.push({
             channel_id: channel.id,
             success: false,
-            error: err.message,
+            error: errorText(err),
           });
         }
       }
     }
 
     // Publish to WordPress if enabled
-    let wpResult = null;
+    let wpResult: WordPressResult | null = null;
     if (post.publish_to_wordpress && post.wordpress_site_url) {
       try {
-        wpResult = await publishToWordPress(supabase, post);
-      } catch (err: any) {
+        wpResult = await publishToWordPress(
+          supabase,
+          post,
+          post.wordpress_site_url,
+        );
+      } catch (err) {
         console.error("Error publishing to WordPress:", err);
-        wpResult = { success: false, error: err.message };
+        wpResult = { success: false, error: errorText(err) };
       }
     }
 
     // Determine overall status
     const allSucceeded =
       results.every((r) => r.success) &&
-      (!wpResult || (wpResult as any).success !== false);
+      (!wpResult || wpResult.success !== false);
     const allFailed =
       results.every((r) => !r.success) &&
-      (!wpResult || (wpResult as any).success === false);
+      (!wpResult || wpResult.success === false);
 
     const finalStatus =
       results.length === 0 && !wpResult
@@ -203,67 +210,19 @@ serve(async (req) => {
       JSON.stringify({ success: true, results, wordpress: wpResult }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Publish error:", error);
 
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: errorText(error) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
 });
 
-// ---- Platform Publishers ----
-
-async function publishToFacebook(
-  channel: any,
-  post: any,
-): Promise<string | null> {
-  if (!channel.access_token || !channel.channel_id) {
-    throw new Error("Facebook: missing access_token or page_id");
-  }
-
-  const url = `https://graph.facebook.com/v19.0/${channel.channel_id}/feed`;
-  const body: Record<string, string> = {
-    message: post.content,
-    access_token: channel.access_token,
-  };
-
-  // If there's an image, use /photos endpoint
-  if (post.post_type === "image" && post.media_urls?.length > 0) {
-    const photoUrl = `https://graph.facebook.com/v19.0/${channel.channel_id}/photos`;
-    const photoBody = {
-      url: post.media_urls[0],
-      caption: post.content,
-      access_token: channel.access_token,
-    };
-    const resp = await fetch(photoUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(photoBody),
-    });
-    const data = await resp.json();
-    if (data.error) {
-      throw new Error(data.error.message);
-    }
-    return data.id;
-  }
-
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await resp.json();
-  if (data.error) {
-    throw new Error(data.error.message);
-  }
-  return data.id;
-}
-
 async function publishToInstagram(
-  channel: any,
-  post: any,
+  channel: SocialChannel,
+  post: SocialPost,
 ): Promise<string | null> {
   if (!channel.access_token || !channel.channel_id) {
     throw new Error(
@@ -318,30 +277,32 @@ async function publishToInstagram(
 }
 
 async function publishToLinkedIn(
-  channel: any,
-  post: any,
+  channel: SocialChannel,
+  post: SocialPost,
 ): Promise<string | null> {
   if (!channel.access_token) {
     throw new Error("LinkedIn: missing access_token");
   }
 
-  const authorUrn = channel.channel_id || channel.metadata?.person_urn;
+  const authorUrn =
+    channel.channel_id || getString(channel.metadata, "person_urn");
   if (!authorUrn) {
     throw new Error("LinkedIn: missing author URN");
   }
 
-  const body: any = {
+  const shareContent: LinkedInShareContent = {
+    shareCommentary: {
+      text: post.content,
+    },
+    shareMediaCategory: "NONE",
+  };
+  const body = {
     author: authorUrn.startsWith("urn:")
       ? authorUrn
       : `urn:li:person:${authorUrn}`,
     lifecycleState: "PUBLISHED",
     specificContent: {
-      "com.linkedin.ugc.ShareContent": {
-        shareCommentary: {
-          text: post.content,
-        },
-        shareMediaCategory: "NONE",
-      },
+      "com.linkedin.ugc.ShareContent": shareContent,
     },
     visibility: {
       "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC",
@@ -350,9 +311,8 @@ async function publishToLinkedIn(
 
   // Add media if present
   if (post.media_urls && post.media_urls.length > 0) {
-    body.specificContent["com.linkedin.ugc.ShareContent"].shareMediaCategory =
-      "ARTICLE";
-    body.specificContent["com.linkedin.ugc.ShareContent"].media = [
+    shareContent.shareMediaCategory = "ARTICLE";
+    shareContent.media = [
       {
         status: "READY",
         originalUrl: post.media_urls[0],
@@ -381,8 +341,8 @@ async function publishToLinkedIn(
 }
 
 async function publishToYouTube(
-  channel: any,
-  post: any,
+  channel: SocialChannel,
+  post: SocialPost,
 ): Promise<string | null> {
   if (!channel.access_token) {
     throw new Error("YouTube: missing access_token");
@@ -435,13 +395,17 @@ async function publishToYouTube(
 
 // ---- WordPress Publisher ----
 
-async function publishToWordPress(supabase: any, post: any) {
+async function publishToWordPress(
+  supabase: DbClient,
+  post: SocialPost,
+  siteUrl: string,
+): Promise<WordPressResult> {
   // Fetch WordPress site config
   const { data: wpSite } = await supabase
     .from("social_media_wordpress_sites")
     .select("*")
     .eq("tenant_id", post.tenant_id)
-    .eq("site_url", post.wordpress_site_url)
+    .eq("site_url", siteUrl)
     .eq("is_active", true)
     .single();
 
@@ -451,7 +415,7 @@ async function publishToWordPress(supabase: any, post: any) {
 
   const wpApiUrl = `${wpSite.site_url}/wp-json/wp/v2/posts`;
 
-  const wpBody: Record<string, any> = {
+  const wpBody = {
     title: post.title || "",
     content: post.content,
     status: "publish",

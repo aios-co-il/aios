@@ -20,8 +20,34 @@ import { getStudioState } from "./creative-studio/state.ts";
 import { studioUiAction } from "./creative-studio/ui-action.ts";
 import { asRecord, type Project } from "./creative-studio/values.ts";
 
-// deno-lint-ignore no-explicit-any
-type Db = any;
+type QueryResult = { data: unknown; error: { message: string } | null };
+
+export interface CreativeStudioQuery extends PromiseLike<QueryResult> {
+  select(columns: string): CreativeStudioQuery;
+  eq(
+    column: "id" | "item_id" | "tenant_id",
+    value: unknown,
+  ): CreativeStudioQuery;
+  order(column: string): CreativeStudioQuery;
+  single(): PromiseLike<QueryResult>;
+  maybeSingle(): PromiseLike<QueryResult>;
+}
+
+export interface CreativeStudioTable {
+  select(columns: string): CreativeStudioQuery;
+  update(values: Record<string, unknown>): CreativeStudioQuery;
+  insert(values: Record<string, unknown>): CreativeStudioQuery;
+  delete(): CreativeStudioQuery;
+}
+
+/** Only the builder methods the studio tools call; the generated-schema client satisfies it. */
+export interface CreativeStudioDb {
+  from(
+    table: "marketing_work_items" | "marketing_video_scenes",
+  ): CreativeStudioTable;
+}
+
+type Db = CreativeStudioDb;
 
 /** Runs one Creative studio tool on the project args.item_id names, inside the caller's tenant. */
 export async function executeCreativeStudioTool(

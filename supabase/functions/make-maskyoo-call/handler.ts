@@ -1,14 +1,9 @@
+import { getText } from "../_shared/provider-json.ts";
 // make-maskyoo-call: a signed-in user's click-to-call through the tenant's
 // Maskyoo account. Maskyoo rings the user's phone and connects it to the
 // destination; every attempt is logged in call_logs.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import {
-  type CallParties,
-  logInitiatedCall,
-  logUnconfiguredCall,
-  markCallFailed,
-  saveProviderCallId,
-} from "./call-log.ts";
+import { type CallParties, logInitiatedCall, logUnconfiguredCall, markCallFailed, saveProviderCallId } from "./call-log.ts";
 import { callerUserId } from "./caller.ts";
 import { corsHeaders, json } from "./http.ts";
 import { requestClick2Call } from "./maskyoo-api.ts";
@@ -107,7 +102,9 @@ async function placeCall(req: Request): Promise<Response> {
   }
 
   const callUuid =
-    answer.data?.result?.call_uuid || answer.data?.call_uuid || null;
+    getText(answer.data, "result", "call_uuid") ||
+    getText(answer.data, "call_uuid") ||
+    null;
   if (callUuid) {
     await saveProviderCallId(supabase, callLog.id, callUuid);
   }

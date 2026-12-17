@@ -1,0 +1,31 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
+
+/** Get Fb Token. */
+export async function getFbToken(
+  supabase: DbClient,
+  tenantId: string,
+): Promise<string | null> {
+  // Try own integration first, then shared
+  let { data: integ } = await supabase
+    .from("tenant_integrations")
+    .select("api_key, shared_from_integration_id")
+    .eq("tenant_id", tenantId)
+    .in("integration_type", ["facebook", "facebook_lead_ads"])
+    .eq("is_active", true)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (integ?.shared_from_integration_id && !integ?.api_key) {
+    const { data: src } = await supabase
+      .from("tenant_integrations")
+      .select("api_key")
+      .eq("id", integ.shared_from_integration_id)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (src?.api_key) {
+      integ = { ...integ, api_key: src.api_key };
+    }
+  }
+  return integ?.api_key ?? null;
+}

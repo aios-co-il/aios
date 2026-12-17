@@ -1,16 +1,11 @@
+import { corsHeaders } from "./response-headers.ts";
 // Social comments management:
 // action='fetch' — pulls latest comments for a page's recent posts and upserts to social_comments
 // action='reply' — posts a reply to a specific comment
 // action='hide' — hides a comment
 // action='delete' — deletes our own comment
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Content-Type": "application/json",
-};
+import { getPath, getString } from "../_shared/provider-json.ts";
 const GRAPH = "https://graph.facebook.com/v21.0";
 
 Deno.serve(async (req) => {
@@ -165,7 +160,7 @@ Deno.serve(async (req) => {
         headers: corsHeaders,
       });
     }
-    const token = (comment as any).social_pages.page_access_token;
+    const token = getString(comment, "social_pages", "page_access_token") || "";
 
     if (action === "reply") {
       if (!message) {
@@ -240,10 +235,13 @@ Deno.serve(async (req) => {
       status: 400,
       headers: corsHeaders,
     });
-  } catch (e: any) {
-    return new Response(JSON.stringify({ error: String(e?.message || e) }), {
-      status: 500,
-      headers: corsHeaders,
-    });
+  } catch (e) {
+    return new Response(
+      JSON.stringify({ error: String(getPath(e, "message") || e) }),
+      {
+        status: 500,
+        headers: corsHeaders,
+      },
+    );
   }
 });

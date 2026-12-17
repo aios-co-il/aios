@@ -1,4 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Campaign } from "./response.ts";
+import type { Database } from "../_shared/database.types.ts";
+import { errorText } from "../_shared/provider-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { buildAdRows } from "./ads.ts";
 import { corsHeaders, jsonResponse } from "./cors.ts";
@@ -8,7 +10,7 @@ import { fetchAdRows, fetchCampaign, fetchInsights } from "./graph.ts";
 import { cplFrom } from "./metrics.ts";
 
 /** The campaign fields the answer repeats from Meta. */
-function campaignSummary(meta: any) {
+function campaignSummary(meta: Campaign) {
   return {
     id: meta.id,
     name: meta.name,
@@ -29,7 +31,7 @@ export async function handleAnalyze(req: Request): Promise<Response> {
     return new Response("ok", { headers: corsHeaders });
   }
   try {
-    const supabase = createClient(
+    const supabase = createClient<Database>(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
@@ -73,8 +75,8 @@ export async function handleAnalyze(req: Request): Promise<Response> {
       },
       200,
     );
-  } catch (err: any) {
+  } catch (err) {
     console.error("[fb-campaign-analyze]", err);
-    return jsonResponse({ error: String(err?.message || err) }, 500);
+    return jsonResponse({ error: errorText(err) }, 500);
   }
 }
