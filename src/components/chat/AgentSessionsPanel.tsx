@@ -1,3 +1,8 @@
+import type { TablesUpdate } from "@/integrations/supabase/types";
+import {
+  toSessionMessages,
+  type SessionMessage,
+} from "@/lib/carmenSessionTranscript";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,21 +17,6 @@ import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
 import { toast } from "sonner";
 
-interface CarmenSession {
-  id: string;
-  tenant_id: string;
-  chat_id: string;
-  phone: string | null;
-  sender_name: string | null;
-  agent_id: string;
-  conversation_history: Array<any>;
-  status: string;
-  last_message_at: string | null;
-  created_at: string;
-  ai_conversation_id: string | null;
-  agent?: { name: string } | null;
-}
-
 interface UnifiedSession {
   id: string;
   source: "whatsapp" | "internal";
@@ -35,8 +25,8 @@ interface UnifiedSession {
   status: string;
   lastActivity: string;
   agentName: string;
-  messages: Array<{ role: string; content: string; timestamp?: string }>;
-  raw: any;
+  messages: Array<SessionMessage>;
+  raw: { id: string };
 }
 
 const STATUS_LABELS: Record<
@@ -70,7 +60,7 @@ export default function AgentSessionsPanel() {
       if (error) {
         throw error;
       }
-      return (data ?? []) as unknown as Array<CarmenSession>;
+      return data ?? [];
     },
     enabled: !!tenantId,
   });
@@ -151,12 +141,10 @@ export default function AgentSessionsPanel() {
       status: s.status,
       lastActivity: s.last_message_at || s.created_at,
       agentName: s.agent?.name || "כרמן",
-      messages: Array.isArray(s.conversation_history)
-        ? s.conversation_history
-        : [],
+      messages: toSessionMessages(s.conversation_history),
       raw: s,
     }));
-    const internal: Array<UnifiedSession> = aiConversations.map((c: any) => ({
+    const internal: Array<UnifiedSession> = aiConversations.map((c) => ({
       id: `internal-${c.id}`,
       source: "internal",
       title: c.title || "שיחה פנימית",
@@ -164,7 +152,7 @@ export default function AgentSessionsPanel() {
       status: "active",
       lastActivity: c.updated_at || c.created_at,
       agentName: "סוכן AI",
-      messages: Array.isArray(c.messages) ? c.messages : [],
+      messages: toSessionMessages(c.messages),
       raw: c,
     }));
     return [...carmen, ...internal].sort(
@@ -180,7 +168,9 @@ export default function AgentSessionsPanel() {
     sessionId: string,
     newStatus: "active" | "paused" | "ended",
   ) => {
-    const updates: any = { status: newStatus };
+    const updates: TablesUpdate<"carmen_whatsapp_sessions"> = {
+      status: newStatus,
+    };
     if (newStatus === "ended") {
       updates.ended_at = new Date().toISOString();
     }

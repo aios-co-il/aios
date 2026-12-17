@@ -1,6 +1,6 @@
 import { CATEGORY_META } from "./CarmenInsights/categories";
 import type { Tables } from "@/integrations/supabase/types";
-import { toTranscriptLines } from "./CarmenInsights/transcript";
+import { toTranscriptLines } from "@/lib/carmenSessionTranscript";
 import { readErrorMessage } from "@/lib/readErrorMessage";
 import { useState, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
