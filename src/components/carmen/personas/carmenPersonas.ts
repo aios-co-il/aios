@@ -19,6 +19,8 @@ export interface CarmenPersona extends PersonaProfile {
   ownerUserId: string | null;
   /** The org-level row behind this card (a built-in's org edit, or a shared character). */
   orgRowId: string | null;
+  /** The org's display name for a built-in, even when the user has their own version. */
+  orgDisplayName?: string;
 }
 
 export type PersonaRow = Tables<"carmen_personas">;
@@ -49,6 +51,9 @@ export function mergePersonas(
     );
     const row = own ?? org;
     const orgRowId = org?.id ?? null;
+    const orgDisplayName = org
+      ? personaFromRow(org).displayName
+      : BUILTIN_PERSONAS[key].displayName;
     return row
       ? {
           ...personaFromRow(row),
@@ -56,6 +61,7 @@ export function mergePersonas(
           key,
           builtinKey: key,
           orgRowId,
+          orgDisplayName,
         }
       : {
           ...BUILTIN_PERSONAS[key],
@@ -64,6 +70,7 @@ export function mergePersonas(
           rowId: null,
           ownerUserId: null,
           orgRowId,
+          orgDisplayName,
         };
   });
   const created = visible

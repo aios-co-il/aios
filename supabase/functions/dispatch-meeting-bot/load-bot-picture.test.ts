@@ -10,18 +10,26 @@ import {
   fakeClient,
 } from "../_shared/meeting-bot/fake-db.test-fixture.ts";
 import type { CreateRecallBotOpts } from "../_shared/recall.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   createBotWithPicture,
   loadMeetingBotPicture,
   meetingBotPictureUrl,
 } from "./load-bot-picture.ts";
+import { localServer, loggedErrors } from "./load-bot-picture.test-fixture.ts";
 
 const APP_URL = "https://staging.example.test";
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 
-/** A database holding one user's profile. */
+/** A database holding one user's profile and no org Carmen identity to load. */
 function dbWithProfile(profile: Record<string, unknown>) {
-  return fakeClient(createFakeDb({ profiles: [{ id: "user-1", ...profile }] }));
+  return fakeClient(
+    createFakeDb({
+      profiles: [{ id: "user-1", ...profile }],
+      ai_agents: [],
+      tenant_settings: [],
+    }),
+  );
 }
 
 /** A fetch that records what it was asked for and answers with `respond`. */
@@ -38,36 +46,6 @@ function fakeFetch(respond: () => Response | Promise<Response>) {
     return Promise.resolve(respond());
   }
   return { asked, options, fetch };
-}
-
-/** Runs `run` with console.error captured, and returns what was logged. */
-async function loggedErrors(run: () => Promise<void>): Promise<Array<string>> {
-  const realError = console.error;
-  const logged: Array<string> = [];
-  console.error = (...args: Array<unknown>) => {
-    logged.push(args.join(" "));
-  };
-
-  try {
-    await run();
-  } finally {
-    console.error = realError;
-  }
-  return logged;
-}
-
-/** A local server answering every request with `respond`; counts the requests it got. */
-function localServer(respond: () => Response) {
-  const state = { requests: 0 };
-  const server = Deno.serve({ port: 0, onListen: () => {} }, () => {
-    state.requests += 1;
-    return respond();
-  });
-  return {
-    state,
-    url: `http://localhost:${server.addr.port}`,
-    stop: () => server.shutdown(),
-  };
 }
 
 Deno.test(
@@ -93,6 +71,7 @@ Deno.test(
     const { asked, fetch } = fakeFetch(() => new Response(JPEG));
 
     const picture = await loadMeetingBotPicture({
+      tenantId: "t-test",
       db: dbWithProfile({ minime_gender: "female", gender: null }),
       userId: "user-1",
       appUrl: APP_URL,
@@ -108,6 +87,7 @@ Deno.test("a bot sent for nobody gets the male set", async () => {
   const { asked, fetch } = fakeFetch(() => new Response(JPEG));
 
   await loadMeetingBotPicture({
+    tenantId: "t-test",
     db: dbWithProfile({}),
     userId: null,
     appUrl: APP_URL,
@@ -123,6 +103,7 @@ Deno.test(
     const { options, fetch } = fakeFetch(() => new Response(JPEG));
 
     await loadMeetingBotPicture({
+      tenantId: "t-test",
       db: dbWithProfile({}),
       userId: "user-1",
       appUrl: APP_URL,
@@ -141,6 +122,7 @@ Deno.test("a redirect to another host is not followed", async () => {
 
   const logged = await loggedErrors(async () => {
     picture = await loadMeetingBotPicture({
+      tenantId: "t-test",
       db: dbWithProfile({}),
       userId: "user-1",
       appUrl: app.url,
@@ -164,6 +146,7 @@ Deno.test(
 
       const logged = await loggedErrors(async () => {
         picture = await loadMeetingBotPicture({
+          tenantId: "t-test",
           db: dbWithProfile({}),
           userId: "user-1",
           appUrl,
@@ -216,6 +199,7 @@ Deno.test("a picture that cannot be used is logged and left out", async () => {
     let picture: string | null = "unset";
     const logged = await loggedErrors(async () => {
       picture = await loadMeetingBotPicture({
+        tenantId: "t-test",
         db: dbWithProfile({}),
         userId: "user-1",
         appUrl: APP_URL,
@@ -239,7 +223,8 @@ Deno.test("an unreadable sender profile still never rejects", async () => {
 
   const logged = await loggedErrors(async () => {
     picture = await loadMeetingBotPicture({
-      db: brokenDb,
+      tenantId: "t-test",
+      db: brokenDb as unknown as Pick<DbClient, "from" | "storage">,
       userId: "user-1",
       appUrl: APP_URL,
       fetch: fakeFetch(() => new Response(JPEG)).fetch,
@@ -247,7 +232,7 @@ Deno.test("an unreadable sender profile still never rejects", async () => {
   });
 
   assertStrictEquals(picture, null);
-  assertEquals(logged.length, 1);
+  assertEquals(logged.length, 2);
 });
 
 Deno.test("the bot is created with the picture that was loading", async () => {

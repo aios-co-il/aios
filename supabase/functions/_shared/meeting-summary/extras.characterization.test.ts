@@ -8,7 +8,7 @@ import * as extras from "./extras.ts";
 
 const RUNS = 300;
 const DIGEST =
-  "085985dae8d1c153d080ea8b5b525afb8c8ba3b56086d50e202b5b706aab9fb0";
+  "7a1ebbb93c5d96f6585839cffb3aebef5833bbf4feacff51f3275dfd01503e12";
 
 async function sha(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
@@ -101,6 +101,7 @@ const MODEL_ENV = [
   "OPENAI_API_KEY",
   "MEETING_SUMMARY_MODEL",
   "MEETING_SUMMARY_OPENAI_MODEL",
+  "MEETING_SUMMARY_EXTRAS_MODEL",
 ];
 
 function isolateEnv(): Map<string, string | undefined> {

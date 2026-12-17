@@ -1530,9 +1530,9 @@
     ]
   },
   "graphDown": {
-    "status": 200,
+    "status": 500,
     "body": {
-      "success": true,
+      "success": false,
       "total": 1,
       "batch_offset": 0,
       "batch_size": 1,

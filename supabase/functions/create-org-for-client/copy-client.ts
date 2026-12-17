@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { pickClientFieldsForChildTenant } from "./copy-client-fields.ts";
 
 /**
  * Copies the client profile into the new tenant: a default agency, the
@@ -31,14 +32,9 @@ export async function copyClientProfile(
       "copy_client_details (agency): " + (agencyErr?.message || "failed"),
     );
   } else {
-    const {
-      id: _id,
-      agency_id: _agencyId,
-      tenant_id: _tenantId,
-      created_at,
-      updated_at,
-      ...clientFields
-    } = client as Record<string, unknown>;
+    const clientFields = pickClientFieldsForChildTenant(
+      client as Record<string, unknown>,
+    );
 
     const { data: newClient, error: newClientErr } = await admin
       .from("clients")
