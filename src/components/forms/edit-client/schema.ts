@@ -37,6 +37,8 @@ export const clientFormSchema = z.object({
   google_ads_account_id: z.string().optional(),
   google_ads_url: directLink("google_ads_url"),
   meta_ads_url: directLink("meta_ads_url"),
+  start_date: z.string().optional(),
+  end_date: z.string().optional(),
 });
 
 export type ClientFormValues = z.infer<typeof clientFormSchema>;
@@ -65,5 +67,7 @@ export function clientFormDefaults(client: any): ClientFormValues {
     // The clients list does not carry these; the lookup below fills them.
     google_ads_url: "",
     meta_ads_url: "",
+    start_date: client.start_date || "",
+    end_date: client.end_date || "",
   };
 }

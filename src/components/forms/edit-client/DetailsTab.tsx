@@ -11,6 +11,7 @@ import type { ClientFormValues } from "./schema";
 import { StatusMoodFields } from "./StatusMoodFields";
 import { FolderLinkField, NotesField, WebsiteField } from "./TextFields";
 import { TierServicesFields } from "./TierServicesFields";
+import { TimelineFields } from "./TimelineFields";
 import type { EditClientState } from "./useEditClientDialog";
 
 /** The client details form and its save and cancel buttons. */
@@ -39,6 +40,7 @@ export function DetailsTab({
         {s.finance.showFinanceFields && <FinanceFields s={s} />}
         <WebsiteField s={s} />
         <StatusMoodFields s={s} />
+        <TimelineFields s={s} />
         <NotesField s={s} />
         <TierServicesFields s={s} />
         <AdsAccountFields s={s} />
