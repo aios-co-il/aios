@@ -21276,6 +21276,10 @@ export type Database = {
         Args: { p_destination_key: string }
         Returns: undefined
       }
+      replace_sales_person_agencies: {
+        Args: { p_agency_ids?: string[]; p_sales_person_id: string }
+        Returns: undefined
+      }
       report_whatsapp_sender_usable: {
         Args: {
           p_integration_id: string
