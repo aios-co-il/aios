@@ -36,7 +36,9 @@ export function useStoredAgentTask(taskId: string | null) {
       if (full.error) {
         throw full.error;
       }
-      return full.data as StoredAgentTask | null;
+      return full.data
+        ? { ...full.data, result: readTaskRunResult(full.data.result) }
+        : null;
     },
   });
 }
@@ -71,4 +73,19 @@ export function taskMode(task: StoredAgentTask): string {
   return task.task_mode && MODES.some((m) => m.value === task.task_mode)
     ? task.task_mode
     : "none";
+}
+
+/** Narrow the stored JSON boundary before exposing the run fields this editor reads. */
+function readTaskRunResult(value: Json): TaskRunResult | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return null;
+  }
+  return {
+    final_output: value.final_output,
+    last_output: value.last_output,
+    last_error: value.last_error,
+    error: value.error,
+    notify: value.notify,
+    reminder_delivery: value.reminder_delivery,
+  };
 }
