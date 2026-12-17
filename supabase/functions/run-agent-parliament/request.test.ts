@@ -13,6 +13,10 @@ Deno.test(
       }),
       { tenant_id: " t1 ", action: "clarify", brain_route_id: "route" },
     );
+    assertEquals(
+      readParliamentRequest({ brain_route_id: null }).brain_route_id,
+      undefined,
+    );
     for (const raw of [
       null,
       "x",

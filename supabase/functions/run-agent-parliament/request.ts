@@ -1,29 +1,34 @@
 import { z } from "npm:zod@3.25.76";
 
+const optionalText = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined);
+
 const parliamentRequestSchema = z.object({
-  tenant_id: z.string().optional(),
-  action: z.string().optional(),
-  conversation_id: z.string().optional(),
-  provider: z.string().optional(),
-  content: z.string().optional(),
-  question: z.string().optional(),
-  goal: z.string().optional(),
-  brain_route_id: z.string().optional(),
-  idempotency_key: z.string().optional(),
+  tenant_id: optionalText,
+  action: optionalText,
+  conversation_id: optionalText,
+  provider: optionalText,
+  content: optionalText,
+  question: optionalText,
+  goal: optionalText,
+  brain_route_id: optionalText,
+  idempotency_key: optionalText,
   conversation_history: z.unknown(),
 });
 
 /** Validated fields consumed by the parliament handler. */
 export type ParliamentRequest = z.infer<typeof parliamentRequestSchema>;
 
-/** Field view of a parsed JSON body; a non-object body reads as having no fields. */
+/** Validate nullable textual request fields before routing, retaining null as absence. */
 export function readParliamentRequest(raw: unknown): ParliamentRequest {
   return parliamentRequestSchema.parse(raw);
 }
 
 const historyMessageSchema = z.object({
   role: z.string(),
-  content: z.string().optional().default(""),
+  content: optionalText.default(""),
 });
 
 export type HistoryMessage = z.infer<typeof historyMessageSchema>;
