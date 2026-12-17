@@ -448,6 +448,10 @@ BEGIN
     PERFORM pg_temp.qa_sign_in(v_owner_multi);
     SET LOCAL ROLE authenticated;
     PERFORM public.replace_user_managed_agencies(v_multi_target, ARRAY[v_ag4]);
+    RESET ROLE;
+    IF NOT pg_temp.qa_link_exists(v_multi_target, v_ag4) THEN
+      v_fail := v_fail || 'tenant pick: active t4 save did not link ag4'::text;
+    END IF;
     RAISE EXCEPTION 'qa rollback' USING ERRCODE = 'QA000';
   EXCEPTION
     WHEN SQLSTATE 'QA000' THEN NULL;
@@ -562,6 +566,19 @@ BEGIN
     WHEN OTHERS THEN
       v_fail := v_fail || ('oracle: team manager maskyoo insert with own client raised ' || SQLERRM);
   END;
+
+  IF has_function_privilege('anon', 'public.caller_can_manage_agency_link(uuid, uuid, uuid, boolean)', 'EXECUTE') THEN
+    v_fail := v_fail || 'grants: anon can execute caller_can_manage_agency_link'::text;
+  END IF;
+  IF has_function_privilege('anon', 'public.resolve_managed_agencies_tenant(uuid)', 'EXECUTE') THEN
+    v_fail := v_fail || 'grants: anon can execute resolve_managed_agencies_tenant'::text;
+  END IF;
+  IF has_function_privilege('anon', 'public.prune_orphan_user_managed_agencies(uuid, uuid)', 'EXECUTE') THEN
+    v_fail := v_fail || 'grants: anon can execute prune_orphan_user_managed_agencies'::text;
+  END IF;
+  IF has_function_privilege('anon', 'public.prune_orphan_sales_person_agencies(uuid)', 'EXECUTE') THEN
+    v_fail := v_fail || 'grants: anon can execute prune_orphan_sales_person_agencies'::text;
+  END IF;
 
   PERFORM set_config('request.jwt.claims', '', true);
 

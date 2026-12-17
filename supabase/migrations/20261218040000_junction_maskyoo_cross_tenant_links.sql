@@ -404,6 +404,7 @@ AS $$
 DECLARE
   v_tenant uuid;
   v_ids uuid[] := coalesce(p_agency_ids, ARRAY[]::uuid[]);
+  v_skipped bigint;
 BEGIN
   v_tenant := public.resolve_managed_agencies_tenant(p_user_id);
 
@@ -436,6 +437,17 @@ BEGIN
       AND uma.agency_id = req.agency_id
   )
   ON CONFLICT (user_id, agency_id) DO NOTHING;
+
+  -- Counts only links the caller's RLS shows; hidden links stay unreported so the notice is no oracle.
+  SELECT count(*) INTO v_skipped
+  FROM public.user_managed_agencies uma
+  WHERE uma.user_id = p_user_id
+    AND NOT (uma.agency_id = ANY (v_ids))
+    AND NOT public.caller_can_manage_agency_link(v_tenant, p_user_id, uma.agency_id, false);
+  IF v_skipped > 0 THEN
+    RAISE NOTICE 'replace_user_managed_agencies: kept % link(s) of user % owned by a tenant other than %',
+      v_skipped, p_user_id, v_tenant;
+  END IF;
 
   DELETE FROM public.user_managed_agencies uma
   WHERE uma.user_id = p_user_id
