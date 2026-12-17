@@ -1,3 +1,4 @@
+import type { Database } from "../_shared/database.types.ts";
 import { getFbToken } from "./getFbToken.ts";
 // Updates Facebook campaign budget or duplicates a campaign. Write ops with audit log.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";

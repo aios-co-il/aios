@@ -3,11 +3,12 @@ import {
   componentRecords,
 } from "./meta-whatsapp/template-records.ts";
 import type { MetaWhatsAppMessage } from "./meta-whatsapp/message-types.ts";
+import { asArray, asRecord, asRecords } from "./provider-json.ts";
+
 export type {
   MetaWhatsAppMessage,
   MetaWhatsAppSessionInfo,
 } from "./meta-whatsapp/message-types.ts";
-import { asArray, asRecord, asRecords } from "./provider-json.ts";
 
 export const DEFAULT_META_GRAPH_VERSION = "v25.0";
 

@@ -1,4 +1,5 @@
 import type { Tables } from "../database.types.ts";
+import type { executeCreativeStudioTool } from "../creative-studio-tools.ts";
 
 export type SceneFields = Partial<
   Pick<
@@ -11,8 +12,6 @@ export type SceneFields = Partial<
     | "duration_s"
   >
 >;
-
-import type { executeCreativeStudioTool } from "../creative-studio-tools.ts";
 
 /** The Supabase client the studio tools get (typed where the entry declares it). */
 export type Db = Parameters<typeof executeCreativeStudioTool>[0];
