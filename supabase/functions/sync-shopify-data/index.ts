@@ -1,4 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
+import { requireAuth } from "../_shared/security.ts";
 import { authorizeSyncShopifyData } from "../_shared/shopify/sync-auth.ts";
 import {
   syncOneShopifyStore,
@@ -17,7 +18,17 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const scope = await authorizeSyncShopifyData(req, body || {}, supabase);
+    const caller = await requireAuth(req);
+    const scope = await authorizeSyncShopifyData(
+      req,
+      body || {},
+      supabase,
+      caller?.kind === "service"
+        ? { kind: "service" }
+        : caller?.kind === "user" && caller.userId
+          ? { kind: "user", userId: caller.userId }
+          : null,
+    );
     if (scope instanceof Response) {
       return scope;
     }

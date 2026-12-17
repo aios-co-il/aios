@@ -13,12 +13,6 @@ type SyncAuthDb = {
   from: (table: string) => {
     select: (cols: string) => StoreLookupQuery;
   };
-  auth: {
-    getUser: (jwt: string) => Promise<{
-      data: { user: { id: string } } | { user: null };
-      error: unknown;
-    }>;
-  };
   rpc: (
     fn: string,
     args: { _user_id: string },
@@ -34,10 +28,14 @@ type SyncBody = {
   tenant_id?: unknown;
 };
 
+export type SyncShopifyCaller =
+  { kind: "user"; userId: string } | { kind: "service" } | null;
+
 export async function authorizeSyncShopifyData(
   req: Request,
   body: SyncBody,
   admin: SyncAuthDb,
+  caller: SyncShopifyCaller,
 ): Promise<SyncShopifyScope | Response> {
   const authHeader = req.headers.get("Authorization");
   const serviceKeys = projectServiceRoleKeys((name) => Deno.env.get(name));
@@ -46,19 +44,13 @@ export async function authorizeSyncShopifyData(
     return authorizeServiceSync(body, admin);
   }
 
-  const jwt = bearerFrom(authHeader);
-  if (!jwt) {
-    return jsonError(401, "unauthorized");
-  }
-
-  const { data: authData, error: authError } = await admin.auth.getUser(jwt);
-  if (authError || !authData.user) {
+  if (!caller || caller.kind !== "user") {
     return jsonError(401, "unauthorized");
   }
 
   const { data: tenantId, error: tenantError } = await admin.rpc(
     "get_user_tenant_id",
-    { _user_id: authData.user.id },
+    { _user_id: caller.userId },
   );
   if (tenantError) {
     throw tenantError;

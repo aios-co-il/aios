@@ -19,6 +19,7 @@ DECLARE
   v_owner uuid := gen_random_uuid();
   v_member uuid := gen_random_uuid();
   v_store uuid;
+  v_rows integer;
 BEGIN
   INSERT INTO public.tenants (name, slug)
   VALUES ('QA shopify mgr', 'qa-shopify-mgr-' || v_tag) RETURNING id INTO v_tenant;
@@ -51,14 +52,13 @@ BEGIN
   -- Member cannot update.
   PERFORM pg_temp.qa_sign_in(v_member);
   SET LOCAL ROLE authenticated;
-  BEGIN
-    UPDATE public.shopify_stores
-    SET store_name = 'blocked'
-    WHERE id = v_store;
+  UPDATE public.shopify_stores
+  SET store_name = 'blocked'
+  WHERE id = v_store;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows > 0 THEN
     RAISE EXCEPTION 'member must not update shopify_stores';
-  EXCEPTION
-    WHEN insufficient_privilege THEN NULL;
-  END;
+  END IF;
   RESET ROLE;
 END;
 $test$;

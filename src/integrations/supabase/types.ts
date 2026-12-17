@@ -18980,7 +18980,8 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }      woocommerce_customers: {
+      }
+      woocommerce_customers: {
         Row: {
           avatar_url: string | null
           billing: Json | null
@@ -22097,6 +22098,10 @@ export type Database = {
           p_whatsapp_chat_id: string
           p_whatsapp_group_id: string
         }
+        Returns: boolean
+      }
+      user_can_manage_shopify_store: {
+        Args: { p_user: string; p_tenant_id: string }
         Returns: boolean
       }
       user_can_manage_campaigners_for_tenant: {

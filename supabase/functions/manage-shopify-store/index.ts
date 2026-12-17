@@ -1,4 +1,5 @@
 import { corsHeaders } from "../_shared/cors.ts";
+import { requireAuth } from "../_shared/security.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { connectStore, disconnectStore } from "./store-actions.ts";
 import { testStoreConnection } from "./test-action.ts";
@@ -9,9 +10,8 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const jwt = authHeader.replace(/^Bearer\s+/i, "");
-    if (!jwt) {
+    const auth = await requireAuth(req);
+    if (!auth || auth.kind !== "user" || !auth.userId) {
       return new Response(JSON.stringify({ error: "unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -19,16 +19,8 @@ Deno.serve(async (req) => {
     }
 
     const admin = serviceClient();
-    const { data: authData, error: authError } = await admin.auth.getUser(jwt);
-    if (authError || !authData.user) {
-      return new Response(JSON.stringify({ error: "unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const body = await req.json();
-    const userId = authData.user.id;
+    const userId = auth.userId;
 
     if (body.action === "connect") {
       return await connectStore(admin, userId, body);

@@ -338,3 +338,13 @@ grant select on public.shopify_orders, public.shopify_products, public.shopify_c
 grant select, insert, update, delete on public.shopify_stores_shared_tenants to authenticated, service_role;
 grant all on public.shopify_orders, public.shopify_products, public.shopify_customers, public.shopify_sync_log,
   public.shopify_stores, public.shopify_stores_shared_tenants to service_role;
+
+-- New tables must not grant TRUNCATE to client roles (public_client_role_table_grants.sql).
+revoke truncate, references, trigger on table
+  public.shopify_stores,
+  public.shopify_orders,
+  public.shopify_products,
+  public.shopify_customers,
+  public.shopify_sync_log,
+  public.shopify_stores_shared_tenants
+from public, anon, authenticated;

@@ -298,6 +298,7 @@ export const TENANT_TABLES: Record<
   wa_warm_recipients: { agencyId: false, clientId: false },
   whatsapp_groups: { agencyId: true, clientId: false },
   whatsapp_sessions: { agencyId: false, clientId: false },
+  woocommerce_customers: { agencyId: false, clientId: false },
   woocommerce_orders: { agencyId: false, clientId: false },
   woocommerce_products: { agencyId: false, clientId: false },
   woocommerce_sync_log: { agencyId: false, clientId: false },

@@ -33,12 +33,6 @@ function fakeAdmin(
         },
       };
     },
-    auth: {
-      getUser: async () => ({
-        data: { user: { id: "user-a" } },
-        error: null,
-      }),
-    },
     rpc: async (fn: string, args: { _user_id: string }) => {
       if (fn !== "get_user_tenant_id") {
         throw new Error(fn);
@@ -58,6 +52,7 @@ Deno.test("user JWT rejects store_id from another tenant", async () => {
     }),
     { store_id: "store-b" },
     admin,
+    { kind: "user", userId: "user-a" },
   );
   assertEquals(result instanceof Response, true);
   assertEquals((result as Response).status, 403);
@@ -73,6 +68,7 @@ Deno.test("user JWT allows store in own tenant", async () => {
     }),
     { store_id: "store-a", tenant_id: "tenant-b" },
     admin,
+    { kind: "user", userId: "user-a" },
   );
   assertEquals(result, {
     mode: "tenant",
