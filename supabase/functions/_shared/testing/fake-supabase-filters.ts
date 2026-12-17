@@ -5,8 +5,9 @@ export function matchesRestFilter(
   expression: string,
 ): boolean {
   if (column === "or") {
-    if (!expression.startsWith("(") || !expression.endsWith(")"))
+    if (!expression.startsWith("(") || !expression.endsWith(")")) {
       throw new Error("fake-supabase-http: malformed OR filter");
+    }
     const matchesTerms = expression
       .slice(1, -1)
       .split(",")
