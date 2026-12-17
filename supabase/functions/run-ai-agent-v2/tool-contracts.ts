@@ -12,7 +12,10 @@ export function readToolAction(value: unknown) {
   return parsed.success ? parsed.data : null;
 }
 
-const oauthSchema = z.object({ bearer: z.string().optional() }).catch({});
+const oauthSchema = z.object({ bearer: z.string().optional() }).catch(() => {
+  console.warn("[run-ai-agent-v2] ignored malformed MCP authorization");
+  return {};
+});
 
 /** OAuth fields used by an MCP connection. */
 export function readMcpOAuth(value: unknown) {

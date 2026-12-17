@@ -497,6 +497,7 @@ async function executeTool(
       }
       return readMcpResult(parsed);
     } catch {
+      console.warn("[run-ai-agent-v2] using raw unreadable MCP response");
       return { ok: true, raw: text.slice(0, 500) };
     }
   }
