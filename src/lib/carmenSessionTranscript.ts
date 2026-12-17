@@ -4,7 +4,7 @@ import type { Json } from "@/integrations/supabase/types";
 const sessionMessageSchema = z.object({
   role: z.string().catch(""),
   content: z.string().catch(""),
-  timestamp: z.string().optional().catch(undefined),
+  timestamp: z.union([z.string(), z.number()]).optional().catch(undefined),
 });
 
 export type SessionMessage = z.infer<typeof sessionMessageSchema>;

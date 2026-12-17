@@ -15,10 +15,12 @@ describe("toSessionMessages", () => {
     expect(
       toSessionMessages([
         { role: "user", content: "hi", timestamp: "2026-01-01T00:00:00Z" },
+        { role: "assistant", content: "dated reply", timestamp: 1767225600000 },
         { role: "assistant", content: "hello" },
       ]),
     ).toEqual([
       { role: "user", content: "hi", timestamp: "2026-01-01T00:00:00Z" },
+      { role: "assistant", content: "dated reply", timestamp: 1767225600000 },
       { role: "assistant", content: "hello", timestamp: undefined },
     ]);
   });
