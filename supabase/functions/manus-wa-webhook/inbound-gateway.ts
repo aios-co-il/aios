@@ -2,6 +2,51 @@ import { LineGatewayConfigError } from "../_shared/wa-gateway/line-gateway-url.t
 import { gatewayOf } from "./inbound-message.ts";
 import { waFlowLog } from "../_shared/wa-gateway/wa-flow-log.ts";
 
+/** Ready to handle inbound media, or a 200 ACK when line gateway_url is invalid. */
+export function inboundGatewayReady(
+  payload: Record<string, unknown>,
+  settings: Record<string, unknown>,
+  meta: {
+    tenantId: string;
+    integrationId: string;
+    instanceId: string;
+    event: unknown;
+  },
+  respond: (body: Record<string, unknown>, status: number) => Response,
+): { lineGateway: string; waTraceId: string } | { response: Response } {
+  const opened = openInboundLine(payload, settings, meta);
+  if (!opened.ok) {
+    return {
+      response: respond(
+        { received: true, ignored: opened.ignored, code: opened.code },
+        200,
+      ),
+    };
+  }
+  return { lineGateway: opened.lineGateway, waTraceId: opened.waTraceId };
+}
+
+/** Opens the line gateway for one webhook payload; returns trace id for Carmen/outbound correlation. */
+export function openInboundLine(
+  payload: Record<string, unknown>,
+  settings: Record<string, unknown>,
+  meta: {
+    tenantId: string;
+    integrationId: string;
+    instanceId: string;
+    event: unknown;
+  },
+):
+  | { ok: true; lineGateway: string; waTraceId: string }
+  | { ok: false; ignored: string; code: string } {
+  const waTraceId = inboundWaTraceId(payload);
+  const step = resolveInboundGateway(settings, { ...meta, waTraceId });
+  if (!step.ok) {
+    return step;
+  }
+  return { ok: true, lineGateway: step.lineGateway, waTraceId };
+}
+
 export function inboundWaTraceId(payload: Record<string, unknown>): string {
   const id = payload.messageId ?? payload.id;
   if (typeof id === "string" && id.trim()) {
