@@ -667,7 +667,7 @@ BEGIN
   FOR UPDATE SKIP LOCKED;
 
   IF NOT FOUND THEN
-    RETURN;
+    RETURN NULL;
   END IF;
 
   UPDATE public.meeting_summary_grok_jobs
