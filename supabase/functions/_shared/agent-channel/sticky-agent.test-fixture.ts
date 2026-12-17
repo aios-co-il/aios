@@ -1,37 +1,37 @@
-import type { OpenChatSessionsQuery } from "./sticky-agent/session-rows.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../database.types.ts";
 
-type LookupResult = { data: unknown };
-
-interface LookupQuery extends OpenChatSessionsQuery {
-  select(): LookupQuery;
-  eq(): LookupQuery;
-  not(): LookupQuery;
-  order(): LookupQuery;
-  limit(): LookupQuery;
-  maybeSingle(): Promise<LookupResult>;
-}
-
-/** Model only the query operations used by the open-chat and sticky lookups. */
+/** Exercise the actual SDK while replacing only its HTTP transport. */
 export function openChatClient(
   calls: Array<string>,
   data: (table: string) => { row: unknown; rows: unknown },
+  error?: { message: string },
 ) {
-  return {
-    from(table: string) {
-      calls.push(table);
-      const result = data(table);
-      const pending = Promise.resolve({ data: result.rows });
-      const chain: LookupQuery = {
-        select: () => chain,
-        eq: () => chain,
-        not: () => chain,
-        order: () => chain,
-        limit: () => chain,
-        maybeSingle: () => Promise.resolve({ data: result.row }),
-        then: pending.then.bind(pending),
-      };
+  return createClient<Database>(
+    "https://sticky-test.supabase.co",
+    "test-service-key",
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) => {
+          const request = new Request(input, init);
+          const table = new URL(request.url).pathname.split("/").at(-1) || "";
+          calls.push(table);
+          if (error) {
+            return Promise.resolve(Response.json(error, { status: 400 }));
+          }
 
-      return chain;
+          const result = data(table);
+          const rows =
+            table === "cursor_sticky_agents"
+              ? result.row
+                ? [result.row]
+                : []
+              : result.rows;
+
+          return Promise.resolve(Response.json(rows));
+        },
+      },
     },
-  };
+  );
 }
