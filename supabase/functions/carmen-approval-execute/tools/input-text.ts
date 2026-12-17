@@ -11,7 +11,7 @@ export function inputText(value: unknown): string | undefined {
 
 /** Keep the previous truthy default, serializing a structured value as JSON. */
 export function textOr<T>(value: unknown, fallback: T): string | T {
-  return (value && inputText(value)) || fallback;
+  return value ? inputText(value) || fallback : fallback;
 }
 
 /** Require a stored JSON value before writing a required text column. */
