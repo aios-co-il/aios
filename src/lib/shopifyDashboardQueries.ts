@@ -26,7 +26,7 @@ async function fetchShopifyOrdersForColumn(
   for (let page = 0; page < MAX_PAGES; page++) {
     const from = page * PAGE_SIZE;
     const { data: orders, error } = await supabase
-      .from("shopify_orders" as any)
+      .from("shopify_orders")
       .select(select)
       .in("store_id", storeIds)
       .gte(column, range.start)
@@ -53,7 +53,7 @@ export async function fetchShopifyStoreIdsForClient(
   clientId: string,
 ): Promise<Array<string>> {
   const { data: stores, error } = await supabase
-    .from("shopify_stores" as any)
+    .from("shopify_stores")
     .select("id")
     .eq("client_id", clientId)
     .eq("is_active", true);

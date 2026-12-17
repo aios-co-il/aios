@@ -25,7 +25,7 @@ export default function ShopifySettings() {
         return [];
       }
       const { data, error } = await supabase
-        .from("shopify_stores" as any)
+        .from("shopify_stores")
         .select(
           "id, shop_domain, store_name, is_active, sync_enabled, last_sync_at, client_id",
         )

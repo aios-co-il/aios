@@ -157,6 +157,40 @@ create table if not exists public.shopify_sync_log (
 
 create index if not exists idx_shopify_sync_log_tenant on public.shopify_sync_log (tenant_id);
 
+-- Same roles as manage-shopify-store (edge requireIntegrationManager).
+create or replace function public.user_can_manage_shopify_store(
+  p_user uuid,
+  p_tenant_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.is_super_admin(p_user)
+    or exists (
+      select 1
+      from public.user_roles ur
+      where ur.user_id = p_user
+        and ur.tenant_id = p_tenant_id
+        and ur.role::text = any (
+          array['owner'::text, 'agency_owner'::text, 'team_manager'::text]
+        )
+    )
+    or exists (
+      select 1
+      from public.tenant_users tu
+      where tu.user_id = p_user
+        and tu.tenant_id = p_tenant_id
+        and tu.role::text = any (array['owner'::text, 'agency_owner'::text])
+    );
+$$;
+
+revoke all on function public.user_can_manage_shopify_store(uuid, uuid) from public;
+grant execute on function public.user_can_manage_shopify_store(uuid, uuid)
+  to authenticated, service_role;
+
 -- ---- RLS: stores ----
 alter table public.shopify_stores enable row level security;
 
@@ -177,24 +211,14 @@ create policy shopify_stores_managers_write on public.shopify_stores
     public.is_super_admin(auth.uid())
     or (
       tenant_id = public.get_effective_tenant_id()
-      and exists (
-        select 1 from public.user_roles ur
-        where ur.user_id = auth.uid()
-          and ur.tenant_id = shopify_stores.tenant_id
-          and ur.role::text = any (array['owner', 'agency_owner', 'team_manager'])
-      )
+      and public.user_can_manage_shopify_store(auth.uid(), shopify_stores.tenant_id)
     )
   )
   with check (
     public.is_super_admin(auth.uid())
     or (
       tenant_id = public.get_effective_tenant_id()
-      and exists (
-        select 1 from public.user_roles ur
-        where ur.user_id = auth.uid()
-          and ur.tenant_id = shopify_stores.tenant_id
-          and ur.role::text = any (array['owner', 'agency_owner', 'team_manager'])
-      )
+      and public.user_can_manage_shopify_store(auth.uid(), shopify_stores.tenant_id)
     )
   );
 

@@ -1,11 +1,12 @@
 import { corsHeaders } from "../_shared/cors.ts";
+import { authorizeSyncShopifyData } from "../_shared/shopify/sync-auth.ts";
 import {
   syncOneShopifyStore,
   type ShopifyStoreRow,
 } from "../_shared/shopify/sync-one-store.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 
-const FUNCTION_VERSION = "1.0.0";
+const FUNCTION_VERSION = "1.1.0";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -16,7 +17,10 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const { store_id, tenant_id: bodyTenantId } = body || {};
+    const scope = await authorizeSyncShopifyData(req, body || {}, supabase);
+    if (scope instanceof Response) {
+      return scope;
+    }
 
     let storesQuery = supabase
       .from("shopify_stores")
@@ -24,10 +28,11 @@ Deno.serve(async (req) => {
       .eq("is_active", true)
       .eq("sync_enabled", true);
 
-    if (store_id) {
-      storesQuery = storesQuery.eq("id", store_id);
-    } else if (bodyTenantId) {
-      storesQuery = storesQuery.eq("tenant_id", bodyTenantId);
+    if (scope.mode === "tenant") {
+      storesQuery = storesQuery.eq("tenant_id", scope.tenantId);
+      if (scope.storeId) {
+        storesQuery = storesQuery.eq("id", scope.storeId);
+      }
     }
 
     const { data: stores, error: storesError } = await storesQuery;
@@ -47,10 +52,12 @@ Deno.serve(async (req) => {
 
     const summaries: Array<Record<string, unknown>> = [];
     for (const store of stores as Array<ShopifyStoreRow>) {
+      // tenant-scope: store_id already scoped to authorized tenant in this handler
       const { data: secret, error: secretError } = await supabase
         .from("shopify_store_secrets")
         .select("admin_access_token")
         .eq("store_id", store.id)
+        .eq("tenant_id", store.tenant_id)
         .maybeSingle();
       if (secretError) {
         throw secretError;

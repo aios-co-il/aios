@@ -37,6 +37,7 @@ export async function loadShopify(
   if (!clientId) {
     return result;
   }
+  // tenant-scope: share dashboard scoped by client_id (mirrors public-dashboard/woo.ts)
   const { data: stores } = await supabase
     .from("shopify_stores")
     .select("id, store_name, shop_domain, last_sync_at")
@@ -75,6 +76,7 @@ async function fetchOrdersByColumn(
   }
   for (let page = 0; page < MAX_PAGES; page++) {
     const from = page * PAGE_SIZE;
+    // tenant-scope: orders limited to store ids resolved for this client
     const { data: batch, error } = await supabase
       .from("shopify_orders")
       .select(ORDER_COLUMNS)

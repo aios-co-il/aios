@@ -37,10 +37,12 @@ export async function testStoreConnection(
       return jsonResponse({ error: "store_not_found" }, 404);
     }
     shopDomain = store.shop_domain;
+    // tenant-scope: store row verified to caller tenant above
     const { data: secret, error: secErr } = await admin
       .from("shopify_store_secrets")
       .select("admin_access_token")
       .eq("store_id", store.id)
+      .eq("tenant_id", tenantId)
       .maybeSingle();
     if (secErr) {
       throw secErr;
