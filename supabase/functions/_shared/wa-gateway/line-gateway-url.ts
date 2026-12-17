@@ -145,3 +145,14 @@ export function lineRoute(
   const own = url !== MANUS_GATEWAY_URL;
   return { base: own ? url : manusBase, own };
 }
+
+/** HTTP 400 for a refused line gateway_url (shared CORS headers from the caller). */
+export function gatewayRefusedResponse(
+  error: LineGatewayRefusedError,
+  corsHeaders: Record<string, string>,
+): Response {
+  return new Response(JSON.stringify(lineGatewayRefusedBody(error)), {
+    status: 400,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}

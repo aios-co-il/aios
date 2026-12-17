@@ -1,9 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
-import {
-  gatewayRefusedResponse,
-  isLineGatewayRefusedError,
-} from "../_shared/wa-gateway/line-gateway-resolve.ts";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 const corsHeaders = {
@@ -183,7 +179,6 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    if (isLineGatewayRefusedError(e)) return gatewayRefusedResponse(e, corsHeaders);
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("manus-wa-status error:", msg);
     return new Response(JSON.stringify({ error: msg }), {

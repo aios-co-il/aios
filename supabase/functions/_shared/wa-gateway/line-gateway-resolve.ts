@@ -4,7 +4,6 @@ import {
   lineGatewayUrl,
   lineRoute,
   type LineGatewayContext,
-  type LineGatewayRefusedError,
 } from "./line-gateway-url.ts";
 
 export { isLineGatewayRefusedError };
@@ -38,17 +37,6 @@ export type LineRouteResolve =
   | LineGatewayRefused;
 
 /** Same as lineRoute, but returns a refusal instead of throwing on bad gateway_url. */
-/** HTTP 400 for a refused line gateway_url (shared CORS headers from the caller). */
-export function gatewayRefusedResponse(
-  error: LineGatewayRefusedError,
-  corsHeaders: Record<string, string>,
-): Response {
-  return new Response(JSON.stringify(lineGatewayRefusedBody(error)), {
-    status: 400,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
 export function resolveLineRoute(
   settings: unknown,
   manusBase: string,
