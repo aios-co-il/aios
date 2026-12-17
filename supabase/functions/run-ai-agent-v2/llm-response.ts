@@ -52,9 +52,3 @@ export function readChatCompletion(raw: unknown) {
   const { choices: message, usage } = chatCompletionSchema.parse(raw);
   return { message, usage };
 }
-
-/** Id, function name and JSON-text arguments ("{}" when absent) of a tool call. */
-export function readToolCall(raw: unknown) {
-  const { id, function: fn } = toolCallSchema.parse(raw);
-  return { id, name: fn.name, arguments: fn.arguments };
-}

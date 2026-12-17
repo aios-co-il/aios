@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { readChatCompletion, readToolCall } from "./llm-response.ts";
+import { readChatCompletion } from "./llm-response.ts";
 
 Deno.test("readChatCompletion reads the first message and usage", () => {
   const call = {
@@ -37,28 +37,20 @@ Deno.test("readChatCompletion defaults malformed parts", () => {
   );
 });
 
-Deno.test("readToolCall reads the function name and arguments", () => {
-  assertEquals(
-    readToolCall({
-      id: "call_1",
-      function: { name: "search", arguments: '{"q":1}' },
-    }),
-    { id: "call_1", name: "search", arguments: '{"q":1}' },
-  );
-});
-
-Deno.test("readToolCall defaults missing arguments to {}", () => {
-  assertEquals(readToolCall({ function: { name: "t", arguments: "" } }), {
-    id: undefined,
-    name: "t",
-    arguments: "{}",
-  });
-  assertEquals(readToolCall({ function: { name: "t", arguments: { a: 1 } } }), {
-    id: undefined,
-    name: "t",
-    arguments: "{}",
-  });
-  const empty = { id: undefined, name: undefined, arguments: "{}" };
-  assertEquals(readToolCall(null), empty);
-  assertEquals(readToolCall({ function: null }), empty);
-});
+Deno.test(
+  "malformed model tool arguments default inside the completion envelope",
+  () => {
+    const response = readChatCompletion({
+      choices: [
+        {
+          message: {
+            content: null,
+            tool_calls: [{ function: { name: "t", arguments: { bad: true } } }],
+          },
+        },
+      ],
+    });
+    assertEquals(response.message.tool_calls[0].function.arguments, "{}");
+    assertEquals(response.message.tool_calls[0].function.name, "t");
+  },
+);
