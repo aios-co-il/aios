@@ -14,7 +14,7 @@ import {
 import { SummaryActions } from "./SummaryActions";
 import { SummaryContent } from "./SummaryContent";
 import { openSummaryDocx } from "./summaryDocx";
-import { useTenant } from "@/contexts/TenantContext";
+import { useOptionalTenant } from "@/contexts/TenantContext";
 import { useSummaryEditor } from "./useSummaryEditor";
 
 interface SummaryViewerDialogProps {
@@ -30,7 +30,7 @@ interface SummaryViewerDialogProps {
 /** A meeting's summary: read, edit, regenerate, share with the client or download as Word. */
 export function SummaryViewerDialog(props: SummaryViewerDialogProps) {
   const { open, onOpenChange, recording, tenantId } = props;
-  const { currentTenantSlug } = useTenant();
+  const tenantSlug = useOptionalTenant()?.currentTenantSlug ?? null;
   const [shareOpen, setShareOpen] = useState(false);
   const editor = useSummaryEditor(props);
   function downloadDocx() {
@@ -71,7 +71,7 @@ export function SummaryViewerDialog(props: SummaryViewerDialogProps) {
           <SummaryContent
             editor={editor}
             recordingId={recording.id}
-            tenantSlug={currentTenantSlug}
+            tenantSlug={tenantSlug}
             hasDocx={hasDocx}
             onDownload={downloadDocx}
           />
