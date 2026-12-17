@@ -9,13 +9,10 @@ it("shows valid tool names and excludes invalid siblings from the count", () => 
       connection={{
         id: "connection",
         agent_id: null,
-        auth_url: null,
-        client_metadata: null,
         created_at: "2026-12-01",
         updated_at: "2026-12-01",
         last_error: null,
         name: "Server",
-        oauth_tokens: null,
         state: "ready",
         tenant_id: "tenant",
         transport: "sse",
