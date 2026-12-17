@@ -3,7 +3,10 @@
 import { z } from "npm:zod@3.25.76";
 import { toolPayloadSchema } from "./tool-payload.ts";
 
-const optionalText = z.string().optional().catch(undefined);
+const optionalText = z
+  .string()
+  .optional()
+  .catch(() => checkpointDefault(undefined));
 const historyMessageSchema = z.object({
   role: z.enum(["user", "assistant", "system", "tool"]),
   content: z.string(),
@@ -54,24 +57,34 @@ const checkpointSchema = z
     last_error: optionalText,
     conversation_history: z
       .array(z.unknown())
-      .catch([])
+      .catch(() => checkpointDefault([]))
       .transform((rows) =>
         rows.flatMap((row) => {
           const p = historyMessageSchema.safeParse(row);
           return p.success ? [p.data] : [];
         }),
       ),
-    total_tool_calls: z.number().nonnegative().optional().catch(undefined),
-    tool_log: z.array(checkpointToolSchema).catch([]),
-    run_count: z.number().optional().catch(undefined),
-    execution_time_ms: z.number().optional().catch(undefined),
-    notify: notifyEnvelopeSchema.nullish().catch(null),
+    total_tool_calls: z
+      .number()
+      .nonnegative()
+      .optional()
+      .catch(() => checkpointDefault(undefined)),
+    tool_log: z.array(checkpointToolSchema).catch(() => checkpointDefault([])),
+    run_count: z
+      .number()
+      .optional()
+      .catch(() => checkpointDefault(undefined)),
+    execution_time_ms: z
+      .number()
+      .optional()
+      .catch(() => checkpointDefault(undefined)),
+    notify: notifyEnvelopeSchema.nullish(),
     reminder_delivery: z
       .object({ message: z.string() })
       .optional()
-      .catch(undefined),
+      .catch(() => checkpointDefault(undefined)),
   })
-  .catch({ conversation_history: [], tool_log: [] });
+  .catch(() => checkpointDefault({ conversation_history: [], tool_log: [] }));
 
 export type TaskCheckpoint = z.infer<typeof checkpointSchema>;
 
@@ -98,4 +111,10 @@ const agentExecutionSchema = z.object({
 /** The run-ai-agent response consumed when advancing a task checkpoint. */
 export function readAgentExecution(value: unknown) {
   return agentExecutionSchema.parse(value);
+}
+
+/** Record rejected stored fields without logging private checkpoint contents. */
+function checkpointDefault<Value>(value: Value): Value {
+  console.warn("[run-agent-task] defaulted malformed checkpoint field");
+  return value;
 }
