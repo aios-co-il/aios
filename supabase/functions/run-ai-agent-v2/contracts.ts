@@ -20,9 +20,3 @@ export interface OpenAITool {
   type: string;
   function: { name: string; description: Json; parameters: Json };
 }
-
-/** The first model choice and usage used by the ReAct loop. */
-export interface CompletionResponse {
-  choices?: Array<{ message?: RunMessage }>;
-  usage?: { prompt_tokens?: number; completion_tokens?: number };
-}
