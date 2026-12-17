@@ -1,3 +1,4 @@
+import { asRecord } from "../provider-json.ts";
 import { z } from "npm:zod@3.25.76";
 import type { TablesInsert } from "../database.types.ts";
 
@@ -28,16 +29,14 @@ const storedKeywords = z.preprocess(
   z.array(keyword),
 );
 const report = z.object({
-  snapshot: snapshot
-    .nullish()
-    .transform((value) => snapshot.parse(value ?? {})),
+  snapshot: z.preprocess(asRecord, snapshot),
   organic_keywords: storedKeywords,
   tracked_keywords: storedKeywords,
 });
 
 /** Stored Ahrefs report values retain numeric text until the consuming calculation. */
 export function readReportData(value: unknown) {
-  return report.parse(value || {});
+  return report.parse(asRecord(value));
 }
 
 /** The CRM rows shared by webhook intake and stored-report refresh. */
