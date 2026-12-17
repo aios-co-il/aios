@@ -17,7 +17,6 @@ DECLARE
   crm_status public.task_status;
   crm_meta jsonb;
   queued_before bigint;
-  queued_after bigint;
 BEGIN
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA ROLLBACK meeting CRM tasks', 'qa-meeting-crm-' || gen_random_uuid())
@@ -121,10 +120,14 @@ BEGIN
 
   PERFORM vault.create_secret('https://qa-meeting-crm.example.test/', 'project_url');
   PERFORM vault.create_secret('qa-meeting-crm-worker-key', 'task_worker_anon_key');
+  SELECT count(*) INTO queued_before FROM net.http_request_queue;
   INSERT INTO public.meeting_summary_tasks (tenant_id, recording_id, title, source, owner)
     VALUES (tenant, rec, 'משימה לבדיקת תור', 'summary', 'danny@qa.test')
     RETURNING id INTO mtask;
-  SELECT count(*) INTO queued_after FROM net.http_request_queue;
+  INSERT INTO meeting_crm_task_results
+    SELECT 'unsuppressed summary insert grows notify queue',
+      count(*) = queued_before + 1
+    FROM net.http_request_queue;
 
   PERFORM set_config('aios.suppress_task_notifications', 'on', true);
   SELECT count(*) INTO queued_before FROM net.http_request_queue;
