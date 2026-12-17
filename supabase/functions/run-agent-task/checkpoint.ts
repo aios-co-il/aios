@@ -26,7 +26,7 @@ export function normalizeCheckpoint(value: unknown): TaskCheckpoint {
           chat_id: target.chat_id ?? "",
           tenant_id: target.tenant_id ?? "",
           connection_user_id: target.connection_user_id ?? null,
-          phone_number: target.phone_number ?? undefined,
+          phone_number: target.phone_number,
         }
       : undefined,
   };

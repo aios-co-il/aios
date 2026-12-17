@@ -10,7 +10,7 @@ export interface TaskNotify {
   tenant_id: string;
   automation_id?: string | null;
   connection_user_id: string | null;
-  phone_number?: string;
+  phone_number?: string | null;
 }
 
 /** What earlier runs left on the task's result row. */
