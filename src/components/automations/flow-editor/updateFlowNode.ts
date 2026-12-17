@@ -6,9 +6,8 @@ export function updateFlowNode(
   updates: Partial<FlowNodeData>,
 ): FlowNodeData {
   const typeChanged =
-    (updates.step_type !== undefined && updates.step_type !== node.step_type) ||
-    (updates.action_type !== undefined &&
-      updates.action_type !== node.action_type);
+    ("step_type" in updates && updates.step_type !== node.step_type) ||
+    ("action_type" in updates && updates.action_type !== node.action_type);
 
   if (typeChanged) {
     return Object.assign(
