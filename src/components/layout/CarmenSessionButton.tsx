@@ -41,6 +41,7 @@ export function CarmenSessionButton() {
           image={identity.image}
           name={identity.name}
           custom={identity.custom}
+          signedStorage={identity.portraitSignedStorage}
         />
       ) : style === "orbs" ? (
         <CarmenOrbBuddy
@@ -54,6 +55,7 @@ export function CarmenSessionButton() {
           image={identity.image}
           name={identity.name}
           custom={identity.custom}
+          signedStorage={identity.portraitSignedStorage}
           className="w-11 md:w-12"
         />
       )}
