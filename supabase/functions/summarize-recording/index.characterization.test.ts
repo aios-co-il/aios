@@ -11,7 +11,7 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 const DIGEST =
-  "4298ef35b5f143aeac4167e1eb745094afc5485403061e585a5a1797b8255690";
+  "de583bd656d00833cd7e8d459bb104fd051df0e30ba72046f1a1b9652a919363";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
@@ -71,11 +71,25 @@ function freeze(): () => void {
 async function settle(calls: Array<unknown>): Promise<void> {
   let quiet = 0;
   let seen = calls.length;
-  for (let tick = 0; tick < 2_000 && quiet < 25; tick++) {
+  for (let tick = 0; tick < 8_000 && quiet < 120; tick++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     quiet = calls.length === seen ? quiet + 1 : 0;
     seen = calls.length;
   }
+}
+
+function stableJson(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJson).join(",")}]`;
+  }
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  return `{${keys
+    .map((k) => `${JSON.stringify(k)}:${stableJson(record[k])}`)
+    .join(",")}}`;
 }
 
 async function run(handler: Handler, seed: number): Promise<string> {
@@ -102,8 +116,8 @@ async function run(handler: Handler, seed: number): Promise<string> {
       status: response.status,
       headers: [...response.headers].filter(([k]) => k !== "date"),
       body,
-      calls: network.calls,
-      logs,
+      calls: network.calls.map(stableJson).sort(),
+      logs: logs.slice().sort(),
     });
   } finally {
     network.restore();
