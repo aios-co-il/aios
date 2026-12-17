@@ -47,7 +47,7 @@ vi.mock("@tanstack/react-query", () => ({
     data:
       queryKey[0] === "carmen-avatar-style"
         ? state.avatarStyle?.style
-        : queryKey[0] === "carmen-skins-agent"
+        : queryKey[0] === "carmen-agent"
           ? { id: "agent-a", metadata: {} }
           : queryKey[0] === "carmen-identity"
             ? state.identity

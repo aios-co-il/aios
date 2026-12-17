@@ -40,8 +40,7 @@ export function useCarmenSkinMetadataPatch(
       return next;
     },
     onSettled: () => {
-      qc.invalidateQueries({ queryKey: ["carmen-skins-agent", tenantId] });
-      qc.invalidateQueries({ queryKey: ["carmen-identity", tenantId] });
+      qc.invalidateQueries({ queryKey: ["carmen-agent", tenantId] });
       qc.invalidateQueries({ queryKey: ["ai-agents", tenantId] });
     },
   });

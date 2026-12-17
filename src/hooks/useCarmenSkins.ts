@@ -15,7 +15,7 @@ import {
   signProfileImage,
   uploadProfileImage,
 } from "@/lib/profileAvatars";
-import { fetchCarmenAgent } from "@/lib/carmenAgent";
+import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
 import { useCarmenMinimePack } from "./useCarmenMinimePack";
 import { useCarmenSkinMetadataPatch } from "./useCarmenSkinMetadataPatch";
@@ -27,13 +27,7 @@ export function useCarmenSkins() {
   const { tenantId } = useCurrentTenant();
   const { packId } = useCarmenMinimePack();
   const { style } = useCarmenAvatarStyle();
-  const agentQuery = useQuery({
-    queryKey: ["carmen-skins-agent", tenantId],
-    ...carmenCollaborationQueryOptions(),
-    queryFn: tenantId
-      ? () => fetchCarmenAgent(tenantId, { activeOnly: false })
-      : skipToken,
-  });
+  const agentQuery = useCarmenAgentQuery(tenantId);
 
   const skinAvatarsJson = JSON.stringify(
     readSkinAvatars(agentQuery.data?.metadata),
