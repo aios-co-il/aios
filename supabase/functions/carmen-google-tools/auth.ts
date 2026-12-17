@@ -8,14 +8,7 @@ import { type GadsAuth, gadsAuthFromIntegration } from "./gads-auth.ts";
 export async function getGadsAuth(
   supabase: SupabaseClient,
   tenant_id: string,
-): Promise<{
-  access_token?: string;
-  developer_token?: string;
-  login_customer_id?: string;
-  refresh_token?: string;
-  client_id?: string;
-  client_secret?: string;
-} | null> {
+): Promise<GadsAuth | null> {
   const { data: stored } = await supabase
     .from("tenant_integrations")
     .select("id, api_key, additional_config")
