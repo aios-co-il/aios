@@ -1,58 +1,120 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { assertEquals } from "jsr:@std/assert@1";
-import type { Database } from "../_shared/database.types.ts";
-import { executeTool } from "./execute-tool.ts";
-import type { RunRow, ToolRow } from "./rows.ts";
+import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
+import {
+  servedHandler,
+  withRuntime,
+} from "../_shared/testing/served-handler.ts";
 
-const run: RunRow = {
-  id: "run",
-  tenant_id: "tenant",
-  agent_id: "agent",
-  user_id: null,
-  goal: "work",
-  context: {},
-  status: "running",
-  current_step: 0,
-  max_steps: 1,
-  model: null,
-  total_tokens_in: 0,
-  total_tokens_out: 0,
-  total_cost_usd: 0,
-  conversation_id: null,
-};
-const tool: ToolRow = {
-  id: "tool",
-  name: "do_work",
-  display_name: "work",
-  description: null,
-  input_schema: null,
-  handler_kind: "edge",
-  handler_ref: "worker",
-  requires_approval: false,
-  enabled: true,
-};
+const TENANT = "11111111-1111-4111-8111-111111111111";
+const RUN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const AGENT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 Deno.test(
-  "edge dispatch preserves object args and omits scalar and array property spreading",
+  "authorized edge dispatch preserves object args and omits scalar and array spreading",
   async () => {
+    const origin = "https://executor.test";
     const bodies: Array<unknown> = [];
-    const client = createClient<Database>("https://executor.test", "test-key", {
-      auth: { persistSession: false },
-      global: {
-        fetch: async (input, init) => {
-          bodies.push(await new Request(input, init).json());
-          return Response.json({ ok: true });
-        },
-      },
-    });
     for (const input of ["legacy", ["legacy"], { value: "keep" }]) {
-      await executeTool(client, tool, input, run);
+      let round = 0;
+      const http = fakeSupabaseHttp({
+        supabaseUrl: origin,
+        tables: {
+          agent_runs: [
+            {
+              id: RUN,
+              tenant_id: TENANT,
+              agent_id: AGENT,
+              goal: "work",
+              context: {},
+              status: "running",
+              current_step: 0,
+              max_steps: 2,
+              model: "gpt-4o-mini",
+              total_tokens_in: 0,
+              total_tokens_out: 0,
+            },
+          ],
+          ai_agents: [
+            {
+              id: AGENT,
+              tenant_id: TENANT,
+              engine: "gpt-4o-mini",
+              system_prompt: "system",
+            },
+          ],
+          agent_tools: [
+            {
+              id: "tool",
+              tenant_id: TENANT,
+              name: "do_work",
+              display_name: "work",
+              description: null,
+              input_schema: null,
+              handler_kind: "edge",
+              handler_ref: "worker",
+              requires_approval: false,
+              enabled: true,
+            },
+          ],
+        },
+        other: () =>
+          Response.json({
+            choices: [
+              {
+                message:
+                  round++ === 0
+                    ? {
+                        content: null,
+                        tool_calls: [
+                          {
+                            id: "call",
+                            type: "function",
+                            function: {
+                              name: "do_work",
+                              arguments: JSON.stringify(input),
+                            },
+                          },
+                        ],
+                      }
+                    : { content: "done" },
+              },
+            ],
+            usage: {},
+          }),
+      });
+      const fetcher: typeof fetch = async (url, init) => {
+        const request = new Request(url, init);
+        if (new URL(request.url).pathname === "/functions/v1/worker") {
+          bodies.push(await request.json());
+          return Response.json({ ok: true });
+        }
+        return http.fetch(request);
+      };
+      const response = await withRuntime(
+        {
+          env: {
+            SUPABASE_URL: origin,
+            SUPABASE_SERVICE_ROLE_KEY: "service",
+            OPENAI_API_KEY: "model",
+          },
+          fetch: fetcher,
+        },
+        async () => {
+          const handler = await servedHandler(
+            new URL("./index.ts", import.meta.url),
+          );
+          return handler(
+            new Request(`${origin}/functions/v1/run-ai-agent-v2`, {
+              method: "POST",
+              headers: { Authorization: "Bearer service" },
+              body: JSON.stringify({ run_id: RUN, tenant_id: TENANT }),
+            }),
+          );
+        },
+      );
+      assertEquals(response.status, 200);
     }
-    const context = {
-      _run_id: "run",
-      _tenant_id: "tenant",
-      _agent_id: "agent",
-    };
+    const context = { _run_id: RUN, _tenant_id: TENANT, _agent_id: AGENT };
     assertEquals(bodies, [context, context, { value: "keep", ...context }]);
   },
 );
