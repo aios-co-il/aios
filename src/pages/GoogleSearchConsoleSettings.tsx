@@ -28,7 +28,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";
-import { asJsonObject, readText } from "@/lib/jsonFields";
+import { gscConnectionDetails } from "./gscConnectionDetails";
 
 export default function GoogleSearchConsoleSettings() {
   const { currentTenantId } = useTenant();
@@ -164,15 +164,7 @@ export default function GoogleSearchConsoleSettings() {
           ) : hasAnyConnection ? (
             <div className="space-y-3">
               {integrations.map((integration) => {
-                const settings = asJsonObject(integration.settings);
-                const connectedAt =
-                  typeof settings.connected_at === "string" ||
-                  typeof settings.connected_at === "number"
-                    ? settings.connected_at
-                    : null;
-                const isOwn = !!integration._isOwn;
-                const label =
-                  readText(settings, "google_email") || "חשבון Google";
+                const view = gscConnectionDetails(integration);
                 return (
                   <Alert
                     key={integration.id}
@@ -183,8 +175,8 @@ export default function GoogleSearchConsoleSettings() {
                       <div className="flex items-center justify-between gap-3 flex-wrap">
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium">{label}</span>
-                            {isOwn ? (
+                            <span className="font-medium">{view.label}</span>
+                            {view.isOwn ? (
                               <Badge variant="secondary" className="text-xs">
                                 שלך
                               </Badge>
@@ -197,26 +189,24 @@ export default function GoogleSearchConsoleSettings() {
                               </Badge>
                             )}
                           </div>
-                          {connectedAt && (
+                          {view.connectedAt && (
                             <span className="text-xs text-green-700/80">
                               חובר בתאריך:{" "}
-                              {new Date(connectedAt).toLocaleDateString(
+                              {new Date(view.connectedAt).toLocaleDateString(
                                 "he-IL",
                               )}
                             </span>
                           )}
                         </div>
                         <div className="flex gap-2">
-                          {isOwn && (
+                          {view.isOwn && (
                             <>
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => {
                                   setSharingIntegrationId(integration.id);
-                                  setSharingIntegrationName(
-                                    readText(settings, "google_email") || "GSC",
-                                  );
+                                  setSharingIntegrationName(view.shareLabel);
                                   setSharingOwnerId(
                                     integration.user_id ?? null,
                                   );

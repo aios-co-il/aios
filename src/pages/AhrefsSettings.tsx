@@ -1,3 +1,4 @@
+import { normalizeDomain } from "./ahrefsDomain";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
 import DOMPurify from "dompurify";
@@ -128,13 +129,6 @@ export default function AhrefsSettings() {
     }) => {
       // Validate that the domain matches the client's website
       const client = clients.find((c) => c.id === clientId);
-      const normalizeDomain = (s: string | null | undefined) =>
-        (s || "")
-          .toLowerCase()
-          .replace(/^https?:\/\//, "")
-          .replace(/^www\./, "")
-          .replace(/\/.*$/, "")
-          .trim();
       const normalizedDomain = normalizeDomain(domain);
       const normalizedWebsite = normalizeDomain(client?.website);
       if (
