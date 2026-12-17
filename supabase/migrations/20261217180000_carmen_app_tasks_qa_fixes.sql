@@ -2,6 +2,46 @@
 -- and update authorization aligned with tasks UPDATE RLS (never more permissive
 -- than the website).
 
+-- True when the user holds an app_role in p_tenant_id (same rules as has_role,
+-- but the acting tenant is explicit for Carmen app org context).
+CREATE OR REPLACE FUNCTION public.user_has_app_role_in_tenant(
+  _user_id uuid,
+  _role public.app_role,
+  _tenant_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.user_roles ur
+    WHERE ur.user_id = _user_id
+      AND ur.role = _role
+      AND (
+        (_role = 'super_admin'::public.app_role AND ur.tenant_id IS NULL)
+        OR ur.tenant_id = _tenant_id
+        OR (
+          ur.tenant_id IS NULL
+          AND EXISTS (
+            SELECT 1
+            FROM public.tenant_users tu
+            WHERE tu.user_id = _user_id
+              AND tu.tenant_id = _tenant_id
+              AND tu.role::text = _role::text
+          )
+        )
+      )
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.user_has_app_role_in_tenant(uuid, public.app_role, uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.user_has_app_role_in_tenant(uuid, public.app_role, uuid)
+  TO authenticated, service_role;
+
 -- True when the caller may UPDATE this task row while acting in p_tenant_id
 -- (app org), mirroring "Users can update tasks in accessible agencies".
 CREATE OR REPLACE FUNCTION public.user_can_update_task_in_tenant(
@@ -34,11 +74,11 @@ BEGIN
     OR public.user_has_cross_tenant_agency_access(uid, t.agency_id)
   )
   AND (
-    public.has_role(uid, 'owner'::public.app_role)
-    OR public.has_role(uid, 'team_manager'::public.app_role)
-    OR public.has_role(uid, 'sales_person'::public.app_role)
+    public.user_has_app_role_in_tenant(uid, 'owner'::public.app_role, p_tenant_id)
+    OR public.user_has_app_role_in_tenant(uid, 'team_manager'::public.app_role, p_tenant_id)
+    OR public.user_has_app_role_in_tenant(uid, 'sales_person'::public.app_role, p_tenant_id)
     OR (
-      public.has_role(uid, 'campaigner'::public.app_role)
+      public.user_has_app_role_in_tenant(uid, 'campaigner'::public.app_role, p_tenant_id)
       AND t.campaigner_id = public.get_user_campaigner_id(uid)
     )
   );
