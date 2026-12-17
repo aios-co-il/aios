@@ -43,6 +43,10 @@ export function readHistory(value: unknown): Array<HistoryMessage> {
   }
   return value.slice(-12).flatMap((item) => {
     const parsed = historyMessageSchema.safeParse(item);
-    return parsed.success ? [parsed.data] : [];
+    if (!parsed.success) {
+      console.warn("[run-agent-parliament] skipped malformed history entry");
+      return [];
+    }
+    return [parsed.data];
   });
 }
