@@ -1,4 +1,5 @@
-project_id = "nzuaubfalileuihehlso"
+# Linked project IDs live on [remotes.develop] and [remotes.production] only. A top-level
+# project_id equal to [remotes.production] makes the Supabase CLI fail function deploys.
 
 [db.seed]
 enabled = true
@@ -64,8 +65,8 @@ GOOGLE_CLIENT_SECRET = "env(GOOGLE_CLIENT_SECRET)"
 
 # Production overrides. Every branch, including `develop`, uses the base config above;
 # Production keeps its live Auth values (read from the live project on 2026-10-22); its secrets come from .env.production.
-# The base `project_id` is Production; do not repeat it here (Supabase CLI rejects duplicate remote/base ids).
 [remotes.production]
+project_id = "nzuaubfalileuihehlso"
 
 [remotes.production.auth]
 site_url = "https://aios.co.il"
