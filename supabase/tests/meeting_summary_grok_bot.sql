@@ -23,6 +23,7 @@ DECLARE
   v_member uuid;
   v_refused boolean;
   v_rls_tenant uuid;
+  v_rls_insert uuid;
 BEGIN
   SELECT id INTO v_tenant FROM public.tenants ORDER BY id LIMIT 1;
   SELECT id INTO v_other FROM public.tenants WHERE id <> v_tenant ORDER BY id LIMIT 1;
@@ -295,10 +296,19 @@ BEGIN
     RAISE EXCEPTION 'tenant owner must read Grok settings row';
   END IF;
 
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA Grok RLS insert', 'qa-grok-ins-' || gen_random_uuid())
+  RETURNING id INTO v_rls_insert;
+  INSERT INTO public.tenant_users (user_id, tenant_id, role)
+  VALUES (v_owner, v_rls_insert, 'owner');
+  UPDATE public.user_active_tenant
+  SET tenant_id = v_rls_insert
+  WHERE user_id = v_owner;
+
   v_refused := false;
   BEGIN
     INSERT INTO public.tenant_meeting_summary_grok (tenant_id, enabled)
-    VALUES (v_rls_tenant, true);
+    VALUES (v_rls_insert, true);
   EXCEPTION WHEN insufficient_privilege THEN
     v_refused := true;
   END;
@@ -306,15 +316,14 @@ BEGIN
     RAISE EXCEPTION 'non-super-admin owner must not insert Grok settings';
   END IF;
 
-  v_refused := false;
-  BEGIN
-    UPDATE public.tenant_meeting_summary_grok
-    SET grok_webhook_url = 'https://evil.example'
-    WHERE tenant_id = v_rls_tenant;
-  EXCEPTION WHEN insufficient_privilege THEN
-    v_refused := true;
-  END;
-  IF NOT v_refused THEN
+  UPDATE public.user_active_tenant
+  SET tenant_id = v_rls_tenant
+  WHERE user_id = v_owner;
+
+  UPDATE public.tenant_meeting_summary_grok
+  SET grok_webhook_url = 'https://evil.example'
+  WHERE tenant_id = v_rls_tenant;
+  IF FOUND THEN
     RAISE EXCEPTION 'non-super-admin owner must not update Grok webhook URL';
   END IF;
 
