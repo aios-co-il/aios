@@ -4,7 +4,7 @@ import { readChatCompletion } from "./llm-response.ts";
 Deno.test("readChatCompletion reads the first message and usage", () => {
   const call = {
     id: "c1",
-    type: "function",
+    type: "function" as const,
     function: { name: "t", arguments: "{}" },
     extra_content: { google: { thought_signature: "keep-signature" } },
   };
