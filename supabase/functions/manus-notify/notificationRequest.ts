@@ -25,12 +25,21 @@ export function readNotifyRequest(value: unknown) {
 
 const notifyStepSchema = z
   .object({
-    green_api_integration_id: z.string().optional().catch(undefined),
-    integration_id: z.string().optional().catch(undefined),
+    green_api_integration_id: z.unknown().optional(),
+    integration_id: z.unknown().optional(),
   })
   .catch({});
 
 /** Read the configured delivery identifiers from the stored action step. */
 export function readNotifyStep(value: unknown) {
-  return notifyStepSchema.parse(value);
+  const fields = notifyStepSchema.parse(value);
+  const integrationId =
+    fields.green_api_integration_id || fields.integration_id || null;
+
+  if (integrationId !== null && typeof integrationId !== "string") {
+    console.error("[manus-notify] invalid configured integration identifier");
+    return null;
+  }
+
+  return { integrationId };
 }

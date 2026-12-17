@@ -42,8 +42,11 @@ export async function sendViaActionStep(
   } = args;
 
   const cfg = readNotifyStep(step.configuration);
-  const integrationId =
-    cfg.green_api_integration_id || cfg.integration_id || null;
+  if (!cfg) {
+    return false;
+  }
+
+  const { integrationId } = cfg;
 
   let groupId: string | null = null;
   if (isGroup && chatId) {
