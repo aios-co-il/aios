@@ -48,6 +48,11 @@ export async function callerDenied(
   action: string,
 ): Promise<Response | null> {
   if (!userId) {
+    if (ADMIN_ACTIONS.includes(action)) {
+      console.log(
+        `[github-agent] service-role call for admin action ${action} (tenant ${tenantId})`,
+      );
+    }
     return null;
   }
   if (await isSuperAdminUser(sb, userId)) {
