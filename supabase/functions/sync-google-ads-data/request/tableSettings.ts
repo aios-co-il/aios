@@ -1,5 +1,5 @@
 import { z } from "npm:zod@3.25.76";
-import { jsonSchema } from "../../_shared/google-oauth/tenant-connection.ts";
+import { jsonSchema } from "../../_shared/json-column.ts";
 
 const optionalText = z.string().optional().catch(undefined);
 const accountId = z.union([z.string(), z.number()]).nullish().catch(undefined);
