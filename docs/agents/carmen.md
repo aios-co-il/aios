@@ -376,3 +376,5 @@ Carmen must support voice on **both** her surfaces — keep this true going forw
 - Workshop image invocation reuses the request client through `functions.invoke`, retaining the 170-second abort signal and a local-generation fallback only for HTTP 404.
 
 - Workshop local-image fallback accepts a nonempty string `image_url`; malformed image values use the existing image-error response. Tool rejection handling narrows message-bearing values before reading their message, including null rejections.
+
+- Manual automation run replies follow `src/components/automations/manual-trigger/triggerReply.ts`: report failed, skipped and quiet-hour-held runs in the dialog; malformed replies take the existing error path.

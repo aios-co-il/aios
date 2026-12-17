@@ -12,6 +12,7 @@ import { log, resetWorld, world } from "./manualTriggerWorld.test-fixture";
 import { scenario, type Step } from "./manualTriggerScenarios.test-fixture";
 import { ManualTriggerDialog } from "../ManualTriggerDialog";
 
+// AIO-87: malformed answers now use the dialog error path instead of a success bubble.
 const SEEDS = 400;
 const tick = async (n = 5) => {
   for (let i = 0; i < n; i++) {
@@ -101,7 +102,7 @@ describe("ManualTriggerDialog characterization", () => {
     }
     const digest = createHash("sha256").update(hashes.join(",")).digest("hex");
     expect(digest).toBe(
-      "bb35846ee334c3ebec2b6fd499ebfd6bebe367ce695bf8bc390d6c7b868f32d5",
+      "232a88b180320c868fd5255ec7b467dd1db549a254286188504064cfb7e95482",
     );
   }, 120_000);
 });
