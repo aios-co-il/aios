@@ -173,6 +173,8 @@ BEGIN
 
   v_blocked := false;
   BEGIN
+    PERFORM set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
     PERFORM set_config('aios.skip_lead_status_validation', '1', true);
     SET LOCAL ROLE authenticated;
     INSERT INTO public.leads (tenant_id, company_name, status)
@@ -186,6 +188,7 @@ BEGIN
   END;
   RESET ROLE;
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'skip_lead_status_validation must not apply to authenticated role';
   END IF;
@@ -197,6 +200,8 @@ BEGIN
 
   v_blocked := false;
   BEGIN
+    PERFORM set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
     PERFORM set_config('aios.allow_pipeline_stage_with_leads', '1', true);
     SET LOCAL ROLE authenticated;
     DELETE FROM public.lead_pipeline_stages WHERE id = v_stage_bypass;
@@ -209,6 +214,7 @@ BEGIN
   END;
   RESET ROLE;
   PERFORM set_config('aios.allow_pipeline_stage_with_leads', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'allow_pipeline_stage_with_leads must not apply to authenticated role';
   END IF;
