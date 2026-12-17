@@ -10,20 +10,32 @@ import {
 } from "../meeting-summary-cursor.ts";
 import type { MeetingSummaryJob } from "../meeting-summary-prompts.ts";
 import { dispatchMeetingSummaryToClaude } from "./claude-route.ts";
+import {
+  meetingSummarySkipCursorThreshold,
+  shouldSkipCursorDispatch,
+} from "./long-transcript.ts";
 
 /** The summary request, as the pipeline and the summarize button pass it. */
 export type SummaryDispatchArgs = Parameters<
   typeof dispatchMeetingSummaryToCursor
 >[1];
 
+export type MeetingSummaryDispatchHooks = {
+  dispatchClaude?: typeof dispatchMeetingSummaryToClaude;
+  dispatchCursor?: typeof dispatchMeetingSummaryToCursor;
+};
+
 /** Hands the summary to Claude, else to Cursor; failures fall through to the next one. */
 export async function dispatchMeetingSummary(
   sb: DbClient,
   args: SummaryDispatchArgs,
+  hooks: MeetingSummaryDispatchHooks = {},
 ): Promise<SummaryDispatch> {
+  const dispatchClaude = hooks.dispatchClaude ?? dispatchMeetingSummaryToClaude;
+  const dispatchCursor = hooks.dispatchCursor ?? dispatchMeetingSummaryToCursor;
   // The thread reads the stored transcript, so a transcript the user edited goes to Cursor or local.
   const claude = (await storedTranscriptMatches(sb, args))
-    ? await dispatchMeetingSummaryToClaude(sb, {
+    ? await dispatchClaude(sb, {
         tenantId: args.tenantId,
         recordingId: args.recordingId,
         recordingInfo: args.recordingInfo,
@@ -41,7 +53,20 @@ export async function dispatchMeetingSummary(
       claude.detail ?? claude.reason,
     );
   }
-  return await dispatchMeetingSummaryToCursor(sb, args);
+  if (shouldSkipCursorDispatch(args.transcript)) {
+    const threshold = meetingSummarySkipCursorThreshold();
+    console.log(
+      "[meeting-summary] routing long transcript to long-context model (skip Cursor)",
+      {
+        tenant_id: args.tenantId,
+        recording_id: args.recordingId,
+        transcript_chars: (args.transcript ?? "").length,
+        threshold,
+      },
+    );
+    return { ok: false, reason: "not_configured" };
+  }
+  return await dispatchCursor(sb, args);
 }
 
 /** True when the recording's stored transcript is the one being summarized. */
