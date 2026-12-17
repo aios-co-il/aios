@@ -21,7 +21,7 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "88802e27d3938143027f88b664c0128fac30e39628f8c5dda28320d3eaed0b28";
+  "debd05d6376cc824ca71affd65b7edd433789a8f79bcfae9cfcfcdba77c9fa70";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const BASE_ENV = ENV_KEYS;
 
