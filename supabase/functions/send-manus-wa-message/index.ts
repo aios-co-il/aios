@@ -358,10 +358,8 @@ Deno.serve(async (req) => {
       console.error("Failed to save message:", insertError);
     }
 
-    return new Response(
-      JSON.stringify({ success: true, messageId: respData.messageId }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    // prettier-ignore
+    return new Response(JSON.stringify({ success: true, messageId: respData.messageId }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
     if (isLineGatewayRefusedError(e)) {
       return gatewayRefusedResponse(e, corsHeaders);
