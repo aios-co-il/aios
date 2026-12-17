@@ -1,0 +1,83 @@
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import {
+  servedHandler,
+  withRuntime,
+} from "../_shared/testing/served-handler.ts";
+import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
+
+Deno.test(
+  "invalid Woo order fails the site before writes or checkpoint",
+  async () => {
+    const db = fakeSupabaseHttp({
+      supabaseUrl: "https://db.invalid",
+      tables: {
+        social_media_wordpress_sites: [
+          {
+            id: "site",
+            tenant_id: "tenant",
+            site_url: "https://shop.invalid",
+            is_active: true,
+            woocommerce_enabled: true,
+            woo_sync_enabled: true,
+            woocommerce_consumer_key: "key",
+            woocommerce_consumer_secret: "secret",
+          },
+        ],
+      },
+      other: (url) =>
+        new Response(
+          JSON.stringify(
+            url.pathname.endsWith("/orders")
+              ? [{ id: 1, status: { malformed: true } }]
+              : [],
+          ),
+          { headers: { "Content-Type": "application/json" } },
+        ),
+    });
+
+    await withRuntime(
+      {
+        env: {
+          SUPABASE_URL: "https://db.invalid",
+          SUPABASE_SERVICE_ROLE_KEY: "test",
+        },
+        fetch: db.fetch,
+      },
+      async () => {
+        const handler = await servedHandler(
+          new URL("./index.ts", import.meta.url),
+        );
+        const response = await handler(
+          new Request("https://function.invalid", {
+            method: "POST",
+            body: JSON.stringify({ site_id: "site", tenant_id: "tenant" }),
+          }),
+        );
+        assertEquals(response.status, 200);
+        const result = await response.json();
+        assertEquals(result.success, false);
+        assert(
+          !db.calls.some(
+            (call) =>
+              call.method !== "GET" &&
+              /\/woocommerce_orders$/.test(call.url.pathname),
+          ),
+        );
+        assert(
+          !db.calls.some(
+            (call) =>
+              call.method === "PATCH" &&
+              /\/social_media_wordpress_sites$/.test(call.url.pathname),
+          ),
+        );
+        assert(
+          db.calls.some(
+            (call) =>
+              call.method === "PATCH" &&
+              /\/woocommerce_sync_log$/.test(call.url.pathname),
+          ),
+        );
+      },
+    );
+  },
+);
