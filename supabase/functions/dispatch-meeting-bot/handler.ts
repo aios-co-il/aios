@@ -23,6 +23,13 @@ import { insertSession, sendBot } from "./session.ts";
 import { resolveSummaryTarget } from "./summary-target.ts";
 import { refuseOutsideTenant } from "./tenant-gate.ts";
 
+/** Waits out an abandoned picture fetch so its warnings stay on this request. */
+async function settlePictureLoading(
+  picture: Promise<string | null>,
+): Promise<void> {
+  await picture.catch(() => null);
+}
+
 /** Sends the bot to the meeting and answers with the session and bot ids. */
 export async function handleDispatchMeetingBot(
   req: Request,
@@ -122,6 +129,7 @@ export async function handleDispatchMeetingBot(
       created_by: userId,
     });
     if (sessionId instanceof Response) {
+      await settlePictureLoading(pictureLoading);
       return sessionId;
     }
 
