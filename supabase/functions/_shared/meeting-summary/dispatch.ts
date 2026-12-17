@@ -1,7 +1,7 @@
 /**
- * Where a meeting summary is written outside this function (aios#1769): the org's Claude
- * summary thread first, then Cursor Direct. not_configured from both means the caller writes
- * the summary with the platform model itself.
+ * Where a meeting summary is written outside this function (aios#1769): Grok Bot when
+ * configured, then the org's Claude summary thread, then Cursor Direct. not_configured
+ * from all three means the caller writes the summary with the platform model itself.
  */
 import type { DbClient } from "../supabase-clients.ts";
 import {
@@ -10,17 +10,37 @@ import {
 } from "../meeting-summary-cursor.ts";
 import type { MeetingSummaryJob } from "../meeting-summary-prompts.ts";
 import { dispatchMeetingSummaryToClaude } from "./claude-route.ts";
+import { dispatchMeetingSummaryToGrok } from "./grok-dispatch.ts";
 
 /** The summary request, as the pipeline and the summarize button pass it. */
 export type SummaryDispatchArgs = Parameters<
   typeof dispatchMeetingSummaryToCursor
 >[1];
 
-/** Hands the summary to Claude, else to Cursor; failures fall through to the next one. */
+export type SummaryDispatchOptions = {
+  /** After a Grok timeout, skip Grok and use Claude → Cursor → model. */
+  skipGrok?: boolean;
+};
+
+/** Hands the summary to Grok, else Claude, else Cursor; failures fall through. */
 export async function dispatchMeetingSummary(
   sb: DbClient,
   args: SummaryDispatchArgs,
+  options: SummaryDispatchOptions = {},
 ): Promise<SummaryDispatch> {
+  if (!options.skipGrok && (await storedTranscriptMatches(sb, args))) {
+    const grok = await dispatchMeetingSummaryToGrok(sb, args);
+    if (grok.ok) {
+      return grok;
+    }
+    if (grok.reason !== "not_configured") {
+      console.error(
+        "[meeting-summary] Grok summary was not sent; trying Claude:",
+        grok.detail ?? grok.reason,
+      );
+    }
+  }
+
   // The thread reads the stored transcript, so a transcript the user edited goes to Cursor or local.
   const claude = (await storedTranscriptMatches(sb, args))
     ? await dispatchMeetingSummaryToClaude(sb, {
