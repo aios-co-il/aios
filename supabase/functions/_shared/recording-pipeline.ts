@@ -9,6 +9,8 @@ import { tenantSummaryKey } from "./meeting-summary-openrouter.ts";
 import { matchRecordingToClient } from "./recording-match.ts";
 import { enrichRecordingFromCalendar } from "./calendar-recording-match.ts";
 import { resolveOpenAIKey } from "./ai.ts";
+import { logRecordingPipeline } from "./meeting-pipeline-log.ts";
+
 export interface RecordingRow {
   id: string;
   tenant_id: string;
@@ -72,10 +74,8 @@ export async function runRecordingPipeline(
       },
     );
     if (!transcribeResponse.ok) {
-      console.error(
-        "[recording-pipeline] transcription failed:",
-        await transcribeResponse.text(),
-      );
+      await transcribeResponse.text();
+      logRecordingPipeline(recording, "transcribe", "failed", "error");
       return;
     }
     const transcribeResult = await transcribeResponse.json();
@@ -84,7 +84,7 @@ export async function runRecordingPipeline(
   }
 
   if (!transcription?.trim()) {
-    console.log("[recording-pipeline] no transcription, stopping");
+    logRecordingPipeline(recording, "transcribe", "empty");
     return;
   }
 
@@ -223,9 +223,7 @@ export async function runRecordingPipeline(
         .join(", ") || "פגישה פנימית";
   } else {
     if (!agencyId) {
-      console.error(
-        "[recording-pipeline] no agency available for general summary",
-      );
+      logRecordingPipeline(recording, "summary", "no_agency", "error");
       return;
     }
     const { data: agency } = await admin
@@ -253,22 +251,25 @@ export async function runRecordingPipeline(
     assignClientFromSummary: unrecognized,
   });
   if (dispatched.ok) {
-    console.log(
-      "[recording-pipeline] summary handed off (Claude or Cursor)",
-      dispatched.external_url,
-    );
     return;
   }
   if (dispatched.reason !== "not_configured") {
-    console.error(
-      "[recording-pipeline] summary hand-off failed:",
+    logRecordingPipeline(
+      recording,
+      "summary_dispatch",
       dispatched.reason,
-      dispatched.detail || "",
+      "error",
     );
   }
 
   if (!OPENAI_API_KEY) {
-    return console.error("[recording-pipeline] OPENAI_API_KEY not configured");
+    logRecordingPipeline(
+      recording,
+      "summary",
+      "openai_not_configured",
+      "error",
+    );
+    return;
   }
   const { markdown: summary, model } = await generateMeetingSummary(
     {

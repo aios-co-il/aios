@@ -15,6 +15,10 @@ import {
   recallTranscriptToText,
   retrieveRecallBot,
 } from "./recall.ts";
+import {
+  logMeetingBotFinalize,
+  logMeetingBotStep,
+} from "./meeting-pipeline-log.ts";
 import { runRecordingPipeline } from "./recording-pipeline.ts";
 import { defaultBotTopic, type MeetingPlatform } from "./meeting-url.ts";
 import { DEFAULT_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
@@ -72,8 +76,18 @@ export async function finalizeMeetingBotSession(
   session: MeetingBotSession,
 ): Promise<FinalizeResult> {
   const botId = session.external_bot_id;
+  logMeetingBotStep(session, session.zoom_recording_id, "start", "started");
   if (!botId) {
-    return { outcome: "failed", detail: "session has no external_bot_id" };
+    return logMeetingBotFinalize(
+      session,
+      session.zoom_recording_id,
+      "validate",
+      {
+        outcome: "failed",
+        detail: "session has no external_bot_id",
+      },
+      "error",
+    );
   }
 
   const botData = await retrieveRecallBot(botId);
@@ -104,10 +118,15 @@ export async function finalizeMeetingBotSession(
           updated_at: new Date().toISOString(),
         })
         .eq("id", session.id);
-      return {
-        outcome: "awaiting_transcript",
-        detail: "no media available yet",
-      };
+      return logMeetingBotFinalize(
+        session,
+        session.zoom_recording_id,
+        "media",
+        {
+          outcome: "awaiting_transcript",
+          detail: "no media available yet",
+        },
+      );
     }
     // status_detail already carries Recall's sub_code, so leave it in place.
     await admin
@@ -117,7 +136,10 @@ export async function finalizeMeetingBotSession(
         updated_at: new Date().toISOString(),
       })
       .eq("id", session.id);
-    return { outcome: "no_recording", detail: "bot produced no media" };
+    return logMeetingBotFinalize(session, session.zoom_recording_id, "media", {
+      outcome: "no_recording",
+      detail: "bot produced no media",
+    });
   }
 
   const preferScribeRetranscribe = meetingBotRetranscribeScribeEnabled();
@@ -129,13 +151,22 @@ export async function finalizeMeetingBotSession(
         const parsed = recallTranscriptToText(await trRes.json());
         recallTranscription = parsed.trim() ? parsed : null;
       } else {
-        console.error(
-          "[meeting-bot-finalize] transcript fetch failed",
-          trRes.status,
+        logMeetingBotStep(
+          session,
+          session.zoom_recording_id,
+          "transcript",
+          `fetch_http_${trRes.status}`,
+          "error",
         );
       }
-    } catch (trErr) {
-      console.error("[meeting-bot-finalize] transcript download error", trErr);
+    } catch {
+      logMeetingBotStep(
+        session,
+        session.zoom_recording_id,
+        "transcript",
+        "fetch_error",
+        "error",
+      );
     }
   }
   let transcription: string | null = preferScribeRetranscribe
@@ -230,7 +261,8 @@ export async function finalizeMeetingBotSession(
   // The webhook and the reconcile cron can both finalize a session; a second
   // run must not summarize again or undo the first run's name (AIO-587).
   if (alreadySummarized(existing)) {
-    return await finishAlreadySummarized(admin, session);
+    const result = await finishAlreadySummarized(admin, session);
+    return logMeetingBotFinalize(session, recordingId, "idempotent", result);
   }
 
   if (preferScribeRetranscribe && recordingId) {
@@ -263,10 +295,10 @@ export async function finalizeMeetingBotSession(
           updated_at: new Date().toISOString(),
         })
         .eq("id", session.id);
-      return {
+      return logMeetingBotFinalize(session, recordingId, "transcript", {
         outcome: "awaiting_transcript",
         detail: `transcript status: ${transcriptStatus}`,
-      };
+      });
     }
 
     // Fall back to Whisper on the small mixed-audio artifact when Recall's
@@ -281,8 +313,14 @@ export async function finalizeMeetingBotSession(
           audioUrl,
           MAX_WHISPER_FALLBACK_BYTES,
         );
-      } catch (audErr) {
-        console.error("[meeting-bot-finalize] audio fallback failed", audErr);
+      } catch {
+        logMeetingBotStep(
+          session,
+          recordingId,
+          "audio_fallback",
+          "error",
+          "error",
+        );
       }
     }
 
@@ -301,8 +339,11 @@ export async function finalizeMeetingBotSession(
 
   // A run that started before ours may have summarized while we downloaded.
   if (await hasSummaryNow(admin, session.tenant_id, recording.id)) {
-    return await finishAlreadySummarized(admin, session);
+    const result = await finishAlreadySummarized(admin, session);
+    return logMeetingBotFinalize(session, recordingId, "idempotent", result);
   }
+
+  logMeetingBotStep(session, recordingId, "pipeline", "started");
 
   await waitForMeetingBotVideoCopy(
     admin,
@@ -332,12 +373,12 @@ export async function finalizeMeetingBotSession(
     })
     .eq("id", session.id);
 
-  return {
+  return logMeetingBotFinalize(session, recordingId, "complete", {
     outcome: "done",
     detail: transcription
       ? `transcript ${transcription.length} chars`
       : "transcribed via fallback",
-  };
+  });
 }
 
 /**

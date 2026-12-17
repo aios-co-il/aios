@@ -3,6 +3,7 @@ import type {
   FinalizeResult,
   MeetingBotSession,
 } from "../meeting-bot-finalize.ts";
+import { logMeetingBotFinalize } from "../meeting-pipeline-log.ts";
 import { AWAITING_VIDEO, withinVideoRetention } from "./video-storage.ts";
 
 /**
@@ -45,10 +46,10 @@ export async function waitForStoredVideo(
     if (waitError) {
       throw new Error(`marking the video wait failed: ${waitError.message}`);
     }
-    return {
+    return logMeetingBotFinalize(session, recordingId, "video_wait", {
       outcome: "awaiting_video",
       detail: "transcribes from the stored video once it is copied",
-    };
+    });
   }
 
   const { error: failError } = await admin
@@ -65,5 +66,14 @@ export async function waitForStoredVideo(
       `recording the session failure failed: ${failError.message}`,
     );
   }
-  return { outcome: "failed", detail: "no transcript and no usable audio" };
+  return logMeetingBotFinalize(
+    session,
+    recordingId,
+    "transcript",
+    {
+      outcome: "failed",
+      detail: "no transcript and no usable audio",
+    },
+    "error",
+  );
 }
