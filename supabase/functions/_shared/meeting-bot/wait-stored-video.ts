@@ -1,21 +1,17 @@
-// When Recall gives no transcript and no usable audio, the copied video is the
-// last source transcribe-recording can read (file_path).
 import type { DbClient } from "../supabase-clients.ts";
 import type {
   FinalizeResult,
   MeetingBotSession,
 } from "../meeting-bot-finalize.ts";
 import { logMeetingBotFinalize } from "../meeting-pipeline-log.ts";
-import {
-  AWAITING_VIDEO,
-  startVideoStorage,
-  withinVideoRetention,
-} from "./video-storage.ts";
+import { AWAITING_VIDEO, withinVideoRetention } from "./video-storage.ts";
 
 /**
- * Null when the video is stored and the pipeline can run. Otherwise starts the
- * copy and parks the session as done/awaiting_video, or marks it failed when
- * there is no video or Recall's media is past the retention window.
+ * With no Recall transcript and no usable audio, the stored video is the last
+ * source transcribe-recording can read (it uses file_path). Null when the video
+ * is stored and the pipeline can run. Otherwise parks the session as
+ * done/awaiting_video, or marks it failed when there is no video or Recall's
+ * media is past the retention window.
  */
 export async function waitForStoredVideo(
   admin: DbClient,
@@ -50,7 +46,6 @@ export async function waitForStoredVideo(
     if (waitError) {
       throw new Error(`marking the video wait failed: ${waitError.message}`);
     }
-    await startVideoStorage(admin, session);
     return logMeetingBotFinalize(session, recordingId, "video_wait", {
       outcome: "awaiting_video",
       detail: "transcribes from the stored video once it is copied",

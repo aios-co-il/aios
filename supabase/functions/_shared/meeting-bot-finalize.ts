@@ -5,11 +5,11 @@
 // never reached `done` (edge function killed mid-download, transcript artifact
 // still processing when the meeting ended, etc.).
 import {
-  meetingBotMediaPath,
-  RECORDINGS_BUCKET,
-  startVideoStorage,
-} from "./meeting-bot/video-storage.ts";
+  queueMeetingBotVideoCopy,
+  waitForMeetingBotVideoCopy,
+} from "./meeting-bot/pipeline-video.ts";
 import { waitForStoredVideo } from "./meeting-bot/wait-stored-video.ts";
+import type { DbClient } from "./supabase-clients.ts";
 import {
   extractRecallDownloads,
   recallTranscriptToText,
@@ -32,6 +32,11 @@ import {
   type RecordingName,
   recordingRowFor,
 } from "./meeting-bot/existing-recording.ts";
+import { storeMeetingBotMixedAudio } from "./meeting-bot/mixed-audio.ts";
+import {
+  meetingBotRetranscribeScribeEnabled,
+  refreshMeetingBotTranscriptionFromScribe,
+} from "./meeting-bot/scribe-retranscribe.ts";
 
 // Whisper's own ceiling is 25MB; only hand it the small mixed-audio artifact.
 const MAX_WHISPER_FALLBACK_BYTES = 24 * 1024 * 1024;
@@ -63,35 +68,6 @@ export interface MeetingBotSession {
   joined_at: string | null;
   ended_at: string | null;
   created_by: string | null;
-}
-
-interface FetchedMedia {
-  blob: Blob | null;
-  tooLarge: boolean;
-}
-
-/** Download a media artifact unless it is too big to hold in memory. */
-async function fetchMediaIfSmallEnough(
-  url: string,
-  maxBytes: number,
-): Promise<FetchedMedia> {
-  const res = await fetch(url);
-  if (!res.ok) {
-    await res.body?.cancel();
-    throw new Error(`media download failed (${res.status})`);
-  }
-
-  const declared = Number(res.headers.get("content-length") || 0);
-  if (declared > maxBytes) {
-    await res.body?.cancel();
-    return { blob: null, tooLarge: true };
-  }
-
-  const blob = await res.blob();
-  if (blob.size > maxBytes) {
-    return { blob: null, tooLarge: true };
-  }
-  return { blob, tooLarge: false };
 }
 
 // deno-lint-ignore no-explicit-any
@@ -166,13 +142,14 @@ export async function finalizeMeetingBotSession(
     });
   }
 
-  let transcription: string | null = null;
+  const preferScribeRetranscribe = meetingBotRetranscribeScribeEnabled();
+  let recallTranscription: string | null = null;
   if (transcriptUrl) {
     try {
       const trRes = await fetch(transcriptUrl);
       if (trRes.ok) {
         const parsed = recallTranscriptToText(await trRes.json());
-        transcription = parsed.trim() ? parsed : null;
+        recallTranscription = parsed.trim() ? parsed : null;
       } else {
         logMeetingBotStep(
           session,
@@ -192,6 +169,9 @@ export async function finalizeMeetingBotSession(
       );
     }
   }
+  let transcription: string | null = preferScribeRetranscribe
+    ? null
+    : recallTranscription;
 
   // Reuse the row from an earlier attempt so retries never duplicate recordings.
   const existing = await findExistingRecording(admin, session, botId);
@@ -274,6 +254,10 @@ export async function finalizeMeetingBotSession(
     })
     .eq("id", session.id);
 
+  // Queue the Recall copy as soon as the row exists so Storage keeps pace with
+  // summarization instead of starting only after the pipeline returns.
+  await queueMeetingBotVideoCopy(admin, session, videoUrl);
+
   // The webhook and the reconcile cron can both finalize a session; a second
   // run must not summarize again or undo the first run's name (AIO-587).
   if (alreadySummarized(existing)) {
@@ -281,10 +265,26 @@ export async function finalizeMeetingBotSession(
     return logMeetingBotFinalize(session, recordingId, "idempotent", result);
   }
 
+  if (preferScribeRetranscribe && recordingId) {
+    const scribeText = await refreshMeetingBotTranscriptionFromScribe(
+      admin,
+      session,
+      recordingId,
+      recallTranscription,
+      audioUrl,
+      MAX_WHISPER_FALLBACK_BYTES,
+    );
+    if (scribeText) {
+      transcription = scribeText;
+      recording.transcription = scribeText;
+    }
+  }
+
   // No transcript yet. Recall's own artifact is still the best source, so wait
   // for a later retry rather than burning a Whisper pass on partial media.
   if (!transcription) {
-    if (!waitedTooLong && transcriptStatus !== "failed") {
+    const awaitingRecallOnly = !preferScribeRetranscribe || !audioUrl;
+    if (awaitingRecallOnly && !waitedTooLong && transcriptStatus !== "failed") {
       await admin
         .from("meeting_bot_sessions")
         .update({
@@ -304,28 +304,15 @@ export async function finalizeMeetingBotSession(
     // Fall back to Whisper on the small mixed-audio artifact when Recall's
     // transcription failed outright or is never going to arrive.
     let fallbackDone = false;
-    if (audioUrl) {
+    if (audioUrl && recordingId) {
       try {
-        const { blob } = await fetchMediaIfSmallEnough(
+        fallbackDone = await storeMeetingBotMixedAudio(
+          admin,
+          session,
+          recordingId,
           audioUrl,
           MAX_WHISPER_FALLBACK_BYTES,
         );
-        if (blob) {
-          const audioPath = meetingBotMediaPath(session, "mp3");
-          const { error: upErr } = await admin.storage
-            .from(RECORDINGS_BUCKET)
-            .upload(audioPath, blob, {
-              contentType: "audio/mpeg",
-              upsert: true,
-            });
-          if (!upErr) {
-            await admin
-              .from("zoom_recordings")
-              .update({ audio_file_path: audioPath })
-              .eq("id", recordingId);
-            fallbackDone = true;
-          }
-        }
       } catch {
         logMeetingBotStep(
           session,
@@ -357,6 +344,14 @@ export async function finalizeMeetingBotSession(
   }
 
   logMeetingBotStep(session, recordingId, "pipeline", "started");
+
+  await waitForMeetingBotVideoCopy(
+    admin,
+    session.tenant_id,
+    recording.id,
+    videoUrl,
+  );
+
   try {
     await runRecordingPipeline(admin, {
       recording,
@@ -367,9 +362,7 @@ export async function finalizeMeetingBotSession(
   } finally {
     // Queue the copy even when the pipeline throws: the video retry only
     // picks up done sessions, and Recall drops the media after retention.
-    if (videoUrl) {
-      await startVideoStorage(admin, session);
-    }
+    await queueMeetingBotVideoCopy(admin, session, videoUrl);
   }
 
   await admin
