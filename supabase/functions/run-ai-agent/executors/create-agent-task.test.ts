@@ -1,6 +1,11 @@
 import { bindToolRoute } from "../tool-execution/route.ts";
 import { describe, it } from "jsr:@std/testing/bdd";
-import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
+import {
+  assert,
+  assertEquals,
+  assertObjectMatch,
+  assertRejects,
+} from "jsr:@std/assert@1";
 import { executeCreateAgentTask } from "./create-agent-task.ts";
 import type { ToolWhatsAppNotify } from "../tool-context.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
@@ -118,3 +123,29 @@ describe("agent task priority defaults", () => {
     });
   }
 });
+
+Deno.test(
+  "rejects fallback agent_id from another tenant before inserting",
+  async () => {
+    const fixture = executorClient([null], 200, { agentId: null });
+
+    await assertRejects(
+      () =>
+        executeCreateAgentTask(
+          { title: "Task", agent_id: "other-tenant-agent" },
+          fixture.context,
+        ),
+      Error,
+      "Agent not found in accessible tenants",
+    );
+
+    assertEquals(
+      fixture.calls.map((call) => [call.method, new URL(call.url).pathname]),
+      [["GET", "/rest/v1/ai_agents"]],
+    );
+    assertEquals(
+      new URL(fixture.calls[0].url).searchParams.get("tenant_id"),
+      "in.(t1,shared)",
+    );
+  },
+);

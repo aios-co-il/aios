@@ -56,7 +56,9 @@ Deno.test("engineLine says where the messages go", () => {
 
 Deno.test("sendToEngine keeps the project's messages", async (t) => {
   await t.step("on a route that runs on Claude", async () => {
+    const { db } = fakeDb([CTO]);
     const routed = await sendToEngine(
+      db,
       message("CTO תבדוק"),
       { route: CTO, content: "תבדוק" },
       null,
@@ -65,7 +67,9 @@ Deno.test("sendToEngine keeps the project's messages", async (t) => {
   });
 
   await t.step("with a picture, on any engine", async () => {
+    const { db } = fakeDb([CTO]);
     const routed = await sendToEngine(
+      db,
       { ...message("CTO תבדוק"), picture: {} },
       { route: { ...CTO, engine: "cursor" }, content: "תבדוק" },
       null,

@@ -18,10 +18,19 @@ export type SsoDeps = {
   caller: typeof requireAuth;
   /** The gateway's base address (WA_GATEWAY_URL), or "" when it is not configured. */
   gatewayUrl: string;
+  /** Active tenant for this SSO handoff (validated membership). */
+  resolveTenantId: (
+    userId: string,
+    requestedTenantId: string | null,
+  ) => Promise<string | null>;
+  /** Writes app_metadata.tenant_id before minting the magic link. */
+  stampTenantId: (userId: string, tenantId: string) => Promise<boolean>;
   /** The email of the AIOS account, read with the service key. */
   emailOf: (userId: string) => Promise<string | null>;
   /** A one-time sign-in token for that email (auth.admin.generateLink magiclink). */
   mintToken: (email: string) => Promise<string | null>;
+  /** tenant_id from the client (current /t/<slug>/ route). */
+  requestedTenantId: string | null;
 };
 
 /** The response to one request. */
@@ -45,6 +54,19 @@ export async function handleSso(
   if (!base) {
     console.error("[wa-gateway-sso] WA_GATEWAY_URL is not set");
     return reply({ error: "not_configured" }, 500);
+  }
+
+  const tenantId = await deps.resolveTenantId(
+    caller.userId,
+    deps.requestedTenantId,
+  );
+  if (!tenantId) {
+    return reply({ error: "no_tenant" }, 403);
+  }
+
+  const stamped = await deps.stampTenantId(caller.userId, tenantId);
+  if (!stamped) {
+    return reply({ error: "tenant_stamp_failed" }, 502);
   }
 
   const email = await deps.emailOf(caller.userId);

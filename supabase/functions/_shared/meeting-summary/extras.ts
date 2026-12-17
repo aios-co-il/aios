@@ -1,32 +1,20 @@
-// The short WhatsApp version and the task list of a meeting summary
-// (aios#1769). Both come from the saved full summary, whichever model wrote it,
-// so every summary path gets them the same way.
-import { logAiUsage } from "../ai.ts";
+// Loads meeting extras for a saved summary (short + tasks).
 import { jerusalemYmd } from "../calendarTimeZone.ts";
 import type { DbClient } from "../supabase-clients.ts";
-import { openAISummaryModel } from "./openai.ts";
-import { parseSummaryExtras, type SummaryExtras } from "./extras-parse.ts";
-import {
-  EXTRAS_SCHEMA,
-  SUMMARY_EXTRAS_SYSTEM_PROMPT,
-} from "./extras-prompt.ts";
+import { buildExtrasFromSummaryMarkdown } from "./extras-markdown.ts";
+import { deriveSummaryExtrasWithFallback } from "./extras-derive.ts";
+import type { SummaryExtras } from "./extras-parse.ts";
 
 export type { SummaryExtras, SummaryTask } from "./extras-parse.ts";
 export { SUMMARY_EXTRAS_SYSTEM_PROMPT } from "./extras-prompt.ts";
-
-const OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
-const MAX_EXTRAS_TOKENS = 12_000;
-// The extras are optional and the full summary waits for them, so a stalled
-// request must not hold the save.
-const EXTRAS_TIMEOUT_MS = 90_000;
-
-export interface SummaryExtrasInput {
-  apiKey: string;
-  tenantId: string;
-  summary: string;
-  /** The meeting's date (YYYY-MM-DD), so "next Wednesday" resolves to a date. */
-  meetingDate: string | null;
-}
+export {
+  deriveSummaryExtras,
+  deriveSummaryExtrasWithFallback,
+} from "./extras-derive.ts";
+export {
+  meetingSummaryExtrasModel,
+  type SummaryExtrasInput,
+} from "./extras-model.ts";
 
 /**
  * The short version and tasks of a recording's summary, or null when they
@@ -40,15 +28,13 @@ export async function summaryExtrasForRecording(
   summary: string,
 ): Promise<SummaryExtras | null> {
   try {
-    // Platform key only: the integration-key fallback in resolveOpenAIKey() is
-    // not tenant-scoped, and the extras are optional.
     const apiKey = Deno.env.get("OPENAI_API_KEY");
     if (!apiKey) {
-      console.error(
-        "[meeting-summary] no platform OpenAI key for summary extras",
+      console.error("[meeting-summary-extras] no platform OpenAI key", {
+        tenantId,
         recordingId,
-      );
-      return null;
+      });
+      return buildExtrasFromSummaryMarkdown(summary);
     }
     const { data: recording, error } = await admin
       .from("zoom_recordings")
@@ -57,83 +43,28 @@ export async function summaryExtrasForRecording(
       .eq("id", recordingId)
       .maybeSingle();
     if (error) {
-      console.error(
-        "[meeting-summary] meeting date lookup failed",
+      console.error("[meeting-summary-extras] meeting date lookup failed", {
+        tenantId,
         recordingId,
-        error.message,
-      );
+        error: error.message,
+      });
     }
-    return await deriveSummaryExtras({
+    return await deriveSummaryExtrasWithFallback({
       apiKey,
       tenantId,
       summary,
+      recordingId,
       meetingDate:
         typeof recording?.start_time === "string"
           ? jerusalemYmd(new Date(recording.start_time))
           : null,
     });
   } catch (err) {
-    console.error(
-      "[meeting-summary] summary extras failed",
+    console.error("[meeting-summary-extras] summary extras failed", {
+      tenantId,
       recordingId,
-      err instanceof Error ? err.message : err,
-    );
-    return null;
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return buildExtrasFromSummaryMarkdown(summary);
   }
-}
-
-/**
- * Asks the summary model for the short version and the tasks of a saved
- * summary. Throws on a provider error or a reply that is not valid extras.
- */
-export async function deriveSummaryExtras(
-  input: SummaryExtrasInput,
-  fetchImpl: typeof fetch = fetch,
-  timeoutMs = EXTRAS_TIMEOUT_MS,
-): Promise<SummaryExtras> {
-  const model = openAISummaryModel();
-  const res = await fetchImpl(OPENAI_CHAT_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${input.apiKey}`,
-      "Content-Type": "application/json",
-    },
-    signal: AbortSignal.timeout(timeoutMs),
-    body: JSON.stringify({
-      model,
-      reasoning_effort: "low",
-      max_completion_tokens: MAX_EXTRAS_TOKENS,
-      response_format: { type: "json_schema", json_schema: EXTRAS_SCHEMA },
-      messages: [
-        { role: "system", content: SUMMARY_EXTRAS_SYSTEM_PROMPT },
-        { role: "user", content: buildExtrasUserPrompt(input) },
-      ],
-    }),
-  });
-  if (!res.ok) {
-    const detail = (await res.text()).slice(0, 300);
-    throw new Error(`OpenAI ${model} extras returned ${res.status}: ${detail}`);
-  }
-
-  const data = await res.json();
-  logAiUsage({
-    source: "meeting-summary-extras",
-    model,
-    tokens_in: data?.usage?.prompt_tokens ?? null,
-    tokens_out: data?.usage?.completion_tokens ?? null,
-    tenant_id: input.tenantId,
-  });
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string") {
-    throw new Error(`OpenAI ${model} returned no summary extras`);
-  }
-  return parseSummaryExtras(JSON.parse(content));
-}
-
-/** The user message: the meeting date, when known, and the full summary. */
-function buildExtrasUserPrompt(input: SummaryExtrasInput): string {
-  const date = input.meetingDate
-    ? `תאריך הפגישה: ${input.meetingDate}\n\n`
-    : "";
-  return `${date}הסיכום המלא:\n${input.summary}`;
 }

@@ -2,6 +2,7 @@ import { createTaskInputSchema } from "./create-task-input.ts";
 import type { CreateTaskArgs } from "./task-creation.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { tryCreateCalendarEventForTask } from "./task-calendar.ts";
+import { validateTaskLinkedIds } from "./task-linked-ids.ts";
 
 /** Preserves the existing create_task executor and side-effect order. */
 export async function executeCreateTask(
@@ -18,18 +19,29 @@ export async function executeCreateTask(
     accessibleTenantIds,
   } = context;
 
-  let campaignerId: string | null | undefined = args.campaigner_id;
-  let agencyId = null;
+  let campaignerId: string | null | undefined = input.campaigner_id;
+  let agencyId = await validateTaskLinkedIds(
+    supabase,
+    {
+      campaignerId: input.campaigner_id,
+      clientId: input.client_id ? String(input.client_id) : null,
+      leadId: input.lead_id,
+    },
+    accessibleTenantIds,
+  );
   // Priority: 1) explicit arg, 2) caller identity (from WhatsApp phone), 3) user profile, 4) tenant owner
   if (!campaignerId && callerCampaignerId) {
     campaignerId = callerCampaignerId;
   }
   if (!campaignerId && actorUserId) {
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("campaigner_id")
       .eq("id", actorUserId)
       .single();
+    if (profileError) {
+      throw profileError;
+    }
     campaignerId = profile?.campaigner_id;
   }
   // Fallback for system/WhatsApp without phone match: assign to tenant owner
@@ -48,16 +60,6 @@ export async function executeCreateTask(
         .maybeSingle();
       campaignerId = ownerProfile?.campaigner_id;
     }
-  }
-  // A task for a client belongs to that client's agency — the campaigner's
-  // own agency would file it under the wrong one on the tasks board.
-  if (input.client_id) {
-    const { data: taskClient } = await supabase
-      .from("clients")
-      .select("agency_id")
-      .eq("id", String(input.client_id))
-      .maybeSingle();
-    agencyId = taskClient?.agency_id || null;
   }
   // Without a client: the organization's default agency when the campaigner
   // belongs to it, else one of theirs. An unordered "first" filed a personal
@@ -87,7 +89,7 @@ export async function executeCreateTask(
         .order("created_at", { ascending: true })
         .limit(1)
         .single();
-      agencyId = fallbackAgency?.id;
+      agencyId = fallbackAgency?.id ?? null;
     }
   }
   // The authenticated/WhatsApp caller is the person who gave the task.
