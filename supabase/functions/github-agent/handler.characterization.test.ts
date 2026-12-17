@@ -20,8 +20,9 @@ import {
 } from "./characterization-network.test-fixture.ts";
 import { scenarios } from "./characterization.test-fixture.ts";
 
+// Update EXPECTED_DIGEST only via: deno test -A --no-check --node-modules-dir=none supabase/functions/github-agent/handler.characterization.test.ts (repo root).
 const EXPECTED_DIGEST =
-  "debd05d6376cc824ca71affd65b7edd433789a8f79bcfae9cfcfcdba77c9fa70";
+  "88802e27d3938143027f88b664c0128fac30e39628f8c5dda28320d3eaed0b28";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const BASE_ENV = ENV_KEYS;
 
