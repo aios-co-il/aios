@@ -102,14 +102,21 @@ BEGIN
   SET LOCAL ROLE authenticated;
 
   -- ...reads the Carmen tasks list, goals, heartbeat settings and every other
-  -- table of the group for tenant A only.
+  -- table of the group for tenant A only (approval queue is owner-only).
   FOREACH v_table IN ARRAY v_tables LOOP
+    IF v_table = 'agent_approval_queue' THEN
+      CONTINUE;
+    END IF;
     EXECUTE format('SELECT count(*), count(*) FILTER (WHERE tenant_id = $1) FROM public.%I', v_table)
     INTO v_total, v_own USING v_tenant;
     IF v_total <> 1 OR v_own <> 1 THEN
       RAISE EXCEPTION 'member: % shows % rows, % of them in the own tenant (expected 1 and 1)', v_table, v_total, v_own;
     END IF;
   END LOOP;
+  SELECT count(*) INTO v_total FROM public.agent_approval_queue;
+  IF v_total <> 0 THEN
+    RAISE EXCEPTION 'member: agent_approval_queue must be unreadable (saw % rows)', v_total;
+  END IF;
 
   -- ...creates, edits and deletes goals and Carmen tasks in tenant A only.
   INSERT INTO public.goals (id, tenant_id, title) VALUES (v_new_goal, v_tenant, 'QA member goal');
