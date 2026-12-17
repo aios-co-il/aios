@@ -15,6 +15,3 @@ export type GoogleActionResult = {
   status?: string;
   daily_budget?: unknown;
 };
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { type GadsAuth, gadsAuthFromIntegration } from "./gads-auth.ts";
-import { thrownMessage } from "../_shared/carmen-tools/error.ts";
