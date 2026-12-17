@@ -65,6 +65,17 @@ Deno.test("sanitizing keeps ZWJ inside emoji sequences", () => {
 });
 
 Deno.test(
+  "auto meeting bot topic matches dispatch default after sanitizing",
+  () => {
+    const platform = "teams";
+    const raw = "  מיני  מי ";
+    const topic = defaultMeetingBotTopic(platform, raw);
+    assertEquals(isAutoMeetingBotTopic(topic, platform, raw), true);
+    assertEquals(isAutoMeetingBotTopic("Custom name", platform, raw), false);
+  },
+);
+
+Deno.test(
   "default meeting bot topic uses the sanitized assistant label",
   () => {
     assertEquals(
