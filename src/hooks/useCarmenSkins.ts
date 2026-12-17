@@ -6,7 +6,7 @@ import {
 } from "@/lib/carmenVisibleSkins";
 import { resolveCarmenSkinAvatarUrl } from "@/lib/carmenSkinAvatarUrl";
 import { useCallback } from "react";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "./useCurrentTenant";
 import { setSessionSkin, useSessionSkin } from "@/lib/carmenSessionSkin";
