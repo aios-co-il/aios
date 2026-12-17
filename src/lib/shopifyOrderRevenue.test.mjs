@@ -1,5 +1,5 @@
-import test from "node:test";
-import assert from "node:assert/strict";
+import { expect, test } from "vitest";
+
 import {
   filterShopifyOrdersForRevenue,
   sumShopifyRevenue,
@@ -17,6 +17,6 @@ test("shopify revenue filter", () => {
     ],
     { start: "2026-02-01T00:00:00Z", end: "2026-02-02T00:00:00Z" },
   );
-  assert.equal(orders.length, 1);
-  assert.equal(sumShopifyRevenue(orders), 120);
+  expect(orders).toHaveLength(1);
+  expect(sumShopifyRevenue(orders)).toBe(120);
 });

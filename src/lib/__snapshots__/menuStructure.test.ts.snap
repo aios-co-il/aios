@@ -123,6 +123,13 @@ exports[`menu catalog > keeps every tab, section and module 1`] = `
       "route": "/wordpress-settings",
     },
     {
+      "icon": "ShoppingBag",
+      "key": "shopify-settings",
+      "label": "Shopify",
+      "parentKey": "lead-integrations",
+      "route": "/shopify-settings",
+    },
+    {
       "icon": "Bot",
       "key": "manus-settings",
       "label": "Manus",
