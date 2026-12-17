@@ -57,6 +57,8 @@ export interface CarmenContext {
   /** Optional transport voice sender — when set and the inbound was voice,
    * Carmen's replies are mirrored as voice notes (text is always sent too). */
   sendVoice?: (chatId: string, text: string) => Promise<boolean>;
+  /** Correlates inbound webhook → agent → outbound send in structured logs. */
+  waTraceId?: string | null;
 }
 
 export type CarmenHandleResult =

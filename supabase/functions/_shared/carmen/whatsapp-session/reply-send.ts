@@ -1,6 +1,7 @@
 import type { DbClient } from "../../supabase-clients.ts";
 import { replyDestinationIsConsistent } from "../../carmen-session-identity.ts";
 import { readCarmenConfig } from "../../carmen-config.ts";
+import { postCarmenActionStepSend } from "./reply-send-fetch.ts";
 
 type ActionStepSendBody = {
   tenantId: string;
@@ -38,6 +39,7 @@ export async function sendCarmenReplyViaActionStep(args: {
    * to a client-side chat is refused.
    */
   sendRef?: string | null;
+  waTraceId?: string | null;
 }): Promise<boolean> {
   const {
     supabase,
@@ -50,6 +52,7 @@ export async function sendCarmenReplyViaActionStep(args: {
     message,
     sendKind = "carmen",
     sendRef = null,
+    waTraceId = null,
   } = args;
 
   if (!replyDestinationIsConsistent({ chatId, isGroup })) {
@@ -136,39 +139,24 @@ export async function sendCarmenReplyViaActionStep(args: {
   if (integrationId) {
     body.integrationId = integrationId;
   }
+  if (waTraceId) {
+    body.waTraceId = waTraceId;
+  }
   if (groupId) {
     body.groupId = groupId;
   } else {
     body.phoneNumber = phoneNumber;
   }
 
-  try {
-    console.log("[carmen-route] dispatch via", fnName, {
-      automationId,
-      integrationId,
-      groupId,
-      phoneNumber,
-      isGroup,
-    });
-    const res = await fetch(`${supabaseUrl}/functions/v1/${fnName}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${serviceKey}`,
-      },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const txt = await res.text().catch(() => "");
-      console.error("[carmen-route] action-step send failed", {
-        status: res.status,
-        body: txt.slice(0, 300),
-      });
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error("[carmen-route] action-step send error", String(err));
-    return false;
-  }
+  return await postCarmenActionStepSend({
+    fnName,
+    supabaseUrl,
+    serviceKey,
+    body,
+    waTraceId,
+    automationId,
+    integrationId,
+    tenantId,
+    isGroup,
+  });
 }

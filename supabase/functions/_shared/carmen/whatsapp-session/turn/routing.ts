@@ -77,6 +77,7 @@ async function routedSend(
       // The author of this turn: staff asking in this chat is the only
       // proof that lets Carmen's reply reach a client-side chat.
       sendRef: phoneNumber || null,
+      waTraceId: ctx.waTraceId ?? null,
     });
   }
   if (!sent) {

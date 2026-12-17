@@ -11,6 +11,7 @@ import { probeOpenAI } from "./probes/openai.ts";
 import { resolveOpenAIKey } from "./probes/openai-key.ts";
 import { probeProviderCanaries } from "./probes/provider-canaries.ts";
 import { probeRecall } from "./probes/recall.ts";
+import { probeWhatsAppGatewayConfig } from "./probes/whatsapp-gateway-config.ts";
 import { probeWhatsAppLines } from "./probes/whatsapp-lines.ts";
 
 /** Runs every probe in order, stores the rows, sends due digests and prunes old checks. */
@@ -38,6 +39,7 @@ export async function handleProbe(req: Request): Promise<Response> {
   if (recallApiKey()) {
     await probeRecall(supabase, rows);
   }
+  await probeWhatsAppGatewayConfig(supabase, rows);
   await probeWhatsAppLines(supabase, rows);
 
   const { error: insertError } = await supabase

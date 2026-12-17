@@ -50,6 +50,7 @@ import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
 import { gatewayOf, manusInbound, manusPicture } from "./inbound-message.ts";
 import { manusLineColumns } from "./line-row.ts";
+import { inboundWaTraceId, resolveInboundGateway } from "./inbound-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -701,9 +702,22 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     // An integration may have no owner; downstream session lookups handle null.
     const connectionUserId = integ.user_id ?? null;
     const event = payload.event;
+    const waTraceId = inboundWaTraceId(payload as Record<string, unknown>);
+    const carmenTrace = { waTraceId };
+
+    const gatewayStep = resolveInboundGateway(settings, {
+      waTraceId,
+      tenantId,
+      integrationId: integ.id,
+      instanceId,
+      event,
+    });
+    if (!gatewayStep.ok) {
+      return ok({ received: true, ignored: gatewayStep.ignored, code: gatewayStep.code }, 200);
+    }
+    const lineGateway = gatewayStep.lineGateway;
 
     // Credentials + diagnostics for resolving inbound voice-note media.
-    const lineGateway = gatewayOf(settings);
     // The message's own handle: its quote and its 👀/✅ reaction, in a private chat or a group.
     const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     const mediaAuth: MediaAuth = {
@@ -1900,6 +1914,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           phoneNumber: authorPhone || "",
           senderName,
           messageText,
+          ...carmenTrace,
           isIncoming: !isOutgoingFromPhone,
           isManualOutgoing: isOutgoingFromPhone,
           isGroup: true,
@@ -2071,6 +2086,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
         tenantId,
         integrationId: integ.id,
         connectionUserId,
+        ...carmenTrace,
         // integ.user_id is the line's owner (AIO-654).
         followOwnerBrain: true,
         chatId: chatIdForCarmen,

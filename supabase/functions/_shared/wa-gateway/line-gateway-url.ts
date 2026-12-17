@@ -1,72 +1,121 @@
-/** The Manus-hosted WhatsApp gateway that every Manus line used before lines picked their own. */
-export const MANUS_GATEWAY_URL = "https://whatsappgw-pzpyrrww.manus.space";
+import {
+  allowedGatewayHosts,
+  defaultManusGatewayUrl,
+  MANUS_GATEWAY_URL,
+  type GatewayEnv,
+  gatewayEnvFromDeno,
+} from "./gateway-env.ts";
 
-/**
- * Hosts a line may name in `settings.gateway_url`, from the `WA_GATEWAY_ALLOWED_HOSTS` secret
- * (comma separated host names). The Manus host is always allowed; an unlisted host is refused
- * so a settings row cannot point the line's API key at an arbitrary server.
- */
-export function allowedGatewayHosts(
-  allowList: string | undefined = Deno.env.get("WA_GATEWAY_ALLOWED_HOSTS"),
-): Set<string> {
-  const hosts = new Set<string>([new URL(MANUS_GATEWAY_URL).hostname]);
-  for (const host of (allowList ?? "").split(",")) {
-    const trimmed = host.trim().toLowerCase();
-    if (trimmed) {
-      hosts.add(trimmed);
-    }
+export { MANUS_GATEWAY_URL } from "./gateway-env.ts";
+
+export type LineGatewaySource = "default" | "configured";
+
+export type ResolvedLineGateway = {
+  url: string;
+  source: LineGatewaySource;
+  hostname: string;
+};
+
+export type LineGatewayErrorCode =
+  "gateway_url_invalid" | "gateway_url_host_not_allowed";
+
+/** Thrown when a line names a gateway URL that must not be silently replaced. */
+export class LineGatewayConfigError extends Error {
+  readonly code: LineGatewayErrorCode;
+  readonly configuredHost: string | null;
+  readonly allowedHosts: Array<string>;
+
+  constructor(
+    code: LineGatewayErrorCode,
+    message: string,
+    configuredHost: string | null,
+    allowedHosts: Iterable<string>,
+  ) {
+    super(message);
+    this.name = "LineGatewayConfigError";
+    this.code = code;
+    this.configuredHost = configuredHost;
+    this.allowedHosts = [...allowedHosts];
   }
-  return hosts;
 }
 
-/** Base URL of the gateway a line sends and reads through, never with a trailing slash. */
-export function lineGatewayUrl(
-  settings: unknown,
-  allowList: string | undefined = Deno.env.get("WA_GATEWAY_ALLOWED_HOSTS"),
-): string {
-  const raw =
-    settings && typeof settings === "object"
-      ? (settings as Record<string, unknown>).gateway_url
-      : null;
-  if (typeof raw !== "string" || raw.trim() === "") {
-    return MANUS_GATEWAY_URL;
-  }
-
+function parseConfiguredGatewayUrl(
+  raw: string,
+  env: GatewayEnv,
+): ResolvedLineGateway {
   let url: URL;
   try {
     url = new URL(raw.trim());
   } catch {
-    console.error("[wa-gateway] gateway_url is not a URL; using the default");
-    return MANUS_GATEWAY_URL;
+    throw new LineGatewayConfigError(
+      "gateway_url_invalid",
+      "settings.gateway_url is not a URL",
+      null,
+      allowedGatewayHosts(env),
+    );
   }
-
+  const host = url.hostname.toLowerCase();
   const allowed =
     url.protocol === "https:" &&
     url.port === "" &&
     url.username === "" &&
     url.password === "" &&
-    allowedGatewayHosts(allowList).has(url.hostname.toLowerCase());
+    allowedGatewayHosts(env).has(host);
   if (!allowed) {
-    console.error(
-      `[wa-gateway] gateway_url host "${url.hostname}" is not allowed; using the default`,
+    throw new LineGatewayConfigError(
+      "gateway_url_host_not_allowed",
+      `settings.gateway_url host "${url.hostname}" is not allowed`,
+      host,
+      allowedGatewayHosts(env),
     );
-    return MANUS_GATEWAY_URL;
   }
-
-  return url.origin;
+  return { url: url.origin, source: "configured", hostname: host };
 }
 
 /**
+ * Resolves the gateway base URL for a line. Empty settings use the default Manus gateway.
+ * When `settings.gateway_url` is set, it must be allowed — callers must not substitute another host.
+ */
+export function resolveLineGatewayUrl(
+  settings: unknown,
+  env: GatewayEnv = gatewayEnvFromDeno(),
+): ResolvedLineGateway {
+  const raw =
+    settings && typeof settings === "object"
+      ? (settings as Record<string, unknown>).gateway_url
+      : null;
+  if (typeof raw !== "string" || raw.trim() === "") {
+    const url = defaultManusGatewayUrl(env);
+    return {
+      url,
+      source: "default",
+      hostname: new URL(url).hostname.toLowerCase(),
+    };
+  }
+  return parseConfiguredGatewayUrl(raw, env);
+}
+
+/** @deprecated Prefer resolveLineGatewayUrl; throws LineGatewayConfigError on misconfiguration. */
+export function lineGatewayUrl(
+  settings: unknown,
+  env: GatewayEnv = gatewayEnvFromDeno(),
+): string {
+  return resolveLineGatewayUrl(settings, env).url;
+}
+
+export { allowedGatewayHosts } from "./gateway-env.ts";
+
+/**
  * Where a line's calls go: `base` is its own `settings.gateway_url` when that names an allowed
- * host, else `manusBase` (the Manus gateway, which the `MANUS_GATEWAY_URL` secret may override).
- * `own` is compared with the Manus constant, not with `manusBase`: that secret may name the AIOS
- * gateway too, and its lines must still skip the Manus admin API.
+ * host, else `manusBase` (from MANUS_GATEWAY_URL / default). `own` is true when the line explicitly
+ * names its gateway in settings (skips the Manus admin API).
  */
 export function lineRoute(
   settings: unknown,
   manusBase: string,
+  env: GatewayEnv = gatewayEnvFromDeno(),
 ): { base: string; own: boolean } {
-  const url = lineGatewayUrl(settings);
-  const own = url !== MANUS_GATEWAY_URL;
-  return { base: own ? url : manusBase, own };
+  const resolved = resolveLineGatewayUrl(settings, env);
+  const own = resolved.source === "configured";
+  return { base: own ? resolved.url : manusBase, own };
 }

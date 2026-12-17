@@ -33,6 +33,13 @@ Deno.test("interpretWaSendResponse", async (t) => {
       "boom",
     );
     assertStrictEquals(interpretWaSendResponse(400, {}).error, "HTTP 400");
+    const misconfigured = interpretWaSendResponse(422, {
+      success: false,
+      error: "gateway_url_misconfigured",
+      code: "gateway_url_host_not_allowed",
+    });
+    assertStrictEquals(misconfigured.status, "failed");
+    assertStrictEquals(misconfigured.error, "gateway_url_misconfigured");
   });
 
   await t.step(
@@ -118,6 +125,22 @@ Deno.test("postWaSend", async (t) => {
       });
     },
   );
+
+  await t.step("forwards waTraceId as X-Wa-Trace-Id", async () => {
+    const fetch = fakeFetch();
+    await postWaSend({
+      fetchImpl: fetch.impl,
+      supabaseUrl: "https://this-project.supabase.co",
+      serviceRoleKey: "service-key",
+      functionName: "send-manus-wa-message",
+      sendKind: "carmen",
+      body: { waTraceId: "abc-123", message: "hi" },
+    });
+    assertEquals(
+      (fetch.calls[0].init.headers as Record<string, string>)["X-Wa-Trace-Id"],
+      "abc-123",
+    );
+  });
 
   await t.step(
     "a network error is delivery_unknown, not a throw: the send may have left",

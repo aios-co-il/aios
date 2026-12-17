@@ -6,7 +6,14 @@ import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
-import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import {
+  outboundGatewaySendUrl,
+  parseWaTraceId,
+} from "./gateway-resolve.ts";
+import {
+  logOutboundGatewayResponse,
+  logOutboundStart,
+} from "./outbound-log.ts";
 import { liveLineDeps } from "./line.ts";
 import { resolveTarget } from "./contact/resolve-target.ts";
 
@@ -82,7 +89,9 @@ Deno.serve(async (req) => {
       integrationId,
       sendKind,
       sendRef,
+      waTraceId,
     } = body;
+    const traceId = parseWaTraceId(waTraceId);
 
     if (isServiceRole) {
       if (!senderUserId) {
@@ -213,22 +222,30 @@ Deno.serve(async (req) => {
       );
     }
 
-    const url = groupChatId
-      ? `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/group`
-      : `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/text`;
+    const gateway = outboundGatewaySendUrl(
+      integ.settings,
+      instanceId,
+      groupChatId,
+      { traceId, tenantId, integrationId: integ.id, instanceId, corsHeaders },
+    );
+    if (!gateway.ok) {
+      return gateway.response;
+    }
+    const url = gateway.url!;
+    const gatewayHostname = gateway.hostname;
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };
-    console.log(
-      "[send-manus-wa] POST",
-      url,
-      "to=",
-      to,
-      "instanceId=",
+    logOutboundStart({
+      traceId,
+      tenantId,
+      integrationId: integ.id,
       instanceId,
-      "messageLen=",
-      message.length,
-    );
+      gatewayHostname,
+      groupChatId,
+      to,
+      messageLen: message.length,
+    });
 
     // IMPORTANT: Do NOT retry on client-side AbortError/timeout. When our fetch times out,
     // the request often already reached Manus and a message was actually delivered to WhatsApp.
@@ -261,11 +278,15 @@ Deno.serve(async (req) => {
           respData = { raw: respText };
         }
         const elapsed = Date.now() - started;
-        console.log("[send-manus-wa] attempt", attempt, "response", {
+        logOutboundGatewayResponse({
+          traceId,
+          tenantId,
+          integrationId: integ.id,
+          gatewayHostname,
+          attempt,
           status: res.status,
           ok: res.ok,
           elapsedMs: elapsed,
-          body: respText.slice(0, 500),
         });
 
         // Manus-internal timeout in body (e.g. "timeout of 8000ms exceeded") => Manus itself reports failure, retry is safer.

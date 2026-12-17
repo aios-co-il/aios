@@ -6,8 +6,9 @@ import { deliverTaskNotification } from "./deliver.ts";
 import { delivery, fakeFetch, rng } from "./deliver-cases.test-fixture.ts";
 import { fakeClient } from "./deliver-world.test-fixture.ts";
 
+// Re-measured 2026-12-17: Carmen reply dispatch logs wa_flow JSON instead of console tuple.
 const DIGEST =
-  "3e9d09d71d716f085c992c026503dc5532827ec9ba116c68d8a136ec4b18528c";
+  "19a0f58053d2afa85e00c40033c277cf7f4d6daee772877495998de8d80ad1dd";
 const ENV = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "APP_URL"];
 
 async function sha256(text: string): Promise<string> {
