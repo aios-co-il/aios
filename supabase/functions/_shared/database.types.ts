@@ -20865,7 +20865,7 @@ export type Database = {
         Args: { p_campaign_name: string; p_source: string }
         Returns: string[]
       }
-      lead_pipeline_kanban_orphan_stage_key: { Args: never; Returns: string }
+      lead_pipeline_kanban_orphan_stage_key: { Args: Record<PropertyKey, never>; Returns: string }
       lead_source_compact: { Args: { p_source: string }; Returns: string }
       lead_source_is_given: { Args: { p_source: string }; Returns: boolean }
       lead_source_key: { Args: { p_source: string }; Returns: string }
