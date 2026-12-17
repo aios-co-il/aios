@@ -7010,6 +7010,45 @@ export type Database = {
           },
         ]
       }
+      crm_dashboards_shared_tenants: {
+        Row: {
+          dashboard_id: string
+          id: string
+          shared_at: string
+          shared_by: string | null
+          tenant_id: string
+        }
+        Insert: {
+          dashboard_id: string
+          id?: string
+          shared_at?: string
+          shared_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          dashboard_id?: string
+          id?: string
+          shared_at?: string
+          shared_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_dashboards_shared_tenants_dashboard_id_fkey"
+            columns: ["dashboard_id"]
+            isOneToOne: false
+            referencedRelation: "crm_dashboards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_dashboards_shared_tenants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_fields: {
         Row: {
           config: Json
@@ -7211,6 +7250,45 @@ export type Database = {
           },
           {
             foreignKeyName: "crm_tables_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_tables_shared_tenants: {
+        Row: {
+          crm_table_id: string
+          id: string
+          shared_at: string
+          shared_by: string | null
+          tenant_id: string
+        }
+        Insert: {
+          crm_table_id: string
+          id?: string
+          shared_at?: string
+          shared_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          crm_table_id?: string
+          id?: string
+          shared_at?: string
+          shared_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_tables_shared_tenants_crm_table_id_fkey"
+            columns: ["crm_table_id"]
+            isOneToOne: false
+            referencedRelation: "crm_tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_tables_shared_tenants_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -21651,6 +21729,10 @@ export type Database = {
       }
       user_can_access_client: {
         Args: { _client_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_can_access_crm_dashboard: {
+        Args: { _dashboard_id: string; _user_id: string }
         Returns: boolean
       }
       user_can_access_crm_table: {

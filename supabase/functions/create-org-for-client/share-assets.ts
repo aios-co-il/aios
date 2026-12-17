@@ -6,6 +6,7 @@ export type AssetSelection = {
   selectedPageIds: Array<string>;
   selectedSiteIds: Array<string>;
   selectedTableIds: Array<string>;
+  selectedDashboardIds: Array<string>;
 };
 
 /**
@@ -18,8 +19,13 @@ export async function shareClientAssets(
   selection: AssetSelection,
 ) {
   const { sourceTenantId, targetTenantId, userId, warnings } = target;
-  const { client_id, selectedPageIds, selectedSiteIds, selectedTableIds } =
-    selection;
+  const {
+    client_id,
+    selectedPageIds,
+    selectedSiteIds,
+    selectedTableIds,
+    selectedDashboardIds,
+  } = selection;
   let sharedPagesCount = 0;
   if (selectedPageIds.length) {
     const { data: socialPages, error: pagesLoadErr } = await admin
@@ -123,5 +129,44 @@ export async function shareClientAssets(
     }
   }
 
-  return { sharedPagesCount, sharedSitesCount, sharedTablesCount };
+  let sharedDashboardsCount = 0;
+  if (selectedDashboardIds.length) {
+    const { data: dashboards, error: dashLoadErr } = await admin
+      .from("crm_dashboards")
+      .select("id")
+      .eq("tenant_id", sourceTenantId)
+      .eq("client_id", client_id)
+      .in("id", selectedDashboardIds);
+
+    if (dashLoadErr) {
+      warnings.push("crm_dashboards load: " + dashLoadErr.message);
+    }
+
+    const dashRows = (dashboards || []).map((d: { id: string }) => ({
+      dashboard_id: d.id,
+      tenant_id: targetTenantId,
+      shared_by: userId,
+    }));
+
+    if (dashRows.length) {
+      const { error: dashErr } = await admin
+        .from("crm_dashboards_shared_tenants")
+        .upsert(dashRows, {
+          onConflict: "dashboard_id,tenant_id",
+          ignoreDuplicates: true,
+        });
+      if (dashErr) {
+        warnings.push("crm_dashboards_shared: " + dashErr.message);
+      } else {
+        sharedDashboardsCount = dashRows.length;
+      }
+    }
+  }
+
+  return {
+    sharedPagesCount,
+    sharedSitesCount,
+    sharedTablesCount,
+    sharedDashboardsCount,
+  };
 }
