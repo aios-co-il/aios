@@ -14,9 +14,9 @@ const productSchema = z.object({
   sale_price: amount,
   stock_quantity: z.number().nullish(),
   stock_status: text,
-  total_sales: z.number().optional(),
-  categories: z.array(providerValue).optional(),
-  images: z.array(providerValue).optional(),
+  total_sales: z.number().nullish(),
+  categories: z.array(providerValue).nullish(),
+  images: z.array(providerValue).nullish(),
 });
 /** Validate product identifiers and scalar columns before persistence. */
 export function mapProductRow(

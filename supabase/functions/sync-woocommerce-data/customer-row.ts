@@ -9,7 +9,7 @@ const customerSchema = z.object({
   last_name: text,
   username: text,
   role: text,
-  orders_count: z.number().optional(),
+  orders_count: z.number().nullish(),
   total_spent: amount,
   avatar_url: text,
   billing: address,

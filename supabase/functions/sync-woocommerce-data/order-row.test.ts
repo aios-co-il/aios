@@ -69,3 +69,18 @@ Deno.test(
     assertEquals(row.customer_email, null);
   },
 );
+
+Deno.test(
+  "null order amounts and items retain zero and empty fallbacks",
+  () => {
+    const row = mapOrderRow("t", "s", {
+      id: 1,
+      total: null,
+      line_items: null,
+      meta_data: null,
+    });
+    assertEquals(row.total, 0);
+    assertEquals(row.line_items, []);
+    assertEquals(row.attribution, null);
+  },
+);
