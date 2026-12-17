@@ -59,16 +59,22 @@ export async function getExistingLead(
  * A returning lead goes back to the "new" column, unless its deal is already
  * decided (a final stage, a won date, or a linked client).
  */
-export function returningLeadStatusUpdate(existing: {
-  status?: string | null;
-  won_date?: string | null;
-  client_id?: string | null;
-}): { status?: "new" } {
+export function returningLeadStatusUpdate(
+  existing: {
+    status?: string | null;
+    won_date?: string | null;
+    client_id?: string | null;
+  },
+  firstActiveStageKey: string | null,
+): { status?: string } {
   const decided =
     FINAL_LEAD_STATUSES.has(existing.status ?? "") ||
     Boolean(existing.won_date) ||
     Boolean(existing.client_id);
-  return decided ? {} : { status: "new" };
+  if (decided || !firstActiveStageKey) {
+    return {};
+  }
+  return { status: firstActiveStageKey };
 }
 
 /** Find or create a tenant tag and attach it to the lead (idempotent). */
