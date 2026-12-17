@@ -5,7 +5,7 @@ export const corsHeaders = {
 };
 
 /** JSON response for the eval endpoint. */
-export function jsonResponse(body: any, status = 200) {
+export function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
