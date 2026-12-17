@@ -45,17 +45,15 @@ import {
 import { ShareIntegrationTenantsDialog } from "@/components/forms/ShareIntegrationTenantsDialog";
 import { IntegrationVisibilitySelector } from "@/components/forms/IntegrationVisibilitySelector";
 import { manusWebhookSecretToSave } from "@/lib/manusWebhookSecret";
+import type { Tables, TablesInsert } from "@/integrations/supabase/types";
+import {
+  mergeManusSettings,
+  readManusWaSettings,
+} from "@/lib/manusIntegrationSettings";
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || "";
 
-type Integration = {
-  id: string;
-  display_name: string | null;
-  api_key: string | null;
-  settings: any;
-  is_active: boolean;
-  created_at: string;
-};
+type Integration = Tables<"tenant_integrations">;
 
 export type ManusWhatsAppSettingsProps = {
   /** Render inside a host screen (e.g. Carmen's side panel): no page chrome, no navigation. */
@@ -80,7 +78,7 @@ export default function ManusWhatsAppSettings({
     queryKey: ["manus-wa-integrations", tenantId, userId],
     queryFn: async () => {
       if (!tenantId || !userId) {
-        return [] as Array<Integration>;
+        return [];
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
@@ -92,13 +90,13 @@ export default function ManusWhatsAppSettings({
       if (error) {
         throw error;
       }
-      return (data || []) as Array<Integration>;
+      return data || [];
     },
     enabled: !!tenantId && !!userId,
   });
 
   const instanceIds = integrations
-    .map((i) => i.settings?.instance_id as string | undefined)
+    .map((i) => readManusWaSettings(i.settings).instance_id)
     .filter((id): id is string => !!id);
 
   // Outbound works with just instance id + API key; inbound needs the webhook configured
@@ -153,7 +151,7 @@ export default function ManusWhatsAppSettings({
   };
 
   const openEdit = (i: Integration) => {
-    const s = i.settings || {};
+    const s = readManusWaSettings(i.settings);
     setEditingId(i.id);
     setForm({
       displayName: i.display_name || "",
@@ -180,8 +178,7 @@ export default function ManusWhatsAppSettings({
       const existing = editingId
         ? integrations.find((i) => i.id === editingId)
         : null;
-      const existingSettings = (existing?.settings as any) || {};
-      const payload: any = {
+      const payload: TablesInsert<"tenant_integrations"> = {
         tenant_id: tenantId,
         user_id: userId,
         integration_type: "manus_wa",
@@ -190,12 +187,11 @@ export default function ManusWhatsAppSettings({
         is_active: true,
         display_name: form.displayName.trim(),
         api_token_last_4: form.apiKey.slice(-4),
-        settings: {
-          ...existingSettings,
+        settings: mergeManusSettings(existing?.settings, {
           instance_id: form.instanceId,
           webhook_secret: secret,
           country_code: form.countryCode || "972",
-        },
+        }),
       };
       if (editingId) {
         const { error } = await supabase
@@ -288,8 +284,7 @@ export default function ManusWhatsAppSettings({
 
   const resyncSecretMutation = useMutation({
     mutationFn: async (i: Integration) => {
-      const cur = (i.settings as any) || {};
-      const merged = { ...cur, webhook_secret: "" };
+      const merged = mergeManusSettings(i.settings, { webhook_secret: "" });
       const { error } = await supabase
         .from("tenant_integrations")
         .update({ settings: merged })
@@ -458,9 +453,9 @@ export default function ManusWhatsAppSettings({
       ) : (
         <div className="grid gap-4">
           {integrations.map((i) => {
-            const s = i.settings || {};
-            const status = s.status as string | undefined;
-            const phone = s.phone_number as string | undefined;
+            const s = readManusWaSettings(i.settings);
+            const status = s.status;
+            const phone = s.phone_number;
             const isConnected = status === "CONNECTED";
             const lastInbound = s.instance_id
               ? lastInboundByInstance[s.instance_id]
@@ -603,7 +598,7 @@ export default function ManusWhatsAppSettings({
                             size="icon"
                             className="h-7 w-7"
                             onClick={() =>
-                              copy(s.webhook_secret, "Webhook Secret")
+                              copy(s.webhook_secret ?? "", "Webhook Secret")
                             }
                           >
                             <Copy className="h-3 w-3" />
