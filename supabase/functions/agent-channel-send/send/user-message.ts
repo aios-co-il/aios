@@ -24,7 +24,7 @@ export type UserMessageOutcome =
 
 /** An earlier send with this idempotency key, as its result again. */
 export async function earlierSend(
-  { sb, tenantId }: ChannelRequest,
+  { sb, tenantId }: Pick<ChannelRequest, "sb" | "tenantId">,
   idempotencyKey: string,
 ): Promise<SendResult | null> {
   const existing = await findMessageByIdempotency(sb, tenantId, idempotencyKey);
