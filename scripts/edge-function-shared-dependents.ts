@@ -75,8 +75,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   const slugs = edgeFunctionsForSharedChanges(paths);
   if (slugs.length === 0) {
-    console.error("No declared edge functions import the given _shared paths.");
-    process.exit(1);
+    console.error(
+      "No declared edge functions import the given _shared paths; nothing to redeploy.",
+    );
+    process.exit(0);
   }
   console.log(slugs.join(" "));
 }
