@@ -95,9 +95,11 @@ jobs:
       - name: Build deploy matrix chunks
         id: chunk
         shell: bash
+        env:
+          TARGETS_FUNCTIONS: ${{ steps.targets.outputs.functions }}
         run: |
           set -euo pipefail
-          FUNCTIONS="${{ steps.targets.outputs.functions }}"
+          FUNCTIONS="${TARGETS_FUNCTIONS:-}"
           if [ -z "${FUNCTIONS:-}" ]; then
             echo "No functions to deploy"
             echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
@@ -138,6 +140,8 @@ jobs:
           persist-credentials: false
 
       - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
 
       - name: Deploy chunk ${{ matrix.chunk }}
         shell: bash
