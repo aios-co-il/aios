@@ -49,7 +49,18 @@ export function reportRows(
     return [
       {
         ...base,
-        data: { ...rd.snapshot, domain: ids.domain, report_date: reportDate },
+        data: {
+          domain: ids.domain,
+          dr: rd.snapshot.dr,
+          org_traffic: rd.snapshot.org_traffic,
+          org_keywords_top3: rd.snapshot.org_keywords_top3,
+          org_keywords_top10: rd.snapshot.org_keywords_top10,
+          org_keywords_total: rd.snapshot.org_keywords_total,
+          referring_domains: rd.snapshot.referring_domains,
+          backlinks_live: rd.snapshot.backlinks_live,
+          backlinks_all_time: rd.snapshot.backlinks_all_time,
+          report_date: reportDate,
+        },
       },
     ];
   }
