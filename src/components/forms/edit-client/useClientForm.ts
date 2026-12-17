@@ -16,14 +16,15 @@ export function useClientForm(client: any) {
   >({});
   const form = useForm<ClientFormValues>({
     resolver: (values, context, options) => {
-      const validateTimelineRange = Boolean(
+      const validateTimelineDates = Boolean(
         dirtyFieldsRef.current.start_date || dirtyFieldsRef.current.end_date,
       );
-      return zodResolver(buildClientFormSchema({ validateTimelineRange }))(
-        values,
-        context,
-        options,
-      );
+      return zodResolver(
+        buildClientFormSchema({
+          validateTimelineRange: validateTimelineDates,
+          validateTimelineFormat: validateTimelineDates,
+        }),
+      )(values, context, options);
     },
     defaultValues: clientFormDefaults(client),
   });
