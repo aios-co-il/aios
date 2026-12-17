@@ -1,5 +1,6 @@
 /** A call from a new phone: a cold_call lead at the tenant's first stage. */
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { fetchFirstActiveLeadStageKey } from "../_shared/lead-pipeline-stage.ts";
 import { triggerAutomation } from "./automation.ts";
 import type { CallFields } from "./call-fields.ts";
 import { formatPhoneForStorage } from "./phone.ts";
@@ -12,7 +13,14 @@ export async function createLead(
   agencyId: string | null,
   call: CallFields,
 ): Promise<Response> {
-  const initialStatus = await firstStageKey(supabase, tenantId);
+  const initialStatus = await fetchFirstActiveLeadStageKey(supabase, tenantId);
+  if (!initialStatus) {
+    return respond(500, {
+      success: false,
+      error: "No active lead pipeline stage configured for tenant",
+    });
+  }
+
   const { data: lead, error: insertError } = await supabase
     .from("leads")
     .insert({
@@ -66,22 +74,6 @@ export async function createLead(
     lead_id: lead.id,
     message: "Lead created successfully",
   });
-}
-
-/** The key of the tenant's first active pipeline stage, else "new". */
-async function firstStageKey(
-  supabase: SupabaseClient,
-  tenantId: string,
-): Promise<string> {
-  const { data: firstStage } = await supabase
-    .from("lead_pipeline_stages")
-    .select("stage_key")
-    .eq("tenant_id", tenantId)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return firstStage?.stage_key || "new";
 }
 
 /** The description, else the number called, else a generic Maskyoo name. */
