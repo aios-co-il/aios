@@ -1,3 +1,4 @@
+import { corsHeaders, json } from "./response.ts";
 // resume-agent-run — apply approval decision, log the outcome on the action trace,
 // and re-invoke run-ai-agent-v2 to continue the ReAct loop from the next step.
 // AIO-230: run steps only; reviewer gate and claim: ./authorize.ts.
@@ -6,12 +7,6 @@ import { requireAuth } from "../_shared/security.ts";
 import { authorizeRunDecision } from "./authorize.ts";
 import { errorMessage } from "../_shared/error-message.ts";
 import { reportsFailure } from "./execution-result.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -204,11 +199,3 @@ Deno.serve(async (req) => {
     );
   }
 });
-
-/** JSON response with this function's CORS headers. */
-function json(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
