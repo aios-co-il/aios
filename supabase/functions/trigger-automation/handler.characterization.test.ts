@@ -120,23 +120,31 @@ async function sha256(text: string): Promise<string> {
     .join("");
 }
 
-Deno.test("trigger-automation handler keeps its behaviour", async () => {
-  const saved = Object.keys(ENV).map((k) => [k, Deno.env.get(k)] as const);
-  Object.entries(ENV).forEach(([k, v]) => Deno.env.set(k, v));
-  try {
-    const handler = await servedHandler(new URL("./index.ts", import.meta.url));
-    const runs: Array<string> = [];
-    for (let seed = 1; seed <= SEEDS; seed += 1) {
-      runs.push(await run(handler, seed));
+Deno.test({
+  name: "trigger-automation handler keeps its behaviour",
+  // supabase-js starts an unref'd auth refresh timer per client.
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const saved = Object.keys(ENV).map((k) => [k, Deno.env.get(k)] as const);
+    Object.entries(ENV).forEach(([k, v]) => Deno.env.set(k, v));
+    try {
+      const handler = await servedHandler(
+        new URL("./index.ts", import.meta.url),
+      );
+      const runs: Array<string> = [];
+      for (let seed = 1; seed <= SEEDS; seed += 1) {
+        runs.push(await run(handler, seed));
+      }
+      const dump = Deno.env.get("CHAR_DUMP");
+      if (dump) {
+        await Deno.writeTextFile(dump, runs.join("\n"));
+      }
+      assertEquals(await sha256(runs.join("\n")), DIGEST);
+    } finally {
+      saved.forEach(([k, v]) =>
+        v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v),
+      );
     }
-    const dump = Deno.env.get("CHAR_DUMP");
-    if (dump) {
-      await Deno.writeTextFile(dump, runs.join("\n"));
-    }
-    assertEquals(await sha256(runs.join("\n")), DIGEST);
-  } finally {
-    saved.forEach(([k, v]) =>
-      v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v),
-    );
-  }
+  },
 });

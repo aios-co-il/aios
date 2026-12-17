@@ -8,6 +8,8 @@ import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
 // prettier-ignore
 import { gatewayRefusedResponse, isLineGatewayRefusedError, lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import { lineSendIntent } from "../_shared/whatsapp-channel/outbound-intent.ts";
+import { deliveryUnknownResponse } from "./delivery-unknown.ts";
 import { liveLineDeps } from "./line.ts";
 import { resolveTarget } from "./contact/resolve-target.ts";
 
@@ -220,6 +222,9 @@ Deno.serve(async (req) => {
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };
+    // After the gateway URL (which can refuse) and before the call: the line can mirror the send
+    // back before chat_messages has it.
+    const intent = await lineSendIntent(admin, integ, to, message);
     console.log(
       "[send-manus-wa] POST",
       url,
@@ -309,26 +314,11 @@ Deno.serve(async (req) => {
     }
 
     if (abortedOnce && (!res || !res.ok)) {
-      // Return a soft-failure: we don't know if the message was delivered. Caller should treat as "in-flight"
-      // and must NOT retry, otherwise the recipient may receive duplicates.
-      console.warn(
-        '[send-manus-wa] aborted without confirmation — returning 202 to signal "delivery unknown, do not retry"',
-      );
-      return new Response(
-        JSON.stringify({
-          success: false,
-          delivered: "unknown",
-          error:
-            "Manus gateway did not respond within timeout; message may or may not have been delivered. Not retried to avoid duplicate sends.",
-        }),
-        {
-          status: 202,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+      return deliveryUnknownResponse(corsHeaders);
     }
 
     if (!res || !res.ok || respData?.success === false) {
+      await intent.release();
       throw (
         lastErr ||
         new Error(

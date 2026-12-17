@@ -16,7 +16,10 @@ import type {
   WhatsAppDirectOptions,
 } from "./whatsapp-direct-types.ts";
 import { openWhatsAppConversation } from "./whatsapp-direct-conversation.ts";
-import { hebrewWhatsAppRouteLabel } from "../whatsapp-channel/direct-route-label.ts";
+import {
+  hebrewWhatsAppRouteLabel,
+  routeHebrewName,
+} from "../whatsapp-channel/direct-route-label.ts";
 
 /** Opens or reuses the sticky WhatsApp direct conversation for this provider. */
 export async function openWhatsAppDirectSession(
@@ -131,6 +134,9 @@ export async function openWhatsAppDirectSession(
       reply_whatsapp: replyTarget,
       whatsapp_agent: {
         display_label: agentLabel,
+        reply_label: options.projectRoute
+          ? routeHebrewName(options.projectRoute)
+          : null,
         project_route_id: options.projectRoute?.id ?? null,
         correlation_id: options.correlationId ?? null,
       },

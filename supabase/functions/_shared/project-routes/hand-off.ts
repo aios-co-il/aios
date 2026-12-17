@@ -149,5 +149,5 @@ export function handOffReply(
  * names neither.
  */
 export function parkedReply(label: string): string {
-  return `⏳ ${label} לא קיבל עדיין: ההעברה לפרויקט נכשלה. שמרתי את ההודעה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`;
+  return `${label} עדיין לא קיבל את ההודעה — ההעברה לפרויקט נכשלה. שמרתי אותה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`;
 }

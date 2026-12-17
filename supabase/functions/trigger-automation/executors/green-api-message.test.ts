@@ -27,6 +27,7 @@ Deno.test("a manual phone step sends one Green API text", async () => {
       },
       { contact_name: "Dana" },
       "tenant-1",
+      "tenant-1",
     ),
   );
   assertEquals(posts[0], {
@@ -51,6 +52,7 @@ Deno.test(
       tenant_integrations: {
         data: {
           id: "manus-1",
+          tenant_id: "tenant-1",
           user_id: "user-1",
           integration_type: "manus_wa",
           api_key: "key",
@@ -75,6 +77,7 @@ Deno.test(
             },
             { facebook_leadgen_id: "lg-1" },
             "tenant-1",
+            "tenant-1",
           ),
         Error,
         "line_gateway_refused",
@@ -97,6 +100,7 @@ Deno.test("a recipients list sends to each chat", async () => {
         ],
       },
       {},
+      "tenant-1",
       "tenant-1",
     ),
   );

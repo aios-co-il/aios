@@ -19,6 +19,7 @@ export async function sendToRecipients(
   data: any,
   tenantId: string,
   tenantSlug: string | undefined,
+  automationTenantId: string | null,
 ) {
   const chatIds = await resolveRecipientsToChatIds(
     supabase,
@@ -29,7 +30,12 @@ export async function sendToRecipients(
   if (chatIds.length === 0) {
     throw new Error("לא נמצאו יעדים תקפים לשליחה");
   }
-  const line = await resolveWaIntegration(supabase, config, tenantId);
+  const line = await resolveWaIntegration(
+    supabase,
+    config,
+    tenantId,
+    automationTenantId,
+  );
   // One message for all recipients: no per-recipient contact record.
   const message = composeWaMessage(config, data, tenantSlug);
 

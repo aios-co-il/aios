@@ -1,3 +1,4 @@
+// redeploy trigger: rebundle _shared/meeting-bot/bot-name-trim.ts (Recall UTF-16 cap, PR #2416)
 // Safety net for Carmen's meeting bots.
 //
 // `bot.done` fires when the bot leaves, but the transcript artifact is often

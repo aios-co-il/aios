@@ -1,6 +1,9 @@
 /**
- * Hebrew-first formatting for WhatsApp outbound text (labels and RTL).
+ * Hebrew-first formatting for WhatsApp outbound text (labels and RTL). A labelled message opens
+ * with the label's Hebrew name; an unlabelled one keeps its own first word, and only a line that
+ * opens with emoji before a Hebrew word moves them after that word.
  */
+import { graphemes } from "./outbound-graphemes.ts";
 
 /** What to show before the body when an agent answers on WhatsApp. */
 export type WhatsAppOutboundLabel = {
@@ -13,14 +16,21 @@ export type WhatsAppOutboundLabel = {
   prefixLine?: boolean;
 };
 
+/** Opens the label of a reply whose route has no Hebrew name: "מענה מ-CTO:". */
+const HEBREW_REPLY_WORD = "מענה";
+
 const KNOWN_AGENT_LABEL_PREFIXES: Array<RegExp> = [
-  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה|המשך)(?:\s*bot)?\s*direct\s*:\s*/iu,
-  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה|המשך)\s*:\s*/iu,
+  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה)(?:\s*bot)?\s*direct\s*:\s*/iu,
+  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה)\s*:\s*/iu,
   /^\s*🤖\s*(?:grok|cursor|claude|codex)\s*:\s*/iu,
 ];
 
 const LEGACY_ROBOT_PREFIX = /^\s*🤖\s*(?:grok|cursor|claude|codex)\s*:\s*/iu;
 
+/** An emoji or flag grapheme; keycaps ("1️⃣") count as text, since lists number with them. */
+const SYMBOL_GRAPHEME = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+
+/** Whether [text] opens with a Hebrew (or Arabic) letter. */
 function startsWithRtlLetter(text: string): boolean {
   const code = text.codePointAt(0);
   if (code === undefined) {
@@ -31,42 +41,53 @@ function startsWithRtlLetter(text: string): boolean {
   );
 }
 
-function stripLeadingNonRtlDecorations(text: string): string {
-  let rest = text.trimStart();
-  for (let i = 0; i < 8 && rest.length > 0; i++) {
-    if (startsWithRtlLetter(rest)) {
-      return rest;
-    }
-    if (rest.startsWith("🤖")) {
-      rest = rest.slice(2).trimStart();
+/** The emoji graphemes (with their spacing) a line opens with, and the text after them. */
+function splitLeadingSymbols(line: string): { symbols: string; rest: string } {
+  let end = 0;
+  let symbolEnd = 0;
+  for (const grapheme of graphemes(line)) {
+    if (/^\s+$/u.test(grapheme)) {
+      end += grapheme.length;
       continue;
     }
-    const flag = rest.codePointAt(0);
-    if (flag !== undefined && flag >= 0x1f1e6 && flag <= 0x1f1ff) {
-      rest = rest
-        .slice(rest.indexOf(" ") >= 0 ? rest.indexOf(" ") : 2)
-        .trimStart();
-      continue;
+    if (!SYMBOL_GRAPHEME.test(grapheme)) {
+      break;
     }
-    break;
+    end += grapheme.length;
+    symbolEnd = end;
   }
-  return rest;
+  return {
+    symbols: line.slice(0, symbolEnd).trim(),
+    rest: symbolEnd > 0 ? line.slice(end) : line,
+  };
 }
 
-/** Ensures the first visible character is Hebrew (or Arabic) so WhatsApp renders RTL. */
+/** "✅ עברנו על קלוד" → "עברנו ✅ על קלוד"; any other line is returned unchanged. */
+function hebrewFirstLine(line: string): string {
+  const { symbols, rest } = splitLeadingSymbols(line);
+  if (!symbols || !startsWithRtlLetter(rest)) {
+    return line;
+  }
+  const word = rest.match(/^\S+/u)?.[0] ?? rest;
+  const after = rest.slice(word.length).trimStart();
+  return after ? `${word} ${symbols} ${after}` : `${word} ${symbols}`;
+}
+
+/**
+ * Moves emoji that open the first line after its first Hebrew word, so WhatsApp starts the
+ * message with a Hebrew word. Only the first line is rewritten; every other line is kept as is.
+ */
 export function ensureHebrewFirstLine(text: string): string {
-  const trimmed = text.trim();
-  if (!trimmed) {
-    return trimmed;
-  }
-  if (startsWithRtlLetter(trimmed)) {
-    return trimmed;
-  }
-  const withoutEmoji = stripLeadingNonRtlDecorations(trimmed);
-  if (startsWithRtlLetter(withoutEmoji)) {
-    return withoutEmoji;
-  }
-  return withoutEmoji || trimmed;
+  const lines = text.trim().split("\n");
+  lines[0] = hebrewFirstLine(lines[0]);
+  return lines.join("\n");
+}
+
+/** The label's Hebrew name: the name itself, or "מענה מ-{name}" for a Latin one. */
+function hebrewLabelName(displayName: string): string {
+  return startsWithRtlLetter(displayName)
+    ? displayName
+    : `${HEBREW_REPLY_WORD} מ-${displayName}`;
 }
 
 function stripKnownAgentLabelPrefix(body: string): string {
@@ -90,12 +111,11 @@ export function formatWhatsAppOutbound(
   label?: WhatsAppOutboundLabel | null,
 ): string {
   const normalized = normalizeOutboundBody(body);
-  if (!label?.displayName?.trim() || label.prefixLine === false) {
+  const name = label?.displayName?.trim();
+  if (!name || label?.prefixLine === false) {
     return normalized;
   }
-  const name = label.displayName.trim();
-  const combined = `${name}:\n${normalized}`.trim();
-  return ensureHebrewFirstLine(combined);
+  return `${hebrewLabelName(name)}:\n${normalized}`.trim();
 }
 
 /** Legacy direct-agent replies: Hebrew label, no leading emoji. */
