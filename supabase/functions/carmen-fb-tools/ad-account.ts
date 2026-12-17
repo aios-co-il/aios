@@ -7,6 +7,7 @@ import {
   META_TABLE_TYPES,
 } from "../_shared/ad-tools/meta-links.ts";
 
+/** Find the client account using its direct binding or newest configured report. */
 export async function getClientAdAccount(
   supabase: DbClient,
   tenant_id: string,

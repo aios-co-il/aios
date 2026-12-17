@@ -14,6 +14,7 @@ import {
   pickFreshestTablePerPlatform,
 } from "../../_shared/campaign-pulse.ts";
 
+/** Build the existing tenant digest from its accessible agencies and active campaign tables. */
 export async function buildTenantHealthDigest(
   supabase: DbClient,
   tenantId: string,

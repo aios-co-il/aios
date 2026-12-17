@@ -91,3 +91,14 @@ export interface BudgetUpdate {
   ok: boolean;
   fb_error?: { code?: unknown; message?: unknown };
 }
+
+/** Link creative parameters accepted by Meta. */
+export type MetaLinkData = {
+  message: string;
+  link: string;
+  call_to_action: {
+    type: string;
+    value: { lead_gen_form_id: string } | { link: string };
+  };
+  image_hash?: string;
+};
