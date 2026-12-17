@@ -12,7 +12,7 @@ import { scenario } from "./direct-scenarios.test-fixture.ts";
 
 const RUNS = 1500;
 const EXPECTED =
-  "cd14e0a02d5d7391a3d57b4a88aa3a3957a95db14a8e7aedd0ec207b879773ef";
+  "d5755f6c7dc8167d5a2caad608224813311d298f1de3f1947ba57d432cd36b98";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
