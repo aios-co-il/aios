@@ -18,6 +18,10 @@ Deno.test("buildRecordingPlaybackAppLink is tenant-scoped", () => {
     buildRecordingPlaybackAppLink("rec-1", "", "https://aios.co.il"),
     null,
   );
+  assertEquals(
+    buildRecordingPlaybackAppLink("rec-1", "acme", "https://evil.example"),
+    null,
+  );
 });
 
 Deno.test("summaryWithPlaybackLink prepends once", () => {

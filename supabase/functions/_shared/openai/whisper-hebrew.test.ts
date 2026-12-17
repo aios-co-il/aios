@@ -6,9 +6,12 @@ import {
 } from "./whisper-hebrew.ts";
 
 Deno.test("withWhisperHebrewHints", async (t) => {
-  await t.step("adds the code-switch prompt for Hebrew", () => {
+  await t.step("adds the code-switch prompt for meeting Hebrew", () => {
     assertEquals(
-      withWhisperHebrewHints({ model: "whisper-1", language: "he" }),
+      withWhisperHebrewHints(
+        { model: "whisper-1", language: "he" },
+        { meetingCodeSwitch: true },
+      ),
       {
         model: "whisper-1",
         language: "he",
@@ -17,29 +20,43 @@ Deno.test("withWhisperHebrewHints", async (t) => {
     );
   });
 
-  await t.step("defaults language to Hebrew", () => {
+  await t.step("defaults language to Hebrew without changing prompt", () => {
     const fields = withWhisperHebrewHints({ model: "whisper-1" });
     assertEquals(fields.language, "he");
-    assertEquals(fields.prompt, WHISPER_HEBREW_CODE_SWITCH_PROMPT);
+    assertEquals(fields.prompt, undefined);
   });
 
   await t.step("does not override an explicit prompt", () => {
     assertEquals(
-      withWhisperHebrewHints({
-        model: "whisper-1",
-        language: "he",
-        prompt: "custom",
-      }).prompt,
+      withWhisperHebrewHints(
+        {
+          model: "whisper-1",
+          language: "he",
+          prompt: "custom",
+        },
+        { meetingCodeSwitch: true },
+      ).prompt,
       "custom",
     );
   });
 
   await t.step("skips the hint for non-Hebrew language", () => {
+    const fields = withWhisperHebrewHints(
+      {
+        model: "whisper-1",
+        language: "en",
+      },
+      { meetingCodeSwitch: true },
+    );
+    assertEquals(fields.language, "en");
+    assertEquals(fields.prompt, undefined);
+  });
+
+  await t.step("skips meeting hint when not meeting transcription", () => {
     const fields = withWhisperHebrewHints({
       model: "whisper-1",
-      language: "en",
+      language: "he",
     });
-    assertEquals(fields.language, "en");
     assertEquals(fields.prompt, undefined);
   });
 });

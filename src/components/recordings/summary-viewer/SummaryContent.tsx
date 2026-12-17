@@ -1,4 +1,5 @@
 import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
+import { withInAppPlaybackMarkdown } from "@/lib/summaryPlaybackMarkdown";
 import { Textarea } from "@/components/ui/textarea";
 import { SUMMARY_PROSE_CLASS } from "./summaryProse";
 import type { SummaryEditor } from "./useSummaryEditor";
@@ -34,18 +35,27 @@ function SummaryDraft({ editor }: { editor: SummaryEditor }) {
 /** The summary as markdown, or (for an old summary with no in-app version) a link to its Word file. */
 function SummaryView({
   summaryMd,
+  recordingId,
+  tenantSlug,
   hasDocx,
   onDownload,
 }: {
   summaryMd: string;
+  recordingId: string;
+  tenantSlug: string | null;
   hasDocx: boolean;
   onDownload: () => void;
 }) {
+  const displayMd = withInAppPlaybackMarkdown(
+    summaryMd,
+    recordingId,
+    tenantSlug,
+  );
   return (
     <div className="flex-1 min-h-0 overflow-y-auto rounded-lg border bg-card p-5">
       {summaryMd ? (
         <div dir="rtl" className={SUMMARY_PROSE_CLASS}>
-          <ReplyMarkdown>{summaryMd}</ReplyMarkdown>
+          <ReplyMarkdown>{displayMd}</ReplyMarkdown>
         </div>
       ) : (
         <div className="text-sm text-muted-foreground text-center py-8">
@@ -73,6 +83,8 @@ function SummaryView({
 /** The draft while editing, otherwise the summary. */
 export function SummaryContent(props: {
   editor: SummaryEditor;
+  recordingId: string;
+  tenantSlug: string | null;
   hasDocx: boolean;
   onDownload: () => void;
 }) {
@@ -82,6 +94,8 @@ export function SummaryContent(props: {
   return (
     <SummaryView
       summaryMd={props.editor.summaryMd}
+      recordingId={props.recordingId}
+      tenantSlug={props.tenantSlug}
       hasDocx={props.hasDocx}
       onDownload={props.onDownload}
     />

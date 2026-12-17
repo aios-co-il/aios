@@ -86,8 +86,16 @@ export async function loadMeetingBotMixedAudio(
     );
   }
   if (audioUrl) {
-    const { blob } = await fetchMediaIfSmallEnough(audioUrl, maxBytes);
-    return blob;
+    try {
+      const { blob } = await fetchMediaIfSmallEnough(audioUrl, maxBytes);
+      return blob;
+    } catch (err) {
+      console.error(
+        "[meeting-bot] Recall audio download failed",
+        err instanceof Error ? err.message : err,
+      );
+      return null;
+    }
   }
   return null;
 }

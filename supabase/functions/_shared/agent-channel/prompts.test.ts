@@ -13,7 +13,7 @@ Deno.test("Codex workspace input uses MCP delivery without secrets", () => {
   assertMatch(input, /\[AIOS Command Center · Codex Direct\]/);
   assertMatch(input, /AIOS Agent Channel — Production/);
   assertMatch(input, /reply_to_aios_session exactly once/);
-  assertMatch(input, /conversation_id: conv-1/);
+  assertMatch(input, /aios_conversation_id .*conv-1/);
   assertMatch(input, /environment: production/);
   const envelope = JSON.parse(input.match(/AIOS_ENVELOPE_JSON: (.+)/)![1]);
   assertEquals(envelope, {

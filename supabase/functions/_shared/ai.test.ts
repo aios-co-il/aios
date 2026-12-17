@@ -56,7 +56,7 @@ Deno.test("aiChat", async (t) => {
 
 Deno.test("aiTranscribe", async (t) => {
   await t.step(
-    "sends Hebrew language and code-switch prompt to Whisper",
+    "sends Hebrew language to Whisper without code-switch hint",
     async () => {
       const restoreEnv = setEnv(ENV);
       const realFetch = globalThis.fetch;
@@ -79,10 +79,7 @@ Deno.test("aiTranscribe", async (t) => {
         });
         assertEquals(text, "שלום");
         assertEquals(whisperBody?.get("language"), "he");
-        assertEquals(
-          String(whisperBody?.get("prompt") ?? "").includes("code-switching"),
-          true,
-        );
+        assertEquals(whisperBody?.get("prompt"), null);
       } finally {
         globalThis.fetch = realFetch;
         restoreEnv();
