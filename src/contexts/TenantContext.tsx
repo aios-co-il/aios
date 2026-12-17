@@ -19,9 +19,8 @@ import {
   setCachedSlugId,
   setSelectedTenantId,
 } from "./tenantSlugStorage";
-import { tenantProviderRenderState } from "./tenantProviderRenderState";
-import { isTenantSlugRoutePending } from "./tenantSlugRoutePending";
 import { useSyncActiveTenantDb } from "./useSyncActiveTenantDb";
+import { useTenantProviderBootstrap } from "./useTenantProviderBootstrap";
 import { useTenantSlugLookup } from "./useTenantSlugLookup";
 
 interface TenantContextType {
@@ -65,7 +64,6 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     },
   );
   const [isActiveTenantDbSynced, setIsActiveTenantDbSynced] = useState(false);
-  const [isBootstrapTimedOut, setIsBootstrapTimedOut] = useState(false);
   const previousTenantIdRef = useRef<string | null>(null);
 
   // Update tenantSlug when location changes (react-router navigation)
@@ -256,49 +254,23 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const isLoading =
     sessionLoading || isLoadingUserTenant || isLoadingTenant || isLoadingSlug;
 
-  const slugRouteUnresolved =
-    !!tenantSlug &&
-    isTenantSlugRoutePending({
-      tenantSlug,
-      isLoadingSlug,
-      tenantFromSlug,
-      isBootstrapTimedOut: false,
-      slugLookupRetrying: false,
-    });
-
-  useEffect(() => {
-    const waitingForBootstrap =
-      (!currentTenantId && isLoading) || slugRouteUnresolved;
-
-    if (!waitingForBootstrap) {
-      setIsBootstrapTimedOut(false);
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      console.warn("⚠️ Tenant bootstrap timed out after 8s, unblocking UI");
-      setIsBootstrapTimedOut(true);
-    }, 8000);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [currentTenantId, isLoading, slugRouteUnresolved]);
-
-  const { bootstrapping, effectiveTenantId, tenantContextReady } =
-    tenantProviderRenderState({
-      tenantSlug,
-      isLoadingSlug,
-      tenantFromSlug,
-      currentTenantId,
-      isActiveTenantSynced,
-      isLoading,
-      isBootstrapTimedOut,
-      slugLookupRetrying,
-      isSlugLookupError,
-      currentTenant,
-      userTenant,
-    });
-
-  const slugLookupStalled = isBootstrapTimedOut && slugRouteUnresolved;
+  const {
+    bootstrapping,
+    effectiveTenantId,
+    tenantContextReady,
+    slugLookupStalled,
+  } = useTenantProviderBootstrap({
+    tenantSlug,
+    isLoadingSlug,
+    tenantFromSlug,
+    currentTenantId,
+    isActiveTenantSynced,
+    isLoading,
+    slugLookupRetrying,
+    isSlugLookupError,
+    currentTenant,
+    userTenant,
+  });
   if (bootstrapping) {
     return <TenantBootstrapSpinner />;
   }
