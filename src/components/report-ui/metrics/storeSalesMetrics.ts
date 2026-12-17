@@ -1,14 +1,19 @@
 import { Banknote, BarChart3, Store } from "lucide-react";
 import { purchaseValueUnreported } from "@/lib/dashboardCombinedFigures";
 import type { ReportMetric } from "./reportMetricTypes";
-import { isWoo } from "./salesFigures";
+import { isShopify, isSyncedStore, isWoo } from "./salesFigures";
 
 /** The scopes whose blocks offer the sales metrics. */
 export const SALES_SCOPES = ["all", "ecommerce"] as const;
 
 /** The store comparison metrics' keys. */
 export type StoreSalesKey =
-  "wooRevenue" | "wooOrders" | "gaRevenue" | "adsRevenue";
+  | "wooRevenue"
+  | "wooOrders"
+  | "shopifyRevenue"
+  | "shopifyOrders"
+  | "gaRevenue"
+  | "adsRevenue";
 
 /**
  * Sales as each source reports them, beside the store's: WooCommerce's own,
@@ -35,6 +40,26 @@ export const STORE_SALES_METRICS: Record<StoreSalesKey, ReportMetric> = {
     compute: (f) => (isWoo(f) ? (f.store?.purchases ?? null) : null),
     available: isWoo,
   },
+  shopifyRevenue: {
+    key: "shopifyRevenue",
+    label: "הכנסות Shopify",
+    icon: Store,
+    format: "currency",
+    goodWhen: "up",
+    scopes: SALES_SCOPES,
+    compute: (f) => (isShopify(f) ? (f.store?.revenue ?? null) : null),
+    available: isShopify,
+  },
+  shopifyOrders: {
+    key: "shopifyOrders",
+    label: "הזמנות Shopify",
+    icon: Store,
+    format: "number",
+    goodWhen: "up",
+    scopes: SALES_SCOPES,
+    compute: (f) => (isShopify(f) ? (f.store?.purchases ?? null) : null),
+    available: isShopify,
+  },
   gaRevenue: {
     key: "gaRevenue",
     label: "הכנסות לפי Analytics",
@@ -44,7 +69,7 @@ export const STORE_SALES_METRICS: Record<StoreSalesKey, ReportMetric> = {
     scopes: SALES_SCOPES,
     compute: (f) => f.analytics?.revenue ?? null,
     // Only beside WooCommerce: without it Analytics already is the revenue.
-    available: (f) => isWoo(f) && (f.analytics?.revenue ?? 0) > 0,
+    available: (f) => isSyncedStore(f) && (f.analytics?.revenue ?? 0) > 0,
     source: () => "להשוואה · GA מדווח",
   },
   adsRevenue: {

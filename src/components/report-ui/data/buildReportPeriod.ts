@@ -29,6 +29,7 @@ export type ReportPeriodInput = {
   tables: Array<CampaignGoalTable & CampaignOffTable>;
   /** WooCommerce in the period (fetchWooDashboardSummary); null without a store. */
   woo: { revenue: number; orders: number } | null;
+  shopify?: { revenue: number; orders: number } | null;
 };
 
 const CHANNEL_OF: Record<string, ReportChannel> = {

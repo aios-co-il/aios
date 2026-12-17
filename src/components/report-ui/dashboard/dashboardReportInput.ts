@@ -45,6 +45,7 @@ export function dashboardReportInput(input: {
   records: ReadonlyArray<DashboardReportRecord>;
   tables: ReadonlyArray<DashboardReportTable>;
   woo: ReportPeriodInput["woo"];
+  shopify?: ReportPeriodInput["shopify"];
 }): ReportPeriodInput {
   return {
     records: input.records.flatMap((record) =>
@@ -54,5 +55,6 @@ export function dashboardReportInput(input: {
     ),
     tables: [...input.tables],
     woo: input.woo,
+    shopify: input.shopify ?? null,
   };
 }

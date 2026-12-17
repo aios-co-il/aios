@@ -6,10 +6,10 @@ import {
   combinedDashboardLeads,
   combinedDashboardSales,
   dashboardCampaignMode,
-  dashboardStore,
   type DashboardCombinedSales,
   type DashboardStore,
 } from "@/lib/dashboardCombinedFigures";
+import { dashboardStore } from "@/lib/dashboardStore";
 import {
   summarizeDashboardGoals,
   type DashboardGoalSummary,
@@ -27,16 +27,16 @@ export type DashboardTotalsRecord = {
   data?: (GoogleAdsRowData & Record<string, unknown>) | null;
 };
 
-export type DashboardGoalTotalsInput = {
-  /** Whether the "All" tab shows; Google Ads campaigns count only there. */
+export type DashboardGoalTotalsParams = {
   showAll: boolean;
-  /** The campaign tables the Facebook tab shows. */
   facebook: Record<ReportCampaignGoal, Array<FacebookCampaignRow>>;
-  /** The tab's records, ads at campaign level only. */
   records: Array<DashboardTotalsRecord>;
   tables: Array<GoogleReportTable>;
   woo: { revenue: number; orders: number };
+  shopify?: { revenue: number; orders: number };
 };
+
+export type DashboardGoalTotalsInput = DashboardGoalTotalsParams;
 
 export type DashboardGoalTotals = {
   dashboardGoals: DashboardGoalSummary;
@@ -56,6 +56,7 @@ export function useDashboardGoalTotals({
   records,
   tables,
   woo: { revenue, orders },
+  shopify,
 }: DashboardGoalTotalsInput): DashboardGoalTotals {
   return useMemo(
     () =>
@@ -65,8 +66,9 @@ export function useDashboardGoalTotals({
         records,
         tables,
         woo: { revenue, orders },
+        shopify,
       }),
-    [showAll, facebook, records, tables, revenue, orders],
+    [showAll, facebook, records, tables, revenue, orders, shopify],
   );
 }
 
@@ -75,7 +77,7 @@ export function useDashboardGoalTotals({
  * store is decided by dashboardStore from the same records on both pages.
  */
 export function dashboardGoalTotals(
-  input: DashboardGoalTotalsInput,
+  input: DashboardGoalTotalsParams,
 ): DashboardGoalTotals {
   const googleRecords = input.showAll
     ? input.records.filter((record) => record._source === "google_ads")
@@ -84,7 +86,11 @@ export function dashboardGoalTotals(
     facebook: input.facebook,
     google: summarizeGoogleAdsCampaigns(googleRecords, input.tables).campaigns,
   });
-  const store = dashboardStore(input.records, input.woo);
+  const store = dashboardStore(
+    input.records,
+    input.woo,
+    input.shopify ?? { revenue: 0, orders: 0 },
+  );
   return {
     dashboardGoals,
     store,

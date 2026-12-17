@@ -9,6 +9,7 @@ const ManusWhatsAppSettings = lazy(
 );
 const MetaWhatsAppSettings = lazy(() => import("@/pages/MetaWhatsAppSettings"));
 const TelegramSettings = lazy(() => import("@/pages/TelegramSettings"));
+const ShopifySettings = lazy(() => import("@/pages/ShopifySettings"));
 const WaGateway = lazy(() => import("@/pages/WaGateway"));
 
 /** Chat channel settings and the WhatsApp gateway module, under the tenant shell. */
@@ -22,6 +23,7 @@ export function chatIntegrationRoutes() {
       <Route path="wa-gateway" element={<WaGateway />} />
       <Route path="meta-whatsapp-settings" element={<MetaWhatsAppSettings />} />
       <Route path="telegram-settings" element={<TelegramSettings />} />
+      <Route path="shopify-settings" element={<ShopifySettings />} />
     </>
   );
 }

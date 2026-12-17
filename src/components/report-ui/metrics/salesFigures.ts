@@ -43,6 +43,16 @@ export function isWoo(f: ReportFigures): boolean {
   return f.store?.source === "WooCommerce";
 }
 
+/** Whether Shopify is the scope's store. */
+export function isShopify(f: ReportFigures): boolean {
+  return f.store?.source === "Shopify";
+}
+
+/** Whether a synced ecommerce store drives sales (Woo or Shopify). */
+export function isSyncedStore(f: ReportFigures): boolean {
+  return isWoo(f) || isShopify(f);
+}
+
 /** Analytics' add-to-cart, 0 without Analytics. */
 export function analyticsCarts(f: ReportFigures): number {
   return f.analytics?.addToCart ?? 0;

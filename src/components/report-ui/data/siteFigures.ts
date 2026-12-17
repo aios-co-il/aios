@@ -1,5 +1,5 @@
 import type { CampaignGoalRecord } from "@/lib/campaignGoals";
-import { dashboardStore } from "@/lib/dashboardCombinedFigures";
+import { dashboardStore } from "@/lib/dashboardStore";
 import {
   emptyReportFigures,
   type ReportAnalyticsFigures,
@@ -41,6 +41,7 @@ export function siteContext(
   const store = dashboardStore(
     analyticsRecords,
     input.woo ?? { revenue: 0, orders: 0 },
+    input.shopify ?? { revenue: 0, orders: 0 },
   );
   return {
     store: store ? { ...store, spend } : null,

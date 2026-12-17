@@ -73,6 +73,7 @@ const MODULE_ROUTE_PERMISSIONS: Record<string, ModulePermission> = {
   "maskyoo-settings": "lead_integrations",
   "pbx-settings": "lead_integrations",
   "wordpress-settings": "integrations",
+  "shopify-settings": "integrations",
   "unified-settings": "lead_integrations",
 };
 
