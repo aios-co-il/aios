@@ -6,6 +6,7 @@ import {
 } from "../_shared/mcp-streamable-http.ts";
 import { TOOLS } from "./tools/schemas.ts";
 import { resolveContext } from "./auth.ts";
+import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
 import { handleToolCall } from "./tools/handlers.ts";
 
 function rpcResult(id: unknown, result: unknown) {
@@ -86,9 +87,17 @@ export async function handleRpcMessage(
           const callCtx = await resolveContext(bearer);
           const text = await handleToolCall(name, args, callCtx);
           return rpcResult(id, { content: [{ type: "text", text }] });
-        } catch (e: any) {
+        } catch (e: unknown) {
+          if (e instanceof ChannelReplyValidationError) {
+            return rpcError(id, -32000, e.message, e.httpStatus);
+          }
           return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
+            content: [
+              {
+                type: "text",
+                text: `❌ ${String((e as Error)?.message ?? e)}`,
+              },
+            ],
             isError: true,
           });
         }

@@ -83,7 +83,7 @@ export async function finalizeMeetingBotSession(
       session.zoom_recording_id,
       "validate",
       {
-        outcome: "failed",
+        outcome: "failed" as const,
         detail: "session has no external_bot_id",
       },
       "error",
@@ -123,7 +123,7 @@ export async function finalizeMeetingBotSession(
         session.zoom_recording_id,
         "media",
         {
-          outcome: "awaiting_transcript",
+          outcome: "awaiting_transcript" as const,
           detail: "no media available yet",
         },
       );
@@ -137,7 +137,7 @@ export async function finalizeMeetingBotSession(
       })
       .eq("id", session.id);
     return logMeetingBotFinalize(session, session.zoom_recording_id, "media", {
-      outcome: "no_recording",
+      outcome: "no_recording" as const,
       detail: "bot produced no media",
     });
   }
@@ -159,12 +159,12 @@ export async function finalizeMeetingBotSession(
           "error",
         );
       }
-    } catch {
+    } catch (err) {
       logMeetingBotStep(
         session,
         session.zoom_recording_id,
         "transcript",
-        "fetch_error",
+        `fetch_error:${err instanceof Error ? err.message : String(err)}`,
         "error",
       );
     }
@@ -296,7 +296,7 @@ export async function finalizeMeetingBotSession(
         })
         .eq("id", session.id);
       return logMeetingBotFinalize(session, recordingId, "transcript", {
-        outcome: "awaiting_transcript",
+        outcome: "awaiting_transcript" as const,
         detail: `transcript status: ${transcriptStatus}`,
       });
     }
@@ -313,12 +313,12 @@ export async function finalizeMeetingBotSession(
           audioUrl,
           MAX_WHISPER_FALLBACK_BYTES,
         );
-      } catch {
+      } catch (err) {
         logMeetingBotStep(
           session,
           recordingId,
           "audio_fallback",
-          "error",
+          `error:${err instanceof Error ? err.message : String(err)}`,
           "error",
         );
       }
@@ -345,25 +345,21 @@ export async function finalizeMeetingBotSession(
 
   logMeetingBotStep(session, recordingId, "pipeline", "started");
 
-  await waitForMeetingBotVideoCopy(
-    admin,
-    session.tenant_id,
-    recording.id,
-    videoUrl,
-  );
-
-  try {
-    await runRecordingPipeline(admin, {
-      recording,
-      createdByUserId: session.created_by,
-      briefSource: "meeting_bot",
-      skipTranscribe: !!transcription,
-    });
-  } finally {
-    // Queue the copy even when the pipeline throws: the video retry only
-    // picks up done sessions, and Recall drops the media after retention.
-    await queueMeetingBotVideoCopy(admin, session, videoUrl);
+  if (!transcription && videoUrl) {
+    await waitForMeetingBotVideoCopy(
+      admin,
+      session.tenant_id,
+      recording.id,
+      videoUrl,
+    );
   }
+
+  await runRecordingPipeline(admin, {
+    recording,
+    createdByUserId: session.created_by,
+    briefSource: "meeting_bot",
+    skipTranscribe: !!transcription,
+  });
 
   await admin
     .from("meeting_bot_sessions")
@@ -374,7 +370,7 @@ export async function finalizeMeetingBotSession(
     .eq("id", session.id);
 
   return logMeetingBotFinalize(session, recordingId, "complete", {
-    outcome: "done",
+    outcome: "done" as const,
     detail: transcription
       ? `transcript ${transcription.length} chars`
       : "transcribed via fallback",

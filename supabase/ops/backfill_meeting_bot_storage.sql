@@ -66,8 +66,10 @@ WITH slugs AS (
   SELECT id, slug FROM public.tenants WHERE id = :'tenant_id'
 )
 UPDATE public.zoom_recordings zr
-SET summary_md = '[▶ הקלטת הפגישה](https://aios.co.il/t/'
-  || (SELECT slug FROM slugs)
+-- Use the tenant's allowed APP_URL / staging origin; never hardcode Production.
+SET summary_md = '[▶ הקלטת הפגישה]('
+  || :'app_origin'
+  || '/t/' || (SELECT slug FROM slugs)
   || '/recordings?recording='
   || zr.id::text
   || ')' || E'\n\n' || zr.summary_md
