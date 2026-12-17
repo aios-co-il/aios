@@ -1,3 +1,4 @@
+import type { Database, Json } from "../_shared/database.types.ts";
 import { corsHeaders, json } from "./response.ts";
 // resume-agent-run — apply approval decision, log the outcome on the action trace,
 // and re-invoke run-ai-agent-v2 to continue the ReAct loop from the next step.
@@ -31,7 +32,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabase = createClient(
+    const supabase = createClient<Database>(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
@@ -58,7 +59,7 @@ Deno.serve(async (req) => {
 
     const { reviewerId } = gate;
 
-    let executionResult: unknown = null;
+    let executionResult: Json = null;
 
     if (decision === "approved" && approval.tool_name) {
       // Look up the tool handler
@@ -75,7 +76,7 @@ Deno.serve(async (req) => {
             tool.handler_ref,
             {
               body: {
-                ...(approval.tool_input ?? {}),
+                ...Object(approval.tool_input ?? {}),
                 _approval_id: approval_id,
                 _approved_by: reviewerId,
                 _run_id: approval.run_id,

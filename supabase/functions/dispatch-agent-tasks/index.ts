@@ -1,3 +1,6 @@
+import { createTaskCapacityLimiter } from "./capacity.ts";
+import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
+import type { Database } from "../_shared/database.types.ts";
 import type { DispatchedTask, DispatchError } from "./contracts.ts";
 // Cron-driven dispatcher for scheduled agent_tasks.
 // Picks pending tasks whose scheduled_at <= now() (one-shot) or
@@ -27,7 +30,10 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const supabase = createClient<Database>(
+    SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY,
+  );
   const nowIso = new Date().toISOString();
 
   const dispatched: Array<DispatchedTask> = [];
@@ -38,34 +44,7 @@ Deno.serve(async (req) => {
   // "running" for over 30 minutes are treated as stuck and don't count.
   const slots = new Map<string, number>();
   const stuckCutoffIso = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-  const takeSlot = async (tenantId: string | null): Promise<boolean> => {
-    if (!tenantId) {
-      return true;
-    }
-    if (!slots.has(tenantId)) {
-      const [{ data: settings }, { count }] = await Promise.all([
-        supabase
-          .from("tenant_heartbeat_settings")
-          .select("max_concurrent_tasks")
-          .eq("tenant_id", tenantId)
-          .maybeSingle(),
-        supabase
-          .from("agent_tasks")
-          .select("id", { count: "exact", head: true })
-          .eq("tenant_id", tenantId)
-          .eq("status", "running")
-          .gte("last_run", stuckCutoffIso),
-      ]);
-      const limit = Math.max(1, Number(settings?.max_concurrent_tasks) || 3);
-      slots.set(tenantId, limit - (count ?? 0));
-    }
-    const left = slots.get(tenantId)!;
-    if (left <= 0) {
-      return false;
-    }
-    slots.set(tenantId, left - 1);
-    return true;
-  };
+  const takeSlot = createTaskCapacityLimiter(supabase, slots, stuckCutoffIso);
   const deferred: Array<string> = [];
 
   try {
@@ -119,7 +98,7 @@ Deno.serve(async (req) => {
             enabled: false,
             next_run: null,
             result: {
-              ...((task.result as Record<string, unknown>) || {}),
+              ...Object(task.result || {}),
               last_error: `invalid cron_expression: ${task.cron_expression}`,
             },
           })
@@ -153,7 +132,9 @@ Deno.serve(async (req) => {
           run_count: 0,
           started_at: nowIso,
           completed_at: null,
-          result: freshOccurrenceResult(task.result as Record<string, unknown>),
+          result: runtimePayloadSchema.parse(
+            freshOccurrenceResult(task.result as Record<string, unknown>),
+          ),
         })
         .eq("id", task.id)
         .eq("next_run", task.next_run)

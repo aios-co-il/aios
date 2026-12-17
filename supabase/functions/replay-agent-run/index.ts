@@ -1,3 +1,4 @@
+import type { Database } from "../_shared/database.types.ts";
 // replay-agent-run — creates a fresh run from an existing run's goal & context.
 // Body: { run_id, tenant_id, user_id? }
 // Who may replay, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
@@ -27,7 +28,10 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
     const opened = await openRunRequest(req, supabase, requireAuth, {
       field: "run_id",
     });

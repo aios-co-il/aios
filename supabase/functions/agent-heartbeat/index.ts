@@ -1,3 +1,4 @@
+import type { Database } from "../_shared/database.types.ts";
 import type { HeartbeatAction } from "./heartbeat-action.ts";
 import { corsHeaders } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
@@ -11,7 +12,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
 
     // Get all tenants with heartbeat enabled
     const { data: settings, error: settingsError } = await supabase
