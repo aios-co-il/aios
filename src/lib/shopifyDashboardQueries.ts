@@ -37,7 +37,7 @@ async function fetchShopifyOrdersForColumn(
     if (error) {
       throw error;
     }
-    const batch = (orders as Array<Record<string, unknown>>) || [];
+    const batch = (orders ?? []) as unknown as Array<Record<string, unknown>>;
     if (!batch.length) {
       break;
     }
@@ -60,7 +60,7 @@ export async function fetchShopifyStoreIdsForClient(
   if (error) {
     throw error;
   }
-  return ((stores as Array<{ id: string }>) || []).map((s) => s.id);
+  return ((stores ?? []) as unknown as Array<{ id: string }>).map((s) => s.id);
 }
 
 export async function fetchShopifyOrdersInRange(
@@ -118,7 +118,9 @@ export async function fetchShopifyDashboardSummary(
     revenue: sumShopifyRevenue(orders),
     orders: orders.length,
     googlePaid: summarizeGoogleAttributedWooOrders(
-      orders as Array<{ attribution?: { label?: string } | null }>,
+      orders as unknown as Parameters<
+        typeof summarizeGoogleAttributedWooOrders
+      >[0],
     ),
   };
 }
@@ -144,10 +146,12 @@ export async function fetchShopifyReportAttribution(
   return {
     orders,
     googlePaid: summarizeGoogleAttributedWooOrders(
-      orders as Array<{ attribution?: { label?: string } | null }>,
+      orders as unknown as Parameters<
+        typeof summarizeGoogleAttributedWooOrders
+      >[0],
     ),
     bySource: aggregateOrdersByAttribution(
-      orders as Array<{ attribution?: { label?: string } | null }>,
+      orders as unknown as Parameters<typeof aggregateOrdersByAttribution>[0],
     ),
   };
 }

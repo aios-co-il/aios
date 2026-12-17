@@ -34,7 +34,7 @@ export default function ShopifySettings() {
       if (error) {
         throw error;
       }
-      return (data || []) as Array<ShopifyStoreRow>;
+      return (data ?? []) as unknown as Array<ShopifyStoreRow>;
     },
     enabled: !!tenantId,
   });
