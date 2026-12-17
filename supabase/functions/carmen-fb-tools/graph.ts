@@ -19,11 +19,11 @@ export async function fbPost(path: string, params: object, token: string) {
   return { ok: r.ok && !json?.error, json };
 }
 /** Read the requested source ad or creative fields from Graph. */
-export async function fbGet(
+export async function fbGet<T extends MetaAd = MetaAd>(
   path: string | undefined,
   fields: string,
   token: string,
-): Promise<MetaAd> {
+): Promise<T> {
   const r = await fetch(
     `https://graph.facebook.com/${FB_VERSION}/${path}?fields=${encodeURIComponent(fields)}&access_token=${token}`,
   );
