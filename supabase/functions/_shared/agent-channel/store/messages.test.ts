@@ -31,7 +31,7 @@ Deno.test(
         provider_extension: "retained",
       },
       provider_extension: { custom: [1, false, null] },
-    };
+    } as const;
 
     assertEquals(duplicateSendResult({ metadata: { dispatch } }), dispatch);
     assertEquals(duplicateSendResult({ metadata: {} }), null);
