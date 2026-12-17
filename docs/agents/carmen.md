@@ -48,6 +48,8 @@ A group is opted in by a `specific_group` scope or by open-member-groups mode on
 - `green_api` rows follow the Chat page rule: `chat_allowed_connection_user_ids` = `get_chat_contacts` (own, org-wide and shared lines).
 - `search_conversation_history` returns each row's `message_id`; `get_whatsapp_media_link` turns one into a `wa_media_link` link after the same scope check (`executors/get-whatsapp-media-link.ts`).
 
+Task resumes normalize stored histories, tool logs and notification fields through `supabase/functions/run-agent-task/checkpoint.ts` before the executor runs; incomplete WhatsApp destinations retain their originating-chat refusal path.
+
 ## Persisted tool settings
 
 `run-ai-agent` validates report settings, configured Meta pages/form mappings and lead-trigger selectors before using them. The readers reuse account-ID and automation-editor schemas, preserve unrelated stored keys on writes, and retain the webhook's canonical `field_mappings` contract. Form binding validates both documents before writing and attempts to restore the trigger if the integration mapping write fails. A rollback failure raises an `AggregateError` with a redacted `message`; its `errors` array retains the original, potentially unredacted database errors. Operators must check for rollback failure because the trigger may remain changed.
