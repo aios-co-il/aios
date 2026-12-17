@@ -79,7 +79,7 @@ for (const table of ["tasks", "chat_messages"] as const) {
           payloads.map((row) => row.summary),
           table === "tasks" ? [null, null] : [],
         );
-        assertEquals(warnings.length, table === "tasks" ? 1 : 2);
+        assertEquals(warnings.length, table === "tasks" ? 1 : 0);
       } finally {
         console.warn = warn;
       }

@@ -4,7 +4,7 @@ import {
 } from "../_shared/memory-event.ts";
 import { upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import { readLegacyMessageRow, readLegacyTaskRow } from "./legacy-rows.ts";
+import { readLegacyTaskRow } from "./legacy-rows.ts";
 
 /** Backfill memory pointers for tenant tasks. */
 export async function seedTasks(supabase: DbClient, tenant_id: string) {
@@ -51,63 +51,13 @@ export async function seedTasks(supabase: DbClient, tenant_id: string) {
   return n;
 }
 
-/** Backfill memory pointers from supported legacy message rows. */
+/** Legacy chat lines stay source-scoped; upsertPointer rejects chat_message pointers. */
 export async function seedMessages(
-  supabase: DbClient,
-  tenant_id: string,
-  days: number,
+  _supabase: DbClient,
+  _tenant_id: string,
+  _days: number,
 ) {
-  const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
-  const { data } = await supabase
-    .from("chat_messages")
-    .select(
-      "id,message_text,provider,direction,sender_name,sender_phone,client_id,lead_id,group_id,created_at",
-    )
-    .eq("tenant_id", tenant_id)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(5000);
-  const rows: Array<unknown> = data ?? [];
-  let n = 0;
-  for (const raw of rows) {
-    const m = readLegacyMessageRow(raw);
-    if (!m) {
-      console.warn("[memory-backfill] invalid message row skipped");
-      continue;
-    }
-
-    const body = m.message_text ?? "";
-    if (!body || body.trim().length < 2) {
-      continue;
-    }
-
-    const date = (m.created_at ?? "").slice(0, 10);
-    const channel = m.provider ?? "unknown";
-    const written = await upsertPointer(supabase, {
-      tenant_id,
-      category: "messages",
-      subcategory: channel,
-      path: `messages/${date}/${channel}`,
-      entity_type: "chat_message",
-      entity_id: m.id ?? null,
-      title:
-        `${m.direction ?? ""} ${m.sender_name ?? m.sender_phone ?? ""}`.trim(),
-      summary: shortText(body, 200),
-      ref_date: m.created_at ?? null,
-      importance: 30,
-      metadata: {
-        direction: m.direction ?? null,
-        client_id: m.client_id ?? null,
-        lead_id: m.lead_id ?? null,
-        sender_phone: m.sender_phone ?? null,
-      },
-    });
-    if (written) {
-      n++;
-    }
-  }
-
-  return n;
+  return 0;
 }
 
 /** Backfill memory pointers from supported conversation rows. */
