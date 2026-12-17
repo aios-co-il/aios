@@ -1,6 +1,4 @@
 import { thrownMessage } from "../_shared/carmen-tools/error.ts";
-// Answers one JSON-RPC message: initialize, ping, tools/list and
-// tools/call (compact shapes for Grok Bot's Streamable HTTP client).
 import {
   compactToolsForGrok,
   grokCompatibleInitializeResult,
@@ -11,8 +9,12 @@ import { rpcError, rpcResult } from "./rpc.ts";
 import { type CarmenArguments, handleToolCall } from "./tool-call.ts";
 import { TOOLS } from "./tools.ts";
 
+// Answers one JSON-RPC message: initialize, ping, tools/list and
+// tools/call (compact shapes for Grok Bot's Streamable HTTP client).
+
 export type RpcCtx = { tenantId: string; userId: string; grokMode: boolean };
 
+/** Answer one transport message in its already resolved caller context. */
 export async function handleRpcMessage(
   msg: McpRpcMessage,
   ctx: RpcCtx,

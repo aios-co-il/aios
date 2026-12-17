@@ -1,15 +1,15 @@
 import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 import { getGadsAuth, exchangeAccessToken } from "./auth.ts";
 import type { GoogleMutation, GoogleActionResult } from "./contracts.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { isNumericId } from "../_shared/ad-tools/ids.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { authorizeGoogleCall } from "./gate.ts";
+
 // Carmen Google Ads Tools — pause/resume/update_budget at campaign level via Google Ads API v23.
 // Per project memory: Google Ads API v23, micros costs, MCC-aware.
 // Callers (AIO-239, ./gate.ts): the service role (approval execute, scheduler)
 // with the tenant in the body, or a user JWT scoped to the user's own tenant.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { isNumericId } from "../_shared/ad-tools/ids.ts";
-
-import { serviceClient } from "../_shared/supabase-clients.ts";
-import { authorizeGoogleCall } from "./gate.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

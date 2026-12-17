@@ -1,4 +1,6 @@
 import type { Database } from "../_shared/database.types.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+
 // carmen-activate-phone — sends a one-time "you were authorized" activation
 // message to a newly allow-listed phone, so that the person's REPLY teaches
 // wa_lid_map their anonymous WhatsApp LID (see the activation matcher in
@@ -12,7 +14,6 @@ import type { Database } from "../_shared/database.types.ts";
 // never leaves the Vault/env boundary.
 //
 // Body: { activation_id, tenant_id, phone, code, integration_id? }
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

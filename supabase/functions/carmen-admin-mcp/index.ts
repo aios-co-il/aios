@@ -1,8 +1,10 @@
 import { TOOLS } from "./tools.ts";
 import type { McpRpcMessage } from "../_shared/mcp-streamable-http.ts";
-export type AccessArguments = { campaigner_id?: unknown; client_id?: unknown };
 import type { Database } from "../_shared/database.types.ts";
 import { thrownMessage } from "../_shared/carmen-tools/error.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+
+export type AccessArguments = { campaigner_id?: unknown; client_id?: unknown };
 // carmen-admin-mcp — a small MCP server giving Carmen safe, scoped admin tools.
 //
 // Currently exposes `fix_campaigner_access`: attach a campaigner to a client so
@@ -13,7 +15,6 @@ import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 // like any other MCP server; tenant is resolved server-side from the bearer.
 //
 // Auth: Authorization: Bearer == CLAUDE_MCP_BEARER.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -86,12 +87,13 @@ async function resolveTenant(
     const tenants = Array.from(
       new Set((data || []).map((r) => r.tenant_id).filter(Boolean)),
     );
-    return tenants.length === 1 ? (tenants[0] as string) : fallback;
+    return tenants.length === 1 ? tenants[0] : fallback;
   } catch {
     return fallback;
   }
 }
 
+/** Run the named tool with the existing caller scope and field coercions. */
 async function handleToolCall(
   name: string,
   args: AccessArguments,

@@ -1,4 +1,10 @@
 import { z } from "npm:zod@3.25.76";
+import {
+  MAX_TEXT,
+  SUPABASE_SERVICE_ROLE_KEY,
+  SUPABASE_URL,
+} from "../config.ts";
+import type { HistoryItem } from "./history.ts";
 
 const replySchema = z
   .object({
@@ -11,13 +17,8 @@ const replySchema = z
   .catch({});
 // Asks Carmen through run-ai-agent (service role) and returns her reply,
 // the conversation id and the tools she used.
-import {
-  MAX_TEXT,
-  SUPABASE_SERVICE_ROLE_KEY,
-  SUPABASE_URL,
-} from "../config.ts";
-import type { HistoryItem } from "./history.ts";
 
+/** Read the assistant reply while preserving existing empty and error fallbacks. */
 export async function invokeCarmen(opts: {
   message: string;
   tenantId: string;

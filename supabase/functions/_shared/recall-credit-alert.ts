@@ -1,10 +1,11 @@
-// WhatsApp + intel-feed alerts when Recall meeting-bot credit runs out.
 import type { DbClient } from "./supabase-clients.ts";
 import {
   formatRecallBotHours,
   recallBillingDashboardUrl,
   recallCreditErrorMessage,
 } from "./recall.ts";
+
+// WhatsApp + intel-feed alerts when Recall meeting-bot credit runs out.
 
 type RecallAlertClient = Pick<DbClient, "from" | "rpc">;
 
