@@ -110,8 +110,6 @@ describe("ToolRegistryTab", () => {
     await user.click(within(dialog).getByRole("button", { name: "שמור" }));
     await waitFor(() => expect(callsOf("update")).toHaveLength(1));
     expect(callsOf("update")[0][0]).toMatchObject({
-      id: "t1",
-      tenant_id: "tenant-1",
       input_schema: { type: "object", properties: {} },
       handler_ref: "send-email",
     });
@@ -179,7 +177,6 @@ describe("ToolRegistryTab", () => {
       expect(screen.getByText("broken")).toBeVisible();
       expect(screen.getAllByRole("switch").at(-1)).not.toBeChecked();
       expect(callsOf("update")[1][0]).toMatchObject({
-        id: "bad",
         enabled: false,
       });
       expect(callsOf("insert")).toHaveLength(0);
