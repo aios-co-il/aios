@@ -6553,6 +6553,65 @@ export type Database = {
           },
         ]
       }
+      client_tenant_provisions: {
+        Row: {
+          child_client_id: string | null
+          child_tenant_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          source_client_id: string
+          source_tenant_id: string
+        }
+        Insert: {
+          child_client_id?: string | null
+          child_tenant_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          source_client_id: string
+          source_tenant_id: string
+        }
+        Update: {
+          child_client_id?: string | null
+          child_tenant_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          source_client_id?: string
+          source_tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_tenant_provisions_child_client_id_fkey"
+            columns: ["child_client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_tenant_provisions_child_tenant_id_fkey"
+            columns: ["child_tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_tenant_provisions_source_client_id_fkey"
+            columns: ["source_client_id"]
+            isOneToOne: true
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_tenant_provisions_source_tenant_id_fkey"
+            columns: ["source_tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_update_attachments: {
         Row: {
           client_id: string
