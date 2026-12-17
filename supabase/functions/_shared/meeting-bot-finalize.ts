@@ -9,7 +9,7 @@ import {
   queueMeetingBotVideoCopy,
 } from "./meeting-bot/pipeline-video.ts";
 import { waitForStoredVideo } from "./meeting-bot/wait-stored-video.ts";
-import { fetchRecallTranscriptText } from "./meeting-bot/recall-transcript-download.ts";
+import * as recallDl from "./meeting-bot/recall-transcript-download.ts";
 import { extractRecallDownloads, retrieveRecallBot } from "./recall.ts";
 import {
   logMeetingBotFinalize,
@@ -141,7 +141,7 @@ export async function finalizeMeetingBotSession(
   const preferScribeRetranscribe = meetingBotRetranscribeScribeEnabled();
   let recallTranscription: string | null = null;
   if (transcriptUrl) {
-    const recallFetch = await fetchRecallTranscriptText(transcriptUrl);
+    const recallFetch = await recallDl.fetchRecallTranscriptText(transcriptUrl);
     recallTranscription = recallFetch.text;
     if (recallFetch.fetchOutcome) {
       logMeetingBotStep(
@@ -300,7 +300,7 @@ export async function finalizeMeetingBotSession(
           session,
           recordingId,
           "audio_fallback",
-          describeFetchFailureForLog(err, audioUrl),
+          recallDl.describeFetchFailureForLog(err, audioUrl),
           "error",
         );
       }

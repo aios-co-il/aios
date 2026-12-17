@@ -6,16 +6,14 @@ export async function diarizeMeetingAudioWithTimeout(
   audio: Blob,
 ): Promise<Array<DiarizedSegment> | null> {
   const ms = Number(Deno.env.get("ELEVENLABS_SCRIBE_TIMEOUT_MS")) || 90_000;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timedOut = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
-  });
-  const segments = await Promise.race([
-    aiDiarizeTranscribe(audio, { filename: "meeting.mp3" }),
-    timedOut,
-  ]);
-  if (timer !== undefined) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await aiDiarizeTranscribe(audio, {
+      filename: "meeting.mp3",
+      signal: controller.signal,
+    });
+  } finally {
     clearTimeout(timer);
   }
-  return segments;
 }
