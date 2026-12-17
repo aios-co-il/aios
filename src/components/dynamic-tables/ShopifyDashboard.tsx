@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Store } from "lucide-react";
 import { WooReportBody } from "@/components/WooReport/WooReportBody";
+import type { WooReportOrder } from "@/components/WooReport/wooReportTypes";
 import {
   wooReportDays,
   wooReportSummary,
@@ -14,7 +15,10 @@ import {
   fetchShopifyOrdersInRange,
   getShopifyDashboardDateRangeIso,
 } from "@/lib/shopifyDashboardQueries";
-import { filterShopifyOrdersForRevenue } from "@/lib/shopifyOrderRevenue";
+import {
+  filterShopifyOrdersForRevenue,
+  type ShopifyOrderRevenueRow,
+} from "@/lib/shopifyOrderRevenue";
 
 interface Props {
   clientId: string;
@@ -88,6 +92,29 @@ export function ShopifyDashboard({
     enabled: storeIds.length > 0,
   });
 
+  const reportOrders = useMemo((): Array<WooReportOrder> => {
+    return orders.map((order) => {
+      const row = order as ShopifyOrderRevenueRow & {
+        order_number?: string | number | null;
+        customer_email?: string | null;
+        customer_first_name?: string | null;
+        customer_last_name?: string | null;
+        attribution?: WooReportOrder["attribution"];
+      };
+      return {
+        id: row.id ?? String(row.order_number ?? "—"),
+        order_number: row.order_number,
+        date_created: row.date_created ?? "",
+        status: row.status ?? row.financial_status ?? "",
+        total: row.total ?? null,
+        customer_email: row.customer_email,
+        customer_first_name: row.customer_first_name,
+        customer_last_name: row.customer_last_name,
+        attribution: row.attribution,
+      };
+    });
+  }, [orders]);
+
   const figures = useMemo(() => {
     const valid = filterShopifyOrdersForRevenue(orders, dateRange);
     return {
@@ -124,7 +151,7 @@ export function ShopifyDashboard({
       summary={figures.summary}
       days={figures.days}
       topProducts={figures.topProducts}
-      orders={orders}
+      orders={reportOrders}
       formatCurrency={formatCurrency}
       formatNumber={formatNumber}
     />

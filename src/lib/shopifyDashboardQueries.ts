@@ -101,7 +101,7 @@ export async function fetchShopifyStoreIdsForClient(
   if (error) {
     throw error;
   }
-  return ((stores as Array<{ id: string }>) || []).map((s) => s.id);
+  return ((stores as unknown as Array<{ id: string }>) || []).map((s) => s.id);
 }
 
 export async function fetchShopifyDashboardSummary(

@@ -12,6 +12,21 @@ export type DashboardPlatformFilter =
 
 export { isStoreRevenueDashboardFilter } from "./dashboardStoreRevenuePlatforms";
 
+const PLATFORM_RAW_TABLE_EXCLUDED = new Set<DashboardPlatformFilter>([
+  "all",
+  "facebook",
+  "google_ads",
+  "woocommerce",
+  "shopify",
+  "seo",
+  "weekly",
+  "continents",
+]);
+
+export function showsPlatformRawDataTable(platform: DashboardPlatformFilter) {
+  return !PLATFORM_RAW_TABLE_EXCLUDED.has(platform);
+}
+
 export function appendStoreDashboardPlatforms(
   platforms: Array<DashboardPlatformFilter>,
   flags: { hasWoo?: boolean; hasShopify?: boolean },

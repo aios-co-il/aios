@@ -1,10 +1,11 @@
 import { Store } from "lucide-react";
 import { PublicShopifyView } from "@/components/dynamic-tables/PublicShopifyView";
-import type { ResponsiveTabItem } from "@/components/ui/responsive-tabs";
+import type { ResponsiveTabItem } from "@/components/ui/responsive-tabs-list";
 import { useSharedShopifySummary } from "@/hooks/useSharedShopifySummary";
 import {
   filterShopifyOrdersForRevenue,
   sumShopifyRevenue,
+  type ShopifyOrderRevenueRow,
 } from "@/lib/shopifyOrderRevenue";
 
 export function sharedDashboardShopifyPayload(data: unknown) {
@@ -65,7 +66,10 @@ export function appendShopifyDashboardTab(
 
 export function shopifyTotalsFromSharedPayload(payload: unknown) {
   const orders = sharedDashboardShopifyPayload(payload).shopifyOrders;
-  const valid = filterShopifyOrdersForRevenue(orders, null);
+  const valid = filterShopifyOrdersForRevenue(
+    orders as Array<ShopifyOrderRevenueRow>,
+    null,
+  );
   return { revenue: sumShopifyRevenue(valid), orders: valid.length };
 }
 

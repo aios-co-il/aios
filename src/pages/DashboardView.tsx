@@ -132,7 +132,10 @@ import { formatReportDate, getReportCoverageGap } from "@/lib/reportCoverage";
 import { dashboardTablesQueryKey } from "@/lib/invalidateReportTables";
 import { invalidateWooDashboardQueries } from "@/lib/wooDashboardQueries";
 import { useClientStoreDashboardSummaries } from "@/hooks/useClientStoreDashboardSummaries";
-import { appendStoreDashboardPlatforms } from "@/lib/dashboardPlatformFilter";
+import {
+  appendStoreDashboardPlatforms,
+  showsPlatformRawDataTable,
+} from "@/lib/dashboardPlatformFilter";
 import { storeTabHasSalesData } from "@/lib/sharedDashboardShopify";
 import { shouldUseGoogleWooAttributionOverlay } from "@/lib/wooAttribution";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
@@ -2017,17 +2020,11 @@ export default function DashboardView() {
                 />
               )}
 
-              {platformFilter !== "all" &&
-                platformFilter !== "facebook" &&
-                platformFilter !== "google_ads" &&
+              {showsPlatformRawDataTable(platformFilter) &&
                 platformRawData.fields.length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle>
-                        {platformFilter === "google_ads"
-                          ? "נתוני Google Ads"
-                          : "נתוני Analytics"}
-                      </CardTitle>
+                      <CardTitle>נתוני פלטפורמה</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="overflow-x-auto">
