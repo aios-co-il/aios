@@ -1,19 +1,19 @@
-import userEvent from "@testing-library/user-event";
-import { waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { withTestQuery } from "@/test/withTestQuery";
-import { TenantProvider } from "./TenantContext";
 import {
   AuthLocation,
   Probe,
   authState,
   renderTenantRoute,
   resetSlugLookupFixture,
-  screen,
   tenantLookup,
 } from "./TenantContext.slug.test-fixture";
+import { TenantProvider } from "./TenantContext";
+import userEvent from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { withTestQuery } from "@/test/withTestQuery";
 
 describe("TenantProvider slug lookup", () => {
   beforeEach(() => {

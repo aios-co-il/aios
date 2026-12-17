@@ -3,17 +3,16 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { withTestQuery } from "@/test/withTestQuery";
-import { TenantProvider, useTenant } from "./TenantContext";
 
-export const authState = vi.hoisted(() => ({
+export const authState = {
   userId: "u1" as string | undefined,
-}));
+};
 
-export const tenantLookup = vi.hoisted(() => ({
+export const tenantLookup = {
   mode: "found" as "found" | "empty" | "error",
   requestedSlug: null as string | null,
   pendingSlug: null as string | null,
-}));
+};
 
 const captainTenant = {
   id: "org-m",
@@ -98,6 +97,8 @@ vi.mock("@/hooks/useTenantPath", () => ({
   useTenantPath: () => ({ buildPath: (path: string) => path }),
 }));
 
+import { TenantProvider, useTenant } from "./TenantContext";
+
 export function Probe() {
   const { currentTenantId, isActiveTenantDbSynced } = useTenant();
   return <p>{`${currentTenantId}:${isActiveTenantDbSynced}`}</p>;
@@ -140,5 +141,3 @@ export function resetSlugLookupFixture() {
   tenantLookup.pendingSlug = null;
   window.localStorage.clear();
 }
-
-export { screen };
