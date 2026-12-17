@@ -1,3 +1,4 @@
+import { subscriberFields } from "./subscriberFields.ts";
 import type { Db } from "../db.ts";
 import { normalizePhone } from "../phone.ts";
 import { json } from "../responses.ts";
@@ -7,18 +8,14 @@ export type Subscriber = { phone: string; subscriberId: string };
 export type SubscribersMap = Map<string, Subscriber>;
 
 /** The subscriber id and phone in one message's ManyChat payload, if both are usable. */
-function subscriberOf(providerData: any): Subscriber | null {
+function subscriberOf(providerData: unknown): Subscriber | null {
+  const fields = subscriberFields(providerData);
   const subscriberId =
-    providerData?.subscriber?.id ||
-    providerData?.subscriber_id ||
-    providerData?.subscriberId;
-  let phone =
-    providerData?.phone ||
-    providerData?.contact?.phone ||
-    providerData?.subscriber?.phone;
+    fields.subscriber.id || fields.subscriber_id || fields.subscriberId;
+  let phone = fields.phone || fields.contact.phone || fields.subscriber.phone;
   // A template placeholder for the phone: use subscriber.id when it looks like a phone.
   if (!phone || phone.startsWith("{{") || phone === "") {
-    const possiblePhone = providerData?.subscriber?.id;
+    const possiblePhone = fields.subscriber.id;
     if (
       possiblePhone &&
       (possiblePhone.startsWith("972") || possiblePhone.startsWith("05"))
