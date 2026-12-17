@@ -16048,6 +16048,7 @@ export type Database = {
           id: string
           impersonated_by: string | null
           lead_id: string | null
+          metadata: Json
           notes: string | null
           overdue_creator_notified_at: string | null
           overdue_notified_at: string | null
@@ -16091,6 +16092,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          metadata?: Json
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -16134,6 +16136,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          metadata?: Json
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -21260,6 +21263,10 @@ export type Database = {
         Returns: boolean
       }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
+      resolve_meeting_summary_task_campaigner: {
+        Args: { p_owner: string; p_tenant_id: string }
+        Returns: string
+      }
       resolve_send_recipient: {
         Args: {
           p_address: string
