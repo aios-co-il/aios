@@ -2,7 +2,7 @@ import { serviceClient } from "../_shared/supabase-clients.ts";
 import { lineForCaller, recordLineStatus } from "./line-access.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
-import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import { loadInstanceStatus } from "./status-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -124,34 +124,17 @@ Deno.serve(async (req) => {
       );
     }
 
-    const res = await fetch(
-      `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
-      {
-        headers: { "X-Api-Key": realApiKey },
-      },
-    );
-
-    const text = await res.text();
-    let data: any;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { raw: text };
+    const status = await loadInstanceStatus({
+      settings: lineSettings,
+      corsHeaders,
+      integrationId,
+      instanceId: realInstanceId,
+      apiKey: realApiKey,
+    });
+    if ("reply" in status) {
+      return status.reply;
     }
-
-    if (!res.ok) {
-      return new Response(
-        JSON.stringify({
-          error: "Gateway error",
-          status: res.status,
-          details: data,
-        }),
-        {
-          status: res.status,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
-    }
+    const { data } = status;
 
     // Persist status + phone_number to settings if integrationId provided
     if (line && data?.success) {
