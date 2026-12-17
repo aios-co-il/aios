@@ -6,9 +6,7 @@ import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/err
 import { resolveCallbackOrigin } from "../_shared/agent-channel/logic.ts";
 import { verifyCallbackToken } from "../_shared/agent-channel/hmac.ts";
 import { loadSession, serviceClient } from "../_shared/agent-channel/store.ts";
-import type {
-  CallbackPayload,
-} from "../_shared/agent-channel/types.ts";
+import type { CallbackPayload } from "../_shared/agent-channel/types.ts";
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
