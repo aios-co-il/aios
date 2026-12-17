@@ -10,12 +10,16 @@ export function updateFlowNode(
     (updates.action_type !== undefined &&
       updates.action_type !== node.action_type);
 
-  return typeChanged
-    ? {
+  if (typeChanged) {
+    return Object.assign(
+      {
         ...node,
         ...updates,
         configuration: updates.configuration ?? {},
         switch_branches: updates.switch_branches,
-      }
-    : { ...node, ...updates };
+      },
+      { stored_configuration: undefined, configuration_patch: undefined },
+    );
+  }
+  return { ...node, ...updates };
 }
