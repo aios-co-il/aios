@@ -16,6 +16,8 @@ DECLARE
   crm_campaigner uuid;
   crm_status public.task_status;
   crm_meta jsonb;
+  queued_before bigint;
+  queued_after bigint;
 BEGIN
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA ROLLBACK meeting CRM tasks', 'qa-meeting-crm-' || gen_random_uuid())
@@ -116,6 +118,23 @@ BEGIN
   INSERT INTO meeting_crm_task_results VALUES (
     'campaigner match stays tenant-scoped',
     crm_campaigner IS DISTINCT FROM other_campaigner AND crm_campaigner = campaigner);
+
+  PERFORM vault.create_secret('https://qa-meeting-crm.example.test/', 'project_url');
+  PERFORM vault.create_secret('qa-meeting-crm-worker-key', 'task_worker_anon_key');
+  INSERT INTO public.meeting_summary_tasks (tenant_id, recording_id, title, source, owner)
+    VALUES (tenant, rec, 'משימה לבדיקת תור', 'summary', 'danny@qa.test')
+    RETURNING id INTO mtask;
+  SELECT count(*) INTO queued_after FROM net.http_request_queue;
+
+  PERFORM set_config('aios.suppress_task_notifications', 'on', true);
+  SELECT count(*) INTO queued_before FROM net.http_request_queue;
+  UPDATE public.meeting_summary_tasks
+     SET title = title
+   WHERE id = mtask;
+  INSERT INTO meeting_crm_task_results
+    SELECT 'backfill touch does not enqueue notifications',
+      count(*) = queued_before
+    FROM net.http_request_queue;
 END;
 $test$;
 

@@ -1,7 +1,93 @@
 -- Mirror meeting-summary tasks into public.tasks for CRM notifications (aios#1769).
 -- Link-added tasks (source = link) stay out of public.tasks so share visitors do not
--- enqueue assignment WhatsApp. Backfill touches every existing summary row and
--- fires notify_task_notification_worker — needs David migration approval.
+-- enqueue assignment WhatsApp. Backfill touches every existing summary row; needs
+-- David migration approval. Backfill runs with aios.suppress_task_notifications on.
+
+-- Session GUC: migrations and ops scripts set to 'on' so bulk sync/backfill skips net.http_post.
+create or replace function public.notify_task_notification_worker()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public', 'extensions'
+as $$
+declare
+  project_url text;
+  worker_key text;
+begin
+  if coalesce(current_setting('aios.suppress_task_notifications', true), '') = 'on' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE' then
+    if old.campaigner_id is distinct from new.campaigner_id
+       or old.sales_person_id is distinct from new.sales_person_id then
+      new.assignment_notification_sent_at := null;
+      if new.status <> 'done' then
+        new.high_priority_reminder_sent_at := null;
+        new.high_priority_creator_notified_at := null;
+      end if;
+    end if;
+
+    if old.due_date is distinct from new.due_date and new.status <> 'done' then
+      if new.due_date is not null
+         and (old.due_date is null or new.due_date > old.due_date) then
+        new.overdue_notified_at := null;
+        new.overdue_creator_notified_at := null;
+      end if;
+    end if;
+
+    if old.self_reminder_at is distinct from new.self_reminder_at then
+      new.self_reminder_sent_at := null;
+    end if;
+
+    if old.status is distinct from new.status and new.status = 'done' then
+      new.completion_creator_notified_at := null;
+    end if;
+  end if;
+
+  if tg_op = 'UPDATE' and not (
+    old.campaigner_id is distinct from new.campaigner_id
+    or old.sales_person_id is distinct from new.sales_person_id
+    or old.self_reminder_at is distinct from new.self_reminder_at
+    or old.due_date is distinct from new.due_date
+    or (old.status is distinct from new.status and new.status = 'done')
+  ) then
+    return new;
+  end if;
+
+  select decrypted_secret into project_url
+  from vault.decrypted_secrets
+  where name in ('SUPABASE_URL', 'supabase_url', 'project_url')
+  order by case name when 'SUPABASE_URL' then 0 when 'supabase_url' then 1 else 2 end
+  limit 1;
+
+  select decrypted_secret into worker_key
+  from vault.decrypted_secrets
+  where name = 'task_worker_anon_key';
+
+  if coalesce(project_url, '') = '' or coalesce(worker_key, '') = '' then
+    raise notice 'notify_task_notification_worker: vault has no project URL or worker key; task % not queued', new.id;
+    return new;
+  end if;
+
+  perform net.http_post(
+    url := rtrim(project_url, '/') || '/functions/v1/task-notification-worker',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || worker_key
+    ),
+    body := jsonb_build_object('task_id', new.id),
+    timeout_milliseconds := 5000
+  );
+  return new;
+exception when others then
+  raise warning 'notify_task_notification_worker failed for task %: %', new.id, sqlerrm;
+  return new;
+end;
+$$;
+
+revoke all on function public.notify_task_notification_worker() from public, anon, authenticated;
+grant all on function public.notify_task_notification_worker() to service_role;
 
 alter table public.tasks
   add column if not exists metadata jsonb not null default '{}'::jsonb;
@@ -130,6 +216,7 @@ begin
            campaigner_id = v_campaigner_id,
            due_date = new.due_date,
            status = v_status,
+           metadata = v_metadata,
            updated_at = now()
      where t.id = v_task_id
        and t.tenant_id = new.tenant_id;
@@ -148,7 +235,12 @@ create trigger trg_sync_meeting_summary_task_to_tasks
   on public.meeting_summary_tasks
   for each row execute function public.sync_meeting_summary_task_to_tasks();
 
--- Backfill: one CRM task per existing summary task; queues notifications on apply.
-update public.meeting_summary_tasks m
-   set title = m.title
- where m.source = 'summary';
+-- Backfill: one CRM task per existing summary task without notifying historical rows.
+do $backfill$
+begin
+  perform set_config('aios.suppress_task_notifications', 'on', true);
+  update public.meeting_summary_tasks m
+     set title = m.title
+   where m.source = 'summary';
+end;
+$backfill$;
