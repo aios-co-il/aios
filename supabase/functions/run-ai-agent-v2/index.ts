@@ -1,3 +1,4 @@
+import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
 import { corsHeaders, jsonResponse } from "./response.ts";
 import { finalizeRun } from "./finalize.ts";
 import { callLLM } from "./llm.ts";
