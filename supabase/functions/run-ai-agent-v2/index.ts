@@ -12,7 +12,7 @@ import { logStep } from "./log-step.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Json } from "../_shared/database.types.ts";
 import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
-import type { ToolRow, RunRow } from "./rows.ts";
+import type { RuntimeTool, McpToolWire, RunRow } from "./rows.ts";
 import { storedMcpTool } from "./stored-fields.ts";
 import type { RunMessage } from "./contracts.ts";
 import { resolveModelId } from "../_shared/models.ts";
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
       .eq("tenant_id", run.tenant_id)
       .eq("state", "ready")
       .or(`agent_id.eq.${run.agent_id},agent_id.is.null`);
-    const mcpTools: Array<ToolRow> = [];
+    const mcpTools: Array<McpToolWire> = [];
     for (const c of mcpConns ?? []) {
       const list = Array.isArray(c.available_tools) ? c.available_tools : [];
       for (const rawTool of list) {
@@ -150,7 +150,9 @@ Deno.serve(async (req) => {
       }
     }
     const allTools = [...tools, ...mcpTools];
-    const toolsByName = new Map(allTools.map((t) => [t.name, t]));
+    const toolsByName = new Map<string, RuntimeTool>(
+      allTools.map((t) => [t.name, t]),
+    );
     const openaiTools = buildOpenAITools(allTools);
 
     const systemPrompt =
