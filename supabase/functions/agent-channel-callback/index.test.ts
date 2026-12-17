@@ -1,0 +1,54 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import {
+  servedHandler,
+  withRuntime,
+} from "../_shared/testing/served-handler.ts";
+
+Deno.test(
+  "a failed callback session lookup returns a retryable safe error",
+  async () => {
+    const calls: Array<string> = [];
+
+    await withRuntime(
+      {
+        env: {
+          SUPABASE_URL: "https://channel-test.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
+        },
+        fetch: (input, init) => {
+          const url = new URL(new Request(input, init).url);
+          calls.push(url.pathname);
+          return Promise.resolve(
+            Response.json(
+              { code: "XX000", message: "private database failure" },
+              { status: 400 },
+            ),
+          );
+        },
+      },
+      async () => {
+        const handler = await servedHandler(
+          new URL("./index.ts", import.meta.url),
+        );
+        const response = await handler(
+          new Request("https://channel-test.invalid", {
+            method: "POST",
+            headers: { Authorization: "Bearer callback-token" },
+            body: JSON.stringify({
+              conversation_id: "conversation",
+              session_id: "session",
+              tenant_id: "tenant",
+              content: "reply",
+            }),
+          }),
+        );
+
+        assertEquals(response.status, 503);
+        assertEquals(await response.json(), {
+          error: "Unable to load callback session",
+        });
+        assertEquals(calls, ["/rest/v1/agent_channel_sessions"]);
+      },
+    );
+  },
+);

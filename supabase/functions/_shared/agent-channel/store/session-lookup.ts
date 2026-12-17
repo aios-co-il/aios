@@ -17,12 +17,26 @@ export async function loadSession(
   sb: SupabaseClient,
   sessionId: string,
 ): Promise<ChannelSessionRow | null> {
-  const { data } = await sb
+  const { data, error } = await sb
     .from("agent_channel_sessions")
     .select("*")
     .eq("id", sessionId)
     .maybeSingle();
+  if (error) {
+    console.error("[agent-channel] session lookup failed", error);
+    throw new SessionLookupError();
+  }
+
   return (data as ChannelSessionRow) || null;
+}
+
+/** A retryable session failure whose message is safe at caller boundaries. */
+export class SessionLookupError extends Error {
+  /** Retain database details in server logs. */
+  constructor() {
+    super("Unable to load channel session");
+    this.name = "SessionLookupError";
+  }
 }
 
 /** Resolve the Command Center session to deliver async replies back into AIOS. */
