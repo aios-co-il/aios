@@ -66,3 +66,23 @@ BEGIN
   END LOOP;
 END;
 $revoke_dangerous$;
+
+-- Client roles must not TRUNCATE (bypasses RLS/triggers) or hold REFERENCES/TRIGGER on app tables.
+DO $revoke_client_table_privs$
+DECLARE
+  _tbl record;
+BEGIN
+  FOR _tbl IN
+    SELECT c.oid::regclass AS rel
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+  LOOP
+    EXECUTE format(
+      'REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE %s FROM PUBLIC, anon, authenticated',
+      _tbl.rel
+    );
+  END LOOP;
+END;
+$revoke_client_table_privs$;
