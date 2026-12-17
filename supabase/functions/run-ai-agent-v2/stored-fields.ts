@@ -16,8 +16,9 @@ export function storedBearer(value: Json) {
 
 /** Registered MCP descriptor fields, before the callable-tool boundary. */
 export function storedMcpTool(value: Json) {
-  if (value === null)
+  if (value === null) {
     throw new TypeError("Cannot read properties of null (reading 'name')");
+  }
   const row = typeof value === "object" && !Array.isArray(value) ? value : {};
   return {
     name: row.name,
