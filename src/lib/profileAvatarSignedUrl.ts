@@ -18,8 +18,24 @@ const signedProfileUrlCache = new Map<
 
 const signedProfileInFlight = new Map<string, Promise<string | null>>();
 
+/** Avoid hammering storage when an object is permanently missing. */
+const signedProfileMissingUntil = new Map<string, number>();
+const SIGNED_PROFILE_MISSING_CACHE_MS = SIGNED_PROFILE_URL_REFRESH_BUFFER_MS;
+
 function signedProfileCacheKey(tenantId: string, path: string) {
   return `${tenantId}:${path}`;
+}
+
+function isMissingStorageObject(error: unknown) {
+  if (!error || typeof error !== "object") {
+    return false;
+  }
+  const message =
+    "message" in error &&
+    typeof (error as { message?: unknown }).message === "string"
+      ? (error as { message: string }).message.toLowerCase()
+      : "";
+  return message.includes("not found");
 }
 
 function isAllowedProfileImagePath(tenantId: string, path: string) {
@@ -56,13 +72,16 @@ export function invalidateSignedProfileImageCache(
   tenantId: string,
   path: string,
 ) {
-  signedProfileUrlCache.delete(signedProfileCacheKey(tenantId, path));
+  const cacheKey = signedProfileCacheKey(tenantId, path);
+  signedProfileUrlCache.delete(cacheKey);
+  signedProfileMissingUntil.delete(cacheKey);
 }
 
 /** @internal Tests reset the in-memory cache between cases. */
 export function resetSignedProfileImageCacheForTests() {
   signedProfileUrlCache.clear();
   signedProfileInFlight.clear();
+  signedProfileMissingUntil.clear();
 }
 
 export function signedProfileImageQueryOptions() {
@@ -84,6 +103,10 @@ async function createSignedProfileUrl(
   const cacheKey = signedProfileCacheKey(tenantId, path);
   const nowMs = Date.now();
   if (!options?.force) {
+    const missingUntil = signedProfileMissingUntil.get(cacheKey);
+    if (missingUntil && missingUntil > nowMs) {
+      return null;
+    }
     const cached = signedProfileUrlCache.get(cacheKey);
     if (
       cached &&
@@ -92,11 +115,20 @@ async function createSignedProfileUrl(
       cached.touchedAtMs = nowMs;
       return cached.url;
     }
+  } else {
+    signedProfileMissingUntil.delete(cacheKey);
   }
   const { data, error } = await supabase.storage
     .from(BUCKET)
     .createSignedUrl(path, SIGNED_PROFILE_URL_TTL_SEC);
   if (error || !data?.signedUrl) {
+    if (error && isMissingStorageObject(error)) {
+      signedProfileMissingUntil.set(
+        cacheKey,
+        nowMs + SIGNED_PROFILE_MISSING_CACHE_MS,
+      );
+      return null;
+    }
     throw error ?? new Error("missing signed URL");
   }
   signedProfileUrlCache.set(cacheKey, {
@@ -113,6 +145,9 @@ export async function signProfileImage(
   path: string | undefined | null,
   options?: { force?: boolean },
 ): Promise<string | null> {
+  if (!tenantId) {
+    return null;
+  }
   if (!path) {
     return null;
   }
