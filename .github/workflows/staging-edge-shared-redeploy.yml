@@ -1,0 +1,157 @@
+# When `supabase/functions/_shared/**` changes on develop, the Supabase GitHub
+# integration only redeploys edge functions whose own folder changed. This job
+# redeploys declared importers (transitively) to the persistent Staging branch.
+name: Staging edge shared redeploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: Comma-separated function slugs (overrides shared-path detection)
+        required: false
+        type: string
+      shared_paths:
+        description: Comma-separated repo paths under supabase/functions/_shared
+        required: false
+        type: string
+  push:
+    branches:
+      - develop
+    paths:
+      - "supabase/functions/_shared/**"
+      - ".github/workflows/staging-edge-shared-redeploy.yml"
+      - "scripts/edge-function-shared-dependents.ts"
+      - "scripts/edge-function-import-graph.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-edge-shared-redeploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+  # Slugs per matrix job (sequential inside the job); max-parallel caps concurrent jobs.
+  DEPLOY_CHUNK_SIZE: "20"
+  DEPLOY_MAX_PARALLEL: "4"
+  DEPLOY_PAUSE_SECONDS: "2"
+
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.chunk.outputs.matrix }}
+      count: ${{ steps.chunk.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Resolve functions to deploy
+        id: targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${{ github.event.inputs.functions }}" ]; then
+            FUNCTIONS="${{ github.event.inputs.functions }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            BEFORE="${{ github.event.before }}"
+            if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              echo "Skipping redeploy: no parent commit on push event" >&2
+              exit 0
+            fi
+            mapfile -t CHANGED < <(git diff --name-only "$BEFORE" "${{ github.sha }}" -- 'supabase/functions/_shared/**')
+            if [ "${#CHANGED[@]}" -eq 0 ]; then
+              echo "No _shared changes in this push; nothing to redeploy" >&2
+              exit 0
+            fi
+            FUNCTIONS="$(node --experimental-strip-types scripts/edge-function-shared-dependents.ts "${CHANGED[@]}")"
+          elif [ -n "${{ github.event.inputs.shared_paths }}" ]; then
+            IFS=',' read -ra PATHS <<< "${{ github.event.inputs.shared_paths }}"
+            FUNCTIONS="$(node --experimental-strip-types scripts/edge-function-shared-dependents.ts "${PATHS[@]}")"
+          else
+            echo "::error::workflow_dispatch requires functions or shared_paths"
+            exit 1
+          fi
+          FUNCTIONS="$(echo "$FUNCTIONS" | tr ',' ' ' | xargs)"
+          echo "functions=$FUNCTIONS" >> "$GITHUB_OUTPUT"
+
+      - name: Build deploy matrix chunks
+        id: chunk
+        shell: bash
+        run: |
+          set -euo pipefail
+          FUNCTIONS="${{ steps.targets.outputs.functions }}"
+          if [ -z "${FUNCTIONS:-}" ]; then
+            echo "No functions to deploy"
+            echo 'matrix={"include":[]}' >> "$GITHUB_OUTPUT"
+            echo "count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          read -ra SLUGS <<< "$FUNCTIONS"
+          CHUNK_SIZE="${DEPLOY_CHUNK_SIZE}"
+          INCLUDE="[]"
+          chunk=0
+          i=0
+          while [ "$i" -lt "${#SLUGS[@]}" ]; do
+            slice=("${SLUGS[@]:i:CHUNK_SIZE}")
+            i=$((i + CHUNK_SIZE))
+            slugs="${slice[*]}"
+            row=$(jq -cn --argjson id "$chunk" --arg slugs "$slugs" '{chunk: $id, slugs: $slugs}')
+            INCLUDE=$(echo "$INCLUDE" | jq -c --argjson row "$row" '. + [$row]')
+            chunk=$((chunk + 1))
+          done
+          matrix=$(jq -cn --argjson inc "$INCLUDE" '{include: $inc}')
+          echo "Deploying ${#SLUGS[@]} function(s) in $chunk chunk(s) of up to $CHUNK_SIZE"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "count=${#SLUGS[@]}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    if: github.ref == 'refs/heads/develop' && needs.resolve.outputs.count != '0'
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: staging
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@v1
+
+      - name: Deploy chunk ${{ matrix.chunk }}
+        shell: bash
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.BASE_ACCESS_TOKEN }}
+          SLUGS: ${{ matrix.slugs }}
+        run: |
+          set -uo pipefail
+          if [ -z "${PROJECT_REF}" ]; then
+            echo "::error::staging SUPABASE_PROJECT_REF is empty"
+            exit 1
+          fi
+          read -ra BATCH <<< "$SLUGS"
+          FAILED=()
+          for slug in "${BATCH[@]}"; do
+            echo "=== Deploying $slug to ${PROJECT_REF} (chunk ${{ matrix.chunk }}) ==="
+            if ! supabase functions deploy "$slug" --project-ref "$PROJECT_REF"; then
+              FAILED+=("$slug")
+            fi
+            sleep "${DEPLOY_PAUSE_SECONDS}"
+          done
+          if [ "${#FAILED[@]}" -gt 0 ]; then
+            echo "::error::Chunk ${{ matrix.chunk }} failed for: ${FAILED[*]}"
+            exit 1
+          fi
