@@ -3,11 +3,6 @@
 
 import type { Json } from "@/integrations/supabase/types";
 
-export type JsonObject = { [key: string]: unknown };
-
-/** The object member of the generated Json type (JSON columns). */
-export type JsonColumnObject = { [key: string]: Json | undefined };
-
 /** Narrow an untrusted value to a non-array object. */
 export function isJsonObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -57,3 +52,8 @@ export function asStringMap(value: unknown): Record<string, string> | null {
     ),
   );
 }
+
+export type JsonObject = { [key: string]: unknown };
+
+/** The object member of the generated Json type (JSON columns). */
+export type JsonColumnObject = { [key: string]: Json | undefined };
