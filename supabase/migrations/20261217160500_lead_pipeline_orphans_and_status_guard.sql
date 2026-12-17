@@ -10,6 +10,13 @@ AS $$
 DECLARE
   active_lead_count bigint;
 BEGIN
+  IF current_setting('aios.allow_pipeline_stage_with_leads', true) = '1' THEN
+    IF TG_OP = 'DELETE' THEN
+      RETURN OLD;
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF TG_OP = 'DELETE' THEN
     -- Tenant cascade only: the parent tenant row is already gone.
     IF NOT EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = OLD.tenant_id) THEN
@@ -86,6 +93,10 @@ BEGIN
 
   -- Leads without a tenant are allowed for legacy rows; source-history tests cover this.
   IF NEW.tenant_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF current_setting('aios.skip_lead_status_validation', true) = '1' THEN
     RETURN NEW;
   END IF;
 

@@ -24,9 +24,11 @@ BEGIN
   VALUES (v_tenant_a, 'orphan_setup', 'Orphan setup');
   INSERT INTO public.leads (tenant_id, company_name, status)
   VALUES (v_tenant_a, 'Orphan lead', 'orphan_setup') RETURNING id INTO v_orphan_lead;
+  PERFORM set_config('aios.allow_pipeline_stage_with_leads', '1', true);
   UPDATE public.lead_pipeline_stages
   SET is_active = false
   WHERE tenant_id = v_tenant_a AND stage_key = 'orphan_setup';
+  PERFORM set_config('aios.allow_pipeline_stage_with_leads', '', true);
 
   INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
   VALUES (v_tenant_b, 'new', 'New');
