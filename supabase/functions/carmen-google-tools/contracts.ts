@@ -11,7 +11,7 @@ export type GoogleMutation = {
   }>;
 };
 export type GoogleActionResult = {
-  campaign_id?: unknown;
+  campaign_id?: string | number;
   status?: string;
-  daily_budget?: unknown;
+  daily_budget?: string | number;
 };

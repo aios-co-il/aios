@@ -1,12 +1,14 @@
 import { z } from "npm:zod@3.25.76";
 
-const replySchema = z.object({
-  success: z.unknown(),
-  error: z.unknown(),
-  output: z.unknown(),
-  conversation_id: z.unknown(),
-  tools_used: z.unknown(),
-});
+const replySchema = z
+  .object({
+    success: z.unknown(),
+    error: z.unknown(),
+    output: z.unknown(),
+    conversation_id: z.unknown(),
+    tools_used: z.unknown(),
+  })
+  .catch({});
 // Asks Carmen through run-ai-agent (service role) and returns her reply,
 // the conversation id and the tools she used.
 import {
