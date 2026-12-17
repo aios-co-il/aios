@@ -31,12 +31,13 @@ const sendResult: z.ZodType<SendResult> = z.object({
 });
 
 /** Validate the replay contract while retaining provider extension fields. */
-export function readStoredDispatch(value: unknown): SendResult | null {
+export function readStoredDispatch(value: unknown): SendResult {
   const envelope = z.record(z.unknown()).safeParse(value);
   const result = sendResult.safeParse(value);
   if (!envelope.success || !result.success) {
     console.error("[agent-channel] invalid cached dispatch result");
-    return null;
+    // Returning no result would allow an idempotent retry to dispatch again.
+    throw new Error("Unable to replay stored dispatch result");
   }
 
   const capabilities = z.record(z.unknown()).parse(envelope.data.capabilities);

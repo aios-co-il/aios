@@ -1,11 +1,15 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { duplicateSendResult } from "./messages.ts";
 
 Deno.test(
   "malformed cached dispatches cannot become duplicate responses",
   () => {
     for (const dispatch of ["cached", 42, true, ["cached"], {}]) {
-      assertEquals(duplicateSendResult({ metadata: { dispatch } }), null);
+      assertThrows(
+        () => duplicateSendResult({ metadata: { dispatch } }),
+        Error,
+        "Unable to replay stored dispatch result",
+      );
     }
   },
 );
