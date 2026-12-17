@@ -7,7 +7,10 @@ import { recordAutomationStepSend } from "../step-client-send.ts";
 import { composeWaMessage } from "../whatsapp/compose-message.ts";
 import { sendToRecipients } from "../whatsapp/multi-recipient.ts";
 import { resolveSingleChat } from "../whatsapp/single-chat-id.ts";
-import { sendSingleMessage } from "../whatsapp/single-send.ts";
+import {
+  manusGatewayBase,
+  sendSingleMessage,
+} from "../whatsapp/single-send.ts";
 import { resolveSingleSender } from "../whatsapp/single-sender.ts";
 
 /**
@@ -41,6 +44,10 @@ export async function executeGreenApiMessage(
     tenantId,
   );
   const sender = await resolveSingleSender(supabase, config, tenantId);
+  if (sender.providerType === "manus_wa") {
+    // A refused line must not leave a send claim behind.
+    manusGatewayBase(sender);
+  }
   const vars = { ...data, ...contactRecord };
   const message = composeWaMessage(config, vars, tenantSlug);
   const duplicate = await claimSingleSend(supabase, {

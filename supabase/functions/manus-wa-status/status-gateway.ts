@@ -1,47 +1,55 @@
 import { resolveLineGatewayBase } from "../_shared/wa-gateway/line-gateway-resolve.ts";
 
-const JSON_HEADERS = (cors: Record<string, string>) => ({
-  ...cors,
-  "Content-Type": "application/json",
-});
-
-/** Resolves the status endpoint base, or a 400 when settings.gateway_url is disallowed. */
-export function statusGatewayBase(
-  lineSettings: unknown,
-  corsHeaders: Record<string, string>,
-  integrationId?: string,
-): Response | string {
-  const gateway = resolveLineGatewayBase(lineSettings, { integrationId });
-  if (!gateway.ok) {
-    return new Response(JSON.stringify(gateway.body), {
-      status: 400,
-      headers: { ...JSON_HEADERS(corsHeaders), "X-Line-Gateway-Refused": "1" },
-    });
-  }
-  return gateway.base;
+function jsonResponse(
+  body: unknown,
+  status: number,
+  cors: Record<string, string>,
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
 }
 
-export type InstanceStatusFetch =
-  | { kind: "refused"; response: Response }
-  | { kind: "gateway"; response: Response };
+/** The gateway's status body; the fields the caller persists, plus whatever else it sent. */
+export type GatewayStatus = {
+  success?: boolean;
+  status?: unknown;
+  phoneNumber?: unknown;
+  [field: string]: unknown;
+};
 
-/** Status fetch, or a refusal when settings.gateway_url is disallowed. */
-export async function loadInstanceStatus(
-  lineSettings: unknown,
-  corsHeaders: Record<string, string>,
-  integrationId: string | undefined,
-  instanceId: string,
-  apiKey: string,
-): Promise<InstanceStatusFetch> {
-  const base = statusGatewayBase(lineSettings, corsHeaders, integrationId);
-  if (base instanceof Response) {
-    return { kind: "refused", response: base };
+/**
+ * The line's status from its gateway, or the reply to send instead: a 400 when
+ * settings.gateway_url is refused (nothing is fetched), the gateway's error otherwise.
+ */
+export async function loadInstanceStatus(line: {
+  settings: unknown;
+  corsHeaders: Record<string, string>;
+  integrationId?: string;
+  instanceId: string;
+  apiKey: string;
+}): Promise<{ data: GatewayStatus } | { reply: Response }> {
+  const gateway = resolveLineGatewayBase(line.settings, {
+    integrationId: line.integrationId,
+  });
+  if (!gateway.ok) {
+    return { reply: jsonResponse(gateway.body, 400, line.corsHeaders) };
   }
-  const response = await fetch(
-    `${base}/api/v1/instances/${instanceId}/status`,
-    {
-      headers: { "X-Api-Key": apiKey },
-    },
+  const res = await fetch(
+    `${gateway.base}/api/v1/instances/${line.instanceId}/status`,
+    { headers: { "X-Api-Key": line.apiKey } },
   );
-  return { kind: "gateway", response };
+  const text = await res.text();
+  let data: GatewayStatus;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = { raw: text };
+  }
+  if (!res.ok) {
+    const error = { error: "Gateway error", status: res.status, details: data };
+    return { reply: jsonResponse(error, res.status, line.corsHeaders) };
+  }
+  return { data };
 }

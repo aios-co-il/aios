@@ -1,8 +1,12 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
+import {
+  assertEquals,
+  assertRejects,
+  assertStringIncludes,
+} from "jsr:@std/assert@1";
 import { sendWaMessage } from "./send-message.ts";
 
 Deno.test(
-  "sendWaMessage refuses disallowed gateway before duplicate claim",
+  "sendWaMessage refuses a disallowed gateway before the duplicate claim, naming the line",
   async () => {
     let claims = 0;
     const supabase = {
@@ -11,7 +15,7 @@ Deno.test(
         throw new Error("duplicate claim should not run");
       },
     };
-    await assertRejects(
+    const error = await assertRejects(
       () =>
         sendWaMessage({
           providerType: "manus_wa",
@@ -29,12 +33,13 @@ Deno.test(
       Error,
       "line_gateway_refused",
     );
+    assertStringIncludes(error.message, '"integrationId":"line-1"');
     assertEquals(claims, 0);
   },
 );
 
 Deno.test(
-  "sendWaMessage passes integrationId into sendManusText path",
+  "sendWaMessage sends Manus text through the line's gateway",
   async () => {
     let sentUrl = "";
     const original = globalThis.fetch;

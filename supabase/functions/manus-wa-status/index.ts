@@ -124,34 +124,17 @@ Deno.serve(async (req) => {
       );
     }
 
-    // prettier-ignore
-    const statusFetch = await loadInstanceStatus(lineSettings, corsHeaders, integrationId ?? undefined, realInstanceId, realApiKey);
-    if (statusFetch.kind === "refused") {
-      return statusFetch.response;
+    const status = await loadInstanceStatus({
+      settings: lineSettings,
+      corsHeaders,
+      integrationId,
+      instanceId: realInstanceId,
+      apiKey: realApiKey,
+    });
+    if ("reply" in status) {
+      return status.reply;
     }
-    const res = statusFetch.response;
-
-    const text = await res.text();
-    let data: any;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { raw: text };
-    }
-
-    if (!res.ok) {
-      return new Response(
-        JSON.stringify({
-          error: "Gateway error",
-          status: res.status,
-          details: data,
-        }),
-        {
-          status: res.status,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
-    }
+    const { data } = status;
 
     // Persist status + phone_number to settings if integrationId provided
     if (integrationId && data?.success) {

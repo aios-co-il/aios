@@ -1,25 +1,14 @@
-import {
-  logLineGatewayRefusal,
-  resolveLineGatewayBase,
-} from "../_shared/wa-gateway/line-gateway-resolve.ts";
-
-export type WebhookLineGateway =
-  | { gateway: string; refused: null }
-  | { gateway: null; refused: Record<string, unknown> };
+import { resolveLineGatewayBase } from "../_shared/wa-gateway/line-gateway-resolve.ts";
 
 /**
- * Resolves the line gateway for outbound calls from the webhook (reactions, media).
- * Inbound storage must continue when the URL is disallowed: returns null gateway and
- * a structured refusal body instead of throwing.
+ * The receiving line's gateway for the webhook's outbound calls (reactions, media), or null
+ * when its settings.gateway_url is refused. Never throws: inbound messages and acks are
+ * stored either way. `lineGatewayUrl` logs the refusal (reason, host, integrationId).
  */
-export function webhookLineGateway(
+export function inboundLineGateway(
   settings: unknown,
   integrationId: string,
-): WebhookLineGateway {
+): string | null {
   const resolved = resolveLineGatewayBase(settings, { integrationId });
-  if (!resolved.ok) {
-    logLineGatewayRefusal("manus-wa-webhook", resolved.body);
-    return { gateway: null, refused: resolved.body };
-  }
-  return { gateway: resolved.base, refused: null };
+  return resolved.ok ? resolved.base : null;
 }

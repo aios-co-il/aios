@@ -48,8 +48,8 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
-// prettier-ignore
-import { inboundLineGateway, manusInbound, manusPicture } from "./inbound-message.ts";
+import { manusInbound, manusPicture } from "./inbound-message.ts";
+import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
 
 const corsHeaders = {
@@ -689,12 +689,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     if (secretCheck === "mismatch") {
       // ACK 200 so Manus doesn't disable the webhook; the settings page shows
       // settings.webhook_error so the tenant can resync the secret.
-      console.error(
-        "Webhook secret mismatch for instance",
-        instanceId,
-        "received secret:",
-        headerSecret ? `${headerSecret.slice(0, 6)}…` : "(none)",
-      );
+      console.error("Webhook secret mismatch for instance", instanceId);
       return ok({ received: true, ignored: "secret_mismatch" }, 200);
     }
 

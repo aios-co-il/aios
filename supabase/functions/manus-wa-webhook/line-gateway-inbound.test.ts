@@ -1,37 +1,42 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import {
-  LineGatewayRefusedError,
-  lineGatewayUrl,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
+import { assert, assertEquals } from "jsr:@std/assert@1";
+import { MANUS_GATEWAY_URL } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { manusInbound } from "./inbound-message.ts";
-import { webhookLineGateway } from "./line-gateway-inbound.ts";
+import { inboundLineGateway } from "./line-gateway-inbound.ts";
+
+const LINE = "11111111-1111-4111-8111-111111111111";
 
 Deno.test(
-  "gatewayOf throws on a disallowed gateway_url (webhook used to 500 here)",
-  async () => {
-    await assertRejects(
-      async () => {
-        lineGatewayUrl({ gateway_url: "https://evil.example.com" });
-      },
-      LineGatewayRefusedError,
-      "line_gateway_refused",
+  "inboundLineGateway returns null for a refused gateway_url, without throwing",
+  () => {
+    assertEquals(
+      inboundLineGateway({ gateway_url: "https://evil.example.com" }, LINE),
+      null,
     );
+    assertEquals(inboundLineGateway({ gateway_url: "not a url" }, LINE), null);
   },
 );
 
-Deno.test("webhookLineGateway refuses without throwing", () => {
-  const resolved = webhookLineGateway(
-    { gateway_url: "https://evil.example.com" },
-    "11111111-1111-4111-8111-111111111111",
+Deno.test("inboundLineGateway returns the line's allowed gateway", () => {
+  assertEquals(inboundLineGateway({}, LINE), MANUS_GATEWAY_URL);
+  assertEquals(
+    inboundLineGateway(
+      { gateway_url: "https://wa-gateway-eta.vercel.app/" },
+      LINE,
+    ),
+    "https://wa-gateway-eta.vercel.app",
   );
-  assertEquals(resolved.gateway, null);
-  assertEquals(resolved.refused, {
-    error: "line_gateway_refused",
-    reason: "host_not_allowed",
-    host: "evil.example.com",
-    integrationId: "11111111-1111-4111-8111-111111111111",
-  });
 });
+
+Deno.test(
+  "the webhook resolves the line gateway only through inboundLineGateway",
+  () => {
+    const source = Deno.readTextFileSync(
+      new URL("./index.ts", import.meta.url),
+    );
+    assert(source.includes("inboundLineGateway(settings, integ.id)"));
+    assert(!/\blineGatewayUrl\b|\bgatewayOf\b|\blineRoute\b/.test(source));
+  },
+);
 
 Deno.test(
   "manusInbound skips gateway reactions when the line gateway is refused",
@@ -50,8 +55,7 @@ Deno.test(
       }) as typeof fetch,
       null,
     );
-    const reacted = inbound.react ? await inbound.react("👀") : false;
-    assertEquals(reacted, false);
+    assertEquals(await inbound.react("👀"), false);
     assertEquals(fetches, 0);
   },
 );
