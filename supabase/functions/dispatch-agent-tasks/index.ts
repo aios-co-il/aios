@@ -1,5 +1,4 @@
 import { createTaskCapacityLimiter } from "./capacity.ts";
-import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
 import type { Database } from "../_shared/database.types.ts";
 import type { DispatchedTask, DispatchError } from "./contracts.ts";
 // Cron-driven dispatcher for scheduled agent_tasks.
@@ -138,9 +137,7 @@ Deno.serve(async (req) => {
           run_count: 0,
           started_at: nowIso,
           completed_at: null,
-          result: runtimePayloadSchema.parse(
-            freshOccurrenceResult(previousResult),
-          ),
+          result: freshOccurrenceResult(previousResult),
         })
         .eq("id", task.id)
         .eq("next_run", task.next_run)
