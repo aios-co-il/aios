@@ -4,7 +4,10 @@ import {
   whatsAppReplyText,
   type WhatsAppReplyTarget,
 } from "./whatsapp-direct-logic.ts";
-import { whatsAppAgentLabel } from "../whatsapp-channel/session-metadata.ts";
+import {
+  type WhatsAppSessionMetadata,
+  whatsAppAgentLabel,
+} from "../whatsapp-channel/session-metadata.ts";
 import {
   logWhatsAppCorrelation,
   newWhatsAppCorrelation,
@@ -18,8 +21,8 @@ export async function deliverWhatsAppReply(
   provider: string,
   content: string,
 ): Promise<boolean | null> {
-  const target = (sessionMetadata as any)?.reply_whatsapp as
-    WhatsAppReplyTarget | undefined;
+  const target = (sessionMetadata as WhatsAppSessionMetadata | null)
+    ?.reply_whatsapp;
   if (
     !target?.integration_id ||
     !target.phone_number ||

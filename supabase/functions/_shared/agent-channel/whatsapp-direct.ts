@@ -47,13 +47,17 @@ export async function sendWhatsAppDirect(
     return { handled: false };
   }
   const { sb, ctx, sessionMetadata } = opened;
+  const ownerUserId = args.connectionUserId;
+  if (!ownerUserId) {
+    return { handled: false };
+  }
   const label = LABEL[command.provider];
   let grokDestination = options.grokDestination ?? null;
   if (command.provider === "grok" && !grokDestination) {
     grokDestination = await loadOwnerGrokDestination(
       sb,
       args.tenantId,
-      args.connectionUserId!,
+      ownerUserId,
     );
   }
   try {

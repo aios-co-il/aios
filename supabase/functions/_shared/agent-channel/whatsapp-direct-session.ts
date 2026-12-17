@@ -38,31 +38,13 @@ export async function openWhatsAppDirectSession(
   }
 
   const sb = serviceClient();
-  const [{ data: profile }, { data: memberships }] = await Promise.all([
-    sb
-      .from("profiles")
-      .select("phone, campaigner_id")
-      .eq("id", args.connectionUserId)
-      .maybeSingle(),
-    sb
-      .from("tenant_users")
-      .select("role")
-      .eq("tenant_id", args.tenantId)
-      .eq("user_id", args.connectionUserId),
-  ]);
-  const { data: campaigner } = profile?.campaigner_id
-    ? await sb
-        .from("campaigners")
-        .select("phone")
-        .eq("tenant_id", args.tenantId)
-        .eq("id", profile.campaigner_id)
-        .maybeSingle()
-    : { data: null };
-  const roles = (memberships || []).map((row: { role: string }) =>
-    String(row.role),
-  );
-  const ownerPhones = [profile?.phone, campaigner?.phone];
-  if (!isOwnerSender({ senderPhone: args.senderPhone, ownerPhones, roles })) {
+  if (
+    !(await isWhatsAppDirectOwner(sb, {
+      tenantId: args.tenantId,
+      connectionUserId: args.connectionUserId,
+      senderPhone: args.senderPhone,
+    }))
+  ) {
     return { ok: false };
   }
 
@@ -128,7 +110,7 @@ export async function openWhatsAppDirectSession(
     tenantId: args.tenantId,
     userId: args.connectionUserId,
     agentId: carmen.id,
-    conversationId: conversationId!,
+    conversationId,
     route,
     content: command.content,
     inputMode: "typed",
