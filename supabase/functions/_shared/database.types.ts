@@ -21654,19 +21654,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      user_can_update_task_in_tenant: {
+        Args: {
+          p_tenant_id: string
+          t: Database["public"]["Tables"]["tasks"]["Row"]
+        }
+        Returns: boolean
+      }
       user_can_view_campaigner: {
         Args: { _campaigner_id: string; _user_id: string }
         Returns: boolean
       }
       user_can_view_client_send_refusal: {
         Args: { p_client_id: string; p_tenant_id: string }
-        Returns: boolean
-      }
-      user_can_update_task_in_tenant: {
-        Args: {
-          p_tenant_id: string
-          t: Database["public"]["Tables"]["tasks"]["Row"]
-        }
         Returns: boolean
       }
       user_has_agency_access: {
