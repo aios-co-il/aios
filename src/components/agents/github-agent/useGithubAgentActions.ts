@@ -1,3 +1,9 @@
+import {
+  sendSupportMessage,
+  type ChatSupportResponse,
+} from "./sendSupportMessage";
+
+import { z } from "zod";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,7 +21,9 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
     import.meta.env.VITE_GITHUB_REPO ?? "",
   );
   const [chatMessage, setChatMessage] = useState("");
-  const [chatResponse, setChatResponse] = useState<any>(null);
+  const [chatResponse, setChatResponse] = useState<ChatSupportResponse | null>(
+    null,
+  );
   const [isSending, setIsSending] = useState(false);
 
   // Save GitHub token: the database keeps it in Vault; the browser never reads it back.
@@ -24,6 +32,7 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
       if (!tenantId || !tokenInput) {
         throw new Error("Missing data");
       }
+
       const { error } = await supabase.rpc("save_github_agent_token", {
         p_tenant_id: tenantId,
         p_token: tokenInput,
@@ -40,30 +49,22 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
       toast.success("GitHub Token נשמר בהצלחה");
       setTokenInput("");
     },
-    onError: (e: any) => toast.error("שגיאה: " + e.message),
+    onError: (e: Error) =>
+      toast.error("שגיאה: " + (thrownMessage(e) || "Unknown")),
   });
 
   // Send chat support message
+  /** Validate the support response before rendering it. */
   async function sendChat() {
     if (!chatMessage.trim() || !tenantId) {
       return;
     }
+
     setIsSending(true);
     setChatResponse(null);
 
     try {
-      const { data, error } = await supabase.functions.invoke("github-agent", {
-        body: {
-          action: "chat_support",
-          tenant_id: tenantId,
-          message: chatMessage,
-        },
-      });
-
-      if (error) {
-        throw error;
-      }
-      setChatResponse(data);
+      setChatResponse(await sendSupportMessage(tenantId, chatMessage));
       setChatMessage("");
       queryClient.invalidateQueries({
         queryKey: ["agent-approvals", tenantId],
@@ -71,14 +72,15 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
       queryClient.invalidateQueries({
         queryKey: ["agent-action-log", tenantId],
       });
-    } catch (e: any) {
-      toast.error("שגיאה: " + (e.message || "Unknown"));
+    } catch (e) {
+      toast.error("שגיאה: " + (thrownMessage(e) || "Unknown"));
     } finally {
       setIsSending(false);
     }
   }
 
   // Approve/reject action
+  /** Apply the explicit decision through the GitHub agent. */
   async function handleApproval(
     approvalId: string,
     action: "approve_action" | "reject_action",
@@ -90,6 +92,7 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
       if (error) {
         throw error;
       }
+
       toast.success(action === "approve_action" ? "אושר!" : "נדחה");
       queryClient.invalidateQueries({
         queryKey: ["agent-approvals", tenantId],
@@ -97,8 +100,8 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
       queryClient.invalidateQueries({
         queryKey: ["agent-action-log", tenantId],
       });
-    } catch (e: any) {
-      toast.error("שגיאה: " + e.message);
+    } catch (e) {
+      toast.error("שגיאה: " + (thrownMessage(e) || "Unknown"));
     }
   }
 
@@ -117,4 +120,16 @@ export function useGithubAgentActions(tenantId: string | null | undefined) {
     sendChat,
     handleApproval,
   };
+}
+
+const thrownSchema = z.object({ message: z.string().optional() });
+
+/** The `message` of a thrown value as a string, or undefined when it has none. */
+export function thrownMessage(e: unknown): string | undefined {
+  const parsed = thrownSchema.safeParse(e);
+  if (!parsed.success || parsed.data.message == null) {
+    return undefined;
+  }
+
+  return parsed.data.message;
 }
