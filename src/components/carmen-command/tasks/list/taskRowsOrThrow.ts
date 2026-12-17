@@ -1,13 +1,5 @@
 type ReadError = { code?: string; message?: string };
 
-/** Only denied system-job access means this source is hidden from the caller. */
-function deniedCronAccess(error: ReadError): boolean {
-  return (
-    error.code === "42501" ||
-    (error.code === "P0001" && /permission denied/i.test(error.message ?? ""))
-  );
-}
-
 /** Preserve failed reads as query errors; cron permission failures hide only system jobs. */
 export async function taskRowsOrThrow<T>(
   query: PromiseLike<{ data: Array<T> | null; error: ReadError | null }>,
@@ -21,4 +13,12 @@ export async function taskRowsOrThrow<T>(
     throw error;
   }
   return data ?? [];
+}
+
+/** Only denied system-job access means this source is hidden from the caller. */
+function deniedCronAccess(error: ReadError): boolean {
+  return (
+    error.code === "42501" ||
+    (error.code === "P0001" && /permission denied/i.test(error.message ?? ""))
+  );
 }
