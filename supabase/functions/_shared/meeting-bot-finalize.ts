@@ -5,23 +5,22 @@
 // never reached `done` (edge function killed mid-download, transcript artifact
 // still processing when the meeting ended, etc.).
 import {
+  maybeWaitForMeetingBotVideoCopy,
   queueMeetingBotVideoCopy,
-  waitForMeetingBotVideoCopy,
 } from "./meeting-bot/pipeline-video.ts";
 import { waitForStoredVideo } from "./meeting-bot/wait-stored-video.ts";
-import type { DbClient } from "./supabase-clients.ts";
-import {
-  extractRecallDownloads,
-  recallTranscriptToText,
-  retrieveRecallBot,
-} from "./recall.ts";
+import * as recallDl from "./meeting-bot/recall-transcript-download.ts";
+import { extractRecallDownloads, retrieveRecallBot } from "./recall.ts";
 import {
   logMeetingBotFinalize,
   logMeetingBotStep,
 } from "./meeting-pipeline-log.ts";
 import { runRecordingPipeline } from "./recording-pipeline.ts";
-import { defaultBotTopic, type MeetingPlatform } from "./meeting-url.ts";
-import { DEFAULT_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
+import type { MeetingPlatform } from "./meeting-url.ts";
+import {
+  defaultMeetingBotTopic,
+  isAutoMeetingBotTopic,
+} from "./meeting-bot/bot-name.ts";
 import { loadMeetingBotAssistantName } from "./meeting-bot/load-assistant.ts";
 import {
   alreadySummarized,
@@ -145,26 +144,14 @@ export async function finalizeMeetingBotSession(
   const preferScribeRetranscribe = meetingBotRetranscribeScribeEnabled();
   let recallTranscription: string | null = null;
   if (transcriptUrl) {
-    try {
-      const trRes = await fetch(transcriptUrl);
-      if (trRes.ok) {
-        const parsed = recallTranscriptToText(await trRes.json());
-        recallTranscription = parsed.trim() ? parsed : null;
-      } else {
-        logMeetingBotStep(
-          session,
-          session.zoom_recording_id,
-          "transcript",
-          `fetch_http_${trRes.status}`,
-          "error",
-        );
-      }
-    } catch (err) {
+    const recallFetch = await recallDl.fetchRecallTranscriptText(transcriptUrl);
+    recallTranscription = recallFetch.text;
+    if (recallFetch.fetchOutcome) {
       logMeetingBotStep(
         session,
         session.zoom_recording_id,
         "transcript",
-        `fetch_error:${err instanceof Error ? err.message : String(err)}`,
+        recallFetch.fetchOutcome,
         "error",
       );
     }
@@ -187,12 +174,12 @@ export async function finalizeMeetingBotSession(
     session.tenant_id,
   );
   const topic =
-    session.meeting_topic || defaultBotTopic(platform, assistantName);
+    session.meeting_topic || defaultMeetingBotTopic(platform, assistantName);
 
   const name: RecordingName = {
     meeting_topic: topic,
     // A name someone gave the bot (dialog or Carmen) is kept over the summary's (AIO-563).
-    topic_set_manually: !isDefaultBotTopicFor(topic, platform, assistantName),
+    topic_set_manually: !isAutoMeetingBotTopic(topic, platform, assistantName),
   };
   const fields: MeetingBotRecordingFields = {
     tenant_id: session.tenant_id,
@@ -280,8 +267,7 @@ export async function finalizeMeetingBotSession(
     }
   }
 
-  // No transcript yet. Recall's own artifact is still the best source, so wait
-  // for a later retry rather than burning a Whisper pass on partial media.
+  let fallbackDone = false;
   if (!transcription) {
     const awaitingRecallOnly = !preferScribeRetranscribe || !audioUrl;
     if (awaitingRecallOnly && !waitedTooLong && transcriptStatus !== "failed") {
@@ -303,7 +289,6 @@ export async function finalizeMeetingBotSession(
 
     // Fall back to Whisper on the small mixed-audio artifact when Recall's
     // transcription failed outright or is never going to arrive.
-    let fallbackDone = false;
     if (audioUrl && recordingId) {
       try {
         fallbackDone = await storeMeetingBotMixedAudio(
@@ -318,7 +303,7 @@ export async function finalizeMeetingBotSession(
           session,
           recordingId,
           "audio_fallback",
-          `error:${err instanceof Error ? err.message : String(err)}`,
+          recallDl.describeFetchFailureForLog(err, audioUrl),
           "error",
         );
       }
@@ -345,14 +330,18 @@ export async function finalizeMeetingBotSession(
 
   logMeetingBotStep(session, recordingId, "pipeline", "started");
 
-  if (!transcription && videoUrl) {
-    await waitForMeetingBotVideoCopy(
-      admin,
-      session.tenant_id,
-      recording.id,
+  await maybeWaitForMeetingBotVideoCopy(
+    admin,
+    session.tenant_id,
+    recording.id,
+    {
+      transcription,
       videoUrl,
-    );
-  }
+      fallbackDone,
+      preferScribeRetranscribe,
+      audioUrl,
+    },
+  );
 
   await runRecordingPipeline(admin, {
     recording,
@@ -375,18 +364,4 @@ export async function finalizeMeetingBotSession(
       ? `transcript ${transcription.length} chars`
       : "transcribed via fallback",
   });
-}
-
-/**
- * True when `topic` is the name the bot gave an unnamed meeting: after the assistant who joined
- * it, or after Carmen for sessions dispatched before names came from one source (AIO-592).
- */
-function isDefaultBotTopicFor(
-  topic: string,
-  platform: MeetingPlatform,
-  assistantName: string,
-): boolean {
-  return [assistantName, DEFAULT_ASSISTANT_NAME].some(
-    (name) => topic === defaultBotTopic(platform, name),
-  );
 }

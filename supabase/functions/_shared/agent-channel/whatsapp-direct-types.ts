@@ -5,9 +5,18 @@ export type GrokWebhookDestination = {
   auth: GrokWebhookAuth;
 };
 
+/** Project-route context when a named agent (לילו, CTO, …) uses a direct engine. */
+export type WhatsAppProjectRouteContext = {
+  id: string;
+  label: string;
+  trigger_word: string;
+};
+
 /** Optional overrides when sending to a direct agent. */
 export type WhatsAppDirectOptions = {
   grokDestination?: GrokWebhookDestination | null;
+  projectRoute?: WhatsAppProjectRouteContext | null;
+  correlationId?: string | null;
 };
 
 /** A private WhatsApp message on the line, as the webhook resolved it. */

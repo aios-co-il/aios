@@ -1,124 +1,30 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  AuthLocation,
+  Probe,
+  authState,
+  renderTenantRoute,
+  resetSlugLookupFixture,
+  tenantLookup,
+} from "./TenantContext.slug.test-fixture";
+import { TenantProvider } from "./TenantContext";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { render, screen } from "@testing-library/react";
+import { waitFor } from "@testing-library/react";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+} from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createTestQueryHarness } from "@/test/withTestQuery";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { withTestQuery } from "@/test/withTestQuery";
-import { TenantProvider, useTenant } from "./TenantContext";
-
-const authState = vi.hoisted(() => ({
-  userId: "u1" as string | undefined,
-}));
-const tenantLookup = vi.hoisted(() => ({
-  mode: "found" as "found" | "empty" | "error",
-}));
-
-const captainTenant = {
-  id: "org-m",
-  name: "מרקטינג קפטן",
-  slug: "captain",
-};
-
-function table(name: string) {
-  const chain = {
-    select: () => chain,
-    eq: () => chain,
-    maybeSingle: () => {
-      if (name !== "tenants") {
-        return Promise.resolve({ data: null, error: null });
-      }
-      if (tenantLookup.mode === "error") {
-        return Promise.resolve({
-          data: null,
-          error: { message: "lookup failed" },
-        });
-      }
-      if (tenantLookup.mode === "empty") {
-        return Promise.resolve({ data: null, error: null });
-      }
-      return Promise.resolve({ data: captainTenant, error: null });
-    },
-    upsert: () => Promise.resolve({ error: null }),
-  };
-  return chain;
-}
-
-vi.mock("@/hooks/useCurrentUser", () => ({
-  useCurrentUser: () => ({
-    userId: authState.userId,
-    isLoading: false,
-  }),
-}));
-
-vi.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    from: (name: string) => table(name),
-    auth: {
-      getUser: () =>
-        Promise.resolve({
-          data: { user: authState.userId ? { id: authState.userId } : null },
-        }),
-      onAuthStateChange: () => ({
-        data: { subscription: { unsubscribe: () => undefined } },
-      }),
-    },
-  },
-}));
-
-vi.mock("@/hooks/useUserPermissions", () => ({
-  useUserPermissions: () => ({
-    hasPermission: () => true,
-    isLoading: false,
-    isReady: true,
-  }),
-}));
-vi.mock("@/hooks/useUserRole", () => ({
-  useUserRole: () => ({ isLoading: false, isReady: true }),
-}));
-vi.mock("@/hooks/useTenantPath", () => ({
-  useTenantPath: () => ({ buildPath: (path: string) => path }),
-}));
-
-function Probe() {
-  const { currentTenantId, isActiveTenantDbSynced } = useTenant();
-  return <p>{`${currentTenantId}:${isActiveTenantDbSynced}`}</p>;
-}
-
-function AuthLocation() {
-  const location = useLocation();
-  return <p>{`${location.pathname}${location.search}`}</p>;
-}
-
-function renderTenantRoute(url: string, withProtectedRoute = false) {
-  window.history.replaceState(null, "", url);
-  const page = withProtectedRoute ? (
-    <ProtectedRoute>
-      <Probe />
-    </ProtectedRoute>
-  ) : (
-    <Probe />
-  );
-
-  return render(
-    withTestQuery(
-      <MemoryRouter initialEntries={[url]}>
-        <Routes>
-          <Route path="/auth" element={<AuthLocation />} />
-          <Route
-            path="/t/:tenantSlug/*"
-            element={<TenantProvider>{page}</TenantProvider>}
-          />
-        </Routes>
-      </MemoryRouter>,
-    ),
-  );
-}
 
 describe("TenantProvider slug lookup", () => {
   beforeEach(() => {
-    authState.userId = "u1";
-    tenantLookup.mode = "found";
-    window.localStorage.clear();
+    resetSlugLookupFixture();
   });
 
   afterEach(() => {
@@ -225,6 +131,45 @@ describe("TenantProvider slug lookup", () => {
     });
   });
 
+  it("shows a spinner instead of the previous tenant while a new slug resolves", async () => {
+    window.localStorage.setItem("selectedTenantId", "org-m");
+    window.localStorage.setItem("tenantSlugId_captain", "org-m");
+
+    window.history.replaceState(null, "", "/t/captain/command-center");
+
+    const { wrapper: TestQueryProvider } = createTestQueryHarness();
+    const router = createMemoryRouter(
+      [
+        {
+          path: "/t/:tenantSlug/*",
+          element: (
+            <TenantProvider>
+              <Probe />
+            </TenantProvider>
+          ),
+        },
+      ],
+      { initialEntries: ["/t/captain/command-center"] },
+    );
+
+    render(
+      <TestQueryProvider>
+        <RouterProvider router={router} />
+      </TestQueryProvider>,
+    );
+
+    await screen.findByText("org-m:true");
+    expect(document.querySelector(".animate-spin")).not.toBeInTheDocument();
+
+    tenantLookup.pendingSlug = "other";
+    await router.navigate("/t/other/command-center");
+
+    await waitFor(() => {
+      expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+    });
+    expect(screen.queryByText("org-m:true")).not.toBeInTheDocument();
+  });
+
   it("retries slug lookup from the error state", async () => {
     const user = userEvent.setup();
     tenantLookup.mode = "error";
@@ -236,5 +181,43 @@ describe("TenantProvider slug lookup", () => {
     await user.click(retry);
 
     expect(await screen.findByText("org-m:true")).toBeInTheDocument();
+  });
+
+  it("keeps the lookup error view visible during retry", async () => {
+    const user = userEvent.setup();
+    tenantLookup.mode = "error";
+
+    renderTenantRoute("/t/captain/command-center");
+
+    const retry = await screen.findByRole("button", { name: "ניסיון חוזר" });
+    tenantLookup.mode = "found";
+    tenantLookup.pendingSlug = "captain";
+    await user.click(retry);
+
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "טוען" })).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "ניסיון חוזר" })).toBeDisabled();
+    expect(screen.queryByText("org-m:true")).not.toBeInTheDocument();
+  });
+
+  it("sends a signed-out visitor to auth when slug lookup stalls", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      authState.userId = undefined;
+      tenantLookup.pendingSlug = "captain";
+
+      renderTenantRoute("/t/captain/command-center", true);
+
+      await vi.advanceTimersByTimeAsync(8000);
+
+      expect(
+        await screen.findByText(
+          `/auth?next=${encodeURIComponent("/t/captain/command-center")}`,
+        ),
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

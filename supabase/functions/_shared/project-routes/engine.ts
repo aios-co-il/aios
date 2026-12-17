@@ -7,15 +7,11 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import {
-  sendWhatsAppDirect,
-  type WhatsAppDirectOptions,
-} from "../agent-channel/whatsapp-direct.ts";
-import { loadRouteGrokDestination } from "./grok-destination.ts";
-import {
   LABEL,
   type WhatsAppDirectProvider,
 } from "../agent-channel/whatsapp-direct-logic.ts";
 import { type InboundMessage, REACTION, settleReaction } from "./inbound.ts";
+import { engineAck } from "./engine-dispatch.ts";
 import type { ProjectRoute } from "./route.ts";
 
 /** An engine a route can run on; the database's check holds the same three. */
@@ -66,10 +62,10 @@ function isEngine(value: string | null | undefined): value is RouteEngine {
 export function engineLine(engine: RouteEngine, switched: boolean): string {
   const opening = switched ? "✅ עברנו" : "ℹ️ אתה עובד";
   if (engine === "claude") {
-    return `${opening} על Claude: ההודעות הולכות לפרויקטים כרגיל.`;
+    return `${opening} על קלוד: ההודעות הולכות לפרויקטים כרגיל.`;
   }
   const label = LABEL[engine];
-  return `${opening} על ${label}: מה שהיה הולך לפרויקט נשלח ל-${label}, והתשובה חוזרת לכאן. "עבור לקלוד" מחזיר.`;
+  return `${opening} על ${label}: מה שהיה הולך לפרויקט נשלח ל${label}, והתשובה חוזרת לכאן. "עבור לקלוד" מחזיר.`;
 }
 
 /** What private.ts does with a message the engine took: ✅ on it, and this line to the chat. */
@@ -126,6 +122,7 @@ type EngineMessage = {
   integrationId: string;
   connectionUserId: string | null;
   senderPhone: string;
+  messageText: string;
 };
 
 /**
@@ -143,49 +140,9 @@ export async function sendToEngine(
   const ack = message.picture
     ? null
     : await engineAck(sb, message, target.route, target.content);
-  if (!ack) {
+  if (ack === null) {
     return null;
   }
   await settleReaction(inbound, REACTION.done);
   return { handled: true, provider: routeEngine(target.route), ack };
-}
-
-/** Launches the route's engine with the message; the chat's ack, or null when it did not run. */
-async function engineAck(
-  sb: DbClient,
-  message: EngineMessage,
-  route: ProjectRoute,
-  content: string,
-): Promise<string | null> {
-  const engine = routeEngine(route);
-  if (engine === "claude" || !content) {
-    return null;
-  }
-  const options: WhatsAppDirectOptions = {};
-  if (engine === "grok") {
-    const destination = await loadRouteGrokDestination(sb, route);
-    if (destination) {
-      options.grokDestination = destination;
-    }
-  }
-  try {
-    const routed = await sendWhatsAppDirect(
-      { ...message, messageText: content },
-      { provider: engine, content },
-      options,
-    );
-    if (!routed.handled || !routed.accepted) {
-      console.warn(
-        `[project-routes] ${LABEL[engine]} did not take ${route.label}'s message; sent to the project`,
-      );
-      return null;
-    }
-    return `${route.label} → ${routed.ack}`;
-  } catch (error) {
-    console.error(
-      `[project-routes] ${LABEL[engine]} failed for ${route.label}:`,
-      error instanceof Error ? error.message : String(error),
-    );
-    return null;
-  }
 }

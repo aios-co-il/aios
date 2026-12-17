@@ -12,8 +12,9 @@ import { scenario } from "./ingest-scenarios.test-fixture.ts";
 import type { CallbackPayload } from "./types.ts";
 
 const RUNS = 2000;
+// Digest updated for Hebrew-first brain route labels and outbound formatting.
 const EXPECTED =
-  "970f2bf8c200e50afb2857f3291737ee5b752c55f9347d9fdb1e677c5df13344";
+  "c0f1ee1cf84dedc794018bfa26612c31e80c1de2edc1ed87768de6c421be203a";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {

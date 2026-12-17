@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientFormSchema } from "./schema";
+import { buildClientFormSchema, clientFormSchema } from "./schema";
 
 describe("clientFormSchema timeline dates", () => {
   const base = {
@@ -26,6 +26,47 @@ describe("clientFormSchema timeline dates", () => {
     if (!result.success) {
       expect(result.error.issues[0]?.path).toEqual(["end_date"]);
     }
+  });
+
+  it("allows name-only saves when stored timeline dates are out of range", () => {
+    const schema = buildClientFormSchema({
+      validateTimelineRange: false,
+      validateTimelineFormat: false,
+    });
+    expect(
+      schema.safeParse({
+        ...base,
+        name: "שם מעודכן",
+        start_date: "2026-03-01",
+        end_date: "2026-02-01",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("still rejects an invalid range when a date field changed", () => {
+    const schema = buildClientFormSchema({ validateTimelineRange: true });
+    expect(
+      schema.safeParse({
+        ...base,
+        start_date: "2026-03-01",
+        end_date: "2026-02-01",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("allows name-only saves when stored timeline dates exceed UI year bounds", () => {
+    const schema = buildClientFormSchema({
+      validateTimelineRange: false,
+      validateTimelineFormat: false,
+    });
+    expect(
+      schema.safeParse({
+        ...base,
+        name: "שם מעודכן",
+        start_date: "10000-01-01",
+        end_date: "10000-12-31",
+      }).success,
+    ).toBe(true);
   });
 
   it("accepts a valid range and clearing empty strings", () => {

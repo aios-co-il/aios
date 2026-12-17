@@ -11,8 +11,9 @@ import {
 import { scenario } from "./direct-scenarios.test-fixture.ts";
 
 const RUNS = 1500;
+// Digest updated for shared WhatsApp outbound formatting (AIO incident fix).
 const EXPECTED =
-  "cd14e0a02d5d7391a3d57b4a88aa3a3957a95db14a8e7aedd0ec207b879773ef";
+  "9feb379912954311a78eec783190ff72de58fb7259aaa6d25e8a5207316a2f7d";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

@@ -1,4 +1,10 @@
 // Pure helpers for WhatsApp → direct channel routing (unit-tested under node).
+import {
+  formatDirectAgentReply,
+  formatWhatsAppOutbound,
+} from "../whatsapp-channel/outbound.ts";
+import { DIRECT_PROVIDER_HEBREW } from "../whatsapp-channel/direct-route-label.ts";
+
 export type WhatsAppDirectProvider = "claude" | "cursor" | "grok";
 
 export type WhatsAppReplyTarget = {
@@ -24,9 +30,7 @@ const TRIGGERS: Array<{ provider: WhatsAppDirectProvider; pattern: RegExp }> = [
 
 const OWNER_ROLES = new Set(["owner", "super_admin"]);
 export const LABEL: Record<WhatsAppDirectProvider, string> = {
-  claude: "Claude",
-  cursor: "Cursor",
-  grok: "Grok",
+  ...DIRECT_PROVIDER_HEBREW,
 };
 
 export function parseWhatsAppDirectCommand(
@@ -64,12 +68,18 @@ export function isOwnerSender(args: {
   );
 }
 
-export function whatsAppReplyText(provider: string, content: string): string {
-  // Grok's replies keep the raw "grok" label they always had.
-  const label =
-    provider === "grok"
-      ? provider
-      : LABEL[provider as WhatsAppDirectProvider] || provider;
-  const body = content.length > 3500 ? `${content.slice(0, 3500)}…` : content;
-  return `🤖 ${label}:\n${body}`;
+export function whatsAppReplyText(
+  provider: string,
+  content: string,
+  displayLabel?: string | null,
+): string {
+  if (displayLabel?.trim()) {
+    return formatDirectAgentReply(displayLabel.trim(), content);
+  }
+  // "מענה" avoids re-triggering קלוד/גרוק/קרסר when our own reply is echoed inbound.
+  void provider;
+  return formatWhatsAppOutbound(content, {
+    displayName: "מענה",
+    prefixLine: true,
+  });
 }

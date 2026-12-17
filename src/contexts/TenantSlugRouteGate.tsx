@@ -9,6 +9,7 @@ interface TenantSlugRouteGateProps {
   slugLookupLoading: boolean;
   slugLookupError: boolean;
   slugLookupRetrying: boolean;
+  slugLookupStalled?: boolean;
   tenantFromSlug: { id: string } | null | undefined;
   onRetrySlugLookup: () => void;
   children: ReactNode;
@@ -22,6 +23,7 @@ export function TenantSlugRouteGate({
   slugLookupLoading,
   slugLookupError,
   slugLookupRetrying,
+  slugLookupStalled = false,
   tenantFromSlug,
   onRetrySlugLookup,
   children,
@@ -29,7 +31,11 @@ export function TenantSlugRouteGate({
   const sessionResolved = !sessionLoading;
   const authenticated = sessionResolved && !!userId;
 
-  if (tenantSlug && slugLookupError && authenticated) {
+  if (
+    tenantSlug &&
+    authenticated &&
+    (slugLookupError || slugLookupStalled || slugLookupRetrying)
+  ) {
     return (
       <TenantSlugLookupError
         onRetry={onRetrySlugLookup}
@@ -42,6 +48,9 @@ export function TenantSlugRouteGate({
     sessionResolved &&
     authenticated &&
     !slugLookupLoading &&
+    !slugLookupRetrying &&
+    !slugLookupError &&
+    !slugLookupStalled &&
     !tenantFromSlug;
 
   if (unknownSlug) {

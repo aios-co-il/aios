@@ -21,5 +21,35 @@ Deno.test(
       ),
       false,
     );
+    assertStrictEquals(
+      isRecallPictureError(
+        new RecallApiError(
+          400,
+          '{"meeting_url":"https://cdn.example.test/path/image.png"}',
+          "x",
+        ),
+      ),
+      false,
+    );
+    assertStrictEquals(
+      isRecallPictureError(
+        new RecallApiError(
+          422,
+          '{"avatar_path":["must be a valid path"]}',
+          "x",
+        ),
+      ),
+      true,
+    );
+    assertStrictEquals(
+      isRecallPictureError(
+        new RecallApiError(
+          400,
+          '{"bot_name":["must be at most 100 characters; got invalid jpeg in name"]}',
+          "x",
+        ),
+      ),
+      false,
+    );
   },
 );

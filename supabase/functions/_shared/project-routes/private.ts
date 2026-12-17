@@ -27,6 +27,7 @@ import {
 import { sharePicture } from "./files.ts";
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
+import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -60,6 +61,9 @@ export async function routePrivateMessage(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   try {
+    if (await shouldSkipPrivateSelfEcho(sb, message)) {
+      return { handled: true, provider: "self_echo", ack: "" };
+    }
     const project = await routePrivateToProject(sb, message);
     const routed = project.handled
       ? project

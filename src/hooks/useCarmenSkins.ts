@@ -6,7 +6,7 @@ import {
 } from "@/lib/carmenVisibleSkins";
 import { resolveCarmenSkinAvatarUrl } from "@/lib/carmenSkinAvatarUrl";
 import { useCallback } from "react";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "./useCurrentTenant";
 import { setSessionSkin, useSessionSkin } from "@/lib/carmenSessionSkin";
@@ -15,25 +15,36 @@ import {
   signProfileImage,
   uploadProfileImage,
 } from "@/lib/profileAvatars";
-import { fetchCarmenAgent } from "@/lib/carmenAgent";
+import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
 import { useCarmenMinimePack } from "./useCarmenMinimePack";
 import { useCarmenSkinMetadataPatch } from "./useCarmenSkinMetadataPatch";
 
 export type { CarmenSkinOption };
 
+/** Signs one skin upload; failures stay local so the skin list can still render. */
+export async function signCarmenSkinAvatarForOptions(
+  tenantId: string,
+  slug: string,
+  avatarPath: string | undefined,
+): Promise<string | null | undefined> {
+  try {
+    return await signProfileImage(tenantId, avatarPath);
+  } catch (error) {
+    console.warn("Carmen skin avatar sign failed", {
+      slug,
+      reason: error instanceof Error ? error.name : "Error",
+    });
+    return undefined;
+  }
+}
+
 /** Carmen's skins with per-skin avatars and the active skin, all tenant-scoped via Carmen's own agent row. */
 export function useCarmenSkins() {
   const { tenantId } = useCurrentTenant();
   const { packId } = useCarmenMinimePack();
   const { style } = useCarmenAvatarStyle();
-  const agentQuery = useQuery({
-    queryKey: ["carmen-skins-agent", tenantId],
-    ...carmenCollaborationQueryOptions(),
-    queryFn: tenantId
-      ? () => fetchCarmenAgent(tenantId, { activeOnly: false })
-      : skipToken,
-  });
+  const agentQuery = useCarmenAgentQuery(tenantId);
 
   const skinAvatarsJson = JSON.stringify(
     readSkinAvatars(agentQuery.data?.metadata),
@@ -48,6 +59,9 @@ export function useCarmenSkins() {
     enabled: !!tenantId && agentQuery.isSuccess,
     ...carmenCollaborationQueryOptions(),
     queryFn: async (): Promise<Array<CarmenSkinOption>> => {
+      if (!tenantId) {
+        throw new Error("missing tenant");
+      }
       const { data, error } = await supabase
         .from("ai_skills")
         .select("slug,name,description,scope")
@@ -70,19 +84,26 @@ export function useCarmenSkins() {
       }
       const avatars = readSkinAvatars(agentQuery.data?.metadata);
       return Promise.all(
-        [...bySlug.values()].map(async (r) => ({
-          slug: r.slug,
-          name: r.name,
-          description: r.description ?? null,
-          hasSkinUpload: !!avatars[r.slug]?.avatarPath,
-          avatarUrl: resolveCarmenSkinAvatarUrl(
-            style,
-            packId,
+        [...bySlug.values()].map(async (r) => {
+          const signedUrl = await signCarmenSkinAvatarForOptions(
+            tenantId,
             r.slug,
-            r.name,
-            await signProfileImage(tenantId!, avatars[r.slug]?.avatarPath),
-          ),
-        })),
+            avatars[r.slug]?.avatarPath,
+          );
+          return {
+            slug: r.slug,
+            name: r.name,
+            description: r.description ?? null,
+            hasSkinUpload: !!signedUrl,
+            avatarUrl: resolveCarmenSkinAvatarUrl(
+              style,
+              packId,
+              r.slug,
+              r.name,
+              signedUrl,
+            ),
+          };
+        }),
       );
     },
   });

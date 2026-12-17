@@ -77,6 +77,27 @@ describe("update_client route", () => {
     assertEquals(fixture.calls.length, 0);
   });
 
+  it("rejects year-zero dates before Postgres", async () => {
+    const fixture = executorClient([], 200, {
+      ...MANAGER_SCOPE,
+      name: "update_client",
+    });
+
+    await assertRejects(
+      () =>
+        Promise.resolve(
+          clientRecordRoute(
+            { client_id: "client-1", start_date: "0000-01-01" },
+            fixture.context,
+          ),
+        ),
+      Error,
+      "YYYY-MM-DD",
+    );
+
+    assertEquals(fixture.calls.length, 0);
+  });
+
   it("rejects end_date before the stored start_date", async () => {
     const fixture = executorClient(
       [{ start_date: "2026-03-01", end_date: null }],

@@ -19586,6 +19586,10 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: boolean
       }
+      caller_is_tenant_admin: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       caller_manages_tenant_permissions: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -19626,6 +19630,31 @@ export type Database = {
           p_version: string
         }
         Returns: Json
+      }
+      carmen_app_list_tasks: {
+        Args: {
+          p_filter?: string
+          p_limit?: number
+          p_tenant_id: string
+          p_today?: string
+        }
+        Returns: {
+          client_name: string
+          due_date: string
+          due_time: string
+          id: string
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at: string
+        }[]
+      }
+      carmen_app_set_task_status: {
+        Args: {
+          p_status: Database["public"]["Enums"]["task_status"]
+          p_task_id: string
+          p_tenant_id: string
+        }
+        Returns: string
       }
       carmen_brain_secret_delete: {
         Args: { p_connection_id: string }
@@ -20267,6 +20296,10 @@ export type Database = {
       claude_send_as_status: { Args: { p_log_id: string }; Returns: Json }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
+      client_agency_in_tenant: {
+        Args: { p_agency_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
       client_auto_send_allowed: {
         Args: {
           p_client_id: string
@@ -21444,6 +21477,10 @@ export type Database = {
         Args: { p_destination_key: string }
         Returns: undefined
       }
+      replace_sales_person_agencies: {
+        Args: { p_agency_ids?: string[]; p_sales_person_id: string }
+        Returns: undefined
+      }
       report_whatsapp_sender_usable: {
         Args: {
           p_integration_id: string
@@ -21763,6 +21800,10 @@ export type Database = {
       tenant_holds_agency: {
         Args: { _agency_id: string; _need_write: boolean; _tenant_id: string }
         Returns: boolean
+      }
+      tenant_integration_api_key: {
+        Args: { p_integration_id: string }
+        Returns: string
       }
       tenant_meeting_summary_grok_secret_delete: {
         Args: { p_tenant_id: string }

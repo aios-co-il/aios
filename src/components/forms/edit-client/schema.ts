@@ -20,8 +20,26 @@ function directLink(field: keyof ClientAdLinks) {
     .optional();
 }
 
-export const clientFormSchema = z
-  .object({
+function optionalTimelineDateField(validateFormat: boolean) {
+  if (!validateFormat) {
+    return z.string().optional();
+  }
+  return z
+    .string()
+    .optional()
+    .refine(
+      (value) =>
+        value === undefined ||
+        normalizeOptionalClientDate(value) === null ||
+        isStrictClientTimelineDate(value.trim()),
+      { message: "תאריך חייב להיות בפורמט YYYY-MM-DD" },
+    );
+}
+
+function buildClientFormFieldsSchema(options: {
+  validateTimelineFormat: boolean;
+}) {
+  return z.object({
     name: z.string().min(1, "שם הלקוח נדרש"),
     contact_name: z.string().optional(),
     agency_id: z.string().min(1, "סוכנות נדרשת"),
@@ -47,40 +65,50 @@ export const clientFormSchema = z
     google_ads_account_id: z.string().optional(),
     google_ads_url: directLink("google_ads_url"),
     meta_ads_url: directLink("meta_ads_url"),
-    start_date: z
-      .string()
-      .optional()
-      .refine(
-        (value) =>
-          value === undefined ||
-          normalizeOptionalClientDate(value) === null ||
-          isStrictClientTimelineDate(value.trim()),
-        { message: "תאריך חייב להיות בפורמט YYYY-MM-DD" },
-      ),
-    end_date: z
-      .string()
-      .optional()
-      .refine(
-        (value) =>
-          value === undefined ||
-          normalizeOptionalClientDate(value) === null ||
-          isStrictClientTimelineDate(value.trim()),
-        { message: "תאריך חייב להיות בפורמט YYYY-MM-DD" },
-      ),
-  })
-  .superRefine((values, ctx) => {
-    const start = normalizeOptionalClientDate(values.start_date);
-    const end = normalizeOptionalClientDate(values.end_date);
-    if (start && end && !clientTimelineRangeValid(start, end)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "תאריך הסיום חייב להיות אחרי או בתאריך ההתחלה",
-        path: ["end_date"],
-      });
-    }
+    start_date: optionalTimelineDateField(options.validateTimelineFormat),
+    end_date: optionalTimelineDateField(options.validateTimelineFormat),
+  });
+}
+
+function timelineRangeRefine(
+  values: z.infer<ReturnType<typeof buildClientFormFieldsSchema>>,
+  ctx: z.RefinementCtx,
+) {
+  const start = normalizeOptionalClientDate(values.start_date);
+  const end = normalizeOptionalClientDate(values.end_date);
+  if (start && end && !clientTimelineRangeValid(start, end)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "תאריך הסיום חייב להיות אחרי או בתאריך ההתחלה",
+      path: ["end_date"],
+    });
+  }
+}
+
+/** Full client dialog validation; omit timeline range unless a date field changed. */
+export function buildClientFormSchema(options?: {
+  validateTimelineRange?: boolean;
+  validateTimelineFormat?: boolean;
+}) {
+  const validateTimelineFormat = options?.validateTimelineFormat ?? true;
+  const clientFormFieldsSchema = buildClientFormFieldsSchema({
+    validateTimelineFormat,
   });
 
-export type ClientFormValues = z.infer<typeof clientFormSchema>;
+  if (!options?.validateTimelineRange) {
+    return clientFormFieldsSchema;
+  }
+  return clientFormFieldsSchema.superRefine(timelineRangeRefine);
+}
+
+export const clientFormSchema = buildClientFormSchema({
+  validateTimelineRange: true,
+  validateTimelineFormat: true,
+});
+
+export type ClientFormValues = z.infer<
+  ReturnType<typeof buildClientFormFieldsSchema>
+>;
 
 /** The form's starting values for a client row. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- client rows come untyped from several lists

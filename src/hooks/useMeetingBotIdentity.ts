@@ -10,6 +10,11 @@ import {
 } from "../../supabase/functions/_shared/carmen/personas.ts";
 import { meetingBotName } from "../../supabase/functions/_shared/meeting-bot/bot-name.ts";
 
+/** Bot join name; same helper as dispatch-meeting-bot (shared `meetingBotName`). */
+export function meetingBotNameForUi(assistantName: string): string {
+  return meetingBotName(assistantName);
+}
+
 /**
  * The org-level name and portrait for the meeting bot dialog and recordings page, aligned with
  * `loadMeetingBotAssistantName` on the edge.
@@ -29,7 +34,7 @@ export function useMeetingBotIdentity() {
 
   return {
     assistantName,
-    botName: meetingBotName(assistantName),
+    botName: meetingBotNameForUi(assistantName),
     portrait: identityPortrait,
     portraitCustom: identityCustom,
   };

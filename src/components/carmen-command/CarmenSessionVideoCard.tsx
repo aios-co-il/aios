@@ -4,6 +4,8 @@ import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
 import { CarmenAvatar } from "@/components/carmen/CarmenAvatar";
+import { CARMEN_CHARACTER } from "@/lib/agentSeats";
+import { useSignedPortraitDisplay } from "@/hooks/useSignedPortraitDisplay";
 import { CarmenOrbBuddy } from "@/components/carmen/CarmenOrbBuddy";
 import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-roles";
 import type { useDraggableCard } from "./useDraggableCard";
@@ -28,6 +30,11 @@ export function CarmenSessionVideoCard({
   const { buildPath, isReady } = useTenantPath();
   const identity = useCarmenIdentity();
   const { style } = useCarmenAvatarStyle();
+  const sessionPortrait = useSignedPortraitDisplay({
+    image: identity.image,
+    fallbackImage: CARMEN_CHARACTER,
+    signedStorage: identity.portraitSignedStorage,
+  });
   return (
     <div
       ref={videoCard.ref}
@@ -54,9 +61,10 @@ export function CarmenSessionVideoCard({
       )}
       {style === "character" ? (
         <img
-          key={identity.image}
-          src={identity.image}
+          key={sessionPortrait.src}
+          src={sessionPortrait.src}
           alt=""
+          onError={sessionPortrait.onImgError}
           className={`carmen-session-character ${identity.identityCustom ? "is-custom" : ""}`}
         />
       ) : style === "orbs" ? (
@@ -74,6 +82,7 @@ export function CarmenSessionVideoCard({
             image={identity.image}
             name={identity.name}
             custom={identity.custom}
+            signedStorage={identity.portraitSignedStorage}
             state={faceState}
             className="h-full w-full"
           />

@@ -1,5 +1,12 @@
 // Markdown → WordprocessingML paragraphs for the summary DOCX (./docx.ts). Pure.
 
+import {
+  makeDocxInlineRuns,
+  registerDocxHyperlinkUrl,
+} from "./docx-hyperlink.ts";
+
+export { parseMarkdownHyperlink } from "./docx-hyperlink.ts";
+
 function escapeXml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -18,12 +25,7 @@ export function createDocxHyperlinkRegistry(): DocxHyperlinkRegistry {
   const urls: Array<string> = [];
   return {
     register(url: string): string {
-      const existing = urls.indexOf(url);
-      if (existing >= 0) {
-        return `rId${existing + 3}`;
-      }
-      urls.push(url);
-      return `rId${urls.length + 2}`;
+      return registerDocxHyperlinkUrl(urls, url);
     },
     relationshipXml(): string {
       return urls
@@ -91,46 +93,21 @@ export function markdownToDocxParagraphs(
   return paragraphs;
 }
 
-function makeRuns(text: string, links?: DocxHyperlinkRegistry): string {
-  let runs = "";
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g);
-  for (const part of parts) {
-    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    if (linkMatch && links) {
-      const label = linkMatch[1];
-      const url = linkMatch[2];
-      const relId = links.register(url);
-      runs += `<w:hyperlink r:id="${relId}" w:history="1"><w:r><w:rPr><w:rStyle w:val="Hyperlink"/><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(label)}</w:t></w:r></w:hyperlink>`;
-      continue;
-    }
-    if (/^\*\*(.+)\*\*$/.test(part)) {
-      const inner = part.replace(/^\*\*|\*\*$/g, "");
-      runs += `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(inner)}</w:t></w:r>`;
-    } else if (/^\*(.+)\*$/.test(part)) {
-      const inner = part.replace(/^\*|\*$/g, "");
-      runs += `<w:r><w:rPr><w:i/><w:iCs/><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(inner)}</w:t></w:r>`;
-    } else if (part) {
-      runs += `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(part)}</w:t></w:r>`;
-    }
-  }
-  return runs;
-}
-
 export function makeParagraph(
   text: string,
   style: string,
   links?: DocxHyperlinkRegistry,
 ): string {
-  return `<w:p><w:pPr><w:pStyle w:val="${style}"/><w:bidi/></w:pPr>${makeRuns(text, links)}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="${style}"/><w:bidi/></w:pPr>${makeDocxInlineRuns(text, links)}</w:p>`;
 }
 
 function makeListParagraph(
   text: string,
   links?: DocxHyperlinkRegistry,
 ): string {
-  return `<w:p><w:pPr><w:pStyle w:val="ListParagraph"/><w:bidi/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>${makeRuns(text, links)}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="ListParagraph"/><w:bidi/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>${makeDocxInlineRuns(text, links)}</w:p>`;
 }
 
 function makeBlockquote(text: string, links?: DocxHyperlinkRegistry): string {
-  return `<w:p><w:pPr><w:pStyle w:val="Normal"/><w:bidi/><w:ind w:right="720"/><w:pBdr><w:right w:val="single" w:sz="12" w:space="4" w:color="3B82F6"/></w:pBdr></w:pPr>${makeRuns(text, links)}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="Normal"/><w:bidi/><w:ind w:right="720"/><w:pBdr><w:right w:val="single" w:sz="12" w:space="4" w:color="3B82F6"/></w:pBdr></w:pPr>${makeDocxInlineRuns(text, links)}</w:p>`;
 }

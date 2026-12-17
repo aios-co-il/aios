@@ -4,10 +4,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recallApiKey } from "../_shared/recall.ts";
 import { loadMeetingBotAssistantName } from "../_shared/meeting-bot/load-assistant.ts";
-import { meetingBotName } from "../_shared/meeting-bot/bot-name.ts";
+import {
+  defaultMeetingBotTopic,
+  meetingBotName,
+} from "../_shared/meeting-bot/bot-name.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
-  defaultBotTopic,
   detectMeetingPlatform,
   isSupportedMeetingUrl,
   normalizeMeetingUrl,
@@ -19,6 +21,13 @@ import { loadMeetingBotPicture } from "./load-bot-picture.ts";
 import { insertSession, sendBot } from "./session.ts";
 import { resolveSummaryTarget } from "./summary-target.ts";
 import { refuseOutsideTenant } from "./tenant-gate.ts";
+
+/** Waits out an abandoned picture fetch so its warnings stay on this request. */
+async function settlePictureLoading(
+  picture: Promise<string | null>,
+): Promise<void> {
+  await picture.catch(() => null);
+}
 
 /** Sends the bot to the meeting and answers with the session and bot ids. */
 export async function handleDispatchMeetingBot(
@@ -81,15 +90,6 @@ export async function handleDispatchMeetingBot(
       );
     }
 
-    // The bot's tile is the sender's copywriter Mini Me, from this environment's web app
-    // (AIO-668). It loads while the rest is prepared, so it does not delay the bot.
-    const pictureLoading = loadMeetingBotPicture({
-      db: serviceClient(),
-      tenantId,
-      userId,
-      appUrl: Deno.env.get("APP_URL"),
-      fetch,
-    });
     // The bot joins as this org's identity and persona, not the sender's personal character.
     const assistantName = await loadMeetingBotAssistantName(
       serviceClient(),
@@ -101,6 +101,16 @@ export async function handleDispatchMeetingBot(
       return target;
     }
 
+    // The bot's tile is the sender's copywriter Mini Me, from this environment's web app
+    // (AIO-668). It loads while the session is prepared, so it does not delay the bot.
+    const pictureLoading = loadMeetingBotPicture({
+      db: serviceClient(),
+      tenantId,
+      userId,
+      appUrl: Deno.env.get("APP_URL"),
+      fetch,
+    });
+
     const sessionId = await insertSession(admin, {
       tenant_id: tenantId,
       client_id: body.client_id || null,
@@ -111,12 +121,13 @@ export async function handleDispatchMeetingBot(
       meeting_url,
       platform,
       meeting_topic:
-        body.meeting_topic || defaultBotTopic(platform, assistantName),
+        body.meeting_topic || defaultMeetingBotTopic(platform, assistantName),
       status: "scheduled",
       scheduled_start: join_at || new Date().toISOString(),
       created_by: userId,
     });
     if (sessionId instanceof Response) {
+      await settlePictureLoading(pictureLoading);
       return sessionId;
     }
 

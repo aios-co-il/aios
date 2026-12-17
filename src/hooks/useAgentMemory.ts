@@ -1,6 +1,11 @@
+import { buildTree } from "./useAgentMemory/buildTree";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import {
+  readMemoryMetadata,
+  type MemoryMetadata,
+} from "./useAgentMemory/memoryMetadata";
 
 export interface MemoryItem {
   id: string;
@@ -13,7 +18,7 @@ export interface MemoryItem {
   summary: string | null;
   importance: number;
   ref_date?: string | null;
-  metadata?: any;
+  metadata?: MemoryMetadata;
   created_at: string;
 }
 
@@ -40,7 +45,7 @@ export function useAgentMemory(
     enabled: !!agentId,
     queryFn: async (): Promise<Array<MemoryItem>> => {
       let q = supabase
-        .from("agent_memory" as any)
+        .from("agent_memory")
         .select(
           "id, category, subcategory, path, entity_type, entity_id, title, summary, importance, ref_date, metadata, created_at",
         )
@@ -50,16 +55,22 @@ export function useAgentMemory(
       if (category) {
         q = q.eq("category", category);
       }
+
       if (subcategory === null) {
         q = q.is("subcategory", null);
       } else if (subcategory) {
         q = q.eq("subcategory", subcategory);
       }
+
       const { data, error } = await q;
       if (error) {
         throw error;
       }
-      return (data ?? []) as any;
+
+      return (data ?? []).map((row) => ({
+        ...row,
+        metadata: readMemoryMetadata(row.metadata),
+      }));
     },
   });
 }
@@ -70,24 +81,26 @@ export function useAgentMemoryTree(agentId: string | null) {
     enabled: !!agentId,
     queryFn: async (): Promise<Array<MemoryTreeNode>> => {
       const { data, error } = await supabase
-        .from("agent_memory" as any)
+        .from("agent_memory")
         .select("category, subcategory")
         .eq("agent_id", agentId!)
         .limit(5000);
       if (error) {
         throw error;
       }
-      return buildTree((data ?? []) as any);
+
+      return buildTree(data ?? []);
     },
   });
 }
 
 export function useDeleteAgentMemory(agentId: string | null) {
   const qc = useQueryClient();
+
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("agent_memory" as any)
+        .from("agent_memory")
         .delete()
         .eq("id", id);
       if (error) {
@@ -99,7 +112,7 @@ export function useDeleteAgentMemory(agentId: string | null) {
       qc.invalidateQueries({ queryKey: ["agent-memory-tree", agentId] });
       toast.success("נמחק");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 }
 
@@ -111,17 +124,19 @@ export function useCarmenMemoryTree() {
     queryFn: async () => {
       const [pointers, episodes] = await Promise.all([
         supabase
-          .from("carmen_memory_pointers" as any)
+          .from("carmen_memory_pointers")
           .select("category, subcategory")
           .limit(10000),
         supabase
-          .from("carmen_memory_episodes" as any)
+          .from("carmen_memory_episodes")
           .select("id", { count: "exact", head: true }),
       ]);
       if (pointers.error) {
         throw pointers.error;
       }
-      const tree = buildTree((pointers.data ?? []) as any);
+
+      const tree = buildTree(pointers.data ?? []);
+
       return { tree, episodesCount: episodes.count ?? 0 };
     },
   });
@@ -140,7 +155,7 @@ export function useCarmenMemoryPointers(
     enabled: category !== "episodes",
     queryFn: async (): Promise<Array<MemoryItem>> => {
       let q = supabase
-        .from("carmen_memory_pointers" as any)
+        .from("carmen_memory_pointers")
         .select(
           "id, category, subcategory, path, entity_type, entity_id, title, summary, importance, ref_date, metadata, created_at",
         )
@@ -150,16 +165,22 @@ export function useCarmenMemoryPointers(
       if (category) {
         q = q.eq("category", category);
       }
+
       if (subcategory === null) {
         q = q.is("subcategory", null);
       } else if (subcategory) {
         q = q.eq("subcategory", subcategory);
       }
+
       const { data, error } = await q;
       if (error) {
         throw error;
       }
-      return (data ?? []) as any;
+
+      return (data ?? []).map((row) => ({
+        ...row,
+        metadata: readMemoryMetadata(row.metadata),
+      }));
     },
   });
 }
@@ -170,7 +191,7 @@ export function useCarmenMemoryEpisodes(enabled = false) {
     enabled,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("carmen_memory_episodes" as any)
+        .from("carmen_memory_episodes")
         .select(
           "id, topic, topic_tags, summary, source_table, participants, importance, ref_date, access_count, created_at",
         )
@@ -180,34 +201,10 @@ export function useCarmenMemoryEpisodes(enabled = false) {
       if (error) {
         throw error;
       }
-      return (data ?? []) as Array<any>;
+
+      return data ?? [];
     },
   });
 }
 
 // ----- shared -----
-
-function buildTree(
-  rows: Array<{ category: string | null; subcategory: string | null }>,
-): Array<MemoryTreeNode> {
-  const byCat = new Map<string, Map<string, number>>();
-  for (const r of rows) {
-    const cat = r.category || "other";
-    if (!byCat.has(cat)) {
-      byCat.set(cat, new Map());
-    }
-    const subMap = byCat.get(cat)!;
-    const subKey = r.subcategory || "__root__";
-    subMap.set(subKey, (subMap.get(subKey) ?? 0) + 1);
-  }
-  return Array.from(byCat.entries())
-    .map(([category, subMap]) => {
-      const total = Array.from(subMap.values()).reduce((a, b) => a + b, 0);
-      const subcategories = Array.from(subMap.entries())
-        .filter(([k]) => k !== "__root__")
-        .map(([name, count]) => ({ name, count }))
-        .sort((a, b) => (a.name < b.name ? 1 : -1)); // desc (months/newest first)
-      return { category, count: total, subcategories };
-    })
-    .sort((a, b) => b.count - a.count);
-}
