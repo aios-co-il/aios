@@ -42,12 +42,11 @@ export async function sendWhatsAppDirect(
   command: { provider: WhatsAppDirectProvider; content: string },
   options: WhatsAppDirectOptions = {},
 ): Promise<DirectRouting> {
-  const opened = await openWhatsAppDirectSession(args, command);
+  const opened = await openWhatsAppDirectSession(args, command, options);
   if (!opened.ok) {
     return { handled: false };
   }
-  const { sb, ctx, replyTarget } = opened;
-  const sessionMetadata = { reply_whatsapp: replyTarget };
+  const { sb, ctx, sessionMetadata } = opened;
   const label = LABEL[command.provider];
   let grokDestination = options.grokDestination ?? null;
   if (command.provider === "grok" && !grokDestination) {
@@ -81,6 +80,7 @@ export async function sendWhatsAppDirect(
     handled: true,
     accepted: true,
     provider: command.provider,
-    ack: `נשלח ל-${label} ✅ התשובה תגיע לכאן.`,
+    // Interim "sent to …" lines are suppressed by callers; async replies land directly.
+    ack: "",
   };
 }

@@ -56,6 +56,10 @@ Deno.test("own reply echo never re-triggers a channel", () => {
     parseWhatsAppDirectCommand(whatsAppReplyText("grok", "גרוק done")),
     null,
   );
+  assertStrictEquals(
+    parseWhatsAppDirectCommand(whatsAppReplyText("grok", "היי", "לילו")),
+    null,
+  );
 });
 
 Deno.test(
