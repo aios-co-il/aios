@@ -1,4 +1,4 @@
--- QA follow-up for 20261217233000 (runs after 20261217235000 agencies_clients):
+-- QA follow-up for 20261217233000 (runs after 20261218003000 lead pipeline guard):
 -- maskyoo tenant client check without clients RLS, user_managed_agencies shared
 -- agencies + atomic replace RPC.
 

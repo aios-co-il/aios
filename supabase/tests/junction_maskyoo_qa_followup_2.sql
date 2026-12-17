@@ -1,4 +1,4 @@
--- F-A/F-B QA for 20261218001000: maskyoo client_in_tenant, managed agencies RPC.
+-- F-A/F-B QA for 20261218010000: maskyoo client_in_tenant, managed agencies RPC.
 BEGIN;
 
 CREATE FUNCTION pg_temp.qa_sign_in(p_user uuid)
