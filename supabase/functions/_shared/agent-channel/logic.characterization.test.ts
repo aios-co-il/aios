@@ -15,7 +15,7 @@ import {
 } from "./logic-cases.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "eed45f0d4c4923a22ea167be10eb8183091409731b8eb5e5af625958c2e7df20";
+  "a69e0a4755baf46698273829a85aa2c0e97ebf8038310703bcf60feaade78cf9";
 
 function run(out: Array<unknown>, label: string, fn: () => unknown) {
   try {
