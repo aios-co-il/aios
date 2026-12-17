@@ -20,7 +20,11 @@ export async function fireCloudAgent(args: {
     key: string;
     auth?: GrokWebhookAuth | null;
   };
-  options?: { allowCreate?: boolean; autoCreatePR?: boolean };
+  options?: {
+    allowCreate?: boolean;
+    autoCreatePR?: boolean;
+    sessionMetadata?: Record<string, unknown>;
+  };
 }): Promise<CloudAgentResult> {
   const { ctx, provider, prompt, sb, apiKey, options } = args;
   const grokWebhook = args.grok.webhook;
@@ -32,6 +36,15 @@ export async function fireCloudAgent(args: {
 
   let fired: CloudAgentResult;
   if (provider === "grok" && grokWebhook) {
+    const agentMeta = (
+      options?.sessionMetadata as
+        { whatsapp_agent?: { display_label?: string } } | undefined
+    )?.whatsapp_agent;
+    const persona = agentMeta?.display_label?.trim();
+    const personaBlock = persona
+      ? `You are "${persona}" on WhatsApp — answer only in that persona and thread. ` +
+        `Do not continue unrelated tasks from other agents or chats. `
+      : "";
     const delivered = await fireGrokBotWebhook({
       url: grokWebhookUrl,
       key: args.grok.auth ? undefined : grokWebhookKey,
@@ -39,7 +52,8 @@ export async function fireCloudAgent(args: {
       task: ctx.content,
       context:
         prompt +
-        "\nYou are Grok Bot Direct in David's Command Center. Reply to David in that chat. " +
+        `\n${personaBlock}` +
+        "You are Grok Bot on WhatsApp. Reply in the same chat. " +
         "Do NOT call ask_carmen. Use reply_to_aios_session or the HTTP callback above.",
     });
     fired = { id: delivered.id, url: delivered.url, reused: true };

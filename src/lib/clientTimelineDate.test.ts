@@ -9,6 +9,8 @@ describe("isStrictClientTimelineDate", () => {
   it("rejects MDY and invalid calendar days", () => {
     expect(isStrictClientTimelineDate("01/02/2026")).toBe(false);
     expect(isStrictClientTimelineDate("2026-02-30")).toBe(false);
+    expect(isStrictClientTimelineDate("0000-01-01")).toBe(false);
+    expect(isStrictClientTimelineDate("10000-01-01")).toBe(false);
     expect(isStrictClientTimelineDate("2026-09-01")).toBe(true);
   });
 
