@@ -1,3 +1,4 @@
+import { requestedAccount } from "./requestedAccount.ts";
 import { corsHeaders, jsonResponse } from "./jsonResponse.ts";
 import type { FacebookIntegration } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
@@ -40,25 +41,8 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "No tenant found" }, 403);
     }
 
-    const url = new URL(req.url);
-    const requestBody =
-      req.method === "POST"
-        ? ((await req.json().catch(() => ({}))) as Record<string, unknown>)
-        : {};
-    const requestedIntegrationId =
-      (typeof requestBody.integration_id === "string"
-        ? requestBody.integration_id
-        : url.searchParams.get("integration_id")
-      )?.trim() || null;
-    const rawAdAccountId =
-      (typeof requestBody.ad_account_id === "string"
-        ? requestBody.ad_account_id
-        : url.searchParams.get("ad_account_id")
-      )?.trim() || "";
-    const validAdAccountId = /^(?:act_)?\d+$/i.test(rawAdAccountId);
-    const requestedAdAccountId = validAdAccountId
-      ? rawAdAccountId.replace(/^act_/i, "")
-      : "";
+    const { requestedIntegrationId, requestedAdAccountId } =
+      await requestedAccount(req);
 
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
