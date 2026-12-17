@@ -8,12 +8,14 @@ export function buildHeartbeatSummary(input: HeartbeatSummaryInput): string {
     `🚨 חריגות חשבונות (24 שעות): ${input.anomalies.length}`,
     `פעולות שבוצעו: ${input.actions}`,
   ];
+
   if (input.anomalies.length > 0) {
     lines.push("", "חריגות שזוהו:");
     for (const task of input.anomalies.slice(0, 5)) {
       lines.push(`• ${task.title}`);
     }
   }
+
   return lines.join("\n");
 }
 
