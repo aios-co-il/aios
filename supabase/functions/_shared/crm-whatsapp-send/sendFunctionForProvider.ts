@@ -1,7 +1,7 @@
-import type { CrmWaProvider } from "./crm-whatsapp-sendTypes.ts";
+import type { CrmWaProvider } from "./types.ts";
 
-/** Function Name. */
-export function functionName(type: CrmWaProvider): string {
+/** The existing send endpoint for the selected WhatsApp provider. */
+export function sendFunctionForProvider(type: CrmWaProvider): string {
   if (type === "manus_wa") {
     return "send-manus-wa-message";
   }

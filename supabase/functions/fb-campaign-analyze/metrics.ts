@@ -35,7 +35,7 @@ export function cplFrom(ins: Insights | null): number | null {
         "onsite_conversion.lead_grouped",
         "offsite_conversion.fb_pixel_lead",
         "leadgen.other",
-      ].includes(a.action_type) ||
+      ].includes(String(a.action_type || "")) ||
       String(a.action_type || "").endsWith(".lead"),
   );
   if (leadAction) {

@@ -1,10 +1,13 @@
-import { functionName } from "./functionName.ts";
-import type { AdminClient, CrmWaProvider } from "./crm-whatsapp-sendTypes.ts";
-export type { CrmWaProvider } from "./crm-whatsapp-sendTypes.ts";
+import { sendFunctionForProvider } from "./crm-whatsapp-send/sendFunctionForProvider.ts";
+import type { AdminClient, CrmWaProvider } from "./crm-whatsapp-send/types.ts";
+export type { CrmWaProvider } from "./crm-whatsapp-send/types.ts";
 /** CRM WhatsApp send for meeting reminders. Keep pick order in sync with src/lib/crmWhatsappRoute.ts. */
 
 import { asRecord, asRecords, optString } from "./provider-json.ts";
-import { type IntegrationRow, integrationRows } from "./crm-whatsapp-send/crm-whatsapp-rows.ts";
+import {
+  type IntegrationRow,
+  integrationRows,
+} from "./crm-whatsapp-send/crm-whatsapp-rows.ts";
 
 const WA_ORDER: Array<CrmWaProvider> = [
   "green_api",
@@ -131,7 +134,7 @@ export async function sendCrmWhatsappToLeadAdmin(input: {
   }
 
   const response = await fetch(
-    `${input.supabaseUrl}/functions/v1/${functionName(picked.type)}`,
+    `${input.supabaseUrl}/functions/v1/${sendFunctionForProvider(picked.type)}`,
     {
       method: "POST",
       headers: {

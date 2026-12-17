@@ -1,4 +1,4 @@
-import type { DbClient } from "./supabase-clients.ts";
+import type { DbClient } from "../supabase-clients.ts";
 
 export type AdminClient = DbClient;
 
