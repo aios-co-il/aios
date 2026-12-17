@@ -97,7 +97,7 @@ export function useIdentityActions(
       }
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["ai-agents", tenantId] }),
-        qc.invalidateQueries({ queryKey: ["carmen-identity", tenantId] }),
+        qc.invalidateQueries({ queryKey: ["carmen-agent", tenantId] }),
       ]);
       toast.success("השם והתמונה נשמרו לארגון הזה");
     } catch (error) {

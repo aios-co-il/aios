@@ -1,3 +1,6 @@
+// In-app playback links are composed on the frontend (`src/lib/summaryPlaybackMarkdown.ts`).
+// These helpers are for unit tests and optional server prepend only; production save paths
+// strip playback before DOCX, email, WhatsApp and public share payloads.
 import { allowedAppOrigin } from "../google-oauth/app-origin.ts";
 import {
   SUMMARY_PLAYBACK_LINK_RE,
