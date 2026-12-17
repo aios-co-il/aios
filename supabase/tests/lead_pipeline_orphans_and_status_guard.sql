@@ -7,11 +7,15 @@ DECLARE
   v_tenant_a uuid;
   v_tenant_b uuid;
   v_tenant_cascade uuid;
+  v_tenant_bypass uuid;
+  v_owner uuid := gen_random_uuid();
+  v_agency uuid;
   v_stage_a uuid;
   v_orphan_lead uuid;
   v_result jsonb;
   v_blocked boolean;
   v_count bigint;
+  v_orphan_key text := public.lead_pipeline_kanban_orphan_stage_key();
 BEGIN
   INSERT INTO public.tenants (name, slug)
   VALUES ('QA ROLLBACK orphan A', 'qa-orphan-a-' || v_tag) RETURNING id INTO v_tenant_a;
@@ -31,18 +35,18 @@ BEGIN
   PERFORM set_config('aios.allow_pipeline_stage_with_leads', '', true);
 
   v_result := public.get_leads_by_stages(p_tenant_id => v_tenant_a, p_limit_per_stage => 50);
-  IF NOT (v_result ? 'unassigned') THEN
-    RAISE EXCEPTION 'tenant A orphan lead should appear in unassigned bucket';
+  IF NOT (v_result ? v_orphan_key) THEN
+    RAISE EXCEPTION 'tenant A orphan lead should appear in orphan kanban bucket';
   END IF;
-  IF (v_result->'unassigned'->>'total_count')::bigint < 1 THEN
-    RAISE EXCEPTION 'unassigned bucket should have a positive count';
+  IF (v_result->v_orphan_key->>'total_count')::bigint < 1 THEN
+    RAISE EXCEPTION 'orphan bucket should have a positive count';
   END IF;
-  IF (v_result->'unassigned'->>'label') <> 'לא משויך' THEN
-    RAISE EXCEPTION 'unassigned bucket label should be Hebrew';
+  IF (v_result->v_orphan_key->>'label') <> 'לא משויך' THEN
+    RAISE EXCEPTION 'orphan bucket label should be Hebrew';
   END IF;
 
   v_result := public.get_leads_by_stages(p_tenant_id => v_tenant_b, p_limit_per_stage => 50);
-  IF v_result ? 'unassigned' THEN
+  IF v_result ? v_orphan_key THEN
     RAISE EXCEPTION 'tenant B should not expose tenant A orphans';
   END IF;
 
@@ -99,6 +103,88 @@ BEGIN
   SELECT COUNT(*) INTO v_count FROM public.lead_pipeline_stages WHERE tenant_id = v_tenant_cascade;
   IF v_count > 0 THEN
     RAISE EXCEPTION 'tenant cascade delete should remove pipeline stages';
+  END IF;
+
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA ROLLBACK bypass', 'qa-bypass-' || v_tag) RETURNING id INTO v_tenant_bypass;
+  INSERT INTO auth.users (id, email)
+  VALUES (v_owner, 'qa-bypass-' || v_tag || '@example.invalid');
+  INSERT INTO public.tenant_users (tenant_id, user_id, role)
+  VALUES (v_tenant_bypass, v_owner, 'owner');
+  INSERT INTO public.user_roles (user_id, role, tenant_id)
+  VALUES (v_owner, 'owner', v_tenant_bypass);
+  INSERT INTO public.agencies (tenant_id, name)
+  VALUES (v_tenant_bypass, 'QA bypass agency') RETURNING id INTO v_agency;
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant_bypass, 'valid_bypass', 'Valid');
+
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.leads (agency_id, company_name, status)
+    VALUES (v_agency, 'Bypass insert', 'bogus_status');
+  EXCEPTION WHEN check_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'owner insert without tenant_id and bogus status must fail';
+  END IF;
+
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_bypass, 'Update bypass', 'valid_bypass') RETURNING id INTO v_orphan_lead;
+
+  v_blocked := false;
+  BEGIN
+    UPDATE public.leads
+    SET tenant_id = NULL, status = 'bogus_status'
+    WHERE id = v_orphan_lead;
+  EXCEPTION WHEN check_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'update with null tenant_id and bogus status must fail';
+  END IF;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
+
+  v_blocked := false;
+  BEGIN
+    INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+    VALUES (v_tenant_a, v_orphan_key, 'Reserved');
+  EXCEPTION WHEN check_violation THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'reserved orphan stage key must be rejected on insert';
+  END IF;
+
+  PERFORM set_config('aios.skip_lead_status_validation', '1', true);
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_bypass, 'Privileged skip', 'bogus_status');
+  DELETE FROM public.leads
+  WHERE tenant_id = v_tenant_bypass AND company_name = 'Privileged skip';
+  PERFORM set_config('aios.skip_lead_status_validation', '', true);
+
+  v_blocked := false;
+  BEGIN
+    PERFORM set_config('aios.skip_lead_status_validation', '1', true);
+    SET LOCAL ROLE authenticated;
+    INSERT INTO public.leads (tenant_id, company_name, status)
+    VALUES (v_tenant_bypass, 'Non-privileged skip', 'bogus_status');
+  EXCEPTION
+    WHEN check_violation THEN
+      v_blocked := true;
+    WHEN OTHERS THEN
+      v_blocked := true;
+  END;
+  RESET ROLE;
+  PERFORM set_config('aios.skip_lead_status_validation', '', true);
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'skip_lead_status_validation must not apply to authenticated role';
   END IF;
 END;
 $test$;

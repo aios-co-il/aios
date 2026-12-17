@@ -2,6 +2,7 @@
  * Saves a sheet row's lead: a matched lead gets only the fields it is missing
  * (and a status past "new"), anything else is inserted. Write errors throw.
  */
+import { resolveLeadPipelineStageKey } from "../_shared/lead-pipeline-stage.ts";
 import type { LeadFields } from "./lead-fields.ts";
 import type { ImportCaller } from "./caller.ts";
 
@@ -16,6 +17,20 @@ export async function saveLead(
   existingLead: LeadFields | null,
   leadData: LeadFields,
 ): Promise<SavedLead> {
+  const tenantId = String(leadData.tenant_id);
+  const resolvedStatus = await resolveLeadPipelineStageKey(
+    supabaseAdmin,
+    tenantId,
+    typeof leadData.status === "string" ? leadData.status : undefined,
+  );
+  if (!resolvedStatus.ok) {
+    if (resolvedStatus.reason === "query_failed") {
+      throw resolvedStatus.error;
+    }
+    throw new Error("No active lead pipeline stage configured for tenant");
+  }
+  leadData.status = resolvedStatus.stageKey;
+
   let leadId: string;
   let change: SavedLead["change"] = null;
 
@@ -47,11 +62,18 @@ export async function saveLead(
       }
     }
 
-    // Always update if new status is more advanced (not 'new')
+    const existingResolved = await resolveLeadPipelineStageKey(
+      supabaseAdmin,
+      tenantId,
+      typeof existingLead.status === "string" ? existingLead.status : undefined,
+    );
+    const existingStageKey = existingResolved.ok
+      ? existingResolved.stageKey
+      : null;
     if (
       leadData.status &&
-      leadData.status !== "new" &&
-      existingLead.status === "new"
+      existingStageKey &&
+      leadData.status !== existingStageKey
     ) {
       updates.status = leadData.status;
       hasUpdates = true;

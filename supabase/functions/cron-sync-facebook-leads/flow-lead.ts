@@ -2,6 +2,7 @@
 // the flow's automation with the lead's data. FLOW-ONLY MODE: the lead is not
 // created in this tenant's CRM; it stays in the tenant that owns the page.
 import { facebookTriggerAutomationSucceeded } from "../_shared/facebook-lead-dedup.ts";
+import { firstActiveLeadStageKeyOrNull } from "../_shared/lead-pipeline-stage.ts";
 import {
   buildLeadRoutingPayload,
   resolveLeadClient,
@@ -42,6 +43,11 @@ export async function processFlowLead(
   );
   totals.synced++;
 
+  const initialStageKey = await firstActiveLeadStageKeyOrNull(
+    supabase,
+    info.tenantId,
+  );
+
   // Trigger automation — directly target the specific flow automation
   // (no lead_id because we did NOT create a CRM lead in this tenant)
   let triggerSucceeded = false;
@@ -54,7 +60,7 @@ export async function processFlowLead(
         contact_name: contact.contact,
         phone: contact.phone,
         email: contact.email,
-        status: "new",
+        status: initialStageKey || "",
         source: "paid_ads",
         facebook_form_id: info.formId,
         facebook_leadgen_id: leadgenId,

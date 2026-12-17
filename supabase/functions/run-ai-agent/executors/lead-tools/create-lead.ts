@@ -1,4 +1,5 @@
 import { z } from "npm:zod@3.25.76";
+import { fetchFirstActiveLeadStageKey } from "../../../_shared/lead-pipeline-stage.ts";
 import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import type { LeadFields } from "./lead-update-fields.ts";
 import type { ToolExecutionContext } from "../../tool-context.ts";
@@ -25,12 +26,19 @@ export async function executeCreateLead(
   if (companyName == null) {
     throw new Error("leads.company_name is required");
   }
+  const stageResult = await fetchFirstActiveLeadStageKey(supabase, tenantId);
+  if (!stageResult.ok) {
+    if (stageResult.reason === "query_failed") {
+      throw new Error("Failed to load lead pipeline stages");
+    }
+    throw new Error("No active lead pipeline stage configured for tenant");
+  }
   const { data, error } = await supabase
     .from("leads")
     .insert({
       ...args,
       contact_name: input.contact_name,
-      status: "new",
+      status: stageResult.stageKey,
       agency_id: agency?.id,
       tenant_id: tenantId,
       company_name: companyName,

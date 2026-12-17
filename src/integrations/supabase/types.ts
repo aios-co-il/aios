@@ -19338,6 +19338,7 @@ export type Database = {
         Args: { p_file_id: string; p_tenant_id: string }
         Returns: Json
       }
+      aios_db_session_may_bypass_lead_guards: { Args: never; Returns: boolean }
       archive_leads: { Args: { p_lead_ids: string[] }; Returns: number }
       assign_role_by_email: {
         Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] }
@@ -20921,6 +20922,7 @@ export type Database = {
         Args: { p_campaign_name: string; p_source: string }
         Returns: string[]
       }
+      lead_pipeline_kanban_orphan_stage_key: { Args: never; Returns: string }
       lead_source_compact: { Args: { p_source: string }; Returns: string }
       lead_source_is_given: { Args: { p_source: string }; Returns: boolean }
       lead_source_key: { Args: { p_source: string }; Returns: string }

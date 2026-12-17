@@ -46,8 +46,13 @@ export async function unarchiveExistingLead(
 
   if (await statusNeedsPipelineRepair(supabase, tenantId, existing.status)) {
     const firstStage = await fetchFirstActiveLeadStageKey(supabase, tenantId);
-    if (firstStage) {
-      updates.status = firstStage;
+    if (firstStage.ok) {
+      updates.status = firstStage.stageKey;
+    } else if (firstStage.reason === "query_failed") {
+      console.error(
+        "unarchiveExistingLead: could not load pipeline stages",
+        firstStage.error,
+      );
     }
   }
 

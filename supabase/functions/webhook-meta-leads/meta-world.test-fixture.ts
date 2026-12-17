@@ -4,6 +4,7 @@
  * tenants, agencies and existing leads, and whether inserts fail.
  */
 import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
+import { leadPipelineStagesForTenant } from "../_shared/testing/lead-pipeline-stage-rows.ts";
 import { pick, rng } from "../_shared/testing/seeded.ts";
 import { payload } from "./meta-payloads.test-fixture.ts";
 
@@ -84,7 +85,11 @@ export function world(seed: number) {
     }));
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
-    tables: { tenants: rnd() < 0.9 ? [{ id: TENANT }] : [], ...agencies(rnd) },
+    tables: {
+      tenants: rnd() < 0.9 ? [{ id: TENANT }] : [],
+      lead_pipeline_stages: leadPipelineStagesForTenant(TENANT),
+      ...agencies(rnd),
+    },
   });
   const failInsert = rnd() < 0.1;
   const calls: Array<[string, string, unknown]> = [];
