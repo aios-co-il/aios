@@ -78,7 +78,7 @@ describe("FacebookDeliveryModeSection characterization", () => {
     }
     const digest = createHash("sha256").update(hashes.join(",")).digest("hex");
     expect(digest).toBe(
-      "933e89a0e9cdfdca453f4e73701be2cfcdc6fb348dee98a7650e2417b36d9cbc",
+      "94091d62682598c19f25046aa7b19272d44d078bf2add3bf99b87a0feac84188",
     );
   }, 180_000);
 });

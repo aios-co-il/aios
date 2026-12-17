@@ -2,7 +2,7 @@
 
 exports[`MakeScenarioSettings characterization > 'custom range blocks sync' 1`] = `
 {
-  "digest": "25ab4e1be4a271b3",
+  "digest": "baa285f4ee355099",
   "log": {
     "rpc:make_settings_status": [
       "{"p_tenant_id":"t1"}",
@@ -13,14 +13,14 @@ exports[`MakeScenarioSettings characterization > 'custom range blocks sync' 1`] 
 
 exports[`MakeScenarioSettings characterization > 'no table' 1`] = `
 {
-  "digest": "415051994a1494ec",
+  "digest": "16ce7f180ab2e163",
   "log": {},
 }
 `;
 
 exports[`MakeScenarioSettings characterization > 'pick scenario and save' 1`] = `
 {
-  "digest": "5df5456f55140261",
+  "digest": "1a37aecfb35fe16d",
   "log": {
     "db:crm_tables": [
       "[["update",{"integration_settings":{"extra":1,"make_scenario_id":"12","sync_schedule":"manual","make_webhook_url":null,"default_sync_range":"last_30_days"}}],["eq","id","tb1"]]",
@@ -43,10 +43,10 @@ exports[`MakeScenarioSettings characterization > 'pick scenario and save' 1`] = 
 
 exports[`MakeScenarioSettings characterization > 'run scenario fails' 1`] = `
 {
-  "digest": "5604c425102218c2",
+  "digest": "e6a4b3872f9fc767",
   "log": {
     "copy": [
-      "["https://api.aios.co.il/functions/v1/webhook-google-ads-sync","הכתובת הועתקה"]",
+      "["https://example.com/functions/v1/webhook-google-ads-sync","הכתובת הועתקה"]",
     ],
     "invoke:make-api": [
       "{"action":"list_scenarios","tenant_id":"t1","region":"eu1"}",
@@ -67,7 +67,7 @@ exports[`MakeScenarioSettings characterization > 'run scenario fails' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'run scenario' 1`] = `
 {
-  "digest": "aea381fdf004716c",
+  "digest": "74c52de6a96e6b00",
   "log": {
     "inval": [
       "["crm-records","tb1","t1"]",
@@ -89,7 +89,7 @@ exports[`MakeScenarioSettings characterization > 'run scenario' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'save fails' 1`] = `
 {
-  "digest": "e75403dd1baa309c",
+  "digest": "5e9719095a53264d",
   "log": {
     "db:crm_tables": [
       "[["update",{"integration_settings":{"make_scenario_id":"5","sync_schedule":"manual","make_webhook_url":null,"default_sync_range":"last_30_days"}}],["eq","id","tb1"]]",
@@ -106,7 +106,7 @@ exports[`MakeScenarioSettings characterization > 'save fails' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'webhook sync fails' 1`] = `
 {
-  "digest": "1092bc090a4f777d",
+  "digest": "7401bd3add03a9f5",
   "log": {
     "fetch": [
       "["https://hook.eu1.make.com/a",{"method":"POST","headers":{"Content-Type":"application/json"},"body":"{\\"table_id\\":\\"tb1\\",\\"start_date\\":\\"2026-11-11\\",\\"end_date\\":\\"2026-12-11\\"}"}]",
@@ -123,7 +123,7 @@ exports[`MakeScenarioSettings characterization > 'webhook sync fails' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'webhook sync' 1`] = `
 {
-  "digest": "be12dff48f8c3b64",
+  "digest": "fce6b31ecbbfd714",
   "log": {
     "fetch": [
       "["https://hook.eu1.make.com/a",{"method":"POST","headers":{"Content-Type":"application/json"},"body":"{\\"table_id\\":\\"tb1\\",\\"start_date\\":\\"2026-12-04\\",\\"end_date\\":\\"2026-12-11\\"}"}]",
