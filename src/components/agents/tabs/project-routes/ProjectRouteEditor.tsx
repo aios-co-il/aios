@@ -13,6 +13,8 @@ import {
 } from "./projectRouteForm";
 import { ProjectRouteGroups } from "./ProjectRouteGroups";
 import { showWriteFailure } from "./showWriteFailure";
+import { RouteEditorGrokFields } from "./RouteEditorGrokFields";
+import { useRouteEditorGrok } from "./useRouteEditorGrok";
 import {
   useProjectRouteMutations,
   type ProjectRouteRow,
@@ -68,6 +70,7 @@ export function ProjectRouteEditor({
   onDone: () => void;
 }) {
   const { save } = useProjectRouteMutations(tenantId);
+  const grokState = useRouteEditorGrok(tenantId, route);
   const [form, setForm] = useState<ProjectRouteForm>(
     route ? formOfRoute(route) : EMPTY_PROJECT_ROUTE_FORM,
   );
@@ -82,9 +85,14 @@ export function ProjectRouteEditor({
     save.mutate(
       { id: route?.id ?? null, draft: result.draft },
       {
-        onSuccess: () => {
-          toast.success("נשמר");
-          onDone();
+        onSuccess: async () => {
+          try {
+            await grokState.saveIfDirty();
+            toast.success("נשמר");
+            onDone();
+          } catch (e) {
+            showWriteFailure(e as Error);
+          }
         },
         onError: showWriteFailure,
       },
@@ -110,6 +118,13 @@ export function ProjectRouteEditor({
         selected={form.allowed_groups}
         onChange={(groups) => setForm({ ...form, allowed_groups: groups })}
       />
+      {route ? (
+        <RouteEditorGrokFields
+          route={route}
+          grok={grokState.grok}
+          onChange={grokState.setGrok}
+        />
+      ) : null}
       <div className="flex items-start gap-2">
         <Checkbox
           id="project-route-is-default"
