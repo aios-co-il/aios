@@ -1,3 +1,4 @@
+import { corsHeaders, jsonResponse } from "./response.ts";
 import { finalizeRun } from "./finalize.ts";
 import { executeTool } from "./execute-tool.ts";
 import { callLLM } from "./llm.ts";
@@ -23,21 +24,8 @@ import {
   resumableRun,
 } from "./run-access.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
