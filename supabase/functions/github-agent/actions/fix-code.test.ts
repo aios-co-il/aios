@@ -4,6 +4,7 @@ import { withRuntime } from "../../_shared/testing/served-handler.ts";
 
 Deno.test("invalid approved code cannot reach GitHub writes", async () => {
   let proposed: unknown;
+  let repository: unknown = "acme/app";
   let githubCalls = 0;
 
   await withRuntime(
@@ -33,7 +34,7 @@ Deno.test("invalid approved code cannot reach GitHub writes", async () => {
         }
         if (url.pathname === "/rest/v1/agent_credentials") {
           return Promise.resolve(
-            Response.json({ metadata: { repo: "acme/app" } }),
+            Response.json({ metadata: { repo: repository } }),
           );
         }
 
@@ -42,11 +43,25 @@ Deno.test("invalid approved code cannot reach GitHub writes", async () => {
       },
     },
     async () => {
-      for (const fix of [
-        { file_path: 42, new_code: "valid code" },
-        { file_path: "file.ts", new_code: { code: "invalid" } },
+      for (const scenario of [
+        {
+          fix: { file_path: 42, new_code: "valid code" },
+          repo: "acme/app",
+          error: "Missing fix details",
+        },
+        {
+          fix: { file_path: "file.ts", new_code: { code: "invalid" } },
+          repo: "acme/app",
+          error: "Missing fix details",
+        },
+        {
+          fix: { file_path: "file.ts", new_code: "valid code" },
+          repo: 42,
+          error: "Invalid repository configuration",
+        },
       ]) {
-        proposed = fix;
+        proposed = scenario.fix;
+        repository = scenario.repo;
         const response = await handle(
           new Request("https://github-test.invalid", {
             method: "POST",
@@ -60,7 +75,7 @@ Deno.test("invalid approved code cannot reach GitHub writes", async () => {
         );
 
         assertEquals(response.status, 500);
-        assertEquals(await response.json(), { error: "Missing fix details" });
+        assertEquals(await response.json(), { error: scenario.error });
       }
 
       assertEquals(githubCalls, 0);

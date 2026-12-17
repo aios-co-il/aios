@@ -10,6 +10,7 @@ import { z } from "npm:zod@3.25.76";
 // ==========================================
 // Fix Code - creates PR on GitHub
 // ==========================================
+/** Validate the tenant's approved fix before reaching any GitHub operation. */
 export async function handleFixCode(
   supabase: GithubClient,
   request: AgentRequest,

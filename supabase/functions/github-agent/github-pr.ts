@@ -4,6 +4,7 @@
 import { GITHUB_API } from "./config.ts";
 import { z } from "npm:zod@3.25.76";
 
+/** Open the approved fix using the existing GitHub request sequence. */
 export async function openFixPullRequest(
   githubToken: string,
   owner: string,
