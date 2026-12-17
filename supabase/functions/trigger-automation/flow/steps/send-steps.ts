@@ -27,6 +27,7 @@ export async function greenApiStep(call: StepCall): Promise<StepOutcome> {
     stepConfig,
     call.stepData,
     call.context.tenantId,
+    call.automation.tenant_id ?? null,
   );
   call.state.previousStepOutput = response;
   return { response };
