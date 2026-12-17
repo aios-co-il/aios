@@ -28,7 +28,10 @@ export function readParliamentRequest(raw: unknown): ParliamentRequest {
 
 const historyMessageSchema = z.object({
   role: z.string(),
-  content: optionalText.default(""),
+  content: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? ""),
 });
 
 export type HistoryMessage = z.infer<typeof historyMessageSchema>;

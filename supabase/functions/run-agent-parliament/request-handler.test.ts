@@ -8,7 +8,7 @@ import {
 } from "../_shared/agent-runs/run-wrapper.test-fixture.ts";
 
 /** Exercise Parliament's real caller and request gates with no configured Carmen. */
-function call(body: unknown, token: string = TOKEN_A) {
+function callParliament(body: unknown, token: string = TOKEN_A) {
   return callRunFunction(
     new URL("./index.ts", import.meta.url),
     {},
@@ -19,7 +19,7 @@ function call(body: unknown, token: string = TOKEN_A) {
 Deno.test(
   "Parliament rejects malformed routing fields before table access",
   async () => {
-    const result = await call({
+    const result = await callParliament({
       tenant_id: TENANT_A,
       brain_route_id: 42,
       content: "question",
@@ -34,7 +34,7 @@ Deno.test(
 Deno.test(
   "Parliament keeps tenant whitespace normalization and nullable route compatibility",
   async () => {
-    const result = await call({
+    const result = await callParliament({
       tenant_id: ` ${TENANT_A} `,
       brain_route_id: null,
       content: "question",
@@ -49,10 +49,13 @@ Deno.test(
 Deno.test(
   "Parliament still requires a user caller and their tenant membership",
   async () => {
-    const service = await call("{bad json", SERVICE_KEY);
+    const service = await callParliament("{bad json", SERVICE_KEY);
     assertEquals(service.status, 401);
     assertEquals(service.reads, []);
-    const foreign = await call({ tenant_id: TENANT_B, content: "question" });
+    const foreign = await callParliament({
+      tenant_id: TENANT_B,
+      content: "question",
+    });
     assertEquals(foreign.status, 403);
     assertEquals(foreign.writes, []);
   },
