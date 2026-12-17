@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 export const SOURCE = "cron-sync-facebook-insights";
 
-/** The service-role client; these tables have no generated types here. */
+/** The generated service-role database contract. */
 export type InsightsDb = DbClient;
 
 /** The service-role client from the function's environment. */
