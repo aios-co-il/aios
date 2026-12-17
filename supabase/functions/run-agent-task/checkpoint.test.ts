@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { normalizeCheckpoint, normalizeExecution } from "./checkpoint.ts";
+import { readAgentExecution } from "./checkpoint-fields.ts";
+import { normalizeCheckpoint } from "./checkpoint.ts";
 
 Deno.test(
   "resume checkpoint keeps valid messages and rejects malformed log arrays as a unit",
@@ -41,7 +42,7 @@ Deno.test(
   "executor responses receive the same checkpoint field validation",
   () => {
     assertEquals(
-      normalizeExecution({ output: 42, tools_used: "bad", tool_log: [] }),
+      readAgentExecution({ output: 42, tools_used: "bad", tool_log: [] }),
       { output: "", tools_used: [], tool_log: [] },
     );
   },

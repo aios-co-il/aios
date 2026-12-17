@@ -37,8 +37,8 @@ Deno.test(
       if (new URL(request.url).pathname === "/functions/v1/run-ai-agent") {
         histories.push((await request.json()).conversation_history);
         return Response.json({
-          output: "finished",
-          tools_used: [],
+          output: 42,
+          tools_used: "bad",
           tool_log: [],
         });
       }
@@ -67,6 +67,7 @@ Deno.test(
       },
     );
     assertEquals(response.status, 200);
+    assertEquals((await response.json()).output, "");
     assertEquals(histories, [[{ role: "assistant", content: "keep" }]]);
   },
 );
