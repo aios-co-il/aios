@@ -11,6 +11,9 @@ import {
   foreignAgentRefusal,
   resumableRun,
 } from "./run-access.ts";
+import { executeAgentTool } from "../_shared/agent-tools/execute-tool.ts";
+import { loadEnabledAgentToolsFromQuery } from "../_shared/agent-tools/load-enabled-tools.ts";
+import type { AgentToolRow } from "../_shared/agent-tools/read-agent-tool.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,18 +27,6 @@ const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
 type Json = Record<string, any>;
-
-interface ToolRow {
-  id: string;
-  name: string;
-  display_name: string | null;
-  description: string | null;
-  input_schema: Json | null;
-  handler_kind: "edge" | "internal" | "mcp" | null;
-  handler_ref: string | null;
-  requires_approval: boolean | null;
-  enabled: boolean | null;
-}
 
 interface RunRow {
   id: string;
@@ -109,16 +100,16 @@ async function logStep(
 async function loadTools(
   supabase: any,
   tenantId: string,
-): Promise<Array<ToolRow>> {
+): Promise<Array<AgentToolRow>> {
   const { data } = await supabase
     .from("agent_tools")
     .select("*")
     .or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
     .eq("enabled", true);
-  return data ?? [];
+  return loadEnabledAgentToolsFromQuery(data, { tenantId });
 }
 
-function buildOpenAITools(tools: Array<ToolRow>) {
+function buildOpenAITools(tools: Array<AgentToolRow>) {
   return tools.map((t) => ({
     type: "function",
     function: {
@@ -205,81 +196,6 @@ async function callLLM(
     usage: data.usage ?? {},
     duration_ms,
   };
-}
-
-async function executeTool(
-  supabase: any,
-  tool: ToolRow,
-  input: Json,
-  run: RunRow,
-): Promise<Json> {
-  if (tool.handler_kind === "edge" && tool.handler_ref) {
-    const { data, error } = await supabase.functions.invoke(tool.handler_ref, {
-      body: {
-        ...input,
-        _run_id: run.id,
-        _tenant_id: run.tenant_id,
-        _agent_id: run.agent_id,
-      },
-    });
-    if (error) {
-      throw error;
-    }
-    return data ?? { ok: true };
-  }
-  if (tool.handler_kind === "mcp" && tool.handler_ref) {
-    const [connId, toolName] = tool.handler_ref.split("::");
-    const { data: conn } = await supabase
-      .from("agent_mcp_connections")
-      .select("*")
-      .eq("id", connId)
-      .single();
-    if (!conn) {
-      return { ok: false, error: "mcp connection missing" };
-    }
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      Accept: "application/json, text/event-stream",
-    };
-    const bearer = conn.oauth_tokens?.bearer;
-    if (bearer) {
-      headers["Authorization"] = `Bearer ${bearer}`;
-    }
-    const resp = await fetch(conn.url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: Date.now(),
-        method: "tools/call",
-        params: { name: toolName, arguments: input },
-      }),
-    });
-    const text = await resp.text();
-    if (!resp.ok) {
-      return { ok: false, error: `MCP ${resp.status}: ${text.slice(0, 300)}` };
-    }
-    try {
-      const ct = resp.headers.get("content-type") ?? "";
-      let parsed: any;
-      if (ct.includes("text/event-stream")) {
-        const m = text.match(/data:\s*(\{[^\n]+\})/);
-        parsed = m ? JSON.parse(m[1]) : { result: text };
-      } else {
-        parsed = JSON.parse(text);
-      }
-      return parsed.result ?? parsed;
-    } catch {
-      return { ok: true, raw: text.slice(0, 500) };
-    }
-  }
-  if (tool.handler_kind === "internal") {
-    return {
-      ok: true,
-      note: `internal tool ${tool.name} — no executor configured`,
-    };
-  }
-  return { ok: false, error: `Unsupported handler_kind: ${tool.handler_kind}` };
 }
 
 async function finalizeRun(
@@ -453,12 +369,13 @@ Deno.serve(async (req) => {
       .eq("tenant_id", run.tenant_id)
       .eq("state", "ready")
       .or(`agent_id.eq.${run.agent_id},agent_id.is.null`);
-    const mcpTools: Array<ToolRow> = [];
+    const mcpTools: Array<AgentToolRow> = [];
     for (const c of mcpConns ?? []) {
       const list = Array.isArray(c.available_tools) ? c.available_tools : [];
       for (const t of list) {
         mcpTools.push({
           id: `mcp_${c.id}_${t.name}`,
+          tenant_id: run.tenant_id,
           name: `mcp__${c.id.replace(/-/g, "")}__${t.name}`.slice(0, 64),
           display_name: `${c.name} • ${t.name}`,
           description: t.description ?? `MCP tool from ${c.name}`,
@@ -627,7 +544,7 @@ Deno.serve(async (req) => {
       let observation: Json;
       let status: "success" | "error" = "success";
       try {
-        observation = await executeTool(supabase, tool, toolInput, run);
+        observation = await executeAgentTool(supabase, tool, toolInput, run);
       } catch (e: any) {
         observation = { ok: false, error: String(e?.message ?? e) };
         status = "error";
