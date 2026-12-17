@@ -1,5 +1,6 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
 async function getFbToken(
-  supabase: any,
+  supabase: DbClient,
   tenant_id: string,
 ): Promise<string | null> {
   let { data: integ } = await supabase
@@ -26,7 +27,7 @@ async function getFbToken(
 
 /** Prefer client-owning tenant token (shared/partner orgs), then caller tenant. */
 export async function resolveFbToken(
-  supabase: any,
+  supabase: DbClient,
   tenant_id: string,
   client_id?: string | null,
 ): Promise<string | null> {

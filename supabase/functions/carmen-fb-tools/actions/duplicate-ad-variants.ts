@@ -1,3 +1,9 @@
+import type {
+  CopyVariant,
+  CreatedVariant,
+  VariantError,
+} from "../contracts.ts";
+import { thrownMessage } from "../../_shared/carmen-tools/error.ts";
 import type { FbActionCtx, FbActionResult } from "./context.ts";
 import { err } from "../http.ts";
 import { fbGet } from "../graph.ts";
@@ -24,11 +30,11 @@ export async function duplicateAdVariants(
     return err("source_ad_id required");
   }
 
-  let variants: Array<any>;
+  let variants: Array<CopyVariant>;
   try {
     variants = normalizeAdCopyVariants(body);
-  } catch (e: any) {
-    return err(String(e?.message || e), 400);
+  } catch (e) {
+    return err(String(thrownMessage(e) || e), 400);
   }
 
   const ad = await fbGet(
@@ -62,8 +68,8 @@ export async function duplicateAdVariants(
 
   const accountId = String(ad.account_id).replace(/^act_/, "");
   const sourceSummary = summarizeSourceAd(ad, creative);
-  const created: Array<any> = [];
-  const errors: Array<any> = [];
+  const created: Array<CreatedVariant> = [];
+  const errors: Array<VariantError> = [];
 
   for (let i = 0; i < variants.length; i++) {
     await createVariantAd(

@@ -1,3 +1,4 @@
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 // Answers one JSON-RPC message: initialize, ping, tools/list and
 // tools/call (compact shapes for Grok Bot's Streamable HTTP client).
 import {
@@ -7,7 +8,7 @@ import {
 } from "../_shared/mcp-streamable-http.ts";
 import { corsHeaders, PROTOCOL_VERSION, SERVER_INFO } from "./config.ts";
 import { rpcError, rpcResult } from "./rpc.ts";
-import { handleToolCall } from "./tool-call.ts";
+import { type CarmenArguments, handleToolCall } from "./tool-call.ts";
 import { TOOLS } from "./tools.ts";
 
 export type RpcCtx = { tenantId: string; userId: string; grokMode: boolean };
@@ -18,8 +19,8 @@ export async function handleRpcMessage(
 ): Promise<Response> {
   const { id, method, params } = msg ?? {};
   const clientProtocol =
-    typeof (params as any)?.protocolVersion === "string"
-      ? (params as any).protocolVersion
+    typeof params?.protocolVersion === "string"
+      ? params.protocolVersion
       : undefined;
 
   try {
@@ -46,13 +47,15 @@ export async function handleRpcMessage(
         });
       case "tools/call": {
         const toolName = params?.name as string;
-        const toolArgs = (params?.arguments ?? {}) as Record<string, any>;
+        const toolArgs = (params?.arguments ?? {}) as CarmenArguments;
         try {
           const text = await handleToolCall(toolName, toolArgs, ctx);
           return rpcResult(id, { content: [{ type: "text", text }] });
-        } catch (e: any) {
+        } catch (e) {
           return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
+            content: [
+              { type: "text", text: `❌ ${String(thrownMessage(e) ?? e)}` },
+            ],
             isError: true,
           });
         }
@@ -60,8 +63,12 @@ export async function handleRpcMessage(
       default:
         return rpcError(id, -32601, `Method not found: ${method}`);
     }
-  } catch (e: any) {
-    console.error("[carmen-mcp]", e?.message ?? e);
-    return rpcError(id, -32603, `Internal error: ${String(e?.message ?? e)}`);
+  } catch (e) {
+    console.error("[carmen-mcp]", thrownMessage(e) ?? e);
+    return rpcError(
+      id,
+      -32603,
+      `Internal error: ${String(thrownMessage(e) ?? e)}`,
+    );
   }
 }

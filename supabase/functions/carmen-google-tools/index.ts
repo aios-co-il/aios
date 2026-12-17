@@ -1,3 +1,23 @@
+type GoogleMutation = {
+  mutateOperations: Array<{
+    campaignOperation?: {
+      update: { resourceName: string; status: string };
+      updateMask: string;
+    };
+    campaignBudgetOperation?: {
+      update: { resourceName: string; amountMicros: string };
+      updateMask: string;
+    };
+  }>;
+};
+type GoogleActionResult = {
+  campaign_id?: unknown;
+  status?: string;
+  daily_budget?: unknown;
+};
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { type GadsAuth, gadsAuthFromIntegration } from "./gads-auth.ts";
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 // Carmen Google Ads Tools — pause/resume/update_budget at campaign level via Google Ads API v23.
 // Per project memory: Google Ads API v23, micros costs, MCC-aware.
 // Callers (AIO-239, ./gate.ts): the service role (approval execute, scheduler)
@@ -19,7 +39,7 @@ const corsHeaders = {
 const GADS_API = "https://googleads.googleapis.com/v23";
 
 async function getGadsAuth(
-  supabase: any,
+  supabase: SupabaseClient,
   tenant_id: string,
 ): Promise<{
   access_token?: string;
@@ -41,18 +61,16 @@ async function getGadsAuth(
   if (!data) {
     return null;
   }
-  const cfg = data.additional_config || {};
-  return {
-    refresh_token: cfg.refresh_token || data.api_key,
-    developer_token:
-      Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN") || cfg.developer_token,
-    login_customer_id: cfg.login_customer_id || cfg.mcc_id,
-    client_id: Deno.env.get("GOOGLE_CLIENT_ID") || cfg.client_id,
-    client_secret: Deno.env.get("GOOGLE_CLIENT_SECRET") || cfg.client_secret,
-  };
+  return gadsAuthFromIntegration(data, {
+    developerToken: Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN"),
+    clientId: Deno.env.get("GOOGLE_CLIENT_ID"),
+    clientSecret: Deno.env.get("GOOGLE_CLIENT_SECRET"),
+  });
 }
 
-async function exchangeAccessToken(auth: any): Promise<string | null> {
+async function exchangeAccessToken(
+  auth: GadsAuth | null,
+): Promise<string | null> {
   if (!auth?.refresh_token || !auth?.client_id || !auth?.client_secret) {
     return null;
   }
@@ -63,13 +81,13 @@ async function exchangeAccessToken(auth: any): Promise<string | null> {
   return data.access_token || null;
 }
 
-function err(message: string, status = 400, extra: any = {}) {
+function err(message: string, status = 400, extra: object = {}) {
   return new Response(JSON.stringify({ error: message, ...extra }), {
     status,
     headers: corsHeaders,
   });
 }
-function ok(payload: any) {
+function ok(payload: object) {
   return new Response(JSON.stringify({ success: true, ...payload }), {
     status: 200,
     headers: corsHeaders,
@@ -78,7 +96,7 @@ function ok(payload: any) {
 
 async function gadsMutate(
   customer_id: string,
-  body: any,
+  body: GoogleMutation,
   headers: Record<string, string>,
 ) {
   const r = await fetch(
@@ -150,7 +168,7 @@ Deno.serve(async (req) => {
     const cleanCustomer = String(customer_id).trim().replace(/-/g, "");
     const cleanCampaign = String(campaign_id ?? "").trim();
 
-    let result: any = {};
+    let result: GoogleActionResult = {};
     switch (action) {
       case "pause":
       case "resume": {
@@ -250,8 +268,8 @@ Deno.serve(async (req) => {
       );
 
     return ok({ action, ...result });
-  } catch (e: any) {
+  } catch (e) {
     console.error("[carmen-google-tools]", e);
-    return err(String(e?.message || e), 500);
+    return err(String(thrownMessage(e) || e), 500);
   }
 });

@@ -8,7 +8,7 @@ export async function updateBudget(ctx: FbActionCtx): Promise<FbActionResult> {
   if (!entity_id) {
     return err("entity_id required");
   }
-  const params: Record<string, any> = {};
+  const params: { daily_budget?: number; lifetime_budget?: number } = {};
   if (daily_budget != null) {
     params.daily_budget = Math.round(Number(daily_budget) * 100);
   }
