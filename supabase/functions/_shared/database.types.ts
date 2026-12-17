@@ -1055,6 +1055,7 @@ export type Database = {
           parallel_subtasks: Json | null
           priority: number
           queue_position: number | null
+          recurring_dedupe_key: string | null
           result: Json | null
           run_count: number | null
           schedule_type: string | null
@@ -1088,6 +1089,7 @@ export type Database = {
           parallel_subtasks?: Json | null
           priority?: number
           queue_position?: number | null
+          recurring_dedupe_key?: string | null
           result?: Json | null
           run_count?: number | null
           schedule_type?: string | null
@@ -1121,6 +1123,7 @@ export type Database = {
           parallel_subtasks?: Json | null
           priority?: number
           queue_position?: number | null
+          recurring_dedupe_key?: string | null
           result?: Json | null
           run_count?: number | null
           schedule_type?: string | null
