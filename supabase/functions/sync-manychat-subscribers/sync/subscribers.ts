@@ -31,12 +31,11 @@ function subscriberOf(providerData: unknown): Subscriber | null {
       phone = possiblePhone;
     }
   }
-  if (
-    subscriberId &&
-    typeof subscriberId !== "string" &&
-    typeof subscriberId !== "number"
-  ) {
-    throw new TypeError("Invalid ManyChat subscriber id");
+  if (typeof subscriberId !== "string" && typeof subscriberId !== "number") {
+    if (subscriberId) {
+      throw new TypeError("Invalid ManyChat subscriber id");
+    }
+    return null;
   }
   return subscriberId && phone && !phone.startsWith("{{")
     ? { phone, subscriberId }

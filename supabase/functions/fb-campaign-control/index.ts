@@ -1,3 +1,4 @@
+import { jsonColumn } from "../_shared/json-column.ts";
 import type { Database } from "../_shared/database.types.ts";
 import { getFbToken } from "./getFbToken.ts";
 // Updates Facebook campaign budget or duplicates a campaign. Write ops with audit log.
@@ -143,7 +144,12 @@ Deno.serve(async (req) => {
         tenant_id,
         action_type: `fb_${action}`,
         status: "success",
-        action_details: { campaign_id, before, after: result, request: body },
+        action_details: jsonColumn({
+          campaign_id,
+          before,
+          after: result,
+          request: body,
+        }),
       })
       .then(
         () => {},
