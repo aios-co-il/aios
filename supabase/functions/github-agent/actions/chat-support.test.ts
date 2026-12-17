@@ -24,6 +24,7 @@ for (const { flag, expected, action, queued } of [
     async () => {
       const tables: Array<string> = [];
       const logs: Array<string> = [];
+
       await withRuntime(
         {
           env: {},
@@ -34,9 +35,13 @@ for (const { flag, expected, action, queued } of [
               const table = url.pathname.split("/").at(-1) || "";
               tables.push(table);
               const row = writtenStatus.parse(await request.json());
-              if (table === "agent_action_log") logs.push(row.status);
+              if (table === "agent_action_log") {
+                logs.push(row.status);
+              }
+
               return new Response(null, { status: 201 });
             }
+
             return Response.json({
               choices: [
                 {
@@ -58,6 +63,7 @@ for (const { flag, expected, action, queued } of [
             "test-service-key",
             { auth: { persistSession: false, autoRefreshToken: false } },
           );
+
           const response = await handleChatSupport(
             client,
             { action: "chat_support", tenant_id: "tenant", message: "Help" },
@@ -67,6 +73,7 @@ for (const { flag, expected, action, queued } of [
             null,
           );
           const body = supportReply.parse(await response.json());
+
           assertEquals(tables.includes("agent_approval_queue"), queued);
           assertEquals(body.requires_approval, expected);
           assertEquals(body.response.includes("⏳"), queued);
