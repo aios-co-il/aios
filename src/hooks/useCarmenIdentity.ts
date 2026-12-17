@@ -56,6 +56,7 @@ export function useCarmenIdentity() {
     queryKey: ["carmen-main-avatar-signed", tenantId, mainAvatarPath],
     enabled: !!tenantId && !!mainAvatarPath,
     ...signedProfileImageQueryOptions(),
+    placeholderData: (previousData) => previousData,
     retry: 3,
     queryFn: () => {
       if (!tenantId) {
@@ -76,6 +77,7 @@ export function useCarmenIdentity() {
     queryKey: ["carmen-skin-avatar", tenantId, skinPath],
     enabled: !!tenantId && !!skinPath,
     ...signedProfileImageQueryOptions(),
+    placeholderData: (previousData) => previousData,
     retry: 3,
     queryFn: () => {
       if (!tenantId) {

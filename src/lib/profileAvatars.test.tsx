@@ -84,6 +84,24 @@ describe("profileAvatars", () => {
     expect(createSignedUrl).toHaveBeenCalledTimes(1);
   });
 
+  it("returns null for an empty tenant id without calling storage", async () => {
+    expect(
+      await signProfileImage("", "tenant-1/agent-avatars/main/a.png"),
+    ).toBeNull();
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it("caches missing storage objects to avoid repeat sign attempts", async () => {
+    const path = "tenant-1/agent-avatars/skins/gone/a.png";
+    createSignedUrl.mockResolvedValue({
+      data: null,
+      error: { message: "Object not found" },
+    });
+    expect(await signProfileImage("tenant-1", path)).toBeNull();
+    expect(await signProfileImage("tenant-1", path)).toBeNull();
+    expect(createSignedUrl).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps signed URLs scoped per tenant", async () => {
     const path = "shared-looking/agent-avatars/x.png";
     expect(await signProfileImage("tenant-1", path)).toBeNull();

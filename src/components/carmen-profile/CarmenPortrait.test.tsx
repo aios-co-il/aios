@@ -54,4 +54,31 @@ describe("CarmenPortrait", () => {
       expect(imgs[0]?.getAttribute("src")).toBe(CARMEN_CHARACTER);
     });
   });
+
+  it("falls back when forced re-sign rejects without an unhandled rejection", async () => {
+    const path = "tenant-1/agent-avatars/main/a.png";
+    const rejections: Array<unknown> = [];
+    const onRejection = (event: PromiseRejectionEvent) => {
+      rejections.push(event.reason);
+    };
+    window.addEventListener("unhandledrejection", onRejection);
+    createSignedUrl.mockRejectedValueOnce(new Error("network"));
+
+    const { container } = render(
+      <CarmenPortrait
+        image="https://signed.example/expired"
+        custom
+        signedStorage={{ tenantId: "tenant-1", path }}
+        fallbackImage={CARMEN_CHARACTER}
+      />,
+    );
+    const img = container.querySelector("img");
+    fireEvent.error(img!);
+    await waitFor(() => {
+      expect(img?.getAttribute("src")).toBe(CARMEN_CHARACTER);
+    });
+    await Promise.resolve();
+    window.removeEventListener("unhandledrejection", onRejection);
+    expect(rejections).toEqual([]);
+  });
 });

@@ -41,5 +41,15 @@ Deno.test(
       ),
       true,
     );
+    assertStrictEquals(
+      isRecallPictureError(
+        new RecallApiError(
+          400,
+          '{"bot_name":["must be at most 100 characters; got invalid jpeg in name"]}',
+          "x",
+        ),
+      ),
+      false,
+    );
   },
 );
