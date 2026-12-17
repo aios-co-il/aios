@@ -1,7 +1,7 @@
 import { buildDocx } from "./docx.ts";
 import { summaryExtrasForRecording } from "./extras.ts";
 import { nameMeetingFromSummary } from "./name-from-summary.ts";
-import { summaryMdWithPlaybackForRecording } from "./playback-link.ts";
+import { stripSummaryPlaybackMarkdown } from "./playback-strip.ts";
 
 export interface SaveSummaryOptions {
   tenant_id: string;
@@ -41,14 +41,7 @@ export async function saveSummaryForTarget(
   } = opts;
 
   const dateStr = new Date().toLocaleDateString("he-IL");
-  const summaryMd = recording_id
-    ? await summaryMdWithPlaybackForRecording(
-        admin,
-        tenant_id,
-        recording_id,
-        summary,
-      )
-    : summary;
+  const summaryMd = stripSummaryPlaybackMarkdown(summary);
   const docxBytes = buildDocx(
     summaryMd,
     target_name,
