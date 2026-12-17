@@ -12,7 +12,6 @@ import {
 
 import {
   formatWhatsAppOutbound,
-  rememberWhatsAppOutboundEcho,
   splitWhatsAppSegments,
 } from "../whatsapp-channel/outbound.ts";
 
@@ -50,11 +49,6 @@ export async function sendWhatsAppAnswer(
   const formatted = formatWhatsAppOutbound(text, null);
   let sent = false;
   for (const segment of splitWhatsAppSegments(formatted)) {
-    rememberWhatsAppOutboundEcho({
-      tenantId: target.tenant_id,
-      chatKey: target.chat_id,
-      message: segment,
-    });
     sent = await sendCarmenReplyViaActionStep({
       supabase: sb,
       automationId,

@@ -1,86 +1,77 @@
 /**
- * Private self-chat echo guard: Manus mirrors our outbound agent replies on the owner's line
- * back as fromMe events; they must not re-trigger project or direct routing (QA F1).
+ * Private self-chat echo guard: Manus mirrors our outbound replies on the owner's line back as
+ * fromMe events; they must not re-trigger project or direct routing (QA F1). A mirror is ours
+ * when it matches a send on the same line and chat: its outbound intent, or a chat_messages row
+ * a sender wrote. Label shape alone never drops a message.
  */
-import type { Database } from "../database.types.ts";
 import type { DbClient } from "../supabase-clients.ts";
-import { keepMirroredMessage } from "./echo-keep.ts";
-import { PRIVATE_ECHO_WINDOW_MS } from "./echo-window.ts";
-import { privateEchoChatKey } from "./chat-key.ts";
-import { matchesOutboundFingerprint } from "./outbound-fingerprint.ts";
+import { phoneMatchKey } from "../telephony/phone.ts";
+import { consumeOutboundIntent } from "./outbound-intent.ts";
 
-export { PRIVATE_ECHO_WINDOW_MS } from "./echo-window.ts";
-
-type ChatProvider = Database["public"]["Enums"]["chat_provider"];
-
-const ECHO_PROVIDERS: Array<ChatProvider> = ["manus_wa", "green_api"];
+/** How far back a chat_messages row still explains a matching mirror on the same chat. */
+export const PRIVATE_ECHO_WINDOW_MS = 2 * 60 * 1000;
 
 export type PrivateEchoCheck = {
   tenantId: string;
-  /** Counterpart phone or remote JID for the private chat. */
-  chatKey: string;
-  /** Stored on chat_messages.sender_phone for outbound rows. */
-  senderPhone: string;
+  /** The line the mirror arrived on. */
+  integrationId: string;
+  /** The chat's phone: the line's own phone for its chat with itself. */
+  chatPhone: string;
   messageText: string;
   now: Date;
 };
 
-/**
- * @deprecated Prefer outbound fingerprint + DB match; kept for tests that assert label shape.
- */
-export function isDefensiveFormattedAgentReply(messageText: string): boolean {
-  return /^[^\n:]{1,64}:\n[^\s]/u.test(messageText.trim());
-}
+/** What showed the mirror is our own send. */
+export type PrivateEchoSource = "outbound_intent" | "chat_messages";
 
-/** Whether this mirror matches a recent outbound we sent (tenant + chat scoped). */
-export async function isOwnPrivateEcho(
+/** The send this mirror repeats, or null when it is a message the owner typed. */
+export async function ownPrivateEchoSource(
   db: Pick<DbClient, "from">,
   check: PrivateEchoCheck,
+): Promise<PrivateEchoSource | null> {
+  const chatKey = phoneMatchKey(check.chatPhone);
+  if (!chatKey || !check.messageText.trim()) {
+    return null;
+  }
+  const intent = {
+    tenantId: check.tenantId,
+    integrationId: check.integrationId,
+    phone: check.chatPhone,
+    messageText: check.messageText,
+  };
+  if (await consumeOutboundIntent(db, intent, check.now)) {
+    return "outbound_intent";
+  }
+  return (await sentRecently(db, check, chatKey)) ? "chat_messages" : null;
+}
+
+/**
+ * Whether a sender wrote this text to this chat from this line within the window. Every sender
+ * sets sent_by_user_id (send-manus-wa-message) and manus-wa-webhook never does, so the row the
+ * webhook stores for the message being checked is not taken for its own echo.
+ */
+async function sentRecently(
+  db: Pick<DbClient, "from">,
+  check: PrivateEchoCheck,
+  chatKey: string,
 ): Promise<boolean> {
-  const scopedKey = privateEchoChatKey(check.chatKey);
-  if ((!scopedKey && !check.senderPhone) || !check.messageText.trim()) {
-    return false;
-  }
-
-  if (
-    matchesOutboundFingerprint(
-      {
-        tenantId: check.tenantId,
-        chatKey: scopedKey,
-        messageText: check.messageText,
-      },
-      check.now,
-    )
-  ) {
-    return true;
-  }
-
   const since = new Date(check.now.getTime() - PRIVATE_ECHO_WINDOW_MS);
   const { data, error } = await db
     .from("chat_messages")
-    .select("provider, typed:raw_provider_data->>typeWebhook")
+    .select("id")
     .eq("tenant_id", check.tenantId)
-    .eq("sender_phone", check.senderPhone)
+    .eq("integration_id", check.integrationId)
+    .eq("provider", "manus_wa")
     .eq("direction", "outbound")
-    .in("provider", ECHO_PROVIDERS)
+    .not("sent_by_user_id", "is", null)
+    .like("sender_phone", `%${chatKey}`)
     .eq("message_text", check.messageText)
     .gte("created_at", since.toISOString())
-    .order("created_at", { ascending: false })
     .limit(1);
 
   if (error) {
     console.error("[whatsapp] private echo lookup failed:", error.message);
     return false;
   }
-
-  const latest = data?.[0];
-  return !!latest && !keepMirroredMessage(latest, check.messageText);
-}
-
-/** Drop a fromMe self-chat mirror only when it matches a recent outbound we sent. */
-export function shouldIgnoreSelfChatMirror(
-  fromMe: boolean,
-  matchedOutbound: boolean,
-): boolean {
-  return fromMe && matchedOutbound;
+  return (data?.length ?? 0) > 0;
 }

@@ -12,10 +12,7 @@ import {
   logWhatsAppCorrelation,
   newWhatsAppCorrelation,
 } from "../whatsapp-channel/correlation.ts";
-import {
-  rememberWhatsAppOutboundEcho,
-  splitWhatsAppSegments,
-} from "../whatsapp-channel/outbound.ts";
+import { splitWhatsAppSegments } from "../whatsapp-channel/outbound.ts";
 
 /** Send an agent's callback reply back to the WhatsApp chat that asked for it. null = not a WhatsApp session. */
 export async function deliverWhatsAppReply(
@@ -54,11 +51,6 @@ export async function deliverWhatsAppReply(
   });
   let delivered = true;
   for (const segment of splitWhatsAppSegments(message)) {
-    rememberWhatsAppOutboundEcho({
-      tenantId,
-      chatKey: target.phone_number,
-      message: segment,
-    });
     const outcome = await postManusWaSend("staff_alert", {
       integrationId: target.integration_id,
       tenantId,
