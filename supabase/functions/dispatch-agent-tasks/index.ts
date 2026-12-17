@@ -10,7 +10,7 @@ import {
   decideRecurringRun,
   freshOccurrenceResult,
 } from "../_shared/agent-task-schedule.ts";
-import { errorMessage } from "../_shared/error-message.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

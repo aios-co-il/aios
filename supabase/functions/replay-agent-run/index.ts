@@ -1,7 +1,7 @@
 // replay-agent-run — creates a fresh run from an existing run's goal & context.
 // Body: { run_id, tenant_id, user_id? }
 // Who may replay, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
-import { errorMessage } from "../_shared/error-message.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
 import { requireAuth } from "../_shared/security.ts";

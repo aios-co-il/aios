@@ -1,7 +1,7 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { Json } from "../_shared/database.types.ts";
 import type { RunRow, ToolRow } from "./rows.ts";
-import { toolPayloadSchema } from "../_shared/tool-wire-value.ts";
+import { toolPayloadSchema } from "../_shared/agent-runtime/tool-payload.ts";
 import { readMcpOAuth, readMcpResult } from "./tool-contracts.ts";
 
 /** Dispatch a registered tool through edge, MCP or internal execution. */

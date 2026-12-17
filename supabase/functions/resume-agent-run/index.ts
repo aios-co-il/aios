@@ -5,7 +5,7 @@ import { corsHeaders, json } from "./response.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { requireAuth } from "../_shared/security.ts";
 import { authorizeRunDecision } from "./authorize.ts";
-import { errorMessage } from "../_shared/error-message.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { reportsFailure } from "./execution-result.ts";
 
 Deno.serve(async (req) => {

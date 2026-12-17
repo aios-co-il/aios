@@ -11,7 +11,7 @@ import { logStep } from "./log-step.ts";
 // Who may start or resume a run: ./run-access.ts (AIO-661).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Json } from "../_shared/database.types.ts";
-import { errorMessage } from "../_shared/error-message.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import type { ToolRow, RunRow } from "./rows.ts";
 import { readMcpTool } from "./tool-contracts.ts";
 import type { RunMessage } from "./contracts.ts";

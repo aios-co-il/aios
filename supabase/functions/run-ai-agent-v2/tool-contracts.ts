@@ -1,5 +1,5 @@
 import { z } from "npm:zod@3.25.76";
-import { toolPayloadSchema } from "../_shared/tool-wire-value.ts";
+import { toolPayloadSchema } from "../_shared/agent-runtime/tool-payload.ts";
 
 const actionSchema = z.object({
   tool_name: z.string(),
