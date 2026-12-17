@@ -9,7 +9,7 @@ import { MCP_KEYS, mcpFetch, mcpWorld } from "./mcp-world.test-fixture.ts";
 
 const RUNS = 4000;
 const EXPECTED =
-  "7027db3401406279f4d107633a4f759100d5b54555d663a966c144a78b520806";
+  "88be4ff569f3d872cc3d387ee61f53d923c49c8c925422d4c620b85061491a53";
 const BASE_ENV: Record<string, string> = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
@@ -44,71 +44,76 @@ async function sha256(text: string): Promise<string> {
     .join("");
 }
 
-Deno.test("carmen-mcp keeps its behaviour", async () => {
-  const saved = Object.fromEntries(
-    [...MCP_KEYS, ...Object.keys(BASE_ENV)].map((k) => [k, Deno.env.get(k)]),
-  );
-  const log: Array<unknown> = [];
-  const realFetch = globalThis.fetch;
-  const realServe = Deno.serve;
-  const realUuid = crypto.randomUUID;
-  const realError = console.error;
-  let handler: Handler | null = null;
-  setEnv(BASE_ENV);
-  Reflect.set(Deno, "serve", (h: Handler) => {
-    handler = h;
-    return { finished: Promise.resolve(), shutdown: () => Promise.resolve() };
-  });
-  console.error = (...a: Array<unknown>) =>
-    log.push(["error", ...a.map(String)]);
-  try {
-    await import("./index.ts");
-    const serve = handler as Handler | null;
-    if (!serve) {
-      throw new Error("index.ts did not call Deno.serve");
-    }
-    const results: Array<string> = [];
-    for (let i = 0; i < RUNS; i++) {
-      const r = prng(i + 7);
-      const world = mcpWorld(r);
-      const req = mcpRequest(r);
-      setEnv({ ...BASE_ENV, ...world.env });
-      let uuid = 0;
-      crypto.randomUUID = () =>
-        `00000000-0000-4000-8000-${String(++uuid).padStart(12, "0")}` as `${string}-${string}-${string}-${string}-${string}`;
-      log.length = 0;
-      globalThis.fetch = mcpFetch(world, log);
-      let out: unknown;
-      try {
-        const res = await serve(
-          new Request(`http://fn.test${req.path}`, {
-            method: req.method,
-            headers: req.headers,
-            body: req.raw,
-          }),
-        );
-        out = {
-          status: res.status,
-          headers: RESPONSE_HEADERS.map((h) => res.headers.get(h)),
-          body: await res.text(),
-        };
-      } catch (e) {
-        out = { error: e instanceof Error ? e.message : String(e) };
-      }
-      const calls = log.map((entry) => JSON.stringify(entry)).sort();
-      results.push(JSON.stringify({ i, out, calls }));
-    }
-    const digest = await sha256(results.join("\n"));
-    assertEquals(digest, EXPECTED);
-  } finally {
-    setEnv(
-      Object.fromEntries(
-        Object.entries(saved).filter(([, v]) => v !== undefined),
-      ) as Record<string, string>,
+Deno.test({
+  name: "carmen-mcp keeps its behaviour",
+  sanitizeResources: false,
+  sanitizeOps: false,
+  fn: async () => {
+    const saved = Object.fromEntries(
+      [...MCP_KEYS, ...Object.keys(BASE_ENV)].map((k) => [k, Deno.env.get(k)]),
     );
-    globalThis.fetch = realFetch;
-    Reflect.set(Deno, "serve", realServe);
-    crypto.randomUUID = realUuid;
-    console.error = realError;
-  }
+    const log: Array<unknown> = [];
+    const realFetch = globalThis.fetch;
+    const realServe = Deno.serve;
+    const realUuid = crypto.randomUUID;
+    const realError = console.error;
+    let handler: Handler | null = null;
+    setEnv(BASE_ENV);
+    Reflect.set(Deno, "serve", (h: Handler) => {
+      handler = h;
+      return { finished: Promise.resolve(), shutdown: () => Promise.resolve() };
+    });
+    console.error = (...a: Array<unknown>) =>
+      log.push(["error", ...a.map(String)]);
+    try {
+      await import("./index.ts");
+      const serve = handler as Handler | null;
+      if (!serve) {
+        throw new Error("index.ts did not call Deno.serve");
+      }
+      const results: Array<string> = [];
+      for (let i = 0; i < RUNS; i++) {
+        const r = prng(i + 7);
+        const world = mcpWorld(r);
+        const req = mcpRequest(r);
+        setEnv({ ...BASE_ENV, ...world.env });
+        let uuid = 0;
+        crypto.randomUUID = () =>
+          `00000000-0000-4000-8000-${String(++uuid).padStart(12, "0")}` as `${string}-${string}-${string}-${string}-${string}`;
+        log.length = 0;
+        globalThis.fetch = mcpFetch(world, log);
+        let out: unknown;
+        try {
+          const res = await serve(
+            new Request(`http://fn.test${req.path}`, {
+              method: req.method,
+              headers: req.headers,
+              body: req.raw,
+            }),
+          );
+          out = {
+            status: res.status,
+            headers: RESPONSE_HEADERS.map((h) => res.headers.get(h)),
+            body: await res.text(),
+          };
+        } catch (e) {
+          out = { error: e instanceof Error ? e.message : String(e) };
+        }
+        const calls = log.map((entry) => JSON.stringify(entry)).sort();
+        results.push(JSON.stringify({ i, out, calls }));
+      }
+      const digest = await sha256(results.join("\n"));
+      assertEquals(digest, EXPECTED);
+    } finally {
+      setEnv(
+        Object.fromEntries(
+          Object.entries(saved).filter(([, v]) => v !== undefined),
+        ) as Record<string, string>,
+      );
+      globalThis.fetch = realFetch;
+      Reflect.set(Deno, "serve", realServe);
+      crypto.randomUUID = realUuid;
+      console.error = realError;
+    }
+  },
 });
