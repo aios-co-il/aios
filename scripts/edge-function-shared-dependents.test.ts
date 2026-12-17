@@ -38,4 +38,12 @@ describe("edge-function-shared-dependents", () => {
     expect(slugs).toContain("facebook-lead-webhook");
     expect(slugs).toContain("webhook-lead-intake");
   });
+
+  it("lists carmen-health-probe for wa-gateway line-gateway-url shared changes", () => {
+    const slugs = edgeFunctionsForSharedChanges([
+      "supabase/functions/_shared/wa-gateway/line-gateway-url.ts",
+    ]);
+    expect(slugs).toContain("carmen-health-probe");
+    expect(slugs).toContain("send-manus-wa-message");
+  });
 });
