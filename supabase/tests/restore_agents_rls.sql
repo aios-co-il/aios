@@ -42,7 +42,7 @@ DECLARE
     'agent_evals', 'agent_eval_runs', 'agent_supervisors', 'agent_goals', 'agent_knowledge_folders',
     'agent_knowledge_items', 'agent_memory', 'agent_user_profiles'
   ];
-  -- agent_tools writes are limited to owner / team_manager / super_admin (20261217150000).
+  -- agent_tools writes are limited to owner / team_manager / super_admin (20261217193500).
   v_tool_admin_manage text[] := array['agent_tools'];
   -- Members only read these; edge functions write them with the service role.
   v_read_only text[] := array['agent_runs', 'social_publications'];
