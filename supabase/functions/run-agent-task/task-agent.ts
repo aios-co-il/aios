@@ -1,13 +1,17 @@
+import type { Tables } from "../_shared/database.types.ts";
+
+type AgentRow = Pick<Tables<"ai_agents">, "id">;
+
 /** The query seam used by production and the tenant-isolation fixture. */
-interface AgentQuery<Row> {
-  select(columns: string): AgentQuery<Row>;
-  eq(column: string, value: string | boolean): AgentQuery<Row>;
-  limit(count: number): AgentQuery<Row>;
-  maybeSingle(): PromiseLike<{ data: Row | null }>;
+interface AgentQuery {
+  select(columns: string): AgentQuery;
+  eq(column: string, value: string | boolean): AgentQuery;
+  limit(count: number): AgentQuery;
+  maybeSingle(): PromiseLike<{ data: AgentRow | null }>;
 }
 
-interface AgentClient<Row> {
-  from(table: "ai_agents"): { select(columns: string): AgentQuery<Row> };
+interface AgentClient {
+  from(table: "ai_agents"): { select(columns: string): AgentQuery };
 }
 
 /**
@@ -15,10 +19,10 @@ interface AgentClient<Row> {
  * in both cases only an agent of the task's tenant. Without a tenant there is
  * no agent, so the task fails instead of running under another tenant's agent.
  */
-export async function findTaskAgent<Row>(
-  supabase: AgentClient<Row>,
+export async function findTaskAgent(
+  supabase: AgentClient,
   task: { agent_id?: string | null; tenant_id?: string | null },
-): Promise<Row | null> {
+): Promise<AgentRow | null> {
   if (!task.tenant_id) {
     return null;
   }
