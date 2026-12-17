@@ -277,6 +277,12 @@ BEGIN
     ON CONFLICT (user_id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id;
   END IF;
 
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA Grok RLS insert', 'qa-grok-ins-' || gen_random_uuid())
+  RETURNING id INTO v_rls_insert;
+  INSERT INTO public.tenant_users (user_id, tenant_id, role)
+  VALUES (v_owner, v_rls_insert, 'owner');
+
   INSERT INTO public.tenant_meeting_summary_grok (
     tenant_id, enabled, grok_webhook_url
   )
@@ -296,11 +302,6 @@ BEGIN
     RAISE EXCEPTION 'tenant owner must read Grok settings row';
   END IF;
 
-  INSERT INTO public.tenants (name, slug)
-  VALUES ('QA Grok RLS insert', 'qa-grok-ins-' || gen_random_uuid())
-  RETURNING id INTO v_rls_insert;
-  INSERT INTO public.tenant_users (user_id, tenant_id, role)
-  VALUES (v_owner, v_rls_insert, 'owner');
   UPDATE public.user_active_tenant
   SET tenant_id = v_rls_insert
   WHERE user_id = v_owner;
