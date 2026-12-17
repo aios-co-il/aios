@@ -28,17 +28,20 @@ Deno.test("formatWhatsAppOutbound", async (t) => {
     );
   });
 
-  await t.step("urls and technical prefixes are not mangled", () => {
-    for (const text of [
-      "https://example.com/path",
-      "Error: boom",
-      "Note: see above",
-      "C:\\temp\\file",
-      "Hello team",
-    ]) {
-      assertEquals(formatWhatsAppOutbound(text, null), text);
-    }
-  });
+  await t.step(
+    "English- and URL-first unlabelled replies open with מענה:",
+    () => {
+      const lead = "מענה:\n";
+      for (const [text, expected] of [
+        ["Sure, here is the file", `${lead}Sure, here is the file`],
+        ["OK", `${lead}OK`],
+        ["Error: boom", `${lead}Error: boom`],
+        ["https://example.com/path", `${lead}https://example.com/path`],
+      ] as const) {
+        assertEquals(formatWhatsAppOutbound(text, null), expected);
+      }
+    },
+  );
 
   await t.step("a body that starts with המשך: is kept", () => {
     const text = "המשך: זה המשך האמיתי של הסיפור";
@@ -85,6 +88,14 @@ Deno.test("ensureHebrewFirstLine", async (t) => {
   await t.step("moves the opening emoji after the first Hebrew word", () => {
     assertEquals(ensureHebrewFirstLine("✅ עברנו על קלוד"), "עברנו ✅ על קלוד");
     assertEquals(formatWhatsAppOutbound("🇮🇱 עדכון", null), "עדכון 🇮🇱");
+  });
+
+  await t.step("prepends מענה: only through the outbound formatter", () => {
+    assertEquals(ensureHebrewFirstLine("Error: failed"), "Error: failed");
+    assertEquals(
+      formatWhatsAppOutbound("Error: failed", null),
+      "מענה:\nError: failed",
+    );
   });
 
   await t.step("never repeats a word or takes one from a later line", () => {

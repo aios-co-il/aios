@@ -1,7 +1,7 @@
 /**
  * Hebrew-first formatting for WhatsApp outbound text (labels and RTL). A labelled message opens
- * with the label's Hebrew name; an unlabelled one keeps its own first word, and only a line that
- * opens with emoji before a Hebrew word moves them after that word.
+ * with the label's Hebrew name; an unlabelled English- or URL-first body is led with "מענה:"; a
+ * line that opens with emoji before a Hebrew word moves them after that word.
  */
 import { graphemes } from "./outbound-graphemes.ts";
 
@@ -62,6 +62,46 @@ function splitLeadingSymbols(line: string): { symbols: string; rest: string } {
   };
 }
 
+/** Whether the first line already opens with a Hebrew word for WhatsApp RTL. */
+function firstLineStartsWithHebrewWord(line: string): boolean {
+  const trimmed = line.trimStart();
+  if (!trimmed) {
+    return false;
+  }
+  if (startsWithRtlLetter(trimmed)) {
+    return true;
+  }
+  if (/^\S+\s+\*[^*]+\*/u.test(trimmed)) {
+    return true;
+  }
+  if (trimmed.startsWith("\u200F")) {
+    return true;
+  }
+  if (/^```/.test(trimmed)) {
+    return true;
+  }
+  if (/^>\s*\p{Script=Hebrew}/u.test(trimmed)) {
+    return true;
+  }
+  if (/^[-]\s+\p{Script=Hebrew}/u.test(trimmed)) {
+    return true;
+  }
+  if (/^\*\*\p{Script=Hebrew}/u.test(trimmed)) {
+    return true;
+  }
+  if (/^\d+[.)]\s+\p{Script=Hebrew}/u.test(trimmed)) {
+    return true;
+  }
+  if (/^\d+\s+\p{Script=Hebrew}/u.test(trimmed)) {
+    return true;
+  }
+  const { rest } = splitLeadingSymbols(trimmed);
+  if (rest !== trimmed) {
+    return firstLineStartsWithHebrewWord(rest);
+  }
+  return false;
+}
+
 /** "✅ עברנו על קלוד" → "עברנו ✅ על קלוד"; any other line is returned unchanged. */
 function hebrewFirstLine(line: string): string {
   const { symbols, rest } = splitLeadingSymbols(line);
@@ -83,6 +123,21 @@ export function ensureHebrewFirstLine(text: string): string {
   return lines.join("\n");
 }
 
+/** Prepends "מענה:" when an unlabelled body would otherwise open without a Hebrew word. */
+function ensureUnlabelledHebrewFirst(text: string): string {
+  const lines = text.split("\n");
+  if (firstLineStartsWithHebrewWord(lines[0])) {
+    return text;
+  }
+  const laterHebrew = lines
+    .slice(1)
+    .some((line) => startsWithRtlLetter(line.trimStart()));
+  if (lines.length > 1 && laterHebrew) {
+    return text;
+  }
+  return `${HEBREW_REPLY_WORD}:\n${text}`;
+}
+
 /** The label's Hebrew name: the name itself, or "מענה מ-{name}" for a Latin one. */
 function hebrewLabelName(displayName: string): string {
   return startsWithRtlLetter(displayName)
@@ -101,18 +156,19 @@ function stripKnownAgentLabelPrefix(body: string): string {
   return rest.replace(LEGACY_ROBOT_PREFIX, "");
 }
 
-function normalizeOutboundBody(body: string): string {
-  return ensureHebrewFirstLine(stripKnownAgentLabelPrefix(body).trim());
-}
-
 /** Formats one outbound WhatsApp message with an optional Hebrew agent label. */
 export function formatWhatsAppOutbound(
   body: string,
   label?: WhatsAppOutboundLabel | null,
 ): string {
-  const normalized = normalizeOutboundBody(body);
+  const stripped = stripKnownAgentLabelPrefix(body).trim();
+  const withEmojiFirst = ensureHebrewFirstLine(stripped);
   const name = label?.displayName?.trim();
-  if (!name || label?.prefixLine === false) {
+  const willPrefixLabel = Boolean(name && label?.prefixLine !== false);
+  const normalized = willPrefixLabel
+    ? withEmojiFirst
+    : ensureUnlabelledHebrewFirst(withEmojiFirst);
+  if (!willPrefixLabel || !name) {
     return normalized;
   }
   return `${hebrewLabelName(name)}:\n${normalized}`.trim();
