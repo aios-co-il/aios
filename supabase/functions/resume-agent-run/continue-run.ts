@@ -15,6 +15,7 @@ export async function continueAgentRun(
   const { data: pendingLog } = await supabase
     .from("agent_action_log")
     .select("id, step_index")
+    .eq("tenant_id", approval.tenant_id)
     .eq("run_id", approval.run_id)
     .eq("step_kind", "approval_pending")
     .order("step_index", { ascending: false })
@@ -33,7 +34,8 @@ export async function continueAgentRun(
             : "success",
         action_type: "tool",
       })
-      .eq("id", pendingLog.id);
+      .eq("id", pendingLog.id)
+      .eq("tenant_id", approval.tenant_id);
   }
 
   const { data: continueResult, error: contErr } =
@@ -47,7 +49,8 @@ export async function continueAgentRun(
         status: "failed",
         error_message: `resume failed: ${contErr.message}`,
       })
-      .eq("id", approval.run_id);
+      .eq("id", approval.run_id)
+      .eq("tenant_id", approval.tenant_id);
   }
 
   return new Response(
