@@ -8,7 +8,27 @@ import {
   orgStylePersonaKey,
   type BuiltinPersonaKey,
 } from "../../supabase/functions/_shared/carmen/personas.ts";
-import { meetingBotName } from "../../supabase/functions/_shared/meeting-bot/bot-name.ts";
+import {
+  meetingBotAssistantLabel,
+  meetingBotName,
+  RECALL_BOT_NAME_MAX_LENGTH,
+} from "../../supabase/functions/_shared/meeting-bot/bot-name.ts";
+
+/** Same bot name as the edge when `Intl.Segmenter` is unavailable in the browser. */
+export function meetingBotNameForUi(assistantName: string): string {
+  try {
+    return meetingBotName(assistantName);
+  } catch {
+    const label = meetingBotAssistantLabel(assistantName);
+    const suffix = " · מתמלל ומסכם";
+    const maxAssistant = Math.max(
+      0,
+      RECALL_BOT_NAME_MAX_LENGTH - suffix.length,
+    );
+    const trimmed = [...label].slice(0, maxAssistant).join("");
+    return `${trimmed}${suffix}`;
+  }
+}
 
 /**
  * The org-level name and portrait for the meeting bot dialog and recordings page, aligned with
@@ -29,7 +49,7 @@ export function useMeetingBotIdentity() {
 
   return {
     assistantName,
-    botName: meetingBotName(assistantName),
+    botName: meetingBotNameForUi(assistantName),
     portrait: identityPortrait,
     portraitCustom: identityCustom,
   };

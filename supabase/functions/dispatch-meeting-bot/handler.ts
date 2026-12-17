@@ -5,12 +5,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { recallApiKey } from "../_shared/recall.ts";
 import { loadMeetingBotAssistantName } from "../_shared/meeting-bot/load-assistant.ts";
 import {
-  meetingBotAssistantLabel,
+  defaultMeetingBotTopic,
   meetingBotName,
 } from "../_shared/meeting-bot/bot-name.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import {
-  defaultBotTopic,
   detectMeetingPlatform,
   isSupportedMeetingUrl,
   normalizeMeetingUrl,
@@ -96,7 +95,6 @@ export async function handleDispatchMeetingBot(
       serviceClient(),
       tenantId,
     );
-    const topicAssistant = meetingBotAssistantLabel(assistantName);
     const botName = meetingBotName(assistantName);
     const target = await resolveSummaryTarget(admin, tenantId, body);
     if (target instanceof Response) {
@@ -123,7 +121,7 @@ export async function handleDispatchMeetingBot(
       meeting_url,
       platform,
       meeting_topic:
-        body.meeting_topic || defaultBotTopic(platform, topicAssistant),
+        body.meeting_topic || defaultMeetingBotTopic(platform, assistantName),
       status: "scheduled",
       scheduled_start: join_at || new Date().toISOString(),
       created_by: userId,
