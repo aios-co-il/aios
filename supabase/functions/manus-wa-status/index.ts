@@ -1,3 +1,5 @@
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { lineForCaller } from "./line-access.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
@@ -98,21 +100,20 @@ Deno.serve(async (req) => {
     }
 
     const { instanceId, apiKey, integrationId } = body;
-    let realInstanceId = instanceId;
-    let realApiKey = apiKey;
-    let lineSettings: unknown;
-
-    if (!realApiKey && integrationId) {
-      const { data: integ } = await supabase
-        .from("tenant_integrations")
-        .select("api_key, settings")
-        .eq("id", integrationId)
-        .maybeSingle();
-      if (integ) {
-        [realApiKey, lineSettings] = [integ.api_key, integ.settings];
-        realInstanceId = (integ.settings as any)?.instance_id || realInstanceId;
-      }
+    // A named line is read with its own key, never the body's, so a caller cannot record another instance's status on it.
+    const line = integrationId
+      ? await lineForCaller(serviceClient(), claims.claims.sub, integrationId)
+      : null;
+    if (integrationId && !line) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+    const realInstanceId =
+      (line?.settings?.instance_id as string) || instanceId;
+    const realApiKey = line ? line.api_key : apiKey;
+    const lineSettings = line?.settings;
 
     if (!realInstanceId || !realApiKey) {
       return new Response(
@@ -154,15 +155,13 @@ Deno.serve(async (req) => {
     }
 
     // Persist status + phone_number to settings if integrationId provided
-    if (integrationId && data?.success) {
-      const supabaseSvc = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      );
+    if (line && data?.success) {
+      const supabaseSvc = serviceClient();
       const { data: cur } = await supabaseSvc
         .from("tenant_integrations")
         .select("settings")
-        .eq("id", integrationId)
+        .eq("id", line.id)
+        .eq("tenant_id", line.tenant_id)
         .maybeSingle();
       const merged = {
         ...((cur?.settings as any) || {}),
@@ -172,7 +171,8 @@ Deno.serve(async (req) => {
       await supabaseSvc
         .from("tenant_integrations")
         .update({ settings: merged })
-        .eq("id", integrationId);
+        .eq("id", line.id)
+        .eq("tenant_id", line.tenant_id);
     }
 
     return new Response(JSON.stringify(data), {
