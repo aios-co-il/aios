@@ -1,4 +1,3 @@
-import { json } from "./response.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   applyBrainLimit,
@@ -24,11 +23,13 @@ import {
   serviceClient,
   userHasTenantAccess,
 } from "../_shared/agent-channel/store.ts";
-import {
-  type ParliamentRequest,
-  readHistory,
-  readParliamentRequest,
-} from "./request.ts";
+
+function json(status: number, body: unknown) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -43,14 +44,14 @@ Deno.serve(async (req) => {
     return json(401, { error: "Unauthorized" });
   }
 
-  let body: ParliamentRequest;
+  let body: any;
   try {
-    body = readParliamentRequest(await req.json());
+    body = await req.json();
   } catch {
     return json(400, { error: "Invalid JSON" });
   }
 
-  const tenantId = body.tenant_id;
+  const tenantId = String(body.tenant_id || "").trim();
   if (!tenantId) {
     return json(400, { error: "tenant_id is required" });
   }
@@ -59,8 +60,8 @@ Deno.serve(async (req) => {
     return json(403, { error: "Forbidden" });
   }
 
-  const action = body.action;
-  const conversationId = body.conversation_id;
+  const action = String(body.action || "start");
+  const conversationId = String(body.conversation_id || "");
   if (action === "cancel") {
     if (!conversationId) {
       return json(400, { error: "conversation_id is required" });
@@ -97,8 +98,8 @@ Deno.serve(async (req) => {
     return json(200, await forceSynthesizeParliament(conversationId));
   }
   if (action === "clarify") {
-    const provider = body.provider;
-    const question = body.content || body.question;
+    const provider = String(body.provider || "");
+    const question = String(body.content || body.question || "").trim();
     if (!conversationId || !question) {
       return json(400, { error: "conversation_id and content are required" });
     }
@@ -111,7 +112,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  const content = body.content || body.goal;
+  const content = String(body.content || body.goal || "").trim();
   if (!content) {
     return json(400, { error: "content is required" });
   }
@@ -138,8 +139,10 @@ Deno.serve(async (req) => {
     route,
     content: limit(content),
     inputMode: "typed",
-    idempotencyKey: body.idempotency_key || crypto.randomUUID(),
-    history: readHistory(body.conversation_history),
+    idempotencyKey: String(body.idempotency_key || crypto.randomUUID()),
+    history: Array.isArray(body.conversation_history)
+      ? body.conversation_history
+      : [],
   });
   return json(200, result);
 });
