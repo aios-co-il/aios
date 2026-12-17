@@ -27,3 +27,26 @@ export function waitForMeetingBotVideoCopy(
   }
   return waitForRecordingFilePath(admin, tenantId, recordingId);
 }
+
+export async function maybeWaitForMeetingBotVideoCopy(
+  admin: DbClient,
+  tenantId: string,
+  recordingId: string,
+  opts: {
+    transcription: string | null;
+    videoUrl: string | null;
+    fallbackDone: boolean;
+    preferScribeRetranscribe: boolean;
+    audioUrl: string | null;
+  },
+): Promise<void> {
+  if (
+    opts.transcription ||
+    !opts.videoUrl ||
+    opts.fallbackDone ||
+    (opts.audioUrl && opts.preferScribeRetranscribe)
+  ) {
+    return;
+  }
+  await waitForMeetingBotVideoCopy(admin, tenantId, recordingId, opts.videoUrl);
+}
