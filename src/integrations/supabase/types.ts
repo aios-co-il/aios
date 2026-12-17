@@ -19468,6 +19468,10 @@ export type Database = {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
       }
+      caller_is_tenant_admin: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       caller_owns_tenant: { Args: { _tenant_id: string }; Returns: boolean }
       caller_owns_tenant_of_user: {
         Args: { _user_id: string }
