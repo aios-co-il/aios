@@ -7,12 +7,12 @@ export function mcpSseKeepaliveStream(
   req: Request,
   closeAfterMs = 120_000,
 ): ReadableStream<Uint8Array> {
-  let stop = () => {};
+  const keepalive: { stop?: () => void } = {};
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const enc = new TextEncoder();
       let closed = false;
-      const close = () => {
+      function close() {
         if (closed) {
           return;
         }
@@ -24,8 +24,8 @@ export function mcpSseKeepaliveStream(
         } catch {
           /* already closed or cancelled */
         }
-      };
-      const ping = () => {
+      }
+      function ping() {
         if (closed) {
           return;
         }
@@ -34,21 +34,23 @@ export function mcpSseKeepaliveStream(
         } catch {
           close();
         }
-      };
+      }
       const timer = setInterval(ping, 15_000);
       // Edge functions time out; close gracefully before the hard limit.
       const closer = setTimeout(close, closeAfterMs);
-      stop = close;
+      keepalive.stop = close;
       ping();
     },
     cancel() {
-      stop();
+      keepalive.stop?.();
     },
   });
   if (req.signal.aborted) {
-    stop();
+    keepalive.stop?.();
   } else {
-    req.signal.addEventListener("abort", () => stop(), { once: true });
+    req.signal.addEventListener("abort", () => keepalive.stop?.(), {
+      once: true,
+    });
   }
   return stream;
 }

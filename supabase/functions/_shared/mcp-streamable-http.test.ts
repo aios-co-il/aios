@@ -1,31 +1,34 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
 import { handleStreamableMcpRequest } from "./mcp-streamable-http.ts";
 
 const realSetTimeout = globalThis.setTimeout;
-const realSleep = (ms: number) =>
-  new Promise<void>((resolve) => realSetTimeout(resolve, ms));
+
+/** Waits on the real clock while FakeTime owns setTimeout, so sockets can progress. */
+function realSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => realSetTimeout(resolve, ms));
+}
 
 Deno.test(
   "GET SSE: a client disconnect stops the keepalive without throwing",
   async () => {
     const failures: Array<unknown> = [];
-    const onRejection = (e: PromiseRejectionEvent) => {
+    function onRejection(e: PromiseRejectionEvent) {
       failures.push(e.reason);
       e.preventDefault();
-    };
-    const onError = (e: ErrorEvent) => {
+    }
+    function onError(e: ErrorEvent) {
       failures.push(e.error ?? e.message);
       e.preventDefault();
-    };
+    }
     globalThis.addEventListener("unhandledrejection", onRejection);
     globalThis.addEventListener("error", onError);
 
-    let serverRequest: Request | null = null;
+    const seen = Promise.withResolvers<Request>();
     const server = Deno.serve(
       { port: 0, hostname: "127.0.0.1", onListen() {} },
       (req) => {
-        serverRequest = req;
+        seen.resolve(req);
         return handleStreamableMcpRequest(req, () =>
           Promise.resolve(new Response("{}")),
         );
@@ -39,16 +42,18 @@ Deno.test(
         signal: client.signal,
       });
       assertEquals(res.headers.get("content-type"), "text/event-stream");
-      const reader = res.body!.getReader();
+      assert(res.body);
+      const reader = res.body.getReader();
       const first = await reader.read();
       assertEquals(new TextDecoder().decode(first.value), ": keepalive\n\n");
+      const serverRequest = await seen.promise;
 
       client.abort();
       await reader.cancel().catch(() => undefined);
-      for (let i = 0; i < 100 && !serverRequest!.signal.aborted; i++) {
+      for (let i = 0; i < 100 && !serverRequest.signal.aborted; i++) {
         await realSleep(20);
       }
-      assertEquals(serverRequest!.signal.aborted, true);
+      assertEquals(serverRequest.signal.aborted, true);
       await realSleep(50);
 
       // Past several keepalive ticks and the 120s close timer.
