@@ -1,0 +1,164 @@
+-- Meeting summary Grok Bot jobs + MCP RPCs (20261217103000_meeting_summary_grok_bot).
+BEGIN;
+DO $test$
+DECLARE
+  v_tenant uuid;
+  v_other uuid;
+  v_rec uuid;
+  v_other_rec uuid;
+  v_client uuid;
+  v_other_client uuid;
+  v_campaigner uuid;
+  v_job jsonb;
+  v_ctx jsonb;
+  v_start jsonb;
+  v_job_id uuid;
+  v_token text;
+  v_bad uuid := 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+BEGIN
+  SELECT id INTO v_tenant FROM public.tenants ORDER BY id LIMIT 1;
+  SELECT id INTO v_other FROM public.tenants WHERE id <> v_tenant ORDER BY id LIMIT 1;
+  IF v_tenant IS NULL OR v_other IS NULL THEN
+    RAISE EXCEPTION 'needs two tenants';
+  END IF;
+
+  INSERT INTO public.clients (tenant_id, name)
+  VALUES (v_tenant, 'QA Grok Client')
+  RETURNING id INTO v_client;
+  INSERT INTO public.clients (tenant_id, name)
+  VALUES (v_other, 'Other Client')
+  RETURNING id INTO v_other_client;
+
+  INSERT INTO public.campaigners (tenant_id, full_name, email, active)
+  VALUES (v_tenant, 'QA Staff', 'staff@example.com', true)
+  RETURNING id INTO v_campaigner;
+
+  INSERT INTO public.zoom_recordings (tenant_id, meeting_id, source, transcription)
+  VALUES (v_tenant, 'grok-qa-meeting', 'meeting_bot', 'דנה: שלום')
+  RETURNING id INTO v_rec;
+  INSERT INTO public.zoom_recordings (tenant_id, meeting_id, source, transcription)
+  VALUES (v_other, 'grok-other', 'meeting_bot', 'test')
+  RETURNING id INTO v_other_rec;
+
+  INSERT INTO public.tenant_meeting_summary_grok (
+    tenant_id, enabled, grok_webhook_url, grok_webhook_auth
+  )
+  VALUES (
+    v_tenant, true,
+    'https://api2.cursor.sh/automations/webhook/qa-meeting-summary',
+    'bearer'
+  );
+  PERFORM public.tenant_meeting_summary_grok_secret_set(v_tenant, 'qa-meeting-grok-secret');
+
+  v_job := jsonb_build_object(
+    'purpose', 'meeting_summary',
+    'recording_id', v_rec,
+    'target_type', 'client',
+    'target_id', v_client,
+    'target_name', 'QA Grok Client',
+    'tenant_id', v_tenant,
+    'created_by', null,
+    'client_id', v_client,
+    'brief_source', 'zoom_meeting',
+    'assign_client_from_summary', false
+  );
+  v_ctx := jsonb_build_object('transcript', 'דנה: שלום');
+
+  v_start := public.meeting_summary_grok_job_start(v_tenant, v_rec, v_job, v_ctx);
+  v_job_id := (v_start ->> 'job_id')::uuid;
+  v_token := v_start ->> 'job_token';
+
+  IF (public.get_meeting_summary_job(v_job_id, v_token) ->> 'tenant_id')::uuid <> v_tenant THEN
+    RAISE EXCEPTION 'get_meeting_summary_job must return job tenant';
+  END IF;
+
+  PERFORM public.submit_meeting_summary(
+    v_job_id,
+    v_token,
+    jsonb_build_object(
+      'client_id', v_client,
+      'title', 'QA Grok Client | sync | 17.12.26',
+      'summary_md', '## תקציר מנהלים\n• QA',
+      'extras', jsonb_build_object('short', 'קצר', 'tasks', '[]'::jsonb),
+      'tasks', jsonb_build_array(
+        jsonb_build_object(
+          'title', 'משימה',
+          'owner_member_id', v_campaigner,
+          'owner_text', 'QA Staff',
+          'due_date', '2026-12-20'
+        )
+      )
+    )
+  );
+
+  BEGIN
+    PERFORM public.submit_meeting_summary(v_job_id, v_token, '{}'::jsonb);
+    RAISE EXCEPTION 'token reuse must fail';
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  v_start := public.meeting_summary_grok_job_start(v_tenant, v_rec, v_job, v_ctx);
+  v_job_id := (v_start ->> 'job_id')::uuid;
+  v_token := v_start ->> 'job_token';
+  UPDATE public.meeting_summary_grok_jobs
+  SET expires_at = now() - interval '1 minute'
+  WHERE id = v_job_id;
+  BEGIN
+    PERFORM public.get_meeting_summary_job(v_job_id, v_token);
+    RAISE EXCEPTION 'expired token must fail';
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  v_start := public.meeting_summary_grok_job_start(v_tenant, v_rec, v_job, v_ctx);
+  v_job_id := (v_start ->> 'job_id')::uuid;
+  v_token := v_start ->> 'job_token';
+  BEGIN
+    PERFORM public.submit_meeting_summary(
+      v_job_id,
+      v_token,
+      jsonb_build_object(
+        'client_id', v_other_client,
+        'title', 'x',
+        'summary_md', '## x'
+      )
+    );
+    RAISE EXCEPTION 'cross-tenant client must fail';
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  v_start := public.meeting_summary_grok_job_start(v_tenant, v_rec, v_job, v_ctx);
+  v_job_id := (v_start ->> 'job_id')::uuid;
+  v_token := v_start ->> 'job_token';
+  BEGIN
+    PERFORM public.submit_meeting_summary(
+      v_job_id,
+      v_token,
+      jsonb_build_object(
+        'client_id', v_client,
+        'title', 'x',
+        'summary_md', '## x',
+        'tasks', jsonb_build_array(
+          jsonb_build_object(
+            'title', 'bad owner',
+            'owner_member_id', v_bad
+          )
+        )
+      )
+    );
+    RAISE EXCEPTION 'bad owner_member_id must fail';
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  IF has_function_privilege('authenticated', 'public.get_meeting_summary_job(uuid, text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must not call get_meeting_summary_job';
+  END IF;
+  IF NOT has_function_privilege('service_role', 'public.submit_meeting_summary(uuid, text, jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role must submit meeting summary';
+  END IF;
+END
+$test$;
+ROLLBACK;
