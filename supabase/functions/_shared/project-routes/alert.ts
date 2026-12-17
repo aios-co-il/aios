@@ -49,7 +49,7 @@ export function parkedAlert(
   const excerpt =
     text.length > EXCERPT_CHARS ? `${text.slice(0, EXCERPT_CHARS)}…` : text;
   return [
-    `⚠️ הודעה ל-${label} לא הגיעה עדיין: ההעברה לפרויקט נכשלה.`,
+    `שים לב: הודעה ל-${label} לא הגיעה עדיין — ההעברה לפרויקט נכשלה.`,
     `ההודעה: "${excerpt}"`,
     `שמרתי אותה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`,
   ].join("\n");

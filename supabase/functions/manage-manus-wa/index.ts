@@ -22,6 +22,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import { sendAddress } from "./send-address.ts";
+import { sendLineText } from "./send-text.ts";
 // prettier-ignore
 import { anonRefusal, integrationLookupFailure, lineAdminRefusal, lineRouteOrRefusal, manusSendRefusal, stagingBlockResponse } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
@@ -368,21 +369,16 @@ Deno.serve(async (req) => {
         return blocked;
       }
 
-      const result = await gatewayRest(
-        line.base,
-        `/api/v1/instances/${resolvedInstanceId}/send/text`,
-        "POST",
-        resolvedApiKey,
-        { to: normalizedPhone, body: message },
-      );
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          sentTo: normalizedPhone,
-          result,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      return await sendLineText(
+        supabase,
+        {
+          base: line.base,
+          instanceId: resolvedInstanceId,
+          apiKey: resolvedApiKey,
+          integration,
+        },
+        { to: normalizedPhone, message },
+        corsHeaders,
       );
     }
 
