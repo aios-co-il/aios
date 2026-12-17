@@ -1,5 +1,5 @@
-import { describe, it } from "node:test";
-import assert from "node:assert/strict";
+import { describe, expect, it } from "vitest";
+
 import {
   filterShopifyOrdersForRevenue,
   isShopifyRevenueStatus,
@@ -8,11 +8,8 @@ import {
 
 describe("shopifyOrderRevenue", () => {
   it("counts paid financial_status only", () => {
-    assert.equal(isShopifyRevenueStatus({ financial_status: "paid" }), true);
-    assert.equal(
-      isShopifyRevenueStatus({ financial_status: "pending" }),
-      false,
-    );
+    expect(isShopifyRevenueStatus({ financial_status: "paid" })).toBe(true);
+    expect(isShopifyRevenueStatus({ financial_status: "pending" })).toBe(false);
   });
 
   it("filters by revenue date range", () => {
@@ -34,7 +31,7 @@ describe("shopifyOrderRevenue", () => {
         end: "2026-01-31T23:59:59Z",
       },
     );
-    assert.equal(orders.length, 1);
-    assert.equal(sumShopifyRevenue(orders), 100);
+    expect(orders).toHaveLength(1);
+    expect(sumShopifyRevenue(orders)).toBe(100);
   });
 });
