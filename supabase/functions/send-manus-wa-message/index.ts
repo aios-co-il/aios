@@ -6,11 +6,7 @@ import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
-import {
-  gatewayRefusedResponse,
-  isLineGatewayRefusedError,
-  lineGatewayUrl,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
+import { gatewayRefusedResponse, isLineGatewayRefusedError, lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
 import { resolveTarget } from "./contact/resolve-target.ts";
 
