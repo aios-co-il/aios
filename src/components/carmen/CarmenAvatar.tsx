@@ -1,4 +1,5 @@
 import { CarmenOrb } from "@/components/carmen/CarmenOrb";
+import type { OrbBuddyState } from "@/components/carmen/CarmenOrbBuddy";
 import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
 import { CarmenPortrait } from "@/components/carmen-profile/CarmenPortrait";
 import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
@@ -13,6 +14,8 @@ interface CarmenAvatarProps {
   image?: string;
   custom?: boolean;
   name?: string;
+  /** Session face states while in the Mini Me style. */
+  state?: OrbBuddyState;
   /** Size classes; the default matches the portrait (44px). */
   className?: string;
 }
@@ -26,6 +29,7 @@ export function CarmenAvatar({
   image,
   custom,
   name = "כרמן",
+  state,
   className,
 }: CarmenAvatarProps) {
   const { style } = useCarmenAvatarStyle();
@@ -53,7 +57,12 @@ export function CarmenAvatar({
     }
     return (
       <span className={cn("inline-block h-11 w-11 align-middle", className)}>
-        <MiniMe skin={skin} label={name} className="h-full w-full" />
+        <MiniMe
+          skin={skin}
+          state={state}
+          label={name}
+          className="h-full w-full"
+        />
       </span>
     );
   }

@@ -9,7 +9,7 @@ const LILO_CFO = "/brand/minime-packs/lilo/cfo.jpg";
 const CLASSIC_CFO = "/brand/carmen/skins/finance.webp";
 
 describe("resolveCarmenSkinAvatarUrl", () => {
-  it("uses לילו only when the org style is minime", () => {
+  it("uses לילו only when the effective style is minime", () => {
     expect(
       resolveCarmenSkinAvatarUrl("minime", LILO_MINIME_PACK, "cfo", "כספים"),
     ).toBe(LILO_CFO);
@@ -19,6 +19,17 @@ describe("resolveCarmenSkinAvatarUrl", () => {
     expect(
       resolveCarmenSkinAvatarUrl("character", LILO_MINIME_PACK, "cfo", "כספים"),
     ).toBe(CLASSIC_CFO);
+  });
+
+  it("leaves marketing_manager without a built-in portrait for Mini Me render", () => {
+    expect(
+      resolveCarmenSkinAvatarUrl(
+        "minime",
+        CLASSIC_MINIME_PACK,
+        "marketing_manager",
+        "מנהלת שיווק",
+      ),
+    ).toBeUndefined();
   });
 
   it("ignores pack when classic pack is selected", () => {

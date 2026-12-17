@@ -7,6 +7,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "./use-toast";
 import { useOptionalTenant } from "@/contexts/TenantContext";
+import { carmenCollaborationQueryOptions } from "@/lib/carmenSettingsQueryOptions";
 import {
   CLASSIC_MINIME_PACK,
   ORG_MINIME_PACK_SETTING_KEY,
@@ -15,6 +16,10 @@ import {
 } from "../../supabase/functions/_shared/carmen/minime-packs";
 
 const PACK_QUERY_STALE_MS = 5 * 60 * 1000;
+
+export function carmenMinimePackQueryKey(tenantId: string | null | undefined) {
+  return ["carmen-minime-pack", tenantId] as const;
+}
 
 /**
  * The organization's global Mini Me character pack. Unset means the classic
@@ -26,8 +31,9 @@ export function useCarmenMinimePack() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const query = useQuery({
-    queryKey: packQueryKey(tenantId),
+    queryKey: carmenMinimePackQueryKey(tenantId),
     staleTime: PACK_QUERY_STALE_MS,
+    ...carmenCollaborationQueryOptions(),
     queryFn: tenantId ? () => fetchPack(tenantId) : skipToken,
   });
 
@@ -35,9 +41,12 @@ export function useCarmenMinimePack() {
     mutationFn: (save: PackSave) =>
       saveCarmenMinimePack(save.tenantId, save.packId),
     onSuccess: (_data, save) => {
-      queryClient.setQueryData(packQueryKey(save.tenantId), save.packId);
+      queryClient.setQueryData(
+        carmenMinimePackQueryKey(save.tenantId),
+        save.packId,
+      );
       void queryClient.invalidateQueries({
-        queryKey: packQueryKey(save.tenantId),
+        queryKey: carmenMinimePackQueryKey(save.tenantId),
       });
       void queryClient.invalidateQueries({
         queryKey: ["carmen-skins-options", save.tenantId],
@@ -65,10 +74,6 @@ export function useCarmenMinimePack() {
 interface PackSave {
   tenantId: string | null | undefined;
   packId: MinimePackId;
-}
-
-function packQueryKey(tenantId: string | null | undefined) {
-  return ["carmen-minime-pack", tenantId];
 }
 
 async function fetchPack(tenantId: string): Promise<MinimePackId> {
