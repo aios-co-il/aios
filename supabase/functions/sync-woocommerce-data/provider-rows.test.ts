@@ -33,3 +33,27 @@ Deno.test(
     assertThrows(() => mapProductRow("tenant", "site", { id: "bad" }));
   },
 );
+
+Deno.test(
+  "null WooCommerce totals and collections retain their prior fallbacks",
+  () => {
+    const product = mapProductRow("t", "s", {
+      id: 1,
+      price: null,
+      total_sales: null,
+      categories: null,
+      images: null,
+    });
+    const customer = mapCustomerRow("t", "s", {
+      id: 2,
+      orders_count: null,
+      total_spent: null,
+    });
+    assertEquals(product.price, null);
+    assertEquals(product.total_sales, 0);
+    assertEquals(product.categories, []);
+    assertEquals(product.images, []);
+    assertEquals(customer.orders_count, 0);
+    assertEquals(customer.total_spent, 0);
+  },
+);

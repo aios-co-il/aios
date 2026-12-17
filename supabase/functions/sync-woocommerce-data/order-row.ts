@@ -14,7 +14,10 @@ const orderSchema = z.object({
   customer_id: z.number().nullish(),
   billing: address,
   shipping: address,
-  line_items: z.array(providerValue).optional().default([]),
+  line_items: z
+    .array(providerValue)
+    .nullish()
+    .transform((value) => value ?? []),
   payment_method: text,
   payment_method_title: text,
   date_created: text,
@@ -28,7 +31,7 @@ const orderSchema = z.object({
         value: providerValue.optional(),
       }),
     )
-    .optional(),
+    .nullish(),
 });
 import { extractWooOrderAttribution } from "../_shared/wooAttribution.ts";
 import { getPath, getString } from "./provider-json.ts";
