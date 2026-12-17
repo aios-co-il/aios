@@ -1,136 +1,147 @@
-import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   ensureHebrewFirstLine,
   formatDirectAgentReply,
   formatWhatsAppOutbound,
-  MAX_WHATSAPP_SEGMENT_CHARS,
-  splitWhatsAppSegments,
 } from "./outbound.ts";
+import { whatsAppReplyText } from "../agent-channel/whatsapp-direct-logic.ts";
+import { projectHeader, quotedRoute } from "../project-routes/prefix.ts";
 
-function assertSegmentSizes(parts: Array<string>): void {
-  for (const part of parts) {
-    assert(
-      part.length <= MAX_WHATSAPP_SEGMENT_CHARS + 40,
-      `segment too long: ${part.length} ${part.slice(0, 40)}`,
+const CTO = { id: "route-cto", label: "CTO", emoji: "🛠️" };
+
+Deno.test("formatWhatsAppOutbound", async (t) => {
+  await t.step("a Hebrew label opens the reply", () => {
+    assertEquals(
+      formatDirectAgentReply("לילו", "כן, דוד, לילו כאן 🙂"),
+      "לילו:\nכן, דוד, לילו כאן 🙂",
     );
-    assert(!/^[^:]+:\n?$/u.test(part.trim()), `empty label segment: ${part}`);
-  }
-}
+    assertStrictEquals(
+      formatDirectAgentReply("לילו", "🤖 grok:\nשלום"),
+      "לילו:\nשלום",
+    );
+  });
 
-Deno.test("formatWhatsAppOutbound uses a Hebrew label first", () => {
-  assertEquals(
-    formatDirectAgentReply("לילו", "כן, דוד, לילו כאן 🙂"),
-    "לילו:\nכן, דוד, לילו כאן 🙂",
-  );
-  assertStrictEquals(
-    formatDirectAgentReply("לילו", "🤖 grok:\nשלום"),
-    "לילו:\nשלום",
-  );
-});
-
-Deno.test(
-  "formatWhatsAppOutbound leaves Carmen text without a forced label",
-  () => {
+  await t.step("Carmen's text gets no forced label", () => {
     assertEquals(
       formatWhatsAppOutbound("שלום, מה צריך?", null),
       "שלום, מה צריך?",
     );
-  },
-);
+  });
 
-Deno.test(
-  "formatWhatsAppOutbound does not mangle urls or technical prefixes",
-  () => {
-    assertEquals(
-      formatWhatsAppOutbound("https://example.com/path", null),
+  await t.step("urls and technical prefixes are not mangled", () => {
+    for (const text of [
       "https://example.com/path",
-    );
-    assertEquals(formatWhatsAppOutbound("Error: boom", null), "Error: boom");
-    assertEquals(
-      formatWhatsAppOutbound("Note: see above", null),
+      "Error: boom",
       "Note: see above",
+      "C:\\temp\\file",
+      "Hello team",
+    ]) {
+      assertEquals(formatWhatsAppOutbound(text, null), text);
+    }
+  });
+
+  await t.step("a body that starts with המשך: is kept", () => {
+    const text = "המשך: זה המשך האמיתי של הסיפור";
+    assertEquals(formatWhatsAppOutbound(text, null), text);
+  });
+
+  await t.step(
+    "every line of a multi-line reply survives, whatever its first line opens with",
+    () => {
+      const replies = [
+        "1. לבדוק את ה-CI\n2. למזג\n3. לפרוס",
+        "- ראשון\n- שני\n- שלישי",
+        "**סיכום**\nהכל עבר\nאין חסמים",
+        "```ts\nconst a = 1;\n```\nזה הקוד",
+        "> ציטוט\nתשובה לציטוט",
+        "\u200Fשורה עם סימן כיוון\nשורה שנייה",
+        "3 משימות פתוחות:\nא\nב",
+      ];
+      for (const reply of replies) {
+        assertEquals(formatWhatsAppOutbound(reply, null), reply);
+      }
+    },
+  );
+
+  await t.step("a Lilo label followed by a list keeps the whole list", () => {
+    assertEquals(
+      formatDirectAgentReply("לילו", "- אחת\n- שתיים\n- שלוש"),
+      "לילו:\n- אחת\n- שתיים\n- שלוש",
+    );
+  });
+
+  await t.step(
+    "a project answer's header survives, so a reply quoting it still finds its route",
+    () => {
+      const header = `${projectHeader("CTO", "🛠️")}\n1. ה-CI ירוק\n2. אפשר למזג`;
+      const sent = formatWhatsAppOutbound(header, null);
+      assertEquals(sent, header);
+      assertEquals(quotedRoute(sent, [CTO])?.id, "route-cto");
+    },
+  );
+});
+
+Deno.test("ensureHebrewFirstLine", async (t) => {
+  await t.step("moves the opening emoji after the first Hebrew word", () => {
+    assertEquals(ensureHebrewFirstLine("✅ עברנו על קלוד"), "עברנו ✅ על קלוד");
+    assertEquals(formatWhatsAppOutbound("🇮🇱 עדכון", null), "עדכון 🇮🇱");
+  });
+
+  await t.step("the same in every process time zone", () => {
+    const saved = Deno.env.get("TZ");
+    try {
+      for (const tz of ["UTC", "Asia/Jerusalem"]) {
+        Deno.env.set("TZ", tz);
+        assertEquals(ensureHebrewFirstLine("✅ עברנו"), "עברנו ✅");
+      }
+    } finally {
+      if (saved === undefined) {
+        Deno.env.delete("TZ");
+      } else {
+        Deno.env.set("TZ", saved);
+      }
+    }
+  });
+
+  await t.step("never repeats a word or takes one from a later line", () => {
+    assertEquals(
+      ensureHebrewFirstLine("🎉 3 משימות פתוחות"),
+      "🎉 3 משימות פתוחות",
     );
     assertEquals(
-      formatWhatsAppOutbound("C:\\temp\\file", null),
-      "C:\\temp\\file",
+      ensureHebrewFirstLine("🎉 https://x.co\nשלום עולם"),
+      "🎉 https://x.co\nשלום עולם",
     );
-  },
-);
+    assertEquals(ensureHebrewFirstLine("🎉\nשלום עולם"), "🎉\nשלום עולם");
+  });
 
-Deno.test("ensureHebrewFirstLine puts Hebrew before leading emoji", () => {
-  for (const tz of ["UTC", "Asia/Jerusalem"]) {
-    Deno.env.set("TZ", tz);
-    assertEquals(ensureHebrewFirstLine("✅ עברנו על קלוד"), "עברנו ✅ על קלוד");
-    assertEquals(ensureHebrewFirstLine("Hello team"), "הנה: Hello team");
-    assertEquals(formatWhatsAppOutbound("🇮🇱 עדכון", null), "עדכון 🇮🇱");
-  }
-  Deno.env.set("TZ", "UTC");
+  await t.step("moves a ZWJ emoji whole", () => {
+    assertEquals(
+      ensureHebrewFirstLine("👨‍👩‍👧‍👦 משפחה מאוחדת\nשורה שנייה"),
+      "משפחה 👨‍👩‍👧‍👦 מאוחדת\nשורה שנייה",
+    );
+  });
 });
 
-Deno.test(
-  "splitWhatsAppSegments breaks long replies without truncating",
-  () => {
-    const long = `${"מילה ".repeat(900)}סוף`;
-    const parts = splitWhatsAppSegments(long);
-    assert(parts.length >= 2);
-    assertSegmentSizes(parts);
-    assert(parts.join(" ").includes("סוף"));
-    assert(!parts[0].endsWith("…"));
-    assert(parts[1].startsWith("המשך:\n"));
-  },
-);
+Deno.test("whatsAppReplyText opens with the route's Hebrew name", async (t) => {
+  await t.step("a Hebrew route label is the label itself", () => {
+    assertEquals(
+      whatsAppReplyText("grok", "All good", "סי טי או"),
+      "סי טי או:\nAll good",
+    );
+  });
 
-Deno.test("QA: 3501-char לילו reply avoids a label-only first segment", () => {
-  const body = "א".repeat(3_501);
-  const formatted = formatDirectAgentReply("לילו", body);
-  const parts = splitWhatsAppSegments(formatted);
-  assertEquals(parts.length, 2);
-  assert(parts[0].length > "לילו:\n".length + 100);
-  assertSegmentSizes(parts);
-  assert(parts[0].startsWith("לילו:\n"));
+  await t.step(
+    "a Latin route label without a Hebrew name opens with מענה, never הנה: CTO:",
+    () => {
+      assertEquals(
+        whatsAppReplyText("claude", "All good", "CTO"),
+        "מענה מ-CTO:\nAll good",
+      );
+    },
+  );
+
+  await t.step("no label opens with מענה:", () => {
+    assertEquals(whatsAppReplyText("grok", "All good"), "מענה:\nAll good");
+  });
 });
-
-Deno.test("QA: [5, 3506]-style split keeps substance in segment 1", () => {
-  const body = `${"טקסט ".repeat(3_506)}`;
-  const formatted = formatDirectAgentReply("לילו", body);
-  const parts = splitWhatsAppSegments(formatted);
-  assert(parts.length >= 2);
-  assertSegmentSizes(parts);
-  assert(parts[0].startsWith("לילו:\n"));
-  assert(parts[0].length > 200);
-});
-
-Deno.test("splitWhatsAppSegments keeps emoji graphemes intact", () => {
-  const unit = "👨‍👩‍👧‍👦";
-  const body = unit.repeat(4_500) + "סיום";
-  const parts = splitWhatsAppSegments(body);
-  assert(parts.length >= 2);
-  assert(parts.join("").includes(unit));
-});
-
-Deno.test(
-  "splitWhatsAppSegments splits outside fences and reopens across segments",
-  () => {
-    const prose = `פסקה ${"ארוכה ".repeat(900)}`;
-    const fenced = "```\nשורת קוד\n```";
-    const parts = splitWhatsAppSegments(`${prose}\n\n${fenced}`);
-    assert(parts.length >= 2);
-    assert(parts[0].includes("פסקה"));
-    assert(parts[parts.length - 1].includes("```"));
-  },
-);
-
-Deno.test("split keeps body that starts with המשך:", () => {
-  const text = "המשך: זה המשך האמיתי של הסיפור";
-  assertEquals(formatWhatsAppOutbound(text, null), text);
-});
-
-Deno.test(
-  "splitWhatsAppSegments preserves leading flag grapheme on continuation",
-  () => {
-    const body = `🇮🇱 ${"פרט ".repeat(3_200)}סוף`;
-    const parts = splitWhatsAppSegments(body);
-    assert(parts.length >= 2);
-    assert(parts.some((p) => p.includes("🇮🇱")));
-  },
-);

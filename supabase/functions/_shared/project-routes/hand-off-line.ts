@@ -15,14 +15,13 @@ export function projectEmoji(emoji: string | null | undefined): string {
 
 /** What Carmen says once the project received the message. */
 export function sentLine(label: string, emoji: string | null): string {
-  const symbol = projectEmoji(emoji);
-  return symbol
-    ? `העברתי ל-${label} ${symbol} התשובה תגיע לכאן.`
-    : `העברתי ל-${label} — התשובה תגיע לכאן.`;
+  return `העברתי ל-${label} ${projectEmoji(emoji)} התשובה תגיע לכאן.`;
 }
 
-/** Lines saved before the symbol was added open with the words alone. */
+/** The sent line: the words first, the project's symbol after its label. */
 const SENT_LINE = /^העברתי ל-(.+?)(?: (\S+))?\s+התשובה תגיע לכאן\.$/u;
+
+/** Lines saved earlier: an optional leading symbol, and ✅ after the label. */
 const SENT_LINE_LEGACY = /^(?:(\S+) )?העברתי ל-(.+) ✅ התשובה תגיע לכאן\.$/u;
 
 /** The project a sent line names, or null for any other text. */

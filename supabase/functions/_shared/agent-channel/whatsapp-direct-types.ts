@@ -10,6 +10,7 @@ export type WhatsAppProjectRouteContext = {
   id: string;
   label: string;
   trigger_word: string;
+  aliases?: Array<string>;
 };
 
 /** Optional overrides when sending to a direct agent. */
