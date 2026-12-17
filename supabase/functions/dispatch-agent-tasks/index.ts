@@ -90,6 +90,12 @@ Deno.serve(async (req) => {
 
     const skipped: Array<{ id: string; missed: string | null }> = [];
     for (const task of cronDue || []) {
+      const previousResult =
+        task.result &&
+        typeof task.result === "object" &&
+        !Array.isArray(task.result)
+          ? task.result
+          : undefined;
       const decision = decideRecurringRun(task, new Date(nowIso));
       if (decision.action === "invalid") {
         await supabase
@@ -133,7 +139,7 @@ Deno.serve(async (req) => {
           started_at: nowIso,
           completed_at: null,
           result: runtimePayloadSchema.parse(
-            freshOccurrenceResult(task.result as Record<string, unknown>),
+            freshOccurrenceResult(previousResult),
           ),
         })
         .eq("id", task.id)

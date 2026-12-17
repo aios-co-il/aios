@@ -1,9 +1,10 @@
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import type { Tables } from "../_shared/database.types.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { CampaignShutdownJob } from "../_shared/client-campaign-shutdown.ts";
+import type { Tables, Json } from "../_shared/database.types.ts";
 import { corsHeaders } from "./config.ts";
 
 /** Where a task's output goes back to, as Carmen stored it: the WhatsApp chat it was started from. */
-export interface TaskNotify {
+export type TaskNotify = {
   surface?: string;
   chat_id: string;
   is_group?: boolean;
@@ -11,15 +12,15 @@ export interface TaskNotify {
   automation_id?: string | null;
   connection_user_id: string | null;
   phone_number?: string;
-}
+};
 
 /** What earlier runs left on the task's result row. */
-export interface TaskCheckpoint {
-  conversation_history?: Array<unknown>;
+export type TaskCheckpoint = {
+  conversation_history?: Array<Json>;
   total_tool_calls?: number;
-  tool_log?: Array<unknown>;
+  tool_log?: Array<Json>;
   notify?: TaskNotify;
-  reminder_delivery?: { message?: unknown };
+  reminder_delivery?: { message?: Json };
   final_output?: string;
   last_output?: string;
   error?: string;
@@ -27,11 +28,11 @@ export interface TaskCheckpoint {
   run_count?: number;
   execution_time_ms?: number;
   completed?: boolean;
-}
+};
 
 /** One run of an agent_tasks row, after it was marked running. */
 export interface TaskRun {
-  supabase: SupabaseClient;
+  supabase: DbClient;
   task: Tables<"agent_tasks">;
   taskId: string;
   checkpoint: TaskCheckpoint;
@@ -51,7 +52,7 @@ export function respond(body: unknown, status = 200): Response {
 export async function requeueForRetry(
   run: TaskRun,
   error: string,
-  extra: Record<string, unknown> = {},
+  extra: { campaign_shutdown_job?: CampaignShutdownJob } = {},
 ): Promise<Response> {
   await run.supabase
     .from("agent_tasks")

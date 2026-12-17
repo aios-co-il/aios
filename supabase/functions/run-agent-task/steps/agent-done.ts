@@ -1,3 +1,4 @@
+import type { Json } from "../../_shared/database.types.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { sendTaskOutput } from "../notify/send-output.ts";
 import { selfInvoke } from "../self-invoke.ts";
@@ -11,8 +12,8 @@ import {
 /** What run-ai-agent answered for one run. */
 interface AgentRunResult {
   output?: string;
-  tools_used?: Array<unknown>;
-  tool_log?: Array<unknown>;
+  tools_used?: Array<Json>;
+  tool_log?: Array<Json>;
 }
 
 /** Whether the AI output says the work is not finished yet. */

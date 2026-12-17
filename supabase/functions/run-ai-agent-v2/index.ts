@@ -1,4 +1,4 @@
-import type { Database } from "../_shared/database.types.ts";
+import type { Database, Json } from "../_shared/database.types.ts";
 import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
 import { corsHeaders, jsonResponse } from "./response.ts";
 import { finalizeRun } from "./finalize.ts";
@@ -11,7 +11,6 @@ import { logStep } from "./log-step.ts";
 // Who may start or resume a run: ./run-access.ts (AIO-661).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import type { Json } from "../_shared/database.types.ts";
 import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import type { RuntimeTool, McpToolWire, RunRow } from "./rows.ts";
 import {
