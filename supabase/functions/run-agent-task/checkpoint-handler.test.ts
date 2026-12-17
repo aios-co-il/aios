@@ -32,7 +32,11 @@ Deno.test(
       },
     });
     const histories: Array<unknown> = [];
-    const fetcher: typeof fetch = async (input, init) => {
+    /** Fake executor transport for this handler call. */
+    async function fetcher(
+      input: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> {
       const request = new Request(input, init);
       if (new URL(request.url).pathname === "/functions/v1/run-ai-agent") {
         histories.push((await request.json()).conversation_history);
@@ -43,7 +47,7 @@ Deno.test(
         });
       }
       return http.fetch(request);
-    };
+    }
     const response = await withRuntime(
       {
         env: {
