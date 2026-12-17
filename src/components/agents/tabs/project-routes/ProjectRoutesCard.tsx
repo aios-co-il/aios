@@ -10,6 +10,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { ProjectRouteEditor } from "./ProjectRouteEditor";
 import { ProjectRoutesEngine } from "./ProjectRoutesEngine";
+import { ProjectRoutesOwnerGrok } from "./ProjectRoutesOwnerGrok";
 import { showWriteFailure } from "./showWriteFailure";
 import {
   useProjectRouteMutations,
@@ -41,6 +42,7 @@ export function ProjectRoutesCard({ tenantId }: { tenantId: string }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <ProjectRoutesEngine tenantId={tenantId} routes={routes.data ?? []} />
+        <ProjectRoutesOwnerGrok tenantId={tenantId} />
         {(routes.data ?? []).map((route) => (
           <div
             key={route.id}

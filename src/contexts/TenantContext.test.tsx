@@ -20,6 +20,10 @@ function table(name: string) {
   return chain;
 }
 
+vi.mock("@/hooks/useCurrentUser", () => ({
+  useCurrentUser: () => ({ userId: "u1", isLoading: false }),
+}));
+
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (name: string) => table(name),
