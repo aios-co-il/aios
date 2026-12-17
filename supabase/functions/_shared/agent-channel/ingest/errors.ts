@@ -1,4 +1,4 @@
-/** Caller supplied ids that cannot be resolved to a Carmen conversation. */
+/** Validation failure before writing a Command Center callback message. */
 export class ChannelReplyValidationError extends Error {
   readonly httpStatus: number;
 
