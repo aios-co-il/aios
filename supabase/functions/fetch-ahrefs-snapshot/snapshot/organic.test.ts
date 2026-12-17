@@ -21,3 +21,17 @@ Deno.test("tracked fallback retains unavailable metrics as null", () => {
     { volume: null, kd: null, cpc: null },
   );
 });
+
+Deno.test(
+  "tracked fallback rejects decimal text that overflows a finite metric",
+  () => {
+    const [row] = organicFromTracked([
+      { keyword: "dentist", volume: "9".repeat(400), kd: 0, cpc: 0 },
+    ]);
+
+    assertEquals(
+      { volume: row.volume, kd: row.kd, cpc: row.cpc },
+      { volume: null, kd: 0, cpc: 0 },
+    );
+  },
+);
