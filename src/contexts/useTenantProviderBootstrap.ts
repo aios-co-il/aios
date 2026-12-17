@@ -16,7 +16,9 @@ interface TenantProviderBootstrapInput {
 }
 
 /** Slug-route deadline and shell gating for TenantProvider. */
-export function useTenantProviderBootstrap(input: TenantProviderBootstrapInput) {
+export function useTenantProviderBootstrap(
+  input: TenantProviderBootstrapInput,
+) {
   const [isBootstrapTimedOut, setIsBootstrapTimedOut] = useState(false);
 
   const slugRouteUnresolved =
