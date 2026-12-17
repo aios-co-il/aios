@@ -1,21 +1,25 @@
-import { subscriberFields } from "./subscriberFields.ts";
 import type { Db } from "../db.ts";
 import { normalizePhone } from "../phone.ts";
 import { json } from "../responses.ts";
+import { subscriberFields } from "./subscriberFields.ts";
 
 /** A ManyChat subscriber found in a message, keyed by its normalized phone. */
 export type Subscriber = { phone: string; subscriberId: string };
 export type SubscribersMap = Map<string, Subscriber>;
 
 /** The subscriber id and phone in one message's ManyChat payload, if both are usable. */
-function subscriberOf(providerData: unknown): Subscriber | null {
-  const fields = subscriberFields(providerData);
+function subscriberOf(providerData: any): Subscriber | null {
   const subscriberId =
-    fields.subscriber.id || fields.subscriber_id || fields.subscriberId;
-  let phone = fields.phone || fields.contact.phone || fields.subscriber.phone;
+    providerData?.subscriber?.id ||
+    providerData?.subscriber_id ||
+    providerData?.subscriberId;
+  let phone =
+    providerData?.phone ||
+    providerData?.contact?.phone ||
+    providerData?.subscriber?.phone;
   // A template placeholder for the phone: use subscriber.id when it looks like a phone.
   if (!phone || phone.startsWith("{{") || phone === "") {
-    const possiblePhone = fields.subscriber.id;
+    const possiblePhone = providerData?.subscriber?.id;
     if (
       possiblePhone &&
       (possiblePhone.startsWith("972") || possiblePhone.startsWith("05"))
@@ -68,5 +72,10 @@ export async function loadSubscribers(
     console.error("❌ Error fetching messages:", messagesError);
     return json({ error: "Failed to fetch messages" }, 500);
   }
-  return subscribersFrom(messages || []);
+  return subscribersFrom(
+    (messages || []).map((message) => ({
+      ...message,
+      raw_provider_data: subscriberFields(message.raw_provider_data),
+    })),
+  );
 }
