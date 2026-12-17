@@ -1,22 +1,68 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { handleStreamableMcpRequest } from "./mcp-streamable-http.ts";
 
-Deno.test(
-  "GET SSE keepalive stops enqueueing after stream cancel",
-  async () => {
-    const res = await handleStreamableMcpRequest(
-      new Request("https://example/functions/v1/carmen-mcp/mcp", {
-        method: "GET",
-        headers: { accept: "text/event-stream" },
-      }),
-      async () => new Response("{}"),
-    );
-    assertEquals(res.status, 200);
-    assertEquals(res.headers.get("content-type"), "text/event-stream");
-    const reader = res.body!.getReader();
-    await reader.read();
-    await reader.cancel();
+const realSetTimeout = globalThis.setTimeout;
+const realSleep = (ms: number) =>
+  new Promise<void>((resolve) => realSetTimeout(resolve, ms));
 
-    await new Promise((r) => setTimeout(r, 30));
+Deno.test(
+  "GET SSE: a client disconnect stops the keepalive without throwing",
+  async () => {
+    const failures: Array<unknown> = [];
+    const onRejection = (e: PromiseRejectionEvent) => {
+      failures.push(e.reason);
+      e.preventDefault();
+    };
+    const onError = (e: ErrorEvent) => {
+      failures.push(e.error ?? e.message);
+      e.preventDefault();
+    };
+    globalThis.addEventListener("unhandledrejection", onRejection);
+    globalThis.addEventListener("error", onError);
+
+    let serverRequest: Request | null = null;
+    const server = Deno.serve(
+      { port: 0, hostname: "127.0.0.1", onListen() {} },
+      (req) => {
+        serverRequest = req;
+        return handleStreamableMcpRequest(req, () =>
+          Promise.resolve(new Response("{}")),
+        );
+      },
+    );
+    const time = new FakeTime();
+    try {
+      const client = new AbortController();
+      const res = await fetch(`http://127.0.0.1:${server.addr.port}/mcp`, {
+        headers: { accept: "text/event-stream" },
+        signal: client.signal,
+      });
+      assertEquals(res.headers.get("content-type"), "text/event-stream");
+      const reader = res.body!.getReader();
+      const first = await reader.read();
+      assertEquals(new TextDecoder().decode(first.value), ": keepalive\n\n");
+
+      client.abort();
+      await reader.cancel().catch(() => undefined);
+      for (let i = 0; i < 100 && !serverRequest!.signal.aborted; i++) {
+        await realSleep(20);
+      }
+      assertEquals(serverRequest!.signal.aborted, true);
+      await realSleep(50);
+
+      // Past several keepalive ticks and the 120s close timer.
+      await time.tickAsync(16_000);
+      await time.tickAsync(16_000);
+      await time.tickAsync(130_000);
+      await realSleep(50);
+
+      assertEquals(failures, []);
+    } finally {
+      time.restore();
+      await server.shutdown();
+      globalThis.removeEventListener("unhandledrejection", onRejection);
+      globalThis.removeEventListener("error", onError);
+    }
   },
 );
