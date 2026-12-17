@@ -16,8 +16,7 @@ import {
   logMeetingBotStep,
 } from "./meeting-pipeline-log.ts";
 import { runRecordingPipeline } from "./recording-pipeline.ts";
-import { defaultBotTopic, type MeetingPlatform } from "./meeting-url.ts";
-import { DEFAULT_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
+import type { MeetingPlatform } from "./meeting-url.ts";
 import {
   defaultMeetingBotTopic,
   isAutoMeetingBotTopic,
