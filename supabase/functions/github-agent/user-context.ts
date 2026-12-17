@@ -1,5 +1,5 @@
-import type { GithubClient } from "./config.ts";
-import type { Tables } from "../_shared/database.types.ts";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { Database, Tables } from "../_shared/database.types.ts";
 import { z } from "npm:zod@3.25.76";
 
 // The roles, module permissions and profile of a user in a tenant. The
@@ -13,7 +13,7 @@ const NO_PROFILE = { data: null };
 
 /** Read roles and permissions, and a member-only profile for the tenant. */
 export async function getUserContext(
-  supabase: GithubClient,
+  supabase: SupabaseClient<Database>,
   userId: string | null,
   tenantId: string,
 ) {

@@ -1,8 +1,6 @@
-import {
-  type AgentRequest,
-  type GithubClient,
-  corsHeaders,
-} from "../config.ts";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { Database } from "../../_shared/database.types.ts";
+import { type AgentRequest, corsHeaders } from "../config.ts";
 import { getUserContext } from "../user-context.ts";
 
 // ==========================================
@@ -10,7 +8,7 @@ import { getUserContext } from "../user-context.ts";
 // ==========================================
 /** Return the target user's existing tenant permission context. */
 export async function handleCheckPermissions(
-  supabase: GithubClient,
+  supabase: SupabaseClient<Database>,
   request: AgentRequest,
   userId: string | null,
   tenantId: string,
