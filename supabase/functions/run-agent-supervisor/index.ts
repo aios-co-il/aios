@@ -5,7 +5,7 @@ import { corsHeaders, jsonResponse } from "./response.ts";
 import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../_shared/database.types.ts";
-import { toolPayloadSchema } from "../_shared/agent-runtime/tool-payload.ts";
+import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
 import { route } from "./route.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
         agent_id: supervisor_agent_id,
         user_id: userId,
         goal,
-        context: toolPayloadSchema.parse(context ?? {}),
+        context: runtimePayloadSchema.parse(context ?? {}),
         status: "running",
         max_steps: 1,
         trigger_source: "supervisor",
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
               body: {
                 agent_id: d.agent_id,
                 goal: d.sub_goal ?? goal,
-                context: toolPayloadSchema.parse(context ?? {}),
+                context: runtimePayloadSchema.parse(context ?? {}),
                 tenant_id,
                 user_id: userId,
                 parent_run_id: parentRun.id,

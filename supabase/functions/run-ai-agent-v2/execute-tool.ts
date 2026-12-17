@@ -1,7 +1,7 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { Json } from "../_shared/database.types.ts";
 import type { RunRow, ToolRow } from "./rows.ts";
-import { toolPayloadSchema } from "../_shared/agent-runtime/tool-payload.ts";
+import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
 import { readMcpOAuth, readMcpResult } from "./tool-contracts.ts";
 
 /** Dispatch a registered tool through edge, MCP or internal execution. */
@@ -65,10 +65,10 @@ export async function executeTool(
       if (ct.includes("text/event-stream")) {
         const m = text.match(/data:\s*(\{[^\n]+\})/);
         parsed = m
-          ? toolPayloadSchema.parse(JSON.parse(m[1]))
+          ? runtimePayloadSchema.parse(JSON.parse(m[1]))
           : { result: text };
       } else {
-        parsed = toolPayloadSchema.parse(JSON.parse(text));
+        parsed = runtimePayloadSchema.parse(JSON.parse(text));
       }
       return readMcpResult(parsed);
     } catch {
