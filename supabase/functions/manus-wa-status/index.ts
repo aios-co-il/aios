@@ -63,7 +63,44 @@ Deno.serve(async (req) => {
         });
       }
 
-      await persistGatewayStatus(integrationId, dataObject);
+      const supabaseSvc = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      );
+      let query = supabaseSvc
+        .from("tenant_integrations")
+        .select("id, tenant_id, api_key, settings, display_name, instance_id")
+        .eq("tenant_id", body.tenantId)
+        .eq("integration_type", "manus_wa")
+        .eq("is_active", true);
+      if (body.integrationId) {
+        query = query.eq("id", body.integrationId);
+      }
+
+      const { data: integrations, error: integErr } = await query;
+      if (integErr) {
+        throw integErr;
+      }
+      if (!integrations?.length) {
+        return new Response(
+          JSON.stringify({ error: "לא נמצא חיבור Manus פעיל לטננט" }),
+          {
+            status: 404,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+
+      const result = await syncManusGroupsForTenant(supabaseSvc, integrations);
+      if (!result.success) {
+        return new Response(JSON.stringify(result), {
+          status: 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const { instanceId, apiKey, integrationId } = body;
@@ -121,23 +158,7 @@ Deno.serve(async (req) => {
 
     // Persist status + phone_number to settings if integrationId provided
     if (integrationId && dataObject?.success) {
-      const supabaseSvc = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      );
-      const { data: cur } = await supabaseSvc
-        .from("tenant_integrations")
-        .select("settings")
-        .eq("id", integrationId)
-        .maybeSingle();
-      const merged = mergeManusSettings(cur?.settings, {
-        status: dataObject.status,
-        phone_number: dataObject.phoneNumber,
-      });
-      await supabaseSvc
-        .from("tenant_integrations")
-        .update({ settings: merged })
-        .eq("id", integrationId);
+      await persistGatewayStatus(integrationId, dataObject);
     }
 
     return new Response(JSON.stringify(data), {
