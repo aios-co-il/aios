@@ -1,3 +1,5 @@
+export { formatLeadStatusValidationError } from "@/hooks/leadPipelineStageErrors";
+
 /** Virtual kanban bucket key (reserved in DB); not a real pipeline stage_key. */
 export const LEAD_PIPELINE_UNASSIGNED_STAGE_KEY = "__aios_kanban_orphan__";
 

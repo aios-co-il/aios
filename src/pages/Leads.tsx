@@ -160,8 +160,8 @@ import {
   stagesForKanbanQuery,
   type LeadValueFilterMode,
 } from "@/lib/leadStageFilter";
-import { formatLeadStatusValidationError } from "@/hooks/leadPipelineStageErrors";
-import { leadKanbanRpcStageIds } from "@/lib/leadPipelineStages";
+// prettier-ignore
+import { formatLeadStatusValidationError, leadKanbanRpcStageIds } from "@/lib/leadPipelineStages";
 import { useKanbanDisplayStages } from "@/hooks/useKanbanDisplayStages";
 import * as followUpFilter from "@/lib/leadFollowUpFilter";
 import * as leadDateRange from "@/lib/leadDateRange";
