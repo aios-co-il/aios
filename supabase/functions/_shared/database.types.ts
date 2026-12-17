@@ -20160,6 +20160,10 @@ export type Database = {
           whatsapp_group: boolean
         }[]
       }
+      client_belongs_to_tenant: {
+        Args: { p_client_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
       client_card_logs_system_sends: {
         Args: { p_tenant: string }
         Returns: boolean
@@ -21275,10 +21279,6 @@ export type Database = {
       release_manychat_destination_lock: {
         Args: { p_destination_key: string }
         Returns: undefined
-      }
-      client_belongs_to_tenant: {
-        Args: { p_client_id: string; p_tenant_id: string }
-        Returns: boolean
       }
       replace_sales_person_agencies: {
         Args: { p_agency_ids?: string[]; p_sales_person_id: string }
