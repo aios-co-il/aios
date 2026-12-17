@@ -2,7 +2,7 @@ import { freshOccurrenceResult } from "../../../../../supabase/functions/_shared
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { When } from "./agentTaskFields";
-import type { StoredAgentTask } from "./agentTaskPayload";
+import type { StoredAgentTaskInput } from "./agentTaskPayload";
 
 import type { AgentTaskPayload } from "./agentTaskPayload";
 
@@ -21,7 +21,7 @@ export async function writeAgentTask({
 }: {
   tenantId: string;
   taskId: string | null;
-  task: StoredAgentTask;
+  task: StoredAgentTaskInput;
   payload: AgentTaskPayload;
   when: When;
   enabled: boolean;

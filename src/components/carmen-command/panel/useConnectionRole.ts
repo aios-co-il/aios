@@ -1,10 +1,5 @@
 import type { Tables } from "@/integrations/supabase/types";
 
-type WaConnectionRow = Pick<
-  Tables<"tenant_integrations">,
-  "id" | "integration_type" | "display_name" | "is_active" | "settings"
->;
-
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +7,11 @@ import {
   resolveCarmenConnectionRole,
   type CarmenConnectionRole,
 } from "../../../../supabase/functions/_shared/carmen-connection-role.ts";
+
+type WaConnectionRow = Pick<
+  Tables<"tenant_integrations">,
+  "id" | "integration_type" | "display_name" | "is_active" | "settings"
+>;
 
 /**
  * Sets a WhatsApp connection's Carmen role; refuses a second primary while
