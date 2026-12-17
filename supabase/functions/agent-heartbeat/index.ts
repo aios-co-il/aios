@@ -164,8 +164,6 @@ Deno.serve(async (req) => {
         .order("created_at", { ascending: false })
         .limit(20);
 
-      const anomalyCount = anomalyTasks?.length || 0;
-
       // 6. Summary for heartbeat_logs
       const summary = buildHeartbeatSummary({
         date: now.toISOString().split("T")[0],
