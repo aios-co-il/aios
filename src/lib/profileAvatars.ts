@@ -1,5 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
 
+export {
+  invalidateSignedProfileImageCache,
+  resetSignedProfileImageCacheForTests,
+  signProfileImage,
+  signedProfileImageQueryOptions,
+  SIGNED_PROFILE_IMAGE_STALE_MS,
+  SIGNED_PROFILE_URL_REFRESH_BUFFER_MS,
+  SIGNED_PROFILE_URL_TTL_SEC,
+} from "./profileAvatarSignedUrl";
+
 const BUCKET = "entity-attachments";
 const EXT: Record<string, string> = {
   "image/png": "png",
@@ -54,50 +64,4 @@ export async function uploadProfileImage(
     throw error;
   }
   return path;
-}
-
-const SIGNED_URL_TTL_SEC = 3600;
-/** Re-sign before expiry so polling does not fetch a new URL every minute. */
-const SIGNED_URL_REFRESH_BUFFER_MS = 5 * 60 * 1000;
-
-const signedProfileUrlCache = new Map<
-  string,
-  { url: string; expiresAtMs: number }
->();
-
-function signedProfileCacheKey(tenantId: string, path: string) {
-  return `${tenantId}:${path}`;
-}
-
-/** @internal Tests reset the in-memory cache between cases. */
-export function resetSignedProfileImageCacheForTests() {
-  signedProfileUrlCache.clear();
-}
-
-export async function signProfileImage(
-  tenantId: string,
-  path: string | undefined | null,
-): Promise<string | undefined> {
-  if (!path || !path.startsWith(`${tenantId}/agent-avatars/`)) {
-    return undefined;
-  }
-  const cacheKey = signedProfileCacheKey(tenantId, path);
-  const cached = signedProfileUrlCache.get(cacheKey);
-  if (
-    cached &&
-    cached.expiresAtMs - Date.now() > SIGNED_URL_REFRESH_BUFFER_MS
-  ) {
-    return cached.url;
-  }
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(path, SIGNED_URL_TTL_SEC);
-  if (error || !data?.signedUrl) {
-    return undefined;
-  }
-  signedProfileUrlCache.set(cacheKey, {
-    url: data.signedUrl,
-    expiresAtMs: Date.now() + SIGNED_URL_TTL_SEC * 1000,
-  });
-  return data.signedUrl;
 }
