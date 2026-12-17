@@ -117,6 +117,14 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "📝",
     sends: "dashboard",
   },
+  "meeting-summary-grok-sweep": {
+    label: "סיכומי פגישות — גיבוי Grok Bot",
+    description:
+      "כל 5 דקות: פגישה שנשלחה ל-Grok Bot ולא הוחזרה תוך מגבלת הזמן עוברת לסיכום Claude/Cursor/מודל.",
+    category: "system",
+    icon: "🤖",
+    sends: "none",
+  },
   "scheduled-report-worker": {
     label: "דוחות מתוזמנים ללקוחות",
     description:

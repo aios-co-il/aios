@@ -11886,6 +11886,78 @@ export type Database = {
           },
         ]
       }
+      meeting_summary_grok_jobs: {
+        Row: {
+          completed_at: string | null
+          context: Json
+          created_at: string
+          dispatched_at: string | null
+          expires_at: string
+          fallback_at: string | null
+          id: string
+          recording_id: string
+          submitted_at: string | null
+          submitted_payload: Json | null
+          summary_job: Json
+          tenant_id: string
+          token_consumed_at: string | null
+          token_hash: string
+          updated_at: string
+          webhook_run_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          context?: Json
+          created_at?: string
+          dispatched_at?: string | null
+          expires_at: string
+          fallback_at?: string | null
+          id?: string
+          recording_id: string
+          submitted_at?: string | null
+          submitted_payload?: Json | null
+          summary_job: Json
+          tenant_id: string
+          token_consumed_at?: string | null
+          token_hash: string
+          updated_at?: string
+          webhook_run_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          context?: Json
+          created_at?: string
+          dispatched_at?: string | null
+          expires_at?: string
+          fallback_at?: string | null
+          id?: string
+          recording_id?: string
+          submitted_at?: string | null
+          submitted_payload?: Json | null
+          summary_job?: Json
+          tenant_id?: string
+          token_consumed_at?: string | null
+          token_hash?: string
+          updated_at?: string
+          webhook_run_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_summary_grok_jobs_recording_fkey"
+            columns: ["tenant_id", "recording_id"]
+            isOneToOne: false
+            referencedRelation: "zoom_recordings"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "meeting_summary_grok_jobs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       meeting_summary_shares: {
         Row: {
           created_at: string
@@ -16048,6 +16120,7 @@ export type Database = {
           id: string
           impersonated_by: string | null
           lead_id: string | null
+          metadata: Json
           notes: string | null
           overdue_creator_notified_at: string | null
           overdue_notified_at: string | null
@@ -16091,6 +16164,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          metadata?: Json
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -16134,6 +16208,7 @@ export type Database = {
           id?: string
           impersonated_by?: string | null
           lead_id?: string | null
+          metadata?: Json
           notes?: string | null
           overdue_creator_notified_at?: string | null
           overdue_notified_at?: string | null
@@ -17362,6 +17437,53 @@ export type Database = {
             columns: ["shared_from_integration_id"]
             isOneToOne: false
             referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_meeting_summary_grok: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          fallback_minutes: number
+          grok_webhook_auth: string | null
+          grok_webhook_secret_id: string | null
+          grok_webhook_secret_last4: string | null
+          grok_webhook_signature_header: string | null
+          grok_webhook_url: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          fallback_minutes?: number
+          grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
+          grok_webhook_secret_last4?: string | null
+          grok_webhook_signature_header?: string | null
+          grok_webhook_url?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          fallback_minutes?: number
+          grok_webhook_auth?: string | null
+          grok_webhook_secret_id?: string | null
+          grok_webhook_secret_last4?: string | null
+          grok_webhook_signature_header?: string | null
+          grok_webhook_url?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_meeting_summary_grok_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -19962,6 +20084,33 @@ export type Database = {
         Args: { p_seconds?: number; p_tenant_id: string }
         Returns: boolean
       }
+      claim_meeting_summary_grok_fallback: {
+        Args: { p_now?: string }
+        Returns: {
+          completed_at: string | null
+          context: Json
+          created_at: string
+          dispatched_at: string | null
+          expires_at: string
+          fallback_at: string | null
+          id: string
+          recording_id: string
+          submitted_at: string | null
+          submitted_payload: Json | null
+          summary_job: Json
+          tenant_id: string
+          token_consumed_at: string | null
+          token_hash: string
+          updated_at: string
+          webhook_run_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meeting_summary_grok_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_next_job: {
         Args: { p_job_types?: string[] }
         Returns: {
@@ -20577,6 +20726,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_meeting_summary_job: {
+        Args: { p_job_id: string; p_token: string }
+        Returns: Json
+      }
       get_signature_by_token: { Args: { _token: string }; Returns: Json }
       get_tenant_home_agency_id: {
         Args: { _tenant_id: string }
@@ -20936,6 +21089,46 @@ export type Database = {
           similarity: number
           tool_name: string
         }[]
+      }
+      meeting_summary_grok_job_start: {
+        Args: {
+          p_context: Json
+          p_recording_id: string
+          p_summary_job: Json
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
+      meeting_summary_grok_job_validate: {
+        Args: { p_job_id: string; p_token: string }
+        Returns: {
+          completed_at: string | null
+          context: Json
+          created_at: string
+          dispatched_at: string | null
+          expires_at: string
+          fallback_at: string | null
+          id: string
+          recording_id: string
+          submitted_at: string | null
+          submitted_payload: Json | null
+          summary_job: Json
+          tenant_id: string
+          token_consumed_at: string | null
+          token_hash: string
+          updated_at: string
+          webhook_run_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "meeting_summary_grok_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      meeting_summary_grok_token_hash: {
+        Args: { p_token: string }
+        Returns: string
       }
       member_outranks: {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }
@@ -21297,6 +21490,10 @@ export type Database = {
         Returns: boolean
       }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
+      resolve_meeting_summary_task_campaigner: {
+        Args: { p_owner: string; p_tenant_id: string }
+        Returns: string
+      }
       resolve_send_recipient: {
         Args: {
           p_address: string
@@ -21532,6 +21729,10 @@ export type Database = {
         Args: { p_integration_id: string; p_token: string }
         Returns: undefined
       }
+      submit_meeting_summary: {
+        Args: { p_job_id: string; p_payload: Json; p_token: string }
+        Returns: Json
+      }
       submit_signature_by_token:
         | {
             Args: { _ip?: string; _signature_data: string; _token: string }
@@ -21603,6 +21804,18 @@ export type Database = {
       tenant_integration_api_key: {
         Args: { p_integration_id: string }
         Returns: string
+      }
+      tenant_meeting_summary_grok_secret_delete: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
+      }
+      tenant_meeting_summary_grok_secret_get: {
+        Args: { p_tenant_id: string }
+        Returns: string
+      }
+      tenant_meeting_summary_grok_secret_set: {
+        Args: { p_secret: string; p_tenant_id: string }
+        Returns: undefined
       }
       tenant_member_is_owner: {
         Args: { p_tenant_id: string; p_user_id: string }
