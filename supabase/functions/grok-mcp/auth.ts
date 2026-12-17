@@ -1,5 +1,12 @@
+import { isAuthorizedMcpBearer } from "../_shared/mcp-bearer-gate.ts";
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+
+const BEARER_ENV_KEYS = ["GROK_MCP_BEARER", "CURSOR_MCP_BEARER"];
+
+export function isAuthorizedBearer(bearer: string | undefined): boolean {
+  return isAuthorizedMcpBearer(bearer, BEARER_ENV_KEYS, "grok-mcp");
+}
 
 export function bearerFrom(req: Request): string | undefined {
   const h =
@@ -9,12 +16,6 @@ export function bearerFrom(req: Request): string | undefined {
   }
   const m = h.match(/^Bearer\s+(.+)$/i);
   return m ? m[1].trim() : undefined;
-}
-
-export function requiredBearer(): string {
-  return (
-    Deno.env.get("GROK_MCP_BEARER") || Deno.env.get("CURSOR_MCP_BEARER") || ""
-  );
 }
 
 export async function resolveContext(

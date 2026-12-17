@@ -1,11 +1,16 @@
-import { assertEquals, assertRejects } from "jsr:@std/assert@1";
-import { ChannelReplyValidationError } from "./errors.ts";
+import { assertEquals } from "jsr:@std/assert@1";
+import {
+  CHANNEL_REPLY_NOT_FOUND_MESSAGE,
+  ChannelReplyValidationError,
+} from "./errors.ts";
 import { resolveIngestTargets } from "./resolve-targets.ts";
 
 const CONV = "07b211ef-ba94-4c34-bf63-abb507dad926";
 const SESS = "7e881b5b-1be0-456d-a5c7-94c90b69f189";
 const TENANT = "2dcdaac6-41bf-42cc-86bf-9a0b4b2e6019";
 const OTHER_CONV = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+const OTHER_TENANT = "00000000-0000-0000-0000-000000000001";
+const MISSING_SESS = "11111111-2222-3333-4444-555555555555";
 
 function mockSb(tables: {
   sessions?: Record<string, unknown>;
@@ -41,6 +46,19 @@ function mockSb(tables: {
   };
 }
 
+async function expectNeutral404(fn: () => Promise<unknown>) {
+  try {
+    await fn();
+    throw new Error("expected rejection");
+  } catch (e) {
+    if (!(e instanceof ChannelReplyValidationError)) {
+      throw e;
+    }
+    assertEquals(e.httpStatus, 404);
+    assertEquals(e.message, CHANNEL_REPLY_NOT_FOUND_MESSAGE);
+  }
+}
+
 Deno.test(
   "resolveIngestTargets derives conversation from session",
   async () => {
@@ -66,53 +84,7 @@ Deno.test(
   },
 );
 
-Deno.test(
-  "resolveIngestTargets rejects using session uuid as conversation_id",
-  async () => {
-    const sb = mockSb({
-      sessions: {
-        [SESS]: {
-          id: SESS,
-          conversation_id: CONV,
-          tenant_id: TENANT,
-          provider: "grok",
-        },
-      },
-      conversations: { [CONV]: TENANT },
-    });
-    await assertRejects(
-      () =>
-        resolveIngestTargets(sb as any, {
-          conversation_id: SESS,
-          session_id: SESS,
-          content: "hi",
-        }),
-      ChannelReplyValidationError,
-      "look swapped",
-    );
-  },
-);
-
-Deno.test(
-  "resolveIngestTargets rejects missing conversation when tenant is hinted",
-  async () => {
-    const sb = mockSb({
-      conversations: {},
-    });
-    await assertRejects(
-      () =>
-        resolveIngestTargets(sb as any, {
-          conversation_id: OTHER_CONV,
-          tenant_id: TENANT,
-          content: "hi",
-        }),
-      ChannelReplyValidationError,
-      "was not found",
-    );
-  },
-);
-
-Deno.test("resolveIngestTargets rejects tenant mismatch", async () => {
+Deno.test("neutral 404 for swapped session and conversation ids", async () => {
   const sb = mockSb({
     sessions: {
       [SESS]: {
@@ -124,15 +96,58 @@ Deno.test("resolveIngestTargets rejects tenant mismatch", async () => {
     },
     conversations: { [CONV]: TENANT },
   });
-  await assertRejects(
-    () =>
-      resolveIngestTargets(sb as any, {
+  await expectNeutral404(() =>
+    resolveIngestTargets(sb as any, {
+      conversation_id: SESS,
+      session_id: SESS,
+      content: "hi",
+    }),
+  );
+});
+
+Deno.test("neutral 404 for missing or foreign conversation", async () => {
+  const sb = mockSb({ conversations: { [CONV]: TENANT } });
+  await expectNeutral404(() =>
+    resolveIngestTargets(sb as any, {
+      conversation_id: OTHER_CONV,
+      tenant_id: TENANT,
+      content: "hi",
+    }),
+  );
+  await expectNeutral404(() =>
+    resolveIngestTargets(sb as any, {
+      conversation_id: CONV,
+      tenant_id: OTHER_TENANT,
+      content: "hi",
+    }),
+  );
+});
+
+Deno.test("neutral 404 for missing or foreign session", async () => {
+  const sb = mockSb({
+    sessions: {
+      [SESS]: {
+        id: SESS,
         conversation_id: CONV,
-        session_id: SESS,
-        tenant_id: "00000000-0000-0000-0000-000000000001",
-        content: "hi",
-      }),
-    ChannelReplyValidationError,
-    "tenant_id does not match",
+        tenant_id: TENANT,
+        provider: "grok",
+      },
+    },
+    conversations: { [CONV]: TENANT },
+  });
+  await expectNeutral404(() =>
+    resolveIngestTargets(sb as any, {
+      conversation_id: CONV,
+      session_id: MISSING_SESS,
+      content: "hi",
+    }),
+  );
+  await expectNeutral404(() =>
+    resolveIngestTargets(sb as any, {
+      conversation_id: CONV,
+      session_id: SESS,
+      tenant_id: OTHER_TENANT,
+      content: "hi",
+    }),
   );
 });

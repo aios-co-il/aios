@@ -69,7 +69,7 @@ export async function handleTool(
   const payload: CallbackPayload = {
     tenant_id: tenantId,
     conversation_id: conversationId,
-    session_id: session ? sessionId : undefined,
+    session_id: sessionId || undefined,
     origin,
     content,
     event_type: eventType,

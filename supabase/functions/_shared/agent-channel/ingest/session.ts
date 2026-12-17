@@ -1,5 +1,6 @@
 import type { CallbackPayload, ChannelProvider } from "../types.ts";
 import { getRunningSession, loadSession, serviceClient } from "../store.ts";
+import { channelReplyNotFound } from "./errors.ts";
 
 /** The session a callback answers: by its id, else the conversation's running one. */
 export async function resolveSession(
@@ -12,6 +13,7 @@ export async function resolveSession(
     if (byId) {
       return byId;
     }
+    throw channelReplyNotFound();
   }
   if (
     !payload.conversation_id ||

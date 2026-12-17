@@ -1,6 +1,6 @@
 import { corsHeaders } from "../_shared/cors.ts";
 import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
-import { mcpBearer } from "../_shared/agent-channel/hmac.ts";
+import { isAuthorizedMcpBearer } from "../_shared/mcp-bearer-gate.ts";
 import { TOOLS } from "./tool-schemas.ts";
 import { handleTool } from "./tools.ts";
 
@@ -77,8 +77,13 @@ Deno.serve(async (req) => {
     params?: { name?: string; arguments?: Record<string, unknown> };
   };
 
-  const gate = mcpBearer();
-  if (gate && bearerFrom(req) !== gate) {
+  if (
+    !isAuthorizedMcpBearer(
+      bearerFrom(req),
+      ["AGENT_CHANNEL_MCP_BEARER", "CURSOR_MCP_BEARER", "GROK_MCP_BEARER"],
+      "agent-channel-mcp",
+    )
+  ) {
     return rpcError(
       id,
       -32001,

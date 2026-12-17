@@ -2,13 +2,33 @@ import { hmacSha256Hex, timingSafeEqual } from "../security.ts";
 
 const TOKEN_VERSION = "v1";
 
+const CALLBACK_SECRET_ENV_KEYS = [
+  "AGENT_CHANNEL_CALLBACK_SECRET",
+  "CURSOR_MCP_BEARER",
+  "GROK_MCP_BEARER",
+] as const;
+
 export function callbackSecret(): string {
-  return (
-    Deno.env.get("AGENT_CHANNEL_CALLBACK_SECRET") ||
-    Deno.env.get("CURSOR_MCP_BEARER") ||
-    Deno.env.get("GROK_MCP_BEARER") ||
-    ""
+  for (const key of CALLBACK_SECRET_ENV_KEYS) {
+    const value = (Deno.env.get(key) || "").trim();
+    if (value) {
+      return value;
+    }
+  }
+  return "";
+}
+
+/** False when every callback-signing secret env var is missing or empty. */
+export function isCallbackSecretConfigured(
+  logTag = "agent-channel-callback",
+): boolean {
+  if (callbackSecret()) {
+    return true;
+  }
+  console.error(
+    `[${logTag}] Callback signing secret not configured; rejecting request (expected one of: ${CALLBACK_SECRET_ENV_KEYS.join(", ")})`,
   );
+  return false;
 }
 
 export function mcpBearer(): string {
