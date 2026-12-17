@@ -126,66 +126,7 @@ CREATE POLICY "Users can insert clients in their tenants"
     )
   );
 
-DROP POLICY IF EXISTS "Users can create leads in their tenants" ON public.leads;
-CREATE POLICY "Users can create leads in their tenants"
-  ON public.leads
-  FOR INSERT
-  WITH CHECK (
-    public.is_super_admin(auth.uid())
-    OR EXISTS (
-      SELECT 1
-      FROM public.user_roles ur
-      WHERE ur.user_id = auth.uid()
-        AND ur.tenant_id = leads.tenant_id
-        AND ur.role = ANY (
-          ARRAY[
-            'owner'::public.app_role,
-            'team_manager'::public.app_role,
-            'campaigner'::public.app_role,
-            'sales_person'::public.app_role
-          ]
-        )
-    )
-  );
-
-DROP POLICY IF EXISTS "Users can update leads in their tenants" ON public.leads;
-CREATE POLICY "Users can update leads in their tenants"
-  ON public.leads
-  FOR UPDATE
-  USING (
-    public.is_super_admin(auth.uid())
-    OR EXISTS (
-      SELECT 1
-      FROM public.user_roles ur
-      WHERE ur.user_id = auth.uid()
-        AND ur.tenant_id = leads.tenant_id
-        AND ur.role = ANY (
-          ARRAY[
-            'owner'::public.app_role,
-            'team_manager'::public.app_role,
-            'campaigner'::public.app_role,
-            'sales_person'::public.app_role
-          ]
-        )
-    )
-  )
-  WITH CHECK (
-    public.is_super_admin(auth.uid())
-    OR EXISTS (
-      SELECT 1
-      FROM public.user_roles ur
-      WHERE ur.user_id = auth.uid()
-        AND ur.tenant_id = leads.tenant_id
-        AND ur.role = ANY (
-          ARRAY[
-            'owner'::public.app_role,
-            'team_manager'::public.app_role,
-            'campaigner'::public.app_role,
-            'sales_person'::public.app_role
-          ]
-        )
-    )
-  );
+-- Leads INSERT/UPDATE tautology was fixed in 20261207160000_leads_rls_initplan; do not replace here.
 
 DROP POLICY IF EXISTS "Users can manage their own integrations" ON public.tenant_integrations;
 CREATE POLICY "Users can manage their own integrations"
