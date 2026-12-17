@@ -13,6 +13,8 @@ $$;
 COMMENT ON FUNCTION public.lead_pipeline_kanban_orphan_stage_key() IS
   'Virtual kanban column key for leads whose status is not an active pipeline stage; not a real stage_key.';
 
+REVOKE ALL ON FUNCTION public.lead_pipeline_kanban_orphan_stage_key() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.aios_db_session_may_bypass_lead_guards()
 RETURNS boolean
 LANGUAGE sql
