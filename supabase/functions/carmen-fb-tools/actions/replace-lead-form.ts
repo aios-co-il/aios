@@ -15,7 +15,7 @@ export async function replaceLeadForm(
     return err("fb_api_error", 400, { fb_error: ad.error });
   }
   if (!ad.creative) {
-    throw new TypeError("Source ad has no creative");
+    throw new TypeError("Cannot read properties of undefined (reading 'id')");
   }
   const before = await fbGet(ad.creative.id, "object_story_spec,name", token);
   const spec = before.object_story_spec || {};
