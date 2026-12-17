@@ -1,4 +1,4 @@
-/** Shown when /t/:slug exists in the URL but not in this Supabase environment. */
+/** Shown for a /t/:slug the signed-in user cannot open (missing or no access). */
 export function TenantSlugNotFound({ slug }: { slug: string }) {
   return (
     <div
@@ -6,7 +6,7 @@ export function TenantSlugNotFound({ slug }: { slug: string }) {
       className="min-h-screen flex items-center justify-center p-8 text-center"
     >
       <p className="text-muted-foreground">
-        הארגון בשם <span className="font-medium">{slug}</span> לא נמצא בסביבה
+        לא ניתן לגשת לארגון <span className="font-medium">{slug}</span> בסביבה
         הזו.
       </p>
     </div>
