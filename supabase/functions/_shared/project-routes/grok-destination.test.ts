@@ -11,6 +11,7 @@ Deno.test("isAllowedGrokWebhookUrl accepts api2 https webhooks only", () => {
     !isAllowedGrokWebhookUrl("http://api2.cursor.sh/automations/webhook/x"),
   );
   assert(!isAllowedGrokWebhookUrl("https://evil.example/hook"));
+  assert(!isAllowedGrokWebhookUrl("https://api2.cursor.sh.evil.example/hook"));
 });
 
 Deno.test("grokAuthOf builds bearer and hmac auth", () => {
