@@ -1,6 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { DEFAULT_ASSISTANT_NAME } from "../carmen/assistant-name.ts";
+import { defaultBotTopic } from "../meeting-url.ts";
 import {
+  defaultMeetingBotTopic,
+  isAutoMeetingBotTopic,
   RECALL_BOT_NAME_MAX_LENGTH,
   meetingBotAssistantLabel,
   meetingBotName,
@@ -44,4 +47,44 @@ Deno.test("bot_name is capped for Recall while keeping the suffix", () => {
   const name = meetingBotName(long);
   assertEquals(name.length <= RECALL_BOT_NAME_MAX_LENGTH, true);
   assertEquals(name.endsWith(" · מתמלל ומסכם"), true);
+});
+
+Deno.test(
+  "bot_name caps code units when many combining marks stack on one base",
+  () => {
+    const combiningMarks = "\u0301".repeat(5000);
+    const name = meetingBotName(`א${combiningMarks}`);
+    assertEquals(name.length <= RECALL_BOT_NAME_MAX_LENGTH, true);
+    assertEquals(name.endsWith(" · מתמלל ומסכם"), true);
+  },
+);
+
+Deno.test("sanitizing keeps ZWJ inside emoji sequences", () => {
+  const family = "👩\u200d👩\u200d👧";
+  assertEquals(sanitizeMeetingBotAssistantName(family), family);
+});
+
+Deno.test(
+  "default meeting bot topic uses the sanitized assistant label",
+  () => {
+    assertEquals(
+      defaultMeetingBotTopic("zoom", "  מיני  מי "),
+      defaultBotTopic("zoom", "מיני מי"),
+    );
+    assertEquals(
+      defaultMeetingBotTopic("zoom", "מיני\u202eמי"),
+      defaultBotTopic("zoom", "מינימי"),
+    );
+  },
+);
+
+Deno.test("meetingBotName works without Intl.Segmenter", () => {
+  const intl = Intl as typeof Intl & { Segmenter?: unknown };
+  const segmenter = intl.Segmenter;
+  try {
+    intl.Segmenter = undefined;
+    assertEquals(meetingBotName("מיני מי"), "מיני מי · מתמלל ומסכם");
+  } finally {
+    intl.Segmenter = segmenter;
+  }
 });
