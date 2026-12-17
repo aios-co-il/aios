@@ -24,6 +24,10 @@ If Grok does not submit within `fallback_minutes` (default 15), `meeting-summary
 
 **Merge order:** migration PR B → PR A (dispatch + persist + sweep) → PR C (UI). A and C are safe to review in parallel; they fail CI until B is on `develop`.
 
+## Settings UI
+
+Carmen **מוחות וחיבורים** (`BrainConnectionsTab`) shows `MeetingSummaryGrokCard` only when `isSuperAdmin`. The `meeting-summary-grok-settings` edge calls `requireProjectRouteOwner` (super admin + tenant membership). Tenant owners see read-only status via RLS if exposed elsewhere; they cannot edit webhook URL or secret.
+
 ## MCP role
 
 Grok Bot calls Supabase MCP `execute_sql` with **service_role** (same as `claude_send_as_david`):

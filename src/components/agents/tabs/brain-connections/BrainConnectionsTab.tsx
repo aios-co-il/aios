@@ -125,6 +125,7 @@ export function BrainConnectionsTab() {
           {byType(type).map(card)}
         </div>
       ))}
+      {/* Grok meeting-summary webhook URL/secret: super admin only (David external bot). */}
       {isSuperAdmin && (
         <>
           <MeetingSummaryGrokCard tenantId={tenantId} />
