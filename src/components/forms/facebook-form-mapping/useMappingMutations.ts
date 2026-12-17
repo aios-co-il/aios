@@ -1,4 +1,5 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- integration settings JSON is untyped */
+import { rawFormMappings } from "./formMappings";
+import type { JsonColumnObject } from "@/lib/jsonFields";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,7 +7,10 @@ import type { FacebookForm } from "./types";
 import type { EditorState } from "./useEditorState";
 
 /** Writes the integration's settings JSON. */
-async function writeSettings(integrationId: string, settings: any) {
+async function writeSettings(
+  integrationId: string,
+  settings: JsonColumnObject,
+) {
   const { error } = await supabase
     .from("tenant_integrations")
     .update({ settings, updated_at: new Date().toISOString() })
@@ -39,7 +43,7 @@ async function subscribePage(integrationId: string, pageId: string) {
 export function useMappingMutations(
   tenantId: string,
   integrationId: string | null,
-  existingSettings: any,
+  existingSettings: JsonColumnObject | null | undefined,
   s: EditorState,
   selectedForm: FacebookForm | undefined,
 ) {
@@ -61,7 +65,7 @@ export function useMappingMutations(
         throw new Error("חסרים פרטי אינטגרציה או טופס");
       }
       const currentSettings = existingSettings || {};
-      const formMappings = currentSettings.form_mappings || {};
+      const formMappings = rawFormMappings(currentSettings);
       const ids = s.selectedSalesPersonIds;
       formMappings[s.selectedFormId] = {
         field_mappings: s.fieldMappings,
@@ -99,7 +103,7 @@ export function useMappingMutations(
         throw new Error("חסר מזהה אינטגרציה");
       }
       const currentSettings = existingSettings || {};
-      const formMappings = { ...(currentSettings.form_mappings || {}) };
+      const formMappings = rawFormMappings(currentSettings);
       delete formMappings[formIdToDelete];
       await writeSettings(integrationId, {
         ...currentSettings,

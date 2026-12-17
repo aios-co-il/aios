@@ -3,23 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Megaphone,
-  Briefcase,
-  ChevronDown,
-  ChevronUp,
-  LayoutGrid,
-  MessageSquare,
-  Pencil,
-} from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Megaphone, Briefcase, ChevronDown, ChevronUp, LayoutGrid, MessageSquare, Pencil } from "lucide-react";
 import { ContactValue } from "@/components/contact/ContactValue";
 import { AddCampaignerForm } from "@/components/forms/AddCampaignerForm";
 import { Button } from "@/components/ui/button";
@@ -71,7 +56,7 @@ export default function Campaigners() {
           .select("campaigner_id")
           .in("agency_id", crossTenantAgencyIds);
         crossTenantCampaignerIds = Array.from(
-          new Set((caRows || []).map((r: any) => r.campaigner_id)),
+          new Set((caRows || []).map((r) => r.campaigner_id)),
         );
       }
 
@@ -112,7 +97,7 @@ export default function Campaigners() {
         ...campaigner,
         client_team:
           campaigner.client_team?.filter(
-            (ct: any) =>
+            (ct) =>
               ct.clients?.status === "active" ||
               ct.clients?.status === "onboarding",
           ) || [],
@@ -128,9 +113,9 @@ export default function Campaigners() {
     if (!selectedAgency || selectedAgency === "all") {
       return campaigners;
     }
-    return campaigners.filter((campaigner: any) =>
+    return campaigners.filter((campaigner) =>
       campaigner.campaigner_agencies?.some(
-        (ca: any) => ca.agency_id === selectedAgency,
+        (ca: { agency_id: string }) => ca.agency_id === selectedAgency,
       ),
     );
   }, [campaigners, selectedAgency]);
@@ -173,7 +158,7 @@ export default function Campaigners() {
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {filteredCampaigners?.map((campaigner: any) => (
+            {filteredCampaigners?.map((campaigner) => (
               <Card
                 key={campaigner.id}
                 className="shadow-card hover:shadow-lg transition-all hover:scale-[1.02]"
@@ -202,7 +187,7 @@ export default function Campaigners() {
                           campaigner.campaigner_agencies.length > 0 && (
                             <p className="text-xs text-muted-foreground mt-1">
                               {(campaigner.campaigner_agencies || [])
-                                .map((ca: any) => ca?.agencies?.name)
+                                .map((ca) => ca?.agencies?.name)
                                 .filter(Boolean)
                                 .join(", ") || "—"}
                             </p>
@@ -292,15 +277,13 @@ export default function Campaigners() {
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
-                                {campaigner.client_team.map(
-                                  (assignment: any) => (
-                                    <TableRow key={assignment.id}>
-                                      <TableCell className="font-medium">
-                                        {assignment.clients?.name ?? "—"}
-                                      </TableCell>
-                                    </TableRow>
-                                  ),
-                                )}
+                                {campaigner.client_team.map((assignment) => (
+                                  <TableRow key={assignment.id}>
+                                    <TableCell className="font-medium">
+                                      {assignment.clients?.name ?? "—"}
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
                               </TableBody>
                             </Table>
                           </div>

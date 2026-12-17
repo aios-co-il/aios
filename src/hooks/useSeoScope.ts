@@ -1,54 +1,10 @@
+import type { SeoCrmTable, SeoScope } from "./useSeoScopeTypes";
+export type { SeoScope } from "./useSeoScopeTypes";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  normalizeSeoDomain,
-  selectSeoTableForClient,
-  seoTableDomain,
-} from "@/lib/seoDomain";
 
-/**
- * Resolves the full "scope" for SEO data of a given client, regardless of
- * which tenant the user is currently viewing the system from.
- *
- * Why this exists:
- *   YTS (and other shared-agency clients) live in tenant DMM, but their
- *   SEO/Ahrefs/GSC/GA tables and integrations were created under tenant
- *   MarketingCaptain. A naive "filter by current tenant" loses all the data.
- *
- *   The right notion of access is "this client + agencies the current tenant
- *   can access via agency_tenant_access". RLS on the underlying tables already
- *   enforces what the user can read, so we just need to STOP narrowing the
- *   query to the active tenant.
- */
-export interface SeoScope {
-  clientId: string;
-  /** The client's "home" tenant (clients.tenant_id) */
-  clientTenantId: string | null;
-  /** The client's agency_id */
-  agencyId: string | null;
-  /** The client's own website, as stored on the client record. */
-  clientWebsite: string | null;
-  /** Search Console property URL on the client card (SEO clients). */
-  clientGscSiteUrl: string | null;
-  /**
-   * The domain every SEO artifact for this client must belong to (normalized,
-   * no protocol / www). Prefers the client's website, falls back to the domain
-   * on the resolved SEO table. Empty when we have no signal.
-   */
-  expectedDomain: string;
-  /**
-   * All tenant_ids that may legitimately host SEO artifacts for this client.
-   * Includes the client's home tenant + every tenant that shares the agency
-   * via agency_tenant_access (both directions).
-   */
-  accessibleTenantIds: Array<string>;
-  /** The SEO/Ahrefs crm_table for this client, looked up across all accessible tenants. */
-  seoTable: any | null;
-  /** GA crm_tables for this client, across all accessible tenants. */
-  gaTables: Array<any>;
-  /** GSC crm_tables for this client, across all accessible tenants. */
-  gscTables: Array<any>;
-}
+import { withSeoTableSettings } from "@/types/marketingPipeline";
+import { normalizeSeoDomain, selectSeoTableForClient, seoTableDomain } from "@/lib/seoDomain";
 
 export function useSeoScope(clientId: string | undefined) {
   return useQuery<SeoScope>({
@@ -116,9 +72,9 @@ export function useSeoScope(clientId: string | undefined) {
       //    When several tables claim the client, the one tracking the client's
       //    own domain wins — a stray table for another site must never become
       //    the source of truth for this client's SEO report.
-      let seoTable: any = null;
-      let gaTables: Array<any> = [];
-      let gscTables: Array<any> = [];
+      let seoTable: SeoScope["seoTable"] = null;
+      let gaTables: Array<SeoCrmTable> = [];
+      let gscTables: Array<SeoCrmTable> = [];
 
       if (accessibleTenantIds.length > 0) {
         const { data: seoCandidates } = await supabase
@@ -148,16 +104,14 @@ export function useSeoScope(clientId: string | undefined) {
           ]);
 
         const all = relatedTables || [];
-        const settingsClientId = (table: {
-          integration_settings?: unknown;
-        }) => {
+        function settingsClientId(table: { integration_settings?: unknown }) {
           const settings = (table.integration_settings || {}) as Record<
             string,
             unknown
           >;
           const id = settings.clientId ?? settings.client_id;
           return typeof id === "string" ? id : null;
-        };
+        }
         const seoSettings = (seoTable?.integration_settings || {}) as Record<
           string,
           unknown
@@ -173,27 +127,34 @@ export function useSeoScope(clientId: string | undefined) {
         // Keep this client's tables (any accessible tenant) plus the explicitly
         // saved link. Do not offer every Analytics property in the tenant —
         // a link to another client's table 403s for campaigners.
-        const forThisClient = (
+        function forThisClient(
           table: {
             id: string;
             client_id?: string | null;
             integration_settings?: unknown;
           },
           savedId: string | null,
-        ) =>
-          table.client_id === clientId ||
-          settingsClientId(table) === clientId ||
-          (!!savedId && table.id === savedId);
-        gaTables = all.filter(
-          (t) =>
-            t.integration_type === "google_analytics" &&
-            forThisClient(t, savedGaId),
-        );
-        gscTables = all.filter(
-          (t) =>
-            t.integration_type === "google_search_console" &&
-            forThisClient(t, savedGscId),
-        );
+        ) {
+          return (
+            table.client_id === clientId ||
+            settingsClientId(table) === clientId ||
+            (!!savedId && table.id === savedId)
+          );
+        }
+        gaTables = all
+          .filter(
+            (t) =>
+              t.integration_type === "google_analytics" &&
+              forThisClient(t, savedGaId),
+          )
+          .map(withSeoTableSettings);
+        gscTables = all
+          .filter(
+            (t) =>
+              t.integration_type === "google_search_console" &&
+              forThisClient(t, savedGscId),
+          )
+          .map(withSeoTableSettings);
       }
 
       return {

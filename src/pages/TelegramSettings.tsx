@@ -4,15 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  ArrowLeft,
-  Send,
-  Bot,
-  CheckCircle,
-  XCircle,
-  Loader2,
-  Share2,
-} from "lucide-react";
+import { ArrowLeft, Send, Bot, CheckCircle, XCircle, Loader2, Share2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useTenant } from "@/contexts/TenantContext";
@@ -143,7 +135,7 @@ export default function TelegramSettings() {
   });
 
   const isConnected = botState?.is_active;
-  const isShared = !!(botState as any)?.shared_from_state_id;
+  const isShared = !!botState?.shared_from_state_id;
 
   return (
     <div className="h-full overflow-y-auto">

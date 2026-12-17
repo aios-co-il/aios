@@ -1,27 +1,14 @@
+import type { StageTemplate, MarketingTrack, DefaultStage } from "./ensurePipelineTypes";
+export type { MarketingTrack } from "./ensurePipelineTypes";
 import { supabase } from "@/integrations/supabase/client";
 
-export type MarketingTrack = "campaigns" | "seo_geo" | "social_organic";
+import { isApprovalMode } from "@/types/marketingPipeline";
 
 export const TRACK_LABELS: Record<MarketingTrack, string> = {
   campaigns: "קמפיינים",
   seo_geo: "SEO / GEO",
   social_organic: "סושיאל אורגני",
 };
-
-interface DefaultStage {
-  stage_type:
-    | "strategy"
-    | "copy"
-    | "creative"
-    | "target_paid"
-    | "target_seo"
-    | "target_organic"
-    | "measurement";
-  name: string;
-  position_x: number;
-  position_y: number;
-  sort_order: number;
-}
 
 function buildDefaultStages(track: MarketingTrack): Array<DefaultStage> {
   const targetByTrack: Record<MarketingTrack, DefaultStage> = {
@@ -126,8 +113,8 @@ export async function ensurePipelineForClient({
         .eq("tenant_id", tenantId)
         .eq("track", track);
 
-      const tplByStageType: Record<string, any> = {};
-      (templates ?? []).forEach((t: any) => {
+      const tplByStageType: Record<string, StageTemplate> = {};
+      (templates ?? []).forEach((t) => {
         tplByStageType[t.stage_type] = t;
       });
 
@@ -140,7 +127,9 @@ export async function ensurePipelineForClient({
             ...s,
             name: tpl?.name ?? s.name,
             agent_id: tpl?.default_agent_id ?? null,
-            approval_mode: tpl?.default_approval_mode ?? "manual",
+            approval_mode: isApprovalMode(tpl?.default_approval_mode)
+              ? tpl.default_approval_mode
+              : "manual",
             configuration: {
               instructions: tpl?.default_instructions ?? "",
               tools: tpl?.default_tools ?? [],
@@ -177,8 +166,8 @@ export async function ensurePipelineForClient({
     .eq("tenant_id", tenantId)
     .eq("track", track);
 
-  const tplByStageType: Record<string, any> = {};
-  (templates ?? []).forEach((t: any) => {
+  const tplByStageType: Record<string, StageTemplate> = {};
+  (templates ?? []).forEach((t) => {
     tplByStageType[t.stage_type] = t;
   });
 
@@ -191,7 +180,9 @@ export async function ensurePipelineForClient({
         ...s,
         name: tpl?.name ?? s.name,
         agent_id: tpl?.default_agent_id ?? null,
-        approval_mode: tpl?.default_approval_mode ?? "manual",
+        approval_mode: isApprovalMode(tpl?.default_approval_mode)
+          ? tpl.default_approval_mode
+          : "manual",
         configuration: {
           instructions: tpl?.default_instructions ?? "",
           tools: tpl?.default_tools ?? [],

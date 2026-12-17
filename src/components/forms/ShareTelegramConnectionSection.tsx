@@ -1,25 +1,16 @@
+import { sharedIntegrationTenants } from "./sharedIntegrationTenants";
+import type { ShareTelegramConnectionSectionProps } from "./ShareTelegramConnectionSectionTypes";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Share2, Loader2, CheckCircle2 } from "lucide-react";
-
-interface ShareTelegramConnectionSectionProps {
-  botStateId: string;
-  currentTenantId: string;
-}
 
 export function ShareTelegramConnectionSection({
   botStateId,
@@ -42,13 +33,7 @@ export function ShareTelegramConnectionSection({
       if (error) {
         throw error;
       }
-      return (data || [])
-        .filter((tu) => tu.tenant_id !== currentTenantId && tu.tenants)
-        .map((tu) => ({
-          id: (tu.tenants as any).id,
-          name: (tu.tenants as any).name,
-          slug: (tu.tenants as any).slug,
-        }));
+      return sharedIntegrationTenants(data || [], currentTenantId);
     },
     enabled: !!user?.id && !!currentTenantId,
   });

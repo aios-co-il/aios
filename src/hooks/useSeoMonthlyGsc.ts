@@ -1,45 +1,19 @@
+import { monthBounds } from "./monthBounds";
+import type { SeoMonthlyGscPeriods, SeoMonthlyGscResult } from "./useSeoMonthlyGscTypes";
+export type {
+  SeoMonthlyGscPeriods,
+  SeoMonthlyGscResult,
+} from "./useSeoMonthlyGscTypes";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserIntegrations } from "@/hooks/useUserIntegrations";
 import { useResolvedGscIntegration } from "@/hooks/useResolvedGscIntegration";
 import { seoDomainsMatch } from "@/lib/seoDomain";
+import { isJsonObject, jsonString } from "@/lib/jsonFields";
 import type { GscKeywordData } from "@/components/dynamic-tables/seo/GscIntegration";
 
-export type SeoMonthlyGscPeriods = {
-  /** Search Console rows for the selected month. */
-  current: Array<GscKeywordData>;
-  /** Rows for the month before the selected one. */
-  prev: Array<GscKeywordData>;
-  /** Rows for the first month of the campaign (the "since we started" baseline). */
-  baseline: Array<GscKeywordData>;
-};
-
-export type SeoMonthlyGscResult = SeoMonthlyGscPeriods & {
-  siteUrl: string | null;
-  /** First day of the baseline month, or null when there is nothing to compare to. */
-  baselineMonth: string | null;
-  isLoading: boolean;
-  isAvailable: boolean;
-};
-
 const EMPTY: SeoMonthlyGscPeriods = { current: [], prev: [], baseline: [] };
-
-function monthBounds(month: string): { startDate: string; endDate: string } {
-  const start = new Date(`${month}T12:00:00`);
-  start.setDate(1);
-  const end = new Date(start);
-  end.setMonth(end.getMonth() + 1);
-  end.setDate(0);
-  const iso = (d: Date) => d.toISOString().split("T")[0];
-  // Search Console has no data for the future; never ask beyond yesterday.
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  return {
-    startDate: iso(start),
-    endDate: iso(end > yesterday ? yesterday : end),
-  };
-}
 
 function shiftMonth(month: string, delta: number): string {
   const d = new Date(`${month}T12:00:00`);
@@ -92,16 +66,20 @@ export function useSeoMonthlyGsc(params: {
     if (!clientId) {
       return null;
     }
-    for (const integration of personalIntegrations as Array<any>) {
-      const mapped: string | undefined =
-        integration?.settings?.client_sites?.[clientId];
+    for (const integration of personalIntegrations) {
+      const mapped = jsonString(
+        isJsonObject(integration?.settings)
+          ? integration.settings.client_sites
+          : undefined,
+        clientId,
+      );
       if (!mapped) {
         continue;
       }
       if (expectedDomain && !seoDomainsMatch(mapped, expectedDomain)) {
         continue;
       }
-      return { integrationId: integration.id as string, siteUrl: mapped };
+      return { integrationId: integration.id, siteUrl: mapped };
     }
     return null;
   }, [personalIntegrations, clientId, expectedDomain]);

@@ -1,23 +1,14 @@
+import type { LocationState } from "./SharedSeoMonthlyTypes";
 import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  SeoMonthlyLandingPage,
-  SeoMonthlyLandingPageCapture,
-} from "@/components/seo/SeoMonthlyLandingPage";
-import {
-  isSeoMonthlyShareSnapshot,
-  SeoMonthlyShareSnapshot,
-} from "@/lib/seoMonthlyShareSnapshot";
+import { SeoMonthlyLandingPage, SeoMonthlyLandingPageCapture } from "@/components/seo/SeoMonthlyLandingPage";
+import { isSeoMonthlyShareSnapshot, SeoMonthlyShareSnapshot } from "@/lib/seoMonthlyShareSnapshot";
 import { downloadSeoMonthlySlideshowPdf } from "@/lib/seoMonthlyPdf";
 import { toast } from "sonner";
-
-type LocationState = {
-  fromApp?: boolean;
-  returnTo?: string;
-};
+import { errorMessageOf } from "@/lib/jsonFields";
 
 export default function SharedSeoMonthly() {
   const { shareToken } = useParams<{ shareToken: string }>();
@@ -80,7 +71,7 @@ export default function SharedSeoMonthly() {
     navigate("/");
   };
 
-  const onExportPdf = async () => {
+  async function onExportPdf() {
     if (!stackRef.current) {
       return;
     }
@@ -103,13 +94,13 @@ export default function SharedSeoMonthly() {
         `seo-${safeName}.pdf`,
       );
       toast.success("ה־PDF הורד (כולל קישורים לחיצים)");
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast.error(err?.message || "שגיאה ביצוא PDF");
+      toast.error(errorMessageOf(err) || "שגיאה ביצוא PDF");
     } finally {
       setExporting(false);
     }
-  };
+  }
 
   if (isLoading) {
     return (

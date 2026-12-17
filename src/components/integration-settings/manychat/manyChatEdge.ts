@@ -1,3 +1,4 @@
+import { parseManyChatTags } from "@/lib/manychatTags";
 import { supabase } from "@/integrations/supabase/client";
 
 /** The signed-in user's access token, or null when signed out. */
@@ -45,5 +46,5 @@ export async function fetchManyChatTags(
   if (response.error) {
     throw response.error;
   }
-  return response.data?.tags || [];
+  return parseManyChatTags(response.data);
 }

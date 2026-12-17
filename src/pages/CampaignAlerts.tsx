@@ -1,16 +1,13 @@
+import { isAlertFilter } from "./isAlertFilter";
+import type { Alert, ClientWithIntegration, AlertFilter } from "./CampaignAlertsTypes";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
-import {
-  AlertTriangle,
-  CheckCircle2,
-  RefreshCw,
-  ChevronDown,
-  ChevronRight,
-  Megaphone,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw, ChevronDown, ChevronRight, Megaphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
+import { asJsonObject, errorMessageOf } from "@/lib/jsonFields";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,26 +15,12 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
-type Alert = {
-  id: string;
-  client_id: string | null;
-  campaign_id: string;
-  campaign_name: string | null;
-  ad_account_id: string | null;
-  alert_type: string;
-  severity: "info" | "warning" | "critical";
-  details: any;
-  acknowledged_at: string | null;
-  resolved_at: string | null;
-  created_at: string;
-};
-
-type ClientWithIntegration = {
-  id: string;
-  name: string;
-  meta_ads_account_id: string | null;
-  google_ads_account_id: string | null;
-};
+function getAlertMessage(details: Json): string | number | null {
+  const message = asJsonObject(details).message;
+  return typeof message === "string" || typeof message === "number"
+    ? message
+    : null;
+}
 
 const severityConfig = {
   critical: {
@@ -76,9 +59,7 @@ export default function CampaignAlerts() {
   const { tenant } = useCurrentTenant();
   const tenantId = tenant?.id;
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<"all" | "critical" | "warning" | "info">(
-    "all",
-  );
+  const [filter, setFilter] = useState<AlertFilter>("all");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [scanning, setScanning] = useState(false);
 
@@ -204,7 +185,7 @@ export default function CampaignAlerts() {
     qc.invalidateQueries({ queryKey: ["campaign-alerts", tenantId] });
   };
 
-  const scanNow = async () => {
+  async function scanNow() {
     setScanning(true);
     try {
       const { error } = await supabase.functions.invoke("fb-campaign-monitor", {
@@ -215,12 +196,12 @@ export default function CampaignAlerts() {
       }
       toast.success("הסריקה הופעלה");
       setTimeout(() => refetch(), 1500);
-    } catch (e: any) {
-      toast.error("שגיאה בסריקה: " + (e.message || ""));
+    } catch (e) {
+      toast.error("שגיאה בסריקה: " + (errorMessageOf(e) || ""));
     } finally {
       setScanning(false);
     }
-  };
+  }
 
   return (
     <div className="h-full flex flex-col p-6 gap-4 overflow-hidden" dir="rtl">
@@ -250,7 +231,14 @@ export default function CampaignAlerts() {
       </div>
 
       {/* Filters */}
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as any)}>
+      <Tabs
+        value={filter}
+        onValueChange={(v) => {
+          if (isAlertFilter(v)) {
+            setFilter(v);
+          }
+        }}
+      >
         <TabsList>
           <TabsTrigger value="all">הכל ({counts.all})</TabsTrigger>
           <TabsTrigger value="critical">
@@ -358,9 +346,9 @@ export default function CampaignAlerts() {
                                   חשבון מודעות: {alert.ad_account_id}
                                 </div>
                               )}
-                              {alert.details?.message && (
+                              {getAlertMessage(alert.details) && (
                                 <p className="text-sm mt-1.5 text-muted-foreground">
-                                  {alert.details.message}
+                                  {getAlertMessage(alert.details)}
                                 </p>
                               )}
                             </div>

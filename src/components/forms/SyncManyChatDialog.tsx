@@ -2,23 +2,10 @@ import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import {
-  RefreshCw,
-  CheckCircle,
-  Users,
-  UserPlus,
-  AlertCircle,
-} from "lucide-react";
+import { RefreshCw, CheckCircle, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface SyncResult {
@@ -73,7 +60,7 @@ export function SyncManyChatDialog() {
       setSyncResult(data);
       toast.success("הסנכרון הושלם בהצלחה");
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       console.error("Sync error:", error);
       toast.error("שגיאה בסנכרון עם ManyChat");
     },

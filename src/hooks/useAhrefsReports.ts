@@ -56,9 +56,9 @@ export function useAhrefsReports(options: UseAhrefsReportsOptions = {}) {
       limit,
     ],
     queryFn: async () => {
-      const baseQuery = () => {
+      function baseQuery() {
         let q = supabase
-          .from("ahrefs_reports" as any)
+          .from("ahrefs_reports")
           .select("*")
           .order("received_at", { ascending: false })
           .limit(limit);
@@ -66,7 +66,7 @@ export function useAhrefsReports(options: UseAhrefsReportsOptions = {}) {
           q = q.eq("report_type", reportType);
         }
         return q;
-      };
+      }
 
       const scopeByTenants = (q: ReturnType<typeof baseQuery>) => {
         if (effectiveTenants.length === 1) {

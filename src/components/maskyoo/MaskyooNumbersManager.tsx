@@ -1,68 +1,27 @@
+import type { NumberRow, ClientOption } from "./MaskyooNumbersManagerTypes";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import {
-  ListChecks,
-  Loader2,
-  Trash2,
-  Phone,
-  Check,
-  ChevronsUpDown,
-} from "lucide-react";
+import { ListChecks, Loader2, Trash2, Phone, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-interface NumberRow {
-  id: string;
-  phone_last9: string;
-  display_number: string;
-  label: string | null;
-  client_id: string | null;
-  category: "organic" | "paid" | "general";
-  is_ignored: boolean;
-}
+const NUMBER_CATEGORIES: ReadonlyArray<NumberRow["category"]> = [
+  "organic",
+  "paid",
+  "general",
+];
 
-interface ClientOption {
-  id: string;
-  name: string;
+function isNumberCategory(v: string): v is NumberRow["category"] {
+  return NUMBER_CATEGORIES.some((c) => c === v);
 }
 
 export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
@@ -73,7 +32,7 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
     enabled: !!tenantId,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("maskyoo_numbers" as any)
+        .from("maskyoo_numbers")
         .select("*")
         .eq("tenant_id", tenantId)
         .order("created_at", { ascending: false });
@@ -100,8 +59,8 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
         .eq("accessing_tenant_id", tenantId);
       const agencyIds = Array.from(
         new Set([
-          ...(owned || []).map((a: any) => a.id),
-          ...(shared || []).map((s: any) => s.agency_id),
+          ...(owned || []).map((a) => a.id),
+          ...(shared || []).map((s) => s.agency_id),
         ]),
       ).filter(Boolean);
 
@@ -124,9 +83,7 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
       }
       // Dedupe by id
       const map = new Map<string, ClientOption>();
-      (data || []).forEach((c: any) =>
-        map.set(c.id, { id: c.id, name: c.name }),
-      );
+      (data || []).forEach((c) => map.set(c.id, { id: c.id, name: c.name }));
       return Array.from(map.values());
     },
   });
@@ -169,7 +126,7 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
       patch: Partial<NumberRow>;
     }) => {
       const { error } = await supabase
-        .from("maskyoo_numbers" as any)
+        .from("maskyoo_numbers")
         .update(patch)
         .eq("id", id);
       if (error) {
@@ -179,14 +136,14 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["maskyoo-numbers", tenantId] });
     },
-    onError: (e: any) =>
+    onError: (e: Error) =>
       toast.error("שגיאה בעדכון", { description: e.message }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
-        .from("maskyoo_numbers" as any)
+        .from("maskyoo_numbers")
         .delete()
         .eq("id", id);
       if (error) {
@@ -267,12 +224,14 @@ export function MaskyooNumbersManager({ tenantId }: { tenantId: string }) {
                       <TableCell>
                         <Select
                           value={row.category}
-                          onValueChange={(v) =>
-                            updateMutation.mutate({
-                              id: row.id,
-                              patch: { category: v as any },
-                            })
-                          }
+                          onValueChange={(v) => {
+                            if (isNumberCategory(v)) {
+                              updateMutation.mutate({
+                                id: row.id,
+                                patch: { category: v },
+                              });
+                            }
+                          }}
                         >
                           <SelectTrigger className="h-8 min-w-[110px]">
                             <SelectValue />

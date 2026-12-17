@@ -1,3 +1,4 @@
+import type { Props } from "./BroadcastWizardTypes";
 import type { EmailAttachment } from "../../../supabase/functions/_shared/broadcast/template/email-attachments.ts";
 import { templateContent } from "../../../supabase/functions/_shared/broadcast/template/template-content.ts";
 import { useEffect, useMemo, useState } from "react";
@@ -7,64 +8,31 @@ import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { uploadBroadcastMedia } from "@/lib/uploadBroadcastMedia";
 import { useLeadStatuses } from "@/hooks/useLeadStatuses";
 import { useLeadPipelineStages } from "@/hooks/useLeadPipelineStages";
-import {
-  useBroadcasts,
-  type AudienceFilter,
-  type AudienceFilterMode,
-} from "@/hooks/useBroadcasts";
+import { useBroadcasts, type AudienceFilter, type AudienceFilterMode } from "@/hooks/useBroadcasts";
 import { useBroadcastLists } from "@/hooks/useBroadcastLists";
 import { useBroadcastDomains } from "@/hooks/useBroadcastDomains";
 import { WaProviderConnectionPicker } from "@/components/forms/WaProviderConnectionPicker";
 import { BroadcastAudienceMultiSelect } from "@/components/broadcast/BroadcastAudienceMultiSelect";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  useMessageTemplates,
-  type MessageTemplate,
-} from "@/hooks/useMessageTemplates";
+import { useMessageTemplates, type MessageTemplate } from "@/hooks/useMessageTemplates";
 import { WizardContentPreview } from "@/components/broadcast/wizard/WizardContentPreview";
-import {
-  WizardTemplateAttachments,
-  WizardTemplatePicker,
-} from "@/components/broadcast/wizard/WizardTemplatePicker";
+import { WizardTemplateAttachments, WizardTemplatePicker } from "@/components/broadcast/wizard/WizardTemplatePicker";
 import { TemplateFieldPicker } from "@/components/broadcast/BroadcastTemplates";
 import { WizardEmailBody } from "@/components/broadcast/wizard/WizardEmailBody";
 import { WizardTestSend } from "@/components/broadcast/wizard/WizardTestSend";
-import {
-  emailBodyHasContent,
-  wizardSender,
-} from "@/components/broadcast/wizard/wizardHelpers";
+import { emailBodyHasContent, wizardSender } from "@/components/broadcast/wizard/wizardHelpers";
 import { WizardManualAudience } from "@/components/broadcast/wizard/WizardManualAudience";
 import { splitContacts } from "../../../supabase/functions/_shared/broadcast/email-address.ts";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import {
-  Users,
-  Image as ImageIcon,
-  Send,
-  CalendarClock,
-  Loader2,
-  MessageSquare,
-  Mail,
-  UsersRound,
-} from "lucide-react";
+import { errorMessage } from "@/components/broadcast/templateUtils";
+import { Users, Image as ImageIcon, Send, CalendarClock, Loader2, MessageSquare, Mail, UsersRound } from "lucide-react";
 
 const CLIENT_STATUSES = [
   { key: "active", label: "פעיל" },
@@ -74,12 +42,6 @@ const CLIENT_STATUSES = [
 ];
 
 const STEPS = ["ערוץ", "חיבור", "קהל יעד", "תוכן", "תזמון"];
-
-interface Props {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  onDone?: () => void;
-}
 
 export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
   const { tenantId } = useCurrentTenant();
@@ -279,7 +241,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
     if (channel === "email") {
       return "resend";
     }
-    const i = (integrations || []).find((x: any) => x.id === integrationId);
+    const i = (integrations || []).find((x) => x.id === integrationId);
     return (i?.integration_type as "green_api" | "manus_wa") || "green_api";
   }, [integrations, integrationId, channel]);
 
@@ -349,12 +311,12 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
         const { data } = await q.limit(1000);
         let rows = data || [];
         if (clientStatuses.length) {
-          rows = rows.filter((c: any) => {
+          rows = rows.filter((c) => {
             const matches = clientStatuses.includes(c.status);
             return clientStatusMode === "include" ? matches : !matches;
           });
         }
-        return rows.map((c: any) => ({
+        return rows.map((c) => ({
           id: c.id,
           label: c.contact_name || c.name || c.phone,
           phone: c.phone,
@@ -372,18 +334,20 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
         const { data } = await q.limit(1000);
         let rows = data || [];
         if (leadStageKeys.length) {
-          rows = rows.filter((l: any) => {
+          rows = rows.filter((l) => {
             const matches = leadStageKeys.includes(l.status);
             return leadStageMode === "include" ? matches : !matches;
           });
         }
         if (leadStatusKeys.length) {
-          rows = rows.filter((l: any) => {
-            const matches = leadStatusKeys.includes(l.response_status);
+          rows = rows.filter((l) => {
+            const matches =
+              l.response_status !== null &&
+              leadStatusKeys.includes(l.response_status);
             return leadStatusMode === "include" ? matches : !matches;
           });
         }
-        return rows.map((l: any) => ({
+        return rows.map((l) => ({
           id: l.id,
           label: l.contact_name || l.company_name || l.phone,
           phone: l.phone,
@@ -398,7 +362,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
         q = q.eq("active", true);
       }
       const { data } = await q.limit(1000);
-      return (data || []).map((c: any) => ({
+      return (data || []).map((c) => ({
         id: c.id,
         label: c.full_name || c.phone,
         phone: c.phone,
@@ -407,7 +371,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
     },
   });
 
-  const runPreview = async () => {
+  async function runPreview() {
     if (source === "wa_groups") {
       // For groups, count = number of selected groups
       setAudienceCount(selectedGroupIds.length);
@@ -417,13 +381,13 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
     try {
       const res = await previewAudience(buildFilter(), channel);
       setAudienceCount(res.total);
-    } catch (e: any) {
-      toast.error("שגיאה בחישוב קהל: " + (e?.message || ""));
+    } catch (e) {
+      toast.error("שגיאה בחישוב קהל: " + errorMessage(e));
       setAudienceCount(null);
     } finally {
       setPreviewing(false);
     }
-  };
+  }
 
   // Recompute count when audience criteria change (on the audience step)
   useEffect(() => {
@@ -514,7 +478,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
     return true;
   };
 
-  const submit = async () => {
+  async function submit() {
     if (!tenantId) {
       return;
     }
@@ -569,15 +533,15 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
       );
       onOpenChange(false);
       onDone?.();
-    } catch (e: any) {
-      toast.error("שגיאה: " + (e?.message || "לא ניתן ליצור דיוור"));
+    } catch (e) {
+      toast.error("שגיאה: " + (errorMessage(e) || "לא ניתן ליצור דיוור"));
     } finally {
       setSubmitting(false);
     }
-  };
+  }
 
   const filteredGroups = (waGroups || []).filter(
-    (g: any) =>
+    (g) =>
       !groupSearch ||
       g.group_name.toLowerCase().includes(groupSearch.toLowerCase()),
   );
@@ -665,7 +629,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
             </div>
           ) : (
             <WaProviderConnectionPicker
-              integrations={integrations as any}
+              integrations={integrations}
               value={integrationId}
               onChange={setIntegrationId}
             />
@@ -740,7 +704,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
                         type="button"
                         className="underline"
                         onClick={() => {
-                          const allIds = filteredGroups.map((g: any) => g.id);
+                          const allIds = filteredGroups.map((g) => g.id);
                           setSelectedGroupIds(
                             selectedGroupIds.length === allIds.length
                               ? []
@@ -754,7 +718,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
                       </button>
                     </div>
                     <div className="max-h-56 overflow-y-auto space-y-1 rounded-lg border p-2">
-                      {filteredGroups.map((g: any) => (
+                      {filteredGroups.map((g) => (
                         <label
                           key={g.id}
                           className="flex items-center gap-2 rounded p-1.5 text-sm hover:bg-muted cursor-pointer"
@@ -862,7 +826,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
                 />
                 <BroadcastAudienceMultiSelect
                   label="סטטוס מענה"
-                  options={(leadStatuses || []).map((s: any) => ({
+                  options={(leadStatuses || []).map((s) => ({
                     value: s.status_key,
                     label: s.label || s.status_key,
                   }))}
@@ -889,7 +853,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
               (chatTags || []).length > 0 && (
                 <BroadcastAudienceMultiSelect
                   label="תגיות (אופציונלי)"
-                  options={(chatTags || []).map((t: any) => ({
+                  options={(chatTags || []).map((t) => ({
                     value: t.id,
                     label: t.name,
                   }))}
@@ -927,9 +891,7 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
                         type="button"
                         className="underline"
                         onClick={() => {
-                          const all = (candidates.data || []).map(
-                            (c: any) => c.id,
-                          );
+                          const all = (candidates.data || []).map((c) => c.id);
                           setSelectedIds(
                             selectedIds.length === all.length ? [] : all,
                           );
@@ -944,13 +906,13 @@ export function BroadcastWizard({ open, onOpenChange, onDone }: Props) {
                       ) : (
                         (candidates.data || [])
                           .filter(
-                            (c: any) =>
+                            (c) =>
                               !candidateSearch ||
                               (c.label || "").includes(candidateSearch) ||
                               (c.phone || "").includes(candidateSearch),
                           )
                           .slice(0, 300)
-                          .map((c: any) => (
+                          .map((c) => (
                             <label
                               key={c.id}
                               className="flex items-center gap-2 text-sm"

@@ -4,11 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { toast } from "sonner";
 import { InlineDialog } from "@/components/ui/inline-dialog";
-import { Button } from "@/components/ui/button";
+
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Search, Loader2, Phone, MessageSquare } from "lucide-react";
+import { Search, Loader2, Phone } from "lucide-react";
 
 interface AssignPhoneFromWhatsAppDialogProps {
   open: boolean;
@@ -66,18 +66,18 @@ export function AssignPhoneFromWhatsAppDialog({
         p_tenant_id: tenantId,
         p_connection_user_ids: [userData.user.id],
         p_provider: "green_api",
-      } as any);
+      });
       if (error) {
         console.error("Error fetching known contacts:", error);
         return [];
       }
       // Only return ones with phone
-      return (data || []).filter((c: any) => c.phone);
+      return (data || []).filter((c) => c.phone);
     },
     enabled: !!tenantId && open,
   });
 
-  const filteredContacts = contacts.filter((c: any) => {
+  const filteredContacts = contacts.filter((c) => {
     if (!searchTerm) {
       return true;
     }
@@ -142,7 +142,7 @@ export function AssignPhoneFromWhatsAppDialog({
             </div>
           ) : (
             <div className="space-y-1">
-              {filteredContacts.map((contact: any) => (
+              {filteredContacts.map((contact) => (
                 <button
                   key={contact.id || contact.sender_phone}
                   className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-right"

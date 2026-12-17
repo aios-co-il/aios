@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -15,19 +9,11 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUserIntegrations } from "@/hooks/useUserIntegrations";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  Search,
-  RefreshCw,
-  Loader2,
-  ExternalLink,
-  CheckCircle2,
-  AlertCircle,
-  Share2,
-} from "lucide-react";
+import { ArrowLeft, Search, RefreshCw, Loader2, ExternalLink, CheckCircle2, AlertCircle, Share2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";
+import { asJsonObject, readText } from "@/lib/jsonFields";
 
 export default function GoogleSearchConsoleSettings() {
   const { currentTenantId } = useTenant();
@@ -49,7 +35,7 @@ export default function GoogleSearchConsoleSettings() {
   );
 
   // Connect to Google Search Console
-  const handleConnect = async (addNew = false) => {
+  async function handleConnect(addNew = false) {
     if (!currentTenantId || !userId) {
       toast.error("נא להתחבר למערכת");
       return;
@@ -82,13 +68,13 @@ export default function GoogleSearchConsoleSettings() {
       if (response.data?.authUrl) {
         window.location.href = response.data.authUrl;
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error connecting to Google Search Console:", error);
       toast.error("שגיאה בהתחברות ל-Google Search Console");
     } finally {
       setIsConnecting(false);
     }
-  };
+  }
 
   // Disconnect integration
   const disconnectMutation = useMutation({
@@ -162,10 +148,16 @@ export default function GoogleSearchConsoleSettings() {
             </div>
           ) : hasAnyConnection ? (
             <div className="space-y-3">
-              {integrations.map((integration: any) => {
-                const settings = integration?.settings as any;
+              {integrations.map((integration) => {
+                const settings = asJsonObject(integration.settings);
+                const connectedAt =
+                  typeof settings.connected_at === "string" ||
+                  typeof settings.connected_at === "number"
+                    ? settings.connected_at
+                    : null;
                 const isOwn = !!integration._isOwn;
-                const label = settings?.google_email || "חשבון Google";
+                const label =
+                  readText(settings, "google_email") || "חשבון Google";
                 return (
                   <Alert
                     key={integration.id}
@@ -190,12 +182,12 @@ export default function GoogleSearchConsoleSettings() {
                               </Badge>
                             )}
                           </div>
-                          {settings?.connected_at && (
+                          {connectedAt && (
                             <span className="text-xs text-green-700/80">
                               חובר בתאריך:{" "}
-                              {new Date(
-                                settings.connected_at,
-                              ).toLocaleDateString("he-IL")}
+                              {new Date(connectedAt).toLocaleDateString(
+                                "he-IL",
+                              )}
                             </span>
                           )}
                         </div>
@@ -208,9 +200,11 @@ export default function GoogleSearchConsoleSettings() {
                                 onClick={() => {
                                   setSharingIntegrationId(integration.id);
                                   setSharingIntegrationName(
-                                    settings?.google_email || "GSC",
+                                    readText(settings, "google_email") || "GSC",
                                   );
-                                  setSharingOwnerId(integration.user_id);
+                                  setSharingOwnerId(
+                                    integration.user_id ?? null,
+                                  );
                                 }}
                               >
                                 <Share2 className="h-4 w-4 ml-2" />

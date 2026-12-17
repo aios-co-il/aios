@@ -1,3 +1,5 @@
+import { isClientStatus } from "./isClientStatus";
+import type { FinanceExpenseItem, SupplierExpenseRow } from "./AccountingIntegrationsTypes";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,54 +8,20 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useCrossTenantAgencyIds } from "@/hooks/useCrossTenantAgencyIds";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InvoiceIntakeTab } from "@/components/accounting/InvoiceIntakeTab";
 import { CashFlowTab } from "@/components/accounting/CashFlowTab";
 import { Filter } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Users,
-  Search,
-  TrendingUp,
-  TrendingDown,
-  DollarSign,
-  Pencil,
-  Plus,
-  Trash2,
-  CalendarIcon,
-} from "lucide-react";
+import { Users, Search, TrendingUp, TrendingDown, DollarSign, Pencil, Plus, Trash2, CalendarIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { EditClientDialog } from "@/components/forms/EditClientDialog";
 import { addMonths, format, subMonths } from "date-fns";
@@ -83,7 +51,9 @@ export default function AccountingIntegrations() {
   const [selectedMonth, setSelectedMonth] = useState(() =>
     format(subMonths(new Date(), 1), "yyyy-MM"),
   );
-  const [editingClient, setEditingClient] = useState<any | null>(null);
+  const [editingClient, setEditingClient] = useState<AccountingClient | null>(
+    null,
+  );
   const [typeFilter, setTypeFilter] = useState<Array<string>>([
     "retainer",
     "one_time",
@@ -180,7 +150,7 @@ export default function AccountingIntegrations() {
             .select("client_id, retainer, monthly_budget")
             .eq("tenant_id", currentTenantId)
             .in("client_id", clientIds)
-        : { data: [] as Array<any> };
+        : { data: [] };
 
       const financialMap = new Map(
         (financialData || []).map((f) => [f.client_id, f]),
@@ -329,6 +299,9 @@ export default function AccountingIntegrations() {
     enabled: !!currentTenantId,
   });
 
+  type AccountingClient = NonNullable<typeof clients>[number];
+  type OneTimeIncome = NonNullable<typeof oneTimeIncomes>[number];
+
   // Create one-time income
   const createOneTimeIncome = useMutation({
     mutationFn: async (data: {
@@ -403,9 +376,12 @@ export default function AccountingIntegrations() {
       clientId: string;
       status: string;
     }) => {
+      if (!isClientStatus(status)) {
+        throw new Error(`Invalid client status: ${status}`);
+      }
       const { error } = await supabase
         .from("clients")
-        .update({ status: status as any })
+        .update({ status })
         .eq("id", clientId);
       if (error) {
         throw error;
@@ -428,21 +404,21 @@ export default function AccountingIntegrations() {
   // category 'הוצאה קבועה' already exists for that client+month (override).
   const syntheticSeoExpenses = useMemo(() => {
     if (!clients) {
-      return [] as Array<any>;
+      return [];
     }
     const haveFixedFinance = new Set(
       (financeExpenses || [])
-        .filter((e: any) => (e.category || "") === "הוצאה קבועה")
-        .map((e: any) => e.client_id)
+        .filter((e) => (e.category || "") === "הוצאה קבועה")
+        .map((e) => e.client_id)
         .filter(Boolean),
     );
     return clients
       .filter(
-        (c: any) =>
+        (c) =>
           Number(c?.monthly_fixed_expense || 0) > 0 &&
           !haveFixedFinance.has(c.id),
       )
-      .map((c: any) => ({
+      .map((c) => ({
         id: `auto-fixed-${c.id}-${selectedMonth}`,
         client_id: c.id,
         agency_id: c.agency_id,
@@ -483,7 +459,7 @@ export default function AccountingIntegrations() {
   }, [campaignerPayments, financeExpenses, syntheticSeoExpenses]);
 
   const clientFinanceExpensesMap = useMemo(() => {
-    const map = new Map<string, Array<any>>();
+    const map = new Map<string, Array<FinanceExpenseItem>>();
     financeExpenses?.forEach((expense) => {
       if (!expense.client_id) {
         return;
@@ -502,7 +478,7 @@ export default function AccountingIntegrations() {
 
   // One-time incomes grouped by client
   const clientOneTimeMap = useMemo(() => {
-    const map = new Map<string, Array<any>>();
+    const map = new Map<string, Array<OneTimeIncome>>();
     oneTimeIncomes?.forEach((oti) => {
       const list = map.get(oti.client_id) || [];
       list.push(oti);
@@ -514,11 +490,11 @@ export default function AccountingIntegrations() {
   // Build supplier expense rows (each non-zero payment slot becomes a row)
   const supplierExpenseRows = useMemo(() => {
     if (!suppliers) {
-      return [] as Array<any>;
+      return [];
     }
-    const rows: Array<any> = [];
-    suppliers.forEach((s: any) => {
-      [1, 2, 3].forEach((i) => {
+    const rows: Array<SupplierExpenseRow> = [];
+    suppliers.forEach((s) => {
+      ([1, 2, 3] as const).forEach((i) => {
         const amount = Number(s[`payment_${i}`] || 0);
         if (amount <= 0) {
           return;
@@ -564,7 +540,10 @@ export default function AccountingIntegrations() {
   // has an explicit end_date inside/after that month. Without an end_date we
   // can't claim it was active then — otherwise every paused/ended client
   // without an end_date leaks into every month.
-  const wasActiveInMonth = (client: any) => {
+  function wasActiveInMonth(client: {
+    end_date: string | null;
+    start_date: string | null;
+  }) {
     const { monthStart, monthEnd } = monthRange;
     if (!client.end_date) {
       return false;
@@ -580,7 +559,7 @@ export default function AccountingIntegrations() {
       }
     }
     return true;
-  };
+  }
 
   // Filter clients
   const filteredClients = useMemo(() => {
@@ -671,9 +650,7 @@ export default function AccountingIntegrations() {
   const totalOneTime = showOneTime
     ? filteredClients.reduce((sum, c) => {
         const items = clientOneTimeMap.get(c.id) || [];
-        return (
-          sum + items.reduce((s: number, i: any) => s + (i.amount || 0), 0)
-        );
+        return sum + items.reduce((s, i) => s + (i.amount || 0), 0);
       }, 0)
     : 0;
   const totalIncome = totalRetainer + totalOneTime;
@@ -949,14 +926,14 @@ export default function AccountingIntegrations() {
                                   </Button>
                                   {(client.status === "paused" ||
                                     client.status === "ended") &&
-                                    (client as any).end_date && (
+                                    client.end_date && (
                                       <Badge
                                         variant="secondary"
                                         className="text-[10px]"
                                       >
                                         היה פעיל עד{" "}
                                         {format(
-                                          new Date((client as any).end_date),
+                                          new Date(client.end_date),
                                           "dd/MM/yyyy",
                                         )}
                                       </Badge>
@@ -964,7 +941,7 @@ export default function AccountingIntegrations() {
                                 </div>
                               </TableCell>
                               <TableCell className="text-right">
-                                {(client.agencies as any)?.name || "-"}
+                                {client.agencies?.name || "-"}
                               </TableCell>
                               <TableCell className="text-right">
                                 <Button
@@ -1016,7 +993,7 @@ export default function AccountingIntegrations() {
                               <TableCell className="text-right">
                                 {oneTimeItems.length > 0 ? (
                                   <div className="space-y-1">
-                                    {oneTimeItems.map((oti: any) => (
+                                    {oneTimeItems.map((oti) => (
                                       <div
                                         key={oti.id}
                                         className="flex items-center gap-2 text-sm"
@@ -1215,7 +1192,7 @@ export default function AccountingIntegrations() {
                   <SelectValue placeholder="בחר לקוח" />
                 </SelectTrigger>
                 <SelectContent>
-                  {clients?.map((client: any) => (
+                  {clients?.map((client) => (
                     <SelectItem key={client.id} value={client.id}>
                       {client.name}
                     </SelectItem>

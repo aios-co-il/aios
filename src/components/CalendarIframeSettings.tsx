@@ -1,11 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,18 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { connectGoogleInPopup } from "@/lib/googleConnect";
-import {
-  checkCalendarConnection,
-  addCalendarEvent,
-  initDirectGoogleAuth,
-  disconnectDirectGoogleCalendar,
-  CalendarProvider,
-} from "@/lib/calendarApi";
-import {
-  findUnifiedCalendarConnectionId,
-  listenForUnifiedConnection,
-  openUnifiedCalendarConnection,
-} from "@/lib/unifiedCalendarConnection";
+import { checkCalendarConnection, addCalendarEvent, initDirectGoogleAuth, disconnectDirectGoogleCalendar, CalendarProvider } from "@/lib/calendarApi";
+import { findUnifiedCalendarConnectionId, listenForUnifiedConnection, openUnifiedCalendarConnection } from "@/lib/unifiedCalendarConnection";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Calendar, Plus, Unplug, Loader2, ArrowRightLeft } from "lucide-react";
@@ -205,7 +189,7 @@ export function CalendarIframeSettings() {
       setEventStart("");
       setEventEnd("");
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast.error(error.message || "שגיאה בהוספת אירוע");
     },
   });
