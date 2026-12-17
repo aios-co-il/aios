@@ -10,6 +10,8 @@ import type {
 import { isEcommerceReportTable } from "@/lib/pulseCampaignGoals";
 import type { GoalReportTable } from "../../supabase/functions/_shared/campaign-goal/table-goal.ts";
 
+export { dashboardStore } from "./dashboardStore";
+
 /** The store's sales figures in the range. */
 export type DashboardStoreSales = {
   purchases: number;
