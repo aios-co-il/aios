@@ -1,13 +1,9 @@
 import type { CallbackPayload } from "./types.ts";
 import { speakerForOrigin, resolveCallbackOrigin } from "./logic.ts";
-import {
-  insertMessage,
-  loadSession,
-  logChannelAction,
-  serviceClient,
-} from "./store.ts";
+import { insertMessage, logChannelAction, serviceClient } from "./store.ts";
 import { persistMeetingSummaryReply } from "../meeting-summary-cursor.ts";
-import { conversationTenant, resolveSession } from "./ingest/session.ts";
+import { resolveSession } from "./ingest/session.ts";
+import { resolveIngestTargets } from "./ingest/resolve-targets.ts";
 import { relayReplyToWhatsApp } from "./ingest/whatsapp-reply.ts";
 import { finishAnsweredTurn } from "./ingest/finish.ts";
 
@@ -19,36 +15,24 @@ export async function ingestChannelReply(
   if (!content) {
     throw new Error("content is required");
   }
-  if (!payload.conversation_id) {
-    throw new Error("conversation_id is required");
-  }
 
   const sb = serviceClient();
-  const hinted = payload.session_id
-    ? await loadSession(sb, payload.session_id)
-    : null;
-  const origin = resolveCallbackOrigin(payload.origin, hinted?.provider);
-  const session = hinted || (await resolveSession(sb, payload, origin));
-  const tenantId =
-    payload.tenant_id ||
-    session?.tenant_id ||
-    (await conversationTenant(sb, payload.conversation_id));
-  if (!tenantId) {
-    throw new Error(
-      `conversation ${payload.conversation_id} not found in this AIOS environment`,
-    );
-  }
-  if (session && session.conversation_id !== payload.conversation_id) {
-    throw new Error("session does not belong to this conversation");
-  }
-  if (session && session.tenant_id !== tenantId) {
-    throw new Error("session tenant mismatch");
-  }
+  const {
+    conversationId,
+    tenantId,
+    session: sessionFromTargets,
+  } = await resolveIngestTargets(sb, payload);
+  const origin = resolveCallbackOrigin(
+    payload.origin,
+    sessionFromTargets?.provider,
+  );
+  const session =
+    sessionFromTargets || (await resolveSession(sb, payload, origin));
 
   const eventType = payload.event_type || "message";
   const { row, duplicate } = await insertMessage(sb, {
     tenant_id: tenantId,
-    conversation_id: payload.conversation_id,
+    conversation_id: conversationId,
     role: eventType === "message" ? "assistant" : "system",
     speaker: payload.speaker || speakerForOrigin(origin),
     channel: origin,
@@ -80,7 +64,7 @@ export async function ingestChannelReply(
   if (!duplicate && eventType === "message" && session) {
     await relayReplyToWhatsApp(sb, session, {
       tenantId,
-      conversationId: payload.conversation_id,
+      conversationId,
       origin,
       content,
     });
@@ -92,8 +76,12 @@ export async function ingestChannelReply(
 
   if (eventType === "message") {
     await finishAnsweredTurn(sb, {
-      payload,
-      conversationId: payload.conversation_id,
+      payload: {
+        ...payload,
+        conversation_id: conversationId,
+        tenant_id: tenantId,
+      },
+      conversationId,
       session,
       tenantId,
       origin,
@@ -109,8 +97,8 @@ export async function ingestChannelReply(
         ? "channel_approval_request"
         : "channel_callback",
     details: {
-      conversation_id: payload.conversation_id,
-      session_id: payload.session_id ?? null,
+      conversation_id: conversationId,
+      session_id: session?.id ?? payload.session_id ?? null,
       origin,
       event_type: eventType,
     },

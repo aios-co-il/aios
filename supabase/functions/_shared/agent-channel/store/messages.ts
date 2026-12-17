@@ -48,6 +48,11 @@ export async function insertMessage(
         return { row: existing as ConversationMessageRow, duplicate: true };
       }
     }
+    if (code === "23503" && String(error.message).includes("conversation_id")) {
+      throw new Error(
+        `conversation_id ${row.conversation_id} does not exist in ai_conversations`,
+      );
+    }
     throw new Error(`insert message failed: ${error.message}`);
   }
   await appendJsonbMessage(sb, row.conversation_id, {
