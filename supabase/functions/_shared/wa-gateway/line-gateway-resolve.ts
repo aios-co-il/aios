@@ -49,3 +49,11 @@ export function resolveLineRoute(
     throw error;
   }
 }
+
+/** Logs a structured gateway refusal for automation and edge callers that throw. */
+export function logLineGatewayRefusal(
+  scope: string,
+  body: Record<string, unknown>,
+): void {
+  console.error(`[${scope}] line gateway_url refused`, body);
+}

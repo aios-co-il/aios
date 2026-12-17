@@ -1,4 +1,7 @@
-import { lineGatewayUrl } from "../../_shared/wa-gateway/line-gateway-url.ts";
+import {
+  logLineGatewayRefusal,
+  resolveLineGatewayBase,
+} from "../../_shared/wa-gateway/line-gateway-resolve.ts";
 import { replaceTemplateVariables } from "../template-variables.ts";
 import type { SingleSender } from "./single-sender.ts";
 
@@ -38,9 +41,14 @@ async function sendThroughManus(send: SingleSend): Promise<SingleSendResult> {
   const { idInstance, apiTokenInstance } = sender;
   const isGroup = chatId.includes("@g.us");
   const manusRecipient = isGroup ? chatId : chatId.replace(/[^0-9]/g, "");
-  const manusBase = lineGatewayUrl(sender.integration?.settings, undefined, {
+  const gateway = resolveLineGatewayBase(sender.integration?.settings, {
     integrationId: sender.integration?.id,
   });
+  if (!gateway.ok) {
+    logLineGatewayRefusal("trigger-automation/manus-send", gateway.body);
+    throw new Error(`line_gateway_refused: ${JSON.stringify(gateway.body)}`);
+  }
+  const manusBase = gateway.base;
   const post = (endpoint: string, payload: Record<string, unknown>) =>
     fetch(`${manusBase}/api/v1/instances/${idInstance}/${endpoint}`, {
       method: "POST",

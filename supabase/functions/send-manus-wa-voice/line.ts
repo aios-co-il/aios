@@ -5,10 +5,7 @@
 import { resolveCarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
-import {
-  isLineGatewayRefusedError,
-  lineGatewayUrl,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import type { VoiceLine } from "./handler.ts";
 import { isRecord } from "../_shared/is-record.ts";
 
@@ -49,27 +46,19 @@ export async function loadVoiceLine(
   return gatewayLine(data);
 }
 
-/** Own gateway URL when settings name one; null when unset or refused. */
+/**
+ * Own gateway base when settings name a non-empty gateway_url; null when unset so
+ * send uses the Manus default. Throws LineGatewayRefusedError when the URL is not allowed.
+ */
 function resolveVoiceGatewayUrl(
   settings: Record<string, unknown>,
   integrationId: string,
 ): string | null {
-  if (typeof settings.gateway_url !== "string") {
+  const raw = settings.gateway_url;
+  if (typeof raw !== "string" || raw.trim() === "") {
     return null;
   }
-  try {
-    return lineGatewayUrl(settings, undefined, { integrationId });
-  } catch (error) {
-    if (isLineGatewayRefusedError(error)) {
-      console.error("[send-manus-wa-voice] line gateway_url refused:", {
-        integrationId: error.detail.integrationId,
-        host: error.detail.host,
-        reason: error.detail.reason,
-      });
-      return null;
-    }
-    throw error;
-  }
+  return lineGatewayUrl(settings, undefined, { integrationId });
 }
 
 /** The line's gateway fields, or null when its key or instance is missing. */
