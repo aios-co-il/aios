@@ -32,6 +32,7 @@ concurrency:
 
 env:
   PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+  PRODUCTION_PROJECT_REF: nzuaubfalileuihehlso
   # Slugs per matrix job (sequential inside the job); max-parallel caps concurrent jobs.
   DEPLOY_CHUNK_SIZE: "20"
   DEPLOY_MAX_PARALLEL: "4"
@@ -42,6 +43,9 @@ jobs:
     if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      INPUT_FUNCTIONS: ${{ github.event.inputs.functions }}
+      INPUT_SHARED_PATHS: ${{ github.event.inputs.shared_paths }}
     outputs:
       matrix: ${{ steps.chunk.outputs.matrix }}
       count: ${{ steps.chunk.outputs.count }}
@@ -60,8 +64,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -n "${{ github.event.inputs.functions }}" ]; then
-            FUNCTIONS="${{ github.event.inputs.functions }}"
+          if [ "${PROJECT_REF}" = "${PRODUCTION_PROJECT_REF}" ]; then
+            echo "::error::PROJECT_REF must not equal production (${PRODUCTION_PROJECT_REF})"
+            exit 1
+          fi
+          if [ -n "${INPUT_FUNCTIONS:-}" ]; then
+            FUNCTIONS="${INPUT_FUNCTIONS}"
           elif [ "${{ github.event_name }}" = "push" ]; then
             BEFORE="${{ github.event.before }}"
             if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
@@ -74,8 +82,8 @@ jobs:
               exit 0
             fi
             FUNCTIONS="$(node --experimental-strip-types scripts/edge-function-shared-dependents.ts "${CHANGED[@]}")"
-          elif [ -n "${{ github.event.inputs.shared_paths }}" ]; then
-            IFS=',' read -ra PATHS <<< "${{ github.event.inputs.shared_paths }}"
+          elif [ -n "${INPUT_SHARED_PATHS:-}" ]; then
+            IFS=',' read -ra PATHS <<< "${INPUT_SHARED_PATHS}"
             FUNCTIONS="$(node --experimental-strip-types scripts/edge-function-shared-dependents.ts "${PATHS[@]}")"
           else
             echo "::error::workflow_dispatch requires functions or shared_paths"
@@ -140,6 +148,10 @@ jobs:
           set -uo pipefail
           if [ -z "${PROJECT_REF}" ]; then
             echo "::error::staging SUPABASE_PROJECT_REF is empty"
+            exit 1
+          fi
+          if [ "${PROJECT_REF}" = "${PRODUCTION_PROJECT_REF}" ]; then
+            echo "::error::PROJECT_REF must not equal production (${PRODUCTION_PROJECT_REF})"
             exit 1
           fi
           read -ra BATCH <<< "$SLUGS"
