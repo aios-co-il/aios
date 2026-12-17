@@ -3,8 +3,6 @@
 import { normalizeHistory } from "./carmen/history.ts";
 import { invokeCarmen } from "./carmen/invoke.ts";
 import { logDispatch } from "./carmen/log-dispatch.ts";
-import { resolveAskCarmenConversation } from "./carmen/conversation-resolve.ts";
-import { sb } from "./config.ts";
 
 export async function handleToolCall(
   name: string,
@@ -23,21 +21,14 @@ export async function handleToolCall(
   const conversationId = String(args?.conversation_id ?? "").trim() || null;
   const conversationHistory = normalizeHistory(args?.conversation_history);
 
-  const resolved = await resolveAskCarmenConversation(sb(), {
-    tenantId: ctx.tenantId,
-    userId: ctx.userId,
-    conversationId,
-    conversationHistory,
-  });
-
   try {
     const result = await invokeCarmen({
       message,
       tenantId: ctx.tenantId,
       userId: ctx.userId,
       context,
-      conversationId: resolved.conversationId,
-      conversationHistory: resolved.conversationHistory,
+      conversationId,
+      conversationHistory,
     });
 
     await logDispatch({
@@ -56,10 +47,7 @@ export async function handleToolCall(
     const convLine = result.conversation_id
       ? `\n\n[conversation_id: ${result.conversation_id}]`
       : "";
-    const staleLine = resolved.staleNote
-      ? `\n\n[conversation_reset: ${resolved.staleNote}]`
-      : "";
-    return `${result.output}${toolsLine}${convLine}${staleLine}`;
+    return `${result.output}${toolsLine}${convLine}`;
   } catch (e: any) {
     const errMsg = String(e?.message ?? e);
     await logDispatch({
