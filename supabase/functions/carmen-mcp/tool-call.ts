@@ -1,20 +1,30 @@
+import { z } from "npm:zod@3.25.76";
 import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 import { normalizeHistory } from "./carmen/history.ts";
 import { invokeCarmen } from "./carmen/invoke.ts";
 import { logDispatch } from "./carmen/log-dispatch.ts";
 
-export type CarmenArguments = {
-  message?: unknown;
-  context?: unknown;
-  conversation_id?: unknown;
-  conversation_history?: unknown;
-};
+const carmenArgumentsSchema = z
+  .object({
+    message: z.unknown(),
+    context: z.unknown(),
+    conversation_id: z.unknown(),
+    conversation_history: z.unknown(),
+  })
+  .catch({});
+
+export type CarmenArguments = z.infer<typeof carmenArgumentsSchema>;
+
+/** Read only the known tool fields, preserving their existing coercions. */
+export function readCarmenArguments(value: unknown): CarmenArguments {
+  return carmenArgumentsSchema.parse(value);
+}
 // Runs one MCP tool call: ask_carmen asks Carmen, logs the dispatch and
 // returns her reply with the tools used and the conversation id.
 
 /** Run the named tool with the existing caller scope and field coercions. */
 export async function handleToolCall(
-  name: string,
+  name: unknown,
   args: CarmenArguments,
   ctx: { tenantId: string; userId: string },
 ): Promise<string> {
