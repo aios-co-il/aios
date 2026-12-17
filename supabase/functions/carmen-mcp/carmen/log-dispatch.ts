@@ -1,3 +1,4 @@
+import { thrownMessage } from "../../_shared/carmen-tools/error.ts";
 // Records each ask_carmen call in carmen_mcp_dispatches for the tenant;
 // a failed insert is logged and never fails the call.
 import { sb } from "../config.ts";
@@ -26,6 +27,6 @@ export async function logDispatch(args: {
         error: args.error || null,
       });
   } catch (e) {
-    console.error("[carmen-mcp] logDispatch failed:", (e as any)?.message ?? e);
+    console.error("[carmen-mcp] logDispatch failed:", thrownMessage(e) ?? e);
   }
 }

@@ -1,3 +1,10 @@
+export type CarmenArguments = {
+  message?: unknown;
+  context?: unknown;
+  conversation_id?: unknown;
+  conversation_history?: unknown;
+};
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 // Runs one MCP tool call: ask_carmen asks Carmen, logs the dispatch and
 // returns her reply with the tools used and the conversation id.
 import { normalizeHistory } from "./carmen/history.ts";
@@ -6,7 +13,7 @@ import { logDispatch } from "./carmen/log-dispatch.ts";
 
 export async function handleToolCall(
   name: string,
-  args: Record<string, any>,
+  args: CarmenArguments,
   ctx: { tenantId: string; userId: string },
 ): Promise<string> {
   if (name !== "ask_carmen") {
@@ -48,8 +55,8 @@ export async function handleToolCall(
       ? `\n\n[conversation_id: ${result.conversation_id}]`
       : "";
     return `${result.output}${toolsLine}${convLine}`;
-  } catch (e: any) {
-    const errMsg = String(e?.message ?? e);
+  } catch (e) {
+    const errMsg = String(thrownMessage(e) ?? e);
     await logDispatch({
       tenantId: ctx.tenantId,
       tool: "ask_carmen",

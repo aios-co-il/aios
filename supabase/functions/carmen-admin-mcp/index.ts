@@ -1,3 +1,7 @@
+import type { McpRpcMessage } from "../_shared/mcp-streamable-http.ts";
+export type AccessArguments = { campaigner_id?: unknown; client_id?: unknown };
+import type { Database } from "../_shared/database.types.ts";
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 // carmen-admin-mcp — a small MCP server giving Carmen safe, scoped admin tools.
 //
 // Currently exposes `fix_campaigner_access`: attach a campaigner to a client so
@@ -86,7 +90,7 @@ function bearerFrom(req: Request): string | undefined {
 }
 
 function sb() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });
 }
@@ -106,7 +110,7 @@ async function resolveTenant(
       .eq("state", "ready")
       .filter("oauth_tokens->>bearer", "eq", bearer);
     const tenants = Array.from(
-      new Set((data || []).map((r: any) => r.tenant_id).filter(Boolean)),
+      new Set((data || []).map((r) => r.tenant_id).filter(Boolean)),
     );
     return tenants.length === 1 ? (tenants[0] as string) : fallback;
   } catch {
@@ -116,7 +120,7 @@ async function resolveTenant(
 
 async function handleToolCall(
   name: string,
-  args: Record<string, any>,
+  args: AccessArguments,
   tenantId: string | null,
 ): Promise<string> {
   if (name === "fix_campaigner_access") {
@@ -136,7 +140,13 @@ async function handleToolCall(
     if (error) {
       throw new Error(error.message);
     }
-    return (data && (data.message || JSON.stringify(data))) || "done";
+    return (
+      (data &&
+        (typeof data === "object" && !Array.isArray(data) && data.message
+          ? String(data.message)
+          : JSON.stringify(data))) ||
+      "done"
+    );
   }
   throw new Error(`Unknown tool: ${name}`);
 }
@@ -159,7 +169,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  let msg: any;
+  let msg: McpRpcMessage;
   try {
     msg = await req.json();
   } catch {
@@ -194,14 +204,16 @@ Deno.serve(async (req) => {
         return rpcResult(id, { tools: TOOLS });
       case "tools/call": {
         const name = params?.name as string;
-        const args = (params?.arguments ?? {}) as Record<string, any>;
+        const args = (params?.arguments ?? {}) as AccessArguments;
         try {
           const tenantId = await resolveTenant(bearerFrom(req));
           const text = await handleToolCall(name, args, tenantId);
           return rpcResult(id, { content: [{ type: "text", text }] });
-        } catch (e: any) {
+        } catch (e) {
           return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
+            content: [
+              { type: "text", text: `❌ ${String(thrownMessage(e) ?? e)}` },
+            ],
             isError: true,
           });
         }
@@ -209,8 +221,12 @@ Deno.serve(async (req) => {
       default:
         return rpcError(id, -32601, `Method not found: ${method}`);
     }
-  } catch (e: any) {
-    console.error("[carmen-admin-mcp]", e?.message ?? e);
-    return rpcError(id, -32603, `Internal error: ${String(e?.message ?? e)}`);
+  } catch (e) {
+    console.error("[carmen-admin-mcp]", thrownMessage(e) ?? e);
+    return rpcError(
+      id,
+      -32603,
+      `Internal error: ${String(thrownMessage(e) ?? e)}`,
+    );
   }
 });

@@ -1,3 +1,12 @@
+import { z } from "npm:zod@3.25.76";
+
+const replySchema = z.object({
+  success: z.unknown(),
+  error: z.unknown(),
+  output: z.unknown(),
+  conversation_id: z.unknown(),
+  tools_used: z.unknown(),
+});
 // Asks Carmen through run-ai-agent (service role) and returns her reply,
 // the conversation id and the tools she used.
 import {
@@ -57,9 +66,9 @@ export async function invokeCarmen(opts: {
     throw new Error(`Carmen run-ai-agent ${res.status}: ${detail}`);
   }
 
-  let data: any = {};
+  let data: z.infer<typeof replySchema>;
   try {
-    data = JSON.parse(raw);
+    data = replySchema.parse(JSON.parse(raw));
   } catch {
     throw new Error("Carmen returned non-JSON response");
   }

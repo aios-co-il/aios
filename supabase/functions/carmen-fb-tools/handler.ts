@@ -1,3 +1,5 @@
+import type { FbRequest } from "./contracts.ts";
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { fbTokenSource } from "../_shared/ad-tools/fb-gate.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
@@ -19,17 +21,21 @@ export async function handleFbRequest(req: Request): Promise<Response> {
       serviceRoleKey,
     );
     const parsed = await req.json().catch(() => ({}));
-    const body = parsed && typeof parsed === "object" ? parsed : {};
+    const body: FbRequest = parsed && typeof parsed === "object" ? parsed : {};
     const { action, confirmed } = body;
 
     // Never trust tenant_id from the body for a user: the gate derives it.
-    const gate = await authorizeFbCall(req, body, {
-      db: serviceClient(),
-      serviceRoleKey,
-      resolveFbToken: (tenantId, clientId) =>
-        resolveFbToken(supabase, tenantId, clientId),
-      fbGet,
-    });
+    const gate = await authorizeFbCall(
+      req,
+      { ...body },
+      {
+        db: serviceClient(),
+        serviceRoleKey,
+        resolveFbToken: (tenantId, clientId) =>
+          resolveFbToken(supabase, tenantId, clientId),
+        fbGet,
+      },
+    );
     if (!gate.ok) {
       return err(gate.error, gate.status, { message: gate.message });
     }
@@ -94,8 +100,8 @@ export async function handleFbRequest(req: Request): Promise<Response> {
       );
 
     return ok({ action, ...result });
-  } catch (e: any) {
+  } catch (e) {
     console.error("[carmen-fb-tools]", e);
-    return err(String(e?.message || e), 500);
+    return err(String(thrownMessage(e) || e), 500);
   }
 }

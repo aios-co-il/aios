@@ -23,7 +23,17 @@ export async function createAdset(ctx: FbActionCtx): Promise<FbActionResult> {
   if (camp?.error) {
     return err("fb_api_error", 400, { fb_error: camp.error });
   }
-  const params: any = {
+  const params: {
+    name: string;
+    campaign_id: string;
+    billing_event: string;
+    optimization_goal: string;
+    targeting: NonNullable<typeof targeting>;
+    status: string;
+    daily_budget?: number;
+    start_time?: string;
+    end_time?: string;
+  } = {
     name,
     campaign_id,
     billing_event,

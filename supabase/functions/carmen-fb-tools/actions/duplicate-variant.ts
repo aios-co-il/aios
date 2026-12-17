@@ -1,3 +1,10 @@
+import type {
+  MetaAd,
+  CopyVariant,
+  CreatedVariant,
+  VariantError,
+} from "../contracts.ts";
+import { thrownMessage } from "../../_shared/carmen-tools/error.ts";
 import {
   applyVariantToAssetFeedSpec,
   applyVariantToObjectStorySpec,
@@ -5,14 +12,17 @@ import {
 import { fbPost } from "../graph.ts";
 
 /** Where one variant's outcome is recorded. */
-export type VariantLog = { created: Array<any>; errors: Array<any> };
+export type VariantLog = {
+  created: Array<CreatedVariant>;
+  errors: Array<VariantError>;
+};
 
 /** Create variant i: a new creative with the variant's copy, then a new ad under the source ad set. */
 export async function createVariantAd(
-  ad: any,
-  creative: any,
+  ad: MetaAd,
+  creative: MetaAd,
   accountId: string,
-  variants: Array<any>,
+  variants: Array<CopyVariant>,
   i: number,
   adStatus: unknown,
   token: string,
@@ -22,7 +32,11 @@ export async function createVariantAd(
   const variant = variants[i];
   const adName = variant.name || `${ad.name || "Ad"} · v${i + 1}`;
   try {
-    const creativeParams: Record<string, any> = {
+    const creativeParams: {
+      name: string;
+      object_story_spec?: object;
+      asset_feed_spec?: object;
+    } = {
       name: `${creative.name || ad.name || "Creative"} · v${i + 1}`,
     };
     if (creative.object_story_spec) {
@@ -82,12 +96,12 @@ export async function createVariantAd(
       headline: variant.headline,
       status: adStatus === "ACTIVE" ? "ACTIVE" : "PAUSED",
     });
-  } catch (e: any) {
+  } catch (e) {
     errors.push({
       index: i,
       stage: "exception",
       variant: adName,
-      error: String(e?.message || e),
+      error: String(thrownMessage(e) || e),
     });
   }
 }
