@@ -1,5 +1,4 @@
 import type { Database, Json } from "../_shared/database.types.ts";
-import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
 import { corsHeaders, jsonResponse } from "./response.ts";
 import { finalizeRun } from "./finalize.ts";
 import { callLLM } from "./llm.ts";
@@ -474,11 +473,9 @@ async function executeTool(
       let parsed: Json;
       if (ct.includes("text/event-stream")) {
         const m = text.match(/data:\s*(\{[^\n]+\})/);
-        parsed = m
-          ? runtimePayloadSchema.parse(JSON.parse(m[1]))
-          : { result: text };
+        parsed = m ? JSON.parse(m[1]) : { result: text };
       } else {
-        parsed = runtimePayloadSchema.parse(JSON.parse(text));
+        parsed = JSON.parse(text);
       }
       if (parsed === null) {
         throw new TypeError("Null MCP response");
