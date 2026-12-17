@@ -45,8 +45,12 @@ function clientUpdate(input: SaveClientInput, values: ClientFormValues) {
     ...(dirtyFields.meta_ads_url
       ? { meta_ads_url: values.meta_ads_url?.trim() || null }
       : {}),
-    start_date: normalizeOptionalClientDate(values.start_date),
-    end_date: normalizeOptionalClientDate(values.end_date),
+    ...(dirtyFields.start_date
+      ? { start_date: normalizeOptionalClientDate(values.start_date) }
+      : {}),
+    ...(dirtyFields.end_date
+      ? { end_date: normalizeOptionalClientDate(values.end_date) }
+      : {}),
   };
 }
 
