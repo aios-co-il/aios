@@ -19779,7 +19779,7 @@ export type Database = {
         Returns: undefined
       }
       carmen_project_route_grok_vault_owned: {
-        Args: { p_secret_id: string; p_route_id: string }
+        Args: { p_route_id: string; p_secret_id: string }
         Returns: boolean
       }
       carmen_query_system_graph: {
