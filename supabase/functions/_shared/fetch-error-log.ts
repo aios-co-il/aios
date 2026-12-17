@@ -45,3 +45,11 @@ export function logScribeFailure(err: unknown): void {
     describeFetchFailureForLog(err, ELEVENLABS_SCRIBE_URL),
   );
 }
+
+/** Sanitized console log when ElevenLabs Scribe returns a non-2xx HTTP status. */
+export function logScribeHttpError(status: number): void {
+  console.error(
+    "[scribe] error",
+    describeFetchFailureForLog(null, ELEVENLABS_SCRIBE_URL, status),
+  );
+}

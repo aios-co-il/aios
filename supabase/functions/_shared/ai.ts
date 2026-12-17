@@ -8,7 +8,7 @@
 //      (the same place run-ai-agent's resolveLLMTarget reads). This keeps voice,
 //      embeddings, etc. working even when the env secret was never configured.
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
-import { logScribeFailure, requestWhisper } from "./openai/whisper.ts";
+import { requestWhisper } from "./openai/whisper.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const OPENAI_BASE = "https://api.openai.com/v1";
@@ -477,97 +477,8 @@ export async function aiVisionJSON(
   }
 }
 
-// ElevenLabs Scribe v2 diarization; null when the key is missing or the request fails.
-export interface DiarizedSegment {
-  start: number;
-  end: number;
-  speaker: string; // e.g. "speaker_0"
-  text: string;
-}
-
-export async function aiDiarizeTranscribe(
-  audio: Blob,
-  opts?: { filename?: string; signal?: AbortSignal },
-): Promise<Array<DiarizedSegment> | null> {
-  const key = Deno.env.get("ELEVENLABS_API_KEY");
-  // prettier-ignore
-  if (!key) { return null; }
-  try {
-    const form = new FormData();
-    form.append("file", audio, opts?.filename || "audio.webm");
-    form.append("model_id", "scribe_v2");
-    form.append("diarize", "true");
-    const r = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
-      method: "POST",
-      headers: { "xi-api-key": key },
-      body: form,
-      ...(opts?.signal ? { signal: opts.signal } : {}),
-    });
-    if (!r.ok) {
-      console.error("[scribe] error", r.status, (await r.text()).slice(0, 300));
-      return null;
-    }
-    const j = await r.json();
-    // deno-lint-ignore no-explicit-any
-    const words: Array<any> = Array.isArray(j?.words) ? j.words : [];
-    const segments: Array<DiarizedSegment> = [];
-    let current: DiarizedSegment | null = null;
-    for (const w of words) {
-      if (w?.type === "audio_event") {
-        continue;
-      }
-      const text = String(w?.text ?? "");
-      if (!text) {
-        continue;
-      }
-      const speaker = String(w?.speaker_id ?? "speaker_0");
-      if (current && current.speaker === speaker) {
-        current.text += text;
-        current.end = Number(w?.end) || current.end;
-      } else {
-        if (current) {
-          segments.push(current);
-        }
-        current = {
-          start: Number(w?.start) || 0,
-          end: Number(w?.end) || 0,
-          speaker,
-          text,
-        };
-      }
-    }
-    if (current) {
-      segments.push(current);
-    }
-    logScribeUsage(audio.size, words);
-    const cleaned = segments
-      .map((s) => ({ ...s, text: s.text.trim() }))
-      .filter((s) => s.text);
-    return cleaned.length > 0 ? cleaned : null;
-  } catch (e) {
-    logScribeFailure(e);
-    return null;
-  }
-}
-
-// Scribe v2 API price per audio hour (elevenlabs.io/pricing/api).
-const SCRIBE_USD_PER_HOUR = 0.2;
-
-/**
- * Logs one Scribe call to ai_usage_log. Scribe bills per audio second, and the
- * last word's end time is the closest measure of the audio length we get back.
- */
-function logScribeUsage(bytes: number, words: Array<{ end?: unknown }>): void {
-  const seconds = words.reduce(
-    (max, w) => Math.max(max, Number(w.end) || 0),
-    0,
-  );
-  logAiUsage({
-    source: "aiDiarizeTranscribe",
-    model: "scribe_v2",
-    cost_usd: +((seconds / 3600) * SCRIBE_USD_PER_HOUR).toFixed(6),
-    meta: { bytes, seconds: Math.round(seconds), estimated: true },
-  });
-}
-
+export {
+  aiDiarizeTranscribe,
+  type DiarizedSegment,
+} from "./openai/scribe-diarize.ts";
 export { AI_VOICES, aiSpeak } from "./openai/speech.ts";
