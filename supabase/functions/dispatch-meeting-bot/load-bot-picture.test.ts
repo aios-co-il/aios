@@ -175,8 +175,10 @@ Deno.test(
     );
     const start = handler.indexOf("loadMeetingBotPicture({");
     const loaderCall = handler.slice(start, handler.indexOf("});", start));
+    const targetIdx = handler.indexOf("resolveSummaryTarget(");
 
     assertEquals(loaderCall.includes('appUrl: Deno.env.get("APP_URL"),'), true);
+    assertEquals(start > targetIdx, true);
     assertEquals(/req\b|origin|headers/i.test(loaderCall), false);
     assertEquals(
       /appOrigin|headers\.get\("(origin|referer)"\)/i.test(handler),

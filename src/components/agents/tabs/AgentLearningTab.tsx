@@ -1,3 +1,4 @@
+import { CATEGORY_META } from "./memory-library/categoryMeta";
 import { CarmenInsights } from "@/pages/CarmenInsights";
 import {
   useAgentMemory,
@@ -17,21 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Folder,
-  FolderOpen,
-  ChevronRight,
-  ChevronDown,
-  Search,
-  Trash2,
-  Users,
-  MessageSquare,
-  UserCog,
-  Map,
-  FileText,
-  BookOpen,
-  Brain,
-} from "lucide-react";
+import { ChevronRight, ChevronDown, Search, Trash2, Brain } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow, format } from "date-fns";
 import { he } from "date-fns/locale";
@@ -40,20 +27,6 @@ import { isCarmenAgentRow } from "../../../../supabase/functions/_shared/carmen/
 // Learning & self-improvement tab for any agent.
 // Carmen gets her full CarmenInsights view (sessions, episodes, pointers).
 // Every other agent gets the generic AgentMemoryLibrary.
-
-const CATEGORY_META: Record<string, { icon: any; label: string }> = {
-  clients: { icon: Users, label: "לקוחות" },
-  conversations: { icon: MessageSquare, label: "שיחות" },
-  team: { icon: UserCog, label: "צוות" },
-  system_map: { icon: Map, label: "מפת מערכת" },
-  episodes: { icon: BookOpen, label: "אפיזודים" },
-  conversation: { icon: MessageSquare, label: "שיחה" },
-  instruction: { icon: FileText, label: "הנחיה" },
-  fact: { icon: FileText, label: "עובדה" },
-  task: { icon: FileText, label: "משימה" },
-  preference: { icon: FileText, label: "העדפה" },
-  other: { icon: Folder, label: "אחר" },
-};
 
 function AgentMemoryLibrary({ agentId }: { agentId: string }) {
   const { data: tree = [], isLoading } = useAgentMemoryTree(agentId);
@@ -83,6 +56,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
       } else {
         next.add(c);
       }
+
       return next;
     });
   };
@@ -94,6 +68,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
       </div>
     );
   }
+
   if (tree.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground" dir="rtl">
@@ -125,6 +100,7 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
           const meta = CATEGORY_META[node.category] ?? CATEGORY_META.other;
           const Icon = meta.icon;
           const expanded = expandedCats.has(node.category);
+
           return (
             <div key={node.category}>
               <button
@@ -279,11 +255,17 @@ function AgentMemoryLibrary({ agentId }: { agentId: string }) {
   );
 }
 
-export function AgentLearningTab({ agent }: { agent: any }) {
+/** Render agent learning tab from its typed view data. */
+export function AgentLearningTab({
+  agent,
+}: {
+  agent: { id: string; name: string; is_carmen?: boolean | null };
+}) {
   if (isCarmenAgentRow(agent)) {
     // Rendered inside an agent-settings tab — never as a standalone page.
     return <CarmenInsights embedded />;
   }
+
   return (
     <div className="space-y-3" dir="rtl">
       <div className="text-right">
