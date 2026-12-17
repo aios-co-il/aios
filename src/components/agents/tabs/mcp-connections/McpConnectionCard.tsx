@@ -2,7 +2,7 @@ import { CheckCircle2, RefreshCw, Trash2, Wrench, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import type { Tables } from "@/integrations/supabase/types";
+import type { AgentMcpConnectionRow } from "../agentReadQueries";
 import { isSupabaseFunctionUrl } from "@functions/_shared/public-api/hosts.ts";
 
 /** One tool a server lists in `available_tools`. */
@@ -19,7 +19,7 @@ export function McpConnectionCard({
   onResync,
   onDisconnect,
 }: {
-  connection: Tables<"agent_mcp_connections">;
+  connection: AgentMcpConnectionRow;
   resyncing: boolean;
   onResync: () => void;
   onDisconnect: () => void;
