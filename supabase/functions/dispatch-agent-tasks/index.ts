@@ -89,6 +89,15 @@ Deno.serve(async (req) => {
 
     const skipped: Array<{ id: string; missed: string | null }> = [];
     for (const task of cronDue || []) {
+      const nextRun = task.next_run;
+      if (nextRun === null) {
+        console.error(
+          "[dispatch-agent-tasks] non-null schedule query returned a null next_run",
+          { taskId: task.id },
+        );
+        continue;
+      }
+
       const previousResult =
         task.result &&
         typeof task.result === "object" &&
@@ -108,7 +117,7 @@ Deno.serve(async (req) => {
             },
           })
           .eq("id", task.id)
-          .eq("next_run", task.next_run);
+          .eq("next_run", nextRun);
         errors.push({ id: task.id, error: "invalid cron_expression" });
         continue;
       }
@@ -117,7 +126,7 @@ Deno.serve(async (req) => {
           .from("agent_tasks")
           .update({ next_run: decision.nextRun })
           .eq("id", task.id)
-          .eq("next_run", task.next_run);
+          .eq("next_run", nextRun);
         skipped.push({ id: task.id, missed: task.next_run });
         continue;
       }
@@ -140,7 +149,7 @@ Deno.serve(async (req) => {
           result: freshOccurrenceResult(previousResult),
         })
         .eq("id", task.id)
-        .eq("next_run", task.next_run)
+        .eq("next_run", nextRun)
         .select("id")
         .maybeSingle();
       if (claimErr) {
