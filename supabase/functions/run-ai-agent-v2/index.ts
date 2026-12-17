@@ -1,8 +1,6 @@
 import { corsHeaders, jsonResponse } from "./response.ts";
 import { finalizeRun } from "./finalize.ts";
-import { executeTool } from "./execute-tool.ts";
 import { callLLM } from "./llm.ts";
-import { reconstructMessages } from "./reconstruct.ts";
 import { loadTools, buildOpenAITools } from "./tools.ts";
 import { logStep } from "./log-step.ts";
 // run-ai-agent-v2 — explicit ReAct loop with persisted runs, approval gate, reflection.
@@ -10,10 +8,17 @@ import { logStep } from "./log-step.ts";
 // Resume: { run_id, tenant_id }  (called by resume-agent-run after approval)
 // Who may start or resume a run: ./run-access.ts (AIO-661).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { Json } from "../_shared/database.types.ts";
 import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import type { ToolRow, RunRow } from "./rows.ts";
-import { readMcpTool } from "./tool-contracts.ts";
+import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
+import {
+  readToolAction,
+  readMcpOAuth,
+  readMcpResult,
+  readMcpTool,
+} from "./tool-contracts.ts";
 import type { RunMessage } from "./contracts.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -366,3 +371,137 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: String(errorMessage(e)) }, 500);
   }
 });
+
+/** Rebuild model messages from persisted tool actions and observations. */
+async function reconstructMessages(
+  supabase: DbClient,
+  run: RunRow,
+  systemPrompt: string,
+) {
+  const messages: Array<RunMessage> = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: run.goal },
+  ];
+  const { data: log } = await supabase
+    .from("agent_action_log")
+    .select("step_index, step_kind, thought, action_details, observation")
+    .eq("run_id", run.id)
+    .order("step_index", { ascending: true });
+  for (const row of log ?? []) {
+    if (row.step_kind === "tool") {
+      const action = readToolAction(row.action_details);
+      if (!action) {
+        console.warn("[run-ai-agent-v2] skipping malformed saved tool action", {
+          runId: run.id,
+          step: row.step_index,
+        });
+        continue;
+      }
+      const toolName = action?.tool_name;
+      const toolInput = action?.tool_input ?? {};
+      const callId = `call_${row.step_index}`;
+      messages.push({
+        role: "assistant",
+        content: row.thought || null,
+        tool_calls: [
+          {
+            id: callId,
+            type: "function",
+            function: { name: toolName, arguments: JSON.stringify(toolInput) },
+          },
+        ],
+      });
+      if (row.observation != null) {
+        messages.push({
+          role: "tool",
+          tool_call_id: callId,
+          content:
+            typeof row.observation === "string"
+              ? row.observation
+              : JSON.stringify(row.observation),
+        });
+      }
+    }
+  }
+  return messages;
+}
+
+/** Dispatch a registered tool through edge, MCP or internal execution. */
+async function executeTool(
+  supabase: DbClient,
+  tool: ToolRow,
+  input: Json,
+  run: RunRow,
+): Promise<Json> {
+  if (tool.handler_kind === "edge" && tool.handler_ref) {
+    const { data, error } = await supabase.functions.invoke(tool.handler_ref, {
+      body: {
+        ...(input && typeof input === "object" && !Array.isArray(input)
+          ? input
+          : {}),
+        _run_id: run.id,
+        _tenant_id: run.tenant_id,
+        _agent_id: run.agent_id,
+      },
+    });
+    if (error) {
+      throw error;
+    }
+    return data ?? { ok: true };
+  }
+  if (tool.handler_kind === "mcp" && tool.handler_ref) {
+    const [connId, toolName] = tool.handler_ref.split("::");
+    const { data: conn } = await supabase
+      .from("agent_mcp_connections")
+      .select("*")
+      .eq("id", connId)
+      .single();
+    if (!conn) {
+      return { ok: false, error: "mcp connection missing" };
+    }
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    };
+    const bearer = readMcpOAuth(conn.oauth_tokens).bearer;
+    if (bearer) {
+      headers["Authorization"] = `Bearer ${bearer}`;
+    }
+    const resp = await fetch(conn.url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: Date.now(),
+        method: "tools/call",
+        params: { name: toolName, arguments: input },
+      }),
+    });
+    const text = await resp.text();
+    if (!resp.ok) {
+      return { ok: false, error: `MCP ${resp.status}: ${text.slice(0, 300)}` };
+    }
+    try {
+      const ct = resp.headers.get("content-type") ?? "";
+      let parsed: Json;
+      if (ct.includes("text/event-stream")) {
+        const m = text.match(/data:\s*(\{[^\n]+\})/);
+        parsed = m
+          ? runtimePayloadSchema.parse(JSON.parse(m[1]))
+          : { result: text };
+      } else {
+        parsed = runtimePayloadSchema.parse(JSON.parse(text));
+      }
+      return readMcpResult(parsed);
+    } catch {
+      return { ok: true, raw: text.slice(0, 500) };
+    }
+  }
+  if (tool.handler_kind === "internal") {
+    return {
+      ok: true,
+      note: `internal tool ${tool.name} — no executor configured`,
+    };
+  }
+  return { ok: false, error: `Unsupported handler_kind: ${tool.handler_kind}` };
+}
