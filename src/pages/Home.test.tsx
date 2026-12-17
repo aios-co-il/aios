@@ -39,9 +39,6 @@ test("the workshop tile shows only to a user the workshop route lets in", () => 
 test("every tile a user sees opens a page the route guard lets them in", () => {
   for (const only of ["dashboard", "social_media", "clients", "leads"]) {
     state.granted = new Set([only]);
-    if (only === "dashboard") {
-      state.granted.add("agents");
-    }
     const { container, unmount } = render(<Home />);
     for (const tile of within(container).queryAllByRole("button")) {
       state.navigate.mockClear();
