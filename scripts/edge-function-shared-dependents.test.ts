@@ -21,4 +21,21 @@ describe("edge-function-shared-dependents", () => {
     expect(slugs).toContain("dispatch-meeting-bot");
     expect(slugs).toContain("meeting-bot-reconcile");
   });
+
+  it("lists lead webhook functions for lead-pipeline-stage shared changes", () => {
+    const slugs = edgeFunctionsForSharedChanges([
+      "supabase/functions/_shared/lead-pipeline-stage.ts",
+    ]);
+    expect(slugs).toContain("facebook-lead-webhook");
+    expect(slugs).toContain("webhook-lead-intake");
+    expect(slugs).toContain("webhook-maskyoo-intake");
+  });
+
+  it("lists lead webhook functions for unarchive-lead shared changes", () => {
+    const slugs = edgeFunctionsForSharedChanges([
+      "supabase/functions/_shared/unarchive-lead.ts",
+    ]);
+    expect(slugs).toContain("facebook-lead-webhook");
+    expect(slugs).toContain("webhook-lead-intake");
+  });
 });

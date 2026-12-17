@@ -1,3 +1,4 @@
+// redeploy trigger: rebundle _shared/lead-pipeline-stage.ts and unarchive-lead.ts (PR #2397)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   buildLeadRoutingPayload,
