@@ -19736,6 +19736,10 @@ export type Database = {
           setting_value: Json
         }[]
       }
+      carmen_grok_webhook_url_allowed: {
+        Args: { p_url: string }
+        Returns: boolean
+      }
       carmen_project_group_ids_valid: {
         Args: { p_groups: string[] }
         Returns: boolean
@@ -19773,6 +19777,10 @@ export type Database = {
       carmen_project_route_grok_secret_set: {
         Args: { p_route_id: string; p_secret: string }
         Returns: undefined
+      }
+      carmen_project_route_grok_vault_owned: {
+        Args: { p_route_id: string; p_secret_id: string }
+        Returns: boolean
       }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
@@ -19845,6 +19853,14 @@ export type Database = {
       carmen_user_choices_grok_secret_set: {
         Args: { p_secret: string; p_tenant_id: string; p_user_id: string }
         Returns: undefined
+      }
+      carmen_user_choices_grok_vault_owned: {
+        Args: {
+          p_secret_id: string
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: boolean
       }
       chat_allowed_connection_user_ids: {
         Args: { p_tenant_id: string; p_user_id: string }
