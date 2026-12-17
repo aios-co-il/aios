@@ -13,17 +13,39 @@ const checkpointToolSchema = z.object({
   args: toolPayloadSchema.optional(),
   result: toolPayloadSchema.optional(),
 });
-const notifyEnvelopeSchema = z
-  .object({
-    surface: z.string().optional().catch(undefined),
-    chat_id: z.string().optional().catch(undefined),
-    tenant_id: z.string().optional().catch(undefined),
-    automation_id: z.string().nullish().catch(null),
-    connection_user_id: z.string().nullish().catch(null),
-    phone_number: z.string().nullish().catch(null),
-    is_group: z.boolean().catch(false),
-  })
-  .catch({ is_group: false });
+const notifyFieldsSchema = z.object({
+  surface: z.string().optional(),
+  chat_id: z.string().nullish(),
+  tenant_id: z.string().nullish(),
+  automation_id: z.string().nullish(),
+  connection_user_id: z.string().nullish(),
+  phone_number: z.string().nullish(),
+  is_group: z
+    .boolean()
+    .nullish()
+    .transform((value) => value ?? false),
+});
+const notifyEnvelopeSchema = z.unknown().transform((value) => {
+  const parsed = notifyFieldsSchema.safeParse(value);
+  if (parsed.success) {
+    return parsed.data;
+  }
+  console.warn(
+    "[run-agent-task] refused malformed notification routing fields",
+    parsed.error.issues.map((issue) => issue.path.join(".")),
+  );
+  // Keep the WhatsApp route, but remove its destination so the existing origin
+  // guard refuses it before automation lookup or delivery can fall back.
+  if (
+    value &&
+    typeof value === "object" &&
+    "surface" in value &&
+    value.surface === "whatsapp"
+  ) {
+    return notifyFieldsSchema.parse({ surface: "whatsapp" });
+  }
+  return undefined;
+});
 const checkpointSchema = z
   .object({
     final_output: optionalText,
@@ -59,9 +81,18 @@ export function readTaskCheckpoint(value: unknown): TaskCheckpoint {
 }
 
 const agentExecutionSchema = z.object({
-  output: z.string().catch(""),
-  tools_used: z.array(z.string()).catch([]),
-  tool_log: z.array(checkpointToolSchema).catch([]),
+  output: z.string().catch(() => {
+    console.warn("[run-agent-task] defaulted malformed executor output");
+    return "";
+  }),
+  tools_used: z.array(z.string()).catch(() => {
+    console.warn("[run-agent-task] defaulted malformed executor tools_used");
+    return [];
+  }),
+  tool_log: z.array(checkpointToolSchema).catch(() => {
+    console.warn("[run-agent-task] defaulted malformed executor tool_log");
+    return [];
+  }),
 });
 
 /** The run-ai-agent response consumed when advancing a task checkpoint. */

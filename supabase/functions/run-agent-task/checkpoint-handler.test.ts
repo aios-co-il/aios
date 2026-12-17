@@ -100,3 +100,32 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "malformed WhatsApp routing cannot default into a deliverable target",
+  async () => {
+    for (const invalid of [
+      { is_group: "true" },
+      { automation_id: 42 },
+      { connection_user_id: {} },
+    ]) {
+      const { response, histories, calls } = await runCheckpointTask({
+        reminder_delivery: { message: "reminder" },
+        notify: {
+          surface: "whatsapp",
+          chat_id: "972500000000@c.us",
+          tenant_id: "tenant",
+          is_group: false,
+          ...invalid,
+        },
+      });
+      assertEquals(response.status, 502);
+      assertEquals(histories, []);
+      assertEquals(
+        calls.filter((call) => call.url.pathname.startsWith("/functions/v1/"))
+          .length,
+        0,
+      );
+    }
+  },
+);
