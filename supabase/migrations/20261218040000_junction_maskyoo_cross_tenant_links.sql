@@ -1,15 +1,16 @@
--- QA follow-up for 20261218010000: user_managed_agencies has no tenant_id, so a
--- link belongs to the tenant the linked user is a member of that holds the
--- agency. An owner reaches a link only through that membership; writes need a
--- read_write share; replace_user_managed_agencies resolves one tenant and
--- deletes only that tenant's links; stale links left by a revoked share are
--- pruned; client_belongs_to_tenant answers only inside the caller's tenant.
+-- QA follow-up for 20261218010000: user_managed_agencies has no tenant_id, so
+-- each link gets one owning tenant from the linked user's memberships (see
+-- caller_can_manage_agency_link), and only that tenant's owners reach it;
+-- writes need a read_write share; replace_user_managed_agencies resolves one
+-- tenant and deletes only that tenant's links; links to agencies no tenant of
+-- the user holds any more (a revoked share) are pruned by the replace RPCs, not
+-- at revoke time; client_belongs_to_tenant answers only inside the caller's tenant.
 
--- True when the caller is a super admin or an owner of p_tenant_id, p_user_id
--- belongs to p_tenant_id, the tenant holds p_agency_id (read_write when
--- p_need_write), and the link is that tenant's: the agency is the tenant's own,
--- or no other tenant of the user holds it. Each link therefore has at most one
--- owning tenant. SECURITY DEFINER to read other tenants' memberships.
+-- True when the caller is a super admin or an owner of p_tenant_id, the tenant
+-- holds p_agency_id (read_write when p_need_write), and p_tenant_id is the
+-- link's one owning tenant: among the user's tenants that hold the agency, the
+-- agency's own tenant, else the user's oldest membership. SECURITY DEFINER to
+-- read other tenants' memberships; it answers only for the caller's tenant.
 CREATE OR REPLACE FUNCTION public.caller_can_manage_agency_link(
   p_tenant_id uuid,
   p_user_id uuid,
@@ -33,27 +34,17 @@ AS $$
           AND ur.role = 'owner'::public.app_role
       )
     )
-    AND EXISTS (
-      SELECT 1
+    AND public.tenant_holds_agency(p_tenant_id, p_agency_id, p_need_write)
+    AND p_tenant_id = (
+      SELECT tu.tenant_id
       FROM public.tenant_users tu
-      WHERE tu.tenant_id = p_tenant_id
-        AND tu.user_id = p_user_id
-    )
-    AND public.tenant_holds_agency(p_tenant_id, p_agency_id, coalesce(p_need_write, true))
-    AND (
-      EXISTS (
-        SELECT 1
-        FROM public.agencies a
-        WHERE a.id = p_agency_id
-          AND a.tenant_id = p_tenant_id
-      )
-      OR NOT EXISTS (
-        SELECT 1
-        FROM public.tenant_users other
-        WHERE other.user_id = p_user_id
-          AND other.tenant_id <> p_tenant_id
-          AND public.tenant_holds_agency(other.tenant_id, p_agency_id, false)
-      )
+      LEFT JOIN public.agencies a
+        ON a.id = p_agency_id
+       AND a.tenant_id = tu.tenant_id
+      WHERE tu.user_id = p_user_id
+        AND public.tenant_holds_agency(tu.tenant_id, p_agency_id, false)
+      ORDER BY (a.id IS NOT NULL) DESC, tu.created_at, tu.tenant_id
+      LIMIT 1
     ),
     false
   );
@@ -464,8 +455,9 @@ COMMENT ON FUNCTION public.replace_sales_person_agencies(uuid, uuid[]) IS
 COMMENT ON FUNCTION public.replace_user_managed_agencies(uuid, uuid[]) IS
   'Owner-only managed-agency links for a team manager in one tenant (the caller''s active tenant, else the only qualifying tenant). Only links that tenant owns are replaced: new links need the agency owned or shared read_write, an existing link on a read_only share may be kept or removed. Links no tenant of the user holds any more (a revoked share) are pruned on every call.';
 
--- True when client_id belongs to tenant_id and the caller is a member of that
--- tenant or a super admin; false otherwise, so it is no oracle for other tenants.
+-- True when client_id belongs to tenant_id and the caller may read that tenant
+-- (caller_can_read_tenant); false otherwise, so it is no oracle for other tenants.
+-- Super admins skip this check through the maskyoo policy's own branch.
 CREATE OR REPLACE FUNCTION public.client_belongs_to_tenant(
   p_client_id uuid,
   p_tenant_id uuid
@@ -479,10 +471,7 @@ AS $$
   SELECT
     p_client_id IS NOT NULL
     AND p_tenant_id IS NOT NULL
-    AND (
-      public.is_super_admin(auth.uid())
-      OR public.caller_can_read_tenant(p_tenant_id)
-    )
+    AND public.caller_can_read_tenant(p_tenant_id)
     AND EXISTS (
       SELECT 1
       FROM public.clients c

@@ -46,6 +46,7 @@ DECLARE
   v_super uuid := gen_random_uuid();
   v_owner_multi uuid := gen_random_uuid();
   v_multi_target uuid := gen_random_uuid();
+  v_tri uuid := gen_random_uuid();
   v_ag1 uuid;
   v_ag2 uuid;
   v_ag4 uuid;
@@ -66,7 +67,7 @@ BEGIN
   FROM unnest(
     ARRAY[
       v_owner1, v_owner2, v_mgr1, v_mgr1b, v_camp1, v_dual, v_super,
-      v_owner_multi, v_multi_target
+      v_owner_multi, v_multi_target, v_tri
     ]
   ) AS u;
 
@@ -81,7 +82,11 @@ BEGIN
     (v_t3, v_owner_multi, 'owner'),
     (v_t4, v_owner_multi, 'owner'),
     (v_t3, v_multi_target, 'team_manager'),
-    (v_t4, v_multi_target, 'team_manager');
+    (v_t4, v_multi_target, 'team_manager'),
+    (v_t1, v_tri, 'team_manager');
+  -- v_tri's older membership makes t3 the owner of links to agencies both tenants hold.
+  INSERT INTO public.tenant_users (tenant_id, user_id, role, created_at)
+  VALUES (v_t3, v_tri, 'team_manager', now() - interval '1 day');
   INSERT INTO public.user_roles (user_id, role, tenant_id) VALUES
     (v_owner1, 'owner', v_t1),
     (v_owner2, 'owner', v_t2),
@@ -124,7 +129,7 @@ BEGIN
     (v_dual, v_ag1),
     (v_mgr1, v_ag1);
 
-  -- NEW-1: a read-only share does not expose tenant 2's links to tenant 1's owner.
+  -- A read-only share does not expose tenant 2's links to tenant 1's owner.
   PERFORM pg_temp.qa_sign_in(v_owner1);
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO v_rows
@@ -132,7 +137,7 @@ BEGIN
   WHERE agency_id = v_ag2;
   RESET ROLE;
   IF v_rows <> 0 THEN
-    v_fail := v_fail || format('NEW-1 select: owner1 sees %s tenant-2 links for ag2', v_rows);
+    v_fail := v_fail || format('read share select: owner1 sees %s tenant-2 links for ag2', v_rows);
   END IF;
 
   BEGIN
@@ -142,12 +147,12 @@ BEGIN
     WHERE user_id = v_owner2 AND agency_id = v_ag2;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows <> 0 THEN
-      v_fail := v_fail || 'NEW-1 delete: owner1 deleted owner2''s ag2 link'::text;
+      v_fail := v_fail || 'read share delete: owner1 deleted owner2''s ag2 link'::text;
     END IF;
     RAISE EXCEPTION 'qa rollback' USING ERRCODE = 'QA000';
   EXCEPTION
     WHEN SQLSTATE 'QA000' THEN NULL;
-    WHEN OTHERS THEN v_fail := v_fail || ('NEW-1 delete raised ' || SQLERRM);
+    WHEN OTHERS THEN v_fail := v_fail || ('read share delete raised ' || SQLERRM);
   END;
 
   BEGIN
@@ -158,12 +163,12 @@ BEGIN
     WHERE user_id = v_owner2 AND agency_id = v_ag2;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows <> 0 THEN
-      v_fail := v_fail || 'NEW-1 update: owner1 reassigned owner2''s ag2 link to mgr1'::text;
+      v_fail := v_fail || 'read share update: owner1 reassigned owner2''s ag2 link to mgr1'::text;
     END IF;
     RAISE EXCEPTION 'qa rollback' USING ERRCODE = 'QA000';
   EXCEPTION
     WHEN SQLSTATE 'QA000' OR insufficient_privilege THEN NULL;
-    WHEN OTHERS THEN v_fail := v_fail || ('NEW-1 update raised ' || SQLERRM);
+    WHEN OTHERS THEN v_fail := v_fail || ('read share update raised ' || SQLERRM);
   END;
 
   -- Reassigning onto a link dual already has is denied by policy, not the unique index.
@@ -175,24 +180,24 @@ BEGIN
     WHERE user_id = v_owner2 AND agency_id = v_ag2;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows <> 0 THEN
-      v_fail := v_fail || 'NEW-1 update: owner1 reassigned owner2''s ag2 link to dual'::text;
+      v_fail := v_fail || 'read share update: owner1 reassigned owner2''s ag2 link to dual'::text;
     END IF;
     RAISE EXCEPTION 'qa rollback' USING ERRCODE = 'QA000';
   EXCEPTION
     WHEN SQLSTATE 'QA000' OR insufficient_privilege THEN NULL;
     WHEN unique_violation THEN
-      v_fail := v_fail || 'NEW-1 update: reassign hit the unique index instead of RLS'::text;
-    WHEN OTHERS THEN v_fail := v_fail || ('NEW-1 update onto existing raised ' || SQLERRM);
+      v_fail := v_fail || 'read share update: reassign hit the unique index instead of RLS'::text;
+    WHEN OTHERS THEN v_fail := v_fail || ('read share update onto existing raised ' || SQLERRM);
   END;
 
-  -- NEW-1 RPC: [] for a user in both tenants removes only tenant 1's link.
+  -- replace(user, []) for a user in both tenants removes only tenant 1's link.
   BEGIN
     PERFORM pg_temp.qa_sign_in(v_owner1);
     SET LOCAL ROLE authenticated;
     PERFORM public.replace_user_managed_agencies(v_dual, ARRAY[]::uuid[]);
     RESET ROLE;
     IF NOT pg_temp.qa_link_exists(v_dual, v_ag2) THEN
-      v_fail := v_fail || 'NEW-1 rpc: replace(dual, []) wiped tenant 2''s ag2 link'::text;
+      v_fail := v_fail || 'read share rpc: replace(dual, []) wiped tenant 2''s ag2 link'::text;
     END IF;
     IF pg_temp.qa_link_exists(v_dual, v_ag1) THEN
       v_fail := v_fail || 'same-tenant: replace(dual, []) kept tenant 1''s own ag1 link'::text;
@@ -200,7 +205,7 @@ BEGIN
     RAISE EXCEPTION 'qa rollback' USING ERRCODE = 'QA000';
   EXCEPTION
     WHEN SQLSTATE 'QA000' THEN NULL;
-    WHEN OTHERS THEN v_fail := v_fail || ('NEW-1 rpc: replace(dual, []) raised ' || SQLERRM);
+    WHEN OTHERS THEN v_fail := v_fail || ('read share rpc: replace(dual, []) raised ' || SQLERRM);
   END;
 
   -- Writes need a read_write share; a read-only share is not enough to link.
@@ -277,12 +282,12 @@ BEGIN
     WHERE user_id = v_dual AND agency_id = v_ag2;
     RESET ROLE;
     IF NOT pg_temp.qa_link_exists(v_dual, v_ag2) THEN
-      v_fail := v_fail || 'NEW-1 rw: tenant 1 removed dual''s ag2 link held by tenant 2'::text;
+      v_fail := v_fail || 'rw share: tenant 1 removed dual''s ag2 link held by tenant 2'::text;
     END IF;
     RAISE EXCEPTION 'qa rollback' USING ERRCODE = 'QA000';
   EXCEPTION
     WHEN SQLSTATE 'QA000' THEN NULL;
-    WHEN OTHERS THEN v_fail := v_fail || ('NEW-1 rw raised ' || SQLERRM);
+    WHEN OTHERS THEN v_fail := v_fail || ('rw share raised ' || SQLERRM);
   END;
 
   -- Downgrade to read_only: the link stays listed and can be kept or removed.
@@ -422,7 +427,7 @@ BEGIN
     WHEN OTHERS THEN v_fail := v_fail || ('team_manager/campaigner probe raised ' || SQLERRM);
   END;
 
-  -- LOW tenant pick: an owner of t3 and t4 acts in their validated active tenant.
+  -- Tenant pick: an owner of t3 and t4 acts in their validated active tenant.
   BEGIN
     INSERT INTO public.user_active_tenant (user_id, tenant_id) VALUES (v_owner_multi, v_t3);
     PERFORM pg_temp.qa_sign_in(v_owner_multi);
@@ -464,7 +469,7 @@ BEGIN
       END IF;
   END;
 
-  -- LOW super_admin pick: active tenant t2 is used, and tenant 1's link stays.
+  -- Super admin pick: active tenant t2 is used, and tenant 1's link stays.
   BEGIN
     PERFORM pg_temp.qa_sign_in(v_super);
     SET LOCAL ROLE authenticated;
@@ -480,7 +485,60 @@ BEGIN
       v_fail := v_fail || ('super pick: replace(dual, [ag2]) raised ' || SQLERRM);
   END;
 
-  -- LOW oracle: client_belongs_to_tenant answers only inside the caller's tenant.
+  -- Two share recipients of ag2 (t1, t3): the user's older membership (t3) owns the link alone.
+  BEGIN
+    INSERT INTO public.agency_tenant_access (
+      source_tenant_id, agency_id, accessing_tenant_id, access_level
+    ) VALUES
+      (v_t2, v_ag2, v_t1, 'read_write'),
+      (v_t2, v_ag2, v_t3, 'read_write');
+    INSERT INTO public.user_active_tenant (user_id, tenant_id) VALUES (v_owner_multi, v_t3);
+
+    PERFORM pg_temp.qa_sign_in(v_owner_multi);
+    SET LOCAL ROLE authenticated;
+    PERFORM public.replace_user_managed_agencies(v_tri, ARRAY[v_ag2]);
+    RESET ROLE;
+    IF NOT pg_temp.qa_link_exists(v_tri, v_ag2) THEN
+      v_fail := v_fail || 'two recipients: owning tenant t3 could not link ag2'::text;
+    END IF;
+
+    PERFORM pg_temp.qa_sign_in(v_owner1);
+    SET LOCAL ROLE authenticated;
+    SELECT count(*) INTO v_rows
+    FROM public.user_managed_agencies
+    WHERE user_id = v_tri;
+    IF v_rows <> 0 THEN
+      v_fail := v_fail || 'two recipients: t1 owner sees t3''s link'::text;
+    END IF;
+    PERFORM public.replace_user_managed_agencies(v_tri, ARRAY[]::uuid[]);
+    BEGIN
+      PERFORM public.replace_user_managed_agencies(v_tri, ARRAY[v_ag2]);
+      v_fail := v_fail || 'two recipients: t1 owner linked a link t3 owns'::text;
+    EXCEPTION
+      WHEN OTHERS THEN
+        IF SQLERRM NOT LIKE '%agency not accessible%' THEN
+          v_fail := v_fail || ('two recipients: unexpected error ' || SQLERRM);
+        END IF;
+    END;
+    RESET ROLE;
+    IF NOT pg_temp.qa_link_exists(v_tri, v_ag2) THEN
+      v_fail := v_fail || 'two recipients: t1 owner removed t3''s link'::text;
+    END IF;
+
+    PERFORM pg_temp.qa_sign_in(v_owner_multi);
+    SET LOCAL ROLE authenticated;
+    PERFORM public.replace_user_managed_agencies(v_tri, ARRAY[]::uuid[]);
+    RESET ROLE;
+    IF pg_temp.qa_link_exists(v_tri, v_ag2) THEN
+      v_fail := v_fail || 'two recipients: owning tenant t3 could not remove its link'::text;
+    END IF;
+    RAISE EXCEPTION 'qa rollback' USING ERRCODE = 'QA000';
+  EXCEPTION
+    WHEN SQLSTATE 'QA000' THEN NULL;
+    WHEN OTHERS THEN v_fail := v_fail || ('two recipients probe raised ' || SQLERRM);
+  END;
+
+  -- Oracle: client_belongs_to_tenant answers only inside the caller's tenant.
   BEGIN
     PERFORM pg_temp.qa_sign_in(v_owner2);
     SET LOCAL ROLE authenticated;
