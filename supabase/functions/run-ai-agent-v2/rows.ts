@@ -1,8 +1,9 @@
-import type { Json, Tables } from "../_shared/database.types.ts";
+import type { Tables } from "../_shared/database.types.ts";
 
-/** Tool fields used by the loop, including legacy MCP descriptions sent as JSON. */
+/** Generated tool columns read by the ReAct loop. */
 export type ToolRow = Pick<
   Tables<"agent_tools">,
+  | "description"
   | "id"
   | "name"
   | "display_name"
@@ -11,7 +12,7 @@ export type ToolRow = Pick<
   | "handler_ref"
   | "requires_approval"
   | "enabled"
-> & { description: Json | null };
+>;
 
 /** Persisted run columns used by execution and its authorization gate. */
 export type RunRow = Pick<
