@@ -1,18 +1,15 @@
-import {
-  createClient,
-  type SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 export const SOURCE = "cron-sync-facebook-insights";
 
 /** The service-role client; these tables have no generated types here. */
-// deno-lint-ignore no-explicit-any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- no generated Database type for these tables
-export type InsightsDb = SupabaseClient<any>;
+export type InsightsDb = DbClient;
 
 /** The service-role client from the function's environment. */
 export function insightsDb(): InsightsDb {
-  return createClient(
+  return createClient<Database>(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );

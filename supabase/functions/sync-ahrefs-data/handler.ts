@@ -92,7 +92,7 @@ export async function handleRequest(req: Request): Promise<Response> {
       return json({ error: "CRM table not found" }, 404);
     }
 
-    const settings: any = tableRow.integration_settings || {};
+    const settings = tableRow.integration_settings || {};
     const resolved = resolveConfig(config, settings);
     const reportsBacked = isReportsBacked(settings);
     if (!resolved.target && !reportsBacked) {

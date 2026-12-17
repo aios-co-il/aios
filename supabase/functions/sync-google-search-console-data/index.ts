@@ -1,29 +1,12 @@
+import type { TablesInsert } from "../_shared/database.types.ts";
+import { corsHeaders, refused } from "./refused.ts";
+import { getObject, getPath, getString } from "../_shared/provider-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fireIntegrationAlert } from "../_shared/fireIntegrationAlert.ts";
 import { withGoogleTokens } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import {
-  isSyncRefusal,
-  readSyncCaller,
-  readSyncIntegration,
-  readSyncTable,
-  SYNC_DENIED,
-  type SyncRefusal,
-} from "./sync-access.ts";
+import { isSyncRefusal, readSyncCaller, readSyncIntegration, readSyncTable, SYNC_DENIED } from "./sync-access.ts";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
-function refused(refusal: SyncRefusal): Response {
-  return new Response(JSON.stringify({ error: refusal.error }), {
-    status: refusal.status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -51,10 +34,12 @@ Deno.serve(async (req) => {
       return refused(SYNC_DENIED);
     }
 
-    const settings = table.integration_settings as any;
+    const settings = getObject(table.integration_settings);
     // Support both camelCase and snake_case keys
-    const integrationId = settings?.integration_id || settings?.integrationId;
-    const siteUrl = settings?.site_url || settings?.siteUrl;
+    const integrationId =
+      getPath(settings, "integration_id") || getPath(settings, "integrationId");
+    const siteUrl =
+      getString(settings, "site_url") || getString(settings, "siteUrl");
 
     if (!integrationId || !siteUrl) {
       throw new Error("Missing integration settings");
@@ -75,14 +60,17 @@ Deno.serve(async (req) => {
     ]);
 
     let accessToken = integration.api_key;
-    const integrationSettings = integration.settings as any;
+    const integrationSettings = getObject(integration.settings);
     const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
     const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
 
     // Refresh token if needed
+    const storedExpiresAt = integrationSettings?.expires_at;
     if (
-      integrationSettings?.expires_at &&
-      new Date(integrationSettings.expires_at) < new Date()
+      (typeof storedExpiresAt === "string" ||
+        typeof storedExpiresAt === "number") &&
+      storedExpiresAt &&
+      new Date(storedExpiresAt) < new Date()
     ) {
       const refreshResponse = await refreshGoogleAccessToken(
         { clientId: clientId!, clientSecret: clientSecret! },
@@ -177,7 +165,7 @@ Deno.serve(async (req) => {
     }
 
     // Process and insert data
-    const records: Array<any> = [];
+    const records: Array<TablesInsert<"crm_records">> = [];
 
     if (searchData.rows) {
       for (const row of searchData.rows) {
@@ -227,10 +215,10 @@ Deno.serve(async (req) => {
       JSON.stringify({ success: true, records_synced: records.length }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Sync error:", error);
     return new Response(
-      JSON.stringify({ error: error.message || String(error) }),
+      JSON.stringify({ error: getString(error, "message") || String(error) }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

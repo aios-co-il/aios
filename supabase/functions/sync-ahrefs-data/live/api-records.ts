@@ -1,15 +1,22 @@
+import type { Json } from "../../_shared/database.types.ts";
 /** The rows of an Ahrefs answer: its list, the overview metrics as one row, or the answer itself. */
-export function apiRecords(apiData: any): Array<any> {
-  if (apiData.keywords) {
+export function apiRecords(value: Json): Array<Json> {
+  const apiData =
+    value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  if (Array.isArray(apiData.keywords)) {
     return apiData.keywords;
   }
-  if (apiData.backlinks) {
+  if (Array.isArray(apiData.backlinks)) {
     return apiData.backlinks;
   }
-  if (apiData.refdomains) {
+  if (Array.isArray(apiData.refdomains)) {
     return apiData.refdomains;
   }
-  if (apiData.metrics) {
+  if (
+    apiData.metrics &&
+    typeof apiData.metrics === "object" &&
+    !Array.isArray(apiData.metrics)
+  ) {
     const m = apiData.metrics;
     return [
       {
@@ -23,5 +30,5 @@ export function apiRecords(apiData: any): Array<any> {
       },
     ];
   }
-  return [apiData];
+  return [value];
 }

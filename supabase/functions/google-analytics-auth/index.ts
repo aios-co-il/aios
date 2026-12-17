@@ -1,34 +1,13 @@
+import { asArray, asRecord, asRecords, optString, errorMessage } from "../_shared/provider-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withGoogleTokens } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import {
-  gaHostsMatch,
-  listedPropertyMatchesDomain,
-  normalizeGaHost,
-} from "../_shared/gaDomain.ts";
-import {
-  isCompleteRefusal,
-  readTenantCompleteRequest,
-} from "../_shared/google-oauth/connect-handoff.ts";
-import {
-  redirectHandoff,
-  redirectHandoffError,
-  UNKNOWN_TENANT_SLUG,
-} from "../_shared/google-oauth/handoff-response.ts";
-import {
-  INVALID_STATE_ERROR,
-  MISSING_CODE_ERROR,
-} from "../_shared/google-oauth/handoff-contract.ts";
-import {
-  isConnectRefusal,
-  readConnectRequest,
-} from "../_shared/google-oauth/connect-request.ts";
-import {
-  claimedStateOrigin,
-  oauthStateSecret,
-  signOAuthState,
-  verifyOAuthState,
-} from "../_shared/google-oauth/oauth-state.ts";
+import { gaHostsMatch, listedPropertyMatchesDomain, normalizeGaHost } from "../_shared/gaDomain.ts";
+import { isCompleteRefusal, readTenantCompleteRequest } from "../_shared/google-oauth/connect-handoff.ts";
+import { redirectHandoff, redirectHandoffError, UNKNOWN_TENANT_SLUG } from "../_shared/google-oauth/handoff-response.ts";
+import { INVALID_STATE_ERROR, MISSING_CODE_ERROR } from "../_shared/google-oauth/handoff-contract.ts";
+import { isConnectRefusal, readConnectRequest } from "../_shared/google-oauth/connect-request.ts";
+import { claimedStateOrigin, oauthStateSecret, signOAuthState, verifyOAuthState } from "../_shared/google-oauth/oauth-state.ts";
 import { userFacingMessage } from "../_shared/google-oauth/user-facing-error.ts";
 import { storeAnalyticsConnection } from "./store-connection.ts";
 import { callbackUri } from "../_shared/google-oauth/exchange-code.ts";
@@ -294,8 +273,8 @@ Deno.serve(async (req) => {
       ]);
 
       let accessToken = integration.api_key;
-      let settings = integration.settings as any;
-      const ownerEmail = settings?.google_email || null;
+      let settings = asRecord(integration.settings);
+      const ownerEmail = settings.google_email || null;
 
       const refreshAccessToken = async (): Promise<{
         ok: boolean;
@@ -328,15 +307,20 @@ Deno.serve(async (req) => {
       };
 
       // Proactive refresh if expired
-      if (settings?.expires_at && new Date(settings.expires_at) < new Date()) {
+      const expiresAt = settings.expires_at;
+      if (
+        (typeof expiresAt === "string" || typeof expiresAt === "number") &&
+        expiresAt &&
+        new Date(expiresAt) < new Date()
+      ) {
         await refreshAccessToken();
       }
 
       // accountSummaries returns 50 accounts when pageSize is omitted.
       // Ask for the API maximum (200) and follow nextPageToken so a login
       // with 100+ accounts is not cut off after the first page.
-      const fetchAccounts = async () => {
-        const accountSummaries: Array<any> = [];
+      async function fetchAccounts() {
+        const accountSummaries: Array<unknown> = [];
         let pageToken = "";
         for (let page = 0; page < 20; page++) {
           const url = new URL(
@@ -349,15 +333,17 @@ Deno.serve(async (req) => {
           const response = await fetch(url.toString(), {
             headers: { Authorization: `Bearer ${accessToken}` },
           });
-          const data: any = await response
-            .clone()
-            .json()
-            .catch(() => ({}));
+          const data = asRecord(
+            await response
+              .clone()
+              .json()
+              .catch(() => ({})),
+          );
           if (!response.ok || data?.error) {
             return response;
           }
-          accountSummaries.push(...(data.accountSummaries || []));
-          pageToken = data.nextPageToken || "";
+          accountSummaries.push(...asArray(data.accountSummaries));
+          pageToken = optString(data.nextPageToken) || "";
           if (!pageToken) {
             break;
           }
@@ -366,17 +352,19 @@ Deno.serve(async (req) => {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
-      };
+      }
 
       let accountsResponse = await fetchAccounts();
-      let accountsData: any = await accountsResponse.json().catch(() => ({}));
+      let accountsData = asRecord(
+        await accountsResponse.json().catch(() => ({})),
+      );
 
       // If credentials invalid, try one forced refresh and retry once.
       const looksUnauthorized =
         accountsResponse.status === 401 ||
-        accountsData?.error?.code === 401 ||
+        asRecord(accountsData.error).code === 401 ||
         /invalid.*credential|invalid_grant|unauthorized/i.test(
-          accountsData?.error?.message || "",
+          String(asRecord(accountsData.error).message || ""),
         );
 
       // Persist the broken state so the settings page shows the red
@@ -406,7 +394,9 @@ Deno.serve(async (req) => {
         const refreshResult = await refreshAccessToken();
         if (refreshResult.ok) {
           accountsResponse = await fetchAccounts();
-          accountsData = await accountsResponse.json().catch(() => ({}));
+          accountsData = asRecord(
+            await accountsResponse.json().catch(() => ({})),
+          );
         } else {
           const reason = refreshResult.reason || "token_revoked";
           await markNeedsReauth(reason);
@@ -422,11 +412,12 @@ Deno.serve(async (req) => {
         }
       }
 
-      if (accountsData?.error) {
+      if (accountsData.error) {
+        const accountsError = asRecord(accountsData.error);
         const stillUnauthorized =
-          accountsData.error.code === 401 ||
+          accountsError.code === 401 ||
           /invalid.*credential|invalid_grant|unauthorized/i.test(
-            accountsData.error.message || "",
+            String(accountsError.message || ""),
           );
         if (stillUnauthorized) {
           await markNeedsReauth("token_revoked");
@@ -447,34 +438,36 @@ Deno.serve(async (req) => {
           "GA get_properties Google API error:",
           JSON.stringify(accountsData.error),
         );
-        const cachedOnError = Array.isArray(settings?.available_properties)
-          ? settings.available_properties
-          : [];
+        const cachedOnError = asArray(settings.available_properties);
         return new Response(
           JSON.stringify({
             properties: cachedOnError,
             needs_reconnect: cachedOnError.length === 0,
             owner_email: ownerEmail,
             reason: "google_api_error",
-            error_detail:
-              accountsData.error.message || String(accountsData.error),
-            error_code: accountsData.error.code ?? null,
-            error_status: accountsData.error.status ?? null,
+            error_detail: accountsError.message || String(accountsData.error),
+            error_code: accountsError.code ?? null,
+            error_status: accountsError.status ?? null,
           }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
 
       // Extract properties from account summaries
-      const properties: Array<any> = [];
+      const properties: Array<{
+        id: unknown;
+        name?: string;
+        accountName?: string;
+        websiteUrl?: string;
+      }> = [];
       if (accountsData.accountSummaries) {
-        for (const account of accountsData.accountSummaries) {
+        for (const account of asRecords(accountsData.accountSummaries)) {
           if (account.propertySummaries) {
-            for (const prop of account.propertySummaries) {
+            for (const prop of asRecords(account.propertySummaries)) {
               properties.push({
                 id: prop.property,
-                name: prop.displayName,
-                accountName: account.displayName,
+                name: optString(prop.displayName),
+                accountName: optString(account.displayName),
               });
             }
           }
@@ -548,10 +541,10 @@ Deno.serve(async (req) => {
         JSON.stringify({ properties, owner_email: ownerEmail }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error fetching properties:", error);
       return new Response(
-        JSON.stringify({ error: error.message || String(error) }),
+        JSON.stringify({ error: errorMessage(error) || String(error) }),
         {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },

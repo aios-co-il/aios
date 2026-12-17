@@ -1,14 +1,11 @@
-import {
-  createClient,
-  type SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 export const SOURCE = "sync-google-ads-data";
 
 /** Clients of this function; crm_tables settings are free-form JSON. */
-// deno-lint-ignore no-explicit-any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- no generated Database type for these tables
-export type SyncDb = SupabaseClient<any>;
+export type SyncDb = DbClient;
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,14 +37,18 @@ export function requestClients(req: Request): {
   supabaseAdmin: SyncDb;
 } {
   const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const supabase = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
-    // A missing header stays null, as before, so the user lookup fails with 401.
-    global: {
-      headers: { Authorization: req.headers.get("Authorization") as string },
+  const supabase = createClient<Database>(
+    url,
+    Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+    {
+      // A missing header stays null, as before, so the user lookup fails with 401.
+      global: {
+        headers: { Authorization: req.headers.get("Authorization") as string },
+      },
     },
-  });
+  );
   // Tables can belong to another tenant than the requester, so writes bypass RLS.
-  const supabaseAdmin = createClient(
+  const supabaseAdmin = createClient<Database>(
     url,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );

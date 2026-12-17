@@ -1,3 +1,5 @@
+import { z } from "npm:zod@3.25.76";
+import { gaqlBatch } from "./row.ts";
 import { type AdsSession, adsFetch } from "../connection/session.ts";
 import { googleConfig } from "../context.ts";
 import { detectGoogleAdsError } from "../google-ads-errors.ts";
@@ -34,9 +36,9 @@ export async function postSearchStream(
 /** Answer batches of a searchStream body; a single object with results counts as one. */
 export function asBatches(data: unknown): Array<GaqlBatch> {
   if (Array.isArray(data)) {
-    return data;
+    return z.array(gaqlBatch).parse(data);
   }
-  const record = data as GaqlBatch | null;
+  const record = gaqlBatch.nullish().parse(data);
   return record?.results ? [record] : [];
 }
 

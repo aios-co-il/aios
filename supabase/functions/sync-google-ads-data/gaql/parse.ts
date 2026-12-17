@@ -1,10 +1,8 @@
 import { googleAdContent } from "../ad-content.ts";
 import type { GoogleAdsRecord } from "../record.ts";
 
-/** A searchStream batch; Google's JSON is read field by field below. */
-// deno-lint-ignore no-explicit-any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped Google Ads API rows
-export type GaqlBatch = { results?: Array<any> };
+import type { GaqlBatch } from "./row.ts";
+export type { GaqlBatch } from "./row.ts";
 
 /** The report rows of a searchStream answer at one entity level. */
 export function parseGaqlResults(
