@@ -2,6 +2,7 @@
 // from main, commits the new code and opens the PR.
 
 import { GITHUB_API } from "./config.ts";
+import { z } from "npm:zod@3.25.76";
 
 export async function openFixPullRequest(
   githubToken: string,
@@ -9,8 +10,8 @@ export async function openFixPullRequest(
   repoName: string,
   file_path: string,
   new_code: string,
-  approval: { title: string; description: string },
-): Promise<{ prData: any; branchName: string }> {
+  approval: { title: string; description: string | null },
+) {
   // 1. Get current file SHA
   const fileResp = await fetch(
     `${GITHUB_API}/repos/${owner}/${repoName}/contents/${file_path}`,
@@ -89,7 +90,15 @@ export async function openFixPullRequest(
     }),
   });
 
-  const prData = await prResp.json();
+  const rawResult: unknown = await prResp.json();
+  const prData = pullRequestReply.parse(rawResult);
 
   return { prData, branchName };
 }
+
+const pullRequestReply = z
+  .object({
+    html_url: z.string().optional().catch(undefined),
+    number: z.number().optional().catch(undefined),
+  })
+  .catch({});
