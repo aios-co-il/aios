@@ -1,7 +1,3 @@
-export {
-  fetchRelevantMemoryPointers,
-  type MemoryPointerHit,
-} from "./carmen-token-optimizer/memoryPointers.ts";
 /**
  * Carmen token optimizer — lazy context loading for run-ai-agent.
  *
@@ -16,8 +12,6 @@ import { hasRetentionIntent } from "./client-retention.ts";
 import { NATIVE_DEV_TASK_TOOLS } from "./dev-escalation-auth.mjs";
 import { SEO_READ_TOOL_NAMES, hasSeoIntent } from "./carmen/seo-read-tools.ts";
 import { SEO_ACTION_TOOL_NAMES } from "./carmen/seo-action-tools.ts";
-import type { DbClient } from "./supabase-clients.ts";
-import { errorMessage } from "./error-message.ts";
 
 export function shouldUseTokenOptimize(
   agent: { metadata?: Record<string, unknown> | null },
@@ -26,11 +20,9 @@ export function shouldUseTokenOptimize(
   if (!isCarmen) {
     return false;
   }
-
   if (agent?.metadata?.token_optimize === false) {
     return false;
   }
-
   return true;
 }
 
@@ -81,21 +73,13 @@ export const LAZY_ROUTED_CORE = new Set([
 ]);
 
 export const LAZY_ROUTER_MATCH_COUNT = 22;
-
 export const LEGACY_ROUTER_MATCH_COUNT = 55;
-
 export const ROUTER_ACTIVATE_MIN = 90;
-
 /** Top hybrid hits get full JSON schemas on round 0; the rest stay compact. */
 export const FULL_SCHEMA_TOP_K = 8;
-
 export const RRF_K = 60;
 
-export type ToolDef = {
-  name: string;
-  description?: string;
-  parameters?: unknown;
-};
+export type ToolDef = { name: string; description?: string; parameters?: any };
 
 export interface RoutedToolsResult {
   tools: Array<ToolDef>;
@@ -107,11 +91,9 @@ export function buildQuickAck(commandText: string): string {
   if (!t) {
     return "קיבלתי, עובדת על זה.";
   }
-
   if (t.length > 120) {
     return "קיבלתי את המשימה, עובדת עליה.";
   }
-
   return `קיבלתי — "${t.slice(0, 80)}${t.length > 80 ? "…" : ""}"`;
 }
 
@@ -121,20 +103,18 @@ export function toolSig(s: string): string {
   for (let i = 0; i < str.length; i++) {
     h = ((h << 5) + h + str.charCodeAt(i)) | 0;
   }
-
   return (h >>> 0).toString(36);
 }
 
-/** Create any missing tool embeddings before semantic selection. */
 export async function ensureToolEmbeddings(
-  supabase: DbClient,
+  supabase: any,
   toolDefs: Array<ToolDef>,
 ): Promise<void> {
   const { data: existing } = await supabase
     .from("agent_tool_embeddings")
     .select("tool_name, sig");
   const have = new Map<string, string>(
-    (existing || []).map((r) => [r.tool_name, r.sig]),
+    (existing || []).map((r: any) => [r.tool_name, r.sig]),
   );
   const missing = toolDefs.filter(
     (t) => have.get(t.name) !== toolSig(t.description || ""),
@@ -142,18 +122,16 @@ export async function ensureToolEmbeddings(
   if (missing.length === 0) {
     return;
   }
-
   const vectors = await aiEmbedBatch(
     missing.map((t) => `${t.name}: ${t.description || ""}`),
   );
   if (!vectors) {
     return;
   }
-
   const rows = missing.map((t, i) => ({
     tool_name: t.name,
     sig: toolSig(t.description || ""),
-    embedding: JSON.stringify(vectors[i]),
+    embedding: vectors[i],
     updated_at: new Date().toISOString(),
   }));
   await supabase
@@ -178,7 +156,6 @@ export function keywordRankToolNames(
   if (!terms.length) {
     return [];
   }
-
   const scored = toolDefs
     .map((t) => {
       const name = t.name.toLowerCase();
@@ -191,12 +168,10 @@ export function keywordRankToolNames(
           score += 1;
         }
       }
-
       return { name: t.name, score };
     })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score);
-
   return scored.slice(0, limit).map((x) => x.name);
 }
 
@@ -210,15 +185,13 @@ export function fuseRankedToolNames(
       scores.set(name, (scores.get(name) || 0) + 1 / (RRF_K + idx + 1));
     });
   }
-
   return [...scores.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([name]) => name);
 }
 
-/** Rank available tool names by their semantic match to the message. */
 export async function matchToolNamesSemantic(
-  supabase: DbClient,
+  supabase: any,
   queryText: string,
   matchCount: number,
 ): Promise<Array<string>> {
@@ -226,18 +199,16 @@ export async function matchToolNamesSemantic(
   if (!qvec) {
     return [];
   }
-
   const { data } = await supabase.rpc("match_agent_tools", {
-    query_embedding: JSON.stringify(qvec),
+    query_embedding: qvec,
     match_count: matchCount,
   });
-
-  return (data || []).map((r) => r.tool_name).filter(Boolean);
+  return (data || []).map((r: any) => r.tool_name).filter(Boolean);
 }
 
 /** Hybrid semantic + keyword router (single LLM round-trip). */
 export async function hybridMatchToolNames(
-  supabase: DbClient,
+  supabase: any,
   queryText: string,
   toolDefs: Array<ToolDef>,
   matchCount: number,
@@ -253,9 +224,7 @@ export async function hybridMatchToolNames(
   if (!keywordRanked.length && !semanticRanked.length) {
     return [];
   }
-
   const fused = fuseRankedToolNames([semanticRanked, keywordRanked]);
-
   return fused.slice(0, matchCount);
 }
 
@@ -282,7 +251,6 @@ export function applyToolForceIncludes(
       fullSchemaNames?.add(n);
     }
   };
-
   if (
     /(שכפל|שכפול|וריאצ|קופי|duplicate\s*ad|copy\s*variant|ad\s*variant|inspect.?ad)/i.test(
       userText,
@@ -299,7 +267,6 @@ export function applyToolForceIncludes(
       "list_pending_approvals",
     ]);
   }
-
   if (
     helpers.isExplicitApprovalPhrase(userText) ||
     helpers.isExplicitRejectionPhrase(userText)
@@ -314,11 +281,9 @@ export function applyToolForceIncludes(
       "inspect_facebook_ad",
     ]);
   }
-
   if (helpers.extractMeetingUrl(userText)) {
     promote(["join_meeting_for_client", "get_meeting_bot_status"]);
   }
-
   if (
     /(שלח.*(וואטסאפ|whatsapp|הודע).*(קמפיינר|איש מכירות|צוות|עובד|אנה)|whatsapp.*(staff|campaigner|sales|team)|שלח.*(לאנה|לקמפיינר|לאיש מכירות)|lookup_staff|send_whatsapp_to_staff)/i.test(
       userText,
@@ -333,7 +298,6 @@ export function applyToolForceIncludes(
       "search_entities",
     ]);
   }
-
   if (
     /(תזכור|תזכיר|להזכיר|תזכרי|remind(?:er)?|הזכיר(?:י)?|משימה\s*מתוזמנת|תזמ(?:ן|ני)\s*(?:לי|ל)?)/i.test(
       userText,
@@ -341,7 +305,6 @@ export function applyToolForceIncludes(
   ) {
     promote(["create_agent_task", "list_my_agent_tasks"]);
   }
-
   promote(intentToolNames(userText));
   if (hasSeoIntent(userText)) {
     promote([
@@ -350,7 +313,6 @@ export function applyToolForceIncludes(
       "search_entities",
     ]);
   }
-
   if (hasRetentionIntent(userText)) {
     promote([
       "get_client_retention_scan",
@@ -358,7 +320,6 @@ export function applyToolForceIncludes(
       "update_client_health",
     ]);
   }
-
   if (
     /(openai|open ai|קרדיט|יתרת|billing|usage|חיוב|כמה.*(נשאר|עולה|הוצא)|api.*(cost|credit|balance))/i.test(
       userText,
@@ -366,13 +327,11 @@ export function applyToolForceIncludes(
   ) {
     promote(["get_openai_billing_status"]);
   }
-
   if (
     /(cursor|קלוד|claude|גיט|github|גיטהאב|תקלה.*קוד|bug|באג)/i.test(userText)
   ) {
     promote(["search_agent_tools"]);
   }
-
   if (
     /(תעבירי\s*לפיתוח|שלח(?:י)?\s*ל(?:פיתוח|קרסר|cursor)|משימ(?:ת|ה)\s*פיתוח|dev\s*task|request_dev|תיקון\s*מערכת|תק(?:ן|ני)\s*ב(?:קוד|מערכת)|פתח(?:י)?\s*משימ(?:ת|ה)\s*פיתוח|מרכז\s*משימות\s*פיתוח)/i.test(
       userText,
@@ -391,9 +350,8 @@ function markFullSchema(
   }
 }
 
-/** Select the tool subset relevant to the agent message. */
 export async function selectRelevantToolsForMessage(
-  supabase: DbClient,
+  supabase: any,
   userText: string,
   toolDefs: Array<ToolDef>,
   opts: {
@@ -411,7 +369,6 @@ export async function selectRelevantToolsForMessage(
     if (!userText?.trim() || toolDefs.length <= ROUTER_ACTIVATE_MIN) {
       return allFull(toolDefs);
     }
-
     const matchCount = opts.lazy
       ? LAZY_ROUTER_MATCH_COUNT
       : LEGACY_ROUTER_MATCH_COUNT;
@@ -435,26 +392,21 @@ export async function selectRelevantToolsForMessage(
       markFullSchema(fullSchemaNames, opts.legacyCoreTools || []);
       markFullSchema(fullSchemaNames, matched.slice(0, FULL_SCHEMA_TOP_K * 2));
     }
-
     for (const c of opts.lazy ? LAZY_BOOTSTRAP_TOOLS : []) {
       picked.add(c);
     }
-
     for (const c of opts.lazy ? LAZY_ROUTED_CORE : []) {
       picked.add(c);
     }
-
     if (!opts.lazy) {
       for (const c of opts.legacyCoreTools || []) {
         picked.add(c);
       }
     }
-
     for (const p of opts.priorityTools) {
       picked.add(p);
       fullSchemaNames.add(p);
     }
-
     opts.forceInclude(userText, picked, fullSchemaNames);
 
     const result = toolDefs.filter((t) => picked.has(t.name));
@@ -462,25 +414,18 @@ export async function selectRelevantToolsForMessage(
     if (result.length < minSize) {
       return allFull(toolDefs);
     }
-
     if (!opts.lazy) {
       markFullSchema(
         fullSchemaNames,
         result.map((t) => t.name),
       );
     }
-
     console.log(
       `[AGENT] tool router${opts.lazy ? " (lazy+hybrid)" : " (hybrid)"}: ${toolDefs.length} → ${result.length} tools, ${fullSchemaNames.size} full schemas`,
     );
-
     return { tools: result, fullSchemaNames };
-  } catch (e) {
-    console.error(
-      "[AGENT] tool router failed, using full set:",
-      errorMessage(e),
-    );
-
+  } catch (e: any) {
+    console.error("[AGENT] tool router failed, using full set:", e?.message);
     return allFull(toolDefs);
   }
 }
@@ -490,7 +435,6 @@ export function compactToolDefinition(tool: ToolDef): ToolDef {
   const desc = String(tool.description || tool.name)
     .replace(/\s+/g, " ")
     .trim();
-
   return {
     name: tool.name,
     description:
@@ -508,7 +452,6 @@ export function toolUsesFullSchema(
   if (!compactMode) {
     return true;
   }
-
   return promoted.has(name);
 }
 
@@ -520,7 +463,6 @@ export function buildToolApiEntry(
   const fn = toolUsesFullSchema(tool.name, promoted, compactMode)
     ? tool
     : compactToolDefinition(tool);
-
   return { type: "function", function: fn };
 }
 
@@ -532,9 +474,8 @@ export function buildToolApiEntries(
   return tools.map((t) => buildToolApiEntry(t, promoted, compactMode));
 }
 
-/** Search the persisted tool index for matching capabilities. */
 export async function searchToolsFromIndex(
-  supabase: DbClient,
+  supabase: any,
   query: string,
   toolDefs: Array<ToolDef>,
   limit = 12,
@@ -543,14 +484,58 @@ export async function searchToolsFromIndex(
   if (!q) {
     return [];
   }
-
   const names = await hybridMatchToolNames(supabase, q, toolDefs, limit);
   const picked = new Set(names);
   for (const c of LAZY_BOOTSTRAP_TOOLS) {
     picked.add(c);
   }
-
   return toolDefs.filter((t) => picked.has(t.name));
+}
+
+export interface MemoryPointerHit {
+  label: string;
+  text: string;
+}
+
+/** Semantic pointer recall — replaces bulk 80+50 row scans. */
+export async function fetchRelevantMemoryPointers(
+  supabase: any,
+  tenantIds: Array<string>,
+  queryText: string,
+  limit = 8,
+): Promise<Array<MemoryPointerHit>> {
+  const q = String(queryText || "").trim();
+  if (!q || !tenantIds.length) {
+    return [];
+  }
+  try {
+    const vec = await aiEmbed(q);
+    if (!vec) {
+      return [];
+    }
+    const primaryTenant = tenantIds[0];
+    const { data, error } = await supabase.rpc("kb_match_pointers", {
+      p_tenant_id: primaryTenant,
+      p_query_embedding: vec,
+      p_category: null,
+      p_since_days: null,
+      p_limit: limit,
+    });
+    if (error || !data?.length) {
+      return [];
+    }
+    return data
+      .map((row: any) => ({
+        label:
+          [row.category, row.subcategory].filter(Boolean).join("/") ||
+          "pointer",
+        text: [row.title, row.summary].filter(Boolean).join(": "),
+      }))
+      .filter((item: MemoryPointerHit) => item.text);
+  } catch (e: any) {
+    console.warn("[AGENT] semantic memory fetch failed:", e?.message);
+    return [];
+  }
 }
 
 const MCP_KEYWORD_HINTS: Record<string, RegExp> = {
@@ -574,7 +559,6 @@ export function shouldLoadMcpConnection(
   if (forceAll) {
     return true;
   }
-
   const slug = String(connName || "").toLowerCase();
   for (const [key, re] of Object.entries(MCP_KEYWORD_HINTS)) {
     if (slug.includes(key.replace(/\s+/g, "")) || slug.includes(key)) {
@@ -583,12 +567,10 @@ export function shouldLoadMcpConnection(
       }
     }
   }
-
   for (const [, re] of Object.entries(MCP_KEYWORD_HINTS)) {
     if (re.test(userText)) {
       return true;
     }
   }
-
   return false;
 }

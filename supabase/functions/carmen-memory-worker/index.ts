@@ -1,22 +1,7 @@
-import { serviceClient } from "../_shared/supabase-clients.ts";
-import { indexChatMessage, indexAiConversation } from "./conversationIndex.ts";
 // (provider migrated to OpenAI via _shared — touch to force redeploy)
 // Carmen Memory Worker — processes outbox into pointers/episodes
 // Idempotent, batch-based, durable (failed rows get retried)
-import { upsertPointer, shortText } from "../_shared/carmen-memory.ts";
-import type { Tables } from "../_shared/database.types.ts";
-import { errorMessage } from "../_shared/error-message.ts";
-import {
-  clientMemorySchema,
-  campaignerMemorySchema,
-  taskMemorySchema,
-  chatMemorySchema,
-  conversationMemorySchema,
-  type ClientMemory,
-  type CampaignerMemory,
-  type TaskMemory,
-} from "../_shared/memory-event.ts";
-import type { DbClient } from "../_shared/supabase-clients.ts";
+import { svc, upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,15 +10,13 @@ const corsHeaders = {
 };
 
 const BATCH = 100;
-
 const MAX_RETRIES = 5;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
-
-  const supabase = serviceClient();
+  const supabase = svc();
 
   // Pull a batch of unprocessed outbox rows
   const { data: rows, error } = await supabase
@@ -67,7 +50,7 @@ Deno.serve(async (req) => {
         .from("carmen_memory_outbox")
         .update({
           retry_count: (row.retry_count ?? 0) + 1,
-          error: String(errorMessage(e) ?? e).slice(0, 500),
+          error: String(e?.message ?? e).slice(0, 500),
         })
         .eq("id", row.id);
     }
@@ -81,11 +64,7 @@ Deno.serve(async (req) => {
   );
 });
 
-/** Dispatch the memory-indexing event to its source-specific handler. */
-async function processEvent(
-  supabase: DbClient,
-  row: Tables<"carmen_memory_outbox">,
-) {
+async function processEvent(supabase: any, row: any) {
   const { entity_type, entity_id, op, payload, tenant_id } = row;
   if (!tenant_id) {
     return;
@@ -100,46 +79,24 @@ async function processEvent(
       .eq("entity_type", entity_type)
       .eq("entity_id", entity_id)
       .is("valid_until", null);
-
     return;
   }
 
   switch (entity_type) {
     case "client":
-      return indexClient(
-        supabase,
-        tenant_id,
-        clientMemorySchema.parse(payload),
-      );
+      return indexClient(supabase, tenant_id, payload);
     case "campaigner":
-      return indexCampaigner(
-        supabase,
-        tenant_id,
-        campaignerMemorySchema.parse(payload),
-      );
+      return indexCampaigner(supabase, tenant_id, payload);
     case "task":
-      return indexTask(supabase, tenant_id, taskMemorySchema.parse(payload));
+      return indexTask(supabase, tenant_id, payload);
     case "chat_message":
-      return indexChatMessage(
-        supabase,
-        tenant_id,
-        chatMemorySchema.parse(payload),
-      );
+      return indexChatMessage(supabase, tenant_id, payload);
     case "ai_conversation":
-      return indexAiConversation(
-        supabase,
-        tenant_id,
-        conversationMemorySchema.parse(payload),
-      );
+      return indexAiConversation(supabase, tenant_id, payload);
   }
 }
 
-/** Refresh the memory pointer for the client record. */
-async function indexClient(
-  supabase: DbClient,
-  tenant_id: string,
-  c: ClientMemory,
-) {
+async function indexClient(supabase: any, tenant_id: string, c: any) {
   const summary = [
     c.industry && `תעשייה: ${c.industry}`,
     c.status && `סטטוס: ${c.status}`,
@@ -156,7 +113,7 @@ async function indexClient(
     subcategory: null,
     path: `clients/${c.id}`,
     entity_type: "client",
-    entity_id: c.id ?? null,
+    entity_id: c.id,
     title: c.name ?? "לקוח",
     summary,
     importance: c.tier === "premium" ? 80 : 60,
@@ -168,19 +125,14 @@ async function indexClient(
   });
 }
 
-/** Refresh the memory pointer for the campaigner record. */
-async function indexCampaigner(
-  supabase: DbClient,
-  tenant_id: string,
-  c: CampaignerMemory,
-) {
+async function indexCampaigner(supabase: any, tenant_id: string, c: any) {
   await upsertPointer(supabase, {
     tenant_id,
     category: "team",
     subcategory: null,
     path: `team/${c.id}`,
     entity_type: "campaigner",
-    entity_id: c.id ?? null,
+    entity_id: c.id,
     title: c.full_name ?? "חבר צוות",
     summary: [
       c.role && `תפקיד: ${Array.isArray(c.role) ? c.role.join(", ") : c.role}`,
@@ -206,7 +158,7 @@ async function indexCampaigner(
         path: `team/${c.id}/assigned_clients`,
         entity_type: "client",
         entity_id: l.client_id,
-        title: l.clients?.name ?? "לקוח",
+        title: (l as any).clients?.name ?? "לקוח",
         importance: 50,
         metadata: { campaigner_id: c.id },
       });
@@ -214,23 +166,21 @@ async function indexCampaigner(
   }
 }
 
-/** Refresh the memory pointer for the task record. */
-async function indexTask(supabase: DbClient, tenant_id: string, t: TaskMemory) {
+async function indexTask(supabase: any, tenant_id: string, t: any) {
   const assignee = t.assigned_to_campaigner_id ?? t.campaigner_id;
   if (!assignee) {
     return;
   }
-
   await upsertPointer(supabase, {
     tenant_id,
     category: "team",
     subcategory: "tasks",
     path: `team/${assignee}/tasks`,
     entity_type: "task",
-    entity_id: t.id ?? null,
+    entity_id: t.id,
     title: shortText(t.title, 100),
-    summary: shortText(t.description ?? t.notes, 200),
-    ref_date: t.due_date ?? t.created_at ?? null,
+    summary: shortText(t.description, 200),
+    ref_date: t.due_date ?? t.created_at,
     importance: t.status === "open" ? 70 : 30,
     metadata: { status: t.status, client_id: t.client_id },
   });
@@ -242,11 +192,90 @@ async function indexTask(supabase: DbClient, tenant_id: string, t: TaskMemory) {
       subcategory: "updates",
       path: `clients/${t.client_id}/updates`,
       entity_type: "task",
-      entity_id: t.id ?? null,
+      entity_id: t.id,
       title: shortText(t.title, 100),
-      ref_date: t.due_date ?? t.created_at ?? null,
+      ref_date: t.due_date ?? t.created_at,
       importance: 50,
       metadata: { task_status: t.status },
     });
   }
+}
+
+async function indexChatMessage(supabase: any, tenant_id: string, m: any) {
+  // Skip noise: very short or empty messages
+  const body = m.message ?? m.body ?? m.text ?? "";
+  if (!body || String(body).trim().length < 2) {
+    return;
+  }
+
+  const date = (m.created_at ?? new Date().toISOString()).slice(0, 10);
+  const channel = m.provider ?? "unknown";
+
+  // 1. Date-indexed entry
+  await upsertPointer(supabase, {
+    tenant_id,
+    category: "messages",
+    subcategory: channel,
+    path: `messages/${date}/${channel}`,
+    entity_type: "chat_message",
+    entity_id: m.id,
+    title:
+      `${m.direction ?? ""} ${m.sender_name ?? m.sender_phone ?? ""}`.trim(),
+    summary: shortText(body, 200),
+    ref_date: m.created_at,
+    importance: 30,
+    metadata: {
+      direction: m.direction,
+      client_id: m.client_id,
+      lead_id: m.lead_id,
+      group_id: m.group_id,
+      sender_phone: m.sender_phone,
+    },
+  });
+
+  // 2. Cross-link under client/lead communications
+  const entity_id = m.client_id || m.lead_id;
+  if (entity_id) {
+    const path = m.client_id
+      ? `clients/${entity_id}/communications`
+      : `leads/${entity_id}/communications`;
+    const category = m.client_id ? "clients" : "leads";
+    await upsertPointer(supabase, {
+      tenant_id,
+      category,
+      subcategory: "communications",
+      path,
+      entity_type: "chat_message",
+      entity_id: m.id,
+      title: `${channel} · ${m.direction}`,
+      summary: shortText(body, 200),
+      ref_date: m.created_at,
+      importance: 40,
+      metadata: { channel, direction: m.direction },
+    });
+  }
+}
+
+async function indexAiConversation(supabase: any, tenant_id: string, c: any) {
+  // Index as episode pointer
+  const messages = Array.isArray(c.messages) ? c.messages : [];
+  const summary = messages
+    .slice(-4)
+    .map((m: any) => `${m.role}: ${shortText(m.content, 80)}`)
+    .join("\n");
+  const month = (c.created_at ?? new Date().toISOString()).slice(0, 7);
+  const topic = c.title ?? "שיחה";
+  await upsertPointer(supabase, {
+    tenant_id,
+    category: "conversations",
+    subcategory: month,
+    path: `conversations/${topic}/${month}`,
+    entity_type: "ai_conversation",
+    entity_id: c.id,
+    title: shortText(topic, 100),
+    summary: shortText(summary, 400),
+    ref_date: c.updated_at ?? c.created_at,
+    importance: 50,
+    metadata: { user_id: c.user_id, message_count: messages.length },
+  });
 }
