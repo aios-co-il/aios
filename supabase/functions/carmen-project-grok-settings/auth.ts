@@ -13,7 +13,7 @@ export async function requireProjectRouteOwner(
     throw new Error(`Super admin check: ${saErr.message}`);
   }
   if (!superAdmin) {
-    throw new HttpError(403, "Only a super admin may edit Claude projects");
+    throw new HttpError(403, "Only a super admin may change these settings");
   }
   const member = await sb
     .from("tenant_users")

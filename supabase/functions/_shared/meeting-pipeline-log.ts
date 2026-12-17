@@ -1,7 +1,10 @@
 /** One JSON line per pipeline step for Supabase log search (step, tenant, recording). */
 
 export type MeetingPipelineLogScope =
-  "recording-pipeline" | "transcribe-recording" | "meeting-bot-finalize";
+  | "recording-pipeline"
+  | "transcribe-recording"
+  | "meeting-bot-finalize"
+  | "meeting-summary-grok";
 
 export interface MeetingPipelineLogPayload {
   step: string;
@@ -9,6 +12,7 @@ export interface MeetingPipelineLogPayload {
   recording_id: string | null;
   source: string | null;
   outcome: string;
+  job_id?: string | null;
 }
 
 export function logMeetingPipeline(
@@ -107,6 +111,28 @@ export function logTranscribeRecording(
       recording_id: recordingId,
       source,
       outcome,
+    },
+    level,
+  );
+}
+
+export function logMeetingSummaryGrok(
+  tenantId: string,
+  recordingId: string | null,
+  jobId: string | null,
+  step: string,
+  outcome: string,
+  level: "log" | "error" = "log",
+): void {
+  logMeetingPipeline(
+    "meeting-summary-grok",
+    {
+      step,
+      tenant_id: tenantId,
+      recording_id: recordingId,
+      source: "grok_bot",
+      outcome,
+      job_id: jobId,
     },
     level,
   );

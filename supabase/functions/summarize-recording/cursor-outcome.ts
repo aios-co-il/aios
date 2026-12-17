@@ -11,11 +11,13 @@ export function cursorSummaryResponse(
   corsHeaders: Record<string, string>,
 ): Response | null {
   if (dispatched.ok) {
+    const channel =
+      dispatched.conversation_id.trim() === "" ? "grok_bot" : "cursor";
     return new Response(
       JSON.stringify({
         success: true,
         pending: true,
-        channel: "cursor",
+        channel,
         conversation_id: dispatched.conversation_id,
         external_url: dispatched.external_url,
       }),
