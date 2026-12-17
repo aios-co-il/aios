@@ -1,3 +1,4 @@
+import type { Database } from "../_shared/database.types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { extractCampaignShutdownJob } from "../_shared/client-campaign-shutdown.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -34,7 +35,10 @@ export async function handleTask(req: Request): Promise<Response> {
       throw new Error("task_id is required");
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
 
     // Load the task
     const { data: task, error: taskError } = await supabase

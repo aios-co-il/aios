@@ -53,21 +53,35 @@ export function decideRecurringRun(
   return { action: "run", nextRun };
 }
 
+/** Opaque retained storage values; the scheduler copies them without interpreting legacy contents. */
+export type RetainedTaskResultFields<Value> = {
+  notify?: Value;
+  reminder_delivery?: Value;
+  last_output?: Value;
+  final_output?: Value;
+};
+
+export type FreshOccurrenceResult<Value> = RetainedTaskResultFields<Value> & {
+  conversation_history: [];
+  total_tool_calls: 0;
+};
+
 /**
  * Result checkpoint for a fresh recurring occurrence: drop the previous run's
  * conversation so the agent starts the task anew instead of "continuing".
  */
-export function freshOccurrenceResult(
-  previous: Record<string, unknown> | null | undefined,
-): Record<string, unknown> {
-  const prev = previous && typeof previous === "object" ? previous : {};
-  const keep: Record<string, unknown> = {};
+export function freshOccurrenceResult<Value>(
+  previous: Record<string, Value | undefined> | null | undefined,
+): FreshOccurrenceResult<Value> {
+  const prev: Record<string, Value | undefined> =
+    previous && typeof previous === "object" ? previous : {};
+  const keep: RetainedTaskResultFields<Value> = {};
   for (const key of [
     "notify",
     "reminder_delivery",
     "last_output",
     "final_output",
-  ]) {
+  ] as const) {
     if (key in prev) {
       keep[key] = prev[key];
     }

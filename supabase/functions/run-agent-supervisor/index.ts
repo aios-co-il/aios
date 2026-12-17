@@ -1,77 +1,17 @@
+import { corsHeaders, jsonResponse } from "./response.ts";
 // run-agent-supervisor — routes a goal to one or more sub-agents and aggregates results.
 // Body: { supervisor_agent_id, goal, context?, tenant_id, user_id? }
 // Who may run a supervisor, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
+import { runtimePayloadSchema } from "./payload.ts";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
-import { resolveModelId } from "../_shared/models.ts";
+import { route } from "./route.ts";
 import { requireAuth } from "../_shared/security.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
-const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
-
-function jsonResponse(body: any, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
-async function route(
-  supervisor: any,
-  children: Array<any>,
-  goal: string,
-  context: any,
-) {
-  // Ask LLM to pick which child agent(s) should handle the goal.
-  const childDescriptions = children
-    .map(
-      (c, i) =>
-        `${i + 1}. ${c.child.name} (id: ${c.child_agent_id}) — ${c.child.talent ?? c.child.system_prompt?.slice(0, 120) ?? ""}${c.routing_hint ? `\n   רמז ניתוב: ${c.routing_hint}` : ""}`,
-    )
-    .join("\n");
-
-  const prompt = `אתה ה-Supervisor "${supervisor.name}". יש לך את הסוכנים-בנים הבאים:\n${childDescriptions}\n\nמטרה: ${goal}\n${context && Object.keys(context).length ? `קונטקסט: ${JSON.stringify(context)}\n` : ""}\nבחר את הסוכן המתאים ביותר (או יותר מאחד אם חיוני) והחזר JSON בפורמט: {"delegations":[{"agent_id":"<uuid>","sub_goal":"<טקסט>"}]}. אל תוסיף הסבר.`;
-
-  const resp = await fetch(AI_GATEWAY_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: resolveModelId(supervisor.engine ?? "gemini-2.5-flash"),
-      messages: [
-        {
-          role: "system",
-          content:
-            "אתה Supervisor שמנתב משימות לסוכנים מומחים. החזר JSON בלבד.",
-        },
-        { role: "user", content: prompt },
-      ],
-      response_format: { type: "json_object" },
-    }),
-  });
-  if (!resp.ok) {
-    throw new Error(`routing LLM ${resp.status}: ${await resp.text()}`);
-  }
-  const data = await resp.json();
-  const content = data.choices?.[0]?.message?.content ?? "{}";
-  let parsed: any;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    parsed = { delegations: [] };
-  }
-  return Array.isArray(parsed.delegations) ? parsed.delegations : [];
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -79,7 +19,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
     const opened = await openRunRequest(req, supabase, requireAuth, {
       field: "supervisor_agent_id",
       isAgent: true,
@@ -139,7 +82,7 @@ Deno.serve(async (req) => {
         agent_id: supervisor_agent_id,
         user_id: userId,
         goal,
-        context: context ?? {},
+        context: runtimePayloadSchema.parse(context ?? {}),
         status: "running",
         max_steps: 1,
         trigger_source: "supervisor",
@@ -166,9 +109,9 @@ Deno.serve(async (req) => {
 
     // Invoke children in parallel
     const childResults = await Promise.all(
-      delegations.map(async (d: any) => {
+      delegations.map(async (d) => {
         const validChild = children.find(
-          (c: any) => c.child_agent_id === d.agent_id,
+          (c) => c.child_agent_id === d.agent_id,
         );
         if (!validChild) {
           return { agent_id: d.agent_id, error: "child not authorized" };
@@ -180,7 +123,7 @@ Deno.serve(async (req) => {
               body: {
                 agent_id: d.agent_id,
                 goal: d.sub_goal ?? goal,
-                context: context ?? {},
+                context: runtimePayloadSchema.parse(context ?? {}),
                 tenant_id,
                 user_id: userId,
                 parent_run_id: parentRun.id,
@@ -192,8 +135,8 @@ Deno.serve(async (req) => {
             throw error;
           }
           return { agent_id: d.agent_id, ...data };
-        } catch (e: any) {
-          return { agent_id: d.agent_id, error: String(e?.message ?? e) };
+        } catch (e) {
+          return { agent_id: d.agent_id, error: String(errorMessage(e)) };
         }
       }),
     );
@@ -212,8 +155,8 @@ Deno.serve(async (req) => {
       parent_run_id: parentRun.id,
       delegations: childResults,
     });
-  } catch (e: any) {
-    console.error("[run-agent-supervisor]", e?.message);
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+  } catch (e) {
+    console.error("[run-agent-supervisor]", errorMessage(e));
+    return jsonResponse({ error: String(errorMessage(e) ?? e) }, 500);
   }
 });

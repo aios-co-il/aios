@@ -1,8 +1,23 @@
+import type { Database, Json } from "../_shared/database.types.ts";
+import { corsHeaders, jsonResponse } from "./response.ts";
+import { finalizeRun } from "./finalize.ts";
+import { callLLM } from "./llm.ts";
+import { loadTools, buildOpenAITools } from "./tools.ts";
+import { logStep } from "./log-step.ts";
 // run-ai-agent-v2 — explicit ReAct loop with persisted runs, approval gate, reflection.
 // New runs: { agent_id, goal, context?, tenant_id, max_steps? }
 // Resume: { run_id, tenant_id }  (called by resume-agent-run after approval)
 // Who may start or resume a run: ./run-access.ts (AIO-661).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
+import type { RuntimeTool, McpToolWire, RunRow } from "./rows.ts";
+import {
+  storedBearer,
+  storedToolAction,
+  storedMcpTool,
+} from "./stored-fields.ts";
+import type { RunMessage } from "./contracts.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
 import { internalBrainDenied } from "../_shared/carmen/brain-guard.ts";
@@ -12,342 +27,8 @@ import {
   resumableRun,
 } from "./run-access.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
-const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
-
-type Json = Record<string, any>;
-
-interface ToolRow {
-  id: string;
-  name: string;
-  display_name: string | null;
-  description: string | null;
-  input_schema: Json | null;
-  handler_kind: "edge" | "internal" | "mcp" | null;
-  handler_ref: string | null;
-  requires_approval: boolean | null;
-  enabled: boolean | null;
-}
-
-interface RunRow {
-  id: string;
-  tenant_id: string;
-  agent_id: string;
-  user_id: string | null;
-  goal: string;
-  context: Json;
-  status: string;
-  current_step: number;
-  max_steps: number;
-  model: string | null;
-  total_tokens_in: number;
-  total_tokens_out: number;
-  total_cost_usd: number;
-  conversation_id: string | null;
-}
-
-function jsonResponse(body: any, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
-async function logStep(
-  supabase: any,
-  run: RunRow,
-  stepIndex: number,
-  stepKind:
-    | "plan"
-    | "tool"
-    | "observation"
-    | "reflection"
-    | "final"
-    | "approval_pending",
-  details: {
-    thought?: string;
-    tool_name?: string;
-    tool_input?: Json;
-    observation?: Json;
-    status?: "success" | "error" | "pending";
-    error_message?: string;
-    tokens_in?: number;
-    tokens_out?: number;
-    duration_ms?: number;
-  },
-) {
-  await supabase.from("agent_action_log").insert({
-    tenant_id: run.tenant_id,
-    agent_id: run.agent_id,
-    run_id: run.id,
-    step_index: stepIndex,
-    step_kind: stepKind,
-    action_type: stepKind,
-    action_details: {
-      tool_name: details.tool_name ?? null,
-      tool_input: details.tool_input ?? null,
-    },
-    thought: details.thought ?? null,
-    observation: details.observation ?? null,
-    status: details.status ?? "success",
-    error_message: details.error_message ?? null,
-    tokens_in: details.tokens_in ?? null,
-    tokens_out: details.tokens_out ?? null,
-    duration_ms: details.duration_ms ?? null,
-    model: run.model,
-  });
-}
-
-async function loadTools(
-  supabase: any,
-  tenantId: string,
-): Promise<Array<ToolRow>> {
-  const { data } = await supabase
-    .from("agent_tools")
-    .select("*")
-    .or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
-    .eq("enabled", true);
-  return data ?? [];
-}
-
-function buildOpenAITools(tools: Array<ToolRow>) {
-  return tools.map((t) => ({
-    type: "function",
-    function: {
-      name: t.name,
-      description: t.description ?? t.display_name ?? t.name,
-      parameters: t.input_schema ?? { type: "object", properties: {} },
-    },
-  }));
-}
-
-// Reconstruct OpenAI-style messages from action log (for resume).
-async function reconstructMessages(
-  supabase: any,
-  run: RunRow,
-  systemPrompt: string,
-) {
-  const messages: Array<any> = [
-    { role: "system", content: systemPrompt },
-    { role: "user", content: run.goal },
-  ];
-  const { data: log } = await supabase
-    .from("agent_action_log")
-    .select("step_index, step_kind, thought, action_details, observation")
-    .eq("run_id", run.id)
-    .order("step_index", { ascending: true });
-  for (const row of log ?? []) {
-    if (row.step_kind === "tool") {
-      const toolName = row.action_details?.tool_name;
-      const toolInput = row.action_details?.tool_input ?? {};
-      const callId = `call_${row.step_index}`;
-      messages.push({
-        role: "assistant",
-        content: row.thought || null,
-        tool_calls: [
-          {
-            id: callId,
-            type: "function",
-            function: { name: toolName, arguments: JSON.stringify(toolInput) },
-          },
-        ],
-      });
-      if (row.observation != null) {
-        messages.push({
-          role: "tool",
-          tool_call_id: callId,
-          content:
-            typeof row.observation === "string"
-              ? row.observation
-              : JSON.stringify(row.observation),
-        });
-      }
-    }
-  }
-  return messages;
-}
-
-async function callLLM(
-  model: string,
-  messages: Array<any>,
-  openaiTools: Array<any>,
-) {
-  const t0 = Date.now();
-  const resp = await fetch(AI_GATEWAY_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      tools: openaiTools.length ? openaiTools : undefined,
-      tool_choice: openaiTools.length ? "auto" : undefined,
-    }),
-  });
-  const duration_ms = Date.now() - t0;
-  if (!resp.ok) {
-    const text = await resp.text();
-    throw new Error(`LLM ${resp.status}: ${text}`);
-  }
-  const data = await resp.json();
-  return {
-    choice: data.choices?.[0],
-    usage: data.usage ?? {},
-    duration_ms,
-  };
-}
-
-async function executeTool(
-  supabase: any,
-  tool: ToolRow,
-  input: Json,
-  run: RunRow,
-): Promise<Json> {
-  if (tool.handler_kind === "edge" && tool.handler_ref) {
-    const { data, error } = await supabase.functions.invoke(tool.handler_ref, {
-      body: {
-        ...input,
-        _run_id: run.id,
-        _tenant_id: run.tenant_id,
-        _agent_id: run.agent_id,
-      },
-    });
-    if (error) {
-      throw error;
-    }
-    return data ?? { ok: true };
-  }
-  if (tool.handler_kind === "mcp" && tool.handler_ref) {
-    const [connId, toolName] = tool.handler_ref.split("::");
-    const { data: conn } = await supabase
-      .from("agent_mcp_connections")
-      .select("*")
-      .eq("id", connId)
-      .single();
-    if (!conn) {
-      return { ok: false, error: "mcp connection missing" };
-    }
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      Accept: "application/json, text/event-stream",
-    };
-    const bearer = conn.oauth_tokens?.bearer;
-    if (bearer) {
-      headers["Authorization"] = `Bearer ${bearer}`;
-    }
-    const resp = await fetch(conn.url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: Date.now(),
-        method: "tools/call",
-        params: { name: toolName, arguments: input },
-      }),
-    });
-    const text = await resp.text();
-    if (!resp.ok) {
-      return { ok: false, error: `MCP ${resp.status}: ${text.slice(0, 300)}` };
-    }
-    try {
-      const ct = resp.headers.get("content-type") ?? "";
-      let parsed: any;
-      if (ct.includes("text/event-stream")) {
-        const m = text.match(/data:\s*(\{[^\n]+\})/);
-        parsed = m ? JSON.parse(m[1]) : { result: text };
-      } else {
-        parsed = JSON.parse(text);
-      }
-      return parsed.result ?? parsed;
-    } catch {
-      return { ok: true, raw: text.slice(0, 500) };
-    }
-  }
-  if (tool.handler_kind === "internal") {
-    return {
-      ok: true,
-      note: `internal tool ${tool.name} — no executor configured`,
-    };
-  }
-  return { ok: false, error: `Unsupported handler_kind: ${tool.handler_kind}` };
-}
-
-async function finalizeRun(
-  supabase: any,
-  run: RunRow,
-  finalAnswer: string,
-  status: "completed" | "failed",
-  errorMessage?: string,
-) {
-  // Reflection: ask the model to summarize and write episodic memory.
-  try {
-    if (status === "completed") {
-      const reflectResp = await fetch(AI_GATEWAY_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: run.model ?? "gpt-4o-mini",
-          messages: [
-            {
-              role: "system",
-              content:
-                "סכם בקצרה (עד 3 משפטים) מה הסוכן השיג והאם יש לקח שכדאי לזכור לעתיד. ענה בעברית.",
-            },
-            {
-              role: "user",
-              content: `מטרה: ${run.goal}\nתשובה סופית: ${finalAnswer}`,
-            },
-          ],
-        }),
-      });
-      if (reflectResp.ok) {
-        const rdata = await reflectResp.json();
-        const reflection = rdata.choices?.[0]?.message?.content ?? "";
-        if (reflection) {
-          await supabase.from("agent_memory").insert({
-            tenant_id: run.tenant_id,
-            agent_id: run.agent_id,
-            category: "run_reflection",
-            memory_type: "episodic",
-            title: run.goal.slice(0, 120),
-            summary: reflection,
-            importance: 60,
-            metadata: { run_id: run.id },
-          });
-          await logStep(supabase, run, run.current_step + 1, "reflection", {
-            thought: reflection,
-            status: "success",
-          });
-        }
-      }
-    }
-  } catch (e: any) {
-    console.error("[reflection] failed:", e?.message);
-  }
-
-  await supabase
-    .from("agent_runs")
-    .update({
-      status,
-      final_answer: finalAnswer,
-      error_message: errorMessage ?? null,
-      completed_at: new Date().toISOString(),
-    })
-    .eq("id", run.id);
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -358,7 +39,10 @@ Deno.serve(async (req) => {
     const auth = await requireAuth(req);
     // No caller: the gate below answers 401 with the request unread.
     const body = auth ? await req.json() : {};
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
 
     const gate = await authorizeRunRequest(supabase, auth, body);
     if (!gate.ok) {
@@ -375,7 +59,7 @@ Deno.serve(async (req) => {
       if (!data) {
         throw new Error("run not found");
       }
-      run = data as RunRow;
+      run = data;
       if (
         run.status === "completed" ||
         run.status === "failed" ||
@@ -421,7 +105,7 @@ Deno.serve(async (req) => {
       if (error) {
         throw error;
       }
-      run = data as RunRow;
+      run = data;
     }
 
     // Load agent + tools
@@ -453,10 +137,11 @@ Deno.serve(async (req) => {
       .eq("tenant_id", run.tenant_id)
       .eq("state", "ready")
       .or(`agent_id.eq.${run.agent_id},agent_id.is.null`);
-    const mcpTools: Array<ToolRow> = [];
+    const mcpTools: Array<McpToolWire> = [];
     for (const c of mcpConns ?? []) {
       const list = Array.isArray(c.available_tools) ? c.available_tools : [];
-      for (const t of list) {
+      for (const rawTool of list) {
+        const t = storedMcpTool(rawTool);
         mcpTools.push({
           id: `mcp_${c.id}_${t.name}`,
           name: `mcp__${c.id.replace(/-/g, "")}__${t.name}`.slice(0, 64),
@@ -471,14 +156,16 @@ Deno.serve(async (req) => {
       }
     }
     const allTools = [...tools, ...mcpTools];
-    const toolsByName = new Map(allTools.map((t) => [t.name, t]));
+    const toolsByName = new Map<string, RuntimeTool>(
+      allTools.map((t) => [t.name, t]),
+    );
     const openaiTools = buildOpenAITools(allTools);
 
     const systemPrompt =
-      (agent.system_prompt as string | null) ??
+      agent.system_prompt ??
       "אתה סוכן AI אוטונומי. עבוד בלולאת ReAct: חשוב על הצעד הבא, השתמש בכלים זמינים, צפה בתוצאות, והמשך עד שתשיג את המטרה. ענה בקצרה ובעברית.";
 
-    const messages = isResume
+    const messages: Array<RunMessage> = isResume
       ? await reconstructMessages(supabase, run, systemPrompt)
       : [
           { role: "system", content: systemPrompt },
@@ -545,7 +232,8 @@ Deno.serve(async (req) => {
       } catch {
         // Keep the empty tool-input default when arguments are not valid JSON.
       }
-      const tool = toolsByName.get(toolName);
+      const tool =
+        typeof toolName === "string" ? toolsByName.get(toolName) : undefined;
 
       // Append assistant message + tool call to messages
       messages.push({
@@ -628,8 +316,8 @@ Deno.serve(async (req) => {
       let status: "success" | "error" = "success";
       try {
         observation = await executeTool(supabase, tool, toolInput, run);
-      } catch (e: any) {
-        observation = { ok: false, error: String(e?.message ?? e) };
+      } catch (e) {
+        observation = { ok: false, error: String(errorMessage(e)) };
         status = "error";
       }
 
@@ -674,8 +362,136 @@ Deno.serve(async (req) => {
       status: "failed",
       error: "max_steps_reached",
     });
-  } catch (e: any) {
-    console.error("[run-ai-agent-v2] error:", e?.message);
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+  } catch (e) {
+    console.error("[run-ai-agent-v2] error:", errorMessage(e));
+    return jsonResponse({ error: String(errorMessage(e)) }, 500);
   }
 });
+
+/** Rebuild model messages from persisted tool actions and observations. */
+async function reconstructMessages(
+  supabase: DbClient,
+  run: RunRow,
+  systemPrompt: string,
+) {
+  const messages: Array<RunMessage> = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: run.goal },
+  ];
+  const { data: log } = await supabase
+    .from("agent_action_log")
+    .select("step_index, step_kind, thought, action_details, observation")
+    .eq("run_id", run.id)
+    .order("step_index", { ascending: true });
+  for (const row of log ?? []) {
+    if (row.step_kind === "tool") {
+      const action = storedToolAction(row.action_details);
+      const toolName = action?.tool_name;
+      const toolInput = action?.tool_input ?? {};
+      const callId = `call_${row.step_index}`;
+      messages.push({
+        role: "assistant",
+        content: row.thought || null,
+        tool_calls: [
+          {
+            id: callId,
+            type: "function",
+            function: { name: toolName, arguments: JSON.stringify(toolInput) },
+          },
+        ],
+      });
+      if (row.observation != null) {
+        messages.push({
+          role: "tool",
+          tool_call_id: callId,
+          content:
+            typeof row.observation === "string"
+              ? row.observation
+              : JSON.stringify(row.observation),
+        });
+      }
+    }
+  }
+  return messages;
+}
+
+/** Dispatch a registered tool through edge, MCP or internal execution. */
+async function executeTool(
+  supabase: DbClient,
+  tool: RuntimeTool,
+  input: Json,
+  run: RunRow,
+): Promise<Json> {
+  if (tool.handler_kind === "edge" && tool.handler_ref) {
+    const { data, error } = await supabase.functions.invoke(tool.handler_ref, {
+      body: {
+        ...Object(input),
+        _run_id: run.id,
+        _tenant_id: run.tenant_id,
+        _agent_id: run.agent_id,
+      },
+    });
+    if (error) {
+      throw error;
+    }
+    return data ?? { ok: true };
+  }
+  if (tool.handler_kind === "mcp" && tool.handler_ref) {
+    const [connId, toolName] = tool.handler_ref.split("::");
+    const { data: conn } = await supabase
+      .from("agent_mcp_connections")
+      .select("*")
+      .eq("id", connId)
+      .single();
+    if (!conn) {
+      return { ok: false, error: "mcp connection missing" };
+    }
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    };
+    const bearer = storedBearer(conn.oauth_tokens);
+    if (bearer) {
+      headers["Authorization"] = `Bearer ${bearer}`;
+    }
+    const resp = await fetch(conn.url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: Date.now(),
+        method: "tools/call",
+        params: { name: toolName, arguments: input },
+      }),
+    });
+    const text = await resp.text();
+    if (!resp.ok) {
+      return { ok: false, error: `MCP ${resp.status}: ${text.slice(0, 300)}` };
+    }
+    try {
+      const ct = resp.headers.get("content-type") ?? "";
+      let parsed: Json;
+      if (ct.includes("text/event-stream")) {
+        const m = text.match(/data:\s*(\{[^\n]+\})/);
+        parsed = m ? JSON.parse(m[1]) : { result: text };
+      } else {
+        parsed = JSON.parse(text);
+      }
+      if (parsed === null) {
+        throw new TypeError("Null MCP response");
+      }
+      const envelope =
+        typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      return envelope.result ?? parsed;
+    } catch {
+      return { ok: true, raw: text.slice(0, 500) };
+    }
+  }
+  if (tool.handler_kind === "internal") {
+    return {
+      ok: true,
+      note: `internal tool ${tool.name} — no executor configured`,
+    };
+  }
+  return { ok: false, error: `Unsupported handler_kind: ${tool.handler_kind}` };
+}

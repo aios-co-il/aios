@@ -1,15 +1,13 @@
+import type { Database, Json } from "../_shared/database.types.ts";
+import { corsHeaders, json } from "./response.ts";
 // resume-agent-run — apply approval decision, log the outcome on the action trace,
 // and re-invoke run-ai-agent-v2 to continue the ReAct loop from the next step.
 // AIO-230: run steps only; reviewer gate and claim: ./authorize.ts.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { requireAuth } from "../_shared/security.ts";
 import { authorizeRunDecision } from "./authorize.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
+import { reportsFailure } from "./execution-result.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -34,7 +32,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabase = createClient(
+    const supabase = createClient<Database>(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
@@ -61,7 +59,7 @@ Deno.serve(async (req) => {
 
     const { reviewerId } = gate;
 
-    let executionResult: any = null;
+    let executionResult: Json = null;
 
     if (decision === "approved" && approval.tool_name) {
       // Look up the tool handler
@@ -78,7 +76,7 @@ Deno.serve(async (req) => {
             tool.handler_ref,
             {
               body: {
-                ...(approval.tool_input ?? {}),
+                ...Object(approval.tool_input ?? {}),
                 _approval_id: approval_id,
                 _approved_by: reviewerId,
                 _run_id: approval.run_id,
@@ -91,8 +89,8 @@ Deno.serve(async (req) => {
             throw error;
           }
           executionResult = data ?? { ok: true };
-        } catch (e: any) {
-          executionResult = { ok: false, error: String(e?.message ?? e) };
+        } catch (e) {
+          executionResult = { ok: false, error: String(errorMessage(e)) };
         }
       } else {
         executionResult = {
@@ -115,7 +113,7 @@ Deno.serve(async (req) => {
         status:
           decision !== "approved"
             ? "rejected"
-            : executionResult?.ok === false
+            : reportsFailure(executionResult)
               ? "failed"
               : "executed",
         approved_by: reviewerId,
@@ -144,7 +142,7 @@ Deno.serve(async (req) => {
           .update({
             step_kind: "tool",
             observation: executionResult,
-            status: executionResult?.ok === false ? "error" : "success",
+            status: reportsFailure(executionResult) ? "error" : "success",
             action_type: "tool",
           })
           .eq("id", pendingLog.id);
@@ -185,25 +183,20 @@ Deno.serve(async (req) => {
         tool_name: approval.tool_name,
         result: executionResult,
       },
-      status: executionResult?.ok === false ? "error" : "success",
+      status: reportsFailure(executionResult) ? "error" : "success",
     });
 
     return new Response(JSON.stringify({ ok: true, executionResult }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (e: any) {
-    console.error("[resume-agent-run] error:", e?.message);
-    return new Response(JSON.stringify({ error: String(e?.message ?? e) }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  } catch (e) {
+    console.error("[resume-agent-run] error:", errorMessage(e));
+    return new Response(
+      JSON.stringify({ error: String(errorMessage(e) ?? e) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
+    );
   }
 });
-
-/** JSON response with this function's CORS headers. */
-function json(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}

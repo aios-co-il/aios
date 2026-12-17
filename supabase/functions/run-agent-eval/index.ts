@@ -1,28 +1,17 @@
+import { corsHeaders, jsonResponse } from "./response.ts";
 // run-agent-eval — runs an eval dataset against an agent and scores results via LLM judge.
 // Body: { eval_id, tenant_id, user_id? }
 // Who may run an eval, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { requireAuth } from "../_shared/security.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")!;
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
-
-function jsonResponse(body: any, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
 
 async function judge(
   input: string,
@@ -147,13 +136,13 @@ Deno.serve(async (req) => {
           passed: pass,
           run_id: invokeData?.run_id,
         });
-      } catch (e: any) {
+      } catch (e) {
         results.push({
           input,
           expected,
           actual: null,
           score: 0,
-          reasoning: String(e?.message ?? e),
+          reasoning: String(errorMessage(e)),
           passed: false,
         });
       }
@@ -178,8 +167,8 @@ Deno.serve(async (req) => {
       total: dataset.length,
       avg_score: avg,
     });
-  } catch (e: any) {
-    console.error("[run-agent-eval]", e?.message);
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+  } catch (e) {
+    console.error("[run-agent-eval]", errorMessage(e));
+    return jsonResponse({ error: String(errorMessage(e)) }, 500);
   }
 });

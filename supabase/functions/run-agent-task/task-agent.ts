@@ -1,5 +1,7 @@
-/** The agent fields run-agent-task reads; ai_agents rows carry more. */
-type AgentRow = Record<string, any>;
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { Tables } from "../_shared/database.types.ts";
+
+type AgentRow = Pick<Tables<"ai_agents">, "id">;
 
 /**
  * The agent that runs a task: the task's own agent, else any active agent, and
@@ -7,7 +9,7 @@ type AgentRow = Record<string, any>;
  * no agent, so the task fails instead of running under another tenant's agent.
  */
 export async function findTaskAgent(
-  supabase: any,
+  supabase: DbClient,
   task: { agent_id?: string | null; tenant_id?: string | null },
 ): Promise<AgentRow | null> {
   if (!task.tenant_id) {

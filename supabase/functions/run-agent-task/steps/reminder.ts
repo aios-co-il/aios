@@ -1,3 +1,4 @@
+import type { Json } from "../../_shared/database.types.ts";
 import { sendCarmenReplyViaActionStep } from "../../_shared/carmen.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { resolveNotifyAutomation } from "../notify/automation.ts";
@@ -17,7 +18,7 @@ import {
  */
 export async function deliverReminder(
   run: TaskRun,
-  message: unknown,
+  message: Json,
   notify: TaskNotify,
 ): Promise<Response> {
   const { supabase, task, taskId, checkpoint, runCount } = run;

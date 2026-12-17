@@ -1,13 +1,19 @@
+import type { Json } from "../../_shared/database.types.ts";
 import { maybeAdvanceLane } from "../lane.ts";
 import { sendTaskOutput } from "../notify/send-output.ts";
 import { selfInvoke } from "../self-invoke.ts";
-import { preservedNotify, respond, type TaskRun } from "../task-run.ts";
+import {
+  preservedNotify,
+  respond,
+  type TaskRun,
+  type TaskCheckpoint,
+} from "../task-run.ts";
 
 /** What run-ai-agent answered for one run. */
 interface AgentRunResult {
   output?: string;
-  tools_used?: Array<unknown>;
-  tool_log?: Array<unknown>;
+  tools_used?: Array<Json>;
+  tool_log?: Array<Json>;
 }
 
 /** Whether the AI output says the work is not finished yet. */
@@ -43,7 +49,7 @@ export async function agentRunDone(
 
   // Preserve `notify` so every per-run update keeps it.
   const notify = preservedNotify(run);
-  const updatedCheckpoint: Record<string, unknown> = {
+  const updatedCheckpoint: TaskCheckpoint = {
     conversation_history: [
       ...(checkpoint.conversation_history || []),
       { role: "user", content: commandText },
