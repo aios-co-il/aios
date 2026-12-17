@@ -1,9 +1,10 @@
-// Scenarios for handler.characterization.test.ts (env keys, stored data,
-// provider answers, failures and digest delivery).
 import type {
   Answer,
   Scenario,
 } from "./characterization-network.test-fixture.ts";
+
+// Scenarios for handler.characterization.test.ts (env keys, stored data,
+// provider answers, failures and digest delivery).
 
 const llm = (settings: unknown) => ({
   "GET tenant_integrations": (u: URL) => {

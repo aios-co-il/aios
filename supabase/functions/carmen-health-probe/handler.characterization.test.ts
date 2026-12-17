@@ -1,11 +1,4 @@
 import { fixedDate } from "../_shared/testing/fixed-date.test-fixture.ts";
-// Characterization of carmen-health-probe: runs the 65 scenarios of
-// characterization.test-fixture.ts through the served handler (service-role
-// caller, fixed clock, recording fake network) and pins a SHA-256 of every
-// response and every outbound call. The digest was taken from the handler
-// before the split into probes/ (develop's index.ts) and the split gives the
-// same one; a change in behaviour changes the digest. Re-measured 2026-12-13
-// for one health digest per recipient (all digests built, then sent).
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   ENV_KEYS,

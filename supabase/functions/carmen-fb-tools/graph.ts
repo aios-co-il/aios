@@ -1,4 +1,5 @@
 import type { MetaAd } from "./contracts.ts";
+
 export const FB_VERSION = "v21.0";
 
 /** Serialize Graph parameters without changing provider-specific wire fields. */

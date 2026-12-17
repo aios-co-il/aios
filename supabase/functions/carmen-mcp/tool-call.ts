@@ -1,16 +1,18 @@
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
+import { normalizeHistory } from "./carmen/history.ts";
+import { invokeCarmen } from "./carmen/invoke.ts";
+import { logDispatch } from "./carmen/log-dispatch.ts";
+
 export type CarmenArguments = {
   message?: unknown;
   context?: unknown;
   conversation_id?: unknown;
   conversation_history?: unknown;
 };
-import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 // Runs one MCP tool call: ask_carmen asks Carmen, logs the dispatch and
 // returns her reply with the tools used and the conversation id.
-import { normalizeHistory } from "./carmen/history.ts";
-import { invokeCarmen } from "./carmen/invoke.ts";
-import { logDispatch } from "./carmen/log-dispatch.ts";
 
+/** Run the named tool with the existing caller scope and field coercions. */
 export async function handleToolCall(
   name: string,
   args: CarmenArguments,

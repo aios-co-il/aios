@@ -1,4 +1,5 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
+
 /** Read the configured Meta token, retaining the shared integration fallback. */
 async function getFbToken(
   supabase: DbClient,

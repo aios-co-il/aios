@@ -1,11 +1,11 @@
 import { z } from "npm:zod@3.25.76";
-
-const accountSettings = z.record(z.unknown());
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   META_SETTING_KEYS,
   META_TABLE_TYPES,
 } from "../_shared/ad-tools/meta-links.ts";
+
+const accountSettings = z.record(z.unknown());
 
 /** Find the client account using its direct binding or newest configured report. */
 export async function getClientAdAccount(
