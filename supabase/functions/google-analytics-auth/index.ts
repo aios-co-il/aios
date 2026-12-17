@@ -1,8 +1,9 @@
+import { accountProperties } from "./accountProperties.ts";
+import { corsHeaders } from "./response-headers.ts";
 import { getString } from "../_shared/provider-json.ts";
 import {
   asArray,
   asRecord,
-  asRecords,
   optString,
   errorMessage,
 } from "../_shared/provider-json.ts";
@@ -41,12 +42,6 @@ import { userFacingMessage } from "../_shared/google-oauth/user-facing-error.ts"
 import { storeAnalyticsConnection } from "./store-connection.ts";
 import { callbackUri } from "../_shared/google-oauth/exchange-code.ts";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   // Handle CORS preflight requests
@@ -482,26 +477,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Extract properties from account summaries
-      const properties: Array<{
-        id: unknown;
-        name?: string;
-        accountName?: string;
-        websiteUrl?: string;
-      }> = [];
-      if (accountsData.accountSummaries) {
-        for (const account of asRecords(accountsData.accountSummaries)) {
-          if (account.propertySummaries) {
-            for (const prop of asRecords(account.propertySummaries)) {
-              properties.push({
-                id: prop.property,
-                name: optString(prop.displayName),
-                accountName: optString(account.displayName),
-              });
-            }
-          }
-        }
-      }
+      const properties = accountProperties(accountsData.accountSummaries);
 
       // A domain that is not the property title lives on the web stream URL.
       // Only scan streams when the caller is resolving a domain and the

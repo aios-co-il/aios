@@ -1,3 +1,4 @@
+import { corsHeaders } from "./response-headers.ts";
 import type { TableSyncResult } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { kickNextBatch } from "../_shared/kick-next-batch.ts";
@@ -6,12 +7,6 @@ import {
   countCronTables,
   cronRunResponse,
 } from "../_shared/sync-cron/run-body.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {

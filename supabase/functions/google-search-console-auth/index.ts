@@ -1,3 +1,5 @@
+import { storedTokenExpired } from "./storedTokenExpired.ts";
+import { corsHeaders } from "./response-headers.ts";
 import {
   getArray,
   getObject,
@@ -35,12 +37,6 @@ import { storeSearchConsoleConnection } from "./store-connection.ts";
 import { callbackUri } from "../_shared/google-oauth/exchange-code.ts";
 import { refuseGscSitesAccess } from "./sites-access.ts";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   // Handle CORS preflight requests
@@ -296,13 +292,7 @@ Deno.serve(async (req) => {
       };
 
       // Proactive refresh if expired
-      const storedExpiresAt = settings?.expires_at;
-      if (
-        (typeof storedExpiresAt === "string" ||
-          typeof storedExpiresAt === "number") &&
-        storedExpiresAt &&
-        new Date(storedExpiresAt) < new Date()
-      ) {
+      if (storedTokenExpired(settings?.expires_at)) {
         await refreshAccessToken();
       }
 

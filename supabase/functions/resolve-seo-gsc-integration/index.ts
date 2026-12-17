@@ -1,3 +1,4 @@
+import { siteMatches } from "./siteMatches.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { getArray, getPath, getString } from "../_shared/provider-json.ts";
 
@@ -11,24 +12,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
-
-function normalizeSiteUrl(value?: string | null): string {
-  return String(value || "")
-    .replace(/^sc-domain:/, "")
-    .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "")
-    .replace(/\/+$/, "")
-    .toLowerCase();
-}
-
-function siteMatches(a?: string | null, b?: string | null): boolean {
-  const na = normalizeSiteUrl(a);
-  const nb = normalizeSiteUrl(b);
-  if (!na || !nb) {
-    return false;
-  }
-  return na === nb || na.includes(nb) || nb.includes(na);
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
