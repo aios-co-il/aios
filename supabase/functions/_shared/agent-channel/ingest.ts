@@ -15,9 +15,6 @@ export async function ingestChannelReply(
   if (!content) {
     throw new Error("content is required");
   }
-  if (!payload.conversation_id) {
-    throw new Error("conversation_id is required");
-  }
 
   const sb = serviceClient();
   const {
