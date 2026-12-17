@@ -1,15 +1,13 @@
-import { toolInputObjectSchema } from "../tool-input-schemas.ts";
-import { z } from "npm:zod@3.25.76";
-import {
-  optionalToolTextSchema,
-  optionalToolNumberSchema,
-  toolStringListSchema,
-} from "../tool-input-schemas.ts";
+import { createAgentTaskInputSchema } from "./create-agent-task-input.ts";
 import type { TablesInsert } from "../../_shared/database.types.ts";
 import { recurringScheduleFor } from "./recurring-schedule.ts";
 import type { CreateAgentTaskArgs } from "./task-creation.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertLinkedRecordInTenants } from "./task-linked-ids.ts";
+import {
+  guardRecurringAgentTaskCreate,
+  scheduledIsraelLabel,
+} from "./agent-task-dedupe.ts";
 
 /** Preserves the existing create_agent_task executor and side-effect order. */
 export async function executeCreateAgentTask(
@@ -62,6 +60,19 @@ export async function executeCreateAgentTask(
   if (resolvedAgentId == null) {
     throw new Error("agent_tasks.agent_id is required");
   }
+
+  const deduped = await guardRecurringAgentTaskCreate(
+    context,
+    supabase,
+    tenantId,
+    titleStr,
+    recurring?.cron_expression ?? (input.cron_expression?.trim() || null),
+    recurring,
+  );
+  if (deduped) {
+    return deduped;
+  }
+
   const taskData: TablesInsert<"agent_tasks"> = {
     agent_id: resolvedAgentId,
     tenant_id: tenantId,
@@ -115,17 +126,7 @@ export async function executeCreateAgentTask(
     throw error;
   }
   const firstRun = data.next_run ?? data.scheduled_at;
-  const scheduledIl = firstRun
-    ? new Date(firstRun).toLocaleString("he-IL", {
-        weekday: "long",
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Asia/Jerusalem",
-      })
-    : null;
+  const scheduledIl = scheduledIsraelLabel(firstRun);
   return {
     agent_task_id: data.id,
     title: data.title,
@@ -139,22 +140,3 @@ export async function executeCreateAgentTask(
       : "נשמר ללא תזמון.",
   };
 }
-
-/** Fields consumed by createAgentTask; parse once before executing the tool. */
-const createAgentTaskInputSchema = toolInputObjectSchema.pipe(
-  z.object({
-    task_skills: toolStringListSchema,
-    title: optionalToolTextSchema.pipe(
-      z.string({ required_error: "title is required" }),
-    ),
-    description: optionalToolTextSchema,
-    agent_id: optionalToolTextSchema,
-    priority: optionalToolNumberSchema,
-    schedule_type: z
-      .enum(["once", "daily", "weekly"])
-      .optional()
-      .catch(undefined),
-    scheduled_at: optionalToolTextSchema,
-    cron_expression: optionalToolTextSchema,
-  }),
-);

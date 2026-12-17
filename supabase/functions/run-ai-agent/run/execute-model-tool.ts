@@ -19,6 +19,7 @@ import { workshopArtifactIdFrom } from "../../_shared/workshop/role-project.ts";
 import { bindApprovalToConversation } from "../approvals/binding.ts";
 import type { ExecutedToolResult } from "./contracts.ts";
 import type { ModelToolExecution } from "./loop-contracts.ts";
+import { runningAgentTaskIdFrom } from "./running-agent-task-id.ts";
 
 /** Applies workshop, escalation and approval checks before executing and binding one tool. */
 export async function executeModelTool(
@@ -115,6 +116,7 @@ export async function executeModelTool(
           waNotify: run.wa_notify,
           waChatScope: run.input.bodyJson.wa_chat_scope,
           surface: run.input.surface,
+          runningAgentTaskId: runningAgentTaskIdFrom(run.input.bodyJson),
           conversationId: run.serverConversationId,
           approval: {
             turnId: run.turnId,

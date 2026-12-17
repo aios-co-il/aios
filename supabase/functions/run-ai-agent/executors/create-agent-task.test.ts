@@ -63,16 +63,22 @@ Deno.test(
   "a weekly reminder is stored as a cron schedule at its Israel hour",
   async () => {
     const fixture = executorClient(
-      [
-        {
-          id: "task",
-          title: "reminder",
-          status: "pending",
-          schedule_type: "recurring",
-          scheduled_at: "2099-01-02T14:00:00Z",
-          next_run: "2099-01-02T14:00:00Z",
-        },
-      ],
+      (request) => {
+        if (request.url.includes("/agent_tasks") && request.method === "GET") {
+          return [];
+        }
+        if (request.method === "POST") {
+          return {
+            id: "task",
+            title: "reminder",
+            status: "pending",
+            schedule_type: "recurring",
+            scheduled_at: "2099-01-02T14:00:00Z",
+            next_run: "2099-01-02T14:00:00Z",
+          };
+        }
+        return [];
+      },
       200,
       { agentId: "agent" },
     );
@@ -88,7 +94,9 @@ Deno.test(
       fixture.context,
     );
 
-    const body = fixture.calls[0].body;
+    const postCall = fixture.calls.find((call) => call.method === "POST");
+    assert(postCall);
+    const body = postCall.body;
     assert(body !== null && typeof body === "object");
     assertObjectMatch(body, {
       schedule_type: "recurring",
@@ -96,7 +104,7 @@ Deno.test(
       timezone: "Asia/Jerusalem",
     });
     assert("next_run" in body && typeof body.next_run === "string");
-    assertEquals(new Date(body.next_run).getUTCDay(), 5);
+    assertEquals(new Date(body.next_run as string).getUTCDay(), 5);
     assertEquals(result.scheduled_at_utc, "2099-01-02T14:00:00Z");
   },
 );
@@ -123,6 +131,79 @@ describe("agent task priority defaults", () => {
     });
   }
 });
+
+Deno.test(
+  "returns existing task instead of inserting a recurring duplicate",
+  async () => {
+    const fixture = executorClient(
+      (request) => {
+        if (request.url.includes("/agent_tasks") && request.method === "GET") {
+          return [
+            {
+              id: "existing",
+              title: "תזכורת יומית: Family Link",
+              status: "pending",
+              schedule_type: "recurring",
+              scheduled_at: null,
+              next_run: "2099-01-02T05:30:00Z",
+              cron_expression: "30 7 * * *",
+            },
+          ];
+        }
+        return [{ id: "new" }];
+      },
+      200,
+      { agentId: "agent" },
+    );
+
+    const result = await executeCreateAgentTask(
+      {
+        title: "Daily reminder: Family Link",
+        schedule_type: "daily",
+        cron_expression: "30 7 * * *",
+        scheduled_at: "2099-01-02T05:30:00Z",
+      },
+      fixture.context,
+    );
+
+    assertEquals(result.deduped, true);
+    assertEquals(result.agent_task_id, "existing");
+    assertEquals(
+      fixture.calls.some((c) => c.method === "POST"),
+      false,
+    );
+  },
+);
+
+Deno.test(
+  "blocks new recurring create_agent_task during a scheduled task run",
+  async () => {
+    const fixture = executorClient([], 200, {
+      agentId: "agent",
+      surface: "task",
+      runningAgentTaskId: "running-task",
+    });
+
+    await assertRejects(
+      () =>
+        executeCreateAgentTask(
+          {
+            title: "New reminder",
+            schedule_type: "daily",
+            cron_expression: "0 9 * * *",
+            scheduled_at: "2099-01-02T07:00:00Z",
+          },
+          fixture.context,
+        ),
+      Error,
+      "בזמן הרצת משימה מתוזמנת",
+    );
+    assertEquals(
+      fixture.calls.some((c) => c.method === "POST"),
+      false,
+    );
+  },
+);
 
 Deno.test(
   "rejects fallback agent_id from another tenant before inserting",
