@@ -14,8 +14,9 @@ describe("useCarmenSkins query wiring", () => {
     expect(carmenSkinsOptionsQueryKey("t1", "minime", "lilo", "{}")[3]).toBe(
       "lilo",
     );
-    expect(carmenCollaborationQueryOptions().refetchInterval).toBe(
-      30 * 60 * 1000,
+    expect(carmenCollaborationQueryOptions().refetchInterval).toBe(60 * 1000);
+    expect(carmenCollaborationQueryOptions().refetchIntervalInBackground).toBe(
+      false,
     );
   });
 });

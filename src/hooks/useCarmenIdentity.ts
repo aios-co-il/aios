@@ -1,3 +1,4 @@
+import { carmenCollaborationQueryOptions } from "@/lib/carmenSettingsQueryOptions";
 import { useCarmenSkins } from "./useCarmenSkins";
 import { getSkinPortrait } from "@/lib/carmenSkinPortraits";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -27,8 +28,7 @@ export function useCarmenIdentity() {
   const { tenantId } = useCurrentTenant();
   const query = useQuery({
     queryKey: ["carmen-identity", tenantId],
-    staleTime: 30 * 60 * 1000,
-    refetchInterval: 30 * 60 * 1000,
+    ...carmenCollaborationQueryOptions(),
     queryFn: tenantId ? () => loadIdentity(tenantId) : skipToken,
   });
   const persona = useActivePersona();

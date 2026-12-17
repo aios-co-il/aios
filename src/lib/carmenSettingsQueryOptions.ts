@@ -1,10 +1,11 @@
-/** How often org Carmen settings refresh for other signed-in users (pack, skin URLs). */
-export const CARMEN_SETTINGS_REFETCH_MS = 30 * 60 * 1000;
+/** How often org Carmen settings refresh for collaborators with the screen open. */
+export const CARMEN_SETTINGS_REFETCH_MS = 60 * 1000;
 
 /** Overrides global App defaults so collaborators see pack/skin changes without reload. */
 export function carmenCollaborationQueryOptions() {
   return {
     refetchInterval: CARMEN_SETTINGS_REFETCH_MS,
+    refetchIntervalInBackground: false as const,
     refetchOnMount: true as const,
   };
 }

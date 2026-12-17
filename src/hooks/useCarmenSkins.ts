@@ -29,6 +29,7 @@ export function useCarmenSkins() {
   const { style } = useCarmenAvatarStyle();
   const agentQuery = useQuery({
     queryKey: ["carmen-skins-agent", tenantId],
+    ...carmenCollaborationQueryOptions(),
     queryFn: tenantId
       ? () => fetchCarmenAgent(tenantId, { activeOnly: false })
       : skipToken,
