@@ -642,6 +642,18 @@ verify_jwt = false
 entrypoint = "./functions/cron-sync-woocommerce/entry.ts"
 verify_jwt = false
 
+[functions.sync-shopify-data]
+entrypoint = "./functions/sync-shopify-data/entry.ts"
+verify_jwt = true
+
+[functions.test-shopify-connection]
+entrypoint = "./functions/test-shopify-connection/entry.ts"
+verify_jwt = true
+
+[functions.cron-sync-shopify]
+entrypoint = "./functions/cron-sync-shopify/entry.ts"
+verify_jwt = false
+
 [functions.cron-sync-ahrefs]
 entrypoint = "./functions/cron-sync-ahrefs/entry.ts"
 verify_jwt = false

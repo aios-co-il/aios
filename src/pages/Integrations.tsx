@@ -26,6 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
 import { useHasIntegrationAccess } from "@/hooks/useUserIntegrations";
+import { useStoreIntegrationCards } from "@/pages/Integrations/useStoreIntegrationCards";
 
 interface IntegrationCardProps {
   icon: React.ReactNode;
@@ -306,23 +307,8 @@ export default function Integrations() {
   });
 
   // Check WordPress / WooCommerce integration status
-  const { data: wordpressSite } = useQuery({
-    queryKey: ["wordpress-site-integration", currentTenantId],
-    queryFn: async () => {
-      if (!currentTenantId) {
-        return null;
-      }
-      const { data } = await (supabase
-        .from("social_media_wordpress_sites" as any)
-        .select("id, woocommerce_enabled")
-        .eq("tenant_id", currentTenantId)
-        .eq("is_active", true)
-        .limit(1)
-        .maybeSingle() as any);
-      return data;
-    },
-    enabled: !!currentTenantId,
-  });
+  const { wordpressSite, shopifyCard } =
+    useStoreIntegrationCards(currentTenantId);
 
   // Check Manus integration status
   const { data: manusIntegration } = useQuery({
@@ -700,6 +686,7 @@ export default function Integrations() {
       route: "wordpress-settings",
       gradient: "bg-gradient-to-r from-blue-700 to-indigo-800",
     },
+    shopifyCard,
     {
       icon: <Phone className="h-6 w-6" />,
       title: "Paycall (מרכזיה)",

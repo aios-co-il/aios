@@ -1043,7 +1043,8 @@ export default function SharedDashboard({
     facebook: facebookCampaignGroups,
     records: filteredRecords,
     tables,
-    woo: { revenue: wooSummary.revenue, orders: wooSummary.orderCount },
+    // prettier-ignore
+    woo: { revenue: wooSummary.revenue, orders: wooSummary.orderCount, sharedPayload: data },
   });
   const money = dashboardMoneyView({
     currencies,
