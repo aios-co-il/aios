@@ -29,7 +29,10 @@ describe("clientFormSchema timeline dates", () => {
   });
 
   it("allows name-only saves when stored timeline dates are out of range", () => {
-    const schema = buildClientFormSchema({ validateTimelineRange: false });
+    const schema = buildClientFormSchema({
+      validateTimelineRange: false,
+      validateTimelineFormat: false,
+    });
     expect(
       schema.safeParse({
         ...base,
@@ -49,6 +52,21 @@ describe("clientFormSchema timeline dates", () => {
         end_date: "2026-02-01",
       }).success,
     ).toBe(false);
+  });
+
+  it("allows name-only saves when stored timeline dates exceed UI year bounds", () => {
+    const schema = buildClientFormSchema({
+      validateTimelineRange: false,
+      validateTimelineFormat: false,
+    });
+    expect(
+      schema.safeParse({
+        ...base,
+        name: "שם מעודכן",
+        start_date: "10000-01-01",
+        end_date: "10000-12-31",
+      }).success,
+    ).toBe(true);
   });
 
   it("accepts a valid range and clearing empty strings", () => {

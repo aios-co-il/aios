@@ -20,6 +20,7 @@ import {
   setSelectedTenantId,
 } from "./tenantSlugStorage";
 import { tenantProviderRenderState } from "./tenantProviderRenderState";
+import { isTenantSlugRoutePending } from "./tenantSlugRoutePending";
 import { useSyncActiveTenantDb } from "./useSyncActiveTenantDb";
 import { useTenantSlugLookup } from "./useTenantSlugLookup";
 
@@ -255,8 +256,21 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const isLoading =
     sessionLoading || isLoadingUserTenant || isLoadingTenant || isLoadingSlug;
 
+  const slugRouteUnresolved =
+    !!tenantSlug &&
+    isTenantSlugRoutePending({
+      tenantSlug,
+      isLoadingSlug,
+      tenantFromSlug,
+      isBootstrapTimedOut: false,
+      slugLookupRetrying: false,
+    });
+
   useEffect(() => {
-    if (currentTenantId || !isLoading) {
+    const waitingForBootstrap =
+      (!currentTenantId && isLoading) || slugRouteUnresolved;
+
+    if (!waitingForBootstrap) {
       setIsBootstrapTimedOut(false);
       return;
     }
@@ -267,19 +281,24 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     }, 8000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [currentTenantId, isLoading]);
+  }, [currentTenantId, isLoading, slugRouteUnresolved]);
 
-  const { bootstrapping, effectiveTenantId } = tenantProviderRenderState({
-    tenantSlug,
-    isLoadingSlug,
-    tenantFromSlug,
-    currentTenantId,
-    isActiveTenantSynced,
-    isLoading,
-    isBootstrapTimedOut,
-    currentTenant,
-    userTenant,
-  });
+  const { bootstrapping, effectiveTenantId, tenantContextReady } =
+    tenantProviderRenderState({
+      tenantSlug,
+      isLoadingSlug,
+      tenantFromSlug,
+      currentTenantId,
+      isActiveTenantSynced,
+      isLoading,
+      isBootstrapTimedOut,
+      slugLookupRetrying,
+      isSlugLookupError,
+      currentTenant,
+      userTenant,
+    });
+
+  const slugLookupStalled = isBootstrapTimedOut && slugRouteUnresolved;
   if (bootstrapping) {
     return <TenantBootstrapSpinner />;
   }
@@ -291,9 +310,10 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       tenantSlug={tenantSlug}
       sessionLoading={sessionLoading}
       userId={userId}
-      slugLookupLoading={isLoadingSlug}
+      slugLookupLoading={isLoadingSlug && !slugLookupRetrying}
       slugLookupError={isSlugLookupError}
       slugLookupRetrying={slugLookupRetrying}
+      slugLookupStalled={slugLookupStalled}
       tenantFromSlug={tenantFromSlug}
       onRetrySlugLookup={() => void refetchSlugLookup()}
     >
@@ -308,7 +328,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
           isActiveTenantDbSynced,
         }}
       >
-        {children}
+        {tenantContextReady ? children : null}
       </TenantContext.Provider>
     </TenantSlugRouteGate>
   );
