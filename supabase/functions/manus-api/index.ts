@@ -1,3 +1,4 @@
+import { taskRequest, messageRequest } from "./request.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
@@ -13,20 +14,6 @@ const corsHeaders = {
 };
 
 const MANUS_API_URL = "https://api.manus.ai/v1";
-
-type ManusTaskBody = {
-  prompt: unknown;
-  agentProfile: unknown;
-  taskMode?: unknown;
-  connectors?: unknown;
-  attachments?: unknown;
-};
-
-type ManusMessageBody = {
-  message: unknown;
-  agentProfile?: unknown;
-  connectors?: unknown;
-};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -117,8 +104,7 @@ serve(async (req) => {
 
     switch (action) {
       case "create_task": {
-        const { prompt, agentProfile, taskMode, connectors, attachments } =
-          params;
+        const { prompt } = params;
         if (!prompt) {
           return new Response(JSON.stringify({ error: "prompt is required" }), {
             status: 400,
@@ -126,19 +112,7 @@ serve(async (req) => {
           });
         }
 
-        const taskBody: ManusTaskBody = {
-          prompt,
-          agentProfile: agentProfile || "manus-1.6",
-        };
-        if (taskMode) {
-          taskBody.taskMode = taskMode;
-        }
-        if (connectors) {
-          taskBody.connectors = connectors;
-        }
-        if (attachments) {
-          taskBody.attachments = attachments;
-        }
+        const taskBody = taskRequest(params);
 
         const res = await fetch(`${MANUS_API_URL}/tasks`, {
           method: "POST",
@@ -299,15 +273,10 @@ serve(async (req) => {
       case "send_message": {
         // Send a message to an existing task or to the default Manus agent.
         // task_id defaults to 'agent-default-main_task' for direct communication.
-        const { taskId, message, agentProfile, connectors } = params;
+        const { taskId } = params;
         const targetTaskId = taskId || "agent-default-main_task";
-        const msgBody: ManusMessageBody = { message };
-        if (agentProfile) {
-          msgBody.agentProfile = agentProfile;
-        }
-        if (connectors) {
-          msgBody.connectors = connectors;
-        }
+        const msgBody = messageRequest(params);
+
         const res = await fetch(
           `${MANUS_API_URL}/tasks/${encodeURIComponent(targetTaskId)}/messages`,
           {

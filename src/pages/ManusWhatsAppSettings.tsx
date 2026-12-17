@@ -45,7 +45,7 @@ import {
 import { ShareIntegrationTenantsDialog } from "@/components/forms/ShareIntegrationTenantsDialog";
 import { IntegrationVisibilitySelector } from "@/components/forms/IntegrationVisibilitySelector";
 import { manusWebhookSecretToSave } from "@/lib/manusWebhookSecret";
-import type { Json, TablesInsert } from "@/integrations/supabase/types";
+import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import {
   mergeManusSettings,
   readManusWaSettings,
@@ -53,14 +53,7 @@ import {
 
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || "";
 
-type Integration = {
-  id: string;
-  display_name: string | null;
-  api_key: string | null;
-  settings: Json | null;
-  is_active: boolean;
-  created_at: string;
-};
+type Integration = Tables<"tenant_integrations">;
 
 export type ManusWhatsAppSettingsProps = {
   /** Render inside a host screen (e.g. Carmen's side panel): no page chrome, no navigation. */
@@ -85,7 +78,7 @@ export default function ManusWhatsAppSettings({
     queryKey: ["manus-wa-integrations", tenantId, userId],
     queryFn: async () => {
       if (!tenantId || !userId) {
-        return [] as Array<Integration>;
+        return [];
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
@@ -97,7 +90,7 @@ export default function ManusWhatsAppSettings({
       if (error) {
         throw error;
       }
-      return (data || []) as Array<Integration>;
+      return data || [];
     },
     enabled: !!tenantId && !!userId,
   });
