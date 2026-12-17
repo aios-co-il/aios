@@ -7,6 +7,7 @@ beforeEach(() => {
   tasksDb.rows = {};
   tasksDb.calls = [];
   tasksDb.rpcError = false;
+  tasksDb.rpcReject = false;
   tasksDb.rpcFailure = null;
   tasksDb.automationFail = false;
   tasksDb.heartbeatFail = false;
@@ -47,6 +48,13 @@ describe("task source failures", () => {
     await expect(loadCarmenTasks("tenant")).rejects.toMatchObject({
       code: "P0001",
     });
+  });
+
+  it("propagates a rejected cron request", async () => {
+    tasksDb.rpcReject = true;
+    await expect(loadCarmenTasks("tenant")).rejects.toThrow(
+      "network unavailable",
+    );
   });
 
   it("keeps tenant filters and automation defaults", async () => {

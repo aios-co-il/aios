@@ -19,6 +19,7 @@ beforeEach(() => {
   tasksDb.rows = structuredClone(taskRows);
   tasksDb.errors = {};
   tasksDb.rpcError = false;
+  tasksDb.rpcReject = false;
   tasksDb.rpcFailure = null;
   tasksDb.automationFail = false;
   tasksDb.heartbeatFail = false;
