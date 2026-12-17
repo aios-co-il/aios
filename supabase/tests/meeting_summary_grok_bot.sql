@@ -190,6 +190,9 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     NULL;
   END;
+  UPDATE public.meeting_summary_grok_jobs
+  SET token_consumed_at = now()
+  WHERE id = v_job_id;
 
   v_start := public.meeting_summary_grok_job_start(v_tenant, v_rec, v_job, v_ctx);
   v_job_id := (v_start ->> 'job_id')::uuid;
@@ -208,6 +211,9 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     NULL;
   END;
+  UPDATE public.meeting_summary_grok_jobs
+  SET token_consumed_at = now()
+  WHERE id = v_job_id;
 
   v_start := public.meeting_summary_grok_job_start(v_tenant, v_rec, v_job, v_ctx);
   v_job_id := (v_start ->> 'job_id')::uuid;
