@@ -4,6 +4,8 @@ import { z } from "npm:zod@3.25.76";
 const toolCallSchema = z
   .object({
     id: z.string().optional().catch(undefined),
+    type: z.literal("function").optional().catch(undefined),
+    extra_content: z.record(z.unknown()).optional().catch(undefined),
     function: z
       .object({
         name: z.string().optional().catch(undefined),

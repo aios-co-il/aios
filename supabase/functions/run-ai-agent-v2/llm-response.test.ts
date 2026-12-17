@@ -2,7 +2,12 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { readChatCompletion, readToolCall } from "./llm-response.ts";
 
 Deno.test("readChatCompletion reads the first message and usage", () => {
-  const call = { id: "c1", function: { name: "t", arguments: "{}" } };
+  const call = {
+    id: "c1",
+    type: "function",
+    function: { name: "t", arguments: "{}" },
+    extra_content: { google: { thought_signature: "keep-signature" } },
+  };
   assertEquals(
     readChatCompletion({
       choices: [{ message: { content: "hi", tool_calls: [call] } }],
