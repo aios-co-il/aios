@@ -39,7 +39,13 @@ export async function configureGreenApi(
 
   const body = await readConfigureRequest(req);
   if (!body) {
-    return reply({ error: "Missing instanceId or apiToken" }, 400);
+    return reply(
+      {
+        error:
+          "Missing instanceId and apiToken, or integrationId for webhook refresh",
+      },
+      400,
+    );
   }
 
   const line = await callerLine(deps.db, body, caller.userId);

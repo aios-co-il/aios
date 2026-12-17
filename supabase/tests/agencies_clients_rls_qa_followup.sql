@@ -1,4 +1,4 @@
--- QA follow-up for 20261217230000_agencies_clients_rls_qa_followup.sql (#2393).
+-- QA follow-up for 20261217235000_agencies_clients_rls_qa_followup.sql (#2393).
 BEGIN;
 
 CREATE FUNCTION pg_temp.qa_sign_in(p_user uuid)
