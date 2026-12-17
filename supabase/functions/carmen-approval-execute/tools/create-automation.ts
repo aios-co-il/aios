@@ -1,3 +1,5 @@
+import { textOr } from "./input-text.ts";
+import { automationTrigger } from "./trigger-type.ts";
 import {
   recordOutcome,
   refuseInput,
@@ -20,15 +22,19 @@ export async function createAutomation(run: ApprovalRun): Promise<Response> {
   if (!spec.name || !spec.trigger_type || steps.length === 0) {
     return await refuseInput(run, "invalid_spec");
   }
+  const triggerType = automationTrigger(spec.trigger_type);
+  if (!triggerType) {
+    return await refuseInput(run, "invalid_trigger_type");
+  }
   const carmen = await findStepAgent(supabase, row.tenant_id);
 
   const { data: automation, error: aErr } = await supabase
     .from("automations")
     .insert({
       name: String(spec.name),
-      description: spec.description || null,
+      description: textOr(spec.description, null),
       tenant_id: row.tenant_id,
-      trigger_type: String(spec.trigger_type),
+      trigger_type: triggerType,
       action_type: "notification",
       configuration: spec.trigger_config || {},
       is_flow: true,

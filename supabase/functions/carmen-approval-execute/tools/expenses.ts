@@ -1,3 +1,4 @@
+import { requiredText, textOr } from "./input-text.ts";
 import { toolInput, type ApprovalRun } from "../run.ts";
 
 /** Records a paid expense. */
@@ -9,11 +10,11 @@ export async function recordExpensePayment(run: ApprovalRun): Promise<unknown> {
     .insert({
       tenant_id: row.tenant_id,
       expense_type: String(inp.expense_type),
-      expense_id: inp.expense_id,
+      expense_id: requiredText(inp.expense_id, "expense_id"),
       expense_name: String(inp.expense_name),
       amount: Number(inp.amount),
       payment_month: String(inp.payment_month),
-      notes: inp.notes || null,
+      notes: textOr(inp.notes, null),
       paid_by: approvedBy || row.requested_by,
       paid_at: new Date().toISOString(),
     })
