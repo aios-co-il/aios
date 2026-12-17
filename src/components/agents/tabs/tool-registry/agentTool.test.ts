@@ -1,4 +1,4 @@
-import { toToolPayload } from "./useToolRegistry";
+import { toToolPayload } from "./tool-registry-payload";
 import { describe, expect, it } from "vitest";
 import { EMPTY_TOOL, readAgentTool } from "./agentTool";
 

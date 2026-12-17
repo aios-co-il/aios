@@ -6,7 +6,10 @@ import {
 } from "@functions/_shared/agent-tools/read-agent-tool.ts";
 
 /** One `agent_tools` row as the registry edits it. */
-export type AgentTool = Omit<AgentToolRow, "id"> & { id?: string };
+export type AgentTool = Omit<AgentToolRow, "id"> & {
+  id?: string;
+  category: string | null;
+};
 
 export type ToolDraft = Omit<AgentTool, "handler_kind"> & {
   handler_kind: string;

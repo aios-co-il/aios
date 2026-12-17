@@ -64,4 +64,4 @@ export function useToolRegistry(
   return { toolsQuery, save, remove, toggleEnabled };
 }
 
-export { toToolPayload, toToolUpdatePayload } from "./tool-registry-mutations";
+export { toToolPayload, toToolUpdatePayload } from "./tool-registry-payload";
