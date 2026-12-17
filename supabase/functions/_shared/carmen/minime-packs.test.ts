@@ -13,6 +13,7 @@ Deno.test("parseOrgMinimePack defaults to classic", () => {
   assertEquals(parseOrgMinimePack({}), CLASSIC_MINIME_PACK);
   assertEquals(parseOrgMinimePack({ pack: "other" }), CLASSIC_MINIME_PACK);
   assertEquals(parseOrgMinimePack({ pack: "lilo" }), LILO_MINIME_PACK);
+  assertEquals(parseOrgMinimePack({ pack: "classic" }), CLASSIC_MINIME_PACK);
 });
 
 Deno.test("לילו maps the requested skills to shipped JPEG paths", () => {

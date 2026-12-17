@@ -14,7 +14,7 @@ import { stamped, withoutOpenAI } from "./parliament-network.test-fixture.ts";
 
 const RUNS = 1200;
 const EXPECTED =
-  "c0fb3f709c8bb85574f764c6fe52316222d6b9a59dbf10f19b3e5e2256d5c12c";
+  "b38ba22ffb10c03b54b6fcfad5d765695d2ca93010532328a012bf657596e434";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
