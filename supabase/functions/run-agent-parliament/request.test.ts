@@ -1,22 +1,26 @@
-import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { readHistory, readParliamentRequest } from "./request.ts";
 
 Deno.test(
-  "readParliamentRequest exposes body fields and treats non-objects as empty",
+  "parliament request rejects invalid field types without silently defaulting routing",
   () => {
-    const body = readParliamentRequest({
-      tenant_id: "t1",
-      action: "clarify",
-      brain_route_id: 7,
-      extra: true,
-    });
-    assertEquals(body, {
-      tenant_id: "t1",
-      action: "clarify",
-      brain_route_id: undefined,
-    });
-    for (const raw of [null, "x", 3, ["a"]]) {
-      assertEquals(readParliamentRequest(raw), {});
+    assertEquals(
+      readParliamentRequest({
+        tenant_id: " t1 ",
+        action: "clarify",
+        brain_route_id: "route",
+        extra: true,
+      }),
+      { tenant_id: " t1 ", action: "clarify", brain_route_id: "route" },
+    );
+    for (const raw of [
+      null,
+      "x",
+      3,
+      ["a"],
+      { tenant_id: "t1", brain_route_id: 7 },
+    ]) {
+      assertThrows(() => readParliamentRequest(raw));
     }
   },
 );
@@ -44,10 +48,7 @@ Deno.test("readHistory skips non-object entries and non-arrays", () => {
 Deno.test(
   "parliament request content rejects object coercion and bounds history",
   () => {
-    assertStrictEquals(
-      readParliamentRequest({ content: { bad: true } }).content,
-      undefined,
-    );
+    assertThrows(() => readParliamentRequest({ content: { bad: true } }));
     const messages = Array.from({ length: 30 }, (_, i) => ({
       role: "user",
       content: String(i),

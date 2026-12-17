@@ -1,19 +1,17 @@
 import { z } from "npm:zod@3.25.76";
 
-const parliamentRequestSchema = z
-  .object({
-    tenant_id: z.string().optional().catch(undefined),
-    action: z.string().optional().catch(undefined),
-    conversation_id: z.string().optional().catch(undefined),
-    provider: z.string().optional().catch(undefined),
-    content: z.string().optional().catch(undefined),
-    question: z.string().optional().catch(undefined),
-    goal: z.string().optional().catch(undefined),
-    brain_route_id: z.string().optional().catch(undefined),
-    idempotency_key: z.string().optional().catch(undefined),
-    conversation_history: z.unknown(),
-  })
-  .catch({});
+const parliamentRequestSchema = z.object({
+  tenant_id: z.string().optional(),
+  action: z.string().optional(),
+  conversation_id: z.string().optional(),
+  provider: z.string().optional(),
+  content: z.string().optional(),
+  question: z.string().optional(),
+  goal: z.string().optional(),
+  brain_route_id: z.string().optional(),
+  idempotency_key: z.string().optional(),
+  conversation_history: z.unknown(),
+});
 
 /** Validated fields consumed by the parliament handler. */
 export type ParliamentRequest = z.infer<typeof parliamentRequestSchema>;

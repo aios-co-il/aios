@@ -46,11 +46,12 @@ Deno.serve(async (req) => {
   let body: ParliamentRequest;
   try {
     body = readParliamentRequest(await req.json());
-  } catch {
-    return json(400, { error: "Invalid JSON" });
+  } catch (error) {
+    console.warn("[run-agent-parliament] invalid request", error);
+    return json(400, { error: "Invalid request" });
   }
 
-  const tenantId = body.tenant_id;
+  const tenantId = (body.tenant_id || "").trim();
   if (!tenantId) {
     return json(400, { error: "tenant_id is required" });
   }
@@ -59,8 +60,8 @@ Deno.serve(async (req) => {
     return json(403, { error: "Forbidden" });
   }
 
-  const action = body.action;
-  const conversationId = body.conversation_id;
+  const action = body.action || "start";
+  const conversationId = body.conversation_id || "";
   if (action === "cancel") {
     if (!conversationId) {
       return json(400, { error: "conversation_id is required" });
@@ -97,8 +98,8 @@ Deno.serve(async (req) => {
     return json(200, await forceSynthesizeParliament(conversationId));
   }
   if (action === "clarify") {
-    const provider = body.provider;
-    const question = body.content || body.question;
+    const provider = body.provider || "";
+    const question = (body.content || body.question || "").trim();
     if (!conversationId || !question) {
       return json(400, { error: "conversation_id and content are required" });
     }
@@ -111,7 +112,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  const content = body.content || body.goal;
+  const content = (body.content || body.goal || "").trim();
   if (!content) {
     return json(400, { error: "content is required" });
   }
