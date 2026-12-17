@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import { readAuthenticatedCaller } from "./caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,11 +36,8 @@ serve(async (req) => {
 
     let authenticatedUserId: string | null = null;
     if (!isInternalCall) {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabaseClient.auth.getUser();
-      if (authError || !user) {
+      const user = await readAuthenticatedCaller(supabaseClient);
+      if (!user) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
