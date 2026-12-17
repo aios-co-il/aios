@@ -8,26 +8,11 @@ import {
   orgStylePersonaKey,
   type BuiltinPersonaKey,
 } from "../../supabase/functions/_shared/carmen/personas.ts";
-import {
-  meetingBotAssistantLabel,
-  meetingBotName,
-  RECALL_BOT_NAME_MAX_LENGTH,
-} from "../../supabase/functions/_shared/meeting-bot/bot-name.ts";
+import { meetingBotName } from "../../supabase/functions/_shared/meeting-bot/bot-name.ts";
 
-/** Same bot name as the edge when `Intl.Segmenter` is unavailable in the browser. */
+/** Bot join name; same helper as dispatch-meeting-bot (shared `meetingBotName`). */
 export function meetingBotNameForUi(assistantName: string): string {
-  try {
-    return meetingBotName(assistantName);
-  } catch {
-    const label = meetingBotAssistantLabel(assistantName);
-    const suffix = " · מתמלל ומסכם";
-    const maxAssistant = Math.max(
-      0,
-      RECALL_BOT_NAME_MAX_LENGTH - suffix.length,
-    );
-    const trimmed = [...label].slice(0, maxAssistant).join("");
-    return `${trimmed}${suffix}`;
-  }
+  return meetingBotName(assistantName);
 }
 
 /**
