@@ -105,3 +105,5 @@ export function RecordingCard(props: RecordingCardProps) {
     </>
   );
 }
+
+export { RecordingPlaybackDeepLinkPlayer } from "@/hooks/useRecordingPlaybackDeepLink";

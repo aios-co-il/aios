@@ -31,12 +31,13 @@ export async function requestWhisper(
   audio: Blob,
   filename: string,
   fields: Record<string, string>,
+  opts?: { meetingCodeSwitch?: boolean },
 ): Promise<WhisperResponse | null> {
   try {
     const form = new FormData();
     form.append("file", audio, filename);
     for (const [name, value] of Object.entries(
-      withWhisperHebrewHints(fields),
+      withWhisperHebrewHints(fields, opts),
     )) {
       form.append(name, value);
     }

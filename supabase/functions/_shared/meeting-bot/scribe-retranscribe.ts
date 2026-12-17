@@ -43,6 +43,25 @@ export async function transcribeMeetingBotWithScribe(
   return { text: null, via: null };
 }
 
+async function persistTranscription(
+  admin: DbClient,
+  tenantId: string,
+  recordingId: string,
+  text: string,
+): Promise<void> {
+  const { error } = await admin
+    .from("zoom_recordings")
+    .update({
+      transcription: text,
+      transcription_status: "completed",
+    })
+    .eq("tenant_id", tenantId)
+    .eq("id", recordingId);
+  if (error) {
+    throw new Error(`update transcription failed: ${error.message}`);
+  }
+}
+
 /** Re-transcribes with Scribe when enabled and writes the result on the recording row. */
 export async function refreshMeetingBotTranscriptionFromScribe(
   admin: DbClient,
@@ -55,50 +74,88 @@ export async function refreshMeetingBotTranscriptionFromScribe(
   if (!meetingBotRetranscribeScribeEnabled()) {
     return null;
   }
-  const { data: audioRow } = await admin
-    .from("zoom_recordings")
-    .select("audio_file_path")
-    .eq("tenant_id", session.tenant_id)
-    .eq("id", recordingId)
-    .maybeSingle();
-  let audioPath = (audioRow?.audio_file_path as string | null) ?? null;
-  if (
-    audioUrl &&
-    !audioPath &&
-    (await storeMeetingBotMixedAudio(
-      admin,
-      session,
-      recordingId,
-      audioUrl,
-      maxBytes,
-    ))
-  ) {
-    audioPath = meetingBotMediaPath(session, "mp3");
-  }
-  const audioBlob = await loadMeetingBotMixedAudio(
-    admin,
-    session.tenant_id,
-    audioPath,
-    audioUrl,
-    maxBytes,
-  );
-  const text = audioBlob
-    ? (await transcribeMeetingBotWithScribe(audioBlob, recallTranscription))
-        .text
-    : recallTranscription;
-  if (!text?.trim()) {
+  const recall = recallTranscription?.trim() || null;
+
+  try {
+    const { data: audioRow } = await admin
+      .from("zoom_recordings")
+      .select("audio_file_path")
+      .eq("tenant_id", session.tenant_id)
+      .eq("id", recordingId)
+      .maybeSingle();
+    let audioPath = (audioRow?.audio_file_path as string | null) ?? null;
+    if (audioUrl && !audioPath) {
+      try {
+        if (
+          await storeMeetingBotMixedAudio(
+            admin,
+            session,
+            recordingId,
+            audioUrl,
+            maxBytes,
+          )
+        ) {
+          audioPath = meetingBotMediaPath(session, "mp3");
+        }
+      } catch (err) {
+        console.error(
+          "[meeting-bot] mixed audio store failed, using Recall transcript",
+          err instanceof Error ? err.message : err,
+        );
+        if (recall) {
+          await persistTranscription(
+            admin,
+            session.tenant_id,
+            recordingId,
+            recall,
+          );
+          return recall;
+        }
+        return null;
+      }
+    }
+    let audioBlob: Blob | null = null;
+    try {
+      audioBlob = await loadMeetingBotMixedAudio(
+        admin,
+        session.tenant_id,
+        audioPath,
+        audioUrl,
+        maxBytes,
+      );
+    } catch (err) {
+      console.error(
+        "[meeting-bot] mixed audio load failed, using Recall transcript",
+        err instanceof Error ? err.message : err,
+      );
+      if (recall) {
+        await persistTranscription(
+          admin,
+          session.tenant_id,
+          recordingId,
+          recall,
+        );
+        return recall;
+      }
+      return null;
+    }
+    const text = audioBlob
+      ? (await transcribeMeetingBotWithScribe(audioBlob, recall)).text
+      : recall;
+    if (!text?.trim()) {
+      return null;
+    }
+    await persistTranscription(admin, session.tenant_id, recordingId, text);
+    return text;
+  } catch (err) {
+    console.error(
+      "[meeting-bot] Scribe re-transcribe failed, using Recall transcript",
+      err instanceof Error ? err.message : err,
+    );
+    if (recall) {
+      await persistTranscription(admin, session.tenant_id, recordingId, recall);
+      return recall;
+    }
     return null;
   }
-  const { error } = await admin
-    .from("zoom_recordings")
-    .update({
-      transcription: text,
-      transcription_status: "completed",
-    })
-    .eq("tenant_id", session.tenant_id)
-    .eq("id", recordingId);
-  if (error) {
-    throw new Error(`update transcription failed: ${error.message}`);
-  }
-  return text;
 }
