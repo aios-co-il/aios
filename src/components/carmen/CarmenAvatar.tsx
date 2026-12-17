@@ -13,6 +13,7 @@ interface CarmenAvatarProps {
   /** Character style only: the portrait image and whether it is custom. */
   image?: string;
   custom?: boolean;
+  signedStorage?: { tenantId: string; path: string };
   name?: string;
   /** Session face states while in the Mini Me style. */
   state?: OrbBuddyState;
@@ -28,6 +29,7 @@ export function CarmenAvatar({
   skin,
   image,
   custom,
+  signedStorage,
   name = "כרמן",
   state,
   className,
@@ -40,6 +42,7 @@ export function CarmenAvatar({
         image={image}
         name={name}
         custom={custom}
+        signedStorage={signedStorage}
         className={className}
       />
     );
@@ -51,6 +54,7 @@ export function CarmenAvatar({
           image={image}
           name={name}
           custom
+          signedStorage={signedStorage}
           className={className}
         />
       );

@@ -4,6 +4,15 @@ import {
   whatsAppReplyText,
   type WhatsAppReplyTarget,
 } from "./whatsapp-direct-logic.ts";
+import {
+  type WhatsAppSessionMetadata,
+  whatsAppAgentLabel,
+} from "../whatsapp-channel/session-metadata.ts";
+import {
+  logWhatsAppCorrelation,
+  newWhatsAppCorrelation,
+} from "../whatsapp-channel/correlation.ts";
+import { splitWhatsAppSegments } from "../whatsapp-channel/outbound.ts";
 
 /** Send an agent's callback reply back to the WhatsApp chat that asked for it. null = not a WhatsApp session. */
 export async function deliverWhatsAppReply(
@@ -12,8 +21,8 @@ export async function deliverWhatsAppReply(
   provider: string,
   content: string,
 ): Promise<boolean | null> {
-  const target = (sessionMetadata as any)?.reply_whatsapp as
-    WhatsAppReplyTarget | undefined;
+  const target = (sessionMetadata as WhatsAppSessionMetadata | null)
+    ?.reply_whatsapp;
   if (
     !target?.integration_id ||
     !target.phone_number ||
@@ -21,13 +30,38 @@ export async function deliverWhatsAppReply(
   ) {
     return null;
   }
-  // Back to the person who asked on the line, never a client: kept off client cards.
-  const outcome = await postManusWaSend("staff_alert", {
-    integrationId: target.integration_id,
+  const displayLabel = whatsAppAgentLabel(sessionMetadata);
+  const meta = sessionMetadata as {
+    whatsapp_agent?: {
+      correlation_id?: string | null;
+      project_route_id?: string | null;
+    };
+  } | null;
+  const correlation = newWhatsAppCorrelation({
+    correlationId: meta?.whatsapp_agent?.correlation_id ?? undefined,
     tenantId,
-    phoneNumber: target.phone_number,
-    senderUserId: target.connection_user_id,
-    message: whatsAppReplyText(provider, content),
+    integrationId: target.integration_id,
+    projectRouteId: meta?.whatsapp_agent?.project_route_id ?? null,
+    agentLabel: displayLabel,
+    engine: provider,
   });
-  return senderAccepted(outcome);
+  const message = whatsAppReplyText(provider, content, displayLabel);
+  logWhatsAppCorrelation("outbound.reply", correlation, {
+    chars: message.length,
+  });
+  let delivered = true;
+  for (const segment of splitWhatsAppSegments(message)) {
+    const outcome = await postManusWaSend("staff_alert", {
+      integrationId: target.integration_id,
+      tenantId,
+      phoneNumber: target.phone_number,
+      senderUserId: target.connection_user_id,
+      message: segment,
+    });
+    if (!senderAccepted(outcome)) {
+      delivered = false;
+      break;
+    }
+  }
+  return delivered;
 }

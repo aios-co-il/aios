@@ -10,9 +10,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { isCarmenAppWebView } from "@/lib/carmenAppWebView";
 import { TenantBootstrapSpinner } from "./TenantBootstrapSpinner";
 import { TenantSlugRouteGate } from "./TenantSlugRouteGate";
+import {
+  getCachedSlugId,
+  getSelectedTenantId,
+  getSlugFromPath,
+  setCachedSlugId,
+  setSelectedTenantId,
+} from "./tenantSlugStorage";
+import { tenantProviderRenderState } from "./tenantProviderRenderState";
+import { useSyncActiveTenantDb } from "./useSyncActiveTenantDb";
 import { useTenantSlugLookup } from "./useTenantSlugLookup";
 
 interface TenantContextType {
@@ -28,37 +36,6 @@ interface TenantContextType {
 
 const TenantContext = createContext<TenantContextType | undefined>(undefined);
 
-function getSlugFromPath(pathname: string): string | null {
-  const match = pathname.match(/^\/t\/([^/]+)/);
-  return match ? match[1] : null;
-}
-
-function safeGetLocalStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function safeSetLocalStorage(key: string, value: string) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Ignore storage failures in restricted browsers
-  }
-}
-
-// Cache slug → tenantId in localStorage so we can skip the DB-sync spinner
-// on repeat visits to the same tenant.
-function getCachedSlugId(slug: string): string | null {
-  return safeGetLocalStorage(`tenantSlugId_${slug}`);
-}
-
-function setCachedSlugId(slug: string, id: string) {
-  safeSetLocalStorage(`tenantSlugId_${slug}`, id);
-}
-
 export function TenantProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -71,7 +48,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   );
 
   const [currentTenantId, setCurrentTenantId] = useState<string | null>(() =>
-    safeGetLocalStorage("selectedTenantId"),
+    getSelectedTenantId(),
   );
   // Optimistic: if localStorage slug→id cache matches the stored tenantId, skip the
   // blocking spinner on initial load (same tenant as previous session).
@@ -82,14 +59,13 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         return false;
       }
       const cachedId = getCachedSlugId(slug);
-      const storedId = safeGetLocalStorage("selectedTenantId");
+      const storedId = getSelectedTenantId();
       return !!(cachedId && storedId && cachedId === storedId);
     },
   );
   const [isActiveTenantDbSynced, setIsActiveTenantDbSynced] = useState(false);
   const [isBootstrapTimedOut, setIsBootstrapTimedOut] = useState(false);
   const previousTenantIdRef = useRef<string | null>(null);
-  const lastTasksInvalidationTenantRef = useRef<string | null>(null);
 
   // Update tenantSlug when location changes (react-router navigation)
   useEffect(() => {
@@ -165,81 +141,16 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       queryClient.removeQueries({ queryKey: [key] });
     });
 
-    safeSetLocalStorage("selectedTenantId", currentTenantId);
+    setSelectedTenantId(currentTenantId);
 
     setIsActiveTenantSynced(true);
   }, [currentTenantId, isActiveTenantSynced, queryClient]);
 
-  // Keep user_active_tenant aligned with the URL tenant. Do not block the
-  // board if auth is not ready yet — retry when the session arrives.
-  useEffect(() => {
-    if (!currentTenantId) {
-      setIsActiveTenantDbSynced(false);
-      return;
-    }
-    // The Carmen Android app keeps its own organization: its web view uses the
-    // URL's tenant and never moves the website's organization on other devices.
-    if (isCarmenAppWebView()) {
-      setIsActiveTenantDbSynced(true);
-      return;
-    }
-
-    let cancelled = false;
-
-    const sync = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (cancelled) {
-        return;
-      }
-      if (!user) {
-        setIsActiveTenantDbSynced(true);
-        return;
-      }
-
-      const { error } = await (supabase as any)
-        .from("user_active_tenant")
-        .upsert(
-          {
-            user_id: user.id,
-            tenant_id: currentTenantId,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" },
-        );
-
-      if (cancelled) {
-        return;
-      }
-      if (error) {
-        console.error("Error updating active tenant in DB:", error);
-      }
-      setIsActiveTenantDbSynced(true);
-      if (lastTasksInvalidationTenantRef.current !== currentTenantId) {
-        lastTasksInvalidationTenantRef.current = currentTenantId;
-        queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      }
-    };
-
-    void sync().catch((err) => {
-      console.error("Error syncing tenant:", err);
-      if (!cancelled) {
-        setIsActiveTenantDbSynced(true);
-      }
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      void sync();
-    });
-
-    return () => {
-      cancelled = true;
-      subscription.unsubscribe();
-    };
-  }, [currentTenantId, queryClient]);
+  useSyncActiveTenantDb(
+    currentTenantId,
+    queryClient,
+    setIsActiveTenantDbSynced,
+  );
 
   // Get current user's tenant if not on tenant-scoped route
   const { data: userTenant, isLoading: isLoadingUserTenant } = useQuery({
@@ -358,14 +269,20 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timeoutId);
   }, [currentTenantId, isLoading]);
 
-  const bootstrapping =
-    (currentTenantId && !isActiveTenantSynced) ||
-    (isLoading && !isBootstrapTimedOut && !currentTenant && !userTenant);
+  const { bootstrapping, effectiveTenantId } = tenantProviderRenderState({
+    tenantSlug,
+    isLoadingSlug,
+    tenantFromSlug,
+    currentTenantId,
+    isActiveTenantSynced,
+    isLoading,
+    isBootstrapTimedOut,
+    currentTenant,
+    userTenant,
+  });
   if (bootstrapping) {
     return <TenantBootstrapSpinner />;
   }
-
-  const effectiveTenantId = tenantFromSlug?.id || currentTenantId;
   const effectiveTenant =
     tenantFromSlug || currentTenant || userTenant?.tenants;
 

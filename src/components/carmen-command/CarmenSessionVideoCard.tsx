@@ -74,6 +74,7 @@ export function CarmenSessionVideoCard({
             image={identity.image}
             name={identity.name}
             custom={identity.custom}
+            signedStorage={identity.portraitSignedStorage}
             state={faceState}
             className="h-full w-full"
           />
