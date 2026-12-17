@@ -169,7 +169,10 @@ CREATE POLICY gmail_allowed_labels_own ON public.gmail_allowed_labels
   USING (user_id = (SELECT auth.uid()))
   WITH CHECK (
     user_id = (SELECT auth.uid())
-    AND public.user_is_tenant_member(tenant_id)
+    AND (
+      public.is_super_admin((SELECT auth.uid()))
+      OR public.user_is_tenant_member(tenant_id)
+    )
   );
 
 DROP POLICY IF EXISTS gmail_blocked_senders_own ON public.gmail_blocked_senders;
@@ -178,7 +181,10 @@ CREATE POLICY gmail_blocked_senders_own ON public.gmail_blocked_senders
   USING (user_id = (SELECT auth.uid()))
   WITH CHECK (
     user_id = (SELECT auth.uid())
-    AND public.user_is_tenant_member(tenant_id)
+    AND (
+      public.is_super_admin((SELECT auth.uid()))
+      OR public.user_is_tenant_member(tenant_id)
+    )
   );
 
 DROP POLICY IF EXISTS gmail_category_rules_own ON public.gmail_category_rules;
@@ -187,7 +193,10 @@ CREATE POLICY gmail_category_rules_own ON public.gmail_category_rules
   USING (user_id = (SELECT auth.uid()))
   WITH CHECK (
     user_id = (SELECT auth.uid())
-    AND public.user_is_tenant_member(tenant_id)
+    AND (
+      public.is_super_admin((SELECT auth.uid()))
+      OR public.user_is_tenant_member(tenant_id)
+    )
   );
 
 DROP POLICY IF EXISTS gmail_message_categories_own ON public.gmail_message_categories;
@@ -196,7 +205,10 @@ CREATE POLICY gmail_message_categories_own ON public.gmail_message_categories
   USING (user_id = (SELECT auth.uid()))
   WITH CHECK (
     user_id = (SELECT auth.uid())
-    AND public.user_is_tenant_member(tenant_id)
+    AND (
+      public.is_super_admin((SELECT auth.uid()))
+      OR public.user_is_tenant_member(tenant_id)
+    )
   );
 
 DROP POLICY IF EXISTS user_workspace_layout_own ON public.user_workspace_layout;
@@ -205,5 +217,8 @@ CREATE POLICY user_workspace_layout_own ON public.user_workspace_layout
   USING (user_id = (SELECT auth.uid()))
   WITH CHECK (
     user_id = (SELECT auth.uid())
-    AND public.user_is_tenant_member(tenant_id)
+    AND (
+      public.is_super_admin((SELECT auth.uid()))
+      OR public.user_is_tenant_member(tenant_id)
+    )
   );
