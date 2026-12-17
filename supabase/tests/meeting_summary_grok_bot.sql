@@ -251,6 +251,7 @@ BEGIN
   END IF;
 
   -- RLS: owners may read Grok settings; only super admins may change webhook URL / secret.
+  RESET ROLE;
   SELECT u.id INTO v_owner FROM auth.users u
   WHERE NOT public.is_super_admin(u.id) ORDER BY u.id LIMIT 1;
   IF v_owner IS NULL THEN
