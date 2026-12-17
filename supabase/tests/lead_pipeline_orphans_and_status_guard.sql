@@ -30,9 +30,6 @@ BEGIN
   WHERE tenant_id = v_tenant_a AND stage_key = 'orphan_setup';
   PERFORM set_config('aios.allow_pipeline_stage_with_leads', '', true);
 
-  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
-  VALUES (v_tenant_b, 'new', 'New');
-
   v_result := public.get_leads_by_stages(p_tenant_id => v_tenant_a, p_limit_per_stage => 50);
   IF NOT (v_result ? 'unassigned') THEN
     RAISE EXCEPTION 'tenant A orphan lead should appear in unassigned bucket';
