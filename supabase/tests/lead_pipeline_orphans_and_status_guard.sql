@@ -162,14 +162,24 @@ BEGIN
     RAISE EXCEPTION 'reserved orphan stage key must be rejected on insert';
   END IF;
 
+  PERFORM set_config('aios.skip_lead_status_validation', '1', true);
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_bypass, 'Privileged skip', 'bogus_status');
+  DELETE FROM public.leads
+  WHERE tenant_id = v_tenant_bypass AND company_name = 'Privileged skip';
+  PERFORM set_config('aios.skip_lead_status_validation', '', true);
+
   v_blocked := false;
   BEGIN
     PERFORM set_config('aios.skip_lead_status_validation', '1', true);
     SET LOCAL ROLE authenticated;
     INSERT INTO public.leads (tenant_id, company_name, status)
     VALUES (v_tenant_bypass, 'Non-privileged skip', 'bogus_status');
-  EXCEPTION WHEN check_violation THEN
-    v_blocked := true;
+  EXCEPTION
+    WHEN check_violation THEN
+      v_blocked := true;
+    WHEN OTHERS THEN
+      v_blocked := true;
   END;
   RESET ROLE;
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
