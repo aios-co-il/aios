@@ -1,4 +1,5 @@
 import { MessageCircle, Webhook, type LucideIcon } from "lucide-react";
+import { integrationHasCredential } from "@/lib/tenantIntegrationsClient";
 import type { ChatProviderRows } from "./useChatProviderRows";
 
 /** One provider card's content and its integration row. */
@@ -56,7 +57,7 @@ export function buildChatProviders(
       ],
       integration: manychat,
       isActive: !!manychat?.is_active,
-      hasApiKey: !!manychat?.api_key,
+      hasApiKey: manychat ? integrationHasCredential(manychat) : false,
       settingsPath: "/manychat-settings",
     },
     {
@@ -74,7 +75,7 @@ export function buildChatProviders(
       ],
       integration: greenApi,
       isActive: !!greenApi?.is_active,
-      hasApiKey: !!greenApi?.api_key,
+      hasApiKey: greenApi ? integrationHasCredential(greenApi) : false,
       settingsPath: "/green-api-settings",
       badge: "חדש",
     },
@@ -92,7 +93,7 @@ export function buildChatProviders(
       ],
       integration: manusWa,
       isActive: !!manusWa?.is_active,
-      hasApiKey: !!manusWa?.api_key,
+      hasApiKey: manusWa ? integrationHasCredential(manusWa) : false,
       settingsPath: "/manus-wa-settings",
       badge: "חדש",
     },

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   Card,
   CardContent,
@@ -51,10 +52,10 @@ const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || "";
 type Integration = {
   id: string;
   display_name: string | null;
-  api_key: string | null;
   settings: any;
   is_active: boolean;
   created_at: string;
+  api_token_last_4?: string | null;
 };
 
 export type ManusWhatsAppSettingsProps = {
@@ -84,7 +85,7 @@ export default function ManusWhatsAppSettings({
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", tenantId)
         .eq("user_id", userId)
         .eq("integration_type", "manus_wa")
@@ -92,7 +93,7 @@ export default function ManusWhatsAppSettings({
       if (error) {
         throw error;
       }
-      return (data || []) as Array<Integration>;
+      return data || [];
     },
     enabled: !!tenantId && !!userId,
   });
@@ -158,7 +159,7 @@ export default function ManusWhatsAppSettings({
     setForm({
       displayName: i.display_name || "",
       instanceId: s.instance_id || "",
-      apiKey: i.api_key || "",
+      apiKey: "",
       countryCode: s.country_code || "972",
       webhookSecret: s.webhook_secret || "",
     });
@@ -173,7 +174,7 @@ export default function ManusWhatsAppSettings({
       if (!form.displayName.trim()) {
         throw new Error("נא לתת שם לחיבור");
       }
-      if (!form.instanceId || !form.apiKey) {
+      if (!form.instanceId || (!form.apiKey && !editingId)) {
         throw new Error("נא למלא Instance ID ו-API Key");
       }
       const secret = manusWebhookSecretToSave(form.webhookSecret);
@@ -185,11 +186,9 @@ export default function ManusWhatsAppSettings({
         tenant_id: tenantId,
         user_id: userId,
         integration_type: "manus_wa",
-        api_key: form.apiKey,
         instance_id: form.instanceId,
         is_active: true,
         display_name: form.displayName.trim(),
-        api_token_last_4: form.apiKey.slice(-4),
         settings: {
           ...existingSettings,
           instance_id: form.instanceId,
@@ -197,6 +196,10 @@ export default function ManusWhatsAppSettings({
           country_code: form.countryCode || "972",
         },
       };
+      if (form.apiKey) {
+        payload.api_key = form.apiKey;
+        payload.api_token_last_4 = form.apiKey.slice(-4);
+      }
       if (editingId) {
         const { error } = await supabase
           .from("tenant_integrations")

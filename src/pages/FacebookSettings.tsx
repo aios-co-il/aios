@@ -445,16 +445,8 @@ export default function FacebookSettings() {
     ?.shared_from_integration_id;
   const isOwnConnection = leadAdsIntegration?.is_active && !isSharedConnection;
 
-  // Check if token is valid (Facebook tokens start with "EAA" and are long)
-  const isValidFacebookToken = (token: string | null | undefined): boolean => {
-    if (!token) {
-      return false;
-    }
-    // Facebook access tokens start with "EAA" and are typically 150+ characters
-    return token.startsWith("EAA") && token.length > 100;
-  };
-
-  const hasValidToken = isValidFacebookToken(leadAdsIntegration?.api_key);
+  const hasValidToken =
+    leadAdsIntegration?.has_credential === true || isSharedConnection;
   const hasTokenButNoApiKey =
     leadAdsIntegration?.is_active && !hasValidToken && !isSharedConnection;
 
@@ -1015,7 +1007,7 @@ export default function FacebookSettings() {
             <FacebookFormMappingSection
               tenantId={currentTenant?.id || ""}
               integrationId={leadAdsIntegration?.id || null}
-              accessToken={leadAdsIntegration?.api_key || null}
+              accessToken={null}
               agencies={agencies || []}
               salesPeople={salesPeople || []}
               tags={tags || []}

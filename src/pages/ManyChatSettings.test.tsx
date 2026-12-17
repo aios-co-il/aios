@@ -9,6 +9,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import { supabase } from "@/integrations/supabase/client";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   resetRecordedBackend,
   type RecordedBackend,
@@ -135,7 +136,7 @@ describe("ManyChatSettings", () => {
         .sort(),
     ).toEqual([
       "GET /rest/v1/sync_jobs?select=*&tenant_id=eq.tenant-1&job_type=eq.manychat_sync&order=created_at.desc&limit=1",
-      "GET /rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.manychat",
+      `GET /rest/v1/tenant_integrations?select=${TENANT_INTEGRATION_PUBLIC_COLUMNS}&tenant_id=eq.tenant-1&integration_type=eq.manychat`,
       "HEAD /rest/v1/leads?select=id&tenant_id=eq.tenant-1&manychat_subscriber_id=eq.SYNC_CONFLICT",
       "HEAD /rest/v1/leads?select=id&tenant_id=eq.tenant-1&manychat_subscriber_id=is.null&phone=not.is.null",
     ]);

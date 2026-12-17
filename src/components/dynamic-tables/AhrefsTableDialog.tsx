@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   Dialog,
   DialogContent,
@@ -66,7 +67,7 @@ export function AhrefsTableDialog({
 
           const { data } = await supabase
             .from("tenant_integrations")
-            .select("*")
+            .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
             .eq("tenant_id", activeTenantId)
             .eq("integration_type", "ahrefs")
             .eq("user_id", user.id)

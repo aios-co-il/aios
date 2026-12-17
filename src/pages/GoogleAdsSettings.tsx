@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   Card,
   CardContent,
@@ -121,7 +122,7 @@ export default function GoogleAdsSettings() {
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", currentTenant.id)
         .eq("integration_type", "make_api")
         .maybeSingle();
@@ -142,7 +143,7 @@ export default function GoogleAdsSettings() {
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", currentTenant.id)
         .eq("integration_type", "google_ads_via_make")
         .maybeSingle();
@@ -163,7 +164,7 @@ export default function GoogleAdsSettings() {
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", currentTenant.id)
         .eq("integration_type", "google_ads_make")
         .maybeSingle();

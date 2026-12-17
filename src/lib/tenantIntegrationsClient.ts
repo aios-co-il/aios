@@ -7,8 +7,9 @@ import type { Json } from "@/integrations/supabase/types";
  * in `settings.refresh_token`. Those must never reach the browser — only edge
  * functions (service role) should read them.
  *
- * Other integration types (Facebook, Green API, etc.) may still need `api_key`
- * on the frontend until those flows are migrated to edge functions.
+ * Since 20261217235000, authenticated roles may only SELECT named columns on
+ * tenant_integrations (not `api_key`). Browser code must use
+ * TENANT_INTEGRATION_PUBLIC_COLUMNS for every read and for INSERT/UPDATE … RETURNING.
  */
 
 export const GOOGLE_INTEGRATION_TYPES = new Set([
@@ -25,12 +26,23 @@ const SENSITIVE_SETTINGS_KEYS = [
   "token",
 ] as const;
 
-/** Columns safe to fetch for Google integrations (no api_key). */
-export const CLIENT_INTEGRATION_COLUMNS =
-  "id, tenant_id, user_id, integration_type, is_active, settings, display_name, connection_visibility, shared_from_integration_id, auto_sync_enabled, last_sync_at, created_at, updated_at, instance_id, company_id, api_token_last_4";
+/**
+ * Columns granted to authenticated on tenant_integrations (matches
+ * 20261217235000_agencies_clients_rls_qa_followup.sql). PostgREST rejects
+ * select('*') with 42501.
+ */
+export const TENANT_INTEGRATION_PUBLIC_COLUMNS =
+  "id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4" as const;
 
+/** @deprecated Use TENANT_INTEGRATION_PUBLIC_COLUMNS */
+export const CLIENT_INTEGRATION_COLUMNS = TENANT_INTEGRATION_PUBLIC_COLUMNS;
+
+/** Never request from the browser — use tenant_integration_api_key RPC or edge functions. */
+export const FORBIDDEN_TENANT_INTEGRATION_CLIENT_COLUMNS = ["api_key"] as const;
+
+/** @deprecated Browser must not select api_key; kept for type compatibility only. */
 export const CLIENT_INTEGRATION_COLUMNS_WITH_API_KEY =
-  `${CLIENT_INTEGRATION_COLUMNS}, api_key` as const;
+  `${TENANT_INTEGRATION_PUBLIC_COLUMNS}, api_key` as const;
 
 export type TenantIntegrationRow = {
   id: string;
@@ -60,20 +72,21 @@ export type ClientIntegration = Omit<TenantIntegrationRow, "api_key"> & {
   _sharedByName?: string | null;
 };
 
-/** Keep projection literals so Supabase can infer the selected row. */
-export function getClientIntegrationSelect(integrationType: string) {
-  return GOOGLE_INTEGRATION_TYPES.has(integrationType)
-    ? CLIENT_INTEGRATION_COLUMNS
-    : CLIENT_INTEGRATION_COLUMNS_WITH_API_KEY;
+/** Browser-safe projection for all integration types. */
+export function getClientIntegrationSelect(_integrationType?: string) {
+  return TENANT_INTEGRATION_PUBLIC_COLUMNS;
+}
+
+function settingsRecord(
+  settings: TenantIntegrationRow["settings"],
+): Record<string, unknown> | null {
+  return settings && typeof settings === "object" && !Array.isArray(settings)
+    ? (settings as Record<string, unknown>)
+    : null;
 }
 
 export function integrationHasCredential(row: TenantIntegrationRow): boolean {
-  const settings =
-    row.settings &&
-    typeof row.settings === "object" &&
-    !Array.isArray(row.settings)
-      ? row.settings
-      : null;
+  const settings = settingsRecord(row.settings);
 
   if (GOOGLE_INTEGRATION_TYPES.has(row.integration_type)) {
     return !!(
@@ -84,7 +97,17 @@ export function integrationHasCredential(row: TenantIntegrationRow): boolean {
     );
   }
 
-  return !!row.api_key;
+  return !!(
+    row.api_key ||
+    row.api_token_last_4 ||
+    settings?.api_key ||
+    settings?.api_token ||
+    settings?.access_token ||
+    settings?.connected_at ||
+    settings?.page_id ||
+    settings?.page_name ||
+    settings?.instance_id
+  );
 }
 
 export function sanitizeIntegrationSettings(
@@ -95,7 +118,11 @@ export function sanitizeIntegrationSettings(
     return settings ?? null;
   }
   if (!GOOGLE_INTEGRATION_TYPES.has(integrationType)) {
-    return settings;
+    const sanitized = { ...settings };
+    for (const key of SENSITIVE_SETTINGS_KEYS) {
+      delete sanitized[key];
+    }
+    return sanitized;
   }
 
   const sanitized = { ...settings };
@@ -110,10 +137,9 @@ export function toClientIntegration<T extends TenantIntegrationRow>(
   extras?: { _isOwn?: boolean; _sharedByName?: string | null },
 ): ClientIntegration {
   const has_credential = integrationHasCredential(row);
-  const isGoogle = GOOGLE_INTEGRATION_TYPES.has(row.integration_type);
 
   const { api_key: _discardedApiKey, ...rest } = row;
-  const result: ClientIntegration = {
+  return {
     ...rest,
     has_credential,
     settings: sanitizeIntegrationSettings(
@@ -122,12 +148,6 @@ export function toClientIntegration<T extends TenantIntegrationRow>(
     ),
     ...(extras || {}),
   };
-
-  if (!isGoogle && row.api_key != null) {
-    result.api_key = row.api_key;
-  }
-
-  return result;
 }
 
 export function isGoogleIntegrationConnected(

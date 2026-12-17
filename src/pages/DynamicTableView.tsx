@@ -3,6 +3,7 @@ import { toPng } from "html-to-image";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   type AdsReportView,
   useContinentsReportView,
@@ -985,7 +986,7 @@ export default function DynamicTableView({
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", table.tenant_id)
         .eq("integration_type", "make_api")
         .maybeSingle();
@@ -1363,7 +1364,7 @@ export default function DynamicTableView({
         // Step 2: pull ALL reports for this client (all months) and rebuild
         const { data: reports, error } = await supabase
           .from("ahrefs_reports")
-          .select("*")
+          .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
           .eq("tenant_id", table.tenant_id)
           .eq("client_id", clientId)
           .order("report_date", { ascending: false });

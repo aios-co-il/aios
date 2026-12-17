@@ -5,6 +5,7 @@ import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { requireTenantId } from "@/lib/requireTenantId";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   Card,
   CardContent,
@@ -81,7 +82,7 @@ export default function GreenAPISettings({
 
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .eq("tenant_id", tenantId)
         .eq("user_id", userId)
         .eq("integration_type", "green_api")
@@ -122,7 +123,7 @@ export default function GreenAPISettings({
 
       const { data: integrations } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
         .in("id", integrationIds)
         .eq("integration_type", "green_api");
 
