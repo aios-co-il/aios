@@ -193,7 +193,7 @@ BEGIN
     RAISE EXCEPTION 'peer task must remain open, got %', v_status;
   END IF;
 
-  -- Restricted client viewer (campaigner) cannot toggle a colleague's assigned task.
+  -- Unassigned campaigner in the app org cannot toggle a colleague's assigned task.
   PERFORM pg_temp.qa_sign_in(v_viewer);
   SET LOCAL ROLE authenticated;
   BEGIN

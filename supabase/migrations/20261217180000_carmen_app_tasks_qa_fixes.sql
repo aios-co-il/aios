@@ -70,10 +70,6 @@ BEGIN
   END IF;
 
   RETURN (
-    t.tenant_id = p_tenant_id
-    OR public.user_has_cross_tenant_agency_access(uid, t.agency_id)
-  )
-  AND (
     public.user_has_app_role_in_tenant(uid, 'owner'::public.app_role, p_tenant_id)
     OR public.user_has_app_role_in_tenant(uid, 'team_manager'::public.app_role, p_tenant_id)
     OR public.user_has_app_role_in_tenant(uid, 'sales_person'::public.app_role, p_tenant_id)
