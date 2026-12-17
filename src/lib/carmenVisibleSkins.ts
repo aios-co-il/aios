@@ -1,3 +1,4 @@
+import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import { CARMEN_ROLES } from "../../supabase/functions/_shared/carmen/skin-roles";
 import type { CarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
 import type { MinimePackId } from "../../supabase/functions/_shared/carmen/minime-packs";
@@ -25,6 +26,25 @@ export function carmenSkinsOptionsQueryKey(
   ] as const;
 }
 
+function visibleRoleAvatarUrl(
+  match: CarmenSkinOption | undefined,
+  style: CarmenAvatarStyle,
+  packId: MinimePackId,
+  roleSlug: string,
+  roleName: string,
+): string | undefined {
+  const resolved =
+    match?.avatarUrl ||
+    resolveCarmenSkinAvatarUrl(style, packId, roleSlug, roleName);
+  if (resolved) {
+    return resolved;
+  }
+  if (style === "character" && roleSlug === "marketing_manager") {
+    return CARMEN_CHARACTER;
+  }
+  return undefined;
+}
+
 /** The eleven main roles shown in the skin switcher and command center. */
 export function buildVisibleCarmenSkins(
   skins: Array<CarmenSkinOption>,
@@ -37,9 +57,13 @@ export function buildVisibleCarmenSkins(
       slug: role.slug,
       name: role.name,
       description: match?.description ?? null,
-      avatarUrl:
-        match?.avatarUrl ||
-        resolveCarmenSkinAvatarUrl(style, packId, role.slug, role.name),
+      avatarUrl: visibleRoleAvatarUrl(
+        match,
+        style,
+        packId,
+        role.slug,
+        role.name,
+      ),
       hasSkinUpload: match?.hasSkinUpload,
     };
   });
