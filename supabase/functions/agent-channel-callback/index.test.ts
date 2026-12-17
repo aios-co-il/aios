@@ -14,7 +14,7 @@ Deno.test(
         env: {
           SUPABASE_URL: "https://channel-test.supabase.co",
           SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
-        AGENT_CHANNEL_CALLBACK_SECRET: "test-callback-secret",
+          AGENT_CHANNEL_CALLBACK_SECRET: "test-callback-secret",
         },
         fetch: (input, init) => {
           const url = new URL(new Request(input, init).url);
