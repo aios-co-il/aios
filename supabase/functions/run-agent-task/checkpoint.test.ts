@@ -24,6 +24,14 @@ Deno.test(
   },
 );
 
+Deno.test("checkpoint keeps a nullable phone pin unchanged", () => {
+  assertEquals(
+    normalizeCheckpoint({ notify: { surface: "whatsapp", phone_number: null } })
+      .notify?.phone_number,
+    null,
+  );
+});
+
 Deno.test(
   "malformed WhatsApp targets retain surface so origin checks refuse them",
   () => {
