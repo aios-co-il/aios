@@ -11,7 +11,7 @@ import { scenario } from "./handler-scenarios.test-fixture.ts";
 
 // Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "663bd36004abc7542679f4f3be820360b1aac8782c3327948f06bba3199a6a65";
+  "14d2d8c6b0dd53cb694f131d91c640a9f1fc59b0de917b746e1c4a44b8cfc1ae";
 
 type Handler = (req: Request) => Promise<Response>;
 
