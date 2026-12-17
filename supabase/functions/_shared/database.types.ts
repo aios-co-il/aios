@@ -19736,10 +19736,6 @@ export type Database = {
           setting_value: Json
         }[]
       }
-      carmen_grok_webhook_url_allowed: {
-        Args: { p_url: string }
-        Returns: boolean
-      }
       carmen_project_group_ids_valid: {
         Args: { p_groups: string[] }
         Returns: boolean
