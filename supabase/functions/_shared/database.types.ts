@@ -21662,8 +21662,23 @@ export type Database = {
         Args: { p_client_id: string; p_tenant_id: string }
         Returns: boolean
       }
+      user_can_update_task_in_tenant: {
+        Args: {
+          p_tenant_id: string
+          t: Database["public"]["Tables"]["tasks"]["Row"]
+        }
+        Returns: boolean
+      }
       user_has_agency_access: {
         Args: { _agency_id: string; _user_id: string }
+        Returns: boolean
+      }
+      user_has_app_role_in_tenant: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _tenant_id: string
+          _user_id: string
+        }
         Returns: boolean
       }
       user_has_calendar_access: {
