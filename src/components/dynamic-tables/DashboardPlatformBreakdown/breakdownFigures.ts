@@ -38,6 +38,7 @@ export type BreakdownProps = {
 
 export const REVENUE_SOURCE_LABELS: Record<DashboardRevenueSource, string> = {
   WooCommerce: "הכנסות WooCommerce",
+  Shopify: "הכנסות Shopify",
   Analytics: "הכנסות מ-Analytics",
 };
 

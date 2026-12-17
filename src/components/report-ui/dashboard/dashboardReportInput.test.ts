@@ -42,6 +42,7 @@ describe("dashboardReportInput", () => {
       ],
       tables: [GOOGLE_ADS, ANALYTICS],
       woo: { revenue: 100, orders: 2 },
+      shopify: null,
     });
   });
 });

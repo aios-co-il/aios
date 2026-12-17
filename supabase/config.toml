@@ -614,6 +614,14 @@ verify_jwt = false
 entrypoint = "./functions/sync-woocommerce-data/entry.ts"
 verify_jwt = true
 
+[functions.manage-shopify-store]
+entrypoint = "./functions/manage-shopify-store/entry.ts"
+verify_jwt = true
+
+[functions.sync-shopify-data]
+entrypoint = "./functions/sync-shopify-data/entry.ts"
+verify_jwt = true
+
 [functions.make-maskyoo-call]
 entrypoint = "./functions/make-maskyoo-call/entry.ts"
 verify_jwt = true
@@ -640,6 +648,10 @@ verify_jwt = false
 
 [functions.cron-sync-woocommerce]
 entrypoint = "./functions/cron-sync-woocommerce/entry.ts"
+verify_jwt = false
+
+[functions.cron-sync-shopify]
+entrypoint = "./functions/cron-sync-shopify/entry.ts"
 verify_jwt = false
 
 [functions.cron-sync-ahrefs]

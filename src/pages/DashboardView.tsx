@@ -29,10 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReportKpiCard } from "@/components/report-ui/ReportKpiCard";
 import { GoalReportOverview } from "@/components/report-ui/dashboard/GoalReportOverview";
-import {
-  dashboardRecordTables,
-  dashboardReportInput,
-} from "@/components/report-ui/dashboard/dashboardReportInput";
+import { dashboardRecordTables } from "@/components/report-ui/dashboard/dashboardReportInput";
 import { usePreviousReportPeriod } from "@/components/report-ui/dashboard/usePreviousReportPeriod";
 import { previousPeriodOf } from "@/components/report-ui/dashboard/previousPeriod";
 import { Badge } from "@/components/ui/badge";
@@ -128,6 +125,7 @@ import { resolveAnalyticsReportMode } from "@/lib/analyticsReportMode";
 import { getDashboardDateRange } from "@/lib/dashboardDateFilters";
 import { formatReportDate, getReportCoverageGap } from "@/lib/reportCoverage";
 import { dashboardTablesQueryKey } from "@/lib/invalidateReportTables";
+import { useDashboardReportCurrent } from "@/components/report-ui/dashboard/useDashboardReportCurrent";
 import {
   fetchWooDashboardSummary,
   getWooDashboardDateRangeIso,
@@ -658,18 +656,18 @@ export default function DashboardView() {
     enabled: !!dashboard?.client_id && hasWooCommerce,
   });
 
-  // The per-goal report on the overview: this range, and the one before it.
-  const reportCurrent = useMemo(
-    () =>
-      dashboardReportInput({
-        records: displayAllRecords,
-        tables,
-        woo: hasWooCommerce
-          ? { revenue: wooSummary.revenue, orders: wooSummary.orders }
-          : null,
-      }),
-    [displayAllRecords, tables, hasWooCommerce, wooSummary],
-  );
+  const { reportCurrent, shopifyChannel } = useDashboardReportCurrent({
+    records: displayAllRecords,
+    tables,
+    hasWooCommerce,
+    wooSummary,
+    clientId: dashboard?.client_id,
+    dateFilter,
+    customFromStr,
+    customToStr,
+    customFrom: customDateRange.from,
+    customTo: customDateRange.to,
+  });
   // Off by default, like the platform reports' "השוואה לתקופה קודמת".
   const [comparePrevious, setComparePrevious] = useState(false);
   const reportPrevious = usePreviousReportPeriod({
@@ -1280,6 +1278,7 @@ export default function DashboardView() {
     records: filteredRecords,
     tables,
     woo: { revenue: wooSummary.revenue, orders: wooSummary.orders },
+    shopify: shopifyChannel ?? undefined,
   });
 
   const googleAdsSummary = useMemo(

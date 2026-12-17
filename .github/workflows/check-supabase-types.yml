@@ -52,6 +52,16 @@ jobs:
             exit 1
           fi
 
+      - name: Upload generated types when stale
+        if: failure() && steps.compare.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-generated-types
+          path: |
+            src/integrations/supabase/types.ts
+            supabase/functions/_shared/database.types.ts
+          retention-days: 5
+
       - name: Tell the PR how to fix stale types
         # Only the comparison step means stale types; a setup or migration failure needs a different fix.
         # failure() is required: without a status function Actions adds success(), which skips this step.

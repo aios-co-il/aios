@@ -21,6 +21,8 @@ export const REPORT_METRIC_KEYS = [
   "sessions",
   "wooRevenue",
   "wooOrders",
+  "shopifyRevenue",
+  "shopifyOrders",
   "gaRevenue",
   "adsRevenue",
 ] as const;

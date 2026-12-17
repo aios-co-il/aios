@@ -47,6 +47,13 @@ export const SYNC_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🛍️",
     sends: "none",
   },
+  "shopify-hourly-sync": {
+    label: "סנכרון Shopify",
+    description: "מסנכרן הזמנות, מוצרים ולקוחות מחנויות Shopify פעילות.",
+    category: "sync",
+    icon: "🛒",
+    sends: "none",
+  },
   "cron-sync-facebook-ecommerce-daily": {
     label: "סנכרון Facebook eCommerce",
     description:

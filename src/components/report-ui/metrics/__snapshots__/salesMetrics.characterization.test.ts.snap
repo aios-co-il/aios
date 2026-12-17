@@ -2,7 +2,7 @@
 
 exports[`SALES_METRICS characterization > computes the same for 4000 seeded figures 1`] = `
 {
-  "digest": "041a7becbe7b2be7ab92d8aa5c0048844a35876c85de723d2622f028aad9b032",
+  "digest": "8ead93be2857c8fe0e1537a9b6cd2163f609ee06e664b23529df1c04120a8746",
   "distinct": 2019,
 }
 `;
@@ -116,6 +116,36 @@ exports[`SALES_METRICS characterization > keeps every metric's settings 1`] = `
     "key": "wooOrders",
     "label": "הזמנות WooCommerce",
     "name": "wooOrders",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "currency",
+    "goodWhen": "up",
+    "hooks": [
+      "available",
+    ],
+    "icon": "Store",
+    "key": "shopifyRevenue",
+    "label": "הכנסות Shopify",
+    "name": "shopifyRevenue",
+    "scopes": [
+      "all",
+      "ecommerce",
+    ],
+  },
+  {
+    "format": "number",
+    "goodWhen": "up",
+    "hooks": [
+      "available",
+    ],
+    "icon": "Store",
+    "key": "shopifyOrders",
+    "label": "הזמנות Shopify",
+    "name": "shopifyOrders",
     "scopes": [
       "all",
       "ecommerce",

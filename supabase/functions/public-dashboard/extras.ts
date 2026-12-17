@@ -9,6 +9,7 @@ import { type SeoLinked, loadSeoLinked } from "./seo/linked.ts";
 import { type MaskyooResult, loadMaskyoo } from "./seo/maskyoo.ts";
 import { type SeoMonth, loadSeoMonthlyWork } from "./seo/monthly.ts";
 import type { TaggedRecord } from "./table-records.ts";
+import { type ShopifyResult, loadShopify } from "./shopify.ts";
 import { type WooResult, loadWoo } from "./woo.ts";
 
 /** The dashboard row as the share reads it. */
@@ -40,6 +41,7 @@ export type SeoMonthly = {
 export type DashboardExtras = {
   ahrefsReports: Array<Record<string, unknown>>;
   woo: WooResult;
+  shopify: ShopifyResult;
   seoLinked: SeoLinked;
   seoMonthly: SeoMonthly;
   maskyoo: MaskyooResult;
@@ -57,12 +59,14 @@ export async function loadDashboardExtras(
   allRecords: Array<TaggedRecord>,
   wooRange: { start: string | null; end: string | null },
 ): Promise<DashboardExtras> {
-  const [ahrefsReports, woo, seoLinked, monthlyWork] = await Promise.all([
-    loadAhrefsReports(supabase, dashboard.client_id),
-    loadWoo(supabase, dashboard.client_id, wooRange),
-    loadSeoLinked(supabase, dashboard, allRecords),
-    loadSeoMonthlyWork(supabase, dashboard.client_id),
-  ]);
+  const [ahrefsReports, woo, shopify, seoLinked, monthlyWork] =
+    await Promise.all([
+      loadAhrefsReports(supabase, dashboard.client_id),
+      loadWoo(supabase, dashboard.client_id, wooRange),
+      loadShopify(supabase, dashboard.client_id, wooRange),
+      loadSeoLinked(supabase, dashboard, allRecords),
+      loadSeoMonthlyWork(supabase, dashboard.client_id),
+    ]);
   const maskyoo = await loadMaskyoo(
     supabase,
     seoLinked.tenantIds.length > 0
@@ -78,6 +82,7 @@ export async function loadDashboardExtras(
   return {
     ahrefsReports,
     woo,
+    shopify,
     seoLinked,
     seoMonthly: {
       client_name: dashboard.clients?.name || dashboard.name || null,

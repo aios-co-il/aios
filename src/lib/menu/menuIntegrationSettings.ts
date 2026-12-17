@@ -9,6 +9,7 @@ import {
   Share2,
 } from "lucide-react";
 import type { MenuModule } from "./menuTypes";
+import { SHOPIFY_INTEGRATION_MENU } from "./menuIntegrationShopify";
 
 /** Settings pages reachable only from /integrations or /lead-integrations.
  *  Shown in workspace as connected to their parent module.
@@ -133,6 +134,7 @@ export const INTEGRATION_SETTINGS: Array<MenuModule & { parentKey: string }> = [
     route: "/wordpress-settings",
     icon: Globe,
   },
+  SHOPIFY_INTEGRATION_MENU,
   {
     key: "manus-settings",
     parentKey: "agents",
