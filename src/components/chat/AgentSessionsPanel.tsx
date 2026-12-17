@@ -1,8 +1,10 @@
-import type { TablesUpdate } from "@/integrations/supabase/types";
 import {
-  toSessionMessages,
-  type SessionMessage,
-} from "@/lib/carmenSessionTranscript";
+  SESSION_STATUS_LABELS,
+  sessionAgentName,
+  type UnifiedSession,
+} from "./agentSessionRows";
+import type { TablesUpdate } from "@/integrations/supabase/types";
+import { toSessionMessages } from "@/lib/carmenSessionTranscript";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,31 +18,6 @@ import { Bot, MessageSquare, Pause, Play, Square, Phone } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
 import { toast } from "sonner";
-
-interface UnifiedSession {
-  id: string;
-  source: "whatsapp" | "internal";
-  title: string;
-  subtitle: string;
-  status: string | null;
-  lastActivity: string | null;
-  agentName: string;
-  messages: Array<SessionMessage>;
-  raw: { id: string };
-}
-
-const STATUS_LABELS: Record<
-  string,
-  {
-    label: string;
-    variant: "default" | "secondary" | "destructive" | "outline";
-  }
-> = {
-  active: { label: "פעיל", variant: "default" },
-  paused: { label: "מושהה", variant: "secondary" },
-  ended: { label: "הסתיים", variant: "outline" },
-  expired: { label: "פג תוקף", variant: "outline" },
-};
 
 export default function AgentSessionsPanel() {
   const { tenantId } = useCurrentTenant();
@@ -224,7 +201,7 @@ export default function AgentSessionsPanel() {
             )}
             {sessions.map((s) => {
               const isSelected = selected?.id === s.id;
-              const statusInfo = STATUS_LABELS[s.status ?? ""] || {
+              const statusInfo = SESSION_STATUS_LABELS[s.status ?? ""] || {
                 label: s.status,
                 variant: "outline" as const,
               };
@@ -296,10 +273,11 @@ export default function AgentSessionsPanel() {
                   <h3 className="font-semibold truncate">{selected.title}</h3>
                   <Badge
                     variant={
-                      STATUS_LABELS[selected.status ?? ""]?.variant || "outline"
+                      SESSION_STATUS_LABELS[selected.status ?? ""]?.variant ||
+                      "outline"
                     }
                   >
-                    {STATUS_LABELS[selected.status ?? ""]?.label ||
+                    {SESSION_STATUS_LABELS[selected.status ?? ""]?.label ||
                       selected.status}
                   </Badge>
                 </div>
@@ -391,15 +369,4 @@ export default function AgentSessionsPanel() {
       </Card>
     </>
   );
-}
-
-/** Read the optional embedded agent without claiming a foreign key absent from the generated schema. */
-function sessionAgentName(agent: unknown): string {
-  return typeof agent === "object" &&
-    agent !== null &&
-    "name" in agent &&
-    typeof agent.name === "string" &&
-    agent.name
-    ? agent.name
-    : "כרמן";
 }
