@@ -1,3 +1,4 @@
+import type { MetaAd } from "../contracts.ts";
 import type { FbActionCtx, FbActionResult } from "./context.ts";
 import { err } from "../http.ts";
 import { fbGet, fbPost } from "../graph.ts";
@@ -10,12 +11,13 @@ export async function replaceLeadForm(
   if (!ad_id || !new_form_id) {
     return err("ad_id, new_form_id required");
   }
-  const ad = await fbGet(ad_id, "creative,account_id", token);
+  const ad = await fbGet<MetaAd & { creative: MetaAd }>(
+    ad_id,
+    "creative,account_id",
+    token,
+  );
   if (ad?.error) {
     return err("fb_api_error", 400, { fb_error: ad.error });
-  }
-  if (!ad.creative) {
-    throw new TypeError("Cannot read properties of undefined (reading 'id')");
   }
   const before = await fbGet(ad.creative.id, "object_story_spec,name", token);
   const spec = before.object_story_spec || {};
