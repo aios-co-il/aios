@@ -1,10 +1,15 @@
+import { z } from "npm:zod@3.25.76";
 import { TOOLS } from "./tools.ts";
 import type { McpRpcMessage } from "../_shared/mcp-streamable-http.ts";
 import type { Database } from "../_shared/database.types.ts";
 import { thrownMessage } from "../_shared/carmen-tools/error.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
-export type AccessArguments = { campaigner_id?: unknown; client_id?: unknown };
+const accessArgumentsSchema = z
+  .object({ campaigner_id: z.unknown(), client_id: z.unknown() })
+  .catch({});
+
+type AccessArguments = z.infer<typeof accessArgumentsSchema>;
 // carmen-admin-mcp — a small MCP server giving Carmen safe, scoped admin tools.
 //
 // Currently exposes `fix_campaigner_access`: attach a campaigner to a client so
@@ -95,7 +100,7 @@ async function resolveTenant(
 
 /** Run the named tool with the existing caller scope and field coercions. */
 async function handleToolCall(
-  name: string,
+  name: unknown,
   args: AccessArguments,
   tenantId: string | null,
 ): Promise<string> {
@@ -179,8 +184,8 @@ Deno.serve(async (req) => {
       case "tools/list":
         return rpcResult(id, { tools: TOOLS });
       case "tools/call": {
-        const name = params?.name as string;
-        const args = (params?.arguments ?? {}) as AccessArguments;
+        const name = params?.name;
+        const args = accessArgumentsSchema.parse(params?.arguments);
         try {
           const tenantId = await resolveTenant(bearerFrom(req));
           const text = await handleToolCall(name, args, tenantId);

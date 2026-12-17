@@ -6,7 +6,7 @@ import {
 } from "../_shared/mcp-streamable-http.ts";
 import { corsHeaders, PROTOCOL_VERSION, SERVER_INFO } from "./config.ts";
 import { rpcError, rpcResult } from "./rpc.ts";
-import { type CarmenArguments, handleToolCall } from "./tool-call.ts";
+import { readCarmenArguments, handleToolCall } from "./tool-call.ts";
 import { TOOLS } from "./tools.ts";
 
 // Answers one JSON-RPC message: initialize, ping, tools/list and
@@ -48,8 +48,8 @@ export async function handleRpcMessage(
           tools: ctx.grokMode ? compactToolsForGrok(TOOLS) : TOOLS,
         });
       case "tools/call": {
-        const toolName = params?.name as string;
-        const toolArgs = (params?.arguments ?? {}) as CarmenArguments;
+        const toolName = params?.name;
+        const toolArgs = readCarmenArguments(params?.arguments);
         try {
           const text = await handleToolCall(toolName, toolArgs, ctx);
           return rpcResult(id, { content: [{ type: "text", text }] });
