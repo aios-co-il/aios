@@ -1,3 +1,4 @@
+import { requiresApproval } from "./approval-decision.ts";
 import {
   AI_GATEWAY_URL,
   type AgentRequest,
@@ -9,7 +10,7 @@ import { getUserContext } from "../user-context.ts";
 // ==========================================
 // Chat Support - understands user requests
 // ==========================================
-/** Answer a support request using the caller's tenant context. */
+/** Analyze a support request and queue actions only after normalizing approval. */
 export async function handleChatSupport(
   supabase: GithubClient,
   request: AgentRequest,
@@ -87,6 +88,19 @@ ${JSON.stringify(userContext, null, 2)}
     parsed = { response: content, action_needed: null };
   }
 
+  if (
+    parsed.action_needed != null &&
+    typeof parsed.action_needed !== "string"
+  ) {
+    console.warn("[github-agent] rejected non-string action type");
+    parsed.action_needed = null;
+  }
+
+  // Preserve omitted optional fields in the existing response contract.
+  if (parsed.requires_approval !== undefined) {
+    parsed.requires_approval = requiresApproval(parsed.requires_approval);
+  }
+
   // If action needed and requires approval, add to queue
   if (parsed.action_needed && parsed.requires_approval) {
     await supabase.from("agent_approval_queue").insert({
@@ -109,7 +123,10 @@ ${JSON.stringify(userContext, null, 2)}
     tenant_id: tenantId,
     action_type: "chat_support",
     action_details: { message, response: parsed },
-    status: parsed.action_needed ? "pending_approval" : "success",
+    status:
+      parsed.action_needed && parsed.requires_approval
+        ? "pending_approval"
+        : "success",
     user_id: userId,
     conversation_id: request.conversation_id,
   });
