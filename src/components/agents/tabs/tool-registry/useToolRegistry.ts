@@ -1,7 +1,14 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { type AgentTool, toToolPayload } from "./agentTool";
+import {
+  readAgentTool,
+  type AgentTool,
+  type ToolDraft,
+  readToolInputSchema,
+  EMPTY_TOOL,
+} from "./agentTool";
 
 /**
  * The tenant's tools plus the global ones (`tenant_id` null), and the writes
@@ -29,7 +36,7 @@ export function useToolRegistry(
       tool,
       schemaText,
     }: {
-      tool: AgentTool;
+      tool: ToolDraft;
       schemaText: string;
     }) => saveTool(toToolPayload(tool, schemaText, tenantId), tool.id),
     onSuccess: () => {
@@ -52,6 +59,7 @@ export function useToolRegistry(
   const toggleEnabled = useMutation({
     mutationFn: setToolEnabled,
     onSuccess: () => invalidate(),
+    onError: (error: Error) => toast.error(error.message),
   });
 
   return { toolsQuery, save, remove, toggleEnabled };
@@ -68,7 +76,36 @@ async function listTools(tenantId: string | undefined) {
   if (error) {
     throw error;
   }
-  return (data ?? []) as Array<AgentTool>;
+
+  const tools: Array<AgentTool> = [];
+  const invalidTools: Array<
+    Pick<
+      NonNullable<typeof data>[number],
+      "id" | "name" | "tenant_id" | "enabled"
+    > & { draft: ToolDraft; schemaText: string }
+  > = [];
+  for (const row of data ?? []) {
+    try {
+      tools.push(readAgentTool(row));
+    } catch {
+      console.warn("Invalid stored tool definition", { id: row.id });
+      invalidTools.push({
+        id: row.id,
+        name: row.name,
+        tenant_id: row.tenant_id,
+        enabled: row.enabled,
+        draft: {
+          ...row,
+          input_schema: EMPTY_TOOL.input_schema,
+          enabled: row.enabled ?? false,
+          requires_approval: row.requires_approval ?? false,
+        },
+        schemaText: JSON.stringify(row.input_schema, null, 2),
+      });
+    }
+  }
+
+  return { tools, invalidTools };
 }
 
 /** Update the row with `id`, or insert a new one. */
@@ -107,4 +144,32 @@ async function setToolEnabled({
   if (error) {
     throw error;
   }
+}
+
+/**
+ * The row to write: always stamped with the current tenant, the edited JSON
+ * schema parsed (empty text means an empty object schema).
+ */
+export function toToolPayload(
+  tool: ToolDraft,
+  schemaText: string,
+  tenantId: string | undefined,
+) {
+  let decoded: unknown;
+  try {
+    decoded = schemaText ? JSON.parse(schemaText) : EMPTY_TOOL.input_schema;
+  } catch {
+    throw new Error("Input schema אינו JSON תקין");
+  }
+
+  const parsedSchema = readToolInputSchema(decoded);
+
+  return {
+    ...readAgentTool({ ...tool, input_schema: parsedSchema }),
+    tenant_id: tenantId,
+    input_schema: parsedSchema,
+    category: tool.category ?? "general",
+    handler_ref: tool.handler_ref || null,
+    display_name: tool.display_name || tool.name,
+  } satisfies TablesInsert<"agent_tools">;
 }
