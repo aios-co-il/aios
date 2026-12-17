@@ -1,32 +1,34 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { serviceClient } from "../../_shared/agent-channel/store.ts";
 import { withRuntime } from "../../_shared/testing/served-handler.ts";
 import { earlierSend } from "./user-message.ts";
 
-Deno.test("an invalid cached result does not reuse an earlier send", async () => {
-  await withRuntime(
-    {
-      env: {
-        SUPABASE_URL: "https://dispatch-test.supabase.co",
-        SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
+Deno.test(
+  "an invalid cached result refuses replay without redispatch",
+  async () => {
+    await withRuntime(
+      {
+        env: {
+          SUPABASE_URL: "https://dispatch-test.supabase.co",
+          SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
+        },
+        fetch: (input, init) => {
+          const url = new URL(new Request(input, init).url);
+          assertEquals(url.pathname, "/rest/v1/ai_conversation_messages");
+          assertEquals(url.searchParams.get("tenant_id"), "eq.tenant");
+          assertEquals(url.searchParams.get("idempotency_key"), "eq.key");
+          return Promise.resolve(
+            Response.json({ id: "message", metadata: { dispatch: "invalid" } }),
+          );
+        },
       },
-      fetch: (input, init) => {
-        const url = new URL(new Request(input, init).url);
-        assertEquals(url.pathname, "/rest/v1/ai_conversation_messages");
-        assertEquals(url.searchParams.get("tenant_id"), "eq.tenant");
-        assertEquals(url.searchParams.get("idempotency_key"), "eq.key");
-        return Promise.resolve(
-          Response.json({ id: "message", metadata: { dispatch: "invalid" } }),
+      async () => {
+        await assertRejects(
+          () => earlierSend({ sb: serviceClient(), tenantId: "tenant" }, "key"),
+          Error,
+          "Unable to replay stored dispatch result",
         );
       },
-    },
-    async () => {
-      const result = await earlierSend(
-        { sb: serviceClient(), tenantId: "tenant" },
-        "key",
-      );
-
-      assertEquals(result, null);
-    },
-  );
-});
+    );
+  },
+);
