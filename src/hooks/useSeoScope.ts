@@ -4,7 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 import { withSeoTableSettings } from "@/types/marketingPipeline";
-import { normalizeSeoDomain, selectSeoTableForClient, seoTableDomain } from "@/lib/seoDomain";
+import {
+  normalizeSeoDomain,
+  selectSeoTableForClient,
+  seoTableDomain,
+} from "@/lib/seoDomain";
 
 export function useSeoScope(clientId: string | undefined) {
   return useQuery<SeoScope>({

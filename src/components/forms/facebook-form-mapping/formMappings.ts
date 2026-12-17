@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { isJsonObject, type JsonColumnObject } from "@/lib/jsonFields";
 
@@ -95,4 +96,22 @@ export function parseLeadForms(value: unknown) {
         .default([]),
     })
     .parse(value || {});
+}
+
+export type StoredFacebookSettings = JsonColumnObject & {
+  form_mappings?: JsonColumnObject;
+};
+
+/** Keep settings extensions and the existing mapping object identity at the read boundary. */
+export function readFacebookSettings(
+  value: Json | undefined,
+): StoredFacebookSettings | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const mappings = value.form_mappings;
+  return {
+    ...value,
+    form_mappings: isJsonObject(mappings) ? mappings : undefined,
+  };
 }

@@ -1,5 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
-import { loadSeoForceIrrelevant, loadSeoForceRelevant, normalizeKeywordPhrase, saveSeoForceIrrelevant, saveSeoForceRelevant } from "@/lib/seoKeywordRelevance";
+import {
+  loadSeoForceIrrelevant,
+  loadSeoForceRelevant,
+  normalizeKeywordPhrase,
+  saveSeoForceIrrelevant,
+  saveSeoForceRelevant,
+} from "@/lib/seoKeywordRelevance";
 
 export type SeoKeywordRelevanceLists = {
   forceRelevant: Array<string>;

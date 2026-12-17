@@ -1,5 +1,8 @@
 import { monthBounds } from "./monthBounds";
-import type { SeoMonthlyGscPeriods, SeoMonthlyGscResult } from "./useSeoMonthlyGscTypes";
+import type {
+  SeoMonthlyGscPeriods,
+  SeoMonthlyGscResult,
+} from "./useSeoMonthlyGscTypes";
 export type {
   SeoMonthlyGscPeriods,
   SeoMonthlyGscResult,

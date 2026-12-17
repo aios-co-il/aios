@@ -1,7 +1,24 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Webhook, Facebook, MessageCircle, Settings, TrendingUp, Calculator, Zap, Search, Mail, Brain, Phone, Globe, Link2, Video, Send, Music2 } from "lucide-react";
+import {
+  Webhook,
+  Facebook,
+  MessageCircle,
+  Settings,
+  TrendingUp,
+  Calculator,
+  Zap,
+  Search,
+  Mail,
+  Brain,
+  Phone,
+  Globe,
+  Link2,
+  Video,
+  Send,
+  Music2,
+} from "lucide-react";
 import { useZoomIntegration } from "@/components/ZoomSettings/useZoomSettings";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useNavigate } from "react-router-dom";

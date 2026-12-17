@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { asJsonObject, asStringMap, errorMessageOf, isJsonObject, jsonString, jsonStringArray, readText } from "./jsonFields";
+import {
+  asJsonObject,
+  asStringMap,
+  errorMessageOf,
+  isJsonObject,
+  jsonString,
+  jsonStringArray,
+  readText,
+} from "./jsonFields";
 
 describe("frontend JSON field readers", () => {
   it("accepts plain objects only", () => {

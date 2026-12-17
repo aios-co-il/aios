@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,7 +15,16 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUserIntegrations } from "@/hooks/useUserIntegrations";
 import { toast } from "sonner";
-import { ArrowLeft, Search, RefreshCw, Loader2, ExternalLink, CheckCircle2, AlertCircle, Share2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Search,
+  RefreshCw,
+  Loader2,
+  ExternalLink,
+  CheckCircle2,
+  AlertCircle,
+  Share2,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";

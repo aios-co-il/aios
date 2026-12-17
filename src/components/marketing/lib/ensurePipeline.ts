@@ -1,4 +1,8 @@
-import type { StageTemplate, MarketingTrack, DefaultStage } from "./ensurePipelineTypes";
+import type {
+  StageTemplate,
+  MarketingTrack,
+  DefaultStage,
+} from "./ensurePipelineTypes";
 export type { MarketingTrack } from "./ensurePipelineTypes";
 import { supabase } from "@/integrations/supabase/client";
 

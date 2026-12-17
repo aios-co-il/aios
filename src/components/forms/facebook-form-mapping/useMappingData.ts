@@ -1,4 +1,4 @@
-import { parseLeadForms } from "./formMappings";
+import { parseLeadForms, readFacebookSettings } from "./formMappings";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -88,12 +88,7 @@ export function useIntegrationSettings(integrationId: string | null) {
       if (error) {
         throw error;
       }
-      const settings = data?.settings;
-      return settings &&
-        typeof settings === "object" &&
-        !Array.isArray(settings)
-        ? settings
-        : null;
+      return readFacebookSettings(data?.settings);
     },
     enabled: !!integrationId,
   });

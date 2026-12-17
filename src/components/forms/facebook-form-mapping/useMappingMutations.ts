@@ -1,4 +1,4 @@
-import { rawFormMappings } from "./formMappings";
+import type { StoredFacebookSettings } from "./formMappings";
 import type { JsonColumnObject } from "@/lib/jsonFields";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -43,7 +43,7 @@ async function subscribePage(integrationId: string, pageId: string) {
 export function useMappingMutations(
   tenantId: string,
   integrationId: string | null,
-  existingSettings: JsonColumnObject | null | undefined,
+  existingSettings: StoredFacebookSettings | null | undefined,
   s: EditorState,
   selectedForm: FacebookForm | undefined,
 ) {
@@ -65,7 +65,7 @@ export function useMappingMutations(
         throw new Error("חסרים פרטי אינטגרציה או טופס");
       }
       const currentSettings = existingSettings || {};
-      const formMappings = rawFormMappings(currentSettings);
+      const formMappings = currentSettings.form_mappings || {};
       const ids = s.selectedSalesPersonIds;
       formMappings[s.selectedFormId] = {
         field_mappings: s.fieldMappings,
@@ -103,7 +103,7 @@ export function useMappingMutations(
         throw new Error("חסר מזהה אינטגרציה");
       }
       const currentSettings = existingSettings || {};
-      const formMappings = rawFormMappings(currentSettings);
+      const formMappings = { ...(currentSettings.form_mappings || {}) };
       delete formMappings[formIdToDelete];
       await writeSettings(integrationId, {
         ...currentSettings,

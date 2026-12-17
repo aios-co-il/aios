@@ -1,8 +1,22 @@
 import type { AdsEntityLevel, AdsEntityRow } from "./adsEntityLevelTypes";
 export type { AdsEntityLevel, AdsEntityRow } from "./adsEntityLevelTypes";
-import { addFacebookCampaignTypeRow, aggregateFacebookCampaignsFromRecords, getAdsPurchasesFromData, getLeadsFromData, getRevenueFromData, getSpendFromData, type AdsMetricData, type FacebookCampaignRow, type RawAdsMetricData } from "@/lib/adsMetrics";
+import {
+  addFacebookCampaignTypeRow,
+  aggregateFacebookCampaignsFromRecords,
+  getAdsPurchasesFromData,
+  getLeadsFromData,
+  getRevenueFromData,
+  getSpendFromData,
+  type AdsMetricData,
+  type FacebookCampaignRow,
+  type RawAdsMetricData,
+} from "@/lib/adsMetrics";
 import { ADS_TABLE_TYPES } from "@functions/_shared/ads-sync/dashboard-rows.ts";
-import { addFacebookFollowers, emptyFacebookFollowers, type FacebookFollowerTotals } from "@/lib/facebookFollowers";
+import {
+  addFacebookFollowers,
+  emptyFacebookFollowers,
+  type FacebookFollowerTotals,
+} from "@/lib/facebookFollowers";
 
 export const ADS_ENTITY_LEVELS: Array<AdsEntityLevel> = [
   "campaign",

@@ -1,10 +1,21 @@
 import { isAlertFilter } from "./isAlertFilter";
-import type { Alert, ClientWithIntegration, AlertFilter } from "./CampaignAlertsTypes";
+import type {
+  Alert,
+  ClientWithIntegration,
+  AlertFilter,
+} from "./CampaignAlertsTypes";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
-import { AlertTriangle, CheckCircle2, RefreshCw, ChevronDown, ChevronRight, Megaphone } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  RefreshCw,
+  ChevronDown,
+  ChevronRight,
+  Megaphone,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { asJsonObject, errorMessageOf } from "@/lib/jsonFields";

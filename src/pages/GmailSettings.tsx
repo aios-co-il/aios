@@ -1,13 +1,28 @@
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { connectGoogleInPopup } from "@/lib/googleConnect";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Trash2, Plus, Mail, Loader2, ArrowRight, Unplug, Tag, RefreshCw } from "lucide-react";
+import {
+  Trash2,
+  Plus,
+  Mail,
+  Loader2,
+  ArrowRight,
+  Unplug,
+  Tag,
+  RefreshCw,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";

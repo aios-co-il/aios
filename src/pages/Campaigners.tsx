@@ -3,8 +3,23 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Megaphone, Briefcase, ChevronDown, ChevronUp, LayoutGrid, MessageSquare, Pencil } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Megaphone,
+  Briefcase,
+  ChevronDown,
+  ChevronUp,
+  LayoutGrid,
+  MessageSquare,
+  Pencil,
+} from "lucide-react";
 import { ContactValue } from "@/components/contact/ContactValue";
 import { AddCampaignerForm } from "@/components/forms/AddCampaignerForm";
 import { Button } from "@/components/ui/button";

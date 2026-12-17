@@ -4,8 +4,14 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { SeoMonthlyLandingPage, SeoMonthlyLandingPageCapture } from "@/components/seo/SeoMonthlyLandingPage";
-import { isSeoMonthlyShareSnapshot, SeoMonthlyShareSnapshot } from "@/lib/seoMonthlyShareSnapshot";
+import {
+  SeoMonthlyLandingPage,
+  SeoMonthlyLandingPageCapture,
+} from "@/components/seo/SeoMonthlyLandingPage";
+import {
+  isSeoMonthlyShareSnapshot,
+  SeoMonthlyShareSnapshot,
+} from "@/lib/seoMonthlyShareSnapshot";
 import { downloadSeoMonthlySlideshowPdf } from "@/lib/seoMonthlyPdf";
 import { toast } from "sonner";
 import { errorMessageOf } from "@/lib/jsonFields";

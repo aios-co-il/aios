@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { Constants, type Enums, type Json, type Tables } from "@/integrations/supabase/types";
+import {
+  Constants,
+  type Enums,
+  type Json,
+  type Tables,
+} from "@/integrations/supabase/types";
 import { isJsonObject, type JsonColumnObject } from "@/lib/jsonFields";
 
 export type MarketingApprovalMode = Enums<"marketing_approval_mode">;

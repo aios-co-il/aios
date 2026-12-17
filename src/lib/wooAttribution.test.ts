@@ -1,5 +1,14 @@
 import { expect, test } from "vitest";
-import { aggregateOrdersByAttribution, buildWooAttributionLabel, extractWooOrderAttribution, GOOGLE_WOO_ATTRIBUTION_CLIENT_IDS, isGooglePaidWooAttribution, shouldUseGoogleWooAttributionOverlay, summarizeGoogleAttributedWooOrders, type WooOrderAttribution } from "./wooAttribution.ts";
+import {
+  aggregateOrdersByAttribution,
+  buildWooAttributionLabel,
+  extractWooOrderAttribution,
+  GOOGLE_WOO_ATTRIBUTION_CLIENT_IDS,
+  isGooglePaidWooAttribution,
+  shouldUseGoogleWooAttributionOverlay,
+  summarizeGoogleAttributedWooOrders,
+  type WooOrderAttribution,
+} from "./wooAttribution.ts";
 
 function attribution(
   fields: Partial<WooOrderAttribution> & { label: string },

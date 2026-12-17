@@ -1,4 +1,9 @@
-import type { WordPressSite, Tenant, Client, AgencyOpt } from "./WordPressSettingsTypes";
+import type {
+  WordPressSite,
+  Tenant,
+  Client,
+  AgencyOpt,
+} from "./WordPressSettingsTypes";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,28 +12,108 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCrossTenantAgencyIds } from "@/hooks/useCrossTenantAgencyIds";
 import { useNavigate } from "react-router-dom";
-import { invalidateWooDashboardQueries, shareWordpressSiteWithAgencyTenants } from "@/lib/wooDashboardQueries";
+import {
+  invalidateWooDashboardQueries,
+  shareWordpressSiteWithAgencyTenants,
+} from "@/lib/wooDashboardQueries";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
-import { Globe, Plus, Trash2, Loader2, ExternalLink, RefreshCw, ShoppingCart, ArrowLeft, Settings, CheckCircle2, AlertCircle, Edit, Link2, UserPlus, MapPin, Check, ChevronsUpDown } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import {
+  Globe,
+  Plus,
+  Trash2,
+  Loader2,
+  ExternalLink,
+  RefreshCw,
+  ShoppingCart,
+  ArrowLeft,
+  Settings,
+  CheckCircle2,
+  AlertCircle,
+  Edit,
+  Link2,
+  UserPlus,
+  MapPin,
+  Check,
+  ChevronsUpDown,
+} from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { cn } from "@/lib/utils";
-import { parseElementorDiscovery, type ElementorDiscovery } from "./wordpress-settings/elementorDiscovery";
+import {
+  parseElementorDiscovery,
+  type ElementorDiscovery,
+} from "./wordpress-settings/elementorDiscovery";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import { asJsonObject, asStringMap, errorMessageOf, readText } from "@/lib/jsonFields";
+import {
+  asJsonObject,
+  asStringMap,
+  errorMessageOf,
+  readText,
+} from "@/lib/jsonFields";
 
 function mapAgencyRow(a: {
   id: string;

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isApprovalMode, parseStageConfiguration, withSeoTableSettings } from "./marketingPipeline";
+import {
+  isApprovalMode,
+  parseStageConfiguration,
+  withSeoTableSettings,
+} from "./marketingPipeline";
 
 describe("marketing pipeline helpers", () => {
   it("recognizes approval modes", () => {

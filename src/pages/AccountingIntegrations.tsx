@@ -1,5 +1,8 @@
 import { isClientStatus } from "./isClientStatus";
-import type { FinanceExpenseItem, SupplierExpenseRow } from "./AccountingIntegrationsTypes";
+import type {
+  FinanceExpenseItem,
+  SupplierExpenseRow,
+} from "./AccountingIntegrationsTypes";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,20 +11,54 @@ import { useTenant } from "@/contexts/TenantContext";
 import { useCrossTenantAgencyIds } from "@/hooks/useCrossTenantAgencyIds";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InvoiceIntakeTab } from "@/components/accounting/InvoiceIntakeTab";
 import { CashFlowTab } from "@/components/accounting/CashFlowTab";
 import { Filter } from "lucide-react";
 import { toast } from "sonner";
-import { Users, Search, TrendingUp, TrendingDown, DollarSign, Pencil, Plus, Trash2, CalendarIcon } from "lucide-react";
+import {
+  Users,
+  Search,
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  Pencil,
+  Plus,
+  Trash2,
+  CalendarIcon,
+} from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { EditClientDialog } from "@/components/forms/EditClientDialog";
 import { addMonths, format, subMonths } from "date-fns";

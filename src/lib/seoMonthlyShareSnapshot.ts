@@ -1,4 +1,12 @@
-import type { SeoShareMetric, SeoShareKeyword, SeoShareSearchTotals, SeoShareSearch, SeoShareRecentLink, SeoMonthlyShareSnapshot, GscRow } from "./seoMonthlyShareSnapshotTypes";
+import type {
+  SeoShareMetric,
+  SeoShareKeyword,
+  SeoShareSearchTotals,
+  SeoShareSearch,
+  SeoShareRecentLink,
+  SeoMonthlyShareSnapshot,
+  GscRow,
+} from "./seoMonthlyShareSnapshotTypes";
 export type {
   SeoShareMetric,
   SeoShareKeyword,
@@ -11,7 +19,11 @@ export type {
 import { asJsonObject } from "@/lib/jsonFields";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
-import { ONSITE_KIND_LABELS, SeoMonthlyWork, sanitizeSeoMonthlyWork } from "@/lib/seoMonthlyWork";
+import {
+  ONSITE_KIND_LABELS,
+  SeoMonthlyWork,
+  sanitizeSeoMonthlyWork,
+} from "@/lib/seoMonthlyWork";
 import { filterRelevantKeywords } from "@/lib/seoKeywordRelevance";
 import { resolveTop20Rank } from "@/lib/gscPosition";
 
