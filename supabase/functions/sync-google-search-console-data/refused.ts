@@ -6,7 +6,7 @@ export const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-/** Refused. */
+/** Return the existing access refusal without exposing lookup details. */
 export function refused(refusal: SyncRefusal): Response {
   return new Response(JSON.stringify({ error: refusal.error }), {
     status: refusal.status,

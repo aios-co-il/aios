@@ -1,3 +1,4 @@
+import { getString } from "../_shared/provider-json.ts";
 import { searchAnalyticsBody } from "./searchAnalyticsBody.ts";
 import { corsHeaders } from "./response-headers.ts";
 // Live GSC data fetch for the Search Console dashboard tab. Must be deployed to
@@ -109,13 +110,13 @@ Deno.serve(async (req) => {
       }
       const refreshResponse = await refreshGoogleAccessToken(
         { clientId, clientSecret },
-        settings.refresh_token,
+        getString(settings, "refresh_token") || "",
       );
       const refreshData = refreshResponse.data;
       if (refreshData.access_token) {
         accessToken = refreshData.access_token;
         const newExpiresAt = new Date(
-          Date.now() + refreshData.expires_in * 1000,
+          Date.now() + Number(refreshData.expires_in) * 1000,
         ).toISOString();
         await supabase
           .from("tenant_integrations")

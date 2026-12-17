@@ -1,12 +1,35 @@
-import { getArray, getObject, getPath, getString } from "../_shared/provider-json.ts";
+import {
+  getArray,
+  getObject,
+  getPath,
+  getString,
+} from "../_shared/provider-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withGoogleTokens } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import { isCompleteRefusal, readTenantCompleteRequest } from "../_shared/google-oauth/connect-handoff.ts";
-import { redirectHandoff, redirectHandoffError, UNKNOWN_TENANT_SLUG } from "../_shared/google-oauth/handoff-response.ts";
-import { INVALID_STATE_ERROR, MISSING_CODE_ERROR } from "../_shared/google-oauth/handoff-contract.ts";
-import { isConnectRefusal, readConnectRequest } from "../_shared/google-oauth/connect-request.ts";
-import { claimedStateOrigin, oauthStateSecret, signOAuthState, verifyOAuthState } from "../_shared/google-oauth/oauth-state.ts";
+import {
+  isCompleteRefusal,
+  readTenantCompleteRequest,
+} from "../_shared/google-oauth/connect-handoff.ts";
+import {
+  redirectHandoff,
+  redirectHandoffError,
+  UNKNOWN_TENANT_SLUG,
+} from "../_shared/google-oauth/handoff-response.ts";
+import {
+  INVALID_STATE_ERROR,
+  MISSING_CODE_ERROR,
+} from "../_shared/google-oauth/handoff-contract.ts";
+import {
+  isConnectRefusal,
+  readConnectRequest,
+} from "../_shared/google-oauth/connect-request.ts";
+import {
+  claimedStateOrigin,
+  oauthStateSecret,
+  signOAuthState,
+  verifyOAuthState,
+} from "../_shared/google-oauth/oauth-state.ts";
 import { userFacingMessage } from "../_shared/google-oauth/user-facing-error.ts";
 import { storeSearchConsoleConnection } from "./store-connection.ts";
 import { callbackUri } from "../_shared/google-oauth/exchange-code.ts";
@@ -252,13 +275,13 @@ Deno.serve(async (req) => {
         }
         const refreshResponse = await refreshGoogleAccessToken(
           { clientId, clientSecret },
-          settings.refresh_token,
+          getString(settings, "refresh_token") || "",
         );
         const refreshData = refreshResponse.data;
         if (refreshData.access_token) {
           accessToken = refreshData.access_token;
           const newExpiresAt = new Date(
-            Date.now() + refreshData.expires_in * 1000,
+            Date.now() + Number(refreshData.expires_in) * 1000,
           ).toISOString();
           await supabase
             .from("tenant_integrations")

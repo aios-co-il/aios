@@ -1,6 +1,6 @@
 import type { Database } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 /** The generated service-role database contract. */
 export type CronDb = DbClient;

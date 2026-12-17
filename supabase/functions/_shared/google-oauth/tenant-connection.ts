@@ -7,7 +7,7 @@ import { serviceClient } from "../supabase-clients.ts";
 import type { GoogleTokens } from "./exchange-code.ts";
 import { UserFacingError } from "./user-facing-error.ts";
 
-const jsonSchema: z.ZodType<Json> = z.lazy(() =>
+export const jsonSchema: z.ZodType<Json> = z.lazy(() =>
   z.union([
     z.string(),
     z.number(),

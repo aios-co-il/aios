@@ -1,25 +1,11 @@
 import { googleAdsTableAccount } from "../../_shared/ads-sync/google-customer-id.ts";
 import { jsonResponse, type SyncDb } from "../context.ts";
 
-/** The settings JSON of a Google Ads report table, as this sync reads it. */
-export type TableSettings = Record<string, unknown> & {
-  data_source?: string;
-  date_range?: string;
-  manager_id?: unknown;
-  integrationId?: string;
-  integration_id?: string;
-  campaign_type?: string;
-};
+import type { Tables } from "../../_shared/database.types.ts";
+import { readTableSettings, type TableSettings } from "./tableSettings.ts";
+export type { TableSettings } from "./tableSettings.ts";
 
-/** A crm_tables row of a Google Ads report. */
-export type ReportTable = {
-  id: string;
-  tenant_id: string;
-  client_id: string | null;
-  campaign_active?: boolean | null;
-  integration_type: string;
-  integration_settings: TableSettings | null;
-};
+export type ReportTable = Tables<"crm_tables">;
 
 /** The table to sync and the Google Ads account it reports on. */
 export type SyncTarget = {
@@ -47,7 +33,7 @@ export async function loadSyncTarget(
     return jsonResponse({ error: "Table is not a Google Ads table" }, 400);
   }
 
-  const settings: TableSettings = table.integration_settings || {};
+  const settings = readTableSettings(table.integration_settings);
   const dataSource = settings.data_source || "direct_api";
   if (dataSource === "make_api" || dataSource === "webhook") {
     return jsonResponse(

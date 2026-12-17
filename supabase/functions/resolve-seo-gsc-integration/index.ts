@@ -1,6 +1,10 @@
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { getArray, getPath, getString } from "../_shared/provider-json.ts";
 
-import { isGscRefusal, readClientGscAccess } from "../_shared/seo/client-gsc-access.ts";
+import {
+  isGscRefusal,
+  readClientGscAccess,
+} from "../_shared/seo/client-gsc-access.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

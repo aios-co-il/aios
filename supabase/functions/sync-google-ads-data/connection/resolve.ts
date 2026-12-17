@@ -6,14 +6,11 @@ import { serviceClient } from "../../_shared/supabase-clients.ts";
 import type { SyncDb } from "../context.ts";
 import type { TableSettings } from "../request/table.ts";
 
-/** The settings JSON of a Google Ads connection. */
-export type ConnectionSettings = Record<string, unknown> & {
-  refresh_token?: string;
-  expires_at?: string;
-  needs_reauth?: boolean;
-  last_auth_error?: string;
-  last_auth_error_at?: string;
-};
+export type { ConnectionSettings } from "./connectionSettings.ts";
+import {
+  readConnectionSettings,
+  type ConnectionSettings,
+} from "./connectionSettings.ts";
 
 /** A tenant_integrations row of type google_ads. */
 export type AdsConnection = {
@@ -53,10 +50,10 @@ export async function resolveConnections(
       .eq("id", chosenIntegrationId)
       .eq("integration_type", "google_ads")
       .maybeSingle();
-    const pinned: AdsConnection | null = await withGoogleToken(
-      serviceClient(),
-      data,
-    );
+    const loaded = await withGoogleToken(serviceClient(), data);
+    const pinned = loaded
+      ? { ...loaded, settings: readConnectionSettings(loaded.settings) }
+      : null;
     if (pinned?.is_active && pinned?.api_key) {
       return { pinned, fallbacks: [] };
     }
@@ -78,7 +75,7 @@ async function tenantConnections(
       tenantId,
       ...(accessRows || [])
         .map((row: { source_tenant_id: string | null }) => row.source_tenant_id)
-        .filter(Boolean),
+        .filter((id): id is string => Boolean(id)),
     ]),
   );
 
@@ -92,7 +89,12 @@ async function tenantConnections(
 
   const usable: Array<AdsConnection> = (
     await withGoogleTokens(serviceClient(), candidates || [])
-  ).filter((connection: AdsConnection) => connection?.api_key);
+  )
+    .map((connection) => ({
+      ...connection,
+      settings: readConnectionSettings(connection.settings),
+    }))
+    .filter((connection) => connection?.api_key);
   return [
     ...usable.filter((connection) => !connection.settings?.needs_reauth),
     ...usable.filter((connection) => connection.settings?.needs_reauth),

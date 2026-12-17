@@ -65,7 +65,7 @@ export async function ensureFreshToken(
   const settings: ConnectionSettings = {
     ...session.settings,
     expires_at: new Date(
-      Date.now() + refreshData.expires_in * 1000,
+      Date.now() + Number(refreshData.expires_in) * 1000,
     ).toISOString(),
   };
   delete settings.needs_reauth;

@@ -1,11 +1,17 @@
 import type { TablesInsert } from "../_shared/database.types.ts";
 import { corsHeaders, refused } from "./refused.ts";
-import { getObject, getPath, getString } from "../_shared/provider-json.ts";
+import { getObject, getString } from "../_shared/provider-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fireIntegrationAlert } from "../_shared/fireIntegrationAlert.ts";
 import { withGoogleTokens } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
-import { isSyncRefusal, readSyncCaller, readSyncIntegration, readSyncTable, SYNC_DENIED } from "./sync-access.ts";
+import {
+  isSyncRefusal,
+  readSyncCaller,
+  readSyncIntegration,
+  readSyncTable,
+  SYNC_DENIED,
+} from "./sync-access.ts";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 Deno.serve(async (req) => {
@@ -37,7 +43,8 @@ Deno.serve(async (req) => {
     const settings = getObject(table.integration_settings);
     // Support both camelCase and snake_case keys
     const integrationId =
-      getPath(settings, "integration_id") || getPath(settings, "integrationId");
+      getString(settings, "integration_id") ||
+      getString(settings, "integrationId");
     const siteUrl =
       getString(settings, "site_url") || getString(settings, "siteUrl");
 
@@ -74,7 +81,7 @@ Deno.serve(async (req) => {
     ) {
       const refreshResponse = await refreshGoogleAccessToken(
         { clientId: clientId!, clientSecret: clientSecret! },
-        integrationSettings.refresh_token,
+        getString(integrationSettings, "refresh_token") || "",
       );
 
       const refreshData = refreshResponse.data;
@@ -82,7 +89,7 @@ Deno.serve(async (req) => {
       if (refreshData.access_token) {
         accessToken = refreshData.access_token;
         const newExpiresAt = new Date(
-          Date.now() + refreshData.expires_in * 1000,
+          Date.now() + Number(refreshData.expires_in) * 1000,
         ).toISOString();
 
         await supabase
