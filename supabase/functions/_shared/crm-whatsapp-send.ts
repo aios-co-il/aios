@@ -90,10 +90,7 @@ export async function sendCrmWhatsappToLeadAdmin(input: {
   leadId: string;
   message: string;
 }): Promise<{ ok: boolean; skipped?: string; error?: string }> {
-  const {
-    data: leadData,
-    error: leadError,
-  }: { data: unknown; error: { message: string } | null } = await input.admin
+  const { data: leadData, error: leadError } = await input.admin
     .from("leads")
     .select("id, phone, tenant_id, active_chat_provider")
     .eq("id", input.leadId)

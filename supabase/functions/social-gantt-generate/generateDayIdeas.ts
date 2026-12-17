@@ -2,7 +2,7 @@ export const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 
 export const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
-/** Generate Day Ideas. */
+/** Generate the existing social calendar ideas for one date. */
 export async function generateDayIdeas(params: {
   date: string;
   tenant_id: string;

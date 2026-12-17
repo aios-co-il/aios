@@ -1,7 +1,15 @@
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import { executeCreativeStudioTool } from "./creative-studio-tools.ts";
+import {
+  type CreativeStudioDb,
+  type CreativeStudioQuery,
+  type CreativeStudioTable,
+  executeCreativeStudioTool,
+} from "./creative-studio-tools.ts";
 import { missingForStudio } from "./creative-studio/missing.ts";
-import { CREATIVE_STUDIO_TOOLS, isCreativeStudioTool } from "./creative-studio/schemas.ts";
+import {
+  CREATIVE_STUDIO_TOOLS,
+  isCreativeStudioTool,
+} from "./creative-studio/schemas.ts";
 
 /** Chainable stand-in for the Supabase query builder; records every call. */
 function fakeDb(tables: Record<string, Array<unknown>>) {

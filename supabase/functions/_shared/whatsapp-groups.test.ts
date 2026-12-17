@@ -1,6 +1,9 @@
 import { assertStrictEquals } from "jsr:@std/assert@1";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import { propagateWhatsappGroupInviteLink, resolveWhatsappGroupInviteLink } from "./whatsapp-groups.ts";
+import {
+  propagateWhatsappGroupInviteLink,
+  resolveWhatsappGroupInviteLink,
+} from "./whatsapp-groups.ts";
 
 const GROUP = "120363@g.us";
 const LINK = "https://chat.whatsapp.com/abc";
@@ -11,7 +14,7 @@ function recordingClient(selectRows: Array<{ invite_link: string }> = []) {
     path: string;
     params: URLSearchParams;
   }> = [];
-  async function fetch(input, init = {}) {
+  async function fetch(input: string | URL | Request, init: RequestInit = {}) {
     const url = new URL(String(input));
     const method = init.method ?? "GET";
     requests.push({ method, path: url.pathname, params: url.searchParams });

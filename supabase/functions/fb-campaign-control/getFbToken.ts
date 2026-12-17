@@ -1,6 +1,6 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-/** Get Fb Token. */
+/** Load the tenant's Meta token, including the source connection it borrows from. */
 export async function getFbToken(
   supabase: SupabaseClient,
   tenant_id: string,

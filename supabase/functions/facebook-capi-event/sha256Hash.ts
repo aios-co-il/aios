@@ -1,4 +1,4 @@
-/** Sha256 Hash. */
+/** Hash a Meta Conversions API field with SHA-256. */
 export async function sha256Hash(data: string): Promise<string> {
   const encoder = new TextEncoder();
   const dataBuffer = encoder.encode(data.toLowerCase().trim());

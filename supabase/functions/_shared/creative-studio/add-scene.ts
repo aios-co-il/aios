@@ -1,3 +1,4 @@
+import { asRecord } from "./values.ts";
 import type { StudioCall } from "./values.ts";
 
 /** add_scene: inserts a scene after the given number (default: at the end) and focuses it. */
@@ -44,6 +45,6 @@ export async function addScene(
   return {
     added: true,
     scene_number: after + 1,
-    ui_action: { type: "focus_scene", scene_id: data?.id },
+    ui_action: { type: "focus_scene", scene_id: asRecord(data).id },
   };
 }

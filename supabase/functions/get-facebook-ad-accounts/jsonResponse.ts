@@ -5,7 +5,7 @@ export const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
-/** Json Response. */
+/** Return a JSON account response with the existing CORS headers. */
 export function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,

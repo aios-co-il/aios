@@ -73,7 +73,7 @@ export async function uploadMetaTemplateMediaHandle(
       file_offset: "0",
       "Content-Type": fileType,
     },
-    body: fileBytes,
+    body: new Uint8Array(fileBytes),
   });
   const uploadPayload = await uploadResponse.json().catch(() => ({}));
   if (!uploadResponse.ok || uploadPayload?.error) {

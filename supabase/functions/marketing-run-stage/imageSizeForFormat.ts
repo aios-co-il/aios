@@ -1,4 +1,4 @@
-/** Image Size For Format. */
+/** Choose the existing image dimensions for the marketing format. */
 export function imageSizeForFormat(format: unknown): string {
   switch (format) {
     case "9:16":

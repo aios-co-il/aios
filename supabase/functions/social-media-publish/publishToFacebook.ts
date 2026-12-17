@@ -1,6 +1,6 @@
 import type { SocialChannel, SocialPost } from "./indexTypes.ts";
 
-/** Publish To Facebook. */
+/** Publish the prepared social post through the selected Facebook page. */
 export async function publishToFacebook(
   channel: SocialChannel,
   post: SocialPost,

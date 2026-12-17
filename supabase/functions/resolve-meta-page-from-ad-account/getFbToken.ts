@@ -1,6 +1,6 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 
-/** Get Fb Token. */
+/** Load the tenant's Meta token, including the source connection it borrows from. */
 export async function getFbToken(
   supabase: DbClient,
   tenantId: string,
