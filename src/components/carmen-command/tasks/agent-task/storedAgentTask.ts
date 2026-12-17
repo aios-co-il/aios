@@ -6,14 +6,16 @@ import {
 } from "@/lib/taskSchedulePresets";
 import { MODES, toLocalInput } from "./agentTaskFields";
 
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 
 /** What a run left in agent_tasks.result (shown as text). */
 type TaskRunResult = {
-  final_output?: unknown;
-  last_output?: unknown;
-  last_error?: unknown;
-  error?: unknown;
+  final_output?: Json;
+  last_output?: Json;
+  last_error?: Json;
+  error?: Json;
+  notify?: Json;
+  reminder_delivery?: Json;
 };
 
 export type StoredAgentTask = Omit<Tables<"agent_tasks">, "result"> & {
