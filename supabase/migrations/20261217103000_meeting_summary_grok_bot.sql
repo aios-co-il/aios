@@ -2,7 +2,7 @@
 -- Triggers: trg_tenant_meeting_summary_grok_drop_secret, trg_meeting_summary_grok_jobs_updated_at,
 --   trg_sync_meeting_summary_task_to_tasks (shares objects with #2333 via IF NOT EXISTS / CREATE OR REPLACE).
 -- submit_meeting_summary upserts meeting_summary_tasks then mirrors to public.tasks (suppresses notifications).
--- RLS: tenant members read settings; owner/agency_owner (+ super admin) write tenant_meeting_summary_grok.
+-- RLS: tenant owner/agency_owner (+ super admin) read Grok settings; super admin only may change URL/secret.
 -- Depends on kick_internal_function allowlist extension. Needs David migration approval.
 
 CREATE TABLE IF NOT EXISTS public.tenant_meeting_summary_grok (
@@ -71,31 +71,37 @@ DROP POLICY IF EXISTS tenant_meeting_summary_grok_tenant_write ON public.tenant_
 
 CREATE POLICY tenant_meeting_summary_grok_tenant_read
   ON public.tenant_meeting_summary_grok FOR SELECT TO authenticated
-  USING (tenant_id = public.get_user_tenant_id(auth.uid()));
+  USING (
+    tenant_id = public.get_user_tenant_id(auth.uid())
+    AND (
+      public.is_super_admin(auth.uid())
+      OR public.user_can_delete_users_for_tenant(tenant_id)
+    )
+  );
 
 CREATE POLICY tenant_meeting_summary_grok_tenant_insert
   ON public.tenant_meeting_summary_grok FOR INSERT TO authenticated
   WITH CHECK (
     tenant_id = public.get_user_tenant_id(auth.uid())
-    AND public.user_can_delete_users_for_tenant(tenant_id)
+    AND public.is_super_admin(auth.uid())
   );
 
 CREATE POLICY tenant_meeting_summary_grok_tenant_update
   ON public.tenant_meeting_summary_grok FOR UPDATE TO authenticated
   USING (
     tenant_id = public.get_user_tenant_id(auth.uid())
-    AND public.user_can_delete_users_for_tenant(tenant_id)
+    AND public.is_super_admin(auth.uid())
   )
   WITH CHECK (
     tenant_id = public.get_user_tenant_id(auth.uid())
-    AND public.user_can_delete_users_for_tenant(tenant_id)
+    AND public.is_super_admin(auth.uid())
   );
 
 CREATE POLICY tenant_meeting_summary_grok_tenant_delete
   ON public.tenant_meeting_summary_grok FOR DELETE TO authenticated
   USING (
     tenant_id = public.get_user_tenant_id(auth.uid())
-    AND public.user_can_delete_users_for_tenant(tenant_id)
+    AND public.is_super_admin(auth.uid())
   );
 
 REVOKE ALL ON public.meeting_summary_grok_jobs FROM PUBLIC, anon, authenticated;

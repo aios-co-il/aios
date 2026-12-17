@@ -19,6 +19,10 @@ DECLARE
   v_task_count int;
   v_crm_campaigner uuid;
   v_due_text text;
+  v_owner uuid;
+  v_member uuid;
+  v_refused boolean;
+  v_rls_tenant uuid;
 BEGIN
   SELECT id INTO v_tenant FROM public.tenants ORDER BY id LIMIT 1;
   SELECT id INTO v_other FROM public.tenants WHERE id <> v_tenant ORDER BY id LIMIT 1;
@@ -245,6 +249,83 @@ BEGIN
   IF NOT has_function_privilege('service_role', 'public.submit_meeting_summary(uuid, text, jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'service_role must submit meeting summary';
   END IF;
+
+  -- RLS: owners may read Grok settings; only super admins may change webhook URL / secret.
+  SELECT u.id INTO v_owner FROM auth.users u
+  WHERE NOT public.is_super_admin(u.id) ORDER BY u.id LIMIT 1;
+  IF v_owner IS NULL THEN
+    RAISE EXCEPTION 'Requires a non-super-admin user';
+  END IF;
+  INSERT INTO public.tenants (name, slug)
+  VALUES ('QA Grok RLS', 'qa-grok-rls-' || gen_random_uuid())
+  RETURNING id INTO v_rls_tenant;
+  INSERT INTO public.tenant_users (user_id, tenant_id, role)
+  VALUES (v_owner, v_rls_tenant, 'owner');
+
+  SELECT u.id INTO v_member FROM auth.users u
+  WHERE NOT public.is_super_admin(u.id) AND u.id <> v_owner ORDER BY u.id LIMIT 1;
+  IF v_member IS NOT NULL THEN
+    INSERT INTO public.tenant_users (user_id, tenant_id, role)
+    VALUES (v_member, v_rls_tenant, 'member');
+  END IF;
+
+  INSERT INTO public.tenant_meeting_summary_grok (
+    tenant_id, enabled, grok_webhook_url
+  )
+  VALUES (v_rls_tenant, true, 'https://api2.cursor.sh/automations/webhook/qa-rls');
+
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_owner::text, 'role', 'authenticated')::text,
+    true
+  );
+  SET LOCAL ROLE authenticated;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tenant_meeting_summary_grok g WHERE g.tenant_id = v_rls_tenant
+  ) THEN
+    RAISE EXCEPTION 'tenant owner must read Grok settings row';
+  END IF;
+
+  v_refused := false;
+  BEGIN
+    INSERT INTO public.tenant_meeting_summary_grok (tenant_id, enabled)
+    VALUES (v_rls_tenant, true);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_refused := true;
+  END;
+  IF NOT v_refused THEN
+    RAISE EXCEPTION 'non-super-admin owner must not insert Grok settings';
+  END IF;
+
+  v_refused := false;
+  BEGIN
+    UPDATE public.tenant_meeting_summary_grok
+    SET grok_webhook_url = 'https://evil.example'
+    WHERE tenant_id = v_rls_tenant;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_refused := true;
+  END;
+  IF NOT v_refused THEN
+    RAISE EXCEPTION 'non-super-admin owner must not update Grok webhook URL';
+  END IF;
+
+  IF v_member IS NOT NULL THEN
+    PERFORM set_config('request.jwt.claim.sub', v_member::text, true);
+    PERFORM set_config(
+      'request.jwt.claims',
+      json_build_object('sub', v_member::text, 'role', 'authenticated')::text,
+      true
+    );
+    IF EXISTS (
+      SELECT 1 FROM public.tenant_meeting_summary_grok g WHERE g.tenant_id = v_rls_tenant
+    ) THEN
+      RAISE EXCEPTION 'plain tenant member must not read Grok settings';
+    END IF;
+  END IF;
+
+  RESET ROLE;
 END
 $test$;
 ROLLBACK;

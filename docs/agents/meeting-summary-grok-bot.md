@@ -4,7 +4,7 @@ Finished meeting transcripts are summarized by a tenant-configured **Grok Bot ro
 
 ## Dispatch order
 
-1. **Grok Bot** — tenant has `tenant_meeting_summary_grok.enabled`, webhook URL, and Vault secret (`api2.cursor.sh` only).
+1. **Grok Bot** — tenant has `tenant_meeting_summary_grok.enabled`, webhook URL, and Vault secret (`api2.cursor.sh` only). The webhook targets David's external Grok routine, so **only super admins** may change URL or secret in Postgres; tenant owners/agency owners may read non-secret status fields only (see migration RLS on `tenant_meeting_summary_grok`).
 2. **Claude meeting-summary thread** — unchanged (`claude-route.ts`).
 3. **Cursor Direct** — unchanged (`cursor-dispatch.ts`).
 4. **OpenRouter / OpenAI** — unchanged (`generate.ts`, `meeting-summary-sweep` for Claude timeouts).
