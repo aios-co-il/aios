@@ -1,6 +1,7 @@
 import { claimIdenticalWhatsAppSend } from "../../_shared/facebook-lead-dedup.ts";
-import { replaceTemplateVariables } from "../template-variables.ts";
+import { resolveLineGatewayBase } from "../../_shared/wa-gateway/line-gateway-resolve.ts";
 import { sendManusText } from "../../_shared/wa-gateway/send-text.ts";
+import { replaceTemplateVariables } from "../template-variables.ts";
 
 export async function sendWaMessage(opts: {
   providerType: "green_api" | "manus_wa";
@@ -15,6 +16,7 @@ export async function sendWaMessage(opts: {
   tenantId?: string;
   /** The line's settings row, which may name the gateway it sends through. */
   gatewaySettings?: unknown;
+  integrationId?: string | null;
 }) {
   const {
     providerType,
@@ -28,6 +30,15 @@ export async function sendWaMessage(opts: {
     supabase,
     tenantId,
   } = opts;
+  if (providerType === "manus_wa") {
+    const gateway = resolveLineGatewayBase(opts.gatewaySettings, {
+      integrationId: opts.integrationId ?? undefined,
+    });
+    if (!gateway.ok) {
+      throw new Error(`line_gateway_refused: ${JSON.stringify(gateway.body)}`);
+    }
+  }
+
   if (supabase && tenantId) {
     const bodyClaim = await claimIdenticalWhatsAppSend(supabase, {
       tenantId,
@@ -48,6 +59,7 @@ export async function sendWaMessage(opts: {
         settings: opts.gatewaySettings,
         instanceId: idInstance,
         apiKey: apiTokenInstance,
+        integrationId: opts.integrationId ?? undefined,
       },
       chatId,
       message,

@@ -48,7 +48,8 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
-import { gatewayOf, manusInbound, manusPicture } from "./inbound-message.ts";
+// prettier-ignore
+import { inboundLineGateway, manusInbound, manusPicture } from "./inbound-message.ts";
 import { manusLineColumns } from "./line-row.ts";
 
 const corsHeaders = {
@@ -702,13 +703,12 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const connectionUserId = integ.user_id ?? null;
     const event = payload.event;
 
-    // Credentials + diagnostics for resolving inbound voice-note media.
-    const lineGateway = gatewayOf(settings);
+    const lineGateway = inboundLineGateway(settings, integ.id);
     // The message's own handle: its quote and its 👀/✅ reaction, in a private chat or a group.
     const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     const mediaAuth: MediaAuth = {
       apiKey: integ.api_key as string | undefined,
-      gateway: lineGateway,
+      gateway: lineGateway ?? undefined,
       supabase,
       tenantId,
     };

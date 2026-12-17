@@ -33,7 +33,6 @@ export async function handleFileSend(
     if (send instanceof Response) {
       return send;
     }
-    const media = await mediaToSend(deps, send);
     const gateway = resolveLineGatewayBase(send.line.settings, {
       integrationId: send.line.id,
     });
@@ -41,6 +40,7 @@ export async function handleFileSend(
       return json(gateway.body, 400);
     }
     const gatewayUrl = gateway.base;
+    const media = await mediaToSend(deps, send);
     const outcome = await deps.deliver({
       gatewayUrl,
       instanceId: lineSetting(send.line.settings, "instance_id") ?? "",

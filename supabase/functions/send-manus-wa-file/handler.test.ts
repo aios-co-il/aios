@@ -72,6 +72,38 @@ Deno.test("handleFileSend refuses before anything is uploaded", async (t) => {
     assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
   });
 
+  await t.step(
+    "a disallowed gateway_url is refused before upload",
+    async () => {
+      const evilLine = {
+        id: "carmen",
+        tenant_id: TENANT,
+        user_id: MEMBER,
+        api_key: "key-carmen",
+        settings: {
+          instance_id: "inst-carmen",
+          gateway_url: "https://evil.example.com",
+        },
+      };
+      const { deps, calls } = fakeDeps({
+        store: {
+          findActiveLine: async (id, type) =>
+            type === "manus_wa" && id === "carmen" ? evilLine : null,
+          senderUsable: async () => true,
+          tenantCanUse: async () => true,
+          isMember: async () => true,
+          isSuperAdmin: async () => false,
+        },
+      });
+      const result = await reply(
+        await handleFileSend(reportRequest({ integrationId: "carmen" }), deps),
+      );
+      assertEquals(result.status, 400);
+      assertEquals(result.body.error, "line_gateway_refused");
+      assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
+    },
+  );
+
   await t.step("Staging blocks the recipient", async () => {
     const destinations: Array<string> = [];
     const { deps, calls } = fakeDeps({

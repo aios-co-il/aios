@@ -120,6 +120,7 @@ async function sendToRecipient(
       supabase,
       tenantId,
       gatewaySettings: line.gatewaySettings,
+      integrationId: line.integrationId,
     });
     if (r?.skipped) {
       results.push({ chatId, status: "skipped", result: r });

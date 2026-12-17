@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
-import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import { loadInstanceStatus } from "./status-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -124,12 +124,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    const res = await fetch(
-      `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
-      {
-        headers: { "X-Api-Key": realApiKey },
-      },
-    );
+    // prettier-ignore
+    const statusFetch = await loadInstanceStatus(lineSettings, corsHeaders, integrationId ?? undefined, realInstanceId, realApiKey);
+    if (statusFetch.kind === "refused") {
+      return statusFetch.response;
+    }
+    const res = statusFetch.response;
 
     const text = await res.text();
     let data: any;
