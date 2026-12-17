@@ -19,6 +19,7 @@ beforeEach(() => {
   tasksDb.rows = structuredClone(taskRows);
   tasksDb.errors = {};
   tasksDb.rpcError = false;
+  tasksDb.rpcFailure = null;
   tasksDb.automationFail = false;
   tasksDb.heartbeatFail = false;
   vi.spyOn(console, "error").mockImplementation((m: string) => {
@@ -56,16 +57,14 @@ describe("useCarmenTasks characterization", () => {
     expect(await load()).toMatchSnapshot();
   });
 
-  it("shows nothing from sources that fail, and logs the switch reads", async () => {
-    tasksDb.errors = {
-      agent_tasks: [{ message: "permission denied" }],
-      goals: [{ message: "column x" }, { message: "column y" }],
-      dev_tasks: [{ message: "boom" }],
-    };
-    tasksDb.rpcError = true;
-    tasksDb.automationFail = true;
-    tasksDb.heartbeatFail = true;
-    expect(await load()).toMatchSnapshot();
+  it("surfaces failed sources instead of showing an incomplete task list", async () => {
+    tasksDb.errors = { agent_tasks: [{ message: "permission denied" }] };
+    const { result } = renderHook(() => useCarmenTasks("tenant-a"), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toEqual({ message: "permission denied" });
+    expect(result.current.data).toBeUndefined();
   });
 
   it("lists the tenant's agents, and reads nothing without a tenant", async () => {
