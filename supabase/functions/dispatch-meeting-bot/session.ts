@@ -1,6 +1,7 @@
 // The session row and the Recall bot: insert the session, create the bot
 // with the picture that loaded meanwhile, and record the outcome.
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isRecallPictureError } from "../_shared/recall-picture-error.ts";
 import { createRecallBot, isRecallCreditError } from "../_shared/recall.ts";
 import { notifyRecallCreditEmpty } from "../_shared/recall-credit-alert.ts";
 import { json } from "./http.ts";
@@ -45,29 +46,41 @@ export async function sendBot(
   picture: Promise<string | null>,
   { meeting_url, bot_name, join_at, tenantId }: BotRequest,
 ): Promise<string | Response> {
+  const botOpts = {
+    meeting_url,
+    bot_name,
+    join_at,
+    metadata: { session_id: sessionId, tenant_id: tenantId },
+  };
   let bot;
   try {
-    bot = await createBotWithPicture(
-      picture,
-      {
-        meeting_url,
-        bot_name,
-        join_at,
-        metadata: { session_id: sessionId, tenant_id: tenantId },
-      },
-      createRecallBot,
-    );
-  } catch (botErr) {
-    const msg = botErr instanceof Error ? botErr.message : String(botErr);
-    await admin
-      .from("meeting_bot_sessions")
-      .update({ status: "failed", error: msg })
-      .eq("id", sessionId);
-    if (isRecallCreditError(botErr)) {
-      await notifyRecallCreditEmpty(admin);
-      return json({ error: msg }, 402);
+    bot = await createBotWithPicture(picture, botOpts, createRecallBot);
+  } catch (firstErr) {
+    let failure: unknown = firstErr;
+    const hadPicture = Boolean(await picture);
+    if (hadPicture && isRecallPictureError(firstErr)) {
+      console.warn(
+        "[dispatch-meeting-bot] Recall rejected bot picture, retrying without it",
+        firstErr instanceof Error ? firstErr.message : firstErr,
+      );
+      try {
+        bot = await createRecallBot({ ...botOpts, picture_jpeg_b64: null });
+      } catch (retryErr) {
+        failure = retryErr;
+      }
     }
-    return json({ error: msg }, 502);
+    if (!bot) {
+      const msg = failure instanceof Error ? failure.message : String(failure);
+      await admin
+        .from("meeting_bot_sessions")
+        .update({ status: "failed", error: msg })
+        .eq("id", sessionId);
+      if (isRecallCreditError(failure)) {
+        await notifyRecallCreditEmpty(admin);
+        return json({ error: msg }, 402);
+      }
+      return json({ error: msg }, 502);
+    }
   }
 
   await admin

@@ -123,7 +123,7 @@ async function run(handler: Handler, seed: number): Promise<string> {
       writes: network.calls.filter((c) => c.method !== "GET"),
       raw: raw.slice().sort(),
       writeOrder: raw.filter((line) => !line.startsWith("GET ")),
-      logs,
+      logs: logs.slice().sort(),
     });
   } finally {
     globalThis.fetch = recorded;

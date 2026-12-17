@@ -10,6 +10,7 @@ import { loadMiniMeGender } from "../_shared/carmen/load-minime-gender.ts";
 import type { MiniMeGender } from "../_shared/carmen/minime-gender.ts";
 import { absolutePortraitUrl } from "../_shared/carmen/skin-gallery.ts";
 import { meetingBotPicturePath } from "../_shared/meeting-bot/bot-picture.ts";
+import { tenantAgentAvatarJpegPath } from "../_shared/meeting-bot/tenant-agent-avatar-jpeg-path.ts";
 import type {
   CreateRecallBotOpts,
   RecallBotResponse,
@@ -86,13 +87,19 @@ async function loadOrgIdentityPicture(
       activeOnly: false,
     });
     const { avatarPath } = readAgentIdentity(agent?.metadata);
-    const prefix = `${deps.tenantId}/agent-avatars/`;
-    if (!avatarPath?.startsWith(prefix)) {
+    const safePath = tenantAgentAvatarJpegPath(deps.tenantId, avatarPath);
+    if (!safePath) {
+      if (avatarPath) {
+        console.warn(
+          "[dispatch-meeting-bot] rejected org identity avatar path",
+          avatarPath,
+        );
+      }
       return null;
     }
     const { data, error } = await deps.db.storage
       .from(ENTITY_ATTACHMENTS)
-      .download(avatarPath);
+      .download(safePath);
     if (error || !data) {
       throw new Error(error?.message ?? "download failed");
     }
