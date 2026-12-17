@@ -1,3 +1,5 @@
+import { inputText } from "./input-text.ts";
+import { automationTrigger } from "./trigger-type.ts";
 import {
   recordAttempt,
   toolInput,
@@ -51,10 +53,14 @@ function automationPatch(inp: ToolInput): Record<string, unknown> {
     patch.name = String(inp.name);
   }
   if (inp.description != null) {
-    patch.description = inp.description;
+    patch.description = inputText(inp.description);
   }
   if (inp.trigger_type != null) {
-    patch.trigger_type = String(inp.trigger_type);
+    const trigger = automationTrigger(inp.trigger_type);
+    if (!trigger) {
+      throw new Error("invalid trigger_type");
+    }
+    patch.trigger_type = trigger;
   }
   if (inp.trigger_config && typeof inp.trigger_config === "object") {
     patch.configuration = inp.trigger_config;
