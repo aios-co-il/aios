@@ -19684,6 +19684,10 @@ export type Database = {
         Args: { p_campaigner_id: string; p_client_id: string; p_tenant: string }
         Returns: Json
       }
+      carmen_grok_webhook_url_allowed: {
+        Args: { p_url: string }
+        Returns: boolean
+      }
       carmen_is_client_phone: {
         Args: { p_phone: string; p_tenant_id: string }
         Returns: boolean
@@ -19735,10 +19739,6 @@ export type Database = {
         Returns: {
           setting_value: Json
         }[]
-      }
-      carmen_grok_webhook_url_allowed: {
-        Args: { p_url: string }
-        Returns: boolean
       }
       carmen_project_group_ids_valid: {
         Args: { p_groups: string[] }
