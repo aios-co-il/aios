@@ -1,3 +1,4 @@
+import { mergeInputCount } from "./mergeInputCount";
 import { memo } from "react";
 import { cn } from "@/lib/utils";
 import { getNodeIconConfig } from "../nodeIcons";
@@ -31,7 +32,7 @@ export const FlowNodeRF = memo(function FlowNodeRF({
   const switchBranches = nodeData.switch_branches?.length
     ? nodeData.switch_branches
     : ["ברירת מחדל"];
-  const mergeInputCount = nodeData.configuration?.input_count || 2;
+  const inputCount = mergeInputCount(nodeData.configuration?.input_count);
   const displayLabel =
     nodeData.label ||
     ACTION_TYPE_LABELS[nodeData.action_type || ""] ||
@@ -59,7 +60,7 @@ export const FlowNodeRF = memo(function FlowNodeRF({
       <InputHandles
         node={nodeData}
         color={nodeColor}
-        mergeInputCount={mergeInputCount}
+        mergeInputCount={inputCount}
       />
       <NodeHeader
         data={data}
@@ -75,7 +76,7 @@ export const FlowNodeRF = memo(function FlowNodeRF({
         <StepDetails
           node={nodeData}
           switchBranches={switchBranches}
-          mergeInputCount={mergeInputCount}
+          mergeInputCount={inputCount}
         />
         <ActionPreview node={nodeData} />
       </div>
