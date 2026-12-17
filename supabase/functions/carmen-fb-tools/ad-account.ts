@@ -1,10 +1,15 @@
+import { z } from "npm:zod@3.25.76";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
   META_SETTING_KEYS,
   META_TABLE_TYPES,
 } from "../_shared/ad-tools/meta-links.ts";
 
+const accountSettings = z.record(z.unknown());
+
+/** Find the client account using its direct binding or newest configured report. */
 export async function getClientAdAccount(
-  supabase: any,
+  supabase: DbClient,
   tenant_id: string,
   client_id: string,
 ): Promise<string | null> {
@@ -25,7 +30,8 @@ export async function getClientAdAccount(
     .in("integration_type", META_TABLE_TYPES)
     .order("last_sync_at", { ascending: false, nullsFirst: false });
   for (const t of tables || []) {
-    const s = t?.integration_settings || {};
+    const parsed = accountSettings.safeParse(t?.integration_settings);
+    const s = parsed.success ? parsed.data : {};
     const acc = META_SETTING_KEYS.map((k) => s[k]).find(Boolean);
     if (acc) {
       return String(acc).replace(/^act_/, "");

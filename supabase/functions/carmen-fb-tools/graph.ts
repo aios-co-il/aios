@@ -1,10 +1,9 @@
+import type { MetaAd } from "./contracts.ts";
+
 export const FB_VERSION = "v21.0";
 
-export async function fbPost(
-  path: string,
-  params: Record<string, any>,
-  token: string,
-) {
+/** Serialize Graph parameters without changing provider-specific wire fields. */
+export async function fbPost(path: string, params: object, token: string) {
   const body = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
     if (v == null) {
@@ -17,10 +16,15 @@ export async function fbPost(
     method: "POST",
     body,
   });
-  const json = await r.json();
+  const json: MetaAd = await r.json();
   return { ok: r.ok && !json?.error, json };
 }
-export async function fbGet(path: string, fields: string, token: string) {
+/** Read the requested source ad or creative fields from Graph. */
+export async function fbGet<T extends MetaAd = MetaAd>(
+  path: string | undefined,
+  fields: string,
+  token: string,
+): Promise<T> {
   const r = await fetch(
     `https://graph.facebook.com/${FB_VERSION}/${path}?fields=${encodeURIComponent(fields)}&access_token=${token}`,
   );

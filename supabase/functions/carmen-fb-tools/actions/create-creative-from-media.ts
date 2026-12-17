@@ -1,3 +1,4 @@
+import type { MetaLinkData } from "../contracts.ts";
 import type { FbActionCtx, FbActionResult } from "./context.ts";
 import { err } from "../http.ts";
 import { FB_VERSION, fbPost } from "../graph.ts";
@@ -34,7 +35,10 @@ export async function createCreativeFromMedia(
   if (!media) {
     return err("media_not_found");
   }
-  if (!media.ad_ready && !/^image|^video/.test(media.mime_type)) {
+  if (
+    !("ad_ready" in media && media.ad_ready) &&
+    !/^image|^video/.test(media.mime_type)
+  ) {
     return err("media_not_ad_ready");
   }
 
@@ -80,11 +84,12 @@ export async function createCreativeFromMedia(
     if (j?.error) {
       return err("fb_image_upload_failed", 400, { fb_error: j.error });
     }
-    const hashes = j?.images ? (Object.values(j.images)[0] as any) : null;
+    const images: { [name: string]: { hash?: string } } | undefined = j?.images;
+    const hashes = images ? Object.values(images)[0] : null;
     imageHash = hashes?.hash;
   }
 
-  const link_data: any = {
+  const link_data: MetaLinkData = {
     message,
     link: link || `https://fb.me/${page_id}`,
     call_to_action: {
@@ -97,7 +102,7 @@ export async function createCreativeFromMedia(
   if (imageHash) {
     link_data.image_hash = imageHash;
   }
-  const video_data: any = videoId
+  const video_data = videoId
     ? {
         video_id: videoId,
         message,
@@ -110,7 +115,7 @@ export async function createCreativeFromMedia(
       }
     : null;
 
-  const params: any = {
+  const params = {
     name: name || `Carmen creative ${new Date().toISOString().slice(0, 10)}`,
     object_story_spec: video_data
       ? { page_id, video_data }
@@ -129,13 +134,13 @@ export async function createCreativeFromMedia(
     .from("marketing_media_library")
     .update({
       usage_count:
-        (
+        ((
           await supabase
             .from("marketing_media_library")
             .select("usage_count")
             .eq("id", media_id)
             .single()
-        ).data?.usage_count + 1 || 1,
+        ).data?.usage_count ?? NaN) + 1 || 1,
     })
     .eq("id", media_id);
   return {

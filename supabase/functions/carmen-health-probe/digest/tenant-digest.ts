@@ -1,3 +1,5 @@
+import { z } from "npm:zod@3.25.76";
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { CheckRow } from "../check-row.ts";
 import {
   CAMPAIGN_TABLE_TYPES,
@@ -12,8 +14,9 @@ import {
   pickFreshestTablePerPlatform,
 } from "../../_shared/campaign-pulse.ts";
 
+/** Build the existing tenant digest from its accessible agencies and active campaign tables. */
 export async function buildTenantHealthDigest(
-  supabase: any,
+  supabase: DbClient,
   tenantId: string,
   checks: Array<CheckRow>,
 ): Promise<string> {
@@ -31,8 +34,8 @@ export async function buildTenantHealthDigest(
   ]);
   const agencyIds = Array.from(
     new Set([
-      ...(ownedAgencies || []).map((agency: any) => agency.id),
-      ...(sharedAgencies || []).map((agency: any) => agency.agency_id),
+      ...(ownedAgencies || []).map((agency) => agency.id),
+      ...(sharedAgencies || []).map((agency) => agency.agency_id),
     ]),
   );
   const { data: allClients } = await supabase
@@ -45,9 +48,9 @@ export async function buildTenantHealthDigest(
     .eq("status", "active")
     .order("name");
   const clients = (allClients || []).filter(
-    (client: any) => campaignServices(client).size > 0,
+    (client) => campaignServices(client).size > 0,
   );
-  const clientIds = clients.map((client: any) => client.id);
+  const clientIds = clients.map((client) => client.id);
   const { data: allTables } = clientIds.length
     ? await supabase
         .from("crm_tables")
@@ -63,7 +66,7 @@ export async function buildTenantHealthDigest(
   for (const client of clients) {
     const services = campaignServices(client);
     const clientTables = (allTables || []).filter(
-      (table: any) => table.client_id === client.id,
+      (table) => table.client_id === client.id,
     );
     for (const platform of ["meta", "google"] as const) {
       const expected =
@@ -77,7 +80,7 @@ export async function buildTenantHealthDigest(
       // Existing tables that were explicitly switched off represent a paused
       // campaign and are excluded from both the health and performance reports.
       const active = configured.filter(
-        (table: any) => table.campaign_active !== false,
+        (table) => table.campaign_active !== false,
       );
       if (configured.length > 0 && active.length === 0) {
         continue;
@@ -88,7 +91,15 @@ export async function buildTenantHealthDigest(
       }
       // One connection per platform — evaluate the freshest table only so an
       // abandoned duplicate (old ecommerce row) cannot false-positive.
-      const [best] = pickFreshestTablePerPlatform(active);
+      const [best] = pickFreshestTablePerPlatform(
+        active.map((table) => ({
+          ...table,
+          integration_settings: z
+            .record(z.unknown())
+            .catch({})
+            .parse(table.integration_settings),
+        })),
+      );
       if (!best) {
         continue;
       }

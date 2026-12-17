@@ -1,3 +1,15 @@
+import { z } from "npm:zod@3.25.76";
+import { TOOLS } from "./tools.ts";
+import type { McpRpcMessage } from "../_shared/mcp-streamable-http.ts";
+import type { Database } from "../_shared/database.types.ts";
+import { thrownMessage } from "../_shared/carmen-tools/error.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+
+const accessArgumentsSchema = z
+  .object({ campaigner_id: z.unknown(), client_id: z.unknown() })
+  .catch({});
+
+type AccessArguments = z.infer<typeof accessArgumentsSchema>;
 // carmen-admin-mcp — a small MCP server giving Carmen safe, scoped admin tools.
 //
 // Currently exposes `fix_campaigner_access`: attach a campaigner to a client so
@@ -8,7 +20,6 @@
 // like any other MCP server; tenant is resolved server-side from the bearer.
 //
 // Auth: Authorization: Bearer == CLAUDE_MCP_BEARER.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SUPABASE_SERVICE_ROLE_KEY =
@@ -23,33 +34,6 @@ const corsHeaders = {
 
 const SERVER_INFO = { name: "carmen-admin-mcp", version: "1.0.0" };
 const PROTOCOL_VERSION = "2024-11-05";
-
-const TOOLS = [
-  {
-    name: "fix_campaigner_access",
-    description:
-      "Give a campaigner access to a client's reports when they should see it but don't. " +
-      "SAFE BY DESIGN: it only attaches the campaigner to the client if the campaigner ALREADY belongs to " +
-      "that client's agency; otherwise it refuses (it never raises a role or grants out-of-scope access). " +
-      "Use when a campaigner says they can't see a client that is within their agency. " +
-      "Provide campaigner_id (from search_entities/campaigner) and client_id (from list_clients). " +
-      "Returns a Hebrew outcome message: granted / already_assigned / refused_out_of_scope.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        campaigner_id: {
-          type: "string",
-          description: "campaigners.id of the campaigner",
-        },
-        client_id: {
-          type: "string",
-          description: "clients.id of the client whose reports they should see",
-        },
-      },
-      required: ["campaigner_id", "client_id"],
-    },
-  },
-];
 
 function rpcResult(id: unknown, result: unknown) {
   return new Response(
@@ -86,7 +70,7 @@ function bearerFrom(req: Request): string | undefined {
 }
 
 function sb() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });
 }
@@ -106,17 +90,18 @@ async function resolveTenant(
       .eq("state", "ready")
       .filter("oauth_tokens->>bearer", "eq", bearer);
     const tenants = Array.from(
-      new Set((data || []).map((r: any) => r.tenant_id).filter(Boolean)),
+      new Set((data || []).map((r) => r.tenant_id).filter(Boolean)),
     );
-    return tenants.length === 1 ? (tenants[0] as string) : fallback;
+    return tenants.length === 1 ? tenants[0] : fallback;
   } catch {
     return fallback;
   }
 }
 
+/** Run the named tool with the existing caller scope and field coercions. */
 async function handleToolCall(
-  name: string,
-  args: Record<string, any>,
+  name: unknown,
+  args: AccessArguments,
   tenantId: string | null,
 ): Promise<string> {
   if (name === "fix_campaigner_access") {
@@ -136,7 +121,13 @@ async function handleToolCall(
     if (error) {
       throw new Error(error.message);
     }
-    return (data && (data.message || JSON.stringify(data))) || "done";
+    return (
+      (data &&
+        (typeof data === "object" && !Array.isArray(data) && data.message
+          ? String(data.message)
+          : JSON.stringify(data))) ||
+      "done"
+    );
   }
   throw new Error(`Unknown tool: ${name}`);
 }
@@ -159,7 +150,7 @@ Deno.serve(async (req) => {
     );
   }
 
-  let msg: any;
+  let msg: McpRpcMessage;
   try {
     msg = await req.json();
   } catch {
@@ -193,15 +184,17 @@ Deno.serve(async (req) => {
       case "tools/list":
         return rpcResult(id, { tools: TOOLS });
       case "tools/call": {
-        const name = params?.name as string;
-        const args = (params?.arguments ?? {}) as Record<string, any>;
+        const name = params?.name;
+        const args = accessArgumentsSchema.parse(params?.arguments);
         try {
           const tenantId = await resolveTenant(bearerFrom(req));
           const text = await handleToolCall(name, args, tenantId);
           return rpcResult(id, { content: [{ type: "text", text }] });
-        } catch (e: any) {
+        } catch (e) {
           return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
+            content: [
+              { type: "text", text: `❌ ${String(thrownMessage(e) ?? e)}` },
+            ],
             isError: true,
           });
         }
@@ -209,8 +202,12 @@ Deno.serve(async (req) => {
       default:
         return rpcError(id, -32601, `Method not found: ${method}`);
     }
-  } catch (e: any) {
-    console.error("[carmen-admin-mcp]", e?.message ?? e);
-    return rpcError(id, -32603, `Internal error: ${String(e?.message ?? e)}`);
+  } catch (e) {
+    console.error("[carmen-admin-mcp]", thrownMessage(e) ?? e);
+    return rpcError(
+      id,
+      -32603,
+      `Internal error: ${String(thrownMessage(e) ?? e)}`,
+    );
   }
 });

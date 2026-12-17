@@ -22,7 +22,13 @@ export async function createCampaign(
   if (!adAccount) {
     return err("client_no_ad_account");
   }
-  const params: any = { name, objective, status, special_ad_categories };
+  const params: {
+    name: string;
+    objective: string;
+    status: string;
+    special_ad_categories: Array<string>;
+    daily_budget?: number;
+  } = { name, objective, status, special_ad_categories };
   if (daily_budget != null) {
     params.daily_budget = Math.round(Number(daily_budget) * 100);
   }

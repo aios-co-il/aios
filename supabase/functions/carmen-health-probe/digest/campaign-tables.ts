@@ -1,10 +1,24 @@
+import type { Tables } from "../../_shared/database.types.ts";
+import { z } from "npm:zod@3.25.76";
+
+const accountSettings = z
+  .object({
+    customer_id: z.unknown(),
+    ad_account_id: z.unknown(),
+    account_id: z.unknown(),
+    meta_account_id: z.unknown(),
+  })
+  .catch({});
 export const CAMPAIGN_TABLE_TYPES = [
   "facebook_insights",
   "facebook_ecommerce",
   "google_ads",
 ];
 
-export function campaignServices(client: any): Set<string> {
+/** Campaign services enabled for the client. */
+export function campaignServices(
+  client: Pick<Tables<"clients">, "services">,
+): Set<string> {
   return new Set(
     (Array.isArray(client?.services) ? client.services : [])
       .map((service: unknown) => String(service))
@@ -14,10 +28,10 @@ export function campaignServices(client: any): Set<string> {
   );
 }
 
-export function platformTables(
-  tables: Array<any>,
-  platform: "meta" | "google",
-): Array<any> {
+/** Keep the report tables of the requested advertising platform. */
+export function platformTables<
+  T extends Pick<Tables<"crm_tables">, "integration_type">,
+>(tables: Array<T>, platform: "meta" | "google"): Array<T> {
   return tables.filter((table) =>
     platform === "google"
       ? table.integration_type === "google_ads"
@@ -26,8 +40,12 @@ export function platformTables(
   );
 }
 
-export function isAccountConnected(table: any): boolean {
-  const settings = table.integration_settings || {};
+/** Whether the stored platform settings contain a configured account. */
+export function isAccountConnected(table: {
+  integration_type?: string | null;
+  integration_settings?: unknown;
+}): boolean {
+  const settings = accountSettings.parse(table.integration_settings || {});
   if (table.integration_type === "google_ads") {
     return !!(settings.customer_id || settings.ad_account_id);
   }
