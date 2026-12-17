@@ -6,7 +6,11 @@ import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
-import { gatewayRefusedResponse, isLineGatewayRefusedError, lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import {
+  gatewayRefusedResponse,
+  isLineGatewayRefusedError,
+  lineGatewayUrl,
+} from "../_shared/wa-gateway/line-gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
 import { resolveTarget } from "./contact/resolve-target.ts";
 
@@ -357,11 +361,15 @@ Deno.serve(async (req) => {
       console.error("Failed to save message:", insertError);
     }
 
-    return new Response(JSON.stringify({ success: true, messageId: respData.messageId }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ success: true, messageId: respData.messageId }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      },
+    );
   } catch (e) {
-    if (isLineGatewayRefusedError(e)) return gatewayRefusedResponse(e, corsHeaders);
+    if (isLineGatewayRefusedError(e))
+      return gatewayRefusedResponse(e, corsHeaders);
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("send-manus-wa-message error:", msg);
     return new Response(JSON.stringify({ error: msg }), {

@@ -14,8 +14,7 @@ export type LineGatewayRefused = {
 };
 
 export type LineGatewayResolve =
-  | { ok: true; base: string }
-  | LineGatewayRefused;
+  { ok: true; base: string } | LineGatewayRefused;
 
 /** Resolves the gateway base URL, or a refusal body when settings.gateway_url is unusable. */
 export function resolveLineGatewayBase(
@@ -33,8 +32,7 @@ export function resolveLineGatewayBase(
 }
 
 export type LineRouteResolve =
-  | { ok: true; route: { base: string; own: boolean } }
-  | LineGatewayRefused;
+  { ok: true; route: { base: string; own: boolean } } | LineGatewayRefused;
 
 /** Same as lineRoute, but returns a refusal instead of throwing on bad gateway_url. */
 export function resolveLineRoute(
