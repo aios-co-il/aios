@@ -8,6 +8,33 @@ import {
 const RUN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const AGENT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
+/** Tenant-local resumable run shared by recovery scenarios. */
+const BASE_TABLES = {
+  agent_runs: [
+    {
+      id: RUN,
+      tenant_id: TENANT_A,
+      agent_id: AGENT,
+      goal: "work",
+      status: "waiting_approval",
+      current_step: 0,
+      max_steps: 1,
+      model: "gpt-4o-mini",
+      context: {},
+      total_tokens_in: 0,
+      total_tokens_out: 0,
+    },
+  ],
+  ai_agents: [
+    {
+      id: AGENT,
+      tenant_id: TENANT_A,
+      system_prompt: "system",
+      engine: "gpt-4o-mini",
+    },
+  ],
+};
+
 Deno.test(
   "resuming a run skips malformed stored tool actions before the model call",
   async () => {
@@ -15,29 +42,7 @@ Deno.test(
     const result = await callRunFunction(
       new URL("./index.ts", import.meta.url),
       {
-        agent_runs: [
-          {
-            id: RUN,
-            tenant_id: TENANT_A,
-            agent_id: AGENT,
-            goal: "work",
-            status: "waiting_approval",
-            current_step: 0,
-            max_steps: 1,
-            model: "gpt-4o-mini",
-            context: {},
-            total_tokens_in: 0,
-            total_tokens_out: 0,
-          },
-        ],
-        ai_agents: [
-          {
-            id: AGENT,
-            tenant_id: TENANT_A,
-            system_prompt: "system",
-            engine: "gpt-4o-mini",
-          },
-        ],
+        ...BASE_TABLES,
         agent_action_log: [
           {
             run_id: RUN,
@@ -59,8 +64,9 @@ Deno.test(
     );
     assertEquals(result.status, 200);
     const first = calls[0];
-    if (!first || typeof first !== "object" || !("messages" in first))
+    if (!first || typeof first !== "object" || !("messages" in first)) {
       throw new Error("missing model request");
+    }
     assertEquals(first.messages, [
       { role: "system", content: "system" },
       { role: "user", content: "work" },
@@ -75,29 +81,7 @@ Deno.test(
     const result = await callRunFunction(
       new URL("./index.ts", import.meta.url),
       {
-        agent_runs: [
-          {
-            id: RUN,
-            tenant_id: TENANT_A,
-            agent_id: AGENT,
-            goal: "work",
-            status: "waiting_approval",
-            current_step: 0,
-            max_steps: 1,
-            model: "gpt-4o-mini",
-            context: {},
-            total_tokens_in: 0,
-            total_tokens_out: 0,
-          },
-        ],
-        ai_agents: [
-          {
-            id: AGENT,
-            tenant_id: TENANT_A,
-            system_prompt: "system",
-            engine: "gpt-4o-mini",
-          },
-        ],
+        ...BASE_TABLES,
         agent_mcp_connections: [
           {
             id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
@@ -125,8 +109,9 @@ Deno.test(
       typeof first !== "object" ||
       !("tools" in first) ||
       !Array.isArray(first.tools)
-    )
+    ) {
       throw new Error("missing model tools");
+    }
     assertEquals(first.tools.length, 1);
     assertEquals(JSON.stringify(first.tools).includes("allowed"), true);
   },
