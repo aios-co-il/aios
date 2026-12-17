@@ -33,6 +33,7 @@ serve(async (req) => {
           { global: { headers: { Authorization: authHeader } } },
         );
 
+    let authenticatedUserId: string | null = null;
     if (!isInternalCall) {
       const {
         data: { user },
@@ -44,6 +45,7 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      authenticatedUserId = user.id;
     }
 
     const body = await req.json();
@@ -146,7 +148,7 @@ serve(async (req) => {
             status: "pending",
             task_url: data.task_url,
             share_url: data.share_url,
-            created_by: user.id,
+            created_by: authenticatedUserId,
           });
 
         if (insertError) {
