@@ -1,9 +1,6 @@
 // An agent's callback reply, back to the WhatsApp chat that asked for it (whatsapp-direct.ts).
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
-import {
-  whatsAppReplyText,
-  type WhatsAppReplyTarget,
-} from "./whatsapp-direct-logic.ts";
+import { whatsAppReplyText } from "./whatsapp-direct-logic.ts";
 import {
   type WhatsAppSessionMetadata,
   whatsAppAgentLabel,
