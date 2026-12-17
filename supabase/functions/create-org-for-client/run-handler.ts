@@ -137,6 +137,14 @@ export async function runCreateOrgForClient(req: Request): Promise<Response> {
     created_by: user.id,
   });
 
+  const { error: campaignerSyncErr } = await admin.rpc(
+    "sync_child_tenant_campaigner_access",
+    { _source_client_id: client_id },
+  );
+  if (campaignerSyncErr) {
+    warnings.push("campaigner_child_access: " + campaignerSyncErr.message);
+  }
+
   return json({
     success: true,
     tenant: newTenant,
