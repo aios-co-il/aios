@@ -9,8 +9,8 @@ import { toGatewayPhone } from "../_shared/telephony/phone.ts";
 import {
   gatewayRefusedResponse,
   isLineGatewayRefusedError,
-  lineGatewayUrl,
 } from "../_shared/wa-gateway/line-gateway-url.ts";
+import { manusSendUrl } from "./gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
 import { resolveTarget } from "./contact/resolve-target.ts";
 
@@ -217,9 +217,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    const url = groupChatId
-      ? `${lineGatewayUrl(integ.settings, undefined, { integrationId: integ.id })}/api/v1/instances/${instanceId}/send/group`
-      : `${lineGatewayUrl(integ.settings, undefined, { integrationId: integ.id })}/api/v1/instances/${instanceId}/send/text`;
+    const url = manusSendUrl(
+      integ.settings,
+      integ.id,
+      instanceId,
+      Boolean(groupChatId),
+    );
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };
