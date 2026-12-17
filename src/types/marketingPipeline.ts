@@ -1,3 +1,4 @@
+import { jsonColumnObject } from "./marketingPipelineJson";
 import { z } from "zod";
 import {
   Constants,
@@ -17,8 +18,6 @@ const approvalModeSchema = z.enum(
 export function isApprovalMode(value: unknown): value is MarketingApprovalMode {
   return approvalModeSchema.safeParse(value).success;
 }
-
-const jsonColumnObject = z.custom<JsonColumnObject>(isJsonObject);
 
 const stageConfigurationSchema = z
   .object({
