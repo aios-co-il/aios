@@ -1,124 +1,23 @@
-import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { withTestQuery } from "@/test/withTestQuery";
-import { TenantProvider, useTenant } from "./TenantContext";
-
-const authState = vi.hoisted(() => ({
-  userId: "u1" as string | undefined,
-}));
-const tenantLookup = vi.hoisted(() => ({
-  mode: "found" as "found" | "empty" | "error",
-}));
-
-const captainTenant = {
-  id: "org-m",
-  name: "מרקטינג קפטן",
-  slug: "captain",
-};
-
-function table(name: string) {
-  const chain = {
-    select: () => chain,
-    eq: () => chain,
-    maybeSingle: () => {
-      if (name !== "tenants") {
-        return Promise.resolve({ data: null, error: null });
-      }
-      if (tenantLookup.mode === "error") {
-        return Promise.resolve({
-          data: null,
-          error: { message: "lookup failed" },
-        });
-      }
-      if (tenantLookup.mode === "empty") {
-        return Promise.resolve({ data: null, error: null });
-      }
-      return Promise.resolve({ data: captainTenant, error: null });
-    },
-    upsert: () => Promise.resolve({ error: null }),
-  };
-  return chain;
-}
-
-vi.mock("@/hooks/useCurrentUser", () => ({
-  useCurrentUser: () => ({
-    userId: authState.userId,
-    isLoading: false,
-  }),
-}));
-
-vi.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    from: (name: string) => table(name),
-    auth: {
-      getUser: () =>
-        Promise.resolve({
-          data: { user: authState.userId ? { id: authState.userId } : null },
-        }),
-      onAuthStateChange: () => ({
-        data: { subscription: { unsubscribe: () => undefined } },
-      }),
-    },
-  },
-}));
-
-vi.mock("@/hooks/useUserPermissions", () => ({
-  useUserPermissions: () => ({
-    hasPermission: () => true,
-    isLoading: false,
-    isReady: true,
-  }),
-}));
-vi.mock("@/hooks/useUserRole", () => ({
-  useUserRole: () => ({ isLoading: false, isReady: true }),
-}));
-vi.mock("@/hooks/useTenantPath", () => ({
-  useTenantPath: () => ({ buildPath: (path: string) => path }),
-}));
-
-function Probe() {
-  const { currentTenantId, isActiveTenantDbSynced } = useTenant();
-  return <p>{`${currentTenantId}:${isActiveTenantDbSynced}`}</p>;
-}
-
-function AuthLocation() {
-  const location = useLocation();
-  return <p>{`${location.pathname}${location.search}`}</p>;
-}
-
-function renderTenantRoute(url: string, withProtectedRoute = false) {
-  window.history.replaceState(null, "", url);
-  const page = withProtectedRoute ? (
-    <ProtectedRoute>
-      <Probe />
-    </ProtectedRoute>
-  ) : (
-    <Probe />
-  );
-
-  return render(
-    withTestQuery(
-      <MemoryRouter initialEntries={[url]}>
-        <Routes>
-          <Route path="/auth" element={<AuthLocation />} />
-          <Route
-            path="/t/:tenantSlug/*"
-            element={<TenantProvider>{page}</TenantProvider>}
-          />
-        </Routes>
-      </MemoryRouter>,
-    ),
-  );
-}
+import { TenantProvider } from "./TenantContext";
+import {
+  AuthLocation,
+  Probe,
+  authState,
+  renderTenantRoute,
+  resetSlugLookupFixture,
+  screen,
+  tenantLookup,
+} from "./TenantContext.slug.test-fixture";
 
 describe("TenantProvider slug lookup", () => {
   beforeEach(() => {
-    authState.userId = "u1";
-    tenantLookup.mode = "found";
-    window.localStorage.clear();
+    resetSlugLookupFixture();
   });
 
   afterEach(() => {
@@ -223,6 +122,38 @@ describe("TenantProvider slug lookup", () => {
     await waitFor(() => {
       expect(screen.getByText("org-m:true")).toBeInTheDocument();
     });
+  });
+
+  it("shows a spinner instead of the previous tenant while a new slug resolves", async () => {
+    window.localStorage.setItem("selectedTenantId", "org-m");
+    window.localStorage.setItem("tenantSlugId_captain", "org-m");
+
+    const { rerender } = renderTenantRoute("/t/captain/command-center");
+
+    await screen.findByText("org-m:true");
+    expect(document.querySelector(".animate-spin")).not.toBeInTheDocument();
+
+    tenantLookup.pendingSlug = "other";
+
+    rerender(
+      withTestQuery(
+        <MemoryRouter initialEntries={["/t/other/command-center"]}>
+          <Routes>
+            <Route
+              path="/t/:tenantSlug/*"
+              element={
+                <TenantProvider>
+                  <Probe />
+                </TenantProvider>
+              }
+            />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    );
+
+    expect(document.querySelector(".animate-spin")).toBeInTheDocument();
+    expect(screen.queryByText("org-m:true")).not.toBeInTheDocument();
   });
 
   it("retries slug lookup from the error state", async () => {
