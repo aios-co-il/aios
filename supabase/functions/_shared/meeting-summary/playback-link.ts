@@ -1,6 +1,11 @@
-import { appLinkOrigin } from "../google-oauth/app-origin.ts";
+import { allowedAppOrigin } from "../google-oauth/app-origin.ts";
+import {
+  SUMMARY_PLAYBACK_LINK_RE,
+  stripSummaryPlaybackMarkdown,
+  summaryHasPlaybackMarkdown,
+} from "./playback-strip.ts";
 
-const PLAYBACK_MARKDOWN_RE = /\]\([^)]*\/recordings\?recording=/;
+export { stripSummaryPlaybackMarkdown, summaryHasPlaybackMarkdown };
 
 /** Deep link into the tenant recordings page (stable; playback resolves in-app). */
 export function buildRecordingPlaybackAppLink(
@@ -13,7 +18,13 @@ export function buildRecordingPlaybackAppLink(
   if (!slug || !id) {
     return null;
   }
-  const origin = appLinkOrigin(configuredAppUrl ?? null).replace(/\/$/, "");
+  const origin = allowedAppOrigin(configuredAppUrl ?? null)?.replace(/\/$/, "");
+  if (!origin) {
+    console.warn(
+      "[meeting-summary] omitting playback link: APP_URL missing or not allowlisted",
+    );
+    return null;
+  }
   return `${origin}/t/${encodeURIComponent(slug)}/recordings?recording=${encodeURIComponent(id)}`;
 }
 
@@ -22,7 +33,7 @@ export function summaryWithPlaybackLink(
   summary: string,
   playbackLink: string | null,
 ): string {
-  if (!playbackLink || PLAYBACK_MARKDOWN_RE.test(summary)) {
+  if (!playbackLink || summaryHasPlaybackMarkdown(summary)) {
     return summary;
   }
   return `[▶ הקלטת הפגישה](${playbackLink})\n\n${summary.trimStart()}`;

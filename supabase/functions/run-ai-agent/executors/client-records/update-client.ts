@@ -11,6 +11,15 @@ import {
 } from "../../../_shared/database.types.ts";
 import { assertCallerCanAccessClient } from "../../../_shared/auth-helpers.ts";
 
+/** Normalize optional yyyy-MM-dd tool input; empty string clears the column. */
+function optionalClientDate(value: string | null | undefined): string | null {
+  if (value == null) {
+    return null;
+  }
+  const trimmed = String(value).trim();
+  return trimmed === "" ? null : trimmed;
+}
+
 /** Applies client field changes after checking caller access. */
 export async function executeUpdateClient(
   args: ClientFields & { client_id: string },
@@ -46,6 +55,12 @@ export async function executeUpdateClient(
   if (input.follow_up_date !== undefined) {
     updates.follow_up_date = input.follow_up_date;
   }
+  if (input.start_date !== undefined) {
+    updates.start_date = optionalClientDate(input.start_date);
+  }
+  if (input.end_date !== undefined) {
+    updates.end_date = optionalClientDate(input.end_date);
+  }
   const { data, error } = await supabase
     .from("clients")
     .update(updates)
@@ -71,5 +86,7 @@ const updateClientInputSchema = toolInputObjectSchema.pipe(
     ),
     notes: nullableToolTextSchema,
     follow_up_date: nullableToolTextSchema,
+    start_date: nullableToolTextSchema,
+    end_date: nullableToolTextSchema,
   }),
 );

@@ -9,9 +9,11 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { isCarmenAppWebView } from "@/lib/carmenAppWebView";
 import { TenantBootstrapSpinner } from "./TenantBootstrapSpinner";
-import { TenantSlugNotFound } from "./TenantSlugNotFound";
+import { TenantSlugRouteGate } from "./TenantSlugRouteGate";
+import { useTenantSlugLookup } from "./useTenantSlugLookup";
 
 interface TenantContextType {
   currentTenantId: string | null;
@@ -61,6 +63,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  const { userId, isLoading: sessionLoading } = useCurrentUser();
+  const slugLookupAuthKey = userId ?? "signed-out";
 
   // Parse tenantSlug directly from URL instead of useParams (which doesn't work outside Routes)
   const [tenantSlug, setTenantSlug] = useState<string | null>(() =>
@@ -107,30 +111,12 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("popstate", handleLocationChange);
   }, []);
 
-  // Get tenant by slug from URL
-  const { data: tenantFromSlug, isLoading: isLoadingSlug } = useQuery({
-    queryKey: ["tenant-by-slug", tenantSlug],
-    queryFn: async () => {
-      if (!tenantSlug) {
-        return null;
-      }
-
-      const { data, error } = await supabase
-        .from("tenants")
-        .select("id, name, slug")
-        .eq("slug", tenantSlug)
-        .maybeSingle();
-
-      if (error) {
-        console.error("Error fetching tenant by slug:", error);
-        return null;
-      }
-
-      return data;
-    },
-    enabled: !!tenantSlug,
-    staleTime: 1000 * 60 * 5,
-  });
+  const {
+    data: tenantFromSlug,
+    isLoading: isLoadingSlug,
+    isError: isSlugLookupError,
+    refetch: refetchSlugLookup,
+  } = useTenantSlugLookup(tenantSlug, slugLookupAuthKey);
 
   // CRITICAL: "URL wins" strategy - URL is always the source of truth
   useEffect(() => {
@@ -355,7 +341,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     }
   }, [currentTenant?.slug, navigate]);
 
-  const isLoading = isLoadingUserTenant || isLoadingTenant || isLoadingSlug;
+  const isLoading =
+    sessionLoading || isLoadingUserTenant || isLoadingTenant || isLoadingSlug;
 
   useEffect(() => {
     if (currentTenantId || !isLoading) {
@@ -371,11 +358,6 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timeoutId);
   }, [currentTenantId, isLoading]);
 
-  const unknownSlug = !!tenantSlug && !isLoadingSlug && !tenantFromSlug;
-  if (unknownSlug) {
-    return <TenantSlugNotFound slug={tenantSlug} />;
-  }
-
   const bootstrapping =
     (currentTenantId && !isActiveTenantSynced) ||
     (isLoading && !isBootstrapTimedOut && !currentTenant && !userTenant);
@@ -388,19 +370,31 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     tenantFromSlug || currentTenant || userTenant?.tenants;
 
   return (
-    <TenantContext.Provider
-      value={{
-        currentTenantId: effectiveTenantId,
-        currentTenantSlug: effectiveTenant?.slug || null,
-        setCurrentTenantId,
-        currentTenant: effectiveTenant,
-        isLoading,
-        isActiveTenantSynced,
-        isActiveTenantDbSynced,
+    <TenantSlugRouteGate
+      tenantSlug={tenantSlug}
+      sessionLoading={sessionLoading}
+      userId={userId}
+      slugLookupLoading={isLoadingSlug}
+      slugLookupError={isSlugLookupError}
+      tenantFromSlug={tenantFromSlug}
+      onRetrySlugLookup={() => {
+        void refetchSlugLookup();
       }}
     >
-      {children}
-    </TenantContext.Provider>
+      <TenantContext.Provider
+        value={{
+          currentTenantId: effectiveTenantId,
+          currentTenantSlug: effectiveTenant?.slug || null,
+          setCurrentTenantId,
+          currentTenant: effectiveTenant,
+          isLoading,
+          isActiveTenantSynced,
+          isActiveTenantDbSynced,
+        }}
+      >
+        {children}
+      </TenantContext.Provider>
+    </TenantSlugRouteGate>
   );
 }
 

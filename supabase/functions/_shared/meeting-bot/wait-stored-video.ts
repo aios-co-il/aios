@@ -47,7 +47,7 @@ export async function waitForStoredVideo(
       throw new Error(`marking the video wait failed: ${waitError.message}`);
     }
     return logMeetingBotFinalize(session, recordingId, "video_wait", {
-      outcome: "awaiting_video",
+      outcome: "awaiting_video" as const,
       detail: "transcribes from the stored video once it is copied",
     });
   }
@@ -71,7 +71,7 @@ export async function waitForStoredVideo(
     recordingId,
     "transcript",
     {
-      outcome: "failed",
+      outcome: "failed" as const,
       detail: "no transcript and no usable audio",
     },
     "error",

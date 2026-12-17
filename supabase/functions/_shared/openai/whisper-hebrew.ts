@@ -8,13 +8,20 @@ export const WHISPER_DEFAULT_LANGUAGE = "he";
 export const WHISPER_HEBREW_CODE_SWITCH_PROMPT =
   "Hebrew–English business meeting with code-switching. Transcribe Hebrew in Hebrew script; write English words, product names, and acronyms in Latin letters as spoken.";
 
-/** Adds the Hebrew code-switch prompt when `language` is Hebrew and none was set. */
+export type WhisperFieldMap = Record<string, string> & { prompt?: string };
+
+/** Adds the Hebrew code-switch prompt for meeting transcription when enabled. */
 export function withWhisperHebrewHints(
-  fields: Record<string, string>,
-): Record<string, string> {
+  fields: WhisperFieldMap,
+  opts?: { meetingCodeSwitch?: boolean },
+): WhisperFieldMap {
   const language = fields.language ?? WHISPER_DEFAULT_LANGUAGE;
-  const out = { ...fields, language };
-  if (language === WHISPER_DEFAULT_LANGUAGE && !out.prompt) {
+  const out: WhisperFieldMap = { ...fields, language };
+  if (
+    opts?.meetingCodeSwitch &&
+    language === WHISPER_DEFAULT_LANGUAGE &&
+    !out.prompt
+  ) {
     out.prompt = WHISPER_HEBREW_CODE_SWITCH_PROMPT;
   }
   return out;

@@ -67,8 +67,10 @@ export function logMeetingBotStep(
   );
 }
 
+type FinalizeResultLike = { outcome: string; detail: string };
+
 /** Logs a meeting-bot-finalize step, then returns the same result object. */
-export function logMeetingBotFinalize<T extends { outcome: string }>(
+export function logMeetingBotFinalize<T extends FinalizeResultLike>(
   session: { tenant_id: string },
   recordingId: string | null,
   step: string,
