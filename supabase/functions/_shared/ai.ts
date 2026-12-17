@@ -7,6 +7,7 @@
 //   2. Fallback: the active `llm` tenant integration's settings.openai_api_key
 //      (the same place run-ai-agent's resolveLLMTarget reads). This keeps voice,
 //      embeddings, etc. working even when the env secret was never configured.
+import { logScribeHttpError } from "./fetch-error-log.ts";
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
 import { logScribeFailure, requestWhisper } from "./openai/whisper.ts";
 
@@ -504,7 +505,8 @@ export async function aiDiarizeTranscribe(
       ...(opts?.signal ? { signal: opts.signal } : {}),
     });
     if (!r.ok) {
-      console.error("[scribe] error", r.status, (await r.text()).slice(0, 300));
+      await r.text();
+      logScribeHttpError(r.status);
       return null;
     }
     const j = await r.json();
