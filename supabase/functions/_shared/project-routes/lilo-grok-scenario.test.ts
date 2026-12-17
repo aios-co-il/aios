@@ -6,6 +6,8 @@
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { whatsAppReplyText } from "../agent-channel/whatsapp-direct-logic.ts";
 import { parseProjectTrigger } from "./match.ts";
+import { engineLine } from "./engine.ts";
+import { hebrewWhatsAppRouteLabel } from "../whatsapp-channel/direct-route-label.ts";
 
 const LILO = {
   id: "route-lilo",
@@ -39,8 +41,11 @@ Deno.test("לילו grok reply is Hebrew-first without grok slug", () => {
   assertEquals(text.includes("🤖"), false);
 });
 
-Deno.test("engine routing suppresses interim Grok ack copy", () => {
-  // engine.ts returns ack "" after a successful sendWhatsAppDirect (see engineAck).
-  const interim = "";
-  assertStrictEquals(interim.includes("נשלח ל-Grok"), false);
+Deno.test("grok engine lines stay Hebrew-first without Latin slugs", () => {
+  assertStrictEquals(
+    hebrewWhatsAppRouteLabel("grok", "Grok Bot Direct"),
+    "גרוק",
+  );
+  assert(engineLine("grok", false).includes("גרוק"));
+  assert(!engineLine("grok", false).includes("Grok"));
 });

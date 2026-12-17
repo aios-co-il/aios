@@ -10,6 +10,8 @@ import {
 } from "../whatsapp-channel/correlation.ts";
 import { loadRouteGrokDestination } from "./grok-destination.ts";
 import type { RouteEngine } from "./engine.ts";
+import type { DbClient } from "../supabase-clients.ts";
+import type { ProjectRoute } from "./route.ts";
 
 function routeEngine(route: { engine: string }): RouteEngine {
   const engine = route.engine;
@@ -17,8 +19,6 @@ function routeEngine(route: { engine: string }): RouteEngine {
     ? engine
     : "claude";
 }
-import type { DbClient } from "../supabase-clients.ts";
-import type { ProjectRoute } from "./route.ts";
 
 type EngineMessage = {
   tenantId: string;
