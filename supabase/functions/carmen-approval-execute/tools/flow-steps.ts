@@ -36,7 +36,20 @@ interface FlowStepsSpec {
 }
 
 /** An automation_flow_steps row. */
-type FlowStepRow = Record<string, unknown>;
+interface FlowStepRow {
+  id: string;
+  automation_id: unknown;
+  tenant_id: string;
+  step_type: string;
+  action_type: string | null;
+  configuration: unknown;
+  position_x: number;
+  position_y: number;
+  sort_order: number;
+  parent_step_id: string | null;
+  condition_branch: null;
+  label: string;
+}
 
 /** automation_flow_steps rows: the trigger, then up to 20 steps chained one under the other. */
 export function buildFlowStepRows(spec: FlowStepsSpec): Array<FlowStepRow> {
