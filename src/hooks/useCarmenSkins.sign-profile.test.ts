@@ -44,4 +44,20 @@ describe("signCarmenSkinAvatarForOptions", () => {
     );
     warn.mockRestore();
   });
+
+  it("treats a skin as having no upload when signing failed", async () => {
+    const path = "tenant-1/agent-avatars/skins/cfo/b.png";
+    createSignedUrl.mockResolvedValue({
+      data: null,
+      error: { message: "storage down" },
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const signedUrl = await signCarmenSkinAvatarForOptions(
+      "tenant-1",
+      "cfo",
+      path,
+    );
+    expect(signedUrl).toBeUndefined();
+    expect(!!signedUrl).toBe(false);
+  });
 });
