@@ -1,7 +1,7 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { ToolRow } from "./rows.ts";
 
-/** loadTools for the persisted ReAct run. */
+/** Read enabled tenant or global tool definitions. */
 export async function loadTools(
   supabase: DbClient,
   tenantId: string,
@@ -14,7 +14,7 @@ export async function loadTools(
   return data ?? [];
 }
 
-/** buildOpenAITools for the model. */
+/** Describe registered tools in the provider's function-call format. */
 export function buildOpenAITools(tools: Array<ToolRow>) {
   return tools.map((t) => ({
     type: "function",

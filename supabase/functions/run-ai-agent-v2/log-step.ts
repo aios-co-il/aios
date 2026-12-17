@@ -2,7 +2,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { Json } from "../_shared/database.types.ts";
 import type { RunRow } from "./rows.ts";
 
-/** logStep for the persisted ReAct run. */
+/** Persist one trace step with its model usage and outcome. */
 export async function logStep(
   supabase: DbClient,
   run: RunRow,

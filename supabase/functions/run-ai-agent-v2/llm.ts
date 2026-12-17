@@ -3,10 +3,11 @@ import type {
   OpenAITool,
   CompletionResponse,
 } from "./contracts.ts";
+
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
-/** callLLM for the persisted ReAct run. */
+/** Request the next ReAct choice and token usage from the model. */
 export async function callLLM(
   model: string,
   messages: Array<RunMessage>,

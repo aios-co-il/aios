@@ -4,7 +4,7 @@ import { storedToolAction } from "./stored-fields.ts";
 import type { RunMessage } from "./contracts.ts";
 
 // Reconstruct OpenAI-style messages from action log (for resume).
-/** reconstructMessages for the persisted ReAct run. */
+/** Rebuild model messages from persisted tool actions and observations. */
 export async function reconstructMessages(
   supabase: DbClient,
   run: RunRow,
