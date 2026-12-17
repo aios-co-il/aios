@@ -8,16 +8,9 @@ import {
   logWhatsAppCorrelation,
   newWhatsAppCorrelation,
 } from "../whatsapp-channel/correlation.ts";
-import { loadRouteGrokDestination } from "./grok-destination.ts";
-import type { RouteEngine } from "./engine.ts";
-
-function routeEngine(route: { engine: string }): RouteEngine {
-  const engine = route.engine;
-  return engine === "cursor" || engine === "grok" || engine === "claude"
-    ? engine
-    : "claude";
-}
 import type { DbClient } from "../supabase-clients.ts";
+import { routeEngine } from "./engine.ts";
+import { loadRouteGrokDestination } from "./grok-destination.ts";
 import type { ProjectRoute } from "./route.ts";
 
 type EngineMessage = {
