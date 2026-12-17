@@ -22,8 +22,8 @@ interface UnifiedSession {
   source: "whatsapp" | "internal";
   title: string;
   subtitle: string;
-  status: string;
-  lastActivity: string;
+  status: string | null;
+  lastActivity: string | null;
   agentName: string;
   messages: Array<SessionMessage>;
   raw: { id: string };
@@ -140,7 +140,7 @@ export default function AgentSessionsPanel() {
       subtitle: s.phone || s.chat_id,
       status: s.status,
       lastActivity: s.last_message_at || s.created_at,
-      agentName: s.agent?.name || "כרמן",
+      agentName: sessionAgentName(s.agent),
       messages: toSessionMessages(s.conversation_history),
       raw: s,
     }));
@@ -157,7 +157,8 @@ export default function AgentSessionsPanel() {
     }));
     return [...carmen, ...internal].sort(
       (a, b) =>
-        new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime(),
+        new Date(b.lastActivity ?? 0).getTime() -
+        new Date(a.lastActivity ?? 0).getTime(),
     );
   }, [carmenSessions, aiConversations]);
 
@@ -223,7 +224,7 @@ export default function AgentSessionsPanel() {
             )}
             {sessions.map((s) => {
               const isSelected = selected?.id === s.id;
-              const statusInfo = STATUS_LABELS[s.status] || {
+              const statusInfo = STATUS_LABELS[s.status ?? ""] || {
                 label: s.status,
                 variant: "outline" as const,
               };
@@ -295,10 +296,11 @@ export default function AgentSessionsPanel() {
                   <h3 className="font-semibold truncate">{selected.title}</h3>
                   <Badge
                     variant={
-                      STATUS_LABELS[selected.status]?.variant || "outline"
+                      STATUS_LABELS[selected.status ?? ""]?.variant || "outline"
                     }
                   >
-                    {STATUS_LABELS[selected.status]?.label || selected.status}
+                    {STATUS_LABELS[selected.status ?? ""]?.label ||
+                      selected.status}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
@@ -389,4 +391,15 @@ export default function AgentSessionsPanel() {
       </Card>
     </>
   );
+}
+
+/** Read the optional embedded agent without claiming a foreign key absent from the generated schema. */
+function sessionAgentName(agent: unknown): string {
+  return typeof agent === "object" &&
+    agent !== null &&
+    "name" in agent &&
+    typeof agent.name === "string" &&
+    agent.name
+    ? agent.name
+    : "כרמן";
 }
