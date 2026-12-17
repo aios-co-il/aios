@@ -1,6 +1,16 @@
+import { resetAgentTask } from "./AgentTasksPage/taskReplay";
+import { TaskRunResult } from "./AgentTasksPage/TaskRunResult";
+import { requireTenantId } from "../lib/requireTenantId";
+import { executeAgentTask } from "./AgentTasksPage/taskExecution";
+import { readTaskSkills } from "./AgentTasksPage/taskConfig";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
+import {
+  readTaskResult,
+  type SocialPostResult,
+} from "../components/agents/tabs/tasks/taskResult";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,8 +58,6 @@ import {
   Repeat,
   Zap,
   GitFork,
-  ChevronDown,
-  ChevronUp,
   Trash2,
   ToggleLeft,
   ToggleRight,
@@ -61,12 +69,11 @@ import {
   Pencil,
   RotateCcw,
 } from "lucide-react";
-import { ReplyMarkdown } from "@/components/ReplyMarkdown/ReplyMarkdown";
+import { ReplyMarkdown } from "../components/ReplyMarkdown/ReplyMarkdown";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useIsMobile } from "@/hooks/use-mobile";
-
 import { GoalTree } from "@/components/tasks/GoalTree";
 import { SystemCronJobsPanel } from "@/components/agents/SystemCronJobsPanel";
 import { HeartbeatSettingsPanel } from "@/components/agents/HeartbeatSettingsPanel";
@@ -91,6 +98,7 @@ const AGENT_AVATARS: Record<string, string> = {
   SEO: agentSeo,
   seo: agentSeo,
 };
+
 const DEFAULT_AVATAR = agentGeneral;
 
 // ─── Skills & Modes ────────────────────────────────────────────────────────────
@@ -244,6 +252,7 @@ function describeCron(expr: string): string {
   if (p && p.value !== "custom") {
     return p.label;
   }
+
   return `Cron: ${expr}`;
 }
 
@@ -280,21 +289,29 @@ const STATUS_CONFIG: Record<
 };
 
 // ─── TaskResultDisplay ─────────────────────────────────────────────────────────
-function TaskResultDisplay({ result }: { result: any }) {
+/** Render task result display from its typed view data. */
+function TaskResultDisplay({ result }: { result: unknown }) {
   const { buildPath } = useTenantPath();
-  const toolLog = result?.tool_log || [];
-  const output = result?.output || "";
+  const parsed = readTaskResult(result);
+  const toolLog = parsed.tool_log ?? [];
+  const output = parsed.output || "";
   const images: Array<string> = [];
-  const socialPosts: Array<any> = [];
-  for (const log of toolLog) {
-    if (log.tool === "generate_ad_image" && log.result?.image_url) {
-      images.push(log.result.image_url);
+  const socialPosts: Array<SocialPostResult> = [];
+  for (const entry of toolLog) {
+    const log = entry;
+    const logResult = log.result;
+    const imageUrl = logResult?.image_url;
+    if (log?.tool === "generate_ad_image" && imageUrl) {
+      images.push(imageUrl);
     }
-    if (log.tool === "create_social_post" && log.result?.success) {
-      socialPosts.push(log.result);
+
+    if (log?.tool === "create_social_post" && logResult?.success) {
+      socialPosts.push(logResult);
     }
   }
+
   const hasVisualContent = images.length > 0 || socialPosts.length > 0;
+
   return (
     <div className="mt-3 space-y-3">
       {images.length > 0 && (
@@ -387,6 +404,7 @@ function ParallelSubtaskEditor({
     onChange(
       subtasks.map((s, idx) => (idx === i ? { ...s, [field]: val } : s)),
     );
+
   return (
     <div className="space-y-2">
       {subtasks.map((s, i) => (
@@ -444,6 +462,7 @@ function SkillPicker({
         ? selected.filter((s) => s !== id)
         : [...selected, id],
     );
+
   return (
     <div className="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">
       {BUILT_IN_SKILLS.map((skill) => (
@@ -466,6 +485,7 @@ function SkillPicker({
 }
 
 // ─── TaskCard ──────────────────────────────────────────────────────────────────
+/** Render task card from its typed view data. */
 function TaskCard({
   task,
   avatarFor,
@@ -476,25 +496,24 @@ function TaskCard({
   onRerun,
   isRunning,
 }: {
-  task: any;
+  task: AgentTaskRow;
   avatarFor: (name: string) => string;
-  onRun: (task: any) => void;
+  onRun: (task: AgentTaskRow) => void;
   onDelete: (id: string) => void;
-  onToggleEnabled: (task: any) => void;
-  onEdit: (task: any) => void;
-  onRerun: (task: any) => void;
+  onToggleEnabled: (task: AgentTaskRow) => void;
+  onEdit: (task: AgentTaskRow) => void;
+  onRerun: (task: AgentTaskRow) => void;
   isRunning: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const status = STATUS_CONFIG[task.status] || STATUS_CONFIG.pending;
   const agentName = task.ai_agents?.name || "—";
   const isRecurring = task.schedule_type === "recurring";
   const isScheduled = task.schedule_type === "scheduled";
-  const taskSkills = (task.task_skills || []) as Array<string>;
+  const taskSkills = readTaskSkills(task.task_skills);
   const skillNames = taskSkills
     .map((id: string) => BUILT_IN_SKILLS.find((s) => s.id === id))
-    .filter(Boolean)
-    .map((s: any) => `${s.icon} ${s.name}`);
+    .filter((s) => s !== undefined)
+    .map((s) => `${s.icon} ${s.name}`);
   const taskMode = CARMEN_MODES.find((m) => m.id === task.task_mode);
 
   return (
@@ -534,7 +553,7 @@ function TaskCard({
                   <GitFork className="h-2.5 w-2.5" /> מקבילי
                 </Badge>
               )}
-              {task.assigned_agent && (
+              {"assigned_agent" in task && Boolean(task.assigned_agent) && (
                 <Badge
                   variant="outline"
                   className="text-[10px] gap-1 bg-violet-50 text-violet-700 border-violet-200"
@@ -592,7 +611,7 @@ function TaskCard({
               <span>{agentName}</span>
               <span>·</span>
               <span>{format(new Date(task.created_at), "dd/MM HH:mm")}</span>
-              {task.run_count > 0 && (
+              {(task.run_count ?? 0) > 0 && (
                 <>
                   <span>·</span>
                   <span>הורץ {task.run_count} פעמים</span>
@@ -607,27 +626,9 @@ function TaskCard({
                 </>
               )}
             </div>
-            {task.status === "completed" && task.result && (
-              <div>
-                <button
-                  className="flex items-center gap-1 text-xs text-primary mt-2 hover:underline"
-                  onClick={() => setExpanded((e) => !e)}
-                >
-                  {expanded ? (
-                    <ChevronUp className="h-3 w-3" />
-                  ) : (
-                    <ChevronDown className="h-3 w-3" />
-                  )}
-                  {expanded ? "הסתר תוצאה" : "הצג תוצאה"}
-                </button>
-                {expanded && <TaskResultDisplay result={task.result} />}
-              </div>
-            )}
-            {task.status === "failed" && task.result?.error && (
-              <div className="mt-2 p-2 bg-red-50 rounded-lg text-xs text-red-900">
-                {task.result.error}
-              </div>
-            )}
+            <TaskRunResult status={task.status} result={task.result}>
+              <TaskResultDisplay result={task.result} />
+            </TaskRunResult>
           </div>
         </div>
         <div className="flex flex-col items-end gap-2 shrink-0">
@@ -716,12 +717,18 @@ function TaskCard({
 }
 
 // ─── Default form ──────────────────────────────────────────────────────────────
+type ScheduleType = "once" | "scheduled" | "recurring";
+
+type AgentTaskRow = Tables<"agent_tasks"> & {
+  ai_agents: Pick<Tables<"ai_agents">, "name"> | null;
+};
+
 const defaultForm = {
   title: "",
   description: "",
   agent_id: "",
   priority: 5,
-  schedule_type: "once" as "once" | "scheduled" | "recurring",
+  schedule_type: "once" as ScheduleType,
   cron_preset: "0 7 * * *",
   custom_cron: "",
   task_skills: [] as Array<string>,
@@ -740,7 +747,7 @@ export default function AgentTasksPage() {
   const isMobile = useIsMobile();
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<any>(null);
+  const [editingTask, setEditingTask] = useState<AgentTaskRow | null>(null);
   const [filterAgent, setFilterAgent] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [form, setForm] = useState({ ...defaultForm });
@@ -752,8 +759,9 @@ export default function AgentTasksPage() {
       const { data } = await supabase
         .from("ai_agents")
         .select("*")
-        .eq("tenant_id", tenantId!)
+        .eq("tenant_id", requireTenantId(tenantId))
         .order("name");
+
       return data || [];
     },
     enabled: !!tenantId,
@@ -765,16 +773,20 @@ export default function AgentTasksPage() {
       let query = supabase
         .from("agent_tasks")
         .select("*, ai_agents(name)")
-        .eq("tenant_id", tenantId!)
+        .eq("tenant_id", requireTenantId(tenantId))
         .order("created_at", { ascending: false });
       if (filterAgent !== "all") {
         query = query.eq("agent_id", filterAgent);
       }
+
       if (filterStatus !== "all") {
         query = query.eq("status", filterStatus);
       }
+
       const { data } = await query;
-      return (data as Array<any>) || [];
+      const rows: Array<AgentTaskRow> = data || [];
+
+      return rows;
     },
     enabled: !!tenantId,
     refetchInterval: 5000,
@@ -796,7 +808,7 @@ export default function AgentTasksPage() {
           ? new Date(form.scheduled_at).toISOString()
           : null;
       const { error } = await supabase.from("agent_tasks").insert({
-        tenant_id: tenantId!,
+        tenant_id: requireTenantId(tenantId),
         agent_id: form.agent_id,
         title: form.title,
         description: form.description || null,
@@ -825,17 +837,12 @@ export default function AgentTasksPage() {
       setForm({ ...defaultForm });
       toast.success("משימה נוצרה בהצלחה");
     },
-    onError: (e: any) => toast.error("שגיאה ביצירת משימה: " + e.message),
+    onError: (e) => toast.error("שגיאה ביצירת משימה: " + e.message),
   });
 
   const runTask = useMutation({
-    mutationFn: async (task: any) => {
-      await supabase
-        .from("agent_tasks")
-        .update({ status: "running", started_at: new Date().toISOString() })
-        .eq("id", task.id);
-
-      const taskSkills = (task.task_skills || []) as Array<string>;
+    mutationFn: async (task: AgentTaskRow) => {
+      const taskSkills = readTaskSkills(task.task_skills);
       const skillNames = taskSkills
         .map((id: string) => BUILT_IN_SKILLS.find((s) => s.id === id)?.name)
         .filter(Boolean)
@@ -851,70 +858,13 @@ export default function AgentTasksPage() {
         .filter(Boolean)
         .join("\n");
 
-      if (task.parallel_execution && task.parallel_subtasks?.length > 0) {
-        const results = await Promise.all(
-          task.parallel_subtasks.map(async (sub: any) => {
-            const { data } = await supabase.functions.invoke("run-ai-agent", {
-              body: {
-                agent_id: task.agent_id,
-                command_text: `=== משימה ראשית ===\n${task.title}\n${task.description || ""}\n\n=== תת-משימה נוכחית ===\n${sub.title}\n${sub.description || ""}`,
-                tenant_id: tenantId,
-                task_skills: task.task_skills,
-                task_mode: task.task_mode,
-                surface: "task",
-              },
-            });
-            return { subtask: sub.title, result: data };
-          }),
-        );
-        await supabase
-          .from("agent_tasks")
-          .update({
-            status: "completed",
-            result: {
-              output: results
-                .map((r) => `**${r.subtask}**\n${r.result?.output || ""}`)
-                .join("\n\n"),
-              parallel_results: results,
-            },
-            completed_at: new Date().toISOString(),
-            last_run: new Date().toISOString(),
-            run_count: (task.run_count || 0) + 1,
-          })
-          .eq("id", task.id);
-        return results;
-      }
-
-      const { data, error } = await supabase.functions.invoke("run-ai-agent", {
-        body: {
-          agent_id: task.agent_id,
-          command_text: commandText,
-          tenant_id: tenantId,
-          task_skills: task.task_skills,
-          task_mode: task.task_mode,
-          surface: "task",
-        },
-      });
-      if (error) {
-        throw error;
-      }
-      await supabase
-        .from("agent_tasks")
-        .update({
-          status: data?.success ? "completed" : "failed",
-          result: data,
-          completed_at: new Date().toISOString(),
-          last_run: new Date().toISOString(),
-          run_count: (task.run_count || 0) + 1,
-        })
-        .eq("id", task.id);
-      return data;
+      return executeAgentTask(task, tenantId, commandText);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["agent_tasks", tenantId] });
       toast.success("המשימה הושלמה");
     },
-    onError: (err: any) => {
+    onError: (err) => {
       queryClient.invalidateQueries({ queryKey: ["agent_tasks", tenantId] });
       toast.error("שגיאה בהרצת המשימה: " + err.message);
     },
@@ -938,7 +888,7 @@ export default function AgentTasksPage() {
   });
 
   const toggleEnabled = useMutation({
-    mutationFn: async (task: any) => {
+    mutationFn: async (task: AgentTaskRow) => {
       const newStatus = task.status === "active" ? "paused" : "active";
       const { error } = await supabase
         .from("agent_tasks")
@@ -953,7 +903,13 @@ export default function AgentTasksPage() {
   });
 
   const updateTask = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
+    mutationFn: async ({
+      id,
+      updates,
+    }: {
+      id: string;
+      updates: TablesUpdate<"agent_tasks">;
+    }) => {
       const { error } = await supabase
         .from("agent_tasks")
         .update(updates)
@@ -970,32 +926,37 @@ export default function AgentTasksPage() {
     onError: () => toast.error("שגיאה בעדכון המשימה"),
   });
 
-  const handleEdit = (task: any) => {
+  /** Open the selected task in the editor. */
+  function handleEdit(task: AgentTaskRow) {
     setEditingTask(task);
-  };
+  }
 
-  const handleRerun = async (task: any) => {
-    const { error } = await supabase
-      .from("agent_tasks")
-      .update({
-        status: "pending",
-        result: null,
-        completed_at: null,
-        started_at: null,
-      })
-      .eq("id", task.id);
-    if (error) {
-      toast.error("שגיאה באיפוס המשימה");
+  /** Reset a completed task so its next run starts from a clean result. */
+  async function handleRerun(task: AgentTaskRow) {
+    try {
+      if (!(await resetAgentTask(task, tenantId))) {
+        return;
+      }
+    } catch {
+      console.warn("Task replay was refused or reset failed");
+      await queryClient.invalidateQueries({
+        queryKey: ["agent_tasks", tenantId],
+      });
+      toast.error(
+        "המשימה השתנתה או שהאיפוס נכשל; הרשימה רועננה. יש לבדוק שוב לפני הרצה.",
+      );
       return;
     }
+
     await queryClient.invalidateQueries({
       queryKey: ["agent_tasks", tenantId],
     });
     runTask.mutate({ ...task, status: "pending" });
-  };
+  }
 
   const agentStats = agents.map((agent) => {
     const agentTasks = tasks.filter((t) => t.agent_id === agent.id);
+
     return {
       ...agent,
       total: agentTasks.length,
@@ -1211,8 +1172,11 @@ export default function AgentTasksPage() {
                             </h3>
                             {BUILT_IN_SKILLS.slice(0, 6).map((skill) => {
                               const count = tasks.filter((t) =>
-                                (t.task_skills || []).includes(skill.id),
+                                readTaskSkills(t.task_skills).includes(
+                                  skill.id,
+                                ),
                               ).length;
+
                               return (
                                 <div
                                   key={skill.id}
@@ -1484,19 +1448,19 @@ export default function AgentTasksPage() {
               <div className="grid grid-cols-3 gap-2 mt-2">
                 {[
                   {
-                    value: "once",
+                    value: "once" as const,
                     icon: <Play className="h-4 w-4" />,
                     label: "חד-פעמי",
                     desc: "הרץ מיד או ידנית",
                   },
                   {
-                    value: "scheduled",
+                    value: "scheduled" as const,
                     icon: <Calendar className="h-4 w-4" />,
                     label: "מתוזמן",
                     desc: "בתאריך ושעה ספציפיים",
                   },
                   {
-                    value: "recurring",
+                    value: "recurring" as const,
                     icon: <Repeat className="h-4 w-4" />,
                     label: "חוזר",
                     desc: "לפי Cron",
@@ -1508,7 +1472,7 @@ export default function AgentTasksPage() {
                     onClick={() =>
                       setForm((f) => ({
                         ...f,
-                        schedule_type: opt.value as any,
+                        schedule_type: opt.value,
                       }))
                     }
                     className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border text-xs transition-all ${
