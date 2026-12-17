@@ -1,6 +1,6 @@
 import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import { CARMEN_ROLES } from "../../supabase/functions/_shared/carmen/skin-roles";
-import { getSkinPortrait } from "@/lib/carmenSkinPortraits";
+import { resolveCarmenSkinAvatarUrl } from "@/lib/carmenSkinAvatarUrl";
 import { useCallback } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +12,7 @@ import {
   uploadProfileImage,
 } from "@/lib/profileAvatars";
 import { fetchCarmenAgent } from "@/lib/carmenAgent";
-import { minimePackPortraitUrl } from "../../supabase/functions/_shared/carmen/minime-packs";
+import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
 import { useCarmenMinimePack } from "./useCarmenMinimePack";
 import { useCarmenSkinMetadataPatch } from "./useCarmenSkinMetadataPatch";
 
@@ -27,6 +27,7 @@ export type CarmenSkinOption = {
 export function useCarmenSkins() {
   const { tenantId } = useCurrentTenant();
   const { packId } = useCarmenMinimePack();
+  const { orgStyle } = useCarmenAvatarStyle();
   const agentQuery = useQuery({
     queryKey: ["carmen-skins-agent", tenantId],
     queryFn: tenantId
@@ -38,7 +39,8 @@ export function useCarmenSkins() {
     queryKey: [
       "carmen-skins-options",
       tenantId,
-      packId,
+      orgStyle,
+      orgStyle === "minime" ? packId : null,
       JSON.stringify(readSkinAvatars(agentQuery.data?.metadata)),
     ],
     enabled: !!tenantId && agentQuery.isSuccess,
@@ -69,10 +71,13 @@ export function useCarmenSkins() {
           slug: r.slug,
           name: r.name,
           description: r.description ?? null,
-          avatarUrl:
-            (await signProfileImage(tenantId!, avatars[r.slug]?.avatarPath)) ||
-            minimePackPortraitUrl(packId, r.slug) ||
-            getSkinPortrait(r.slug, r.name),
+          avatarUrl: resolveCarmenSkinAvatarUrl(
+            orgStyle,
+            packId,
+            r.slug,
+            r.name,
+            await signProfileImage(tenantId!, avatars[r.slug]?.avatarPath),
+          ),
         })),
       );
     },
@@ -127,8 +132,7 @@ export function useCarmenSkins() {
       description: match?.description ?? null,
       avatarUrl:
         match?.avatarUrl ||
-        minimePackPortraitUrl(packId, role.slug) ||
-        getSkinPortrait(role.slug) ||
+        resolveCarmenSkinAvatarUrl(orgStyle, packId, role.slug, role.name) ||
         (role.slug === "marketing_manager" ? CARMEN_CHARACTER : undefined),
     };
   });
