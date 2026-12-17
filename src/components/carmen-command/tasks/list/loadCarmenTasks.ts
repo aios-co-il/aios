@@ -1,3 +1,4 @@
+import { taskRowsOrThrow } from "./taskRowsOrThrow";
 import { supabase } from "@/integrations/supabase/client";
 import { getCronMeta } from "@/lib/cronJobsCatalog";
 import { mapAutomations } from "@/lib/carmenAutomations";
@@ -67,7 +68,7 @@ async function selectWithFallback(
 /**
  * Every row of Carmen's task list for a tenant: agent tasks, goals, dev
  * tasks, system cron jobs (super admins only) and automation switches. A
- * source that fails to read shows nothing (or its defaults).
+ * source that fails to read throws, except denied cron access and automation defaults.
  */
 export async function loadCarmenTasks(tenantId: string) {
   const [agentTasks, goals, devTasks, cronJobs, automations, heartbeat] =
@@ -83,28 +84,25 @@ export async function loadCarmenTasks(tenantId: string) {
             .eq("tenant_id", tenantId)
             .order("created_at", { ascending: false })
             .limit(300),
-      ).catch(() => []),
+      ),
       selectWithFallback("goals", [GOAL_ENGINE_COLUMNS, GOAL_COLUMNS], (q) =>
         q
           .eq("tenant_id", tenantId)
           .order("updated_at", { ascending: false })
           .limit(200),
-      ).catch(() => []),
-      db
-        .from("dev_tasks")
-        .select(
-          "id, title, problem, status, priority, assigned_agent, pr_url, cursor_session_url, created_at, updated_at",
-        )
-        .eq("tenant_id", tenantId)
-        .order("updated_at", { ascending: false })
-        .limit(100)
-        .then((r) => (r.error ? [] : (r.data ?? [])))
-        .catch(() => []),
+      ),
+      taskRowsOrThrow(
+        db
+          .from("dev_tasks")
+          .select(
+            "id, title, problem, status, priority, assigned_agent, pr_url, cursor_session_url, created_at, updated_at",
+          )
+          .eq("tenant_id", tenantId)
+          .order("updated_at", { ascending: false })
+          .limit(100),
+      ),
       // Super-admin only; everyone else simply doesn't see system jobs.
-      db
-        .rpc("list_system_cron_jobs")
-        .then((r) => (r.error ? [] : (r.data ?? [])))
-        .catch(() => []),
+      taskRowsOrThrow(db.rpc("list_system_cron_jobs"), true),
       // A failed read shows every automation as on, the stored default.
       loadAutomationSettings(requireTenantId(tenantId)).catch((e: unknown) => {
         console.error("[carmen-tasks] automation switches read failed", e);
