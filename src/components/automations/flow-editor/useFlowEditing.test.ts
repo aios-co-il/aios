@@ -1,3 +1,4 @@
+import type { FlowNodeData } from "../FlowNode";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fakeGraph, rng } from "./flowEditingWorld.test-fixture";
@@ -14,16 +15,18 @@ function edit(
     action_type: "email",
     configuration: { subject_template: "old" },
     switch_branches: ["old"],
+    stored_configuration: { subject_template: "old" },
+    configuration_patch: { subject_template: "old" },
     position_x: 0,
     position_y: 0,
     sort_order: 0,
   };
   graph.nodeDataMap.n0 = original;
-  let saved = original;
+  let saved: FlowNodeData = original;
   graph.setNodeDataMap = (updater) => {
     const next =
       typeof updater === "function" ? updater({ n0: original }) : updater;
-    saved = next.n0 as typeof original;
+    saved = next.n0;
   };
   const { result } = renderHook(() => useFlowEditing(graph));
 
@@ -37,6 +40,10 @@ describe("useFlowEditing configuration changes", () => {
 
     expect(node.configuration).toEqual({});
     expect(node.switch_branches).toBeUndefined();
+    expect(node).toMatchObject({
+      stored_configuration: undefined,
+      configuration_patch: undefined,
+    });
   });
 
   it("keeps explicitly supplied defaults when changing kind", () => {
