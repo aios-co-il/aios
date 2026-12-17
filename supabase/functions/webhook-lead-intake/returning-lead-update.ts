@@ -15,7 +15,9 @@ export async function updateReturningLead(
   sentSource: string | null,
   tenantId: string | null,
 ): Promise<Response> {
-  const { updates, hasUpdates } = returningLeadUpdates(
+  const { updates, hasUpdates } = await returningLeadUpdates(
+    supabase,
+    tenantId,
     existingLead,
     payload,
     sentSource,
