@@ -16,6 +16,7 @@ import { resolveTenantSlug } from "@/hooks/useResolveTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { authPathReturningTo } from "@/lib/authReturnPath";
 import { MiniMeGenderProvider } from "@/components/carmen/MiniMe/MiniMeGenderProvider";
+import { MiniMePackProvider } from "@/components/carmen/MiniMe/MiniMePackProvider";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -97,5 +98,9 @@ export function ProtectedRoute({
   }
 
   // Every signed-in page sees the user's Mini Me set, including the command center outside AppLayout.
-  return <MiniMeGenderProvider>{children}</MiniMeGenderProvider>;
+  return (
+    <MiniMeGenderProvider>
+      <MiniMePackProvider>{children}</MiniMePackProvider>
+    </MiniMeGenderProvider>
+  );
 }

@@ -1,3 +1,5 @@
+import { Constants } from "../../_shared/database.types.ts";
+
 export const taskListTools = [
   {
     name: "list_tasks",
@@ -5,7 +7,10 @@ export const taskListTools = [
     parameters: {
       type: "object",
       properties: {
-        status: { type: "string" },
+        status: {
+          type: "string",
+          enum: Constants.public.Enums.task_status,
+        },
         client_id: { type: "string" },
         limit: { type: "integer" },
       },

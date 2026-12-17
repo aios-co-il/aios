@@ -3,8 +3,8 @@ import { Maximize2 } from "lucide-react";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
+import { CarmenAvatar } from "@/components/carmen/CarmenAvatar";
 import { CarmenOrbBuddy } from "@/components/carmen/CarmenOrbBuddy";
-import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
 import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-roles";
 import type { useDraggableCard } from "./useDraggableCard";
 import type { CarmenFaceState } from "./carmenFaceState";
@@ -57,7 +57,7 @@ export function CarmenSessionVideoCard({
           key={identity.image}
           src={identity.image}
           alt=""
-          className={`carmen-session-character ${identity.custom ? "is-custom" : ""}`}
+          className={`carmen-session-character ${identity.identityCustom ? "is-custom" : ""}`}
         />
       ) : style === "orbs" ? (
         // Deep green glass on the light card; dark mode turns it see-through.
@@ -69,7 +69,14 @@ export function CarmenSessionVideoCard({
         </div>
       ) : (
         <div className="carmen-session-orb">
-          <MiniMe skin={identity.activeSkin} state={faceState} />
+          <CarmenAvatar
+            skin={identity.activeSkin}
+            image={identity.image}
+            name={identity.name}
+            custom={identity.custom}
+            state={faceState}
+            className="h-full w-full"
+          />
         </div>
       )}
       <div className="carmen-session-caption">

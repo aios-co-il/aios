@@ -3,6 +3,7 @@
 // David on WhatsApp (aios#1672). The error used to be swallowed, leaving only
 // "transcription_failed" with no reason.
 import { isOpenAIQuotaError, notifyOpenAIQuotaOut } from "./quota-alert.ts";
+import { withWhisperHebrewHints } from "./whisper-hebrew.ts";
 
 const WHISPER_URL = "https://api.openai.com/v1/audio/transcriptions";
 
@@ -30,11 +31,14 @@ export async function requestWhisper(
   audio: Blob,
   filename: string,
   fields: Record<string, string>,
+  opts?: { meetingCodeSwitch?: boolean },
 ): Promise<WhisperResponse | null> {
   try {
     const form = new FormData();
     form.append("file", audio, filename);
-    for (const [name, value] of Object.entries(fields)) {
+    for (const [name, value] of Object.entries(
+      withWhisperHebrewHints(fields, opts),
+    )) {
       form.append(name, value);
     }
     const r = await fetch(WHISPER_URL, {

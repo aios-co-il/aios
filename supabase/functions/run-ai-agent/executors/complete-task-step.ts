@@ -1,6 +1,9 @@
-import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolTextSchema } from "../tool-input-schemas.ts";
+import {
+  optionalToolTextSchema,
+  toolBooleanSchema,
+  toolInputObjectSchema,
+} from "../tool-input-schemas.ts";
 import { requireUpdateEntityScope } from "../database-contracts.ts";
 import { completeAccessibleTask } from "../complete-task.ts";
 import type { CompleteTaskStepArgs } from "./task-mutations.ts";
@@ -32,13 +35,13 @@ export async function executeCompleteTaskStep(
     throw updateError;
   }
   // Optionally mark as complete
-  if (args.mark_complete) {
+  if (input.mark_complete) {
     await completeAccessibleTask(supabase, input.task_id, accessibleTenantIds);
   }
   return {
     success: true,
     task_id: input.task_id,
-    completed: !!args.mark_complete,
+    completed: !!input.mark_complete,
   };
 }
 
@@ -51,5 +54,6 @@ const completeTaskStepInputSchema = toolInputObjectSchema.pipe(
     step_description: optionalToolTextSchema.pipe(
       z.string({ required_error: "step_description is required" }),
     ),
+    mark_complete: toolBooleanSchema,
   }),
 );
