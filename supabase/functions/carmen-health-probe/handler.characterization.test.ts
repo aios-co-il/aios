@@ -16,7 +16,7 @@ import { scenarios } from "./characterization.test-fixture.ts";
 
 // Measured under Deno 2 on develop's pre-split index.ts (the CI runtime).
 const EXPECTED_DIGEST =
-  "1a6c7a45d227f9e3304b0b65b3e0163ba6fc03840b213a49ff091261050aaaff";
+  "307f190b2a64ec8ac6a2b08c07347c03fe403a20771fdb01350ec1a76462bf96";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(

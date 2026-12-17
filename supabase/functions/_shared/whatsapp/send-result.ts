@@ -15,6 +15,7 @@
  */
 
 import type { SendKind } from "../client-card/send-kind.ts";
+import { waSendHeaders } from "./send-trace-header.ts";
 
 /** The only integration type send-manus-wa-message accepts with an integrationId. */
 export const MANUS_WA_TYPES = ["manus_wa"];
@@ -58,10 +59,7 @@ export async function postWaSend(input: {
       `${input.supabaseUrl}/functions/v1/${input.functionName}`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${input.serviceRoleKey}`,
-        },
+        headers: waSendHeaders(input.serviceRoleKey, input.body),
         body: JSON.stringify({ ...input.body, sendKind: input.sendKind }),
       },
     );

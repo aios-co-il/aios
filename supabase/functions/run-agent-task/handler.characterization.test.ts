@@ -12,8 +12,9 @@ import {
 } from "./characterization-network.test-fixture.ts";
 import { scenarios } from "./characterization.test-fixture.ts";
 
+// Re-measured 2026-12-17: wa_flow JSON logging in Carmen send path.
 const EXPECTED_DIGEST =
-  "b36fab2b8f12699ed9fba3fd695c9cedbc4108ef19def7420a16181118cb24a7";
+  "9f84ab8f132a5228440ec4a63c3317fb5682f558826a0f0fffdff7573120493a";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const ENV = {
   SUPABASE_URL: "http://sb.test",
