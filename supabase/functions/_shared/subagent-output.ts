@@ -7,7 +7,10 @@ const outputFields = z
     total_tool_calls: z.unknown(),
     conversation_history: z.unknown(),
   })
-  .catch({});
+  .catch(() => {
+    console.warn("[subagent] ignored malformed reporting envelope");
+    return {};
+  });
 const assistant = z.object({
   role: z.literal("assistant"),
   content: z.string().refine((text) => text.trim().length > 0),
