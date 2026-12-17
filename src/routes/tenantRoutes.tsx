@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { TenantUnknownRoute } from "./TenantUnknownRoute";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { chatIntegrationRoutes } from "./chatIntegrationRoutes";
+import { storeIntegrationRoutes } from "./storeIntegrationRoutes";
 const DashboardRouter = lazy(() => import("@/pages/DashboardRouter"));
 
 const CarmenCommandCenter = lazy(() => import("@/pages/CarmenCommandCenter"));
@@ -78,7 +79,6 @@ const TelephonySettings = lazy(() => import("@/pages/TelephonySettings"));
 const MaskyooSettings = lazy(() => import("@/pages/MaskyooSettings"));
 const PbxSettings = lazy(() => import("@/pages/PbxSettings"));
 const GithubAgent = lazy(() => import("@/pages/GithubAgent"));
-const WordPressSettings = lazy(() => import("@/pages/WordPressSettings"));
 const LandingPageSubmissions = lazy(
   () => import("@/pages/LandingPageSubmissions"),
 );
@@ -256,7 +256,7 @@ export function tenantRoutes() {
         <Route path="telephony-settings" element={<TelephonySettings />} />
         <Route path="maskyoo-settings" element={<MaskyooSettings />} />
         <Route path="pbx-settings" element={<PbxSettings />} />
-        <Route path="wordpress-settings" element={<WordPressSettings />} />
+        {storeIntegrationRoutes()}
         <Route
           path="landing-page-submissions"
           element={<LandingPageSubmissions />}

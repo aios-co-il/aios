@@ -61,6 +61,7 @@ import {
   ArrowRight,
   Facebook,
   ShoppingCart,
+  Store,
   FileSpreadsheet,
   RefreshCw,
   Building2,
@@ -87,6 +88,7 @@ import { ShareDashboardDialog } from "@/components/dynamic-tables/ShareDashboard
 import { useTenant } from "@/contexts/TenantContext";
 import { SeoReportTabs } from "@/components/dynamic-tables/SeoReportTabs";
 import { WooCommerceDashboard } from "@/components/dynamic-tables/WooCommerceDashboard";
+import { DashboardViewShopifyTab } from "@/components/dynamic-tables/DashboardViewShopifyTab";
 import {
   getAddToCartFromData,
   getPurchasesFromData,
@@ -128,11 +130,13 @@ import { resolveAnalyticsReportMode } from "@/lib/analyticsReportMode";
 import { getDashboardDateRange } from "@/lib/dashboardDateFilters";
 import { formatReportDate, getReportCoverageGap } from "@/lib/reportCoverage";
 import { dashboardTablesQueryKey } from "@/lib/invalidateReportTables";
+import { invalidateWooDashboardQueries } from "@/lib/wooDashboardQueries";
+import { useClientStoreDashboardSummaries } from "@/hooks/useClientStoreDashboardSummaries";
 import {
-  fetchWooDashboardSummary,
-  getWooDashboardDateRangeIso,
-  invalidateWooDashboardQueries,
-} from "@/lib/wooDashboardQueries";
+  appendStoreDashboardPlatforms,
+  showsPlatformRawDataTable,
+} from "@/lib/dashboardPlatformFilter";
+import { storeTabHasSalesData } from "@/lib/sharedDashboardShopify";
 import { shouldUseGoogleWooAttributionOverlay } from "@/lib/wooAttribution";
 import { shouldIncludeInAdsDashboardAggregate } from "@/lib/adsEntityLevel";
 import { useDashboardAdsLevels } from "@/components/reports/DashboardAdsLevels/useDashboardAdsLevels";
@@ -573,90 +577,25 @@ export default function DashboardView() {
     enabled: !!dashboard?.client_id,
   });
 
-  // SEO / WooCommerce dashboards default to "last 30 days" (monthly window + store revenue).
-  const { data: hasWooCommerce = false } = useQuery({
-    queryKey: ["has-woocommerce", dashboard?.client_id],
-    queryFn: async () => {
-      if (!dashboard?.client_id) {
-        return false;
-      }
-      const { count, error } = await supabase
-        .from("social_media_wordpress_sites" as any)
-        .select("id", { count: "exact", head: true })
-        .eq("client_id", dashboard.client_id)
-        .eq("woocommerce_enabled", true)
-        .eq("is_active", true)
-        .limit(1);
-      if (error) {
-        console.error("[DashboardView] has-woocommerce query failed:", error);
-        return false;
-      }
-      return (count || 0) > 0;
-    },
-    enabled: !!dashboard?.client_id,
-  });
+  // SEO / store dashboards default to "last 30 days" (monthly window + store revenue).
+  const { hasWooCommerce, hasShopify, wooSummary, shopifySummary } =
+    useClientStoreDashboardSummaries(dashboard?.client_id, {
+      dateFilter,
+      customFrom: customDateRange.from,
+      customTo: customDateRange.to,
+      customFromStr,
+      customToStr,
+    });
 
   useEffect(() => {
     if (didSetSeoDefaultRef.current) {
       return;
     }
-    if (hasSeoReports || hasWooCommerce) {
+    if (hasSeoReports || hasWooCommerce || hasShopify) {
       setDateFilter("last_30_days");
       didSetSeoDefaultRef.current = true;
     }
-  }, [hasSeoReports, hasWooCommerce]);
-
-  // WooCommerce summary range — same presets as ads/analytics (crm-records).
-  const wooDateRange = useMemo(
-    () =>
-      getWooDashboardDateRangeIso(dateFilter, {
-        customFrom: customDateRange.from,
-        customTo: customDateRange.to,
-      }),
-    [dateFilter, customDateRange.from, customDateRange.to],
-  );
-
-  const {
-    data: wooSummary = {
-      revenue: 0,
-      orders: 0,
-      googlePaid: {
-        paidOrders: 0,
-        paidRevenue: 0,
-        organicOrders: 0,
-        organicRevenue: 0,
-      },
-    },
-  } = useQuery({
-    queryKey: [
-      "woo-summary-for-totals",
-      dashboard?.client_id,
-      dateFilter,
-      customFromStr,
-      customToStr,
-      wooDateRange.start,
-      wooDateRange.end,
-    ],
-    queryFn: async () => {
-      if (!dashboard?.client_id) {
-        return {
-          revenue: 0,
-          orders: 0,
-          googlePaid: {
-            paidOrders: 0,
-            paidRevenue: 0,
-            organicOrders: 0,
-            organicRevenue: 0,
-          },
-        };
-      }
-      return fetchWooDashboardSummary(dashboard.client_id, {
-        start: wooDateRange.start,
-        end: wooDateRange.end,
-      });
-    },
-    enabled: !!dashboard?.client_id && hasWooCommerce,
-  });
+  }, [hasSeoReports, hasWooCommerce, hasShopify]);
 
   // The per-goal report on the overview: this range, and the one before it.
   const reportCurrent = useMemo(
@@ -721,11 +660,12 @@ export default function DashboardView() {
     if (hasSeoReports) {
       platforms.push("seo");
     }
-    if (hasWooCommerce) {
-      platforms.push("woocommerce");
-    }
+    appendStoreDashboardPlatforms(platforms, {
+      hasWoo: hasWooCommerce,
+      hasShopify,
+    });
     return platforms;
-  }, [tables, hasSeoReports, hasWooCommerce]);
+  }, [tables, hasSeoReports, hasWooCommerce, hasShopify]);
 
   // Travel accounts name each campaign by its destination; they get a tab per continent.
   // Meta and Google each earn a continents view when their campaign names
@@ -794,6 +734,13 @@ export default function DashboardView() {
         value: "woocommerce",
         label: "WooCommerce",
         iconNode: <ShoppingCart className="h-4 w-4 text-emerald-600" />,
+      });
+    }
+    if (availablePlatforms.includes("shopify")) {
+      items.push({
+        value: "shopify",
+        label: "Shopify",
+        iconNode: <Store className="h-4 w-4 text-lime-700" />,
       });
     }
     return items;
@@ -1280,6 +1227,10 @@ export default function DashboardView() {
     records: filteredRecords,
     tables,
     woo: { revenue: wooSummary.revenue, orders: wooSummary.orders },
+    shopify: {
+      revenue: shopifySummary.revenue,
+      orders: shopifySummary.orders,
+    },
   });
 
   const googleAdsSummary = useMemo(
@@ -1581,14 +1532,17 @@ export default function DashboardView() {
     platformFilter === "facebook" ||
     platformFilter === "google_ads";
   // WooCommerce alone is enough for revenue/ROAS cubes when GA is missing (e.g. Bilby)
-  const hasWooData =
-    hasWooCommerce &&
-    ((wooSummary.revenue || 0) > 0 || (wooSummary.orders || 0) > 0);
+  const hasWooData = storeTabHasSalesData(hasWooCommerce, wooSummary);
+  const hasShopifyData = storeTabHasSalesData(hasShopify, shopifySummary);
   const showRevenueCards =
     (platformFilter === "all" ||
       platformFilter === "google_analytics" ||
-      platformFilter === "woocommerce") &&
-    (showAnalyticsCards || hasWooData || (totalSummary.revenue || 0) > 0);
+      platformFilter === "woocommerce" ||
+      platformFilter === "shopify") &&
+    (showAnalyticsCards ||
+      hasWooData ||
+      hasShopifyData ||
+      (totalSummary.revenue || 0) > 0);
 
   return (
     <div className="container mx-auto max-w-full overflow-x-hidden py-4 px-3 sm:py-8 sm:px-4 space-y-6">
@@ -1802,6 +1756,14 @@ export default function DashboardView() {
                 customTo={customToStr}
               />
             ) : null
+          ) : platformFilter === "shopify" && dashboard?.client_id ? (
+            <DashboardViewShopifyTab
+              clientId={dashboard.client_id}
+              tenantId={currentTenantId || ""}
+              dateFilter={dateFilter}
+              customFrom={customFromStr}
+              customTo={customToStr}
+            />
           ) : platformFilter === "seo" ? (
             /* SEO tab: render full SEO report with Ahrefs + GSC + Analytics tabs.
                Pass clientId only — SeoReportTabs resolves the cross-tenant scope itself
@@ -2058,17 +2020,11 @@ export default function DashboardView() {
                 />
               )}
 
-              {platformFilter !== "all" &&
-                platformFilter !== "facebook" &&
-                platformFilter !== "google_ads" &&
+              {showsPlatformRawDataTable(platformFilter) &&
                 platformRawData.fields.length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle>
-                        {platformFilter === "google_ads"
-                          ? "נתוני Google Ads"
-                          : "נתוני Analytics"}
-                      </CardTitle>
+                      <CardTitle>נתוני פלטפורמה</CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="overflow-x-auto">

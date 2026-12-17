@@ -18,6 +18,7 @@ import type {
   GoogleAdsRowData,
   GoogleReportTable,
 } from "@/lib/googleCampaignGoals";
+import { shopifyTotalsFromSharedPayload } from "@/lib/sharedDashboardShopify";
 
 /** A record of the dashboard's tab, tagged with its table by either page. */
 export type DashboardTotalsRecord = {
@@ -35,7 +36,13 @@ export type DashboardGoalTotalsInput = {
   /** The tab's records, ads at campaign level only. */
   records: Array<DashboardTotalsRecord>;
   tables: Array<GoogleReportTable>;
-  woo: { revenue: number; orders: number };
+  woo: {
+    revenue: number;
+    orders: number;
+    /** Public-dashboard payload; Shopify totals are derived when shopify is omitted. */
+    sharedPayload?: unknown;
+  };
+  shopify?: { revenue: number; orders: number };
 };
 
 export type DashboardGoalTotals = {
@@ -55,8 +62,14 @@ export function useDashboardGoalTotals({
   facebook,
   records,
   tables,
-  woo: { revenue, orders },
+  woo: { revenue, orders, sharedPayload },
+  shopify,
 }: DashboardGoalTotalsInput): DashboardGoalTotals {
+  const resolvedShopify =
+    shopify ??
+    (sharedPayload
+      ? shopifyTotalsFromSharedPayload(sharedPayload)
+      : { revenue: 0, orders: 0 });
   return useMemo(
     () =>
       dashboardGoalTotals({
@@ -65,8 +78,18 @@ export function useDashboardGoalTotals({
         records,
         tables,
         woo: { revenue, orders },
+        shopify: resolvedShopify,
       }),
-    [showAll, facebook, records, tables, revenue, orders],
+    [
+      showAll,
+      facebook,
+      records,
+      tables,
+      revenue,
+      orders,
+      resolvedShopify.revenue,
+      resolvedShopify.orders,
+    ],
   );
 }
 
@@ -84,7 +107,11 @@ export function dashboardGoalTotals(
     facebook: input.facebook,
     google: summarizeGoogleAdsCampaigns(googleRecords, input.tables).campaigns,
   });
-  const store = dashboardStore(input.records, input.woo);
+  const store = dashboardStore(
+    input.records,
+    input.woo,
+    input.shopify ?? { revenue: 0, orders: 0 },
+  );
   return {
     dashboardGoals,
     store,

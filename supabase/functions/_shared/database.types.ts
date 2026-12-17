@@ -14190,6 +14190,457 @@ export type Database = {
         }
         Relationships: []
       }
+      shopify_customers: {
+        Row: {
+          avatar_url: string | null
+          billing: Json | null
+          created_at: string | null
+          email: string | null
+          first_name: string | null
+          id: string
+          last_name: string | null
+          orders_count: number | null
+          raw_data: Json | null
+          role: string | null
+          shipping: Json | null
+          shopify_customer_id: number
+          store_id: string
+          synced_at: string | null
+          tenant_id: string
+          total_spent: number | null
+          updated_at: string | null
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          billing?: Json | null
+          created_at?: string | null
+          email?: string | null
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          orders_count?: number | null
+          raw_data?: Json | null
+          role?: string | null
+          shipping?: Json | null
+          shopify_customer_id: number
+          store_id: string
+          synced_at?: string | null
+          tenant_id: string
+          total_spent?: number | null
+          updated_at?: string | null
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          billing?: Json | null
+          created_at?: string | null
+          email?: string | null
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          orders_count?: number | null
+          raw_data?: Json | null
+          role?: string | null
+          shipping?: Json | null
+          shopify_customer_id?: number
+          store_id?: string
+          synced_at?: string | null
+          tenant_id?: string
+          total_spent?: number | null
+          updated_at?: string | null
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopify_customers_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "shopify_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopify_customers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopify_orders: {
+        Row: {
+          attribution: Json | null
+          billing: Json | null
+          created_at: string | null
+          currency: string | null
+          customer_email: string | null
+          customer_first_name: string | null
+          customer_id: number | null
+          customer_last_name: string | null
+          customer_phone: string | null
+          date_completed: string | null
+          date_created: string | null
+          date_modified: string | null
+          date_paid: string | null
+          discount_total: number | null
+          financial_status: string | null
+          fulfillment_status: string | null
+          id: string
+          line_items: Json | null
+          order_number: string | null
+          payment_method: string | null
+          payment_method_title: string | null
+          raw_data: Json | null
+          shipping: Json | null
+          shipping_total: number | null
+          shopify_order_id: number
+          status: string | null
+          store_id: string
+          subtotal: number | null
+          synced_at: string | null
+          tenant_id: string
+          total: number | null
+          total_tax: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          attribution?: Json | null
+          billing?: Json | null
+          created_at?: string | null
+          currency?: string | null
+          customer_email?: string | null
+          customer_first_name?: string | null
+          customer_id?: number | null
+          customer_last_name?: string | null
+          customer_phone?: string | null
+          date_completed?: string | null
+          date_created?: string | null
+          date_modified?: string | null
+          date_paid?: string | null
+          discount_total?: number | null
+          financial_status?: string | null
+          fulfillment_status?: string | null
+          id?: string
+          line_items?: Json | null
+          order_number?: string | null
+          payment_method?: string | null
+          payment_method_title?: string | null
+          raw_data?: Json | null
+          shipping?: Json | null
+          shipping_total?: number | null
+          shopify_order_id: number
+          status?: string | null
+          store_id: string
+          subtotal?: number | null
+          synced_at?: string | null
+          tenant_id: string
+          total?: number | null
+          total_tax?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          attribution?: Json | null
+          billing?: Json | null
+          created_at?: string | null
+          currency?: string | null
+          customer_email?: string | null
+          customer_first_name?: string | null
+          customer_id?: number | null
+          customer_last_name?: string | null
+          customer_phone?: string | null
+          date_completed?: string | null
+          date_created?: string | null
+          date_modified?: string | null
+          date_paid?: string | null
+          discount_total?: number | null
+          financial_status?: string | null
+          fulfillment_status?: string | null
+          id?: string
+          line_items?: Json | null
+          order_number?: string | null
+          payment_method?: string | null
+          payment_method_title?: string | null
+          raw_data?: Json | null
+          shipping?: Json | null
+          shipping_total?: number | null
+          shopify_order_id?: number
+          status?: string | null
+          store_id?: string
+          subtotal?: number | null
+          synced_at?: string | null
+          tenant_id?: string
+          total?: number | null
+          total_tax?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopify_orders_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "shopify_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopify_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopify_products: {
+        Row: {
+          categories: Json | null
+          created_at: string | null
+          id: string
+          images: Json | null
+          name: string | null
+          price: number | null
+          raw_data: Json | null
+          regular_price: number | null
+          sale_price: number | null
+          shopify_product_id: number
+          sku: string | null
+          slug: string | null
+          status: string | null
+          stock_quantity: number | null
+          stock_status: string | null
+          store_id: string
+          synced_at: string | null
+          tenant_id: string
+          total_sales: number | null
+          type: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          categories?: Json | null
+          created_at?: string | null
+          id?: string
+          images?: Json | null
+          name?: string | null
+          price?: number | null
+          raw_data?: Json | null
+          regular_price?: number | null
+          sale_price?: number | null
+          shopify_product_id: number
+          sku?: string | null
+          slug?: string | null
+          status?: string | null
+          stock_quantity?: number | null
+          stock_status?: string | null
+          store_id: string
+          synced_at?: string | null
+          tenant_id: string
+          total_sales?: number | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          categories?: Json | null
+          created_at?: string | null
+          id?: string
+          images?: Json | null
+          name?: string | null
+          price?: number | null
+          raw_data?: Json | null
+          regular_price?: number | null
+          sale_price?: number | null
+          shopify_product_id?: number
+          sku?: string | null
+          slug?: string | null
+          status?: string | null
+          stock_quantity?: number | null
+          stock_status?: string | null
+          store_id?: string
+          synced_at?: string | null
+          tenant_id?: string
+          total_sales?: number | null
+          type?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopify_products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "shopify_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopify_products_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopify_stores: {
+        Row: {
+          admin_access_token: string
+          agency_id: string | null
+          client_id: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          last_sync_at: string | null
+          notes: string | null
+          shop_domain: string
+          store_name: string | null
+          sync_enabled: boolean
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          admin_access_token: string
+          agency_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_sync_at?: string | null
+          notes?: string | null
+          shop_domain: string
+          store_name?: string | null
+          sync_enabled?: boolean
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          admin_access_token?: string
+          agency_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_sync_at?: string | null
+          notes?: string | null
+          shop_domain?: string
+          store_name?: string | null
+          sync_enabled?: boolean
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopify_stores_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopify_stores_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopify_stores_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopify_stores_shared_tenants: {
+        Row: {
+          id: string
+          shared_at: string
+          shared_by: string | null
+          store_id: string
+          tenant_id: string
+        }
+        Insert: {
+          id?: string
+          shared_at?: string
+          shared_by?: string | null
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          id?: string
+          shared_at?: string
+          shared_by?: string | null
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopify_stores_shared_tenants_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "shopify_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopify_stores_shared_tenants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopify_sync_log: {
+        Row: {
+          customers_synced: number | null
+          error_message: string | null
+          finished_at: string | null
+          id: string
+          orders_synced: number | null
+          products_synced: number | null
+          started_at: string | null
+          status: string
+          store_id: string
+          tenant_id: string
+        }
+        Insert: {
+          customers_synced?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          orders_synced?: number | null
+          products_synced?: number | null
+          started_at?: string | null
+          status?: string
+          store_id: string
+          tenant_id: string
+        }
+        Update: {
+          customers_synced?: number | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          orders_synced?: number | null
+          products_synced?: number | null
+          started_at?: string | null
+          status?: string
+          store_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopify_sync_log_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "shopify_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopify_sync_log_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signature_documents: {
         Row: {
           business_stamp_company_id: string | null

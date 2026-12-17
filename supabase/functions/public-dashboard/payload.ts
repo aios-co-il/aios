@@ -26,6 +26,7 @@ export function buildDashboardPayload(
     tables: publicTables,
     records: allRecords,
     woocommerce: extras.woo,
+    shopify: extras.shopify,
     ahrefs_reports: extras.ahrefsReports,
     seo_ga_records: seoLinked.gaRecords,
     seo_gsc_records: seoLinked.gscRecords,

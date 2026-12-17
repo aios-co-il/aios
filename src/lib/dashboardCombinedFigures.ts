@@ -1,8 +1,3 @@
-import {
-  getAddToCartFromData,
-  getPurchasesFromData,
-  getRevenueFromData,
-} from "@/lib/adsMetrics";
 import type {
   DashboardGoalMetrics,
   DashboardGoalSummary,
@@ -17,7 +12,7 @@ export type DashboardStoreSales = {
   addToCart: number;
 };
 
-export type DashboardRevenueSource = "WooCommerce" | "Analytics";
+export type DashboardRevenueSource = "WooCommerce" | "Shopify" | "Analytics";
 
 /** A store that sold in the range, and where its figures come from. */
 export type DashboardStore = DashboardStoreSales & {
@@ -40,31 +35,7 @@ export type DashboardCombinedSales = DashboardStoreSales & {
   costPerPurchase: number | null;
 };
 
-/**
- * The dashboard's store: WooCommerce when it has revenue or orders in the
- * range, else Analytics when its daily rows have revenue or purchases, else
- * none. Undated Analytics rows (traffic sources) never count, and add-to-cart
- * alone is no sale. The internal dashboard and its share link both decide it
- * here, so they show the same ROAS.
- */
-export function dashboardStore(
-  records: Array<DashboardSourceRecord>,
-  woo: { revenue: number; orders: number },
-): DashboardStore | null {
-  const analytics = analyticsSales(records);
-  if (woo.revenue > 0 || woo.orders > 0) {
-    return {
-      source: "WooCommerce",
-      purchases: woo.orders,
-      revenue: woo.revenue,
-      addToCart: analytics.addToCart,
-    };
-  }
-  if (analytics.revenue > 0 || analytics.purchases > 0) {
-    return { source: "Analytics", ...analytics };
-  }
-  return null;
-}
+export { dashboardStore } from "./dashboardStorePick";
 
 /**
  * The dashboard's combined sales. Without a store, what its sales campaigns
@@ -187,26 +158,6 @@ function salesOverSpend(
     roas: measurable ? sales.revenue / spend : null,
     costPerPurchase: costPerPurchase({ spend, purchases: sales.purchases }),
   };
-}
-
-/** Purchases, revenue and add-to-cart of Analytics' daily rows. */
-function analyticsSales(
-  records: Array<DashboardSourceRecord>,
-): DashboardStoreSales {
-  const sales = { purchases: 0, revenue: 0, addToCart: 0 };
-  for (const record of records) {
-    const data = record.data;
-    if (
-      record._source !== "google_analytics" ||
-      data?.report_type !== "daily"
-    ) {
-      continue;
-    }
-    sales.purchases += getPurchasesFromData(data);
-    sales.revenue += getRevenueFromData(data);
-    sales.addToCart += getAddToCartFromData(data);
-  }
-  return sales;
 }
 
 /** The sales figures of a goal's totals. */

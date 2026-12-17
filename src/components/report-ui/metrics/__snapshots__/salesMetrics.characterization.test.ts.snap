@@ -2,7 +2,7 @@
 
 exports[`SALES_METRICS characterization > computes the same for 4000 seeded figures 1`] = `
 {
-  "digest": "041a7becbe7b2be7ab92d8aa5c0048844a35876c85de723d2622f028aad9b032",
+  "digest": "fe8f15a46cc46066788d9478244903c38453f773c9982531aa1e0682f983b5d4",
   "distinct": 2019,
 }
 `;
@@ -96,6 +96,7 @@ exports[`SALES_METRICS characterization > keeps every metric's settings 1`] = `
     "goodWhen": "up",
     "hooks": [
       "available",
+      "source",
     ],
     "icon": "Store",
     "key": "wooRevenue",
@@ -111,6 +112,7 @@ exports[`SALES_METRICS characterization > keeps every metric's settings 1`] = `
     "goodWhen": "up",
     "hooks": [
       "available",
+      "source",
     ],
     "icon": "Store",
     "key": "wooOrders",

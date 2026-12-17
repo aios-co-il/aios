@@ -64,7 +64,13 @@ BEGIN
       ('woocommerce_customers', 'id'),
       ('woocommerce_orders', 'id'),
       ('woocommerce_products', 'id'),
-      ('woocommerce_sync_log', 'id')
+      ('woocommerce_sync_log', 'id'),
+      ('shopify_stores', 'id'),
+      ('shopify_stores_shared_tenants', 'id'),
+      ('shopify_orders', 'id'),
+      ('shopify_products', 'id'),
+      ('shopify_customers', 'id'),
+      ('shopify_sync_log', 'id')
     ) AS t (table_name, column_name)
   LOOP
     v_rel := to_regclass(format('public.%I', k.table_name));
