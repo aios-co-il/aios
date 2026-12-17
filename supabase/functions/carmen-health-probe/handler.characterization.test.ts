@@ -1,3 +1,4 @@
+import { fixedDate } from "../_shared/testing/fixed-date.test-fixture.ts";
 // Characterization of carmen-health-probe: runs the 65 scenarios of
 // characterization.test-fixture.ts through the served handler (service-role
 // caller, fixed clock, recording fake network) and pins a SHA-256 of every
@@ -5,7 +6,6 @@
 // before the split into probes/ (develop's index.ts) and the split gives the
 // same one; a change in behaviour changes the digest. Re-measured 2026-12-13
 // for one health digest per recipient (all digests built, then sent).
-// deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   ENV_KEYS,
@@ -42,19 +42,12 @@ Deno.test(
     try {
       Deno.env.set("SUPABASE_URL", "http://sb.test");
       Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "svc-key");
-      (globalThis as any).Date = class extends RealDate {
-        constructor(...a: Array<any>) {
-          super(...((a.length ? a : [FIXED]) as [number]));
-        }
-        static override now() {
-          return FIXED;
-        }
-      };
+      globalThis.Date = fixedDate(RealDate, FIXED);
       performance.now = () => 1000;
-      (Deno as any).serve = (h: any) => {
+      Reflect.set(Deno, "serve", (h: (req: Request) => Promise<Response>) => {
         handler = h;
         return {};
-      };
+      });
       globalThis.fetch = recordingFetch(() => current!, log);
       await import("./index.ts");
 
@@ -121,7 +114,7 @@ Deno.test(
     } finally {
       globalThis.Date = saved.Date;
       globalThis.fetch = saved.fetch;
-      (Deno as any).serve = saved.serve;
+      Reflect.set(Deno, "serve", saved.serve);
       performance.now = saved.now;
       for (const [k, v] of Object.entries(savedEnv)) {
         if (v === undefined) {

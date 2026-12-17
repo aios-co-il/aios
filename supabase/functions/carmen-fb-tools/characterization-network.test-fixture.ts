@@ -1,7 +1,6 @@
 // Fake network for handler.characterization.test.ts: answers Meta Graph and
 // Supabase REST/storage calls from the current scenario and records every
 // outbound request.
-// deno-lint-ignore-file no-explicit-any
 
 export interface GraphAnswer {
   s?: number;
@@ -54,7 +53,7 @@ function rest(sc: Scenario, u: URL, method: string, hdr: Headers): Response {
   }
   const single = (hdr.get("accept") || "").includes("vnd.pgrst.object");
   const key = `${method} ${u.pathname.replace("/rest/v1/", "")}`;
-  let d: any = sc.data[key];
+  let d: unknown = sc.data[key];
   if (d === undefined) {
     d = [];
   }
@@ -75,15 +74,28 @@ export function recordingFetch(
 ): typeof fetch {
   let posts = 0;
   let last: Scenario | undefined;
-  return (async (input: any, init: any = {}) => {
+  return (async (
+    input: Parameters<typeof fetch>[0],
+    init: RequestInit = {},
+  ) => {
     const sc = scenario();
     if (sc !== last) {
       last = sc;
       posts = 0;
     }
-    const url = typeof input === "string" ? input : input.url;
-    const method = init.method || input.method || "GET";
-    const hdr = new Headers(init.headers || input.headers);
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
+    const method =
+      init.method ||
+      (input instanceof Request ? input.method : undefined) ||
+      "GET";
+    const hdr = new Headers(
+      init.headers || (input instanceof Request ? input.headers : undefined),
+    );
     log.push({
       method,
       url: decodeURIComponent(url),

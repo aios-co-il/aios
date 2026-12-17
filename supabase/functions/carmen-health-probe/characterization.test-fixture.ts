@@ -1,6 +1,5 @@
 // Scenarios for handler.characterization.test.ts (env keys, stored data,
 // provider answers, failures and digest delivery).
-// deno-lint-ignore-file no-explicit-any
 import type {
   Answer,
   Scenario,

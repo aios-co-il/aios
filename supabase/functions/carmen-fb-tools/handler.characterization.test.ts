@@ -1,9 +1,9 @@
+import { fixedDate } from "../_shared/testing/fixed-date.test-fixture.ts";
 // Characterization of carmen-fb-tools: runs the scenarios of
 // characterization.test-fixture.ts through the served handler (fixed clock,
 // recording fake Meta Graph and Supabase) and pins a SHA-256 of every
 // response and every outbound call. The digest was measured under Deno 2 on
 // develop's handler before the split into one file per Meta action.
-// deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   recordingFetch,
@@ -55,18 +55,11 @@ Deno.test(
     try {
       Deno.env.set("SUPABASE_URL", "http://sb.test");
       Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "svc-key");
-      (globalThis as any).Date = class extends RealDate {
-        constructor(...a: Array<any>) {
-          super(...((a.length ? a : [FIXED]) as [number]));
-        }
-        static override now() {
-          return FIXED;
-        }
-      };
-      (Deno as any).serve = (h: any) => {
+      globalThis.Date = fixedDate(RealDate, FIXED);
+      Reflect.set(Deno, "serve", (h: (req: Request) => Promise<Response>) => {
         handler = h;
         return {};
-      };
+      });
       globalThis.fetch = recordingFetch(() => current!, log);
       await import("./index.ts");
 
@@ -111,7 +104,7 @@ Deno.test(
     } finally {
       globalThis.Date = saved.Date;
       globalThis.fetch = saved.fetch;
-      (Deno as any).serve = saved.serve;
+      Reflect.set(Deno, "serve", saved.serve);
       for (const [k, v] of Object.entries(savedEnv)) {
         if (v === undefined) {
           Deno.env.delete(k);
