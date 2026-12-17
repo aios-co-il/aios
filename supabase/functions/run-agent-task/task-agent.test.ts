@@ -1,3 +1,6 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
+import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import { findTaskAgent } from "./task-agent.ts";
 
@@ -9,34 +12,17 @@ const AGENTS: Array<Agent> = [
   { id: "foreign-own", tenant_id: "t-other", active: true },
 ];
 
-/** A fake supabase client that applies eq filters to AGENTS and records them. */
+/** The real typed client against the shared REST fixture, recording the tenant filters. */
 function fakeDb(agents: Array<Agent>) {
-  const queries: Array<Array<[string, unknown]>> = [];
-  const db = {
-    from(table: string) {
-      assertStrictEquals(table, "ai_agents");
-      const filters: Array<[string, unknown]> = [];
-      queries.push(filters);
-      const q = {
-        select: () => q,
-        limit: () => q,
-        eq(col: string, val: unknown) {
-          filters.push([col, val]);
-          return q;
-        },
-        maybeSingle: async () => ({
-          data:
-            agents.find((a) =>
-              filters.every(
-                ([c, v]) => (a as Record<string, unknown>)[c] === v,
-              ),
-            ) ?? null,
-        }),
-      };
-      return q;
-    },
-  };
-  return { db, queries };
+  const http = fakeSupabaseHttp({
+    supabaseUrl: "https://task-agent.test",
+    tables: { ai_agents: agents },
+  });
+  const db = createClient<Database>("https://task-agent.test", "fixture", {
+    auth: { persistSession: false },
+    global: { fetch: http.fetch },
+  });
+  return { db, queries: http.calls };
 }
 
 Deno.test("findTaskAgent stays inside the task's tenant", async (t) => {
@@ -68,10 +54,15 @@ Deno.test("findTaskAgent stays inside the task's tenant", async (t) => {
         tenant_id: "t-mine",
       });
       assertStrictEquals(agent?.id, "mine-active");
-      assertEquals(queries[1], [
-        ["tenant_id", "t-mine"],
-        ["active", true],
-      ]);
+      assertEquals(
+        [...queries[1].url.searchParams].filter(
+          ([key]) => key === "tenant_id" || key === "active",
+        ),
+        [
+          ["tenant_id", "eq.t-mine"],
+          ["active", "eq.true"],
+        ],
+      );
     },
   );
   await t.step("a tenant with no active agent gets none", async () => {

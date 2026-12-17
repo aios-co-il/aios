@@ -1,18 +1,7 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { Tables } from "../_shared/database.types.ts";
 
 type AgentRow = Pick<Tables<"ai_agents">, "id">;
-
-/** The query seam used by production and the tenant-isolation fixture. */
-interface AgentQuery {
-  select(columns: string): AgentQuery;
-  eq(column: string, value: string | boolean): AgentQuery;
-  limit(count: number): AgentQuery;
-  maybeSingle(): PromiseLike<{ data: AgentRow | null }>;
-}
-
-interface AgentClient {
-  from(table: "ai_agents"): { select(columns: string): AgentQuery };
-}
 
 /**
  * The agent that runs a task: the task's own agent, else any active agent, and
@@ -20,7 +9,7 @@ interface AgentClient {
  * no agent, so the task fails instead of running under another tenant's agent.
  */
 export async function findTaskAgent(
-  supabase: AgentClient,
+  supabase: DbClient,
   task: { agent_id?: string | null; tenant_id?: string | null },
 ): Promise<AgentRow | null> {
   if (!task.tenant_id) {
