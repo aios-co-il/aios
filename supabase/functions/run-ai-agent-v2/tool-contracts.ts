@@ -32,8 +32,12 @@ export function readMcpTool(value: unknown) {
 
 const mcpResultSchema = z.object({ result: runtimePayloadSchema });
 
-/** Extract only the protocol result, retaining bare JSON responses for compatibility. */
+/** Read the protocol result with the existing nullish-envelope fallback. */
 export function readMcpResult(value: unknown) {
-  const p = mcpResultSchema.safeParse(value);
-  return p.success ? p.data.result : runtimePayloadSchema.parse(value);
+  const wire = runtimePayloadSchema.parse(value);
+  if (wire === null) {
+    throw new Error("Null MCP response");
+  }
+  const parsed = mcpResultSchema.safeParse(wire);
+  return parsed.success ? (parsed.data.result ?? wire) : wire;
 }

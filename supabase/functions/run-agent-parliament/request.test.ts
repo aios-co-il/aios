@@ -34,10 +34,12 @@ Deno.test("readHistory keeps object entries as role/content text", () => {
     readHistory([
       { role: "user", content: "hi" },
       { role: "assistant" },
+      { role: "assistant", content: null },
       { role: 1, content: 2 },
     ]),
     [
       { role: "user", content: "hi" },
+      { role: "assistant", content: "" },
       { role: "assistant", content: "" },
     ],
   );
