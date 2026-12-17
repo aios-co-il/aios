@@ -1,5 +1,5 @@
 import type { Database } from "../_shared/database.types.ts";
-import { errorMessageOr } from "../_shared/errors/error-value.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
@@ -59,7 +59,7 @@ export async function recentDispatchContext(
   } catch (e) {
     console.error(
       "[claude-mcp] recentDispatchContext failed:",
-      errorMessageOr(e),
+      getErrorMessage(e),
     );
     return "";
   }
@@ -92,6 +92,6 @@ export async function logDispatch(args: {
       session_url: args.sessionUrl || null,
     });
   } catch (e) {
-    console.error("[claude-mcp] logDispatch failed:", errorMessageOr(e));
+    console.error("[claude-mcp] logDispatch failed:", getErrorMessage(e));
   }
 }

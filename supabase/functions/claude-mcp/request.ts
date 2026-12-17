@@ -1,5 +1,5 @@
 import { readClaudeRequest } from "./requestBody.ts";
-import { errorMessageOr } from "../_shared/errors/error-value.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { PROTOCOL_VERSION, SERVER_INFO, corsHeaders } from "./config.ts";
 import { TOOLS } from "./tools/schemas.ts";
 import { rpcError, rpcResult } from "./rpc.ts";
@@ -78,9 +78,7 @@ export async function handleRequest(req: Request): Promise<Response> {
         } catch (e) {
           // Surface tool failures as an MCP tool error so the agent sees them.
           return rpcResult(id, {
-            content: [
-              { type: "text", text: `❌ ${String(errorMessageOr(e))}` },
-            ],
+            content: [{ type: "text", text: `❌ ${getErrorMessage(e)}` }],
             isError: true,
           });
         }
@@ -90,7 +88,7 @@ export async function handleRequest(req: Request): Promise<Response> {
         return rpcError(id, -32601, `Method not found: ${method}`);
     }
   } catch (e) {
-    console.error("[claude-mcp]", errorMessageOr(e));
-    return rpcError(id, -32603, `Internal error: ${String(errorMessageOr(e))}`);
+    console.error("[claude-mcp]", getErrorMessage(e));
+    return rpcError(id, -32603, `Internal error: ${getErrorMessage(e)}`);
   }
 }
