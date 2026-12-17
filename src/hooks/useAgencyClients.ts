@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 
+export { getClientIntegrationSelect } from "@/lib/tenantIntegrationsClient";
+
 export interface AgencyOption {
   id: string;
   name: string;

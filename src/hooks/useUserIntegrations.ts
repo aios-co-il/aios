@@ -9,6 +9,8 @@ import {
 } from "@/lib/tenantIntegrationsClient";
 import { isReportTenantScopedIntegration } from "@/lib/reportIntegrationTypes";
 
+export { getClientIntegrationSelect } from "@/lib/tenantIntegrationsClient";
+
 /**
  * Fetches integrations the current user has access to:
  * 1. Own integrations (user_id = currentUserId)

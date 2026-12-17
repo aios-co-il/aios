@@ -1,7 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   Webhook,
   Facebook,
@@ -26,8 +25,8 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/contexts/TenantContext";
-import { useHasIntegrationAccess } from "@/hooks/useUserIntegrations";
-
+// prettier-ignore
+import { getClientIntegrationSelect, useHasIntegrationAccess } from "@/hooks/useUserIntegrations";
 interface IntegrationCardProps {
   icon: React.ReactNode;
   title: string;
@@ -101,7 +100,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "green_api")
         .eq("is_active", true)
@@ -120,7 +119,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "manus_wa")
         .eq("is_active", true)
@@ -158,7 +157,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "facebook")
         .eq("is_active", true)
@@ -177,7 +176,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "manychat")
         .eq("is_active", true)
@@ -199,7 +198,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "google_ads_make")
         .eq("is_active", true)
@@ -232,7 +231,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "ahrefs")
         .eq("is_active", true)
@@ -252,7 +251,7 @@ export default function Integrations() {
       // Check DataForSEO first
       const { data: dfData } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "dataforseo")
         .eq("is_active", true)
@@ -263,7 +262,7 @@ export default function Integrations() {
       // Fallback to SerpAPI
       const { data: serpData } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "serpapi")
         .eq("is_active", true)
@@ -282,7 +281,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "sumit")
         .eq("is_active", true)
@@ -334,7 +333,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "manus")
         .eq("is_active", true)
@@ -422,7 +421,7 @@ export default function Integrations() {
       }
       const { data } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenantId)
         .eq("integration_type", "tiktok")
         .eq("is_active", true)

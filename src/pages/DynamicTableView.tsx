@@ -3,7 +3,6 @@ import { toPng } from "html-to-image";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   type AdsReportView,
   useContinentsReportView,
@@ -107,7 +106,8 @@ import {
 import { PreviousPeriodToggle } from "@/components/reports/PreviousPeriod/PreviousPeriodToggle";
 import { previousReportRecords } from "@/components/reports/PreviousPeriod/previousReportRecords";
 import { usePreviousPeriodRecords } from "@/components/reports/PreviousPeriod/usePreviousPeriodRecords";
-import { isSeoReportSource } from "@/lib/seoReports";
+// prettier-ignore
+import { getClientIntegrationSelect, isSeoReportSource } from "@/lib/seoReports";
 import {
   fetchWooReportAttribution,
   getDynamicTableDateRangeIso,
@@ -986,7 +986,7 @@ export default function DynamicTableView({
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", table.tenant_id)
         .eq("integration_type", "make_api")
         .maybeSingle();

@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useTenantPath } from "@/hooks/useTenantPath";
-import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   Card,
   CardContent,
@@ -45,8 +44,8 @@ import {
 } from "lucide-react";
 import { ShareIntegrationTenantsDialog } from "@/components/forms/ShareIntegrationTenantsDialog";
 import { IntegrationVisibilitySelector } from "@/components/forms/IntegrationVisibilitySelector";
-import { manusWebhookSecretToSave } from "@/lib/manusWebhookSecret";
-
+// prettier-ignore
+import { getClientIntegrationSelect, manusWebhookSecretToSave } from "@/lib/manusWebhookSecret";
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string) || "";
 
 type Integration = {
@@ -55,7 +54,6 @@ type Integration = {
   settings: any;
   is_active: boolean;
   created_at: string;
-  api_token_last_4?: string | null;
 };
 
 export type ManusWhatsAppSettingsProps = {
@@ -85,7 +83,7 @@ export default function ManusWhatsAppSettings({
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", tenantId)
         .eq("user_id", userId)
         .eq("integration_type", "manus_wa")
@@ -189,6 +187,9 @@ export default function ManusWhatsAppSettings({
         instance_id: form.instanceId,
         is_active: true,
         display_name: form.displayName.trim(),
+        ...(form.apiKey
+          ? { api_key: form.apiKey, api_token_last_4: form.apiKey.slice(-4) }
+          : {}),
         settings: {
           ...existingSettings,
           instance_id: form.instanceId,
@@ -196,10 +197,6 @@ export default function ManusWhatsAppSettings({
           country_code: form.countryCode || "972",
         },
       };
-      if (form.apiKey) {
-        payload.api_key = form.apiKey;
-        payload.api_token_last_4 = form.apiKey.slice(-4);
-      }
       if (editingId) {
         const { error } = await supabase
           .from("tenant_integrations")
