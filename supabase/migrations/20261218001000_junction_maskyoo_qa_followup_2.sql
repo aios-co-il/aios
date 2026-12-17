@@ -1,5 +1,6 @@
--- QA follow-up for 20261217233000: maskyoo tenant client check without clients RLS,
--- user_managed_agencies shared agencies + atomic replace RPC.
+-- QA follow-up for 20261217233000 (runs after 20261217235000 agencies_clients):
+-- maskyoo tenant client check without clients RLS, user_managed_agencies shared
+-- agencies + atomic replace RPC.
 
 -- True when client_id belongs to tenant_id (no caller clients RLS); false when either is null.
 CREATE OR REPLACE FUNCTION public.client_belongs_to_tenant(
