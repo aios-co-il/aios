@@ -45,6 +45,56 @@ Deno.test(
   },
 );
 
+Deno.test("update_task throws when the before row lookup fails", async () => {
+  const fixture = executorClient(
+    [
+      new Response(JSON.stringify({ message: "before lookup failed" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ],
+    200,
+    MANAGER_SCOPE,
+  );
+
+  await assertRejects(() =>
+    executeUpdateTask({ task_id: "task", title: "Updated" }, fixture.context),
+  );
+});
+
+Deno.test(
+  "update_task throws when the movedClient agency lookup fails",
+  async () => {
+    const beforeTask = {
+      id: "task",
+      title: "Task",
+      due_date: null,
+      due_time: null,
+      duration_minutes: null,
+      campaigner_id: null,
+      google_calendar_event_id: null,
+    };
+    const fixture = executorClient(
+      [
+        beforeTask,
+        new Response(JSON.stringify({ message: "client lookup failed" }), {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ],
+      200,
+      MANAGER_SCOPE,
+    );
+
+    await assertRejects(() =>
+      executeUpdateTask(
+        { task_id: "task", client_id: "client-2" },
+        fixture.context,
+      ),
+    );
+  },
+);
+
 describe("executeUpdateTask linked id tenant checks", () => {
   const beforeTask = {
     id: "task",

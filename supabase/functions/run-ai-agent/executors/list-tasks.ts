@@ -1,6 +1,9 @@
-import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { optionalToolNumberSchema } from "../tool-input-schemas.ts";
+import {
+  optionalToolNumberSchema,
+  optionalToolTextSchema,
+  toolInputObjectSchema,
+} from "../tool-input-schemas.ts";
 import { Constants } from "../../_shared/database.types.ts";
 import type { ListTasksArgs } from "./task-queries.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -33,11 +36,11 @@ export async function executeListTasks(
   if (filterValue) {
     query = query.eq("status", filterValue);
   }
-  if (args.client_id) {
+  if (input.client_id) {
     if (callerCampaignerId && !bypassCampaignerScope) {
-      await assertCallerCanAccessClient(supabase, args.client_id, callerScope);
+      await assertCallerCanAccessClient(supabase, input.client_id, callerScope);
     }
-    query = query.eq("client_id", args.client_id);
+    query = query.eq("client_id", input.client_id);
   } else if (callerCampaignerId && !bypassCampaignerScope) {
     const { data: links } = await supabase
       .from("client_team")
@@ -68,6 +71,7 @@ export async function executeListTasks(
 const listTasksInputSchema = toolInputObjectSchema.pipe(
   z.object({
     limit: optionalToolNumberSchema,
+    client_id: optionalToolTextSchema,
     status: z.preprocess(
       (value) => value || undefined,
       z.enum(Constants.public.Enums.task_status).optional(),

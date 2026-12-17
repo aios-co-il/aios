@@ -34,6 +34,16 @@ export const clientMutationsTools = [
           type: "string",
           description: "תאריך לדבר עם הלקוח בפורמט YYYY-MM-DD",
         },
+        start_date: {
+          type: "string",
+          description:
+            "תאריך התחלת עבודה בפורמט YYYY-MM-DD; null או מחרוזת ריקה מנקים את השדה",
+        },
+        end_date: {
+          type: "string",
+          description:
+            "תאריך סיום עבודה בפורמט YYYY-MM-DD; null או מחרוזת ריקה מנקים את השדה",
+        },
       },
       required: ["client_id"],
     },

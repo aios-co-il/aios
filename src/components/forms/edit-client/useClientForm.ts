@@ -19,6 +19,22 @@ export function useClientForm(client: any) {
   // edited state is current where the loader and the save check it.
   const { dirtyFields } = form.formState;
   const savedAdLinks = useClientAdLinks(client?.id);
+  const clientId = client?.id as string | undefined;
+  const clientStartDate = client?.start_date as string | null | undefined;
+  const clientEndDate = client?.end_date as string | null | undefined;
+  useEffect(() => {
+    for (const [field, value] of [
+      ["start_date", clientStartDate],
+      ["end_date", clientEndDate],
+    ] as const) {
+      if (!form.getFieldState(field).isDirty) {
+        form.resetField(field, {
+          defaultValue: value || "",
+        });
+      }
+    }
+  }, [form, clientId, clientStartDate, clientEndDate]);
+
   useEffect(() => {
     if (!savedAdLinks.loaded) {
       return;
