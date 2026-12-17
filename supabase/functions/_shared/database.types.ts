@@ -19461,6 +19461,15 @@ export type Database = {
         Args: { p_slugs: string[]; p_tenant_id: string }
         Returns: undefined
       }
+      caller_can_manage_agency_link: {
+        Args: {
+          p_agency_id: string
+          p_need_write: boolean
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       caller_can_read_tenant: {
         Args: { p_tenant_id: string }
         Returns: boolean
@@ -21041,6 +21050,14 @@ export type Database = {
             Returns: Json
           }
         | { Args: { p_item_id: string; p_options: Json }; Returns: Json }
+      prune_orphan_sales_person_agencies: {
+        Args: { p_sales_person_id: string }
+        Returns: number
+      }
+      prune_orphan_user_managed_agencies: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: number
+      }
       pulse_open_integration_disconnects: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -21319,6 +21336,10 @@ export type Database = {
         Returns: boolean
       }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
+      resolve_managed_agencies_tenant: {
+        Args: { p_user_id: string }
+        Returns: string
+      }
       resolve_send_recipient: {
         Args: {
           p_address: string
