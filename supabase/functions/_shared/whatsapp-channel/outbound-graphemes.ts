@@ -50,9 +50,9 @@ export function sliceGraphemes(text: string, max: number): string {
   return out;
 }
 
-function insideCodeFence(text: string, index: number): boolean {
-  const before = text.slice(0, index);
-  const fences = before.match(/```/g);
+/** Whether [text] leaves a ``` code block open. */
+export function insideOpenFence(text: string): boolean {
+  const fences = text.match(/```/g);
   return fences !== null && fences.length % 2 === 1;
 }
 
@@ -69,12 +69,12 @@ export function pickBreakIndex(chunk: string, maxChars: number): number {
   }
   for (const marker of ["\n\n", "\n", " "]) {
     const at = head.lastIndexOf(marker);
-    if (at > 0 && !insideCodeFence(chunk, at)) {
+    if (at > 0 && !insideOpenFence(chunk.slice(0, at))) {
       return at + (marker === " " ? 0 : marker.length);
     }
   }
   const open = head.lastIndexOf("```");
-  if (open > head.length / 2 && insideCodeFence(chunk, open + 3)) {
+  if (open > head.length / 2 && insideOpenFence(chunk.slice(0, open + 3))) {
     return open;
   }
   const line = head.lastIndexOf("\n");

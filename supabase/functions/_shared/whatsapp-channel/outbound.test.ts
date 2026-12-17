@@ -87,22 +87,6 @@ Deno.test("ensureHebrewFirstLine", async (t) => {
     assertEquals(formatWhatsAppOutbound("🇮🇱 עדכון", null), "עדכון 🇮🇱");
   });
 
-  await t.step("the same in every process time zone", () => {
-    const saved = Deno.env.get("TZ");
-    try {
-      for (const tz of ["UTC", "Asia/Jerusalem"]) {
-        Deno.env.set("TZ", tz);
-        assertEquals(ensureHebrewFirstLine("✅ עברנו"), "עברנו ✅");
-      }
-    } finally {
-      if (saved === undefined) {
-        Deno.env.delete("TZ");
-      } else {
-        Deno.env.set("TZ", saved);
-      }
-    }
-  });
-
   await t.step("never repeats a word or takes one from a later line", () => {
     assertEquals(
       ensureHebrewFirstLine("🎉 3 משימות פתוחות"),

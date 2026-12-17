@@ -3,7 +3,11 @@
  * the first chunk leaves room for the reply's own label, the others for "המשך:", and the last
  * allowed chunk for the truncation marker.
  */
-import { graphemeCount, pickBreakIndex } from "./outbound-graphemes.ts";
+import {
+  graphemeCount,
+  insideOpenFence,
+  pickBreakIndex,
+} from "./outbound-graphemes.ts";
 import { MAX_WHATSAPP_SEGMENT_CHARS } from "./outbound-split-limits.ts";
 
 /** The label of every segment after the first. */
@@ -45,11 +49,6 @@ export function labelLineGraphemes(labelLine: string | null): number {
 /** Graphemes left for the body in a segment whose label takes [overhead]. */
 function bodyBudget(overhead: number): number {
   return Math.max(80, MAX_WHATSAPP_SEGMENT_CHARS - overhead);
-}
-
-function insideOpenFence(text: string): boolean {
-  const fences = text.match(/```/g);
-  return fences !== null && fences.length % 2 === 1;
 }
 
 /**

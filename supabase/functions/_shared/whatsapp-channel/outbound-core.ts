@@ -17,7 +17,7 @@ export type WhatsAppOutboundLabel = {
 };
 
 /** Opens the label of a reply whose route has no Hebrew name: "מענה מ-CTO:". */
-export const HEBREW_REPLY_WORD = "מענה";
+const HEBREW_REPLY_WORD = "מענה";
 
 const KNOWN_AGENT_LABEL_PREFIXES: Array<RegExp> = [
   /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה)(?:\s*bot)?\s*direct\s*:\s*/iu,
@@ -31,7 +31,7 @@ const LEGACY_ROBOT_PREFIX = /^\s*🤖\s*(?:grok|cursor|claude|codex)\s*:\s*/iu;
 const SYMBOL_GRAPHEME = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
 
 /** Whether [text] opens with a Hebrew (or Arabic) letter. */
-export function startsWithRtlLetter(text: string): boolean {
+function startsWithRtlLetter(text: string): boolean {
   const code = text.codePointAt(0);
   if (code === undefined) {
     return false;
