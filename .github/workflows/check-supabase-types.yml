@@ -48,9 +48,6 @@ jobs:
           if [ -n "$(git status --porcelain)" ]; then
             git status --short
             git diff --stat
-            git diff > /tmp/supabase-types.diff || true
-            wc -c /tmp/supabase-types.diff
-            head -c 12000 /tmp/supabase-types.diff
             echo "::error::Generated Supabase types differ from the committed ones. Run ./scripts/gen-types.sh --local after 'supabase db start' and commit both generated files."
             exit 1
           fi
