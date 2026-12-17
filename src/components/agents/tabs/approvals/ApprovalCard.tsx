@@ -1,3 +1,4 @@
+import { readExecutionResult } from "./executionResult";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle, Clock, ShieldAlert } from "lucide-react";
@@ -17,9 +18,7 @@ export function ApprovalCard({
 }) {
   const decide = useApprovalDecision(item);
   const expired = item.expires_at && new Date(item.expires_at) < new Date();
-  const result = item.execution_result as {
-    error?: string | number | boolean | null;
-  } | null;
+  const result = readExecutionResult(item.execution_result);
 
   return (
     <Card className="p-4 space-y-3">
