@@ -10,6 +10,22 @@ import {
   isAnonToken,
   type ManusSendAuthInput,
 } from "./send-auth.ts";
+import type { LineGatewayContext } from "../_shared/wa-gateway/line-gateway-url.ts";
+import { resolveLineRoute } from "./line-gateway.ts";
+
+/** The line's gateway route, or a 400 when settings.gateway_url is disallowed. */
+export function lineRouteOrRefusal(
+  settings: unknown,
+  manusBase: string,
+  headers: Record<string, string>,
+  context?: LineGatewayContext,
+): Response | { base: string; own: boolean } {
+  const routed = resolveLineRoute(settings, manusBase, context);
+  if (!routed.ok) {
+    return json(routed.body, 400, headers);
+  }
+  return routed.route;
+}
 
 /** 401 for the public anon key, which no action accepts. */
 export function anonRefusal(
