@@ -128,6 +128,33 @@ BEGIN
   END IF;
   RESET ROLE;
 
+  INSERT INTO public.user_managed_agencies (user_id, agency_id) VALUES
+    (v_owner_a, v_agency_a),
+    (v_owner_b, v_agency_a);
+
+  PERFORM pg_temp.qa_sign_in(v_owner_b);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_rows
+  FROM public.user_managed_agencies
+  WHERE user_id = v_owner_a;
+  IF v_rows > 0 THEN
+    RAISE EXCEPTION 'owner B must not see tenant A user links to the shared agency (saw %)', v_rows;
+  END IF;
+  BEGIN
+    UPDATE public.user_managed_agencies
+    SET user_id = v_owner_b
+    WHERE user_id = v_owner_a AND agency_id = v_agency_a;
+    GET DIAGNOSTICS v_rows = ROW_COUNT;
+    IF v_rows > 0 THEN
+      RAISE EXCEPTION 'owner B must not reassign a tenant A user link';
+    END IF;
+  EXCEPTION
+    WHEN insufficient_privilege THEN NULL;
+    WHEN unique_violation THEN
+      RAISE EXCEPTION 'owner B reassign must be denied by RLS, not the unique index';
+  END;
+  RESET ROLE;
+
   PERFORM pg_temp.qa_sign_in(v_owner_a);
   SET LOCAL ROLE authenticated;
   BEGIN
