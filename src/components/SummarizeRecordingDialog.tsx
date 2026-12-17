@@ -50,7 +50,6 @@ const FOCUS_OPTIONS = [
   { key: "pain_points", label: "נקודות כאב של הלקוח" },
   { key: "pricing", label: "הצעות מחיר ותמחור" },
   { key: "next_steps", label: "שלבים הבאים" },
-  { key: "key_quotes", label: "ציטוטים מרכזיים" },
 ];
 
 // ── Component ─────────────────────────────────────────────────

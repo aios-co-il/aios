@@ -13,7 +13,7 @@ export interface MarketingBriefOptions {
   client_id: string;
   recording_id?: string | null;
   fileUrl: string;
-  source: string; // e.g. 'zoom_meeting' | 'chrome_extension'
+  source: string;
 }
 
 export async function maybeCreateMarketingBrief(
@@ -64,7 +64,6 @@ export async function maybeCreateMarketingBrief(
         let firstWorkItemId: string | null = null;
 
         for (const track of tracks) {
-          // A summarizer retry must not create the same brief twice.
           if (recording_id) {
             const { data: existing } = await admin
               .from("marketing_work_items")
@@ -82,7 +81,6 @@ export async function maybeCreateMarketingBrief(
             }
           }
 
-          // A client can have duplicate pipelines: the oldest one, as the department screens use.
           const { data: pipelines } = await admin
             .from("marketing_pipelines")
             .select("id")

@@ -1,7 +1,10 @@
+// DOCX upload, recording row, attachments, and meeting rename from a summary.
 import { buildDocx } from "./docx.ts";
-import { summaryExtrasForRecording } from "./extras.ts";
 import { nameMeetingFromSummary } from "./name-from-summary.ts";
 import { summaryMdWithPlaybackForRecording } from "./playback-link.ts";
+import { persistRecordingSummary } from "./save-recording-summary.ts";
+import { summaryExtrasForRecording } from "./extras.ts";
+import type { SummaryExtras } from "./extras-parse.ts";
 
 export interface SaveSummaryOptions {
   tenant_id: string;
@@ -20,7 +23,10 @@ export interface SaveSummaryOptions {
   /** The model that wrote the summary, saved on the recording (aios#1769). */
   model?: string | null;
   /** Short version and tasks the writer already made; null skips them, unset derives them. */
-  extras?: Awaited<ReturnType<typeof summaryExtrasForRecording>>;
+  extras?:
+    | SummaryExtras
+    | null
+    | Awaited<ReturnType<typeof summaryExtrasForRecording>>;
 }
 
 export async function saveSummaryForTarget(
@@ -90,29 +96,21 @@ export async function saveSummaryForTarget(
   };
 
   if (recording_id) {
-    const extras =
-      opts.extras !== undefined
-        ? opts.extras
-        : await summaryExtrasForRecording(
-            admin,
-            tenant_id,
-            recording_id,
-            summary,
-          );
-    const { error: recordingError } = await admin
-      .from("zoom_recordings")
-      // deno-lint-ignore no-explicit-any
-      .update({
-        summary_file_url: fileUrl,
-        summary_md: summaryMd,
-        summary_short: extras?.short ?? null,
-        summary_tasks: extras?.tasks ?? null,
-        summary_model: model ?? null,
-        summary_generated_at: new Date().toISOString(),
-      } as any)
-      .eq("tenant_id", tenant_id)
-      .eq("id", recording_id);
-    if (recordingError) {
+    try {
+      await persistRecordingSummary(admin, {
+        tenantId: tenant_id,
+        recordingId: recording_id,
+        summary: summaryMd,
+        extrasFromSummary: summary,
+        fileUrl,
+        model,
+        extras: opts.extras,
+      });
+    } catch (recordingError) {
+      const message =
+        recordingError instanceof Error
+          ? recordingError.message
+          : String(recordingError);
       const { error: removeError } = await admin.storage
         .from("recordings")
         .remove([fileName]);
@@ -122,9 +120,7 @@ export async function saveSummaryForTarget(
           error: removeError.message,
         });
       }
-      throw new Error(
-        `saving the summary on the recording failed: ${recordingError.message}`,
-      );
+      throw new Error(`saving the summary on the recording failed: ${message}`);
     }
   }
 
