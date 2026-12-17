@@ -262,12 +262,18 @@ BEGIN
   RETURNING id INTO v_rls_tenant;
   INSERT INTO public.tenant_users (user_id, tenant_id, role)
   VALUES (v_owner, v_rls_tenant, 'owner');
+  INSERT INTO public.user_active_tenant (user_id, tenant_id)
+  VALUES (v_owner, v_rls_tenant)
+  ON CONFLICT (user_id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id;
 
   SELECT u.id INTO v_member FROM auth.users u
   WHERE NOT public.is_super_admin(u.id) AND u.id <> v_owner ORDER BY u.id LIMIT 1;
   IF v_member IS NOT NULL THEN
     INSERT INTO public.tenant_users (user_id, tenant_id, role)
     VALUES (v_member, v_rls_tenant, 'member');
+    INSERT INTO public.user_active_tenant (user_id, tenant_id)
+    VALUES (v_member, v_rls_tenant)
+    ON CONFLICT (user_id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id;
   END IF;
 
   INSERT INTO public.tenant_meeting_summary_grok (
