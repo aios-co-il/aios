@@ -2,10 +2,10 @@ import { corsHeaders, jsonResponse } from "./response.ts";
 // run-agent-supervisor — routes a goal to one or more sub-agents and aggregates results.
 // Body: { supervisor_agent_id, goal, context?, tenant_id, user_id? }
 // Who may run a supervisor, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
-import { errorMessage } from "../_shared/error-message.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../_shared/database.types.ts";
-import { toolPayloadSchema } from "../_shared/tool-wire-value.ts";
+import { toolPayloadSchema } from "../_shared/agent-runtime/tool-payload.ts";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
 import { route } from "./route.ts";
 import { requireAuth } from "../_shared/security.ts";

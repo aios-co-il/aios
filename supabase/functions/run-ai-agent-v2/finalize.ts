@@ -1,6 +1,6 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { RunRow } from "./rows.ts";
-import { errorMessage } from "../_shared/error-message.ts";
+import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { logStep } from "./log-step.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";

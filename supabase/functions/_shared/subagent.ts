@@ -13,7 +13,7 @@
  */
 
 import type { DbClient } from "./supabase-clients.ts";
-import { errorMessage } from "./error-message.ts";
+import { errorMessage } from "./agent-runtime/error-message.ts";
 import { subagentOutput } from "./subagent-output.ts";
 import type { TablesInsert } from "./database.types.ts";
 import type { CarmenWaNotify } from "./carmen-session-identity.ts";
