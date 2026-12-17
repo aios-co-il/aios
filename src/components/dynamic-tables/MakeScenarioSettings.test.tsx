@@ -35,7 +35,10 @@ vi.mock("@/lib/copyToClipboard", () => ({
 /** Stable host in characterization copy logs (env + redaction differ in CI). */
 function scrubLog(log: typeof mk.log) {
   const host = (entry: string) =>
-    entry.replace(/https?:\/\/[^/"]+(?=\/functions\/v1\/)/g, "https://example.com");
+    entry.replace(
+      /https?:\/\/[^/"]+(?=\/functions\/v1\/)/g,
+      "https://example.com",
+    );
   return Object.fromEntries(
     Object.entries(log).map(([key, lines]) => [key, lines.map(host)]),
   ) as typeof mk.log;
