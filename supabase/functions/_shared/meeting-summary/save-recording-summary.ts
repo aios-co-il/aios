@@ -5,7 +5,10 @@ import type { SummaryExtras } from "./extras-parse.ts";
 export interface PersistRecordingSummaryInput {
   tenantId: string;
   recordingId: string;
+  /** Stored on `summary_md` (may include playback link). */
   summary: string;
+  /** Text passed to extras derivation when it must omit playback markup. */
+  extrasFromSummary?: string;
   fileUrl: string;
   model?: string | null;
   extras?: SummaryExtras | null;
@@ -23,7 +26,9 @@ export async function persistRecordingSummary(
     fileUrl,
     model,
     extras: knownExtras,
+    extrasFromSummary,
   } = input;
+  const extrasSource = extrasFromSummary ?? summary;
 
   const patchRecording = async (
     extras: SummaryExtras | null | undefined,
@@ -62,7 +67,7 @@ export async function persistRecordingSummary(
     admin,
     tenantId,
     recordingId,
-    summary,
+    extrasSource,
   );
   if (derived) {
     await patchRecording(derived, "extras_only");

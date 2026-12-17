@@ -1,8 +1,9 @@
 // DOCX upload, recording row, attachments, and meeting rename from a summary.
 import { buildDocx } from "./docx.ts";
-import { tenantSummaryKey } from "../meeting-summary-openrouter.ts";
-import { applyMeetingDetailsFromSummary } from "../meeting-details/apply.ts";
+import { nameMeetingFromSummary } from "./name-from-summary.ts";
+import { summaryMdWithPlaybackForRecording } from "./playback-link.ts";
 import { persistRecordingSummary } from "./save-recording-summary.ts";
+import { summaryExtrasForRecording } from "./extras.ts";
 import type { SummaryExtras } from "./extras-parse.ts";
 
 export interface SaveSummaryOptions {
@@ -13,9 +14,19 @@ export interface SaveSummaryOptions {
   summary: string;
   recording_id?: string | null;
   created_by?: string | null;
+  /**
+   * The recording was unrecognized (automatic scope), so the summary may assign
+   * its client. A person's choice of target, including agency, is never
+   * reclassified (AIO-563).
+   */
   assign_client_from_summary?: boolean;
+  /** The model that wrote the summary, saved on the recording (aios#1769). */
   model?: string | null;
-  extras?: SummaryExtras | null;
+  /** Short version and tasks the writer already made; null skips them, unset derives them. */
+  extras?:
+    | SummaryExtras
+    | null
+    | Awaited<ReturnType<typeof summaryExtrasForRecording>>;
 }
 
 export async function saveSummaryForTarget(
@@ -36,8 +47,16 @@ export async function saveSummaryForTarget(
   } = opts;
 
   const dateStr = new Date().toLocaleDateString("he-IL");
+  const summaryMd = recording_id
+    ? await summaryMdWithPlaybackForRecording(
+        admin,
+        tenant_id,
+        recording_id,
+        summary,
+      )
+    : summary;
   const docxBytes = buildDocx(
-    summary,
+    summaryMd,
     target_name,
     dateStr,
     recording_id ?? undefined,
@@ -81,7 +100,8 @@ export async function saveSummaryForTarget(
       await persistRecordingSummary(admin, {
         tenantId: tenant_id,
         recordingId: recording_id,
-        summary,
+        summary: summaryMd,
+        extrasFromSummary: summary,
         fileUrl,
         model,
         extras: opts.extras,
@@ -134,33 +154,4 @@ export async function saveSummaryForTarget(
   }
 
   return { fileUrl, fileName: newAttachment.name };
-}
-
-async function nameMeetingFromSummary(
-  // deno-lint-ignore no-explicit-any
-  admin: any,
-  opts: {
-    tenantId: string;
-    recordingId: string;
-    summary: string;
-    assignClient: boolean;
-  },
-): Promise<void> {
-  const { tenantId, recordingId, summary, assignClient } = opts;
-  try {
-    const outcome = await applyMeetingDetailsFromSummary(admin, {
-      tenantId,
-      recordingId,
-      summary,
-      policy: { assignClient, renameMeeting: true },
-      keys: { openRouterKey: await tenantSummaryKey(admin, tenantId) },
-    });
-    console.log("[meeting-summary] meeting details", recordingId, outcome);
-  } catch (err) {
-    console.error(
-      "[meeting-summary] meeting details failed",
-      recordingId,
-      err instanceof Error ? err.message : err,
-    );
-  }
 }

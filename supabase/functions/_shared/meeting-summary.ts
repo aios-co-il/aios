@@ -1,10 +1,9 @@
 // Shared meeting-summary pipeline: RTL DOCX → storage + attachments →
 // optional auto marketing brief; the summary itself is written in
-// ./meeting-summary/generate.ts.
-export {
-  saveSummaryForTarget,
-  type SaveSummaryOptions,
-} from "./meeting-summary/save-for-target.ts";
+// ./meeting-summary/generate.ts. Used by summarize-recording (manual, JWT) and
+// ingest-extension-recording (automatic, after extension upload).
+export type { SaveSummaryOptions } from "./meeting-summary/save-for-target.ts";
+export { saveSummaryForTarget } from "./meeting-summary/save-for-target.ts";
 
 // ─── Auto-detect marketing needs and create a brief work item ───
 
