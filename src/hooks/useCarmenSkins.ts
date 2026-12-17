@@ -1,5 +1,9 @@
-import { CARMEN_CHARACTER } from "@/lib/agentSeats";
-import { CARMEN_ROLES } from "../../supabase/functions/_shared/carmen/skin-roles";
+import { carmenCollaborationQueryOptions } from "@/lib/carmenSettingsQueryOptions";
+import {
+  buildVisibleCarmenSkins,
+  carmenSkinsOptionsQueryKey,
+  type CarmenSkinOption,
+} from "@/lib/carmenVisibleSkins";
 import { resolveCarmenSkinAvatarUrl } from "@/lib/carmenSkinAvatarUrl";
 import { useCallback } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -16,18 +20,13 @@ import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
 import { useCarmenMinimePack } from "./useCarmenMinimePack";
 import { useCarmenSkinMetadataPatch } from "./useCarmenSkinMetadataPatch";
 
-export type CarmenSkinOption = {
-  slug: string;
-  name: string;
-  description: string | null;
-  avatarUrl?: string;
-};
+export type { CarmenSkinOption };
 
 /** Carmen's skins with per-skin avatars and the active skin, all tenant-scoped via Carmen's own agent row. */
 export function useCarmenSkins() {
   const { tenantId } = useCurrentTenant();
   const { packId } = useCarmenMinimePack();
-  const { orgStyle } = useCarmenAvatarStyle();
+  const { style } = useCarmenAvatarStyle();
   const agentQuery = useQuery({
     queryKey: ["carmen-skins-agent", tenantId],
     queryFn: tenantId
@@ -35,15 +34,18 @@ export function useCarmenSkins() {
       : skipToken,
   });
 
+  const skinAvatarsJson = JSON.stringify(
+    readSkinAvatars(agentQuery.data?.metadata),
+  );
   const skinsQuery = useQuery({
-    queryKey: [
-      "carmen-skins-options",
+    queryKey: carmenSkinsOptionsQueryKey(
       tenantId,
-      orgStyle,
-      orgStyle === "minime" ? packId : null,
-      JSON.stringify(readSkinAvatars(agentQuery.data?.metadata)),
-    ],
+      style,
+      style === "minime" ? packId : null,
+      skinAvatarsJson,
+    ),
     enabled: !!tenantId && agentQuery.isSuccess,
+    ...carmenCollaborationQueryOptions(),
     queryFn: async (): Promise<Array<CarmenSkinOption>> => {
       const { data, error } = await supabase
         .from("ai_skills")
@@ -71,8 +73,9 @@ export function useCarmenSkins() {
           slug: r.slug,
           name: r.name,
           description: r.description ?? null,
+          hasSkinUpload: !!avatars[r.slug]?.avatarPath,
           avatarUrl: resolveCarmenSkinAvatarUrl(
-            orgStyle,
+            style,
             packId,
             r.slug,
             r.name,
@@ -124,18 +127,7 @@ export function useCarmenSkins() {
     [tenantId, patchMetadata],
   );
 
-  const visibleSkins = CARMEN_ROLES.map((role) => {
-    const match = skins.find((skin) => skin.slug === role.slug);
-    return {
-      slug: role.slug,
-      name: role.name,
-      description: match?.description ?? null,
-      avatarUrl:
-        match?.avatarUrl ||
-        resolveCarmenSkinAvatarUrl(orgStyle, packId, role.slug, role.name) ||
-        (role.slug === "marketing_manager" ? CARMEN_CHARACTER : undefined),
-    };
-  });
+  const visibleSkins = buildVisibleCarmenSkins(skins, style, packId);
   return {
     skins,
     visibleSkins,
