@@ -50,23 +50,12 @@ export type TenantIntegrationRow = {
   instance_id?: string | null;
   company_id?: string | null;
   api_token_last_4?: string | null;
-  [key: string]: unknown;
 };
 
-type KnownTenantIntegrationFields = {
-  [
-    K in keyof TenantIntegrationRow as string extends K
-      ? never
-      : number extends K
-        ? never
-        : K
-  ]: TenantIntegrationRow[K];
-};
 export type ClientIntegration = Omit<
-  KnownTenantIntegrationFields,
+  TenantIntegrationRow,
   "api_key" | "settings"
 > & {
-  [key: string]: unknown;
   settings?: unknown;
   has_credential: boolean;
   api_key?: string | null;

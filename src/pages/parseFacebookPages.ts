@@ -2,7 +2,7 @@ import type { FacebookPage } from "./FacebookSettingsTypes";
 
 import { isJsonObject } from "@/lib/jsonFields";
 
-/** Parse Facebook Pages. */
+/** Read the Facebook pages and optional tokens shown by the settings page. */
 export function parseFacebookPages(value: unknown): Array<FacebookPage> {
   if (!Array.isArray(value)) {
     return [];

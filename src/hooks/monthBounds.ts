@@ -1,4 +1,4 @@
-/** Month Bounds. */
+/** The date bounds used by the selected monthly report. */
 export function monthBounds(month: string): {
   startDate: string;
   endDate: string;
