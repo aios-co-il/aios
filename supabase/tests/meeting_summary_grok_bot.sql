@@ -57,6 +57,20 @@ BEGIN
     'bearer'
   );
 
+  IF to_regclass('vault.secrets') IS NOT NULL THEN
+    IF NOT EXISTS (SELECT 1 FROM vault.secrets WHERE name = 'project_url') THEN
+      PERFORM vault.create_secret('https://qa.example.test', 'project_url');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM vault.secrets WHERE name = 'service_role_key') THEN
+      PERFORM vault.create_secret('qa-service-role-key', 'service_role_key');
+    END IF;
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('role', 'service_role')::text,
+    true
+  );
   SET LOCAL ROLE service_role;
   PERFORM public.tenant_meeting_summary_grok_secret_set(v_tenant, 'qa-meeting-grok-secret');
 

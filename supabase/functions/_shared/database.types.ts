@@ -20057,30 +20057,7 @@ export type Database = {
       }
       claim_meeting_summary_grok_fallback: {
         Args: { p_now?: string }
-        Returns: {
-          completed_at: string | null
-          context: Json
-          created_at: string
-          dispatched_at: string | null
-          expires_at: string
-          fallback_at: string | null
-          id: string
-          recording_id: string
-          submitted_at: string | null
-          submitted_payload: Json | null
-          summary_job: Json
-          tenant_id: string
-          token_consumed_at: string | null
-          token_hash: string
-          updated_at: string
-          webhook_run_id: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "meeting_summary_grok_jobs"
-          isOneToOne: true
-          isSetofReturn: false
-        }
+        Returns: Database["public"]["Tables"]["meeting_summary_grok_jobs"]["Row"]
       }
       claim_next_job: {
         Args: { p_job_types?: string[] }
@@ -21039,6 +21016,10 @@ export type Database = {
         }
         Returns: Json
       }
+      meeting_summary_grok_token_hash: {
+        Args: { p_token: string }
+        Returns: string
+      }
       mark_all_chats_read: { Args: { p_tenant_id: string }; Returns: number }
       mark_automation_log_delivery_failure: {
         Args: { p_error: Json; p_provider_message_id: string }
@@ -21422,6 +21403,10 @@ export type Database = {
         Returns: boolean
       }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
+      resolve_meeting_summary_task_campaigner: {
+        Args: { p_owner: string; p_tenant_id: string }
+        Returns: string
+      }
       resolve_send_recipient: {
         Args: {
           p_address: string
@@ -21657,6 +21642,10 @@ export type Database = {
         Args: { p_integration_id: string; p_token: string }
         Returns: undefined
       }
+      submit_meeting_summary: {
+        Args: { p_job_id: string; p_payload: Json; p_token: string }
+        Returns: Json
+      }
       submit_signature_by_token:
         | {
             Args: { _ip?: string; _signature_data: string; _token: string }
@@ -21724,6 +21713,18 @@ export type Database = {
       tenant_holds_agency: {
         Args: { _agency_id: string; _need_write: boolean; _tenant_id: string }
         Returns: boolean
+      }
+      tenant_meeting_summary_grok_secret_delete: {
+        Args: { p_tenant_id: string }
+        Returns: undefined
+      }
+      tenant_meeting_summary_grok_secret_get: {
+        Args: { p_tenant_id: string }
+        Returns: string
+      }
+      tenant_meeting_summary_grok_secret_set: {
+        Args: { p_tenant_id: string; p_secret: string }
+        Returns: undefined
       }
       tenant_member_is_owner: {
         Args: { p_tenant_id: string; p_user_id: string }
