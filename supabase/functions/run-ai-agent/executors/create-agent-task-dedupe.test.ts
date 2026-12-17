@@ -24,10 +24,11 @@ function existingRow(overrides: Record<string, unknown> = {}) {
     schedule_type: "recurring",
     scheduled_at: null,
     next_run: "2099-01-02T05:30:00Z",
+    agent_id: "agent",
+    created_by: USER,
     cron_expression: "30 7 * * *",
     timezone: "Asia/Jerusalem",
     result: null,
-    recurring_dedupe_key: null,
     ...overrides,
   };
 }
@@ -124,29 +125,33 @@ Deno.test("a different reminder at the same time is inserted", async () => {
   assertEquals(result.deduped, false);
 });
 
+/** POST loses a race on the dedupe index; the re-read by key returns `winner`. */
+function raceFixture(winner: unknown) {
+  return executorClient(
+    (request) => {
+      if (request.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            code: "23505",
+            message:
+              'duplicate key value violates unique constraint "agent_tasks_recurring_dedupe_uniq"',
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new URL(request.url).searchParams.has("recurring_dedupe_key")
+        ? winner
+        : [];
+    },
+    200,
+    { agentId: "agent", actorUserId: USER },
+  );
+}
+
 Deno.test(
   "a concurrent insert of the same slot returns the winning task",
   async () => {
-    const conflict = new Response(
-      JSON.stringify({
-        code: "23505",
-        message:
-          'duplicate key value violates unique constraint "agent_tasks_recurring_dedupe_uniq"',
-      }),
-      { status: 409, headers: { "Content-Type": "application/json" } },
-    );
-    const fixture = executorClient(
-      (request) => {
-        if (request.method === "POST") {
-          return conflict;
-        }
-        return new URL(request.url).searchParams.has("recurring_dedupe_key")
-          ? existingRow({ id: "winner" })
-          : [];
-      },
-      200,
-      { agentId: "agent", actorUserId: USER },
-    );
+    const fixture = raceFixture(existingRow({ id: "winner" }));
     const result = await executeCreateAgentTask(DAILY, fixture.context);
 
     assertEquals(result.deduped, true);
@@ -158,6 +163,20 @@ Deno.test(
     const reread = new URL(last.url).searchParams;
     assertEquals(reread.get("recurring_dedupe_key"), `eq.${key}`);
     assertEquals(reread.get("tenant_id"), "eq.t1");
+  },
+);
+
+Deno.test(
+  "a race winner whose own fields no longer match the key is not returned",
+  async () => {
+    const fixture = raceFixture(
+      existingRow({ id: "edited", title: "לשלם חשבון חשמל" }),
+    );
+    await assertRejects(
+      () => executeCreateAgentTask(DAILY, fixture.context),
+      Error,
+      "agent_tasks edited holds recurring_dedupe_key",
+    );
   },
 );
 

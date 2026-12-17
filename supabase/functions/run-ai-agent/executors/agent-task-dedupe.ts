@@ -4,19 +4,18 @@ import {
   type RecurringSlot,
   recurringDedupeKey,
   recurringSlotFor,
+  rowDedupeKey,
 } from "./agent-task-dedupe-key.ts";
 import type { AgentTaskSummary } from "./create-agent-task-result.ts";
-
-/** Partial unique index over (tenant_id, recurring_dedupe_key) WHERE enabled. */
-export const RECURRING_DEDUPE_INDEX = "agent_tasks_recurring_dedupe_uniq";
+import { RECURRING_DEDUPE_INDEX } from "../../_shared/agent-task-dedupe-index.ts";
 
 const TASK_COLUMNS =
-  "id, title, status, schedule_type, scheduled_at, next_run, cron_expression, timezone, result, recurring_dedupe_key";
+  "id, title, status, schedule_type, scheduled_at, next_run, agent_id, created_by, cron_expression, timezone, result";
 
 type ExistingAgentTask = AgentTaskSummary &
   Pick<
     Tables<"agent_tasks">,
-    "cron_expression" | "timezone" | "result" | "recurring_dedupe_key"
+    "agent_id" | "created_by" | "cron_expression" | "timezone" | "result"
   >;
 
 type GuardOutcome = "dedupe_hit" | "race_conflict" | "blocked_scheduled_run";
@@ -56,6 +55,7 @@ export async function insertAgentTaskOnce(
       return { row: existing, deduped: true };
     }
   }
+  // Select-then-insert, not upsert: PostgREST onConflict cannot target a partial index.
   const { data, error } = await supabase
     .from("agent_tasks")
     .insert({ ...task, recurring_dedupe_key: key })
@@ -67,15 +67,9 @@ export async function insertAgentTaskOnce(
       error.code === "23505" &&
       error.message.includes(RECURRING_DEDUPE_INDEX)
     ) {
-      const winner = await findEnabledTaskByDedupeKey(
-        supabase,
-        task.tenant_id,
-        key,
-      );
-      if (winner) {
-        logAgentTaskGuard("race_conflict", task, caller, winner.id);
-        return { row: winner, deduped: true };
-      }
+      const winner = await raceWinner(supabase, task.tenant_id, key);
+      logAgentTaskGuard("race_conflict", task, caller, winner.id);
+      return { row: winner, deduped: true };
     }
     throw error;
   }
@@ -83,8 +77,8 @@ export async function insertAgentTaskOnce(
 }
 
 /**
- * The enabled recurring task already holding this slot. Rows created before
- * recurring_dedupe_key existed have no key, so theirs is computed here.
+ * The enabled recurring task already holding this slot. Each row's key is
+ * computed from its own fields, so rows without a stored key match too.
  */
 async function findEnabledRecurringDuplicate(
   supabase: DbClient,
@@ -108,27 +102,22 @@ async function findEnabledRecurringDuplicate(
     throw error;
   }
   for (const row of data ?? []) {
-    const rowKey =
-      row.recurring_dedupe_key ??
-      (await recurringDedupeKey({
-        ...slot,
-        timezone: row.timezone,
-        result: row.result,
-        title: row.title,
-      }));
-    if (rowKey === key) {
+    if ((await rowDedupeKey(row)) === key) {
       return row;
     }
   }
   return null;
 }
 
-/** The enabled task that won a concurrent insert of the same key. */
-async function findEnabledTaskByDedupeKey(
+/**
+ * The enabled task that won a concurrent insert of `key`. A winner whose own
+ * fields no longer hash to `key` holds a stale key, so it is not the caller's task.
+ */
+async function raceWinner(
   supabase: DbClient,
   tenantId: string,
   key: string,
-): Promise<ExistingAgentTask | null> {
+): Promise<ExistingAgentTask> {
   const { data, error } = await supabase
     .from("agent_tasks")
     .select(TASK_COLUMNS)
@@ -138,6 +127,11 @@ async function findEnabledTaskByDedupeKey(
     .maybeSingle();
   if (error) {
     throw error;
+  }
+  if (!data || (await rowDedupeKey(data)) !== key) {
+    throw new Error(
+      `agent_tasks ${data?.id ?? "(none)"} holds recurring_dedupe_key ${key} but does not match it; the reminder was not created`,
+    );
   }
   return data;
 }

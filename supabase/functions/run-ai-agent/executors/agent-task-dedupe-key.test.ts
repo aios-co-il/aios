@@ -4,6 +4,7 @@ import {
   normalizeAgentTaskTitle,
   type RecurringSlot,
   recurringDedupeKey,
+  rowDedupeKey,
 } from "./agent-task-dedupe-key.ts";
 import { scheduledIsraelLabel } from "./create-agent-task-result.ts";
 
@@ -84,6 +85,23 @@ Deno.test(
         JSON.stringify(change),
       );
     }
+  },
+);
+
+Deno.test(
+  "rowDedupeKey hashes a stored row like the slot it was created from",
+  async () => {
+    const row = {
+      agent_id: SLOT.agentId,
+      created_by: SLOT.createdBy,
+      schedule_type: "recurring",
+      cron_expression: ` ${SLOT.cronExpression} `,
+      timezone: SLOT.timezone,
+      result: null,
+      title: SLOT.title,
+    };
+    assertEquals(await rowDedupeKey(row), await recurringDedupeKey(SLOT));
+    assertEquals(await rowDedupeKey({ ...row, schedule_type: "once" }), null);
   },
 );
 

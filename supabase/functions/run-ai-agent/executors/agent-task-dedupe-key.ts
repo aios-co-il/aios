@@ -14,17 +14,27 @@ export type RecurringSlot = {
   title: string;
 };
 
-/** The slot a new agent_tasks row holds, or null when it is not a cron schedule. */
-export function recurringSlotFor(
-  task: TablesInsert<"agent_tasks"> & { agent_id: string },
-): RecurringSlot | null {
-  if (task.schedule_type !== "recurring" || !task.cron_expression) {
+/** The agent_tasks fields the key hashes; both new and stored rows fit. */
+export type SlotFields = Pick<
+  TablesInsert<"agent_tasks">,
+  | "schedule_type"
+  | "cron_expression"
+  | "created_by"
+  | "timezone"
+  | "result"
+  | "title"
+> & { agent_id: string };
+
+/** The slot an agent_tasks row holds, or null when it is not a cron schedule. */
+export function recurringSlotFor(task: SlotFields): RecurringSlot | null {
+  const cronExpression = task.cron_expression?.trim();
+  if (task.schedule_type !== "recurring" || !cronExpression) {
     return null;
   }
   return {
     agentId: task.agent_id,
     createdBy: task.created_by ?? null,
-    cronExpression: task.cron_expression,
+    cronExpression,
     timezone: task.timezone ?? DEFAULT_TASK_TIMEZONE,
     result: task.result ?? null,
     title: task.title,
@@ -71,6 +81,12 @@ export async function recurringDedupeKey(slot: RecurringSlot): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
+}
+
+/** The key a row's own fields hash to, ignoring any stored recurring_dedupe_key. */
+export async function rowDedupeKey(row: SlotFields): Promise<string | null> {
+  const slot = recurringSlotFor(row);
+  return slot ? await recurringDedupeKey(slot) : null;
 }
 
 function isRecord(value: unknown): value is Record<string, Json | undefined> {
