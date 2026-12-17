@@ -17,6 +17,26 @@ Deno.test(
       assertEquals(getErrorMessage({ message: "" }), "");
     });
 
+    await t.step(
+      "uses a caller fallback only when no message is available",
+      () => {
+        assertEquals(getErrorMessage(null, "שגיאה בשליחה"), "שגיאה בשליחה");
+        assertEquals(
+          getErrorMessage({ message: 42 }, "Send failed"),
+          "Send failed",
+        );
+        assertEquals(
+          getErrorMessage(new Error("Permission denied"), "Send failed"),
+          "Permission denied",
+        );
+        assertEquals(
+          getErrorMessage("Network failed", "Send failed"),
+          "Network failed",
+        );
+        assertEquals(getErrorMessage({ message: "" }, "Send failed"), "");
+      },
+    );
+
     await t.step("uses one fallback for absent or malformed messages", () => {
       for (const value of [
         null,
