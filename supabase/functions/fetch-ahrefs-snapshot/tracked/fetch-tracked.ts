@@ -10,9 +10,9 @@ export type TrackedKeyword = {
   position_prev_month: Json;
   traffic: Json;
   traffic_prev_month: Json;
-  volume: Json;
-  kd: Json;
-  cpc: Json;
+  volume: number | null;
+  kd: number | null;
+  cpc: number | null;
   url: Json;
   country: Json;
   location: Json;

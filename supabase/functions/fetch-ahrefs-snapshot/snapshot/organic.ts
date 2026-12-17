@@ -9,9 +9,9 @@ export type OrganicKeyword = {
   keyword: Json | undefined;
   position: Json;
   traffic: Json;
-  volume: Json | undefined;
-  kd: Json | undefined;
-  cpc: Json | undefined;
+  volume: number | null;
+  kd: number | null;
+  cpc: number | null;
   url: Json;
 };
 

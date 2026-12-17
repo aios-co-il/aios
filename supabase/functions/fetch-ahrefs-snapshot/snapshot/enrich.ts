@@ -1,11 +1,9 @@
-import { numericMetric } from "../keyword-metrics.ts";
+import { numericMetric, type KeywordMetrics } from "../keyword-metrics.ts";
 import { ahrefsHeaders } from "../domain.ts";
-import type { Json } from "../../_shared/database.types.ts";
 import { isJsonObject, type JsonObject, jsonObjects } from "../json.ts";
 import type { OrganicKeyword } from "./organic.ts";
 
-/** Volume, difficulty and CPC of one keyword. */
-export type KeywordMetrics = { volume: Json; kd: Json; cpc: Json };
+export type { KeywordMetrics } from "../keyword-metrics.ts";
 
 const BATCH = 100;
 
