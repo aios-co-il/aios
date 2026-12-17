@@ -83,7 +83,7 @@ export function useShopifyStoresAdmin(tenantId: string | null) {
     mutationFn: async (storeId: string) => {
       const { data, error } = await supabase.functions.invoke(
         "test-shopify-connection",
-        { body: { store_id: storeId } },
+        { body: { store_id: storeId, tenant_id: tenantId } },
       );
       if (error) {
         throw error;
@@ -105,7 +105,7 @@ export function useShopifyStoresAdmin(tenantId: string | null) {
     mutationFn: async (storeId: string) => {
       const { data, error } = await supabase.functions.invoke(
         "sync-shopify-data",
-        { body: { store_id: storeId } },
+        { body: { store_id: storeId, tenant_id: tenantId } },
       );
       if (error) {
         throw error;

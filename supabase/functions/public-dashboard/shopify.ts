@@ -32,6 +32,7 @@ export async function loadShopify(
     return result;
   }
 
+  // tenant-scope: client's stores by client_id; shared-agency clients may live on another home tenant (same as Woo dashboard).
   const { data: stores } = await supabase
     .from("shopify_stores")
     .select("id, store_name, shop_domain, last_sync_at")
@@ -73,6 +74,7 @@ async function fetchOrdersByColumn(
   }
   for (let page = 0; page < MAX_PAGES; page++) {
     const from = page * PAGE_SIZE;
+    // tenant-scope: orders for store ids already resolved for this client_id.
     const { data: batch, error } = await supabase
       .from("shopify_orders")
       .select(ORDER_COLUMNS)

@@ -23,6 +23,7 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const { store_id, tenant_id: bodyTenantId } = body || {};
 
+    // tenant-scope: cron lists sync_enabled stores across tenants; syncOneShopifyStore scopes writes to store.tenant_id.
     let storesQuery = supabase
       .from("shopify_stores")
       .select("*")
@@ -30,6 +31,9 @@ serve(async (req) => {
 
     if (store_id) {
       storesQuery = storesQuery.eq("id", store_id);
+      if (bodyTenantId) {
+        storesQuery = storesQuery.eq("tenant_id", bodyTenantId);
+      }
     } else if (bodyTenantId) {
       storesQuery = storesQuery.eq("tenant_id", bodyTenantId);
     } else {

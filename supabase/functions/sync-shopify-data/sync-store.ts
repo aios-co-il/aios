@@ -73,7 +73,8 @@ export async function syncOneShopifyStore(
     await supabase
       .from("shopify_stores")
       .update({ last_sync_at: syncedAt, updated_at: syncedAt })
-      .eq("id", storeId);
+      .eq("id", storeId)
+      .eq("tenant_id", tenant_id);
 
     if (logId) {
       await supabase

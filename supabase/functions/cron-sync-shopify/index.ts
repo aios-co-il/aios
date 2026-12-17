@@ -18,6 +18,7 @@ serve(async (req) => {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   try {
+    // tenant-scope: hourly job lists all sync_enabled stores; sync-shopify-data scopes per store.tenant_id.
     const { data: stores, error } = await supabase
       .from("shopify_stores")
       .select("id, tenant_id, shop_domain")

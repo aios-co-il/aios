@@ -18,18 +18,22 @@ serve(async (req) => {
   const supabase = createClient(supabaseUrl, supabaseKey);
 
   try {
-    const { store_id } = await req.json();
-    if (!store_id) {
-      return new Response(JSON.stringify({ error: "store_id is required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const { store_id, tenant_id } = await req.json();
+    if (!store_id || !tenant_id) {
+      return new Response(
+        JSON.stringify({ error: "store_id and tenant_id are required" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
     }
 
     const { data: store, error: storeError } = await supabase
       .from("shopify_stores")
       .select("id, shop_domain, admin_access_token, store_name")
       .eq("id", store_id)
+      .eq("tenant_id", tenant_id)
       .single();
 
     if (storeError || !store) {
