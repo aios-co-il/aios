@@ -40,8 +40,10 @@ DECLARE
   -- Members of the active tenant read, create, edit and delete these.
   v_manage text[] := array[
     'agent_evals', 'agent_eval_runs', 'agent_supervisors', 'agent_goals', 'agent_knowledge_folders',
-    'agent_knowledge_items', 'agent_memory', 'agent_user_profiles', 'agent_tools'
+    'agent_knowledge_items', 'agent_memory', 'agent_user_profiles'
   ];
+  -- agent_tools writes are limited to owner / team_manager / super_admin (20261217193500).
+  v_tool_admin_manage text[] := array['agent_tools'];
   -- Members only read these; edge functions write them with the service role.
   v_read_only text[] := array['agent_runs', 'social_publications'];
   v_tables text[] := v_manage || v_read_only || array['manus_tasks'];
@@ -105,6 +107,28 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.agent_tools WHERE id = v_global_tool) THEN
     RAISE EXCEPTION 'agent_tools: a global tool is not readable by the super admin';
   END IF;
+  RESET ROLE;
+
+  -- Owners and the super admin manage agent_tools in A; members may not.
+  FOREACH v_person IN ARRAY ARRAY[v_owner, v_admin] LOOP
+    PERFORM set_config('request.jwt.claim.sub', v_person::text, true);
+    SET LOCAL ROLE authenticated;
+    FOREACH v_t IN ARRAY v_tool_admin_manage LOOP
+      v_id := gen_random_uuid();
+      EXECUTE v_insert ->> v_t USING v_a, v_agent_a, 'qa-tool-' || v_id, v_id;
+      EXECUTE format('delete from public.%I where id = $1', v_t) USING v_id;
+      GET DIAGNOSTICS v_rows = ROW_COUNT;
+      IF v_rows <> 1 THEN RAISE EXCEPTION '%: admin could not delete tool (person %)', v_t, v_person; END IF;
+    END LOOP;
+    RESET ROLE;
+  END LOOP;
+  PERFORM set_config('request.jwt.claim.sub', v_member::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    EXECUTE v_insert ->> 'agent_tools' USING v_a, v_agent_a, 'qa-member-tool-' || v_tag, gen_random_uuid();
+    RAISE EXCEPTION 'agent_tools: member can create a tenant tool';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   RESET ROLE;
 
   -- Owner, member and the super admin write only in A, the tenant they act in.

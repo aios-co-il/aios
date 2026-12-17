@@ -32,6 +32,7 @@ const MODULE_ROUTE_PERMISSIONS: Record<string, ModulePermission> = {
   "lead-integrations": "lead_integrations",
   tenants: "tenants",
   automations: "automations",
+  agents: "agents",
   broadcast: "broadcast",
   products: "leads",
   branding: "branding",
