@@ -9,3 +9,11 @@ Deno.test("stripSummaryPlaybackMarkdown removes leading playback line", () => {
   assertEquals(stripSummaryPlaybackMarkdown(withLine), raw);
   assertEquals(stripSummaryPlaybackMarkdown(raw), raw);
 });
+
+Deno.test("stripSummaryPlaybackMarkdown removes playback line anywhere", () => {
+  const link =
+    "https://staging.aios.co.il/t/acme/recordings?recording=rec%28x%29";
+  const raw = `## סיכום\n\nטקסט`;
+  const embedded = `## סיכום\n\n[▶ הקלטת הפגישה](${link})\n\nטקסט`;
+  assertEquals(stripSummaryPlaybackMarkdown(embedded), raw);
+});

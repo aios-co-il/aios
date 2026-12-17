@@ -98,7 +98,9 @@ export async function saveSummaryForTarget(
       .update({
         summary_file_url: fileUrl,
         summary_md: summaryMd,
-        summary_short: extras?.short ?? null,
+        summary_short: extras?.short
+          ? stripSummaryPlaybackMarkdown(extras.short)
+          : null,
         summary_tasks: extras?.tasks ?? null,
         summary_model: model ?? null,
         summary_generated_at: new Date().toISOString(),
