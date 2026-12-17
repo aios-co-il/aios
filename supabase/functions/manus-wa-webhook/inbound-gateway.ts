@@ -1,6 +1,56 @@
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
 import { LineGatewayConfigError } from "../_shared/wa-gateway/line-gateway-url.ts";
-import { gatewayOf } from "./inbound-message.ts";
+import { gatewayOf, manusInbound } from "./inbound-message.ts";
 import { waFlowLog } from "../_shared/wa-gateway/wa-flow-log.ts";
+
+export type InboundMediaAuth = {
+  apiKey?: string;
+  gateway?: string;
+  supabase?: SupabaseClient<Database>;
+  tenantId?: string;
+};
+
+/** Resolves gateway + trace id and builds inbound handle + media auth, or an early ACK. */
+export function inboundGatewayContext(
+  payload: Record<string, unknown>,
+  settings: Record<string, unknown>,
+  meta: {
+    tenantId: string;
+    integrationId: string;
+    instanceId: string;
+    event: unknown;
+  },
+  integ: { api_key: string | null | undefined },
+  respond: (body: Record<string, unknown>, status: number) => Response,
+  supabase: SupabaseClient<Database>,
+  fetcher: typeof fetch,
+):
+  | {
+      lineGateway: string;
+      waTraceId: string;
+      inbound: ReturnType<typeof manusInbound>;
+      mediaAuth: InboundMediaAuth;
+    }
+  | { response: Response } {
+  const gateway = inboundGatewayReady(payload, settings, meta, respond);
+  if ("response" in gateway) {
+    return gateway;
+  }
+  const { lineGateway, waTraceId } = gateway;
+  const inbound = manusInbound(payload, integ.api_key, fetcher, lineGateway);
+  return {
+    lineGateway,
+    waTraceId,
+    inbound,
+    mediaAuth: {
+      apiKey: integ.api_key ?? undefined,
+      gateway: lineGateway,
+      supabase,
+      tenantId: meta.tenantId,
+    },
+  };
+}
 
 /** Ready to handle inbound media, or a 200 ACK when line gateway_url is invalid. */
 export function inboundGatewayReady(

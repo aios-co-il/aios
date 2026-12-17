@@ -48,36 +48,19 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
-import { gatewayOf, manusInbound, manusPicture } from "./inbound-message.ts";
+import { manusPicture } from "./inbound-message.ts";
 import { manusLineColumns } from "./line-row.ts";
-import { inboundGatewayReady } from "./inbound-gateway.ts";
+import {
+  inboundGatewayContext,
+  type InboundMediaAuth,
+} from "./inbound-gateway.ts";
+import { normalizePhone, pickObj } from "./payload-helpers.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-wa-gateway-instance, x-wa-gateway-secret, x-webhook-secret, x-manus-secret, x-webhook-signature",
 };
-
-// Last 9 digits — matches existing lead/client matching policy
-function normalizePhone(p: string): string {
-  return (p || "").replace(/\D/g, "").slice(-9);
-}
-
-/** Inspect a JSON object without assuming the provider's envelope shape. */
-function pickObj(
-  ...candidates: Array<Json | undefined>
-): { [key: string]: Json | undefined } | null {
-  for (const candidate of candidates) {
-    if (
-      candidate &&
-      typeof candidate === "object" &&
-      !Array.isArray(candidate)
-    ) {
-      return candidate;
-    }
-  }
-  return null;
-}
 
 // Provider variants keep their original values until the consuming routing/media
 // code applies its existing coercion. Only the fields this webhook reads belong
@@ -139,12 +122,7 @@ interface ManusMessageContainer {
 // ── Incoming voice notes → transcript (OpenAI Whisper) ────────────────
 // Returns structured result: clear 🎤 transcript when available, otherwise an
 // explicit status (no_audio_url / transcription_failed / …) — never silent.
-type MediaAuth = {
-  apiKey?: string;
-  gateway?: string;
-  supabase?: SupabaseClient<Database>;
-  tenantId?: string;
-};
+type MediaAuth = InboundMediaAuth;
 type VoiceResolveResult = {
   messageText: string;
   isVoice: boolean;
@@ -702,26 +680,22 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     // An integration may have no owner; downstream session lookups handle null.
     const connectionUserId = integ.user_id ?? null;
     const event = payload.event;
-    const gateway = inboundGatewayReady(
+    const inboundCtx = inboundGatewayContext(
       payload as Record<string, unknown>,
       settings,
       { tenantId, integrationId: integ.id, instanceId, event },
+      integ,
       ok,
+      supabase,
+      fetch,
     );
-    if ("response" in gateway) {
-      return gateway.response;
+    if ("response" in inboundCtx) {
+      return inboundCtx.response;
     }
-    const { lineGateway, waTraceId } = gateway;
+    const { inbound, mediaAuth, waTraceId } = inboundCtx;
 
     // Credentials + diagnostics for resolving inbound voice-note media.
     // The message's own handle: its quote and its 👀/✅ reaction, in a private chat or a group.
-    const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
-    const mediaAuth: MediaAuth = {
-      apiKey: integ.api_key as string | undefined,
-      gateway: lineGateway,
-      supabase,
-      tenantId,
-    };
 
     // ===== Message ACK (delivery receipt) =====
     if (event === "message_ack") {
