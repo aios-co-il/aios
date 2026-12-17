@@ -34,15 +34,8 @@ const SENSITIVE_SETTINGS_KEYS = [
 export const TENANT_INTEGRATION_PUBLIC_COLUMNS =
   "id,tenant_id,user_id,integration_type,is_active,settings,display_name,connection_visibility,shared_from_integration_id,auto_sync_enabled,last_sync_at,created_at,updated_at,instance_id,company_id,api_token_last_4" as const;
 
-/** @deprecated Use TENANT_INTEGRATION_PUBLIC_COLUMNS */
-export const CLIENT_INTEGRATION_COLUMNS = TENANT_INTEGRATION_PUBLIC_COLUMNS;
-
-/** Never request from the browser — use tenant_integration_api_key RPC or edge functions. */
+/** Never request from the browser — use edge functions or write-only api_key on save. */
 export const FORBIDDEN_TENANT_INTEGRATION_CLIENT_COLUMNS = ["api_key"] as const;
-
-/** @deprecated Browser must not select api_key; kept for type compatibility only. */
-export const CLIENT_INTEGRATION_COLUMNS_WITH_API_KEY =
-  `${TENANT_INTEGRATION_PUBLIC_COLUMNS}, api_key` as const;
 
 export type TenantIntegrationRow = {
   id: string;

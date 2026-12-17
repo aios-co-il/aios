@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "vitest";
 import {
   FORBIDDEN_TENANT_INTEGRATION_CLIENT_COLUMNS,
@@ -9,15 +12,39 @@ import {
   toClientIntegration,
 } from "./tenantIntegrationsClient.ts";
 
-test("public select matches grant and never includes api_key", () => {
+/** Column names in 20261217235000 GRANT SELECT on tenant_integrations. */
+function grantedTenantIntegrationSelectColumns(): Set<string> {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const sql = readFileSync(
+    resolve(
+      root,
+      "supabase/migrations/20261217235000_agencies_clients_rls_qa_followup.sql",
+    ),
+    "utf8",
+  );
+  const match = sql.match(
+    /GRANT SELECT \(\s*([\s\S]*?)\s*\) ON public\.tenant_integrations TO anon, authenticated/,
+  );
+  if (!match) {
+    throw new Error("tenant_integrations GRANT SELECT block not found");
+  }
+  return new Set(
+    match[1]
+      .split(",")
+      .map((c) => c.trim())
+      .filter(Boolean),
+  );
+}
+
+test("TENANT_INTEGRATION_PUBLIC_COLUMNS equals migration GRANT SELECT columns", () => {
+  const granted = grantedTenantIntegrationSelectColumns();
+  const exported = new Set(TENANT_INTEGRATION_PUBLIC_COLUMNS.split(","));
+  expect([...exported].sort()).toEqual([...granted].sort());
   expect(getClientIntegrationSelect("google_ads")).toBe(
     TENANT_INTEGRATION_PUBLIC_COLUMNS,
   );
-  expect(getClientIntegrationSelect("facebook_lead_ads")).toBe(
-    TENANT_INTEGRATION_PUBLIC_COLUMNS,
-  );
   for (const col of FORBIDDEN_TENANT_INTEGRATION_CLIENT_COLUMNS) {
-    expect(TENANT_INTEGRATION_PUBLIC_COLUMNS).not.toContain(col);
+    expect(exported.has(col)).toBe(false);
   }
 });
 
