@@ -78,3 +78,5 @@ async function reportWhisperFailure(r: Response, bytes: number): Promise<void> {
     });
   }
 }
+
+export { logScribeFailure } from "../fetch-error-log.ts";

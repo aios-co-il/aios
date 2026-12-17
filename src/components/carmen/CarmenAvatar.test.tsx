@@ -22,6 +22,25 @@ describe("CarmenAvatar minime", () => {
     expect(container.querySelector(".mini-me")).toBeNull();
   });
 
+  it("shows skin upload in session/header paths (same as chat)", () => {
+    const upload = "https://storage.example/header-skin.webp";
+    const { container } = render(
+      <MiniMePackContext.Provider value={LILO_MINIME_PACK}>
+        <CarmenAvatar
+          skin="campaigner"
+          image={upload}
+          custom
+          name="קמפיינרית"
+          className="w-12"
+        />
+      </MiniMePackContext.Provider>,
+    );
+    expect(container.querySelector(".carmen-portrait img")).toHaveAttribute(
+      "src",
+      upload,
+    );
+  });
+
   it("keeps pack Mini Me when there is no custom upload", () => {
     const { container } = render(
       <MiniMePackContext.Provider value={LILO_MINIME_PACK}>

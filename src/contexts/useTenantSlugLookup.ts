@@ -7,9 +7,12 @@ export const tenantBySlugQueryKey = "tenant-by-slug";
 /** Resolve /t/:slug to a tenant row; keyed by session so anon misses are not cached for members. */
 export function useTenantSlugLookup(
   tenantSlug: string | null,
-  slugLookupAuthKey: string,
+  sessionLoading: boolean,
+  userId: string | undefined,
 ) {
   const queryClient = useQueryClient();
+  const slugLookupAuthKey = userId ?? "signed-out";
+  const authReady = !sessionLoading;
 
   useEffect(() => {
     const {
@@ -21,7 +24,7 @@ export function useTenantSlugLookup(
     return () => subscription.unsubscribe();
   }, [queryClient]);
 
-  return useQuery({
+  const query = useQuery({
     queryKey: [tenantBySlugQueryKey, tenantSlug, slugLookupAuthKey],
     queryFn: async () => {
       if (!tenantSlug) {
@@ -41,7 +44,15 @@ export function useTenantSlugLookup(
 
       return data;
     },
-    enabled: !!tenantSlug,
+    enabled: !!tenantSlug && authReady,
     staleTime: 1000 * 60 * 5,
   });
+
+  return {
+    tenantFromSlug: query.data,
+    isLoadingSlug: query.isLoading,
+    isSlugLookupError: query.isError,
+    slugLookupRetrying: query.isError && query.isFetching,
+    refetchSlugLookup: query.refetch,
+  };
 }
