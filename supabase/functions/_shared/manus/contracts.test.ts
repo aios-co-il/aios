@@ -1,0 +1,50 @@
+import { assertEquals } from "jsr:@std/assert@1";
+
+import {
+  readManusSettings,
+  mergeManusSettings,
+  readGatewayResponse,
+  thrownMessage,
+  thrownName,
+} from "./contracts.ts";
+
+Deno.test("Manus settings expose only validated named fields", () => {
+  assertEquals(
+    readManusSettings({ api_key: 3, instance_id: "i", arbitrary: true }),
+    { api_key: undefined, instance_id: "i" },
+  );
+  assertEquals(mergeManusSettings({ extra: [1] }, { webhook_id: "w" }), {
+    extra: [1],
+    webhook_id: "w",
+  });
+});
+
+Deno.test("gateway fields reject invalid types independently", () => {
+  assertEquals(
+    readGatewayResponse({
+      success: false,
+      error: "timeout",
+      messageId: { id: "x" },
+    }),
+    { success: false, error: "timeout", messageId: undefined },
+  );
+});
+
+Deno.test("error fields must be strings", () => {
+  assertEquals(thrownMessage(new Error("boom")), "boom");
+  assertEquals(thrownMessage({ message: "pg" }), "pg");
+  assertEquals(thrownName({ name: [] }), undefined);
+});
+
+Deno.test(
+  "status patches cannot erase stored values when gateway fields are absent",
+  () => {
+    assertEquals(
+      mergeManusSettings(
+        { status: "connected", phone_number: "123" },
+        { status: undefined, phone_number: undefined },
+      ),
+      { status: "connected", phone_number: "123" },
+    );
+  },
+);

@@ -1,5 +1,10 @@
+import { taskRequest, messageRequest } from "./request.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import {
+  readManusSettings,
+  mergeManusSettings,
+} from "../_shared/manus/contracts.ts";
 import { readAuthenticatedCaller } from "./caller.ts";
 
 const corsHeaders = {
@@ -77,7 +82,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const apiKey = (integration.settings as any)?.api_key;
+    const apiKey = readManusSettings(integration.settings).api_key;
     if (!apiKey) {
       return new Response(
         JSON.stringify({ error: "Manus API key not found" }),
@@ -94,12 +99,11 @@ Deno.serve(async (req) => {
       accept: "application/json",
     };
 
-    let result: any;
+    let result: unknown;
 
     switch (action) {
       case "create_task": {
-        const { prompt, agentProfile, taskMode, connectors, attachments } =
-          params;
+        const { prompt } = params;
         if (!prompt) {
           return new Response(JSON.stringify({ error: "prompt is required" }), {
             status: 400,
@@ -107,19 +111,7 @@ Deno.serve(async (req) => {
           });
         }
 
-        const taskBody: any = {
-          prompt,
-          agentProfile: agentProfile || "manus-1.6",
-        };
-        if (taskMode) {
-          taskBody.taskMode = taskMode;
-        }
-        if (connectors) {
-          taskBody.connectors = connectors;
-        }
-        if (attachments) {
-          taskBody.attachments = attachments;
-        }
+        const taskBody = taskRequest(params);
 
         const res = await fetch(`${MANUS_API_URL}/tasks`, {
           method: "POST",
@@ -244,15 +236,14 @@ Deno.serve(async (req) => {
         }
 
         // Save webhook_id in integration settings
-        const currentSettings = (integration.settings as any) || {};
+        const webhook = readManusSettings(data);
         await supabaseClient
           .from("tenant_integrations")
           .update({
-            settings: {
-              ...currentSettings,
-              webhook_id: data.webhook_id,
+            settings: mergeManusSettings(integration.settings, {
+              webhook_id: webhook.webhook_id,
               webhook_url: webhookUrl,
-            },
+            }),
           })
           .eq("tenant_id", tenantId)
           .eq("integration_type", "manus");
@@ -281,15 +272,10 @@ Deno.serve(async (req) => {
       case "send_message": {
         // Send a message to an existing task or to the default Manus agent.
         // task_id defaults to 'agent-default-main_task' for direct communication.
-        const { taskId, message, agentProfile, connectors } = params;
+        const { taskId } = params;
         const targetTaskId = taskId || "agent-default-main_task";
-        const msgBody: any = { message };
-        if (agentProfile) {
-          msgBody.agentProfile = agentProfile;
-        }
-        if (connectors) {
-          msgBody.connectors = connectors;
-        }
+        const msgBody = messageRequest(params);
+
         const res = await fetch(
           `${MANUS_API_URL}/tasks/${encodeURIComponent(targetTaskId)}/messages`,
           {

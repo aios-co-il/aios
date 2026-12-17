@@ -3,12 +3,7 @@ import { lineForCaller, recordLineStatus } from "./line-access.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import { loadInstanceStatus } from "./status-gateway.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders, jsonStatus } from "./response.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -29,10 +24,7 @@ Deno.serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: claims } = await supabase.auth.getClaims(token);
     if (!claims?.claims) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonStatus({ error: "Unauthorized" }, 401);
     }
 
     const body = (await req.json()) as {
@@ -53,10 +45,7 @@ Deno.serve(async (req) => {
         throw memberErr;
       }
       if (!membership?.length) {
-        return new Response(JSON.stringify({ error: "אין הרשאה לטננט זה" }), {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonStatus({ error: "אין הרשאה לטננט זה" }, 403);
       }
 
       const supabaseSvc = createClient(
@@ -78,25 +67,14 @@ Deno.serve(async (req) => {
         throw integErr;
       }
       if (!integrations?.length) {
-        return new Response(
-          JSON.stringify({ error: "לא נמצא חיבור Manus פעיל לטננט" }),
-          {
-            status: 404,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
-        );
+        return jsonStatus({ error: "לא נמצא חיבור Manus פעיל לטננט" }, 404);
       }
 
       const result = await syncManusGroupsForTenant(supabaseSvc, integrations);
       if (!result.success) {
-        return new Response(JSON.stringify(result), {
-          status: 502,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonStatus(result, 502);
       }
-      return new Response(JSON.stringify(result), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonStatus(result);
     }
 
     const { instanceId, apiKey, integrationId } = body;
@@ -115,13 +93,7 @@ Deno.serve(async (req) => {
     const lineSettings = line?.settings;
 
     if (!realInstanceId || !realApiKey) {
-      return new Response(
-        JSON.stringify({ error: "Missing instanceId or apiKey" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+      return jsonStatus({ error: "Missing instanceId or apiKey" }, 400);
     }
 
     const status = await loadInstanceStatus({
@@ -144,9 +116,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    return new Response(JSON.stringify(data), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonStatus(data);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("manus-wa-status error:", msg);
