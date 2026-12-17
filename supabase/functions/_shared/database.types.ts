@@ -19778,6 +19778,10 @@ export type Database = {
         Args: { p_route_id: string; p_secret: string }
         Returns: undefined
       }
+      carmen_project_route_grok_vault_owned: {
+        Args: { p_route_id: string; p_secret_id: string }
+        Returns: boolean
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -19849,6 +19853,10 @@ export type Database = {
       carmen_user_choices_grok_secret_set: {
         Args: { p_secret: string; p_tenant_id: string; p_user_id: string }
         Returns: undefined
+      }
+      carmen_user_choices_grok_vault_owned: {
+        Args: { p_secret_id: string; p_tenant_id: string; p_user_id: string }
+        Returns: boolean
       }
       chat_allowed_connection_user_ids: {
         Args: { p_tenant_id: string; p_user_id: string }
