@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { tenantSlugLookupUserChanged } from "./tenantSlugAuthInvalidation";
 
 export const tenantBySlugQueryKey = "tenant-by-slug";
 
@@ -13,12 +14,22 @@ export function useTenantSlugLookup(
   const queryClient = useQueryClient();
   const slugLookupAuthKey = userId ?? "signed-out";
   const authReady = !sessionLoading;
+  const lastUserIdRef = useRef<string | null>(userId ?? null);
+  const [retryingSlugLookup, setRetryingSlugLookup] = useState(false);
+
+  useEffect(() => {
+    lastUserIdRef.current = userId ?? null;
+  }, [userId]);
 
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      queryClient.invalidateQueries({ queryKey: [tenantBySlugQueryKey] });
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+      if (tenantSlugLookupUserChanged(lastUserIdRef.current, nextUserId)) {
+        lastUserIdRef.current = nextUserId;
+        queryClient.invalidateQueries({ queryKey: [tenantBySlugQueryKey] });
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -48,11 +59,22 @@ export function useTenantSlugLookup(
     staleTime: 1000 * 60 * 5,
   });
 
+  const { refetch } = query;
+
+  const refetchSlugLookup = useCallback(async () => {
+    setRetryingSlugLookup(true);
+    try {
+      return await refetch();
+    } finally {
+      setRetryingSlugLookup(false);
+    }
+  }, [refetch]);
+
   return {
     tenantFromSlug: query.data,
     isLoadingSlug: query.isLoading,
     isSlugLookupError: query.isError,
-    slugLookupRetrying: query.isError && query.isFetching,
-    refetchSlugLookup: query.refetch,
+    slugLookupRetrying: retryingSlugLookup,
+    refetchSlugLookup,
   };
 }

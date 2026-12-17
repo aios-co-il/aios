@@ -102,14 +102,21 @@ BEGIN
   SET LOCAL ROLE authenticated;
 
   -- ...reads the Carmen tasks list, goals, heartbeat settings and every other
-  -- table of the group for tenant A only.
+  -- table of the group for tenant A only (approval queue is owner-only).
   FOREACH v_table IN ARRAY v_tables LOOP
+    IF v_table = 'agent_approval_queue' THEN
+      CONTINUE;
+    END IF;
     EXECUTE format('SELECT count(*), count(*) FILTER (WHERE tenant_id = $1) FROM public.%I', v_table)
     INTO v_total, v_own USING v_tenant;
     IF v_total <> 1 OR v_own <> 1 THEN
       RAISE EXCEPTION 'member: % shows % rows, % of them in the own tenant (expected 1 and 1)', v_table, v_total, v_own;
     END IF;
   END LOOP;
+  SELECT count(*) INTO v_total FROM public.agent_approval_queue;
+  IF v_total <> 0 THEN
+    RAISE EXCEPTION 'member: agent_approval_queue must be unreadable (saw % rows)', v_total;
+  END IF;
 
   -- ...creates, edits and deletes goals and Carmen tasks in tenant A only.
   INSERT INTO public.goals (id, tenant_id, title) VALUES (v_new_goal, v_tenant, 'QA member goal');
@@ -270,12 +277,19 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_outsider, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   FOREACH v_table IN ARRAY v_tables LOOP
+    IF v_table = 'agent_approval_queue' THEN
+      CONTINUE;
+    END IF;
     EXECUTE format('SELECT count(*) FILTER (WHERE tenant_id = $1), count(*) FILTER (WHERE tenant_id = $2) FROM public.%I', v_table)
     INTO v_own, v_other USING v_other_tenant, v_tenant;
     IF v_own <> 1 OR v_other <> 0 THEN
       RAISE EXCEPTION 'outsider: % shows % own and % tenant A rows (expected 1 and 0)', v_table, v_own, v_other;
     END IF;
   END LOOP;
+  SELECT count(*) INTO v_total FROM public.agent_approval_queue;
+  IF v_total <> 0 THEN
+    RAISE EXCEPTION 'outsider: agent_approval_queue must be unreadable (saw % rows)', v_total;
+  END IF;
   UPDATE public.tenant_heartbeat_settings SET enabled = true WHERE tenant_id = v_tenant;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 0 THEN RAISE EXCEPTION 'outsider: tenant A''s heartbeat settings are editable'; END IF;
@@ -293,12 +307,24 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
   FOREACH v_table IN ARRAY v_tables LOOP
+    IF v_table = 'agent_approval_queue' THEN
+      CONTINUE;
+    END IF;
     EXECUTE format('SELECT count(*) FILTER (WHERE tenant_id = $1), count(*) FILTER (WHERE tenant_id = $2) FROM public.%I', v_table)
     INTO v_own, v_other USING v_other_tenant, v_tenant;
     IF v_own <> 1 OR v_other <> 1 THEN
       RAISE EXCEPTION 'super admin: % shows % tenant B and % tenant A rows (expected 1 and 1)', v_table, v_own, v_other;
     END IF;
   END LOOP;
+  SELECT count(*) FILTER (WHERE tenant_id = v_other_tenant),
+    count(*) FILTER (WHERE tenant_id = v_tenant)
+  INTO v_own, v_other
+  FROM public.agent_approval_queue;
+  IF v_own <> 1 OR v_other <> 0 THEN
+    RAISE EXCEPTION
+      'super admin: agent_approval_queue shows % acting-tenant and % other-tenant rows (expected 1 and 0)',
+      v_own, v_other;
+  END IF;
 
   INSERT INTO public.goals (id, tenant_id, title) VALUES (v_admin_goal, v_other_tenant, 'QA admin goal');
   UPDATE public.agent_tasks SET status = 'paused' WHERE id = v_other_task;

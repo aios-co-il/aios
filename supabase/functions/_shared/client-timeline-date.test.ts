@@ -11,6 +11,7 @@ describe("client timeline dates", () => {
     assertEquals(isStrictClientTimelineDate("2026-09-01"), true);
     assertEquals(isStrictClientTimelineDate("2026-02-30"), false);
     assertEquals(isStrictClientTimelineDate("01/02/2026"), false);
+    assertEquals(isStrictClientTimelineDate("0000-01-01"), false);
   });
 
   it("clears null, empty and whitespace", () => {
