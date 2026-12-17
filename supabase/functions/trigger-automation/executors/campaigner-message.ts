@@ -4,12 +4,16 @@ import { sendCampaignerMessage } from "../campaigner/send.ts";
 import { resolveCampaignerSender } from "../campaigner/sender.ts";
 import { replaceTemplateVariables } from "../template-variables.ts";
 
-/** Sends the step's message to the campaigner's WhatsApp group or phone. */
+/**
+ * Sends the step's message to the campaigner's WhatsApp group or phone, from
+ * a line the automation's tenant (`automationTenantId`) may use.
+ */
 export async function executeGreenApiToCampaigner(
   supabase: any,
   config: any,
   data: any,
   tenantId: string,
+  automationTenantId: string | null,
 ) {
   const { message_template, send_target, integration_id } = config;
   if (!message_template) {
@@ -26,6 +30,7 @@ export async function executeGreenApiToCampaigner(
     supabase,
     integration_id,
     tenantId,
+    automationTenantId,
   );
   const message = replaceTemplateVariables(message_template, data, tenantSlug);
   const sendResult = await sendCampaignerMessage(sender, chatId, message);

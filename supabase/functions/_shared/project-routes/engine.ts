@@ -60,7 +60,7 @@ function isEngine(value: string | null | undefined): value is RouteEngine {
 
 /** The line that tells the owner what they work on, after a switch or when asked. Pure. */
 export function engineLine(engine: RouteEngine, switched: boolean): string {
-  const opening = switched ? "✅ עברנו" : "ℹ️ אתה עובד";
+  const opening = switched ? "עברנו ✅" : "אתה עובד ℹ️";
   if (engine === "claude") {
     return `${opening} על קלוד: ההודעות הולכות לפרויקטים כרגיל.`;
   }

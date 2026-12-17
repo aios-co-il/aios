@@ -22,7 +22,7 @@ Deno.test("handOffReply", async (t) => {
 Deno.test("handOffReply for a parked message", () => {
   const reply = handOffReply(PA, "parked", SESSION_REFUSED);
 
-  assert(reply.startsWith("⏳ PA לא קיבל עדיין"));
+  assert(reply.startsWith("PA עדיין לא קיבל"));
   assert(reply.includes("תישלח ברגע שהחיבור לפרויקט יחזור"));
   // A signed-out worker refuses too: the reply blames no session.
   assert(!reply.includes("התחלף"));
@@ -33,7 +33,7 @@ Deno.test(
   () => {
     const reply = handOffReply({ label: "לילו", emoji: "🐙" }, "sent");
 
-    assertEquals(reply, "🐙 העברתי ל-לילו ✅ התשובה תגיע לכאן.");
+    assertEquals(reply, "העברתי ל-לילו 🐙 התשובה תגיע לכאן.");
     assertEquals(sentLineProject(reply), { label: "לילו", emoji: "🐙" });
     assertEquals(sentLineProject(handOffReply(PA, "sent")), {
       label: "PA",

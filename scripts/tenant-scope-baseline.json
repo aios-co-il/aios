@@ -655,10 +655,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/manus-wa-status/index.ts": {
-    "unscoped": 2,
-    "tenantList": 0
-  },
   "supabase/functions/manus-wa-webhook/index.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1347,10 +1343,6 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/campaigner/sender.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/trigger-automation/carmen-sender/resolve-sender.ts": {
     "unscoped": 1,
     "tenantList": 0
@@ -1399,16 +1391,8 @@
     "unscoped": 1,
     "tenantList": 0
   },
-  "supabase/functions/trigger-automation/whatsapp/integration.ts": {
-    "unscoped": 1,
-    "tenantList": 0
-  },
   "supabase/functions/trigger-automation/whatsapp/single-chat-id.ts": {
     "unscoped": 2,
-    "tenantList": 0
-  },
-  "supabase/functions/trigger-automation/whatsapp/single-sender.ts": {
-    "unscoped": 1,
     "tenantList": 0
   },
   "supabase/functions/update-user-agencies/index.ts": {

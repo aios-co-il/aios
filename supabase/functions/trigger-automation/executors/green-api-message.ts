@@ -13,13 +13,15 @@ import { resolveSingleSender } from "../whatsapp/single-sender.ts";
 /**
  * Sends a Green API or Manus WhatsApp step: to its recipients list when it
  * has one, else to one chat, at most once per Facebook lead and never the
- * same text twice to one chat.
+ * same text twice to one chat. A line the step names must be usable by the
+ * automation's tenant (`automationTenantId`, from the automations row).
  */
 export async function executeGreenApiMessage(
   supabase: any,
   config: any,
   data: any,
   tenantId: string,
+  automationTenantId: string | null,
 ) {
   if (!config.message_template) {
     throw new Error("תבנית הודעה לא הוגדרה");
@@ -31,7 +33,14 @@ export async function executeGreenApiMessage(
     .single();
   const tenantSlug = tenant?.slug;
   if (Array.isArray(config.recipients) && config.recipients.length > 0) {
-    return await sendToRecipients(supabase, config, data, tenantId, tenantSlug);
+    return await sendToRecipients(
+      supabase,
+      config,
+      data,
+      tenantId,
+      tenantSlug,
+      automationTenantId,
+    );
   }
 
   const { chatId, contactRecord } = await resolveSingleChat(
@@ -40,7 +49,12 @@ export async function executeGreenApiMessage(
     data,
     tenantId,
   );
-  const sender = await resolveSingleSender(supabase, config, tenantId);
+  const sender = await resolveSingleSender(
+    supabase,
+    config,
+    tenantId,
+    automationTenantId,
+  );
   const vars = { ...data, ...contactRecord };
   const message = composeWaMessage(config, vars, tenantSlug);
   const duplicate = await claimSingleSend(supabase, {

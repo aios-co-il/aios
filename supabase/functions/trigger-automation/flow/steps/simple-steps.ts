@@ -10,11 +10,13 @@ import {
 import { executeSendSignature } from "../../executors/send-signature.ts";
 import type { StepCall, StepOutcome } from "./types.ts";
 
+/** An executor; `automationTenantId` is the automations row's tenant, which a named line must belong to. */
 type Executor = (
   supabase: any,
   config: any,
   data: any,
   tenantId: string,
+  automationTenantId: string | null,
 ) => Promise<unknown>;
 
 /** A step that only runs its executor; its response is the next step's input. */
@@ -25,6 +27,7 @@ function simple(executor: Executor) {
       call.stepConfig,
       call.stepData,
       call.context.tenantId,
+      call.automation.tenant_id ?? null,
     );
     call.state.previousStepOutput = response;
     return { response };

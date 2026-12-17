@@ -1,93 +1,25 @@
 /**
- * Splits long WhatsApp outbound bodies into grapheme-safe segments.
+ * Splits long WhatsApp outbound bodies into grapheme-safe segments. Callers format the text
+ * first; segments keep their chunk verbatim behind the reply's label or "המשך:".
  */
+import { graphemeCount } from "./outbound-graphemes.ts";
 import {
-  formatWhatsAppOutbound,
-  type WhatsAppOutboundLabel,
-} from "./outbound-core.ts";
+  CONTINUATION_LABEL,
+  labelLineGraphemes,
+  parseLeadingRouteLabel,
+  splitBodyToChunks,
+  TRUNCATION_MARKER,
+} from "./outbound-split-chunks.ts";
+import {
+  MAX_WHATSAPP_SEGMENT_CHARS,
+  MAX_WHATSAPP_SEGMENTS,
+} from "./outbound-split-limits.ts";
 
-/** WhatsApp stays readable below about this length; longer text is split. */
-export const MAX_WHATSAPP_SEGMENT_CHARS = 3_500;
-
-/** Avoid runaway multi-segment sends on a single reply. */
-export const MAX_WHATSAPP_SEGMENTS = 12;
-
-const CONTINUATION_LABEL = "המשך";
-
-type GraphemeSegmenter = {
-  segment: (text: string) => Iterable<{ segment: string }>;
-};
-
-const graphemeSegmenter: GraphemeSegmenter | null =
-  typeof Intl !== "undefined" && "Segmenter" in Intl
-    ? new (
-        Intl as typeof Intl & {
-          Segmenter: new (
-            locale: string,
-            options: { granularity: "grapheme" },
-          ) => GraphemeSegmenter;
-        }
-      ).Segmenter("he", { granularity: "grapheme" })
-    : null;
-
-function graphemeCount(text: string): number {
-  if (!graphemeSegmenter) {
-    return text.length;
-  }
-  return [...graphemeSegmenter.segment(text)].length;
-}
-
-/** Slice to at most `max` graphemes without splitting emoji sequences. */
-export function sliceGraphemes(text: string, max: number): string {
-  if (max <= 0 || !text) {
-    return "";
-  }
-  if (!graphemeSegmenter || graphemeCount(text) <= max) {
-    return text.length <= max ? text : text.slice(0, max);
-  }
-  let count = 0;
-  let out = "";
-  for (const part of graphemeSegmenter.segment(text)) {
-    if (count >= max) {
-      break;
-    }
-    out += part.segment;
-    count++;
-  }
-  return out;
-}
-
-function insideCodeFence(text: string, index: number): boolean {
-  const before = text.slice(0, index);
-  const fences = before.match(/```/g);
-  return fences !== null && fences.length % 2 === 1;
-}
-
-function pickBreakIndex(chunk: string): number {
-  const head = sliceGraphemes(chunk, MAX_WHATSAPP_SEGMENT_CHARS);
-  if (head.length >= chunk.length) {
-    return chunk.length;
-  }
-  let breakAt = -1;
-  for (const marker of ["\n\n", "\n", " "]) {
-    const at = head.lastIndexOf(marker);
-    if (at > 0 && !insideCodeFence(chunk, at)) {
-      breakAt = at + (marker === " " ? 0 : marker.length);
-      break;
-    }
-  }
-  let cut = breakAt > 0 ? breakAt : head.length;
-  if (insideCodeFence(chunk, cut)) {
-    const close = chunk.indexOf("```", cut);
-    if (close > 0) {
-      cut = close + 3;
-    } else {
-      const open = chunk.lastIndexOf("```", cut);
-      cut = open > 0 ? open : cut;
-    }
-  }
-  return cut;
-}
+export {
+  MAX_WHATSAPP_SEGMENT_CHARS,
+  MAX_WHATSAPP_SEGMENTS,
+} from "./outbound-split-limits.ts";
+export { sliceGraphemes } from "./outbound-graphemes.ts";
 
 /** Splits long outbound text into WhatsApp-sized segments with Hebrew continuation labels. */
 export function splitWhatsAppSegments(text: string): Array<string> {
@@ -99,33 +31,27 @@ export function splitWhatsAppSegments(text: string): Array<string> {
     return [trimmed];
   }
 
-  const segments: Array<string> = [];
-  let rest = trimmed;
-  while (graphemeCount(rest) > MAX_WHATSAPP_SEGMENT_CHARS) {
-    const cut = Math.max(1, pickBreakIndex(rest));
-    const piece = rest.slice(0, cut).trim();
-    if (piece) {
-      segments.push(piece);
-    }
-    rest = rest.slice(cut).trimStart();
-    if (segments.length >= MAX_WHATSAPP_SEGMENTS) {
-      break;
-    }
-  }
-  if (rest && segments.length < MAX_WHATSAPP_SEGMENTS) {
-    segments.push(rest);
-  } else if (rest && segments.length >= MAX_WHATSAPP_SEGMENTS) {
-    const last = segments[segments.length - 1];
-    segments[segments.length - 1] =
-      `${last}\n…${sliceGraphemes(rest, 200)}`.trim();
-  }
+  const { labelLine, body } = parseLeadingRouteLabel(trimmed);
+  const { chunks, droppedGraphemes } = splitBodyToChunks(
+    body,
+    labelLineGraphemes(labelLine),
+    MAX_WHATSAPP_SEGMENTS,
+  );
+  const segments = chunks.map((chunk, index) =>
+    labelSegment(chunk, index === 0 ? labelLine : `${CONTINUATION_LABEL}:`),
+  );
 
-  const continuation: WhatsAppOutboundLabel = {
-    displayName: CONTINUATION_LABEL,
-    prefixLine: true,
-  };
-  for (let i = 1; i < segments.length; i++) {
-    segments[i] = formatWhatsAppOutbound(segments[i], continuation);
+  if (droppedGraphemes > 0 && segments.length > 0) {
+    console.warn("[whatsapp] outbound reply truncated", {
+      segments: segments.length,
+      droppedGraphemes,
+    });
+    segments[segments.length - 1] += TRUNCATION_MARKER;
   }
   return segments;
+}
+
+/** The chunk behind its label line; an unlabelled first chunk is sent as is. */
+function labelSegment(chunk: string, labelLine: string | null): string {
+  return labelLine ? `${labelLine}\n${chunk}` : chunk;
 }

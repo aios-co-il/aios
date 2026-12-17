@@ -1,19 +1,20 @@
 import type { DbClient } from "../supabase-clients.ts";
-import {
-  isOwnPrivateEcho,
-  shouldIgnoreSelfChatMirror,
-} from "../whatsapp-channel/private-echo.ts";
+import { ownPrivateEchoSource } from "../whatsapp-channel/private-echo.ts";
 import { phoneListed } from "./phones.ts";
 
 type SelfEchoMessage = {
   tenantId: string;
+  integrationId: string;
   senderPhone: string;
   linePhone: string | null;
   outgoing: boolean;
   messageText: string;
 };
 
-/** Self-chat mirrors of our outbound agent replies must not re-trigger routing. */
+/**
+ * Self-chat mirrors of our own outbound sends must not re-trigger routing (a focused chat would
+ * hand them to its project again). Each drop is logged with what matched it.
+ */
 export async function shouldSkipPrivateSelfEcho(
   sb: DbClient,
   message: SelfEchoMessage,
@@ -22,15 +23,21 @@ export async function shouldSkipPrivateSelfEcho(
   if (!message.outgoing || !toItself || !message.messageText.trim()) {
     return false;
   }
-  const matchedOutbound = await isOwnPrivateEcho(sb, {
+  const source = await ownPrivateEchoSource(sb, {
     tenantId: message.tenantId,
-    senderPhone: message.senderPhone,
+    integrationId: message.integrationId,
+    chatPhone: message.senderPhone,
     messageText: message.messageText,
     now: new Date(),
   });
-  return shouldIgnoreSelfChatMirror(
-    message.outgoing,
-    message.messageText,
-    matchedOutbound,
-  );
+  if (source) {
+    console.log(`[project-routes] self-chat echo dropped (${source})`, {
+      reason: "mirror_of_own_send",
+      source,
+      tenantId: message.tenantId,
+      integrationId: message.integrationId,
+      preview: message.messageText.slice(0, 40),
+    });
+  }
+  return source !== null;
 }

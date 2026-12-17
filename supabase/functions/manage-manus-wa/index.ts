@@ -14,16 +14,20 @@
  * Auth: requires a Supabase Bearer token; the public anon key gets 401.
  * send_message accepts this project's service-role key (run-ai-agent) or a
  * user JWT that send-auth.ts accepts, and passes the Staging outbound guard
- * (send-guard.ts). A failed integration lookup is a logged 500.
+ * (send-guard.ts). Every other action accepts the service-role key or an
+ * admin of the tenant (line-admin-auth.ts). A failed integration lookup is a
+ * logged 500.
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import { sendAddress } from "./send-address.ts";
+import { sendLineText } from "./send-text.ts";
 // prettier-ignore
-import { anonRefusal, integrationLookupFailure, lineRouteOrRefusal, manusSendRefusal, stagingBlockResponse } from "./send-guard.ts";
+import { anonRefusal, integrationLookupFailure, lineAdminRefusal, lineRouteOrRefusal, manusSendRefusal, stagingBlockResponse } from "./send-guard.ts";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
 import { gatewayAdminClient, gatewayRest } from "./line-gateway.ts";
+import type { ManagedLine } from "./line-admin-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -88,21 +92,13 @@ Deno.serve(async (req) => {
     }
 
     // ── Fetch integration record from DB (if integrationId provided) ──────────
-    let integration: {
-      id: string;
-      tenant_id: string | null;
-      api_key: string | null;
-      settings: Record<string, unknown>;
-    } | null = null;
+    let integration: ManagedLine | null = null;
     let resolvedInstanceId = instanceId;
     let resolvedApiKey: string | null = null;
 
     if (integrationId) {
-      const { data, error } = await supabase
-        .from("tenant_integrations")
-        .select("id, tenant_id, api_key, settings")
-        .eq("id", integrationId)
-        .maybeSingle();
+      // prettier-ignore
+      const { data, error } = await supabase.from("tenant_integrations").select("id, tenant_id, api_key, settings").eq("id", integrationId).eq("integration_type", "manus_wa").maybeSingle();
       if (error) {
         return integrationLookupFailure(integrationId, error, corsHeaders);
       }
@@ -113,6 +109,12 @@ Deno.serve(async (req) => {
           resolvedInstanceId ||
           ((data.settings as Record<string, unknown>)?.instance_id as string);
       }
+    }
+
+    // prettier-ignore
+    const adminRefusal = await lineAdminRefusal(action, { authorization: authHeader, serviceRoleKey: SUPABASE_SERVICE_ROLE_KEY, integration, requestedIntegrationId: integrationId ?? null, requestedTenantId: tenantId ?? null, requestedInstanceId: instanceId ?? null, supabase }, corsHeaders);
+    if (adminRefusal) {
+      return adminRefusal;
     }
 
     // Lines moved off Manus: REST calls go to their gateway, and the Manus admin API is not theirs.
@@ -367,21 +369,16 @@ Deno.serve(async (req) => {
         return blocked;
       }
 
-      const result = await gatewayRest(
-        line.base,
-        `/api/v1/instances/${resolvedInstanceId}/send/text`,
-        "POST",
-        resolvedApiKey,
-        { to: normalizedPhone, body: message },
-      );
-
-      return new Response(
-        JSON.stringify({
-          success: true,
-          sentTo: normalizedPhone,
-          result,
-        }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      return await sendLineText(
+        supabase,
+        {
+          base: line.base,
+          instanceId: resolvedInstanceId,
+          apiKey: resolvedApiKey,
+          integration,
+        },
+        { to: normalizedPhone, message },
+        corsHeaders,
       );
     }
 

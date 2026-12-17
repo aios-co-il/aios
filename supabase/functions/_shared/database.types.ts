@@ -1055,6 +1055,7 @@ export type Database = {
           parallel_subtasks: Json | null
           priority: number
           queue_position: number | null
+          recurring_dedupe_key: string | null
           result: Json | null
           run_count: number | null
           schedule_type: string | null
@@ -1088,6 +1089,7 @@ export type Database = {
           parallel_subtasks?: Json | null
           priority?: number
           queue_position?: number | null
+          recurring_dedupe_key?: string | null
           result?: Json | null
           run_count?: number | null
           schedule_type?: string | null
@@ -1121,6 +1123,7 @@ export type Database = {
           parallel_subtasks?: Json | null
           priority?: number
           queue_position?: number | null
+          recurring_dedupe_key?: string | null
           result?: Json | null
           run_count?: number | null
           schedule_type?: string | null
@@ -18481,6 +18484,51 @@ export type Database = {
           },
           {
             foreignKeyName: "whatsapp_groups_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      whatsapp_outbound_intents: {
+        Row: {
+          chat_key: string
+          created_at: string
+          expires_at: string
+          id: string
+          integration_id: string
+          message_hash: string
+          tenant_id: string
+        }
+        Insert: {
+          chat_key: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          integration_id: string
+          message_hash: string
+          tenant_id: string
+        }
+        Update: {
+          chat_key?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          integration_id?: string
+          message_hash?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_outbound_intents_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_outbound_intents_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
