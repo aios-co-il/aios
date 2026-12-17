@@ -34,7 +34,10 @@ export async function createCreativeFromMedia(
   if (!media) {
     return err("media_not_found");
   }
-  if (!/^image|^video/.test(media.mime_type)) {
+  if (
+    !("ad_ready" in media && media.ad_ready) &&
+    !/^image|^video/.test(media.mime_type)
+  ) {
     return err("media_not_ad_ready");
   }
 
