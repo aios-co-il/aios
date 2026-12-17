@@ -1,3 +1,4 @@
+import { isJsonObject } from "./jsonFields.ts";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -50,12 +51,15 @@ export type TenantIntegrationRow = {
   instance_id?: string | null;
   company_id?: string | null;
   api_token_last_4?: string | null;
-  [key: string]: unknown;
 };
 
-export type ClientIntegration = Omit<TenantIntegrationRow, "api_key"> & {
+export type ClientIntegration = Omit<
+  TenantIntegrationRow,
+  "api_key" | "settings"
+> & {
+  settings?: unknown;
   has_credential: boolean;
-  api_key?: TenantIntegrationRow["api_key"];
+  api_key?: string | null;
   _isOwn?: boolean;
   _sharedByName?: string | null;
 };
@@ -115,6 +119,9 @@ export function toClientIntegration<T extends TenantIntegrationRow>(
   const { api_key: _discardedApiKey, ...rest } = row;
   const result: ClientIntegration = {
     ...rest,
+    id: row.id,
+    tenant_id: row.tenant_id,
+    integration_type: row.integration_type,
     has_credential,
     settings: sanitizeIntegrationSettings(
       row.settings as Record<string, unknown> | null | undefined,
@@ -135,4 +142,27 @@ export function isGoogleIntegrationConnected(
     { is_active?: boolean | null; has_credential?: boolean } | null | undefined,
 ): boolean {
   return !!(integration?.is_active && integration?.has_credential);
+}
+
+/** Accept optional string columns without coercing their stored values. */
+function isNullableString(value: unknown) {
+  return value === undefined || value === null || typeof value === "string";
+}
+
+/** Validate the selected integration identity before using the browser row. */
+export function isTenantIntegrationRow(
+  value: unknown,
+): value is TenantIntegrationRow {
+  if (!isJsonObject(value)) {
+    return false;
+  }
+  return (
+    typeof value.id === "string" &&
+    typeof value.tenant_id === "string" &&
+    typeof value.integration_type === "string" &&
+    isNullableString(value.user_id) &&
+    (value.settings === undefined ||
+      value.settings === null ||
+      isJsonObject(value.settings))
+  );
 }
