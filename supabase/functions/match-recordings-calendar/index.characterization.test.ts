@@ -8,7 +8,7 @@ import { scenario } from "./match-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("MATCH_RUNS") ?? 600);
 const DIGEST =
-  "e6381ed42e6396ba44d6a9bd6a099d5cc1dca418bdf052b0fd5167756f2b6739";
+  "55e2fbe9b0b73ac38fa99cd1f67aab7e82c9bf6358a73b8b2784b5fa2e813719";
 
 type Handler = (req: Request) => Promise<Response>;
 

@@ -1,9 +1,15 @@
 import {
   isMeaningfulEventTitle,
   isZoomCalendarEvent,
+  matchClientFromCalendarParticipants,
   matchClientFromCalendarTitle,
   normalizeCalendarMatchText,
+  participantEmailsFromEvent,
 } from "./match-text.ts";
+import {
+  deriveTopicFromCalendarTitle,
+  formatCanonicalMeetingTitle,
+} from "../meeting-details/canonical-title.ts";
 import type {
   CalendarClient,
   CalendarEventLike,
@@ -24,7 +30,7 @@ function eventDateTime(value?: {
 export function chooseCalendarRecordingMatch(
   recording: Pick<
     CalendarRecording,
-    "start_time" | "duration" | "meeting_topic" | "source"
+    "start_time" | "duration" | "meeting_topic" | "source" | "host_email"
   >,
   events: Array<CalendarEventLike>,
   clients: Array<CalendarClient>,
@@ -90,13 +96,31 @@ export function chooseCalendarRecordingMatch(
     return null;
   }
   const best = candidates[0];
-  const client = matchClientFromCalendarTitle(best.title, clients);
+  const titleClient = matchClientFromCalendarTitle(best.title, clients);
+  const participantClient =
+    titleClient ??
+    matchClientFromCalendarParticipants(
+      best.event,
+      clients,
+      recording.host_email,
+    );
+  const topic = deriveTopicFromCalendarTitle(
+    best.title,
+    participantClient?.name,
+  );
+  const meetingTopic = formatCanonicalMeetingTitle({
+    clientName: participantClient?.name,
+    topic,
+    meetingStartIso: recording.start_time,
+  });
   return {
     eventId: best.event.id as string,
     eventTitle: best.title,
     eventStart: best.startIso,
-    clientId: client?.id || null,
-    clientName: client?.name || null,
+    clientId: participantClient?.id || null,
+    clientName: participantClient?.name || null,
     startDeltaMinutes: Math.round(best.startDelta / 60000),
+    participantEmails: participantEmailsFromEvent(best.event),
+    meetingTopic,
   };
 }
