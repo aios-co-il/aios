@@ -14,6 +14,15 @@ const graphemeSegmenter: GraphemeSegmenter | null =
       ).Segmenter("he", { granularity: "grapheme" })
     : null;
 
+/** The user-perceived characters of [text]; code points when Intl.Segmenter is missing. */
+export function graphemes(text: string): Array<string> {
+  if (!graphemeSegmenter) {
+    return Array.from(text);
+  }
+  return Array.from(graphemeSegmenter.segment(text), (part) => part.segment);
+}
+
+/** How many user-perceived characters [text] has. */
 export function graphemeCount(text: string): number {
   if (!graphemeSegmenter) {
     return text.length;
@@ -47,28 +56,27 @@ function insideCodeFence(text: string, index: number): boolean {
   return fences !== null && fences.length % 2 === 1;
 }
 
+/**
+ * Where to cut [chunk] so the part before stays within [maxChars] graphemes: the last paragraph,
+ * line or word break outside a code fence; else the opening of the fence the cut falls in, when
+ * that leaves the chunk at least half full, so the block moves to the next chunk whole; else a
+ * line inside it, whose fence the caller closes and reopens. Never past maxChars.
+ */
 export function pickBreakIndex(chunk: string, maxChars: number): number {
   const head = sliceGraphemes(chunk, maxChars);
   if (head.length >= chunk.length) {
     return chunk.length;
   }
-  let breakAt = -1;
   for (const marker of ["\n\n", "\n", " "]) {
     const at = head.lastIndexOf(marker);
     if (at > 0 && !insideCodeFence(chunk, at)) {
-      breakAt = at + (marker === " " ? 0 : marker.length);
-      break;
+      return at + (marker === " " ? 0 : marker.length);
     }
   }
-  let cut = breakAt > 0 ? breakAt : head.length;
-  if (insideCodeFence(chunk, cut)) {
-    const close = chunk.indexOf("```", cut);
-    if (close > 0) {
-      cut = close + 3;
-    } else {
-      const open = chunk.lastIndexOf("```", cut);
-      cut = open > 0 ? open : cut;
-    }
+  const open = head.lastIndexOf("```");
+  if (open > head.length / 2 && insideCodeFence(chunk, open + 3)) {
+    return open;
   }
-  return cut;
+  const line = head.lastIndexOf("\n");
+  return line > 0 ? line + 1 : head.length;
 }
