@@ -39,7 +39,9 @@ export function connectionLabel(c: {
 }
 
 /** Read the identity fields of current and legacy stringified connection settings. */
-function connectionLabelSettings(value: unknown) {
+function connectionLabelSettings(
+  value: unknown,
+): z.infer<typeof connectionLabelSettingsSchema> {
   if (typeof value === "string") {
     try {
       value = JSON.parse(value);
