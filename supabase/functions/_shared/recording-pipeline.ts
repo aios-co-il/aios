@@ -9,7 +9,6 @@ import { tenantSummaryKey } from "./meeting-summary-openrouter.ts";
 import { matchRecordingToClient } from "./recording-match.ts";
 import { enrichRecordingFromCalendar } from "./calendar-recording-match.ts";
 import { resolveOpenAIKey } from "./ai.ts";
-
 export interface RecordingRow {
   id: string;
   tenant_id: string;
