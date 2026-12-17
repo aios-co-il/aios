@@ -58,4 +58,7 @@ describe("useFlowEditing configuration changes", () => {
       subject_template: "old",
     });
   });
+  it("clears settings when the action type is explicitly removed", () => {
+    expect(edit({ action_type: undefined }).configuration).toEqual({});
+  });
 });
