@@ -1,11 +1,7 @@
+import { projectSites } from "./projectSites.ts";
 import { storedTokenExpired } from "./storedTokenExpired.ts";
 import { corsHeaders } from "./response-headers.ts";
-import {
-  getArray,
-  getObject,
-  getPath,
-  getString,
-} from "../_shared/provider-json.ts";
+import { getObject, getPath, getString } from "../_shared/provider-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withGoogleTokens } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
@@ -373,10 +369,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      const sites = getArray(sitesData, "siteEntry").map((site) => ({
-        siteUrl: getPath(site, "siteUrl"),
-        permissionLevel: getPath(site, "permissionLevel"),
-      }));
+      const sites = projectSites(sitesData);
 
       // Cache the fresh list back into settings.available_sites so the UI can
       // fall back to it even if a future call fails.
