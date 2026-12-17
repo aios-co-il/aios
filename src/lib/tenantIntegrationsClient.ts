@@ -1,3 +1,4 @@
+import { isJsonObject } from "./jsonFields.ts";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -143,7 +144,6 @@ export function isGoogleIntegrationConnected(
   return !!(integration?.is_active && integration?.has_credential);
 }
 
-import { isJsonObject } from "./jsonFields.ts";
 function isNullableString(value: unknown) {
   return value === undefined || value === null || typeof value === "string";
 }
