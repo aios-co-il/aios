@@ -19266,7 +19266,6 @@ export type Database = {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }
         Returns: boolean
       }
-      aios_db_session_may_bypass_lead_guards: { Args: never; Returns: boolean }
       advance_video_production: { Args: { p_item_id: string }; Returns: string }
       agent_storage_file_link: {
         Args: {
