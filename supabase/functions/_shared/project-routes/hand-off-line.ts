@@ -15,16 +15,27 @@ export function projectEmoji(emoji: string | null | undefined): string {
 
 /** What Carmen says once the project received the message. */
 export function sentLine(label: string, emoji: string | null): string {
-  return `${projectEmoji(emoji)} העברתי ל-${label} ✅ התשובה תגיע לכאן.`;
+  const symbol = projectEmoji(emoji);
+  return symbol
+    ? `העברתי ל-${label} ${symbol} התשובה תגיע לכאן.`
+    : `העברתי ל-${label} — התשובה תגיע לכאן.`;
 }
 
 /** Lines saved before the symbol was added open with the words alone. */
-const SENT_LINE = /^(?:(\S+) )?העברתי ל-(.+) ✅ התשובה תגיע לכאן\.$/u;
+const SENT_LINE = /^העברתי ל-(.+?)(?: (\S+))?\s+התשובה תגיע לכאן\.$/u;
+const SENT_LINE_LEGACY = /^(?:(\S+) )?העברתי ל-(.+) ✅ התשובה תגיע לכאן\.$/u;
 
 /** The project a sent line names, or null for any other text. */
 export function sentLineProject(
   text: string | null | undefined,
 ): ProjectVoice | null {
-  const match = text?.trim().match(SENT_LINE);
-  return match ? { emoji: projectEmoji(match[1]), label: match[2] } : null;
+  const trimmed = text?.trim() ?? "";
+  const legacy = trimmed.match(SENT_LINE_LEGACY);
+  if (legacy) {
+    return { emoji: projectEmoji(legacy[1]), label: legacy[2] };
+  }
+  const match = trimmed.match(SENT_LINE);
+  return match
+    ? { emoji: projectEmoji(match[2]), label: match[1].trim() }
+    : null;
 }

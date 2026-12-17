@@ -35,6 +35,8 @@ export type PrivateMessage = {
   integrationId: string;
   connectionUserId: string | null;
   senderPhone: string;
+  /** Carmen/private chat id (JID); defaults to sender phone for echo scoping. */
+  chatKey?: string;
   messageText: string;
   /** The line's own phone; null when unknown. */
   linePhone: string | null;

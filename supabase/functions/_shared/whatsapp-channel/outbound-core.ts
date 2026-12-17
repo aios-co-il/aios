@@ -14,12 +14,16 @@ export type WhatsAppOutboundLabel = {
 };
 
 const KNOWN_AGENT_LABEL_PREFIXES: Array<RegExp> = [
-  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה|המשך)(?:\s*bot)?\s*direct\s*:\s*/iu,
-  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה|המשך)\s*:\s*/iu,
+  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה)(?:\s*bot)?\s*direct\s*:\s*/iu,
+  /^\s*(?:לילו|גרוק|grok|קלוד|claude|קרסר|קורסר|cursor|codex|מענה)\s*:\s*/iu,
   /^\s*🤖\s*(?:grok|cursor|claude|codex)\s*:\s*/iu,
 ];
 
 const LEGACY_ROBOT_PREFIX = /^\s*🤖\s*(?:grok|cursor|claude|codex)\s*:\s*/iu;
+
+const TECHNICAL_LINE_PREFIX = /^(?:https?:\/\/|Error:|Note:|C:\\|mailto:)/i;
+
+const LEADING_SYMBOL = /^(\s*)(\p{Extended_Pictographic}(?:\uFE0F)?)(\s*)/u;
 
 function startsWithRtlLetter(text: string): boolean {
   const code = text.codePointAt(0);
@@ -33,12 +37,17 @@ function startsWithRtlLetter(text: string): boolean {
 
 function stripLeadingNonRtlDecorations(text: string): string {
   let rest = text.trimStart();
-  for (let i = 0; i < 8 && rest.length > 0; i++) {
+  for (let i = 0; i < 12 && rest.length > 0; i++) {
     if (startsWithRtlLetter(rest)) {
       return rest;
     }
     if (rest.startsWith("🤖")) {
       rest = rest.slice(2).trimStart();
+      continue;
+    }
+    const picto = rest.match(/^\p{Extended_Pictographic}(\uFE0F)?/u);
+    if (picto) {
+      rest = rest.slice(picto[0].length).trimStart();
       continue;
     }
     const flag = rest.codePointAt(0);
@@ -53,19 +62,68 @@ function stripLeadingNonRtlDecorations(text: string): string {
   return rest;
 }
 
-/** Ensures the first visible character is Hebrew (or Arabic) so WhatsApp renders RTL. */
+function firstRtlWord(text: string): string | null {
+  return text.match(/[\u0590-\u05FF]+/u)?.[0] ?? null;
+}
+
+function reorderLeadingDecorationsAfterFirstHebrewWord(line: string): string {
+  const trimmed = line.trimStart();
+  const stripped = stripLeadingNonRtlDecorations(trimmed);
+  if (!startsWithRtlLetter(stripped)) {
+    return line;
+  }
+  const rtlWord = firstRtlWord(stripped);
+  if (!rtlWord) {
+    return stripped;
+  }
+  const leadingLen = trimmed.length - stripped.length;
+  const leading = trimmed.slice(0, leadingLen).trim();
+  if (!leading) {
+    return stripped;
+  }
+  const afterWord = stripped.slice(rtlWord.length).trimStart();
+  return `${rtlWord} ${leading}${afterWord ? ` ${afterWord}` : ""}`;
+}
+
+/**
+ * Ensures the first visible word is Hebrew (or Arabic) so WhatsApp renders RTL, without
+ * mangling URLs or technical log prefixes.
+ */
 export function ensureHebrewFirstLine(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) {
     return trimmed;
   }
-  if (startsWithRtlLetter(trimmed)) {
+
+  const lines = trimmed.split("\n");
+  const firstLine = lines[0] ?? "";
+  if (TECHNICAL_LINE_PREFIX.test(firstLine)) {
     return trimmed;
   }
-  const withoutEmoji = stripLeadingNonRtlDecorations(trimmed);
+
+  const withoutEmoji = stripLeadingNonRtlDecorations(firstLine);
   if (startsWithRtlLetter(withoutEmoji)) {
-    return withoutEmoji;
+    lines[0] = reorderLeadingDecorationsAfterFirstHebrewWord(firstLine);
+    return lines.join("\n");
   }
+
+  if (startsWithRtlLetter(firstLine)) {
+    return trimmed;
+  }
+
+  const rtlWord = firstRtlWord(withoutEmoji) || firstRtlWord(trimmed);
+  if (rtlWord) {
+    const symbol = trimmed.match(LEADING_SYMBOL);
+    if (symbol) {
+      const rest = trimmed.slice(symbol[0].length).trim();
+      return `${rtlWord} ${symbol[2]}${rest}`.trim();
+    }
+  }
+
+  if (/^[A-Za-z]/.test(withoutEmoji)) {
+    return `הנה: ${trimmed}`;
+  }
+
   return withoutEmoji || trimmed;
 }
 

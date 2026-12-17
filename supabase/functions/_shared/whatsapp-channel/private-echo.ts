@@ -2,33 +2,57 @@
  * Private self-chat echo guard: Manus mirrors our outbound agent replies on the owner's line
  * back as fromMe events; they must not re-trigger project or direct routing (QA F1).
  */
+import type { Database } from "../database.types.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { keepMirroredMessage } from "./echo-keep.ts";
+import { PRIVATE_ECHO_WINDOW_MS } from "./echo-window.ts";
+import { privateEchoChatKey } from "./chat-key.ts";
+import { matchesOutboundFingerprint } from "./outbound-fingerprint.ts";
 
-/** How far back an outbound to the same phone still explains a matching mirror. */
-export const PRIVATE_ECHO_WINDOW_MS = 2 * 60 * 1000;
+export { PRIVATE_ECHO_WINDOW_MS } from "./echo-window.ts";
 
-const ECHO_PROVIDERS = ["manus_wa", "green_api"];
+type ChatProvider = Database["public"]["Enums"]["chat_provider"];
+
+const ECHO_PROVIDERS: Array<ChatProvider> = ["manus_wa", "green_api"];
 
 export type PrivateEchoCheck = {
   tenantId: string;
+  /** Counterpart phone or remote JID for the private chat. */
+  chatKey: string;
+  /** Stored on chat_messages.sender_phone for outbound rows. */
   senderPhone: string;
   messageText: string;
   now: Date;
 };
 
-/** Agent replies use "{hebrew label}:\\n" — owner's triggers are usually one line. */
+/**
+ * @deprecated Prefer outbound fingerprint + DB match; kept for tests that assert label shape.
+ */
 export function isDefensiveFormattedAgentReply(messageText: string): boolean {
-  return /^[\u0590-\u05FF][^\n:]{0,48}:\n[^\s]/u.test(messageText.trim());
+  return /^[^\n:]{1,64}:\n[^\s]/u.test(messageText.trim());
 }
 
-/** Whether this mirror matches a recent outbound we sent (tenant-scoped). */
+/** Whether this mirror matches a recent outbound we sent (tenant + chat scoped). */
 export async function isOwnPrivateEcho(
   db: Pick<DbClient, "from">,
   check: PrivateEchoCheck,
 ): Promise<boolean> {
-  if (!check.senderPhone || !check.messageText.trim()) {
+  const scopedKey = privateEchoChatKey(check.chatKey);
+  if ((!scopedKey && !check.senderPhone) || !check.messageText.trim()) {
     return false;
+  }
+
+  if (
+    matchesOutboundFingerprint(
+      {
+        tenantId: check.tenantId,
+        chatKey: scopedKey,
+        messageText: check.messageText,
+      },
+      check.now,
+    )
+  ) {
+    return true;
   }
 
   const since = new Date(check.now.getTime() - PRIVATE_ECHO_WINDOW_MS);
@@ -36,6 +60,7 @@ export async function isOwnPrivateEcho(
     .from("chat_messages")
     .select("provider, typed:raw_provider_data->>typeWebhook")
     .eq("tenant_id", check.tenantId)
+    .eq("sender_phone", check.senderPhone)
     .eq("direction", "outbound")
     .in("provider", ECHO_PROVIDERS)
     .eq("message_text", check.messageText)
@@ -52,14 +77,10 @@ export async function isOwnPrivateEcho(
   return !!latest && !keepMirroredMessage(latest, check.messageText);
 }
 
-/** Drop a fromMe self-chat mirror when the DB row is not visible yet but the shape is our reply. */
+/** Drop a fromMe self-chat mirror only when it matches a recent outbound we sent. */
 export function shouldIgnoreSelfChatMirror(
   fromMe: boolean,
-  messageText: string,
   matchedOutbound: boolean,
 ): boolean {
-  if (matchedOutbound) {
-    return true;
-  }
-  return fromMe && isDefensiveFormattedAgentReply(messageText);
+  return fromMe && matchedOutbound;
 }

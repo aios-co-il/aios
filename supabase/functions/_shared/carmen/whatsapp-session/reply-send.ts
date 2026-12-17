@@ -1,4 +1,5 @@
 import type { DbClient } from "../../supabase-clients.ts";
+import { rememberWhatsAppOutboundEcho } from "../../whatsapp-channel/outbound.ts";
 import { replyDestinationIsConsistent } from "../../carmen-session-identity.ts";
 import { readCarmenConfig } from "../../carmen-config.ts";
 
@@ -142,6 +143,7 @@ export async function sendCarmenReplyViaActionStep(args: {
     body.phoneNumber = phoneNumber;
   }
 
+  rememberWhatsAppOutboundEcho({ tenantId, chatKey: chatId, message });
   try {
     console.log("[carmen-route] dispatch via", fnName, {
       automationId,
