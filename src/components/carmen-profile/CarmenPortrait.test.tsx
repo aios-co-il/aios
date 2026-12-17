@@ -54,4 +54,23 @@ describe("CarmenPortrait", () => {
       expect(imgs[0]?.getAttribute("src")).toBe(CARMEN_CHARACTER);
     });
   });
+
+  it("falls back when forced re-sign rejects", async () => {
+    createSignedUrl.mockRejectedValueOnce(new Error("network"));
+    const path = "tenant-1/agent-avatars/main/a.png";
+    const { container } = render(
+      <CarmenPortrait
+        image="https://signed.example/expired"
+        custom
+        signedStorage={{ tenantId: "tenant-1", path }}
+        fallbackImage={CARMEN_CHARACTER}
+      />,
+    );
+    fireEvent.error(container.querySelector("img")!);
+    await waitFor(() => {
+      expect(container.querySelector("img")?.getAttribute("src")).toBe(
+        CARMEN_CHARACTER,
+      );
+    });
+  });
 });

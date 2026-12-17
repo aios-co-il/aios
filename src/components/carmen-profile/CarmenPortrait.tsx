@@ -40,14 +40,19 @@ export function CarmenPortrait({
     setRetriedSign(true);
     void signProfileImage(signedStorage.tenantId, signedStorage.path, {
       force: true,
-    }).then((url) => {
-      if (url) {
-        setDisplaySrc(url);
-        return;
-      }
-      setUseFallback(true);
-      setDisplaySrc(fallbackImage);
-    });
+    })
+      .then((url) => {
+        if (url) {
+          setDisplaySrc(url);
+          return;
+        }
+        setUseFallback(true);
+        setDisplaySrc(fallbackImage);
+      })
+      .catch(() => {
+        setUseFallback(true);
+        setDisplaySrc(fallbackImage);
+      });
   }, [signedStorage, retriedSign, fallbackImage]);
 
   const resolvedSrc = useFallback ? fallbackImage : displaySrc;
