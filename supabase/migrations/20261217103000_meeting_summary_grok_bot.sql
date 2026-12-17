@@ -502,6 +502,7 @@ GRANT EXECUTE ON FUNCTION public.meeting_summary_grok_job_start(uuid, uuid, json
 GRANT EXECUTE ON FUNCTION public.get_meeting_summary_job(uuid, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.submit_meeting_summary(uuid, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.claim_meeting_summary_grok_fallback(timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.meeting_summary_grok_job_validate(uuid, text) TO service_role;
 
 DO $$
 BEGIN
