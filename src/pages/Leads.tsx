@@ -160,6 +160,7 @@ import {
   stagesForKanbanQuery,
   type LeadValueFilterMode,
 } from "@/lib/leadStageFilter";
+import { formatLeadStatusValidationError } from "@/hooks/leadPipelineStageErrors";
 import { leadKanbanRpcStageIds } from "@/lib/leadPipelineStages";
 import { useKanbanDisplayStages } from "@/hooks/useKanbanDisplayStages";
 import * as followUpFilter from "@/lib/leadFollowUpFilter";
@@ -1980,7 +1981,7 @@ export default function Leads() {
       queryClient.invalidateQueries({ queryKey: ["leads-table", tenantId] });
       toast({
         title: "שגיאה בעדכון סטטוס",
-        description: error.message,
+        description: formatLeadStatusValidationError(error) ?? error.message,
         variant: "destructive",
       });
     },
@@ -4159,7 +4160,7 @@ function TableWithStickyScroll({
       });
       toast({
         title: "שגיאה בעדכון סטטוס",
-        description: error.message,
+        description: formatLeadStatusValidationError(error) ?? error.message,
         variant: "destructive",
       });
     },

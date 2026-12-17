@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { fetchFirstActiveLeadStageKey } from "../_shared/lead-pipeline-stage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -117,6 +118,23 @@ serve(async (req) => {
     // This ensures test leads go to the correct tenant (e.g., Nexus Capital, not MarketingCaptain)
     const targetTenantId = tenant_id || integration.tenant_id;
 
+    const initialStage = await fetchFirstActiveLeadStageKey(
+      supabase,
+      targetTenantId,
+    );
+    if (!initialStage.ok) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "No active lead pipeline stage for tenant",
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
+
     const fakeLeadgenId = `test_${Date.now()}`;
     const leadRecord: Record<string, any> = {
       company_name: `Test Lead ${new Date().toLocaleTimeString()}`,
@@ -124,7 +142,7 @@ serve(async (req) => {
       email: "test@example.com",
       phone: "0501234567",
       source: "paid_ads",
-      status: "new",
+      status: initialStage.stageKey,
       tenant_id: targetTenantId,
       agency_id: specificFormMapping?.agency_id || null,
       notes: `Test Facebook Lead\nFake Leadgen ID: ${fakeLeadgenId}\nForm ID: ${form_id || "not specified"}`,

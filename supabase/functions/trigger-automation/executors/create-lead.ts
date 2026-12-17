@@ -57,10 +57,14 @@ export async function executeCreateLead(
     }
   }
 
-  const status = await fetchFirstActiveLeadStageKey(supabase, tenantId);
-  if (!status) {
+  const statusResult = await fetchFirstActiveLeadStageKey(supabase, tenantId);
+  if (!statusResult.ok) {
+    if (statusResult.reason === "query_failed") {
+      throw new Error("שגיאה בטעינת שלבי צנרת הלידים");
+    }
     throw new Error("לא הוגדר שלב פעיל בצנרת הלידים לארגון זה");
   }
+  const status = statusResult.stageKey;
 
   // Create the lead
   const { data: newLead, error: insertError } = await supabase

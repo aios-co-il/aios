@@ -34,14 +34,12 @@ export async function insertIntakeLead(
   }
 
   const initialStatus = await fetchFirstActiveLeadStageKey(supabase, tenantId);
-  if (!initialStatus) {
-    return json(
-      {
-        success: false,
-        error: "No active lead pipeline stage configured for tenant",
-      },
-      500,
-    );
+  if (!initialStatus.ok) {
+    const message =
+      initialStatus.reason === "query_failed"
+        ? "Failed to load lead pipeline stages"
+        : "No active lead pipeline stage configured for tenant";
+    return json({ success: false, error: message }, 500);
   }
 
   const { data: lead, error } = await supabase
@@ -64,7 +62,7 @@ export async function insertIntakeLead(
       form_qa_summary: input.formQaSummary,
       tenant_id: tenantId,
       manychat_subscriber_id: payload.manychat_subscriber_id || null,
-      status: initialStatus,
+      status: initialStatus.stageKey,
     })
     .select()
     .single();

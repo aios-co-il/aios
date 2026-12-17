@@ -14,10 +14,13 @@ export async function createLead(
   call: CallFields,
 ): Promise<Response> {
   const initialStatus = await fetchFirstActiveLeadStageKey(supabase, tenantId);
-  if (!initialStatus) {
+  if (!initialStatus.ok) {
     return respond(500, {
       success: false,
-      error: "No active lead pipeline stage configured for tenant",
+      error:
+        initialStatus.reason === "query_failed"
+          ? "Failed to load lead pipeline stages"
+          : "No active lead pipeline stage configured for tenant",
     });
   }
 
@@ -31,7 +34,7 @@ export async function createLead(
       notes: leadNotes(call),
       agency_id: agencyId || null,
       tenant_id: tenantId,
-      status: initialStatus,
+      status: initialStatus.stageKey,
     })
     .select()
     .single();
