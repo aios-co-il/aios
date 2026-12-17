@@ -1,3 +1,5 @@
+const MIN_SUFFIX_MATCH_DIGITS = 9;
+
 /** Normalize Israeli / international WhatsApp digits for comparison. */
 export function normalizeNotifyPhone(
   raw: string | null | undefined,
@@ -11,7 +13,9 @@ export function normalizeNotifyPhone(
   if (!digits) {
     return null;
   }
-  if (digits.startsWith("0") && digits.length >= 9) {
+  if (digits.startsWith("00")) {
+    digits = digits.slice(2);
+  } else if (digits.startsWith("0") && digits.length >= 9) {
     digits = `972${digits.slice(1)}`;
   }
   if (digits.startsWith("9720")) {
@@ -20,7 +24,7 @@ export function normalizeNotifyPhone(
   return digits;
 }
 
-/** Compare normalized phones, retaining the existing suffix matching. */
+/** Match exact phones or national suffixes long enough to identify a number. */
 export function phonesMatch(
   a: string | null | undefined,
   b: string | null | undefined,
@@ -30,5 +34,10 @@ export function phonesMatch(
   if (!na || !nb) {
     return false;
   }
-  return na === nb || na.endsWith(nb) || nb.endsWith(na);
+  if (na === nb) {
+    return true;
+  }
+
+  const [shorter, longer] = na.length <= nb.length ? [na, nb] : [nb, na];
+  return shorter.length >= MIN_SUFFIX_MATCH_DIGITS && longer.endsWith(shorter);
 }

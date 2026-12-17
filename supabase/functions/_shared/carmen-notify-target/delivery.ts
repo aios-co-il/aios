@@ -7,10 +7,10 @@ import type {
 } from "./types.ts";
 
 /** Match a private session without following a group speaker's phone. */
-export function findSessionForPhone(
-  sessions: Array<NotifySessionCandidate>,
+export function findSessionForPhone<T extends NotifySessionCandidate>(
+  sessions: Array<T>,
   phone: string,
-): NotifySessionCandidate | null {
+): T | null {
   // Group rows store the last speaker's phone (David chatting in AfterLead-DMM).
   // Matching on phone alone would steal private pulse/notify into that group.
   return (
@@ -39,9 +39,7 @@ export function pickNotifyDelivery(
   bridgeSession: NotifyBridgeSession | null;
 } {
   const phone = normalizeNotifyPhone(target.phone) || "";
-  const matchedSession =
-    (findSessionForPhone(sessions, phone) as NotifyBridgeSession | null) ??
-    null;
+  const matchedSession = findSessionForPhone(sessions, phone);
   const bridgeSession =
     (matchedSession?.automation_id ? matchedSession : null) ||
     sessions.find((s) => !!s.automation_id) ||
