@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { errorMessageOr } from "../../errors/error-value.ts";
 
+/** Keep action-log failures visible without interrupting the existing workflow. */
 export async function logChannelAction(
   sb: SupabaseClient,
   args: {
@@ -23,9 +25,6 @@ export async function logChannelAction(
       error_message: args.error ?? null,
     });
   } catch (e) {
-    console.error(
-      "[agent-channel] action log failed",
-      (e as any)?.message ?? e,
-    );
+    console.error("[agent-channel] action log failed", errorMessageOr(e));
   }
 }
