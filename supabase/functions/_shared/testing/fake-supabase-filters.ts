@@ -13,7 +13,9 @@ export function matchesRestFilter(
       .split(",")
       .map((term) => {
         const dot = term.indexOf(".");
-        if (dot < 1) throw new Error("fake-supabase-http: malformed OR term");
+        if (dot < 1) {
+          throw new Error("fake-supabase-http: malformed OR term");
+        }
         return matches(row[term.slice(0, dot)], term.slice(dot + 1));
       });
     return matchesTerms.some(Boolean);
