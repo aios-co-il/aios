@@ -2,8 +2,8 @@
 // agencies, campaigners, session inserts and Recall answers
 // (dmb-*.test-fixture.ts) go through the served handler at a fixed moment;
 // every response, network call (raw bodies too, since the recorder masks
-// times; reads sorted, since the picture and the assistant name load in
-// parallel; writes in order) and log line is hashed into one digest pinned on
+// times; reads sorted; writes in order) and log line is hashed into one digest
+// pinned on the full CI Deno suite run, not an isolated file run, on
 // the handler before it was split.
 import { assertEquals } from "jsr:@std/assert@1";
 
