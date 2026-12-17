@@ -1,8 +1,9 @@
+import type { Tables } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { readNotifyStep } from "./notificationRequest.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
 type SendMessageBody = {
   tenantId: string;
@@ -18,7 +19,10 @@ type SendMessageBody = {
 export async function sendViaActionStep(
   sb: DbClient,
   args: {
-    automationId: string;
+    step: Pick<
+      Tables<"automation_flow_steps">,
+      "action_type" | "configuration"
+    >;
     tenantId: string;
     connectionUserId: string;
     chatId: string;
@@ -28,7 +32,7 @@ export async function sendViaActionStep(
   },
 ): Promise<boolean> {
   const {
-    automationId,
+    step,
     tenantId,
     connectionUserId,
     chatId,
@@ -36,24 +40,6 @@ export async function sendViaActionStep(
     isGroup,
     message,
   } = args;
-
-  const { data: steps } = await sb
-    .from("automation_flow_steps")
-    .select("action_type, configuration, created_at")
-    .eq("automation_id", automationId)
-    .eq("step_type", "action")
-    .in("action_type", [
-      "send_manus_message",
-      "send_greenapi_message",
-      "send_green_api_message",
-    ])
-    .order("created_at", { ascending: true })
-    .limit(1);
-
-  const step = steps?.[0];
-  if (!step) {
-    return false;
-  }
 
   const cfg = readNotifyStep(step.configuration);
   const integrationId =

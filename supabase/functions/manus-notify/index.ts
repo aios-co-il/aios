@@ -1,3 +1,4 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
 import { sendViaActionStep } from "./sendNotification.ts";
 import { corsHeaders, json } from "./response.ts";
 // manus-notify — lets Manus (running autonomously) push a guaranteed
@@ -21,7 +22,7 @@ import {
   resolveCarmenNotifyTarget,
 } from "../_shared/carmen-notify-target.ts";
 import type { Database } from "../_shared/database.types.ts";
-import { readNotifyStep, readNotifyRequest } from "./notificationRequest.ts";
+import { readNotifyRequest } from "./notificationRequest.ts";
 import { authorizeSecretOrServiceRole } from "../_shared/auth/edge-caller-auth.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -136,15 +137,18 @@ Deno.serve(async (req) => {
     });
   }
 
-  const sent = await sendViaActionStep(sb, {
-    automationId: bridgeSession.automation_id,
-    tenantId,
-    connectionUserId: bridgeSession.connection_user_id || "",
-    chatId: delivery.chatId,
-    phoneNumber: delivery.phoneNumber,
-    isGroup: false,
-    message,
-  });
+  const step = await loadNotificationStep(sb, bridgeSession.automation_id);
+  const sent = step
+    ? await sendViaActionStep(sb, {
+        step,
+        tenantId,
+        connectionUserId: bridgeSession.connection_user_id || "",
+        chatId: delivery.chatId,
+        phoneNumber: delivery.phoneNumber,
+        isGroup: false,
+        message,
+      })
+    : false;
 
   return json({
     ok: sent,
@@ -156,3 +160,21 @@ Deno.serve(async (req) => {
     report_recipients_unavailable: reportList.unavailable || undefined,
   });
 });
+
+/** Read the same first notification action after the handler selects its tenant session. */
+async function loadNotificationStep(sb: DbClient, automationId: string) {
+  const { data: steps } = await sb
+    .from("automation_flow_steps")
+    .select("action_type, configuration, created_at")
+    .eq("automation_id", automationId)
+    .eq("step_type", "action")
+    .in("action_type", [
+      "send_manus_message",
+      "send_greenapi_message",
+      "send_green_api_message",
+    ])
+    .order("created_at", { ascending: true })
+    .limit(1);
+
+  return steps?.[0];
+}
