@@ -66,7 +66,7 @@ async function fetchAllPages(
   extraParams: Record<string, string | number> = {},
   maxPages = 200,
 ) {
-  const results: unknown[] = [];
+  const results: Array<unknown> = [];
   let page = 1;
   while (page <= maxPages) {
     const data = await wooFetch(siteUrl, key, secret, endpoint, {
@@ -100,7 +100,7 @@ async function upsertChunks<Row>(
 }
 
 /** Merge orders by woo_order_id — later rows win (backfill can refresh attribution on older orders). */
-function mergeOrdersById(orders: unknown[]) {
+function mergeOrdersById(orders: Array<unknown>) {
   const map = new Map<unknown, unknown>();
   orders.forEach((order) => map.set(getPath(order, "id"), order));
   return Array.from(map.values());
@@ -161,7 +161,7 @@ serve(async (req) => {
       );
     }
 
-    const summaries: SiteSummary[] = [];
+    const summaries: Array<SiteSummary> = [];
 
     for (const site of sites) {
       const { id: siteId, tenant_id, site_url } = site;
