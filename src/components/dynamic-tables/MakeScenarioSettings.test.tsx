@@ -32,6 +32,15 @@ vi.mock("@/lib/copyToClipboard", () => ({
   copyToClipboard: async (...a: Array<unknown>) => rec("copy", a),
 }));
 
+/** Stable host in characterization copy logs (env + redaction differ in CI). */
+function scrubLog(log: typeof mk.log) {
+  const host = (entry: string) =>
+    entry.replace(/https?:\/\/[^/"]+(?=\/functions\/v1\/)/g, "https://example.com");
+  return Object.fromEntries(
+    Object.entries(log).map(([key, lines]) => [key, lines.map(host)]),
+  ) as typeof mk.log;
+}
+
 /** Lets queries, mutations and the 5-second refresh settle. */
 async function flush() {
   await act(async () => {
@@ -131,6 +140,6 @@ describe("MakeScenarioSettings characterization", () => {
       .digest("hex")
       .slice(0, 16);
     cleanup();
-    expect({ digest, log: mk.log }).toMatchSnapshot();
+    expect({ digest, log: scrubLog(mk.log) }).toMatchSnapshot();
   });
 });
