@@ -1,37 +1,22 @@
 import type { MessageEventType } from "./message-event.ts";
+import type { ChannelProvider } from "./dispatch-contract.ts";
+export type {
+  AdapterCapabilities,
+  ChannelProvider,
+  ConversationStatus,
+  SendResult,
+} from "./dispatch-contract.ts";
 
 export type BrainMode = "internal" | "direct_channel" | "parliament" | "model";
 export type RouteType = BrainMode;
-export type ChannelProvider =
-  | "cursor"
-  | "grok"
-  | "codex"
-  | "claude"
-  | "chatgpt"
-  | "internal"
-  | "parliament"
-  /** A chat-model brain connected from Carmen settings (carmen_brain_connections). */
-  | "model";
 export type CloudDirectProvider = "cursor" | "grok" | "codex";
 export type WorkspaceProvider = "chatgpt" | "codex";
-export type ConversationStatus =
-  "idle" | "streaming" | "waiting_external" | "debating" | "error";
 export type SessionStatus =
   "running" | "waiting" | "completed" | "failed" | "cancelled";
 export type MessageRole = "user" | "assistant" | "system" | "tool";
 export type { MessageEventType } from "./message-event.ts";
 export type InputMode =
   "typed" | "realtime_voice" | "transcribe_only" | "external_channel_callback";
-
-export type AdapterCapabilities = {
-  streaming_reply: boolean;
-  async_reply: boolean;
-  persistent_thread: boolean;
-  attachments: boolean;
-  tool_calls: boolean;
-  callback_required: boolean;
-  supports_cancel: boolean;
-};
 
 export type BrainRouteRow = {
   id: string;
@@ -107,25 +92,6 @@ export type SendContext = {
    * חכם" only hands a message to brains the user could pick. Absent = all.
    */
   brainAllowed?: (slug: string) => boolean;
-};
-
-export type SendResult = {
-  ok: true;
-  kind: ChannelProvider;
-  conversation_id: string;
-  session_id?: string;
-  run_id?: string;
-  status: ConversationStatus;
-  stream: boolean;
-  accepted_message: string;
-  external_url?: string | null;
-  capabilities: AdapterCapabilities;
-  /** Sync Codex OpenAI API path — answer already persisted server-side. */
-  inline_reply?: string;
-  /** Who answered, when it is not `kind` (model brains answer as their route slug). */
-  speaker?: string;
-  /** Stream run-ai-agent with this brain_slug: the brain runs Carmen's loop. */
-  run_brain?: string;
 };
 
 export type CallbackPayload = {
