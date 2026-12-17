@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRegenerateRecordingSummary } from "@/hooks/useRegenerateRecordingSummary";
 import type { ShareableRecording } from "../ShareSummaryDialog";
+import { stripPlaybackFromSummary } from "@/lib/summaryPlaybackMarkdown";
 import { useSaveSummary } from "./useSaveSummary";
 
 /**
@@ -28,7 +29,7 @@ export function useSummaryEditor({
     if (!open) {
       return;
     }
-    const next = recording.summary_md || "";
+    const next = stripPlaybackFromSummary(recording.summary_md || "");
     setSummaryMd(next);
     setDraft(next);
     setEditing(false);
@@ -65,7 +66,7 @@ export function useSummaryEditor({
       setDraft(summaryMd);
       setEditing(false);
     },
-    save: () => saveMutation.mutate(draft),
+    save: () => saveMutation.mutate(stripPlaybackFromSummary(draft)),
     saving: saveMutation.isPending,
     regenerate: () => regenerateMutation.mutate(),
     regenerating: regenerateMutation.isPending,

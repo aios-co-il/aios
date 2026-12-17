@@ -1,5 +1,6 @@
 import { corsHeaders } from "../_shared/cors.ts";
 import { ingestChannelReply } from "../_shared/agent-channel/ingest.ts";
+import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
 import { resolveCallbackOrigin } from "../_shared/agent-channel/logic.ts";
 import { verifyCallbackToken } from "../_shared/agent-channel/hmac.ts";
 import { loadSession, serviceClient } from "../_shared/agent-channel/store.ts";
@@ -88,6 +89,8 @@ Deno.serve(async (req) => {
     return json(200, { ok: true, ...result });
   } catch (e: any) {
     console.error("[agent-channel-callback]", e?.message ?? e);
-    return json(400, { error: String(e?.message ?? e) });
+    const status =
+      e instanceof ChannelReplyValidationError ? e.httpStatus : 400;
+    return json(status, { error: String(e?.message ?? e) });
   }
 });

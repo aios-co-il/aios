@@ -9,6 +9,7 @@ import { ensureSummaryShareLink } from "../summaryShareLink";
 import type { SummaryVersion } from "../SummaryVersionPicker";
 import type { ShareableRecording } from "./shareableRecording";
 import { shareByEmail, shareOnWhatsApp } from "./shareChannels";
+import { stripPlaybackFromSummary } from "@/lib/summaryPlaybackMarkdown";
 import { summaryHeader, withShareLink } from "./summaryMessage";
 
 /** Everything the dialog's form holds at the moment of sending. */
@@ -48,10 +49,11 @@ export function useSendSummary(onOpenChange: (open: boolean) => void) {
     if (!session) {
       throw new Error("Not authenticated");
     }
-    const chosen =
+    const raw =
       form.version === "short" && form.summaryShort
         ? form.summaryShort
         : recording.summary_md;
+    const chosen = stripPlaybackFromSummary(raw ?? "");
     const link = form.includeLink
       ? await ensureSummaryShareLink(
           tenantId,

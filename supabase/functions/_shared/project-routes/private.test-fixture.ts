@@ -16,6 +16,9 @@ export const CTO = {
   emoji: "🛠️",
   is_default: false,
   engine: "claude",
+  grok_webhook_url: null,
+  grok_webhook_auth: null,
+  grok_webhook_signature_header: null,
 };
 
 /** A message from David's phone. */

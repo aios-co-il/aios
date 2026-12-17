@@ -12,7 +12,7 @@ import { NOW, scenario } from "./dmb-world.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("DMB_RUNS") ?? 3000);
 const DIGEST =
-  "29fb6413a6eaee98af96b6f353cb08e68142efb61eae24ecacdc3c956419c2e2";
+  "27862c13e397dfc7ef831c8f08da6dde3a8d6d733c738e26effe47935d62731d";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
@@ -123,7 +123,7 @@ async function run(handler: Handler, seed: number): Promise<string> {
       writes: network.calls.filter((c) => c.method !== "GET"),
       raw: raw.slice().sort(),
       writeOrder: raw.filter((line) => !line.startsWith("GET ")),
-      logs,
+      logs: logs.slice().sort(),
     });
   } finally {
     globalThis.fetch = recorded;

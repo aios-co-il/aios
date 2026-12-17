@@ -6,7 +6,11 @@
  * tells the engine. The app's project settings switch the same column.
  */
 import type { DbClient } from "../supabase-clients.ts";
-import { sendWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
+import {
+  sendWhatsAppDirect,
+  type WhatsAppDirectOptions,
+} from "../agent-channel/whatsapp-direct.ts";
+import { loadRouteGrokDestination } from "./grok-destination.ts";
 import {
   LABEL,
   type WhatsAppDirectProvider,
@@ -131,13 +135,14 @@ type EngineMessage = {
  * gets it as usual.
  */
 export async function sendToEngine(
+  sb: DbClient,
   message: EngineMessage & { picture?: unknown },
   target: { route: ProjectRoute; content: string },
   inbound: InboundMessage | null,
 ): Promise<EngineRouting | null> {
   const ack = message.picture
     ? null
-    : await engineAck(message, target.route, target.content);
+    : await engineAck(sb, message, target.route, target.content);
   if (!ack) {
     return null;
   }
@@ -147,6 +152,7 @@ export async function sendToEngine(
 
 /** Launches the route's engine with the message; the chat's ack, or null when it did not run. */
 async function engineAck(
+  sb: DbClient,
   message: EngineMessage,
   route: ProjectRoute,
   content: string,
@@ -155,10 +161,18 @@ async function engineAck(
   if (engine === "claude" || !content) {
     return null;
   }
+  const options: WhatsAppDirectOptions = {};
+  if (engine === "grok") {
+    const destination = await loadRouteGrokDestination(sb, route);
+    if (destination) {
+      options.grokDestination = destination;
+    }
+  }
   try {
     const routed = await sendWhatsAppDirect(
       { ...message, messageText: content },
       { provider: engine, content },
+      options,
     );
     if (!routed.handled || !routed.accepted) {
       console.warn(

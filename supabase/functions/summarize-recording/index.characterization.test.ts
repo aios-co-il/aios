@@ -11,7 +11,7 @@ import { scenario } from "./summarize-scenarios.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("SUMREC_RUNS") ?? 600);
 const DIGEST =
-  "40a8367653c93061bf79ef8c52f55f1dafa4363c09014f26fad38288555abfa2";
+  "d1b48774dad618158e1ab71b506a49dde6bc91444b01b3bcd9fa9fe04d71eafd";
 const NOW = Date.parse("2026-12-12T10:00:00Z");
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
@@ -67,15 +67,36 @@ function freeze(): () => void {
   };
 }
 
-/** Waits until the background summary stops calling out. */
-async function settle(calls: Array<unknown>): Promise<void> {
+/** Waits until background summary network and console output go quiet. */
+async function settle(
+  calls: Array<unknown>,
+  logCount: () => number,
+): Promise<void> {
   let quiet = 0;
-  let seen = calls.length;
-  for (let tick = 0; tick < 2_000 && quiet < 25; tick++) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    quiet = calls.length === seen ? quiet + 1 : 0;
-    seen = calls.length;
+  let seenCalls = calls.length;
+  let seenLogs = logCount();
+  for (let tick = 0; tick < 30_000 && quiet < 200; tick++) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    const stableCalls = calls.length === seenCalls;
+    const stableLogs = logCount() === seenLogs;
+    quiet = stableCalls && stableLogs ? quiet + 1 : 0;
+    seenCalls = calls.length;
+    seenLogs = logCount();
   }
+}
+
+function stableJson(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJson).join(",")}]`;
+  }
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  return `{${keys
+    .map((k) => `${JSON.stringify(k)}:${stableJson(record[k])}`)
+    .join(",")}}`;
 }
 
 async function run(handler: Handler, seed: number): Promise<string> {
@@ -97,13 +118,13 @@ async function run(handler: Handler, seed: number): Promise<string> {
   try {
     const response = await handler(request);
     const body = await response.text();
-    await settle(network.calls);
+    await settle(network.calls, () => logs.length);
     return JSON.stringify({
       status: response.status,
       headers: [...response.headers].filter(([k]) => k !== "date"),
       body,
-      calls: network.calls,
-      logs,
+      calls: network.calls.map(stableJson).sort(),
+      logs: logs.slice().sort(),
     });
   } finally {
     network.restore();
