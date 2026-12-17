@@ -59,7 +59,7 @@ export interface MetaAd {
   adset_id?: string;
   campaign_id?: string;
   account_id?: string;
-  error?: unknown;
+  error?: { code?: unknown; message?: unknown };
   creative?: MetaAd;
   object_story_spec?: StorySpec;
   asset_feed_spec?: object;
@@ -80,7 +80,7 @@ export interface VariantError {
   stage: string;
   variant: string;
   creative_id?: string;
-  fb_error?: unknown;
+  fb_error?: { code?: unknown; message?: unknown };
   error?: string;
 }
 
@@ -89,5 +89,5 @@ export interface BudgetUpdate {
   level: string;
   daily_budget?: number;
   ok: boolean;
-  fb_error?: unknown;
+  fb_error?: { code?: unknown; message?: unknown };
 }
