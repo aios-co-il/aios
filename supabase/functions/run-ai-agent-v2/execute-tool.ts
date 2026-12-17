@@ -4,7 +4,7 @@ import type { RunRow, ToolRow } from "./rows.ts";
 import { toolPayloadSchema } from "../_shared/tool-wire-value.ts";
 import { readMcpOAuth, readMcpResult } from "./tool-contracts.ts";
 
-/** executeTool for the persisted ReAct run. */
+/** Dispatch a registered tool through edge, MCP or internal execution. */
 export async function executeTool(
   supabase: DbClient,
   tool: ToolRow,

@@ -2,10 +2,11 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import type { RunRow } from "./rows.ts";
 import { errorMessage } from "../_shared/error-message.ts";
 import { logStep } from "./log-step.ts";
+
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
-/** finalizeRun for the persisted ReAct run. */
+/** Record optional reflection and terminal run state. */
 export async function finalizeRun(
   supabase: DbClient,
   run: RunRow,
