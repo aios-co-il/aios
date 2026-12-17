@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "./useCurrentTenant";
+import { formatDeleteStageError } from "./leadPipelineStageErrors";
 import { toast } from "sonner";
 
 export interface LeadPipelineStage {
@@ -49,6 +50,10 @@ export function useLeadPipelineStages() {
 export function useLeadPipelineStageMutations() {
   const queryClient = useQueryClient();
   const { tenantId } = useCurrentTenant();
+  const invalidateStages = () =>
+    queryClient.invalidateQueries({
+      queryKey: ["lead-pipeline-stages", tenantId],
+    });
 
   const updateStage = useMutation({
     mutationFn: async ({
@@ -73,11 +78,7 @@ export function useLeadPipelineStageMutations() {
         throw error;
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["lead-pipeline-stages", tenantId],
-      });
-    },
+    onSuccess: invalidateStages,
     onError: (error: Error) => {
       toast.error("שגיאה בעדכון שלב: " + error.message);
     },
@@ -112,9 +113,7 @@ export function useLeadPipelineStageMutations() {
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["lead-pipeline-stages", tenantId],
-      });
+      invalidateStages();
       toast.success("שלב נוסף בהצלחה");
     },
     onError: (error: Error) => {
@@ -124,23 +123,26 @@ export function useLeadPipelineStageMutations() {
 
   const deleteStage = useMutation({
     mutationFn: async (id: string) => {
+      if (!tenantId) {
+        throw new Error("No tenant");
+      }
+
       const { error } = await supabase
         .from("lead_pipeline_stages")
         .delete()
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", tenantId);
 
       if (error) {
         throw error;
       }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["lead-pipeline-stages", tenantId],
-      });
+      invalidateStages();
       toast.success("שלב נמחק");
     },
     onError: (error: Error) => {
-      toast.error("שגיאה במחיקת שלב: " + error.message);
+      toast.error(formatDeleteStageError(error));
     },
   });
 
@@ -159,11 +161,7 @@ export function useLeadPipelineStageMutations() {
         throw failed.error;
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["lead-pipeline-stages", tenantId],
-      });
-    },
+    onSuccess: invalidateStages,
   });
 
   return { updateStage, createStage, deleteStage, updateSortOrders };
