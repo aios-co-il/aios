@@ -1,6 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicFunctionUrl } from "../_shared/public-api/url.ts";
+import {
+  readManusSettings,
+  mergeManusSettings,
+} from "../_shared/manus/contracts.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,6 +13,20 @@ const corsHeaders = {
 };
 
 const MANUS_API_URL = "https://api.manus.ai/v1";
+
+type ManusTaskBody = {
+  prompt: unknown;
+  agentProfile: unknown;
+  taskMode?: unknown;
+  connectors?: unknown;
+  attachments?: unknown;
+};
+
+type ManusMessageBody = {
+  message: unknown;
+  agentProfile?: unknown;
+  connectors?: unknown;
+};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -78,7 +96,7 @@ serve(async (req) => {
       );
     }
 
-    const apiKey = (integration.settings as any)?.api_key;
+    const apiKey = readManusSettings(integration.settings).api_key;
     if (!apiKey) {
       return new Response(
         JSON.stringify({ error: "Manus API key not found" }),
@@ -95,7 +113,7 @@ serve(async (req) => {
       accept: "application/json",
     };
 
-    let result: any;
+    let result: unknown;
 
     switch (action) {
       case "create_task": {
@@ -108,7 +126,7 @@ serve(async (req) => {
           });
         }
 
-        const taskBody: any = {
+        const taskBody: ManusTaskBody = {
           prompt,
           agentProfile: agentProfile || "manus-1.6",
         };
@@ -245,15 +263,14 @@ serve(async (req) => {
         }
 
         // Save webhook_id in integration settings
-        const currentSettings = (integration.settings as any) || {};
+        const webhook = readManusSettings(data);
         await supabaseClient
           .from("tenant_integrations")
           .update({
-            settings: {
-              ...currentSettings,
-              webhook_id: data.webhook_id,
+            settings: mergeManusSettings(integration.settings, {
+              webhook_id: webhook.webhook_id,
               webhook_url: webhookUrl,
-            },
+            }),
           })
           .eq("tenant_id", tenantId)
           .eq("integration_type", "manus");
@@ -284,7 +301,7 @@ serve(async (req) => {
         // task_id defaults to 'agent-default-main_task' for direct communication.
         const { taskId, message, agentProfile, connectors } = params;
         const targetTaskId = taskId || "agent-default-main_task";
-        const msgBody: any = { message };
+        const msgBody: ManusMessageBody = { message };
         if (agentProfile) {
           msgBody.agentProfile = agentProfile;
         }
