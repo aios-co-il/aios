@@ -331,6 +331,14 @@ GRANT ALL ON public.shopify_products TO service_role;
 GRANT ALL ON public.shopify_customers TO service_role;
 GRANT ALL ON public.shopify_sync_log TO service_role;
 
+-- New tables created after run_ddl_once client-privilege sweep must match the same policy.
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.shopify_stores FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.shopify_stores_shared_tenants FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.shopify_orders FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.shopify_products FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.shopify_customers FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.shopify_sync_log FROM PUBLIC, anon, authenticated;
+
 -- Twice-daily Shopify sync (mirrors WooCommerce cadence; skips when Vault/cron missing).
 DO $$
 BEGIN
