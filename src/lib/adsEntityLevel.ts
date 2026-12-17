@@ -1,3 +1,10 @@
+import type { AdsEntityLevel } from "./ads-entity/levels";
+export {
+  ADS_ENTITY_LEVELS,
+  ADS_ENTITY_LEVEL_LABELS,
+  ADS_ENTITY_SEARCH_PLACEHOLDERS,
+  type AdsEntityLevel,
+} from "./ads-entity/levels";
 import {
   addFacebookCampaignTypeRow,
   aggregateFacebookCampaignsFromRecords,
@@ -5,7 +12,9 @@ import {
   getLeadsFromData,
   getRevenueFromData,
   getSpendFromData,
+  type AdsMetricData,
   type FacebookCampaignRow,
+  type RawAdsMetricData,
 } from "@/lib/adsMetrics";
 import { ADS_TABLE_TYPES } from "@functions/_shared/ads-sync/dashboard-rows.ts";
 import {
@@ -13,26 +22,6 @@ import {
   emptyFacebookFollowers,
   type FacebookFollowerTotals,
 } from "@/lib/facebookFollowers";
-
-export type AdsEntityLevel = "campaign" | "adset" | "ad";
-
-export const ADS_ENTITY_LEVELS: Array<AdsEntityLevel> = [
-  "campaign",
-  "adset",
-  "ad",
-];
-
-export const ADS_ENTITY_LEVEL_LABELS: Record<AdsEntityLevel, string> = {
-  campaign: "קמפיינים",
-  adset: "קבוצות מודעות",
-  ad: "מודעות",
-};
-
-export const ADS_ENTITY_SEARCH_PLACEHOLDERS: Record<AdsEntityLevel, string> = {
-  campaign: "חפש קמפיין...",
-  adset: "חפש קבוצת מודעות...",
-  ad: "חפש מודעה...",
-};
 
 export function resolveRecordEntityLevel(
   data: Record<string, unknown> | undefined | null,
@@ -68,7 +57,7 @@ export function shouldIncludeInAdsDashboardAggregate(
 }
 
 export function filterCampaignLevelAdsRecords<
-  T extends { data?: Record<string, any> },
+  T extends { data?: RawAdsMetricData | null },
 >(records: Array<T>, integrationType?: string | null): Array<T> {
   if (!isAdsIntegrationType(integrationType)) {
     return records;
@@ -79,7 +68,7 @@ export function filterCampaignLevelAdsRecords<
 }
 
 export function filterRecordsByEntityLevel<
-  T extends { data?: Record<string, any> },
+  T extends { data?: RawAdsMetricData | null },
 >(records: Array<T>, level: AdsEntityLevel): Array<T> {
   return records.filter(
     (record) => resolveRecordEntityLevel(record.data) === level,
@@ -87,7 +76,7 @@ export function filterRecordsByEntityLevel<
 }
 
 export function getEntityDisplayName(
-  data: Record<string, any> | undefined | null,
+  data: RawAdsMetricData | undefined | null,
   level: AdsEntityLevel,
 ): string {
   const d = data || {};
@@ -120,7 +109,7 @@ export function getEntityDisplayName(
 }
 
 export function getEntityGroupKey(
-  data: Record<string, any> | undefined | null,
+  data: RawAdsMetricData | undefined | null,
   level: AdsEntityLevel,
 ): string {
   const d = data || {};
@@ -145,7 +134,7 @@ export function getEntityGroupKey(
 }
 
 export function recordMatchesEntitySearch(
-  data: Record<string, any> | undefined | null,
+  data: RawAdsMetricData | undefined | null,
   level: AdsEntityLevel,
   searchTerm: string,
 ): boolean {
@@ -172,32 +161,14 @@ export function recordMatchesEntitySearch(
   return false;
 }
 
-export type AdsEntityRow = {
-  key: string;
-  name: string;
-  campaign_name?: string;
-  adset_name?: string;
-  impressions: number;
-  clicks: number;
-  spend: number;
-  leads: number;
-  purchases: number;
-  purchase_value: number;
-  add_to_cart: number;
-  campaign_type?: string;
-  conversions?: number;
-  conversions_value?: number;
-  cost?: number;
-  verified_leads?: number;
-  roas_sum?: number;
-  roas_count?: number;
-  all_conversions?: number;
-  all_conversions_value?: number;
-};
+/** Keep provider name fields only when their stored value is text. */
+function optionalString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
 
 /** Aggregate Facebook insight records at campaign/adset/ad granularity. */
 export function aggregateFacebookRecordsAtLevel(
-  records: Array<{ data?: any }>,
+  records: Array<{ data?: AdsMetricData | null }>,
   level: AdsEntityLevel,
 ): Array<FacebookCampaignRow> {
   if (level === "campaign") {
@@ -258,7 +229,7 @@ export function aggregateFacebookRecordsAtLevel(
 
 /** Aggregate Google Ads records at campaign/adset/ad granularity. */
 export function aggregateGoogleRecordsAtLevel(
-  records: Array<{ data?: any }>,
+  records: Array<{ data?: AdsMetricData | null }>,
   level: AdsEntityLevel,
 ): Array<AdsEntityRow> {
   const map: Record<string, AdsEntityRow> = {};
@@ -271,8 +242,9 @@ export function aggregateGoogleRecordsAtLevel(
       map[key] = {
         key,
         name,
-        campaign_name: d.campaign_name,
-        adset_name: d.adset_name || d.ad_group_name,
+        campaign_name: optionalString(d.campaign_name),
+        adset_name:
+          optionalString(d.adset_name) || optionalString(d.ad_group_name),
         impressions: 0,
         clicks: 0,
         spend: 0,
@@ -319,7 +291,7 @@ export function aggregateGoogleRecordsAtLevel(
 }
 
 export function hasEntityLevelData(
-  records: Array<{ data?: any }>,
+  records: Array<{ data?: AdsMetricData | null }>,
   level: AdsEntityLevel,
 ): boolean {
   if (level === "campaign") {
@@ -329,3 +301,26 @@ export function hasEntityLevelData(
     (record) => resolveRecordEntityLevel(record.data) === level,
   );
 }
+
+export type AdsEntityRow = {
+  key: string;
+  name: string;
+  campaign_name?: string;
+  adset_name?: string;
+  impressions: number;
+  clicks: number;
+  spend: number;
+  leads: number;
+  purchases: number;
+  purchase_value: number;
+  add_to_cart: number;
+  campaign_type?: string;
+  conversions?: number;
+  conversions_value?: number;
+  cost?: number;
+  verified_leads?: number;
+  roas_sum?: number;
+  roas_count?: number;
+  all_conversions?: number;
+  all_conversions_value?: number;
+};
