@@ -1,7 +1,10 @@
 import type { Tables, TablesUpdate } from "../_shared/database.types.ts";
 /** A call from a phone the tenant already has: note it and reopen the lead. */
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import { applyRepeatInboundReopen, reopenRepeatLead } from "../_shared/lead-repeat-reopen.ts";
+import {
+  applyRepeatInboundReopen,
+  reopenRepeatLead,
+} from "../_shared/lead-repeat-reopen.ts";
 import { triggerAutomation } from "./automation.ts";
 import type { CallFields } from "./call-fields.ts";
 import { phonesMatch } from "./phone.ts";

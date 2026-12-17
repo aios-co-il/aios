@@ -1,4 +1,10 @@
-import { readCampaign, readInsights, readAdLists, type Campaign, type Insights } from "./response.ts";
+import {
+  readCampaign,
+  readInsights,
+  readAdLists,
+  type Campaign,
+  type Insights,
+} from "./response.ts";
 const GRAPH = "https://graph.facebook.com/v21.0";
 const INSIGHT_FIELDS =
   "spend,impressions,clicks,ctr,cpc,cpm,frequency,actions,cost_per_action_type";

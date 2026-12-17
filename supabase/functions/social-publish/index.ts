@@ -7,7 +7,10 @@ import type { PublishPage } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getPath } from "../_shared/provider-json.ts";
 import { requireAuth } from "../_shared/security.ts";
-import { authorizeTenantPublisher, publishAccessLookups } from "../_shared/tenant-publish-access.ts";
+import {
+  authorizeTenantPublisher,
+  publishAccessLookups,
+} from "../_shared/tenant-publish-access.ts";
 const GRAPH = "https://graph.facebook.com/v21.0";
 
 async function publishFacebook(

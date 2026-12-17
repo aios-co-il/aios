@@ -1,5 +1,21 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import { asArray, asRecord, asRecords, errorMessage, errorText, getArray, getNumber, getObject, getPath, getString, getText, isJsonObject, mergeJsonStringParams, optNumber, optString } from "./provider-json.ts";
+import {
+  asArray,
+  asRecord,
+  asRecords,
+  errorMessage,
+  errorText,
+  getArray,
+  getNumber,
+  getObject,
+  getPath,
+  getString,
+  getText,
+  isJsonObject,
+  mergeJsonStringParams,
+  optNumber,
+  optString,
+} from "./provider-json.ts";
 
 Deno.test("isJsonObject accepts plain objects only", () => {
   assertStrictEquals(isJsonObject({ a: 1 }), true);

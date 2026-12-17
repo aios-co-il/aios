@@ -3,7 +3,13 @@ import { getText } from "../_shared/provider-json.ts";
 // Maskyoo account. Maskyoo rings the user's phone and connects it to the
 // destination; every attempt is logged in call_logs.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { type CallParties, logInitiatedCall, logUnconfiguredCall, markCallFailed, saveProviderCallId } from "./call-log.ts";
+import {
+  type CallParties,
+  logInitiatedCall,
+  logUnconfiguredCall,
+  markCallFailed,
+  saveProviderCallId,
+} from "./call-log.ts";
 import { callerUserId } from "./caller.ts";
 import { corsHeaders, json } from "./http.ts";
 import { requestClick2Call } from "./maskyoo-api.ts";

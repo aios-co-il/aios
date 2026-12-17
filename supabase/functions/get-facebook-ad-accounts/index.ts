@@ -1,7 +1,13 @@
 import { corsHeaders, jsonResponse } from "./jsonResponse.ts";
 import type { FacebookIntegration } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import { asRecord, asRecords, errorMessage, isJsonObject, optString } from "../_shared/provider-json.ts";
+import {
+  asRecord,
+  asRecords,
+  errorMessage,
+  isJsonObject,
+  optString,
+} from "../_shared/provider-json.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {

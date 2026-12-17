@@ -1,5 +1,20 @@
-import { assert, assertEquals, assertMatch, assertStrictEquals } from "jsr:@std/assert@1";
-import { collectWebhookMessages, dropUnresolvedTemplateLines, explainMetaWhatsAppError, extractMetaErrorCodeFromMessage, inboundButtonPayload, LEAD_OPTIN_BUTTON_PAYLOAD, messageText, sanitizeTemplateParameter, shouldApplyDeliveryStatus } from "./meta-whatsapp.ts";
+import {
+  assert,
+  assertEquals,
+  assertMatch,
+  assertStrictEquals,
+} from "jsr:@std/assert@1";
+import {
+  collectWebhookMessages,
+  dropUnresolvedTemplateLines,
+  explainMetaWhatsAppError,
+  extractMetaErrorCodeFromMessage,
+  inboundButtonPayload,
+  LEAD_OPTIN_BUTTON_PAYLOAD,
+  messageText,
+  sanitizeTemplateParameter,
+  shouldApplyDeliveryStatus,
+} from "./meta-whatsapp.ts";
 
 Deno.test(
   "a lead with no screening answers does not break the template send",

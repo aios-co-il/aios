@@ -2,7 +2,11 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { logAiUsage, resolveOpenAIKey } from "../_shared/ai.ts";
 import { errorMessage } from "../_shared/provider-json.ts";
-import { NANO_BANANA_PRO_IMAGE_USD, aspectRatioForSize, generateGeminiImage } from "../_shared/creative/geminiImage.ts";
+import {
+  NANO_BANANA_PRO_IMAGE_USD,
+  aspectRatioForSize,
+  generateGeminiImage,
+} from "../_shared/creative/geminiImage.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

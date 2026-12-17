@@ -1,4 +1,8 @@
-import { OPENAI_API_KEY, AI_GATEWAY_URL, generateDayIdeas } from "./generateDayIdeas.ts";
+import {
+  OPENAI_API_KEY,
+  AI_GATEWAY_URL,
+  generateDayIdeas,
+} from "./generateDayIdeas.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
