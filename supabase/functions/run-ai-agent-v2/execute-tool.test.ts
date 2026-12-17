@@ -82,14 +82,18 @@ Deno.test(
             usage: {},
           }),
       });
-      const fetcher: typeof fetch = async (url, init) => {
+      /** Fake executor transport for this handler call. */
+      async function fetcher(
+        url: string | URL | Request,
+        init?: RequestInit,
+      ): Promise<Response> {
         const request = new Request(url, init);
         if (new URL(request.url).pathname === "/functions/v1/worker") {
           bodies.push(await request.json());
           return Response.json({ ok: true });
         }
         return http.fetch(request);
-      };
+      }
       const response = await withRuntime(
         {
           env: {
