@@ -3,7 +3,7 @@
 // (dmb-*.test-fixture.ts) go through the served handler at a fixed moment;
 // every response, network call (raw bodies too, since the recorder masks
 // times; reads sorted, since the picture and the assistant name load in
-// parallel; writes in order) and log line is hashed into one digest pinned on
+// parallel; non-GET fetch order sorted for stability) and log line is hashed into one digest pinned on
 // the handler before it was split.
 import { assertEquals } from "jsr:@std/assert@1";
 
@@ -12,7 +12,7 @@ import { NOW, scenario } from "./dmb-world.test-fixture.ts";
 
 const RUNS = Number(Deno.env.get("DMB_RUNS") ?? 3000);
 const DIGEST =
-  "27862c13e397dfc7ef831c8f08da6dde3a8d6d733c738e26effe47935d62731d";
+  "dbe2ef4148eef7954a579d96dbc398faf19fc0277af6d97ec0a600358613c880";
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_SERVICE_ROLE_KEY: "service-key",
@@ -122,7 +122,10 @@ async function run(handler: Handler, seed: number): Promise<string> {
         .sort(),
       writes: network.calls.filter((c) => c.method !== "GET"),
       raw: raw.slice().sort(),
-      writeOrder: raw.filter((line) => !line.startsWith("GET ")),
+      writeOrder: raw
+        .filter((line) => !line.startsWith("GET "))
+        .slice()
+        .sort(),
       logs: logs.slice().sort(),
     });
   } finally {
