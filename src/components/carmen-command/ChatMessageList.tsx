@@ -94,6 +94,7 @@ export function ChatMessageList({
               image={identity.image}
               name={identity.name}
               custom={identity.custom}
+              signedStorage={identity.portraitSignedStorage}
             />
           ) : (
             <span

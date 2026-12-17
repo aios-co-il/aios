@@ -4,7 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useCurrentTenant } from "./useCurrentTenant";
 import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import { useSessionSkin } from "@/lib/carmenSessionSkin";
-import { readSkinAvatars, signProfileImage } from "@/lib/profileAvatars";
+import {
+  readSkinAvatars,
+  signProfileImage,
+  signedProfileImageQueryOptions,
+} from "@/lib/profileAvatars";
 import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
 import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { readAgentIdentity } from "../../supabase/functions/_shared/carmen/agent-identity.ts";
@@ -18,7 +22,7 @@ import { useMemo } from "react";
 /** True only when the active session skin has a stored org upload (not the main Carmen avatar). */
 export function carmenSkinHasUpload(
   skinPath: string | undefined,
-  signedUrl: string | undefined,
+  signedUrl: string | null | undefined,
 ): boolean {
   return !!skinPath && !!signedUrl;
 }
@@ -51,7 +55,14 @@ export function useCarmenIdentity() {
   const mainAvatarQuery = useQuery({
     queryKey: ["carmen-main-avatar-signed", tenantId, mainAvatarPath],
     enabled: !!tenantId && !!mainAvatarPath,
-    queryFn: () => signProfileImage(tenantId!, mainAvatarPath),
+    ...signedProfileImageQueryOptions(),
+    retry: 3,
+    queryFn: () => {
+      if (!tenantId) {
+        throw new Error("missing tenant");
+      }
+      return signProfileImage(tenantId, mainAvatarPath);
+    },
   });
   const orgAvatarUrl = mainAvatarPath ? mainAvatarQuery.data : undefined;
 
@@ -64,18 +75,31 @@ export function useCarmenIdentity() {
   const skinAvatar = useQuery({
     queryKey: ["carmen-skin-avatar", tenantId, skinPath],
     enabled: !!tenantId && !!skinPath,
-    staleTime: 30 * 60 * 1000,
-    queryFn: () => signProfileImage(tenantId!, skinPath),
+    ...signedProfileImageQueryOptions(),
+    retry: 3,
+    queryFn: () => {
+      if (!tenantId) {
+        throw new Error("missing tenant");
+      }
+      return signProfileImage(tenantId, skinPath);
+    },
   });
   // A skin's own avatar wins over Carmen's base avatar while that skin is active.
   const identityPortrait = orgAvatarUrl || getSkinPortrait("carmen", undefined);
   const skinUploadUrl = skinPath ? skinAvatar.data : undefined;
   const image = skinUploadUrl || defaultPortrait || orgAvatarUrl;
+  const portraitSignedStorage =
+    tenantId && skinPath && skinUploadUrl
+      ? { tenantId, path: skinPath }
+      : tenantId && mainAvatarPath && orgAvatarUrl && !skinUploadUrl
+        ? { tenantId, path: mainAvatarPath }
+        : undefined;
   return {
     // The character the user picked names the assistant for them; else the org's name (AIO-592).
     name: personalAssistantName(persona?.displayName, orgName),
     orgName,
     image: image || CARMEN_CHARACTER,
+    portraitSignedStorage,
     /** Skin upload only — org main avatar must not override Mini Me in chat. */
     custom: carmenSkinHasUpload(skinPath, skinUploadUrl),
     /** The org Carmen identity image from settings, without the user's session skin. */
