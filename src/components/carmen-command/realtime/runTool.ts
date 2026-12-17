@@ -1,3 +1,13 @@
+import { z } from "zod";
+
+const toolArgumentsSchema = z
+  .object({
+    question: z.string().catch(""),
+    term: z.string().catch(""),
+    spoken: z.string().catch(""),
+  })
+  .catch({ question: "", term: "", spoken: "" });
+
 import type { RealtimeCallbacks } from "./realtimeTypes";
 
 /**
@@ -6,23 +16,21 @@ import type { RealtimeCallbacks } from "./realtimeTypes";
  */
 export async function runTool(
   name: string,
-  rawArgs: string,
+  rawArgs: unknown,
   cb: RealtimeCallbacks,
 ): Promise<string | null> {
-  let args: Record<string, unknown> = {};
+  let raw: unknown = {};
   try {
-    args = JSON.parse(rawArgs) ?? {};
+    raw = JSON.parse(String(rawArgs)) ?? {};
   } catch {
     console.warn("[realtime] malformed tool arguments", name);
   }
-  function text(key: string) {
-    return typeof args[key] === "string" ? (args[key] as string) : "";
-  }
+  const args = toolArgumentsSchema.parse(raw);
   if (name === "ask_carmen") {
-    return cb.onToolCall(text("question"));
+    return cb.onToolCall(args.question);
   }
   if (name === "save_pronunciation") {
-    return cb.onSavePronunciation(text("term"), text("spoken"));
+    return cb.onSavePronunciation(args.term, args.spoken);
   }
   return null;
 }
