@@ -1,4 +1,5 @@
-import { freshOccurrenceResult } from "../../../../../supabase/functions/_shared/agent-task-schedule.ts";
+import { freshOccurrenceResult } from "@functions/_shared/agent-task-schedule.ts";
+import { readTaskRunResult } from "./storedAgentTask";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { When } from "./agentTaskFields";
@@ -64,7 +65,7 @@ export async function writeAgentTask({
             ? {
                 status: "pending",
                 run_count: 0,
-                result: freshOccurrenceResult(task?.result),
+                result: freshOccurrenceResult(readTaskRunResult(task?.result)),
               }
             : { status: "pending" },
         )
