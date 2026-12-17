@@ -3,6 +3,7 @@ import {
   formatDirectAgentReply,
   formatWhatsAppOutbound,
 } from "../whatsapp-channel/outbound.ts";
+import { DIRECT_PROVIDER_HEBREW } from "../whatsapp-channel/direct-route-label.ts";
 
 export type WhatsAppDirectProvider = "claude" | "cursor" | "grok";
 
@@ -29,9 +30,7 @@ const TRIGGERS: Array<{ provider: WhatsAppDirectProvider; pattern: RegExp }> = [
 
 const OWNER_ROLES = new Set(["owner", "super_admin"]);
 export const LABEL: Record<WhatsAppDirectProvider, string> = {
-  claude: "Claude",
-  cursor: "Cursor",
-  grok: "Grok",
+  ...DIRECT_PROVIDER_HEBREW,
 };
 
 export function parseWhatsAppDirectCommand(

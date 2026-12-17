@@ -94,7 +94,7 @@ export function useCarmenSkins() {
             slug: r.slug,
             name: r.name,
             description: r.description ?? null,
-            hasSkinUpload: !!avatars[r.slug]?.avatarPath,
+            hasSkinUpload: !!signedUrl,
             avatarUrl: resolveCarmenSkinAvatarUrl(
               style,
               packId,

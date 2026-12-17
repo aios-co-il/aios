@@ -17,6 +17,7 @@ import {
   orgAssistantName,
   personalAssistantName,
 } from "../../supabase/functions/_shared/carmen/assistant-name.ts";
+import { placeholderDataForTenantInQueryKey } from "@/lib/queryPlaceholderSameTenant";
 import { useMemo } from "react";
 
 /** True only when the active session skin has a stored org upload (not the main Carmen avatar). */
@@ -56,7 +57,9 @@ export function useCarmenIdentity() {
     queryKey: ["carmen-main-avatar-signed", tenantId, mainAvatarPath],
     enabled: !!tenantId && !!mainAvatarPath,
     ...signedProfileImageQueryOptions(),
-    placeholderData: (previousData) => previousData,
+    placeholderData: placeholderDataForTenantInQueryKey<string | null>(
+      tenantId,
+    ),
     retry: 3,
     queryFn: () => {
       if (!tenantId) {
@@ -77,7 +80,9 @@ export function useCarmenIdentity() {
     queryKey: ["carmen-skin-avatar", tenantId, skinPath],
     enabled: !!tenantId && !!skinPath,
     ...signedProfileImageQueryOptions(),
-    placeholderData: (previousData) => previousData,
+    placeholderData: placeholderDataForTenantInQueryKey<string | null>(
+      tenantId,
+    ),
     retry: 3,
     queryFn: () => {
       if (!tenantId) {

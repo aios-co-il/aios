@@ -19464,6 +19464,10 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: boolean
       }
+      caller_is_tenant_admin: {
+        Args: { p_tenant_id: string }
+        Returns: boolean
+      }
       caller_manages_tenant_permissions: {
         Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
@@ -20143,6 +20147,10 @@ export type Database = {
       claude_send_as_status: { Args: { p_log_id: string }; Returns: Json }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
+      client_agency_in_tenant: {
+        Args: { p_agency_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
       client_auto_send_allowed: {
         Args: {
           p_client_id: string
@@ -21599,6 +21607,10 @@ export type Database = {
       tenant_holds_agency: {
         Args: { _agency_id: string; _need_write: boolean; _tenant_id: string }
         Returns: boolean
+      }
+      tenant_integration_api_key: {
+        Args: { p_integration_id: string }
+        Returns: string
       }
       tenant_member_is_owner: {
         Args: { p_tenant_id: string; p_user_id: string }

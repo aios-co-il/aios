@@ -1,3 +1,4 @@
+import { fetchFirstActiveLeadStageKey } from "../../_shared/lead-pipeline-stage.ts";
 import { resolveTenantHomeAgencyId } from "../../_shared/resolve-tenant-agency.ts";
 
 // Execute create lead action
@@ -56,17 +57,10 @@ export async function executeCreateLead(
     }
   }
 
-  // Get first pipeline stage for new lead
-  const { data: firstStage } = await supabase
-    .from("lead_pipeline_stages")
-    .select("stage_key")
-    .eq("tenant_id", tenantId)
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  const status = firstStage?.stage_key || "new";
+  const status = await fetchFirstActiveLeadStageKey(supabase, tenantId);
+  if (!status) {
+    throw new Error("לא הוגדר שלב פעיל בצנרת הלידים לארגון זה");
+  }
 
   // Create the lead
   const { data: newLead, error: insertError } = await supabase

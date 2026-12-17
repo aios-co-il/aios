@@ -1,4 +1,6 @@
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Tables } from "../_shared/database.types.ts";
+import { fetchFirstActiveLeadStageKey } from "../_shared/lead-pipeline-stage.ts";
 import { unarchiveExistingLead } from "../_shared/unarchive-lead.ts";
 import { applyRepeatInboundReopen } from "../_shared/lead-repeat-reopen.ts";
 import type { LeadPayload } from "./lead-payload.ts";
@@ -8,12 +10,14 @@ import { returningLeadStatusUpdate } from "./returning-lead.ts";
  * Updates for a returning lead: fills fields the lead lacks, appends new
  * notes, unarchives it and reopens it as a repeat inbound.
  */
-export function returningLeadUpdates(
+export async function returningLeadUpdates(
+  supabase: SupabaseClient,
+  tenantId: string | null,
   existingLead: Tables<"leads">,
   payload: LeadPayload,
   sentSource: string | null,
   // deno-lint-ignore no-explicit-any
-): { updates: Record<string, any>; hasUpdates: boolean } {
+): Promise<{ updates: Record<string, any>; hasUpdates: boolean }> {
   const updates: Record<string, any> = {};
   let hasUpdates = false;
 
@@ -66,15 +70,25 @@ export function returningLeadUpdates(
     }
   }
 
-  if (unarchiveExistingLead(existingLead, updates)) {
+  if (
+    tenantId &&
+    (await unarchiveExistingLead(supabase, tenantId, existingLead, updates))
+  ) {
     hasUpdates = true;
   }
+
+  const firstActiveStageKey = tenantId
+    ? await fetchFirstActiveLeadStageKey(supabase, tenantId)
+    : null;
 
   Object.assign(
     updates,
     applyRepeatInboundReopen(existingLead, { source: sentSource }),
   );
-  Object.assign(updates, returningLeadStatusUpdate(existingLead));
+  Object.assign(
+    updates,
+    returningLeadStatusUpdate(existingLead, firstActiveStageKey),
+  );
   hasUpdates = true;
   return { updates, hasUpdates };
 }

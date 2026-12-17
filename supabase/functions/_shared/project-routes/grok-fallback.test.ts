@@ -24,16 +24,18 @@ Deno.test("a message the project took never goes to Grok", async () => {
   }
 });
 
-Deno.test("the chat keeps the project's line and learns Grok has it", () => {
-  const line = grokLine("⏳ CTO לא קיבל עדיין", "נשלח ל-Grok ✅");
-  assertStrictEquals(line.startsWith("⏳ CTO לא קיבל עדיין\n"), true);
-  assertStrictEquals(line.includes("Grok"), true);
-  assertStrictEquals(line.includes("התמונה"), false);
-  assertStrictEquals(
-    grokLine("x", "y", true).endsWith("התמונה לא הועברה ל-Grok, רק הטקסט."),
-    true,
-  );
-});
+Deno.test(
+  "the chat keeps the project's line then Grok's answer without interim forward",
+  () => {
+    const line = grokLine("⏳ CTO לא קיבל עדיין", "נשלח ל-Grok ✅");
+    assertStrictEquals(line, "⏳ CTO לא קיבל עדיין\nנשלח ל-Grok ✅");
+    assertStrictEquals(line.includes("העברתי"), false);
+    assertStrictEquals(
+      grokLine("x", "y", true).endsWith("התמונה לא הועברה ל-Grok, רק הטקסט."),
+      true,
+    );
+  },
+);
 
 Deno.test("with the switch off, nothing goes to Grok", async () => {
   Deno.env.delete("WA_GROK_FALLBACK");
