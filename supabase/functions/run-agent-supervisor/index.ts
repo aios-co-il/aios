@@ -5,7 +5,7 @@ import { corsHeaders, jsonResponse } from "./response.ts";
 import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Database } from "../_shared/database.types.ts";
-import { runtimePayloadSchema } from "../_shared/agent-runtime/payload.ts";
+import { runtimePayloadSchema } from "./payload.ts";
 import { openRunRequest } from "../_shared/agent-runs/run-request.ts";
 import { route } from "./route.ts";
 import { requireAuth } from "../_shared/security.ts";
