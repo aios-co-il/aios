@@ -1,5 +1,8 @@
 -- Tenant Grok Bot for meeting summaries: Vault webhook secrets, dispatch jobs, MCP RPCs.
--- Triggers: trg_tenant_meeting_summary_grok_drop_secret, trg_meeting_summary_grok_jobs_updated_at.
+-- Triggers: trg_tenant_meeting_summary_grok_drop_secret, trg_meeting_summary_grok_jobs_updated_at,
+--   trg_sync_meeting_summary_task_to_tasks (shares objects with #2333 via IF NOT EXISTS / CREATE OR REPLACE).
+-- submit_meeting_summary upserts meeting_summary_tasks then mirrors to public.tasks (suppresses notifications).
+-- RLS: tenant members read settings; owner/agency_owner (+ super admin) write tenant_meeting_summary_grok.
 -- Depends on kick_internal_function allowlist extension. Needs David migration approval.
 
 CREATE TABLE IF NOT EXISTS public.tenant_meeting_summary_grok (
@@ -63,19 +66,42 @@ CREATE INDEX IF NOT EXISTS idx_meeting_summary_grok_jobs_fallback
 ALTER TABLE public.tenant_meeting_summary_grok ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meeting_summary_grok_jobs ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS tenant_meeting_summary_grok_tenant_read ON public.tenant_meeting_summary_grok;
+DROP POLICY IF EXISTS tenant_meeting_summary_grok_tenant_write ON public.tenant_meeting_summary_grok;
+
 CREATE POLICY tenant_meeting_summary_grok_tenant_read
   ON public.tenant_meeting_summary_grok FOR SELECT TO authenticated
-  USING (tenant_id = public.get_user_tenant_id());
+  USING (tenant_id = public.get_user_tenant_id(auth.uid()));
 
-CREATE POLICY tenant_meeting_summary_grok_tenant_write
-  ON public.tenant_meeting_summary_grok FOR ALL TO authenticated
-  USING (tenant_id = public.get_user_tenant_id())
-  WITH CHECK (tenant_id = public.get_user_tenant_id());
+CREATE POLICY tenant_meeting_summary_grok_tenant_insert
+  ON public.tenant_meeting_summary_grok FOR INSERT TO authenticated
+  WITH CHECK (
+    tenant_id = public.get_user_tenant_id(auth.uid())
+    AND public.user_can_delete_users_for_tenant(tenant_id)
+  );
+
+CREATE POLICY tenant_meeting_summary_grok_tenant_update
+  ON public.tenant_meeting_summary_grok FOR UPDATE TO authenticated
+  USING (
+    tenant_id = public.get_user_tenant_id(auth.uid())
+    AND public.user_can_delete_users_for_tenant(tenant_id)
+  )
+  WITH CHECK (
+    tenant_id = public.get_user_tenant_id(auth.uid())
+    AND public.user_can_delete_users_for_tenant(tenant_id)
+  );
+
+CREATE POLICY tenant_meeting_summary_grok_tenant_delete
+  ON public.tenant_meeting_summary_grok FOR DELETE TO authenticated
+  USING (
+    tenant_id = public.get_user_tenant_id(auth.uid())
+    AND public.user_can_delete_users_for_tenant(tenant_id)
+  );
 
 REVOKE ALL ON public.meeting_summary_grok_jobs FROM PUBLIC, anon, authenticated;
 
 REVOKE ALL ON public.tenant_meeting_summary_grok FROM PUBLIC, anon;
-GRANT SELECT, INSERT, UPDATE ON public.tenant_meeting_summary_grok TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.tenant_meeting_summary_grok TO authenticated;
 REVOKE SELECT (grok_webhook_secret_id) ON public.tenant_meeting_summary_grok FROM authenticated;
 GRANT ALL ON public.tenant_meeting_summary_grok TO service_role;
 GRANT ALL ON public.meeting_summary_grok_jobs TO service_role;
@@ -300,6 +326,168 @@ BEGIN
 END;
 $$;
 
+-- CRM task mirror (#2333 20261216203000_meeting_summary_tasks_to_tasks): IF NOT EXISTS so either PR can land first.
+ALTER TABLE public.tasks
+  ADD COLUMN IF NOT EXISTS metadata jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+COMMENT ON COLUMN public.tasks.metadata IS
+  'App-owned JSON; meeting-summary sync stores recording_id and meeting_summary_task_id.';
+
+CREATE UNIQUE INDEX IF NOT EXISTS tasks_meeting_summary_task_uniq
+  ON public.tasks (tenant_id, (metadata ->> 'meeting_summary_task_id'))
+  WHERE metadata ? 'meeting_summary_task_id';
+
+CREATE OR REPLACE FUNCTION public.resolve_meeting_summary_task_campaigner(
+  p_tenant_id uuid,
+  p_owner text
+)
+RETURNS uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT c.id
+    FROM public.campaigners c
+   WHERE c.tenant_id = p_tenant_id
+     AND c.active
+     AND nullif(btrim(p_owner), '') IS NOT NULL
+     AND (
+       (p_owner ~ '@'
+        AND nullif(lower(btrim(c.email)), '') = lower(btrim(p_owner)))
+       OR (
+         p_owner !~ '@'
+         AND lower(btrim(c.full_name)) = lower(btrim(p_owner))
+       )
+     )
+   ORDER BY
+     CASE
+       WHEN p_owner ~ '@'
+         AND nullif(lower(btrim(c.email)), '') = lower(btrim(p_owner)) THEN 0
+       ELSE 1
+     END,
+     c.created_at
+   LIMIT 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.resolve_meeting_summary_task_campaigner(uuid, text)
+  FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.sync_meeting_summary_task_to_tasks()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_agency_id uuid;
+  v_campaigner_id uuid;
+  v_preferred uuid;
+  v_task_id uuid;
+  v_status public.task_status;
+  v_metadata jsonb;
+  v_grok_job text;
+BEGIN
+  IF new.source <> 'summary' THEN
+    RETURN new;
+  END IF;
+
+  v_agency_id := coalesce(
+    (SELECT cl.agency_id
+       FROM public.clients cl
+      WHERE cl.id = new.client_id
+        AND cl.tenant_id = new.tenant_id),
+    (SELECT r.agency_id
+       FROM public.zoom_recordings r
+      WHERE r.id = new.recording_id
+        AND r.tenant_id = new.tenant_id)
+  );
+
+  IF v_agency_id IS NULL THEN
+    RAISE NOTICE 'sync_meeting_summary_task_to_tasks: skip % (no agency)', new.id;
+    RETURN new;
+  END IF;
+
+  v_preferred := nullif(current_setting('aios.meeting_summary_preferred_campaigner', true), '')::uuid;
+  v_campaigner_id := public.resolve_meeting_summary_task_campaigner(new.tenant_id, new.owner);
+  IF v_preferred IS NOT NULL AND EXISTS (
+    SELECT 1
+      FROM public.campaigners c
+     WHERE c.id = v_preferred
+       AND c.tenant_id = new.tenant_id
+       AND c.active
+  ) THEN
+    v_campaigner_id := v_preferred;
+  END IF;
+
+  v_status := CASE
+    WHEN new.done_at IS NOT NULL THEN 'done'::public.task_status
+    ELSE 'open'::public.task_status
+  END;
+  v_metadata := jsonb_build_object(
+    'meeting_summary_task_id', new.id,
+    'recording_id', new.recording_id,
+    'source', 'meeting_summary'
+  );
+  v_grok_job := nullif(current_setting('aios.meeting_summary_grok_job_id', true), '');
+  IF v_grok_job IS NOT NULL THEN
+    v_metadata := v_metadata || jsonb_build_object('grok_job_id', v_grok_job);
+  END IF;
+
+  SELECT t.id
+    INTO v_task_id
+    FROM public.tasks t
+   WHERE t.tenant_id = new.tenant_id
+     AND t.metadata ->> 'meeting_summary_task_id' = new.id::text;
+
+  IF v_task_id IS NULL THEN
+    INSERT INTO public.tasks (
+      tenant_id,
+      agency_id,
+      title,
+      client_id,
+      campaigner_id,
+      due_date,
+      status,
+      metadata
+    )
+    VALUES (
+      new.tenant_id,
+      v_agency_id,
+      new.title,
+      new.client_id,
+      v_campaigner_id,
+      new.due_date,
+      v_status,
+      v_metadata
+    );
+  ELSE
+    UPDATE public.tasks t
+       SET title = new.title,
+           agency_id = v_agency_id,
+           client_id = new.client_id,
+           campaigner_id = v_campaigner_id,
+           due_date = new.due_date,
+           status = v_status,
+           metadata = v_metadata,
+           updated_at = now()
+     WHERE t.id = v_task_id
+       AND t.tenant_id = new.tenant_id;
+  END IF;
+
+  RETURN new;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.sync_meeting_summary_task_to_tasks()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_sync_meeting_summary_task_to_tasks ON public.meeting_summary_tasks;
+CREATE TRIGGER trg_sync_meeting_summary_task_to_tasks
+  AFTER INSERT OR UPDATE OF title, client_id, owner, due_date, done_at, source
+  ON public.meeting_summary_tasks
+  FOR EACH ROW EXECUTE FUNCTION public.sync_meeting_summary_task_to_tasks();
+
 CREATE OR REPLACE FUNCTION public.get_meeting_summary_job(
   p_job_id uuid,
   p_token text
@@ -342,6 +530,9 @@ DECLARE
   v_member uuid;
   v_task jsonb;
   v_i int;
+  v_title text;
+  v_owner text;
+  v_due date;
 BEGIN
   v_row := public.meeting_summary_grok_job_validate(p_job_id, p_token);
   v_tenant := v_row.tenant_id;
@@ -372,6 +563,68 @@ BEGIN
       ) THEN
         RAISE EXCEPTION 'owner_member_id not in tenant';
       END IF;
+    END LOOP;
+  END IF;
+
+  PERFORM set_config('aios.suppress_task_notifications', 'on', true);
+  PERFORM set_config('aios.meeting_summary_grok_job_id', v_row.id::text, true);
+
+  IF p_payload ? 'tasks' AND jsonb_typeof(p_payload -> 'tasks') = 'array' THEN
+    FOR v_i IN 0..(jsonb_array_length(p_payload -> 'tasks') - 1) LOOP
+      v_task := p_payload -> 'tasks' -> v_i;
+      v_title := nullif(btrim(v_task ->> 'title'), '');
+      IF v_title IS NULL THEN
+        CONTINUE;
+      END IF;
+
+      v_member := nullif(btrim(v_task ->> 'owner_member_id'), '')::uuid;
+      v_owner := nullif(btrim(v_task ->> 'owner_text'), '');
+      IF v_member IS NOT NULL THEN
+        SELECT coalesce(nullif(btrim(c.email), ''), nullif(btrim(c.full_name), ''))
+          INTO v_owner
+          FROM public.campaigners c
+         WHERE c.tenant_id = v_tenant
+           AND c.id = v_member;
+      END IF;
+
+      v_due := NULL;
+      BEGIN
+        v_due := nullif(btrim(v_task ->> 'due_date'), '')::date;
+      EXCEPTION
+        WHEN OTHERS THEN
+          v_due := NULL;
+      END;
+
+      PERFORM set_config(
+        'aios.meeting_summary_preferred_campaigner',
+        coalesce(v_member::text, ''),
+        true
+      );
+
+      INSERT INTO public.meeting_summary_tasks (
+        tenant_id,
+        recording_id,
+        client_id,
+        title,
+        owner,
+        due_date,
+        source
+      )
+      VALUES (
+        v_tenant,
+        v_row.recording_id,
+        v_client,
+        v_title,
+        v_owner,
+        v_due,
+        'summary'
+      )
+      ON CONFLICT ON CONSTRAINT meeting_summary_tasks_recording_title_key
+      DO UPDATE SET
+        client_id = EXCLUDED.client_id,
+        owner = EXCLUDED.owner,
+        due_date = EXCLUDED.due_date,
+        updated_at = now();
     END LOOP;
   END IF;
 

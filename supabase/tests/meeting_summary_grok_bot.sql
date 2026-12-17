@@ -4,8 +4,9 @@ DO $test$
 DECLARE
   v_tenant uuid;
   v_other uuid;
+  v_agency uuid;
+  v_other_agency uuid;
   v_rec uuid;
-  v_other_rec uuid;
   v_client uuid;
   v_other_client uuid;
   v_campaigner uuid;
@@ -15,6 +16,9 @@ DECLARE
   v_job_id uuid;
   v_token text;
   v_bad uuid := 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  v_task_count int;
+  v_crm_campaigner uuid;
+  v_due_text text;
 BEGIN
   SELECT id INTO v_tenant FROM public.tenants ORDER BY id LIMIT 1;
   SELECT id INTO v_other FROM public.tenants WHERE id <> v_tenant ORDER BY id LIMIT 1;
@@ -22,11 +26,18 @@ BEGIN
     RAISE EXCEPTION 'needs two tenants';
   END IF;
 
-  INSERT INTO public.clients (tenant_id, name)
-  VALUES (v_tenant, 'QA Grok Client')
+  INSERT INTO public.agencies (tenant_id, name)
+  VALUES (v_tenant, 'QA Grok Agency')
+  RETURNING id INTO v_agency;
+  INSERT INTO public.agencies (tenant_id, name)
+  VALUES (v_other, 'Other Agency')
+  RETURNING id INTO v_other_agency;
+
+  INSERT INTO public.clients (tenant_id, agency_id, name)
+  VALUES (v_tenant, v_agency, 'QA Grok Client')
   RETURNING id INTO v_client;
-  INSERT INTO public.clients (tenant_id, name)
-  VALUES (v_other, 'Other Client')
+  INSERT INTO public.clients (tenant_id, agency_id, name)
+  VALUES (v_other, v_other_agency, 'Other Client')
   RETURNING id INTO v_other_client;
 
   INSERT INTO public.campaigners (tenant_id, full_name, email, active)
@@ -36,9 +47,6 @@ BEGIN
   INSERT INTO public.zoom_recordings (tenant_id, meeting_id, source, transcription)
   VALUES (v_tenant, 'grok-qa-meeting', 'meeting_bot', 'דנה: שלום')
   RETURNING id INTO v_rec;
-  INSERT INTO public.zoom_recordings (tenant_id, meeting_id, source, transcription)
-  VALUES (v_other, 'grok-other', 'meeting_bot', 'test')
-  RETURNING id INTO v_other_rec;
 
   INSERT INTO public.tenant_meeting_summary_grok (
     tenant_id, enabled, grok_webhook_url, grok_webhook_auth
@@ -48,6 +56,8 @@ BEGIN
     'https://api2.cursor.sh/automations/webhook/qa-meeting-summary',
     'bearer'
   );
+
+  SET LOCAL ROLE service_role;
   PERFORM public.tenant_meeting_summary_grok_secret_set(v_tenant, 'qa-meeting-grok-secret');
 
   v_job := jsonb_build_object(
@@ -90,6 +100,62 @@ BEGIN
       )
     )
   );
+
+  SELECT count(*) INTO v_task_count
+    FROM public.tasks t
+   WHERE t.tenant_id = v_tenant
+     AND t.client_id = v_client
+     AND t.metadata ->> 'recording_id' = v_rec::text;
+  IF v_task_count <> 1 THEN
+    RAISE EXCEPTION 'submit must create one public.tasks row, got %', v_task_count;
+  END IF;
+
+  SELECT t.campaigner_id INTO v_crm_campaigner
+    FROM public.tasks t
+   WHERE t.tenant_id = v_tenant
+     AND t.client_id = v_client
+     AND t.title = 'משימה';
+  IF v_crm_campaigner IS DISTINCT FROM v_campaigner THEN
+    RAISE EXCEPTION 'public.tasks campaigner_id must match owner_member_id';
+  END IF;
+
+  -- Idempotent task upsert: second job, same recording/title updates the same CRM row.
+  v_start := public.meeting_summary_grok_job_start(v_tenant, v_rec, v_job, v_ctx);
+  v_job_id := (v_start ->> 'job_id')::uuid;
+  v_token := v_start ->> 'job_token';
+  PERFORM public.submit_meeting_summary(
+    v_job_id,
+    v_token,
+    jsonb_build_object(
+      'client_id', v_client,
+      'title', 'QA Grok Client | sync | 17.12.26',
+      'summary_md', '## תקציר מנהלים\n• QA updated',
+      'tasks', jsonb_build_array(
+        jsonb_build_object(
+          'title', 'משימה',
+          'owner_member_id', v_campaigner,
+          'due_date', '2026-12-25'
+        )
+      )
+    )
+  );
+
+  SELECT count(*) INTO v_task_count
+    FROM public.tasks t
+   WHERE t.tenant_id = v_tenant
+     AND t.client_id = v_client
+     AND t.title = 'משימה';
+  IF v_task_count <> 1 THEN
+    RAISE EXCEPTION 'resubmit must not duplicate public.tasks, got %', v_task_count;
+  END IF;
+
+  SELECT t.due_date::text INTO v_due_text
+    FROM public.tasks t
+   WHERE t.tenant_id = v_tenant
+     AND t.title = 'משימה';
+  IF v_due_text IS DISTINCT FROM '2026-12-25' THEN
+    RAISE EXCEPTION 'resubmit must update existing task due_date';
+  END IF;
 
   BEGIN
     PERFORM public.submit_meeting_summary(v_job_id, v_token, '{}'::jsonb);
