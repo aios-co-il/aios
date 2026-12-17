@@ -2,7 +2,7 @@
 
 exports[`MakeScenarioSettings characterization > 'custom range blocks sync' 1`] = `
 {
-  "digest": "baa285f4ee355099",
+  "digest": "869254d2e36c224b",
   "log": {
     "rpc:make_settings_status": [
       "{"p_tenant_id":"t1"}",
@@ -13,14 +13,14 @@ exports[`MakeScenarioSettings characterization > 'custom range blocks sync' 1`] 
 
 exports[`MakeScenarioSettings characterization > 'no table' 1`] = `
 {
-  "digest": "16ce7f180ab2e163",
+  "digest": "21216ca58293aed4",
   "log": {},
 }
 `;
 
 exports[`MakeScenarioSettings characterization > 'pick scenario and save' 1`] = `
 {
-  "digest": "1a37aecfb35fe16d",
+  "digest": "39fa224dfc34ba23",
   "log": {
     "db:crm_tables": [
       "[["update",{"integration_settings":{"extra":1,"make_scenario_id":"12","sync_schedule":"manual","make_webhook_url":null,"default_sync_range":"last_30_days"}}],["eq","id","tb1"]]",
@@ -43,7 +43,7 @@ exports[`MakeScenarioSettings characterization > 'pick scenario and save' 1`] = 
 
 exports[`MakeScenarioSettings characterization > 'run scenario fails' 1`] = `
 {
-  "digest": "e6a4b3872f9fc767",
+  "digest": "b055d445a898a673",
   "log": {
     "copy": [
       "["https://example.com/functions/v1/webhook-google-ads-sync","הכתובת הועתקה"]",
@@ -67,7 +67,7 @@ exports[`MakeScenarioSettings characterization > 'run scenario fails' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'run scenario' 1`] = `
 {
-  "digest": "74c52de6a96e6b00",
+  "digest": "0df94ffa977477a5",
   "log": {
     "inval": [
       "["crm-records","tb1","t1"]",
@@ -89,7 +89,7 @@ exports[`MakeScenarioSettings characterization > 'run scenario' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'save fails' 1`] = `
 {
-  "digest": "5e9719095a53264d",
+  "digest": "76b359691404f1af",
   "log": {
     "db:crm_tables": [
       "[["update",{"integration_settings":{"make_scenario_id":"5","sync_schedule":"manual","make_webhook_url":null,"default_sync_range":"last_30_days"}}],["eq","id","tb1"]]",
@@ -106,7 +106,7 @@ exports[`MakeScenarioSettings characterization > 'save fails' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'webhook sync fails' 1`] = `
 {
-  "digest": "7401bd3add03a9f5",
+  "digest": "ac15419dfd4da2a8",
   "log": {
     "fetch": [
       "["https://hook.eu1.make.com/a",{"method":"POST","headers":{"Content-Type":"application/json"},"body":"{\\"table_id\\":\\"tb1\\",\\"start_date\\":\\"2026-11-11\\",\\"end_date\\":\\"2026-12-11\\"}"}]",
@@ -123,7 +123,7 @@ exports[`MakeScenarioSettings characterization > 'webhook sync fails' 1`] = `
 
 exports[`MakeScenarioSettings characterization > 'webhook sync' 1`] = `
 {
-  "digest": "fce6b31ecbbfd714",
+  "digest": "7007fcaf65c9c769",
   "log": {
     "fetch": [
       "["https://hook.eu1.make.com/a",{"method":"POST","headers":{"Content-Type":"application/json"},"body":"{\\"table_id\\":\\"tb1\\",\\"start_date\\":\\"2026-12-04\\",\\"end_date\\":\\"2026-12-11\\"}"}]",
