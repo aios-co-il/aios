@@ -85,10 +85,12 @@ export function PersonalApiKeyCard() {
     }
   };
 
-  const remove = () =>
-    removePersonalKey(setBusy, toast, () => {
+  /** Delete the current key and refresh the card when removal succeeds. */
+  function remove() {
+    return removePersonalKey(setBusy, toast, () => {
       qc.invalidateQueries({ queryKey: ["user-api-key"] });
     });
+  }
 
   return (
     <Card className="shadow-card">
