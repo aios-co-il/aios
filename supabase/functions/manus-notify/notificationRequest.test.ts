@@ -33,7 +33,25 @@ Deno.test(
   () => {
     assertEquals(
       readNotifyStep({ integration_id: 42, green_api_integration_id: "line" }),
-      { integration_id: undefined, green_api_integration_id: "line" },
+      { integrationId: "line" },
     );
   },
 );
+
+Deno.test("an invalid selected sender cannot fall back to another line", () => {
+  assertEquals(
+    readNotifyStep({ green_api_integration_id: 42, integration_id: "line" }),
+    null,
+  );
+});
+
+Deno.test("empty sender pins retain the existing fallback order", () => {
+  for (const green_api_integration_id of [null, "", 0, false]) {
+    assertEquals(
+      readNotifyStep({ green_api_integration_id, integration_id: "line" }),
+      { integrationId: "line" },
+    );
+  }
+
+  assertEquals(readNotifyStep({}), { integrationId: null });
+});
