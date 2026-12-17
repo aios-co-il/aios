@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { requireTenantId } from "@/lib/requireTenantId";
-import { parseEvalDataset } from "../parseEvalDataset";
+import { parseEvalDataset } from "./evalDataset";
 
 /** Insert a new eval for the agent in the current tenant. */
 export function useCreateEval(
@@ -12,6 +12,7 @@ export function useCreateEval(
   onCreated: () => void,
 ) {
   const qc = useQueryClient();
+
   return useMutation({
     mutationFn: async () => {
       const payload = {
@@ -30,6 +31,6 @@ export function useCreateEval(
       onCreated();
       toast.success("Eval נוצר");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 }

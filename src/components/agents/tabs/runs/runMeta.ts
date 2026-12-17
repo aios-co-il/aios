@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   AlertCircle,
@@ -12,7 +13,7 @@ import {
 /** Label, colours and icon per run status; unknown statuses show as failed. */
 export const STATUS_META: Record<
   string,
-  { label: string; color: string; icon: any }
+  { label: string; color: string; icon: LucideIcon }
 > = {
   running: {
     label: "רץ",
@@ -42,7 +43,7 @@ export const STATUS_META: Record<
 };
 
 /** Icon per step kind; unknown kinds use Activity. */
-export const STEP_ICON: Record<string, any> = {
+export const STEP_ICON: Record<string, LucideIcon> = {
   plan: Brain,
   tool: Wrench,
   observation: Eye,
