@@ -33,13 +33,18 @@ const orderSchema = z.object({
 import { extractWooOrderAttribution } from "../_shared/wooAttribution.ts";
 import { getPath, getString } from "./provider-json.ts";
 
-export const toFloat = (value: unknown) => parseFloat(String(value));
+/** Preserve WooCommerce numeric text parsing, including its zero fallbacks. */
+export function toFloat(value: unknown) {
+  return parseFloat(String(value));
+}
 
 function readOrderMetaData(
   order: unknown,
 ): Array<{ key?: string; value?: unknown }> | undefined {
   const raw = getPath(order, "meta_data");
-  if (!Array.isArray(raw)) return undefined;
+  if (!Array.isArray(raw)) {
+    return undefined;
+  }
   return raw.map((m) => ({
     key: getString(m, "key"),
     value: getPath(m, "value"),

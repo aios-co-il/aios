@@ -1,5 +1,5 @@
 /** Read a field at the opaque provider or error boundary. */
-export function getPath(value: unknown, ...keys: string[]): unknown {
+export function getPath(value: unknown, ...keys: Array<string>): unknown {
   let current = value;
   for (const key of keys) {
     if (
@@ -17,7 +17,7 @@ export function getPath(value: unknown, ...keys: string[]): unknown {
 /** Read a provider string without coercing malformed scalar fields. */
 export function getString(
   value: unknown,
-  ...keys: string[]
+  ...keys: Array<string>
 ): string | undefined {
   const field = getPath(value, ...keys);
   return typeof field === "string" ? field : undefined;
