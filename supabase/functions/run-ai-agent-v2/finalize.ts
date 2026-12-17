@@ -3,7 +3,7 @@ import type { RunRow } from "./rows.ts";
 import { errorMessage } from "../_shared/agent-runtime/error-message.ts";
 import { logStep } from "./log-step.ts";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
 /** Record optional reflection and terminal run state. */

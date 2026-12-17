@@ -2,7 +2,7 @@ import type { Tables } from "../_shared/database.types.ts";
 import { resolveModelId } from "../_shared/models.ts";
 import { parseRoutingDelegations } from "./delegations.ts";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
 /** Ask the model for child-agent delegations. */
