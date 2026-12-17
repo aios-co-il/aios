@@ -1,3 +1,7 @@
+import {
+  useMemoryLayerCounts,
+  type Layer,
+} from "./MemoryLayersPanel/useMemoryLayerCounts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,8 +12,6 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Layers, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-type Layer = "working" | "episodic" | "semantic" | "user_model";
 
 const LAYER_META: Record<Layer, { label: string; cls: string }> = {
   working: {
@@ -35,33 +37,18 @@ export function MemoryLayersPanel({ agentId }: { agentId: string }) {
   const [search, setSearch] = useState("");
   const [contact, setContact] = useState("");
 
-  const { data: counts } = useQuery({
-    queryKey: ["memory-layer-counts", agentId],
-    queryFn: async () => {
-      const out: Record<string, number> = {
-        working: 0,
-        episodic: 0,
-        semantic: 0,
-        user_model: 0,
-      };
-      for (const layer of Object.keys(out) as Array<Layer>) {
-        const { count } = await supabase
-          .from("agent_memory" as any)
-          .select("id", { count: "exact", head: true })
-          .eq("agent_id", agentId)
-          .eq("memory_type", layer);
-        out[layer] = count ?? 0;
-      }
-      return out;
-    },
-  });
+  const { data: counts } = useMemoryLayerCounts(agentId);
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["memory-layer-items", agentId, active, search, contact],
     enabled: !!active,
     queryFn: async () => {
-      let q: any = supabase
-        .from("agent_memory" as any)
+      if (!active) {
+        return [];
+      }
+
+      let q = supabase
+        .from("agent_memory")
         .select(
           "id, title, summary, importance, created_at, contact_phone, memory_type",
         )
@@ -72,16 +59,19 @@ export function MemoryLayersPanel({ agentId }: { agentId: string }) {
       if (contact.trim()) {
         q = q.ilike("contact_phone", `%${contact.trim()}%`);
       }
+
       if (search.trim()) {
         q = q.textSearch("fts", search.trim(), {
           type: "websearch",
           config: "simple",
         });
       }
+
       const { data, error } = await q;
       if (error) {
         throw error;
       }
+
       return data ?? [];
     },
   });
@@ -140,7 +130,7 @@ export function MemoryLayersPanel({ agentId }: { agentId: string }) {
                   אין תוצאות
                 </p>
               )}
-              {items.map((m: any) => (
+              {items.map((m) => (
                 <div key={m.id} className="p-2 rounded border bg-card text-sm">
                   <div className="flex items-center gap-2">
                     <Badge
