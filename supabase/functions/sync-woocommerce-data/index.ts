@@ -7,9 +7,9 @@ import { getPath, getString } from "./provider-json.ts";
 import { mapOrderRow } from "./order-row.ts";
 
 interface SiteSummary {
-  site_id: unknown;
-  site_url?: unknown;
-  error?: unknown;
+  site_id: string;
+  site_url?: string;
+  error?: string;
   orders_synced?: number;
   products_synced?: number;
   customers_synced?: number;
@@ -99,7 +99,7 @@ async function upsertChunks<Row>(
   }
 }
 
-/** Merge orders by woo_order_id — later rows win (backfill can refresh attribution on older orders). */
+/** Within one tenant/site sync, later rows refresh an order and its attribution. */
 function mergeOrdersById(orders: Array<unknown>) {
   const map = new Map<unknown, unknown>();
   orders.forEach((order) => map.set(getPath(order, "id"), order));
