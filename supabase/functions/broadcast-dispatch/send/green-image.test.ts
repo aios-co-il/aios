@@ -54,3 +54,33 @@ Deno.test(
     }
   },
 );
+
+Deno.test(
+  "numeric Green API line fields retain the existing string provider configuration",
+  async () => {
+    const http = fakeSupabaseHttp({
+      supabaseUrl: "https://db.invalid",
+      tables: {
+        tenant_integrations: [
+          {
+            id,
+            api_key: "token",
+            settings: { instance_id: 123, country_code: 972 },
+          },
+        ],
+      },
+    });
+    const db = createClient<Database>("https://db.invalid", "test", {
+      auth: { persistSession: false },
+      global: { fetch: http.fetch },
+    });
+
+    const line = await greenLine(db, id);
+
+    assertEquals(line, {
+      instanceId: "123",
+      apiToken: "token",
+      countryCode: "972",
+    });
+  },
+);
