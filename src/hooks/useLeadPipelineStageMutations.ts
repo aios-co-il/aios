@@ -24,6 +24,10 @@ export function useLeadPipelineStageMutations() {
       sort_order,
       is_active,
     }: Partial<LeadPipelineStage> & { id: string }) => {
+      if (!tenantId) {
+        throw new Error("No tenant");
+      }
+
       const { error } = await supabase
         .from("lead_pipeline_stages")
         .update({
@@ -33,7 +37,8 @@ export function useLeadPipelineStageMutations() {
           is_active,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", tenantId);
 
       if (error) {
         throw error;
@@ -109,12 +114,17 @@ export function useLeadPipelineStageMutations() {
 
   const updateSortOrders = useMutation({
     mutationFn: async (updates: Array<{ id: string; sort_order: number }>) => {
+      if (!tenantId) {
+        throw new Error("No tenant");
+      }
+
       const results = await Promise.all(
         updates.map((update) =>
           supabase
             .from("lead_pipeline_stages")
             .update({ sort_order: update.sort_order })
-            .eq("id", update.id),
+            .eq("id", update.id)
+            .eq("tenant_id", tenantId),
         ),
       );
       const failed = results.find((result) => result.error);
