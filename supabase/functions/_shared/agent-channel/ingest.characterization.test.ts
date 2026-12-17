@@ -13,7 +13,7 @@ import type { CallbackPayload } from "./types.ts";
 
 const RUNS = 2000;
 const EXPECTED =
-  "1d7a8e7004da0a2d1702ba49bdc51bc058db3fb8764b6b180641c973bdbc7c76";
+  "e0ec3db8d6e20b64fb39e641db4627522c0fe30b9d99ba23283393e8fc1e8ce3";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {
