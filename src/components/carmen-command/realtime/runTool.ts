@@ -1,3 +1,4 @@
+import type { RealtimeCallbacks } from "./realtimeTypes";
 import { z } from "zod";
 
 const toolArgumentsSchema = z
@@ -7,8 +8,6 @@ const toolArgumentsSchema = z
     spoken: z.string().catch(""),
   })
   .catch({ question: "", term: "", spoken: "" });
-
-import type { RealtimeCallbacks } from "./realtimeTypes";
 
 /**
  * Runs one of the session's tools (ask_carmen, save_pronunciation) and returns its output,
