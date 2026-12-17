@@ -95,20 +95,11 @@ function isMockedIntegration(integ) {
  * Prefer the documented instance API path + X-Api-Key only.
  * Admin worker-secret is optional fallback when configured.
  */
-export async function fetchGroupsFromGateway(
-  instanceId,
-  apiKey,
-  settings,
-  integrationId = null,
-) {
+export async function fetchGroupsFromGateway(instanceId, apiKey, settings) {
   const attempts = [];
   // A line on its own gateway (settings.gateway_url) lists its groups there: Manus does not
   // know its key and answers 401. Only Manus lines fall back to the Manus admin secret.
-  const { base, own } = lineRoute(
-    settings,
-    BASE_URL,
-    integrationId ? { integrationId } : undefined,
-  );
+  const { base, own } = lineRoute(settings, BASE_URL);
 
   if (apiKey) {
     attempts.push({
@@ -376,7 +367,6 @@ export async function syncManusGroupsForTenant(supabaseSvc, integrations) {
           instanceId,
           apiKey,
           settings,
-          integ.id,
         );
         const saved = await persistSyncCatalog(
           supabaseSvc,

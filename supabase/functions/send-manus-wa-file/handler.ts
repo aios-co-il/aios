@@ -3,11 +3,7 @@
 // this seam (handler.test.ts) without a database or the gateway.
 import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { internalError, json } from "../_shared/telephony/response.ts";
-import {
-  isLineGatewayRefusedError,
-  lineGatewayRefusedBody,
-  lineGatewayUrl,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
+import { resolveLineGatewayBase } from "../_shared/wa-gateway/line-gateway-resolve.ts";
 import type { DeliverInput, GatewayOutcome, MediaToSend } from "./gateway.ts";
 import { type PrepareDeps, prepareSend, type SendContext } from "./prepare.ts";
 
@@ -38,17 +34,13 @@ export async function handleFileSend(
       return send;
     }
     const media = await mediaToSend(deps, send);
-    let gatewayUrl: string;
-    try {
-      gatewayUrl = lineGatewayUrl(send.line.settings, undefined, {
-        integrationId: send.line.id,
-      });
-    } catch (error) {
-      if (isLineGatewayRefusedError(error)) {
-        return json(lineGatewayRefusedBody(error), 400);
-      }
-      throw error;
+    const gateway = resolveLineGatewayBase(send.line.settings, {
+      integrationId: send.line.id,
+    });
+    if (!gateway.ok) {
+      return json(gateway.body, 400);
     }
+    const gatewayUrl = gateway.base;
     const outcome = await deps.deliver({
       gatewayUrl,
       instanceId: lineSetting(send.line.settings, "instance_id") ?? "",

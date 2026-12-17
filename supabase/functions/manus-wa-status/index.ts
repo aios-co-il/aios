@@ -1,10 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import {
+  gatewayRefusedResponse,
   isLineGatewayRefusedError,
-  lineGatewayRefusedBody,
-  lineGatewayUrl,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
+} from "../_shared/wa-gateway/line-gateway-resolve.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -128,20 +128,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    let gatewayBase: string;
-    try {
-      gatewayBase = lineGatewayUrl(lineSettings);
-    } catch (error) {
-      if (isLineGatewayRefusedError(error)) {
-        return new Response(JSON.stringify(lineGatewayRefusedBody(error)), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      throw error;
-    }
     const res = await fetch(
-      `${gatewayBase}/api/v1/instances/${realInstanceId}/status`,
+      `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
       {
         headers: { "X-Api-Key": realApiKey },
       },
@@ -195,6 +183,7 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
+    if (isLineGatewayRefusedError(e)) return gatewayRefusedResponse(e, corsHeaders);
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("manus-wa-status error:", msg);
     return new Response(JSON.stringify({ error: msg }), {

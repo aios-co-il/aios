@@ -7,10 +7,10 @@ import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
 import {
+  gatewayRefusedResponse,
   isLineGatewayRefusedError,
-  lineGatewayRefusedBody,
-  lineGatewayUrl,
-} from "../_shared/wa-gateway/line-gateway-url.ts";
+} from "../_shared/wa-gateway/line-gateway-resolve.ts";
+import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import { liveLineDeps } from "./line.ts";
 import { resolveTarget } from "./contact/resolve-target.ts";
 
@@ -217,22 +217,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    const gatewayContext = { integrationId: integ.id };
-    let gatewayBase: string;
-    try {
-      gatewayBase = lineGatewayUrl(integ.settings, undefined, gatewayContext);
-    } catch (error) {
-      if (isLineGatewayRefusedError(error)) {
-        return new Response(JSON.stringify(lineGatewayRefusedBody(error)), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      throw error;
-    }
+    const gatewayCtx = { integrationId: integ.id };
     const url = groupChatId
-      ? `${gatewayBase}/api/v1/instances/${instanceId}/send/group`
-      : `${gatewayBase}/api/v1/instances/${instanceId}/send/text`;
+      ? `${lineGatewayUrl(integ.settings, undefined, gatewayCtx)}/api/v1/instances/${instanceId}/send/group`
+      : `${lineGatewayUrl(integ.settings, undefined, gatewayCtx)}/api/v1/instances/${instanceId}/send/text`;
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };
@@ -374,13 +362,11 @@ Deno.serve(async (req) => {
       console.error("Failed to save message:", insertError);
     }
 
-    return new Response(
-      JSON.stringify({ success: true, messageId: respData.messageId }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
+    return new Response(JSON.stringify({ success: true, messageId: respData.messageId }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (e) {
+    if (isLineGatewayRefusedError(e)) return gatewayRefusedResponse(e, corsHeaders);
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("send-manus-wa-message error:", msg);
     return new Response(JSON.stringify({ error: msg }), {
