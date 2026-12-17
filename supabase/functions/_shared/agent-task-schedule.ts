@@ -1,3 +1,4 @@
+import type { Json } from "./database.types.ts";
 // Scheduling rules for recurring agent_tasks (schedule_type = 'recurring' with
 // a cron_expression and a next_run). Shared by dispatch-agent-tasks and the
 // Carmen tasks UI so both compute the same next run.
@@ -57,6 +58,12 @@ export function decideRecurringRun(
  * Result checkpoint for a fresh recurring occurrence: drop the previous run's
  * conversation so the agent starts the task anew instead of "continuing".
  */
+export function freshOccurrenceResult(
+  previous: { [key: string]: Json | undefined } | null | undefined,
+): { [key: string]: Json | undefined };
+export function freshOccurrenceResult(
+  previous: Record<string, unknown> | null | undefined,
+): Record<string, unknown>;
 export function freshOccurrenceResult(
   previous: Record<string, unknown> | null | undefined,
 ): Record<string, unknown> {

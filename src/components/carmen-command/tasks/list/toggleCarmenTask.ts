@@ -4,7 +4,7 @@ import { requireTenantId } from "@/lib/requireTenantId";
 import { computeNextRun } from "../../../../../supabase/functions/_shared/agent-task-schedule.ts";
 import { toggleAutomation } from "../automationSwitch";
 
-const db = supabase as any;
+import type { TablesUpdate } from "@/integrations/supabase/types";
 
 /** Flip the row's on/off in its own table; returns the new state. */
 export async function toggleCarmenTask(
@@ -16,7 +16,7 @@ export async function toggleCarmenTask(
     await toggleAgentTask(row, on);
   } else if (row.source === "goals") {
     await throwIfError(
-      db
+      supabase
         .from("goals")
         .update(
           on
@@ -29,9 +29,8 @@ export async function toggleCarmenTask(
     await toggleAutomation(requireTenantId(tenantId), row.id, on);
   } else if (row.source === "cron_job") {
     await throwIfError(
-      db.rpc("update_system_cron_job", {
+      supabase.rpc("update_system_cron_job", {
         p_jobid: Number(row.id),
-        p_schedule: null,
         p_active: on,
       }),
     );
@@ -40,19 +39,28 @@ export async function toggleCarmenTask(
 }
 
 /** Enable or pause an agent task; a resumed paused task goes back to pending. */
-async function toggleAgentTask(row: CarmenTaskRow, on: boolean) {
-  const raw = row.raw as Record<string, any>;
-  const patch: Record<string, unknown> = { enabled: on };
+async function toggleAgentTask(
+  row: Extract<CarmenTaskRow, { source: "agent_tasks" }>,
+  on: boolean,
+) {
+  const raw = row.raw;
+  const patch: TablesUpdate<"agent_tasks"> = { enabled: on };
   // Resuming a cron task schedules from now — missed runs are not replayed.
   if (raw.schedule_type === "recurring" && raw.cron_expression) {
     patch.next_run = on
-      ? computeNextRun(raw.cron_expression, new Date(), raw.timezone)
+      ? computeNextRun(
+          raw.cron_expression,
+          new Date(),
+          raw.timezone ?? undefined,
+        )
       : null;
   }
   if (on && raw.status === "paused") {
     patch.status = "pending";
   }
-  await throwIfError(db.from("agent_tasks").update(patch).eq("id", row.id));
+  await throwIfError(
+    supabase.from("agent_tasks").update(patch).eq("id", row.id),
+  );
 }
 
 /** Await a Supabase write and throw its error. */
