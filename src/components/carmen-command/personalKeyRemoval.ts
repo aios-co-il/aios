@@ -15,7 +15,7 @@ export async function removePersonalKey(
     if (!user) {
       return;
     }
-    const { error } = await sb
+    const { error } = await supabase
       .from("user_api_keys")
       .delete()
       .eq("user_id", user.id);
