@@ -6,8 +6,9 @@ import { Card } from "@/components/ui/card";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import {
   type AgentTool,
-  type ToolDraft,
   EMPTY_TOOL,
+  groupByCategory,
+  schemaTextOf,
 } from "./tool-registry/agentTool";
 import { ToolEditorDialog } from "./tool-registry/ToolEditorDialog";
 import { ToolRegistryRow } from "./tool-registry/ToolRegistryRow";
@@ -17,24 +18,23 @@ import { useToolRegistry } from "./tool-registry/useToolRegistry";
 export function ToolRegistryTab() {
   const { tenant } = useCurrentTenant();
   const tenantId = tenant?.id;
-  const [editing, setEditing] = useState<ToolDraft | null>(null);
+  const [editing, setEditing] = useState<AgentTool | null>(null);
   const [schemaText, setSchemaText] = useState("");
   const { toolsQuery, save, remove, toggleEnabled } = useToolRegistry(
     tenantId,
     () => setEditing(null),
   );
-  const tools = toolsQuery.data?.tools ?? [];
-  const invalidTools = toolsQuery.data?.invalidTools ?? [];
+  const tools = toolsQuery.data ?? [];
 
   /** Open the editor on a copy of `tool`, or on a new empty tool. */
   function openEditor(tool?: AgentTool) {
     const draft = { ...(tool ?? EMPTY_TOOL) };
     setEditing(draft);
-    setSchemaText(JSON.stringify(draft.input_schema, null, 2));
+    setSchemaText(schemaTextOf(draft));
   }
 
   /** Delete a tool after the user confirms. */
-  function confirmDelete(tool: Pick<AgentTool, "id" | "name">) {
+  function confirmDelete(tool: AgentTool) {
     if (tool.id && confirm(`למחוק "${tool.name}"?`)) {
       remove.mutate(tool.id);
     }
@@ -45,7 +45,7 @@ export function ToolRegistryTab() {
       <div className="flex items-center gap-2">
         <Library className="h-5 w-5 text-primary" />
         <h3 className="font-semibold">מאגר כלים (Tool Registry)</h3>
-        <Badge variant="outline">{tools.length + invalidTools.length}</Badge>
+        <Badge variant="outline">{tools.length}</Badge>
         <div className="flex-1" />
         <Button size="sm" onClick={() => openEditor()}>
           <Plus className="h-4 w-4 ml-1" />
@@ -59,51 +59,9 @@ export function ToolRegistryTab() {
         ה-<code>handler_ref</code> מציין איזה Edge Function יקבל את הקריאה.
       </p>
 
-      {invalidTools.map((tool) => (
-        <Card
-          key={tool.id}
-          className="p-3 flex items-center justify-between gap-2"
-        >
-          <div role="alert">הגדרת כלי לא תקינה: {tool.name}</div>
-          <Button
-            variant="outline"
-            disabled={tool.tenant_id !== tenantId || toggleEnabled.isPending}
-            onClick={() => {
-              setEditing(tool.draft);
-              setSchemaText(tool.schemaText);
-            }}
-          >
-            תיקון כלי לא תקין
-          </Button>
-          <Button
-            variant="outline"
-            disabled={
-              tool.tenant_id !== tenantId ||
-              !tool.enabled ||
-              toggleEnabled.isPending
-            }
-            onClick={() =>
-              toggleEnabled.mutate({ id: tool.id, enabled: false })
-            }
-          >
-            {tool.enabled ? "השבתת כלי לא תקין" : "הכלי מושבת"}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={tool.tenant_id !== tenantId}
-            onClick={() => confirmDelete(tool)}
-          >
-            מחיקת כלי לא תקין
-          </Button>
-        </Card>
-      ))}
-      {toolsQuery.isError && <div role="alert">טעינת מאגר הכלים נכשלה</div>}
-
       {toolsQuery.isLoading ? (
         <div className="text-sm text-muted-foreground">טוען...</div>
-      ) : tools.length === 0 &&
-        invalidTools.length === 0 &&
-        !toolsQuery.isError ? (
+      ) : tools.length === 0 ? (
         <Card className="p-6 text-center text-sm text-muted-foreground">
           עדיין אין כלים. לחץ "כלי חדש" כדי להתחיל.
         </Card>
@@ -141,15 +99,4 @@ export function ToolRegistryTab() {
       />
     </div>
   );
-}
-
-/** The tools grouped by category, in the order they arrive. */
-function groupByCategory(tools: Array<AgentTool>) {
-  const byCategory: Record<string, Array<AgentTool>> = {};
-  for (const tool of tools) {
-    const category = tool.category || "general";
-    (byCategory[category] ||= []).push(tool);
-  }
-
-  return byCategory;
 }

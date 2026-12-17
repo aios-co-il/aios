@@ -1,5 +1,4 @@
-import { z } from "zod";
-import type { Json } from "@/integrations/supabase/types";
+import type { Json, TablesInsert } from "@/integrations/supabase/types";
 
 /** One `agent_tools` row as the registry edits it. */
 export type AgentTool = {
@@ -9,18 +8,14 @@ export type AgentTool = {
   display_name: string | null;
   category: string | null;
   description: string | null;
-  input_schema: ToolInputSchema;
+  input_schema: Json;
   handler_kind: "edge" | "internal" | "mcp";
   handler_ref: string | null;
   requires_approval: boolean;
   enabled: boolean;
 };
 
-export type ToolDraft = Omit<AgentTool, "handler_kind"> & {
-  handler_kind: string;
-};
-
-const EMPTY_SCHEMA: ToolInputSchema = { type: "object", properties: {} };
+const EMPTY_SCHEMA = { type: "object", properties: {} };
 
 export const EMPTY_TOOL: AgentTool = {
   tenant_id: "",
@@ -35,122 +30,41 @@ export const EMPTY_TOOL: AgentTool = {
   enabled: true,
 };
 
-const handlerKind = z.enum(["edge", "internal", "mcp"]);
-
-/** Narrow selections without asserting that untrusted values are valid handlers. */
-export function isHandlerKind(
-  value: string,
-): value is AgentTool["handler_kind"] {
-  return handlerKind.safeParse(value).success;
+/** The tools grouped by category, in the order they arrive. */
+export function groupByCategory(tools: Array<AgentTool>) {
+  const byCategory: Record<string, Array<AgentTool>> = {};
+  for (const tool of tools) {
+    const category = tool.category || "general";
+    (byCategory[category] ||= []).push(tool);
+  }
+  return byCategory;
 }
 
-/** Validate each stored definition before exposing the registry editor model. */
-export function readAgentTool(
-  row: Omit<
-    AgentTool,
-    "handler_kind" | "input_schema" | "enabled" | "requires_approval"
-  > & {
-    handler_kind: string;
-    input_schema: unknown;
-    enabled: boolean | null;
-    requires_approval: boolean | null;
-  },
-): AgentTool {
+/** The schema text the editor starts with. */
+export function schemaTextOf(tool: AgentTool) {
+  return JSON.stringify(tool.input_schema ?? EMPTY_SCHEMA, null, 2);
+}
+
+/**
+ * The row to write: always stamped with the current tenant, the edited JSON
+ * schema parsed (empty text means an empty object schema).
+ */
+export function toToolPayload(
+  tool: AgentTool,
+  schemaText: string,
+  tenantId: string | undefined,
+) {
+  let parsedSchema: Json;
+  try {
+    parsedSchema = schemaText ? JSON.parse(schemaText) : EMPTY_SCHEMA;
+  } catch {
+    throw new Error("Input schema אינו JSON תקין");
+  }
   return {
-    ...row,
-    handler_kind: handlerKind.parse(row.handler_kind),
-    input_schema: readToolInputSchema(row.input_schema ?? EMPTY_SCHEMA),
-    enabled: row.enabled ?? false,
-    requires_approval: row.requires_approval ?? false,
-  };
-}
-
-const schemaType = z.enum([
-  "object",
-  "array",
-  "string",
-  "number",
-  "integer",
-  "boolean",
-  "null",
-]);
-
-type SchemaType = z.infer<typeof schemaType>;
-
-/** JSON Schema keywords consumed by tool callers; extensions remain validated JSON. */
-type ToolSubschema = boolean | ToolInputSchema;
-
-type ToolInputSchema = {
-  type?: SchemaType | Array<SchemaType>;
-  properties?: Record<string, ToolSubschema>;
-  items?: ToolSubschema;
-  anyOf?: Array<ToolSubschema>;
-  allOf?: Array<ToolSubschema>;
-  oneOf?: Array<ToolSubschema>;
-  prefixItems?: Array<ToolSubschema>;
-  $defs?: Record<string, ToolSubschema>;
-  definitions?: Record<string, ToolSubschema>;
-  patternProperties?: Record<string, ToolSubschema>;
-  dependentSchemas?: Record<string, ToolSubschema>;
-  not?: ToolSubschema;
-  if?: ToolSubschema;
-  then?: ToolSubschema;
-  else?: ToolSubschema;
-  contains?: ToolSubschema;
-  propertyNames?: ToolSubschema;
-  unevaluatedProperties?: ToolSubschema;
-  unevaluatedItems?: ToolSubschema;
-  required?: Array<string>;
-  description?: string;
-  additionalProperties?: ToolSubschema;
-};
-
-// Only extension keywords and literal defaults use the storage JSON boundary.
-const jsonValue: z.ZodType<Json> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number().finite(),
-    z.boolean(),
-    z.null(),
-    z.array(jsonValue),
-    z.record(jsonValue),
-  ]),
-);
-
-const subschema: z.ZodType<ToolSubschema> = z.lazy(() =>
-  z.union([z.boolean(), toolInputSchema]),
-);
-
-const toolInputSchema: z.ZodType<ToolInputSchema> = z.lazy(() =>
-  z
-    .object({
-      type: z.union([schemaType, z.array(schemaType)]).optional(),
-      properties: z.record(subschema).optional(),
-      items: subschema.optional(),
-      anyOf: z.array(subschema).optional(),
-      allOf: z.array(subschema).optional(),
-      oneOf: z.array(subschema).optional(),
-      prefixItems: z.array(subschema).optional(),
-      $defs: z.record(subschema).optional(),
-      definitions: z.record(subschema).optional(),
-      patternProperties: z.record(subschema).optional(),
-      dependentSchemas: z.record(subschema).optional(),
-      not: subschema.optional(),
-      if: subschema.optional(),
-      then: subschema.optional(),
-      else: subschema.optional(),
-      contains: subschema.optional(),
-      propertyNames: subschema.optional(),
-      unevaluatedProperties: subschema.optional(),
-      unevaluatedItems: subschema.optional(),
-      required: z.array(z.string()).optional(),
-      description: z.string().optional(),
-      additionalProperties: subschema.optional(),
-    })
-    .catchall(jsonValue),
-);
-
-/** Reject invalid schema keywords before tool definitions reach storage or callers. */
-export function readToolInputSchema(value: unknown): ToolInputSchema {
-  return toolInputSchema.parse(value);
+    ...tool,
+    tenant_id: tenantId,
+    input_schema: parsedSchema,
+    handler_ref: tool.handler_ref || null,
+    display_name: tool.display_name || tool.name,
+  } as TablesInsert<"agent_tools">;
 }

@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import type { ToolDraft } from "./agentTool";
+import type { AgentTool } from "./agentTool";
 import { HandlerKindSelect } from "./HandlerKindSelect";
 
 /** The editable fields of one tool, its JSON schema and its two switches. */
@@ -13,13 +13,13 @@ export function ToolEditorFields({
   onChange,
   onSchemaChange,
 }: {
-  tool: ToolDraft;
+  tool: AgentTool;
   schemaText: string;
-  onChange: (tool: ToolDraft) => void;
+  onChange: (tool: AgentTool) => void;
   onSchemaChange: (text: string) => void;
 }) {
   /** Change one field of the edited tool. */
-  function set<K extends keyof ToolDraft>(key: K, value: ToolDraft[K]) {
+  function set<K extends keyof AgentTool>(key: K, value: AgentTool[K]) {
     onChange({ ...tool, [key]: value });
   }
 
