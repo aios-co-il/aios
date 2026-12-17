@@ -23,12 +23,16 @@ const snapshot = z.object({
   backlinks_live: metric,
   backlinks_all_time: metric,
 });
+const storedKeywords = z.preprocess(
+  (value) => (Array.isArray(value) ? value : []),
+  z.array(keyword),
+);
 const report = z.object({
   snapshot: snapshot
     .nullish()
     .transform((value) => snapshot.parse(value ?? {})),
-  organic_keywords: z.array(keyword).catch([]),
-  tracked_keywords: z.array(keyword).catch([]),
+  organic_keywords: storedKeywords,
+  tracked_keywords: storedKeywords,
 });
 
 /** Stored Ahrefs report values retain numeric text until the consuming calculation. */
