@@ -1,3 +1,4 @@
+import { json } from "./response.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   applyBrainLimit,
@@ -28,13 +29,6 @@ import {
   readHistory,
   readParliamentRequest,
 } from "./request.ts";
-
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
