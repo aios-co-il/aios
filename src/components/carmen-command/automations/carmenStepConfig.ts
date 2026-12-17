@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 const stepConfigSchema = z.object({
-  carmen_session_mode: z.unknown().optional(),
-  carmen_integration_id: z.unknown().optional(),
-  trigger_keywords: z.unknown().optional(),
+  carmen_session_mode: z.boolean().optional().catch(undefined),
+  carmen_integration_id: z.string().optional().catch(undefined),
+  trigger_keywords: z.array(z.unknown()).optional().catch(undefined),
   trigger_keyword: z.unknown().optional(),
 });
 export type StepConfig = z.infer<typeof stepConfigSchema>;
