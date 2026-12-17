@@ -489,7 +489,8 @@ export default function Automations() {
   // synthesis is a planned engine enhancement.
   const createCampaignPulseMutation = useMutation({
     mutationFn: async () => {
-      if (!isAutomationTrigger("scheduled_daily")) {
+      const triggerType: string = "scheduled_daily";
+      if (!isAutomationTrigger(triggerType)) {
         throw new Error("Unsupported automation trigger: scheduled_daily");
       }
       if (!tenantId) {
@@ -516,12 +517,12 @@ export default function Automations() {
           description:
             "סריקת בוקר יומית: קמפיינרית → SEO → אנליסטית → דוח. תבנית כבויה לעריכה.",
           tenant_id: tenantId,
-          trigger_type: "scheduled_daily",
+          trigger_type: triggerType,
           action_type: "notification",
           configuration: { hour: 8, minute: 0 },
           is_flow: true,
           active: false,
-        } as any)
+        })
         .select()
         .single();
       if (autoErr) {
