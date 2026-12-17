@@ -93,6 +93,8 @@ USING (
 
 ## כללי אבטחה
 
+CRM table listing requires a resolved caller tenant before reading own, shared-agency or foreign-client tables (`crm-tables/list-tables.ts`). Unexpected exceptions in the CRM table, record and field request handlers are logged on the server and return the generic response from `_shared/crm/http-error.ts`; explicit authentication and permission responses keep their own status and payload.
+
 ### ✅ דברים שחייבים להתקיים:
 
 1. **כל שורה חדשה חייבת לכלול tenant_id**
