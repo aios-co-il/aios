@@ -1384,3 +1384,7 @@ verify_jwt = true
 [functions.meta-data-deletion]
 entrypoint = "./functions/meta-data-deletion/entry.ts"
 verify_jwt = false
+
+[functions.meeting-summary-grok-settings]
+entrypoint = "./functions/meeting-summary-grok-settings/entry.ts"
+verify_jwt = true
