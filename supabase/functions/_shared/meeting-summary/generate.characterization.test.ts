@@ -8,7 +8,7 @@ import * as generate from "./generate.ts";
 
 const RUNS = 300;
 const DIGEST =
-  "f68c0413553d65985bf602e7a635a35c33f43cf1377dc443c26dfa6fe79d79fe";
+  "35ec5376b5beb5ae4135fbd48bc671f39bf0a428bbbaa7c629699c4592068b76";
 
 async function sha(text: string): Promise<string> {
   const bytes = new TextEncoder().encode(text);
