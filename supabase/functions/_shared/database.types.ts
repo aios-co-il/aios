@@ -19266,6 +19266,7 @@ export type Database = {
         Args: { p_actor: string; p_target: string; p_tenant_id: string }
         Returns: boolean
       }
+      aios_db_session_may_bypass_lead_guards: { Args: Record<PropertyKey, never>; Returns: boolean }
       advance_video_production: { Args: { p_item_id: string }; Returns: string }
       agent_storage_file_link: {
         Args: {
@@ -20864,6 +20865,7 @@ export type Database = {
         Args: { p_campaign_name: string; p_source: string }
         Returns: string[]
       }
+      lead_pipeline_kanban_orphan_stage_key: { Args: Record<PropertyKey, never>; Returns: string }
       lead_source_compact: { Args: { p_source: string }; Returns: string }
       lead_source_is_given: { Args: { p_source: string }; Returns: boolean }
       lead_source_key: { Args: { p_source: string }; Returns: string }
