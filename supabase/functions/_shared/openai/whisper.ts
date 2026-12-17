@@ -79,4 +79,4 @@ async function reportWhisperFailure(r: Response, bytes: number): Promise<void> {
   }
 }
 
-export { logScribeFailure } from "../fetch-error-log.ts";
+export { logScribeFailure, logScribeHttpError } from "../fetch-error-log.ts";
