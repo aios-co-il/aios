@@ -1,18 +1,13 @@
-import { persistGatewayStatus } from "./persistStatus.ts";
+import { corsHeaders, jsonStatus } from "./response.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
 import {
   readManusSettings,
+  mergeManusSettings,
   readGatewayResponse,
   parseJsonOrRaw,
 } from "../_shared/manus/contracts.ts";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -33,10 +28,7 @@ Deno.serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: claims } = await supabase.auth.getClaims(token);
     if (!claims?.claims) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonStatus({ error: "Unauthorized" }, 401);
     }
 
     const body = (await req.json()) as {
@@ -57,10 +49,7 @@ Deno.serve(async (req) => {
         throw memberErr;
       }
       if (!membership?.length) {
-        return new Response(JSON.stringify({ error: "אין הרשאה לטננט זה" }), {
-          status: 403,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonStatus({ error: "אין הרשאה לטננט זה" }, 403);
       }
 
       const supabaseSvc = createClient(
@@ -82,25 +71,14 @@ Deno.serve(async (req) => {
         throw integErr;
       }
       if (!integrations?.length) {
-        return new Response(
-          JSON.stringify({ error: "לא נמצא חיבור Manus פעיל לטננט" }),
-          {
-            status: 404,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          },
-        );
+        return jsonStatus({ error: "לא נמצא חיבור Manus פעיל לטננט" }, 404);
       }
 
       const result = await syncManusGroupsForTenant(supabaseSvc, integrations);
       if (!result.success) {
-        return new Response(JSON.stringify(result), {
-          status: 502,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonStatus(result, 502);
       }
-      return new Response(JSON.stringify(result), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonStatus(result);
     }
 
     const { instanceId, apiKey, integrationId } = body;
@@ -122,13 +100,7 @@ Deno.serve(async (req) => {
     }
 
     if (!realInstanceId || !realApiKey) {
-      return new Response(
-        JSON.stringify({ error: "Missing instanceId or apiKey" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+      return jsonStatus({ error: "Missing instanceId or apiKey" }, 400);
     }
 
     const res = await fetch(
@@ -143,33 +115,41 @@ Deno.serve(async (req) => {
     const dataObject = readGatewayResponse(data);
 
     if (!res.ok) {
-      return new Response(
-        JSON.stringify({
+      return jsonStatus(
+        {
           error: "Gateway error",
           status: res.status,
           details: data,
-        }),
-        {
-          status: res.status,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
+        res.status,
       );
     }
 
     // Persist status + phone_number to settings if integrationId provided
     if (integrationId && dataObject?.success) {
-      await persistGatewayStatus(integrationId, dataObject);
+      const supabaseSvc = createClient(
+        Deno.env.get("SUPABASE_URL") ?? "",
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      );
+      const { data: cur } = await supabaseSvc
+        .from("tenant_integrations")
+        .select("settings")
+        .eq("id", integrationId)
+        .maybeSingle();
+      const merged = mergeManusSettings(cur?.settings, {
+        status: dataObject.status,
+        phone_number: dataObject.phoneNumber,
+      });
+      await supabaseSvc
+        .from("tenant_integrations")
+        .update({ settings: merged })
+        .eq("id", integrationId);
     }
 
-    return new Response(JSON.stringify(data), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonStatus(data);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("manus-wa-status error:", msg);
-    return new Response(JSON.stringify({ error: msg }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonStatus({ error: msg }, 500);
   }
 });
