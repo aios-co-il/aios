@@ -30,6 +30,16 @@
 --    deleted user's anonymized email.
 -- 9. client_updates_keep_owner still refuses a person changing user_id.
 BEGIN;
+
+CREATE FUNCTION pg_temp.begin_service_role() RETURNS void
+LANGUAGE plpgsql
+AS $fn$
+BEGIN
+  PERFORM set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  EXECUTE 'SET LOCAL ROLE service_role';
+END;
+$fn$;
+
 DO $test$
 DECLARE
   t_a uuid; t_b uuid; t_p uuid; t_c uuid; agency_a uuid; client_a uuid; client_b uuid; task_w uuid; task_h uuid;
@@ -131,7 +141,7 @@ BEGIN
   INSERT INTO auth.sessions (id, user_id) VALUES (gen_random_uuid(), writer);
 
   -- 1. Delete keeps the profile, the name and the history.
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   SELECT * INTO r FROM public.offboard_tenant_member(t_a, writer, owner_a, 'deleted');
   RESET ROLE;
   IF r.remaining_tenants <> 0 OR NOT r.account_deleted THEN
@@ -161,7 +171,7 @@ BEGIN
   END IF;
   -- GoTrue's soft delete only updates auth.users, so nothing cascades.
   UPDATE auth.users SET email = NULL, deleted_at = now() WHERE id = writer;
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   PERFORM public.offboard_tenant_member(t_a, nameless, owner_a, 'deleted');
   RESET ROLE;
 
@@ -193,7 +203,7 @@ BEGIN
 
   -- 3. Deactivate hides the member from pickers and staff, history keeps the name.
   SELECT created_at INTO solo_since FROM public.tenant_users WHERE tenant_id = t_a AND user_id = solo;
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   SELECT * INTO r FROM public.offboard_tenant_member(t_a, solo, owner_a, 'inactive');
   RESET ROLE;
   IF r.remaining_tenants <> 0 OR r.account_deleted THEN
@@ -241,7 +251,7 @@ BEGIN
   END IF;
   RESET ROLE;
 
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   -- The owner of A deactivates, in A only, a member who also works in B.
   SELECT * INTO r FROM public.offboard_tenant_member(t_a, mover, owner_a, 'inactive');
   RESET ROLE;
@@ -268,7 +278,7 @@ BEGIN
   -- A row that somehow holds super_admin still restores only member roles.
   UPDATE public.tenant_inactive_members SET roles = '{super_admin,campaigner}'
   WHERE tenant_id = t_a AND user_id = solo;
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   PERFORM public.reactivate_tenant_member(t_a, solo, owner_a);
   RESET ROLE;
   IF NOT EXISTS (
@@ -289,7 +299,7 @@ BEGIN
   RAISE NOTICE 'reactivate: membership (original created_at), campaigner role and card restored, never super_admin';
 
   -- 4. Ranks.
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   BEGIN
     PERFORM public.offboard_tenant_member(t_a, owner2_a, owner_a, 'inactive');
     RAISE EXCEPTION 'rank: an owner deactivated a co-owner';
@@ -321,7 +331,7 @@ BEGIN
   END;
   RESET ROLE;
   UPDATE public.user_active_tenant SET tenant_id = t_c WHERE user_id = admin;
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   -- Acting in C, the super admin ranks above C's co-owner.
   PERFORM public.offboard_tenant_member(t_c, co_c, admin, 'inactive');
   RESET ROLE;
@@ -340,13 +350,13 @@ BEGIN
     RAISE EXCEPTION 'rank: actor_may_manage_member disagrees with the rules';
   END IF;
   -- The parent owner deactivates the co-owner again, so owner_a is the last owner below.
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   PERFORM public.offboard_tenant_member(t_a, owner2_a, owner_p, 'inactive');
   RESET ROLE;
   RAISE NOTICE 'ranks: co-owner refused; members and owners of B handled in A only; super admin (only where acting) and parent owner allowed';
 
   -- Refusals, before anything changes.
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   FOR r IN
     SELECT * FROM (VALUES
       ('the last owner', owner_a, admin, 'inactive', '23514'),
@@ -396,7 +406,7 @@ BEGIN
   RAISE NOTICE 'refusals: self, super admin, last owner, non-member, deleted member; server only';
 
   -- 5. No client writes tenant_inactive_members.
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   PERFORM public.offboard_tenant_member(t_a, extra, owner_a, 'inactive');
   RESET ROLE;
   PERFORM set_config('request.jwt.claim.sub', owner_a::text, true);
@@ -440,7 +450,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   RESET ROLE;
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   PERFORM public.reactivate_tenant_member(t_a, extra, owner_a);
   RESET ROLE;
   IF EXISTS (SELECT 1 FROM public.user_roles WHERE user_id = extra AND role IN ('super_admin', 'owner')) THEN
@@ -459,7 +469,7 @@ BEGIN
     RAISE EXCEPTION 'invitation: an open invitation no longer links a new account';
   END IF;
   UPDATE public.invitation_tokens SET used = true, used_by = rejoiner, used_at = now() WHERE email = rejoin_email;
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   PERFORM public.offboard_tenant_member(t_a, rejoiner, owner_a, 'deleted');
   RESET ROLE;
   UPDATE auth.users SET email = 'obfuscated-' || id, deleted_at = now() WHERE id = rejoiner;
@@ -498,14 +508,14 @@ BEGIN
   IF v_count <> 1 THEN RAISE EXCEPTION 'profiles: a user cannot change their own name'; END IF;
   RESET ROLE;
   PERFORM set_config('request.jwt.claim.sub', '', true);
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   UPDATE public.profiles SET status = 'active' WHERE id = solo;
   RESET ROLE;
   RAISE NOTICE 'profiles: deleted_at, status and email are not the user''s own to change';
 
   -- 8. The pulse "last call by" line (campaign-pulse-snapshot, service role).
   PERFORM set_config('request.jwt.claim.sub', '', true);
-  SET LOCAL ROLE service_role;
+  PERFORM pg_temp.begin_service_role();
   SELECT string_agg(l.last_client_call_by, ' | ' ORDER BY l.client_id = client_a) INTO v_name
   FROM public.get_latest_client_call_updates(ARRAY[client_a, client_b]) l;
   IF v_name IS DISTINCT FROM 'QA Writer | משתמש שנמחק' THEN
