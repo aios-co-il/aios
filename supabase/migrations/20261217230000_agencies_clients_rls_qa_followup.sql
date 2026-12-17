@@ -2,6 +2,38 @@
 -- policies, bind client agency_id to tenant on INSERT, and hide integration
 -- secret columns from ordinary members.
 
+-- True when agency_id is null or the agency belongs to tenant_id (or shared access).
+CREATE OR REPLACE FUNCTION public.client_agency_in_tenant(
+  p_agency_id uuid,
+  p_tenant_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    p_agency_id IS NULL
+    OR EXISTS (
+      SELECT 1
+      FROM public.agencies a
+      WHERE a.id = p_agency_id
+        AND (
+          a.tenant_id = p_tenant_id
+          OR EXISTS (
+            SELECT 1
+            FROM public.agency_tenant_access ata
+            WHERE ata.agency_id = a.id
+              AND ata.accessing_tenant_id = p_tenant_id
+          )
+        )
+    );
+$$;
+
+REVOKE ALL ON FUNCTION public.client_agency_in_tenant(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.client_agency_in_tenant(uuid, uuid) TO authenticated, service_role;
+
 -- Owners insert agencies only when their owner role is for the new row's tenant.
 DROP POLICY IF EXISTS "Owners can insert agencies" ON public.agencies;
 CREATE POLICY "Owners can insert agencies"
@@ -69,23 +101,7 @@ CREATE POLICY "Users can create clients in their tenants"
           )
       )
     )
-    AND (
-    clients.agency_id IS NULL
-    OR EXISTS (
-      SELECT 1
-      FROM public.agencies a
-      WHERE a.id = clients.agency_id
-        AND (
-          a.tenant_id = clients.tenant_id
-          OR EXISTS (
-            SELECT 1
-            FROM public.agency_tenant_access ata
-            WHERE ata.agency_id = a.id
-              AND ata.accessing_tenant_id = clients.tenant_id
-          )
-        )
-    )
-    )
+    AND public.client_agency_in_tenant(clients.agency_id, clients.tenant_id)
   );
 
 DROP POLICY IF EXISTS "Users can insert clients in their tenants" ON public.clients;
@@ -111,23 +127,7 @@ CREATE POLICY "Users can insert clients in their tenants"
           )
       )
     )
-    AND (
-      clients.agency_id IS NULL
-      OR EXISTS (
-        SELECT 1
-        FROM public.agencies a
-        WHERE a.id = clients.agency_id
-          AND (
-            a.tenant_id = clients.tenant_id
-            OR EXISTS (
-              SELECT 1
-              FROM public.agency_tenant_access ata
-              WHERE ata.agency_id = a.id
-                AND ata.accessing_tenant_id = clients.tenant_id
-            )
-          )
-      )
-    )
+    AND public.client_agency_in_tenant(clients.agency_id, clients.tenant_id)
   );
 
 -- Integration rows: owner or super admin, and caller is a member of the row's tenant.

@@ -21571,6 +21571,10 @@ export type Database = {
         Returns: string
       }
       tenant_ancestors: { Args: { p_tenant_id: string }; Returns: string[] }
+      tenant_integration_api_key: {
+        Args: { p_integration_id: string }
+        Returns: string
+      }
       tenant_can_use_integration: {
         Args: { p_integration_id: string; p_tenant_id: string }
         Returns: boolean
