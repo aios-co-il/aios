@@ -1,13 +1,11 @@
+import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
+import { readInsight, type Insight } from "./sessionTaskType.ts";
 // Carmen Self-Learning — analyzes a closed WhatsApp session and extracts insights
 // into carmen_memory_pointers + carmen_memory_episodes.
-import {
-  svc,
-  embed,
-  upsertPointer,
-  shortText,
-} from "../_shared/carmen-memory.ts";
+import { embed, upsertPointer, shortText } from "../_shared/carmen-memory.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { analysisKey } from "./analysis-key.ts";
+import { readHistory, type HistoryEntry } from "./history-entry.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,41 +15,18 @@ const corsHeaders = {
 
 const MODEL = "gpt-4o-mini";
 
-type Insight = {
-  what_worked: Array<{ observation: string; example?: string }>;
-  what_failed: Array<{
-    observation: string;
-    example?: string;
-    reason?: string;
-  }>;
-  facts: Array<{ entity_type?: string; entity_id?: string; fact: string }>;
-  explicit_instructions: Array<{ instruction: string }>;
-  style_preferences: Array<{ preference: string }>;
-  session_summary: string;
-  quality_score: number; // 1-5
-  task_type?: string;
+type LearnSession = {
+  id: string;
+  tenant_id: string;
+  conversation_history: Array<HistoryEntry>;
+  user_id?: string | null;
+  sender_name: string | null;
+  phone: string | null;
+  chat_id: string | null;
+  last_message_at: string | null;
+  ended_at: string | null;
+  created_at: string | null;
 };
-
-function normalizeTaskType(raw?: string | null): string {
-  const t = String(raw || "other")
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "")
-    .slice(0, 40);
-  const allowed = new Set([
-    "bugfix",
-    "feature",
-    "qa",
-    "ops",
-    "access",
-    "campaign",
-    "creative",
-    "memory",
-    "council",
-    "other",
-  ]);
-  return allowed.has(t) ? t : t || "other";
-}
 
 const SYSTEM_PROMPT = `אתה מנתח שיחות WhatsApp בין משתמש (איש צוות בסוכנות שיווק) לבין כרמן (סוכן AI).
 מטרה: ללמוד איך לשפר את כרמן.
@@ -139,22 +114,24 @@ function buildSchema() {
   };
 }
 
+/** Analyze the accepted session history for durable learning. */
 async function analyze(
-  history: Array<any>,
+  history: Array<HistoryEntry>,
   apiKey: string | null,
 ): Promise<Insight | null> {
   if (!apiKey) {
     console.error(
       "[carmen-learn] no OpenAI key: project key and caller key both missing",
     );
+
     return null;
   }
+
   const trimmed = history.slice(-40);
   const transcript = trimmed
-    .map(
-      (m: any) =>
-        `[${m.role || m.direction || "?"}] ${shortText(m.content || m.message || m.text, 500)}`,
-    )
+    .map((m) => {
+      return `[${m.role || m.direction || "?"}] ${shortText(m.content || m.message || m.text, 500)}`;
+    })
     .join("\n");
 
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -185,23 +162,34 @@ async function analyze(
 
   if (!r.ok) {
     console.error("[carmen-learn] AI error", r.status, await r.text());
+
     return null;
   }
+
   const j = await r.json();
   const args = j?.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
   if (!args) {
     console.error("[carmen-learn] AI returned no insights call");
+
     return null;
   }
+
   try {
-    return JSON.parse(args) as Insight;
+    return readInsight(JSON.parse(args));
   } catch {
     console.error("[carmen-learn] AI insights were not valid JSON");
+
     return null;
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve((req) => handleLearning(req));
+
+/** Validate session insights before persisting the episode and its pointers. */
+export async function handleLearning(
+  req: Request,
+  createMemoryClient: () => DbClient = serviceClient,
+): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -218,12 +206,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    const supabase = svc();
+    const supabase = createMemoryClient();
 
     // Load the conversation: a WhatsApp session, or (additive) a Command
     // Center / in-app conversation from ai_conversations — normalized to the
     // same shape so the extraction below is untouched.
-    let session: any = null;
+    let session: LearnSession | null = null;
     let sourceTable = "carmen_whatsapp_sessions";
     let topicPrefix = "WhatsApp";
     if (session_id) {
@@ -238,7 +226,11 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      session = data;
+
+      session = {
+        ...data,
+        conversation_history: readHistory(data.conversation_history),
+      };
     } else {
       const { data, error: cErr } = await supabase
         .from("ai_conversations")
@@ -254,12 +246,13 @@ Deno.serve(async (req) => {
           },
         );
       }
+
       sourceTable = "ai_conversations";
       topicPrefix = "Command Center";
       session = {
         id: data.id,
         tenant_id: data.tenant_id,
-        conversation_history: data.messages,
+        conversation_history: readHistory(data.messages),
         user_id: data.user_id,
         sender_name: data.title || "שיחת דשבורד",
         phone: null,
@@ -337,12 +330,15 @@ Deno.serve(async (req) => {
     if (insight.what_worked.length) {
       tags.push("worked");
     }
+
     if (insight.what_failed.length) {
       tags.push("failed");
     }
+
     if (insight.explicit_instructions.length) {
       tags.push("instructions");
     }
+
     if (insight.style_preferences.length) {
       tags.push("style");
     }
@@ -360,7 +356,7 @@ Deno.serve(async (req) => {
       topic: `${topicPrefix} · ${session.sender_name || session.phone || "שיחה"}`,
       topic_tags: tags,
       summary: summaryFull,
-      summary_embedding: emb as any,
+      summary_embedding: emb ? JSON.stringify(emb) : null,
       source_table: sourceTable,
       source_ids: [session.id],
       participants: {
@@ -370,7 +366,7 @@ Deno.serve(async (req) => {
       },
       importance: Math.min(5, Math.max(1, Math.round(insight.quality_score))),
       retention_score: 1.0,
-      ref_date,
+      ref_date: ref_date ?? undefined,
     });
 
     // 2. Pointers — facts
@@ -379,14 +375,14 @@ Deno.serve(async (req) => {
       style = 0,
       worked = 0,
       failed = 0;
-    const taskType = normalizeTaskType(insight.task_type);
+    const taskType = insight.task_type;
 
     for (const f of insight.facts) {
-      await upsertPointer(supabase, {
+      const written = await upsertPointer(supabase, {
         tenant_id,
         category: "learned_facts",
         subcategory: f.entity_type ?? null,
-        path: `learned_facts/${session.id}/${facts}`,
+        path: `learned_facts/${session.id}/${f.source_index}`,
         entity_type: f.entity_type || "session",
         entity_id: f.entity_id || session.id,
         title: shortText(f.fact, 80),
@@ -399,7 +395,9 @@ Deno.serve(async (req) => {
           task_type: taskType,
         },
       });
-      facts++;
+      if (written) {
+        facts++;
+      }
     }
 
     for (const i of insight.explicit_instructions) {
@@ -495,15 +493,23 @@ Deno.serve(async (req) => {
         ok: true,
         session_id: session.id,
         quality_score: insight.quality_score,
-        counts: { facts, instructions, style, worked, failed },
+        counts: {
+          facts,
+          excluded_facts: insight.excluded_facts,
+          instructions,
+          style,
+          worked,
+          failed,
+        },
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
     console.error("[carmen-learn-from-session]", e);
+
     return new Response(JSON.stringify({ error: String(e) }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}
