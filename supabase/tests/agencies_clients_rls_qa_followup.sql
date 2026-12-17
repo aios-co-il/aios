@@ -118,6 +118,9 @@ BEGIN
   IF v_row_cnt <> 0 THEN
     RAISE EXCEPTION 'team_manager must not update agencies (updated % rows)', v_row_cnt;
   END IF;
+  RESET ROLE;
+
+  SET LOCAL ROLE service_role;
   SELECT name INTO v_agency_name FROM public.agencies WHERE id = v_agency_a;
   IF v_agency_name IS DISTINCT FROM 'Agency A renamed' THEN
     RAISE EXCEPTION 'agency name changed to %', coalesce(v_agency_name, '<null>');

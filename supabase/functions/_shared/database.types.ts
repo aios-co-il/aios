@@ -19464,12 +19464,12 @@ export type Database = {
         Args: { p_tenant_id: string }
         Returns: boolean
       }
-      caller_manages_tenant_permissions: {
-        Args: { _tenant_id: string; _user_id: string }
-        Returns: boolean
-      }
       caller_is_tenant_admin: {
         Args: { p_tenant_id: string }
+        Returns: boolean
+      }
+      caller_manages_tenant_permissions: {
+        Args: { _tenant_id: string; _user_id: string }
         Returns: boolean
       }
       caller_owns_tenant: { Args: { _tenant_id: string }; Returns: boolean }
@@ -20147,6 +20147,10 @@ export type Database = {
       claude_send_as_status: { Args: { p_log_id: string }; Returns: Json }
       cleanup_old_events: { Args: never; Returns: number }
       cleanup_old_jobs: { Args: never; Returns: number }
+      client_agency_in_tenant: {
+        Args: { p_agency_id: string; p_tenant_id: string }
+        Returns: boolean
+      }
       client_auto_send_allowed: {
         Args: {
           p_client_id: string
@@ -20166,10 +20170,6 @@ export type Database = {
       }
       client_card_logs_system_sends: {
         Args: { p_tenant: string }
-        Returns: boolean
-      }
-      client_agency_in_tenant: {
-        Args: { p_agency_id: string; p_tenant_id: string }
         Returns: boolean
       }
       client_card_profile_or_null: { Args: { p_user: string }; Returns: string }
