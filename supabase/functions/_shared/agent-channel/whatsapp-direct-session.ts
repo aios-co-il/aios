@@ -6,17 +6,22 @@ import {
   serviceClient,
 } from "./store.ts";
 import type { SendContext } from "./types.ts";
-import {
-  isOwnerSender,
-  type WhatsAppDirectProvider,
-  type WhatsAppReplyTarget,
+import type {
+  WhatsAppDirectProvider,
+  WhatsAppReplyTarget,
 } from "./whatsapp-direct-logic.ts";
-import type { DirectMessage } from "./whatsapp-direct-types.ts";
+import { isWhatsAppDirectOwner } from "./whatsapp-direct-owner.ts";
+import type {
+  DirectMessage,
+  WhatsAppDirectOptions,
+} from "./whatsapp-direct-types.ts";
+import { openWhatsAppConversation } from "./whatsapp-direct-conversation.ts";
 
 /** Opens or reuses the sticky WhatsApp direct conversation for this provider. */
 export async function openWhatsAppDirectSession(
   args: DirectMessage,
   command: { provider: WhatsAppDirectProvider; content: string },
+  options: WhatsAppDirectOptions = {},
 ): Promise<
   | { ok: false }
   | {
@@ -25,6 +30,7 @@ export async function openWhatsAppDirectSession(
       ctx: SendContext;
       replyTarget: WhatsAppReplyTarget;
       idempotencyKey: string;
+      sessionMetadata: Record<string, unknown>;
     }
 > {
   if (!args.connectionUserId) {
@@ -32,31 +38,13 @@ export async function openWhatsAppDirectSession(
   }
 
   const sb = serviceClient();
-  const [{ data: profile }, { data: memberships }] = await Promise.all([
-    sb
-      .from("profiles")
-      .select("phone, campaigner_id")
-      .eq("id", args.connectionUserId)
-      .maybeSingle(),
-    sb
-      .from("tenant_users")
-      .select("role")
-      .eq("tenant_id", args.tenantId)
-      .eq("user_id", args.connectionUserId),
-  ]);
-  const { data: campaigner } = profile?.campaigner_id
-    ? await sb
-        .from("campaigners")
-        .select("phone")
-        .eq("tenant_id", args.tenantId)
-        .eq("id", profile.campaigner_id)
-        .maybeSingle()
-    : { data: null };
-  const roles = (memberships || []).map((row: { role: string }) =>
-    String(row.role),
-  );
-  const ownerPhones = [profile?.phone, campaigner?.phone];
-  if (!isOwnerSender({ senderPhone: args.senderPhone, ownerPhones, roles })) {
+  if (
+    !(await isWhatsAppDirectOwner(sb, {
+      tenantId: args.tenantId,
+      connectionUserId: args.connectionUserId,
+      senderPhone: args.senderPhone,
+    }))
+  ) {
     return { ok: false };
   }
 
@@ -70,40 +58,16 @@ export async function openWhatsAppDirectSession(
     return { ok: false };
   }
 
-  const title = `WhatsApp · ${route.label}`;
-  const { data: existing } = await sb
-    .from("ai_conversations")
-    .select("id")
-    .eq("tenant_id", args.tenantId)
-    .eq("user_id", args.connectionUserId)
-    .eq("brain_route_id", route.id)
-    .eq("title", title)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  let conversationId = existing?.id as string | undefined;
-  if (!conversationId) {
-    const { data, error } = await sb
-      .from("ai_conversations")
-      .insert({
-        user_id: args.connectionUserId,
-        tenant_id: args.tenantId,
-        title,
-        messages: [],
-        agent_id: carmen.id,
-        brain_route_id: route.id,
-        routing_mode: route.route_type,
-        status: "idle",
-      })
-      .select("id")
-      .single();
-    if (error || !data) {
-      throw new Error(
-        `Failed to create WhatsApp conversation: ${error?.message || "unknown"}`,
-      );
-    }
-    conversationId = data.id;
-  }
+  const agentLabel = options.projectRoute?.label?.trim() || route.label;
+  const title = `WhatsApp · ${agentLabel}`;
+  const conversationId = await openWhatsAppConversation(sb, {
+    tenantId: args.tenantId,
+    userId: args.connectionUserId,
+    agentId: carmen.id,
+    brainRouteId: route.id,
+    routingMode: route.route_type,
+    title,
+  });
 
   const { data: recent } = await sb
     .from("ai_conversation_messages")
@@ -128,25 +92,44 @@ export async function openWhatsAppDirectSession(
   };
   await insertMessage(sb, {
     tenant_id: args.tenantId,
-    conversation_id: conversationId!,
+    conversation_id: conversationId,
     role: "user",
     speaker: "user",
     channel: command.provider,
     content: command.content,
     idempotency_key: idempotencyKey,
-    metadata: { input_mode: "typed", origin_surface: "whatsapp" },
+    metadata: {
+      input_mode: "typed",
+      origin_surface: "whatsapp",
+      project_route_id: options.projectRoute?.id ?? null,
+      correlation_id: options.correlationId ?? null,
+    },
   });
 
   const ctx: SendContext = {
     tenantId: args.tenantId,
     userId: args.connectionUserId,
     agentId: carmen.id,
-    conversationId: conversationId!,
+    conversationId,
     route,
     content: command.content,
     inputMode: "typed",
     idempotencyKey,
     history,
   };
-  return { ok: true, sb, ctx, replyTarget, idempotencyKey };
+  return {
+    ok: true,
+    sb,
+    ctx,
+    replyTarget,
+    idempotencyKey,
+    sessionMetadata: {
+      reply_whatsapp: replyTarget,
+      whatsapp_agent: {
+        display_label: agentLabel,
+        project_route_id: options.projectRoute?.id ?? null,
+        correlation_id: options.correlationId ?? null,
+      },
+    },
+  };
 }
