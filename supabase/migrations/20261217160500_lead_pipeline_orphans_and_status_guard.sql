@@ -84,6 +84,11 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- Leads without a tenant are allowed for legacy rows; source-history tests cover this.
+  IF NEW.tenant_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
   IF NEW.status IS NULL OR btrim(NEW.status) = '' THEN
     RAISE EXCEPTION 'Lead status is required'
       USING ERRCODE = '23514';
