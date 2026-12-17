@@ -1,33 +1,14 @@
-type GoogleMutation = {
-  mutateOperations: Array<{
-    campaignOperation?: {
-      update: { resourceName: string; status: string };
-      updateMask: string;
-    };
-    campaignBudgetOperation?: {
-      update: { resourceName: string; amountMicros: string };
-      updateMask: string;
-    };
-  }>;
-};
-type GoogleActionResult = {
-  campaign_id?: unknown;
-  status?: string;
-  daily_budget?: unknown;
-};
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { type GadsAuth, gadsAuthFromIntegration } from "./gads-auth.ts";
-import { thrownMessage } from "../_shared/carmen-tools/error.ts";
+import { getGadsAuth, exchangeAccessToken } from "./auth.ts";
+import type { GoogleMutation, GoogleActionResult } from "./contracts.ts";
 // Carmen Google Ads Tools — pause/resume/update_budget at campaign level via Google Ads API v23.
 // Per project memory: Google Ads API v23, micros costs, MCC-aware.
 // Callers (AIO-239, ./gate.ts): the service role (approval execute, scheduler)
 // with the tenant in the body, or a user JWT scoped to the user's own tenant.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { isNumericId } from "../_shared/ad-tools/ids.ts";
-import { withGoogleToken } from "../_shared/google-oauth/integration-tokens.ts";
+
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { authorizeGoogleCall } from "./gate.ts";
-import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,49 +18,6 @@ const corsHeaders = {
 };
 
 const GADS_API = "https://googleads.googleapis.com/v23";
-
-async function getGadsAuth(
-  supabase: SupabaseClient,
-  tenant_id: string,
-): Promise<{
-  access_token?: string;
-  developer_token?: string;
-  login_customer_id?: string;
-  refresh_token?: string;
-  client_id?: string;
-  client_secret?: string;
-} | null> {
-  const { data: stored } = await supabase
-    .from("tenant_integrations")
-    .select("id, api_key, additional_config")
-    .eq("tenant_id", tenant_id)
-    .eq("integration_type", "google_ads")
-    .eq("is_active", true)
-    .limit(1)
-    .maybeSingle();
-  const data = await withGoogleToken(serviceClient(), stored);
-  if (!data) {
-    return null;
-  }
-  return gadsAuthFromIntegration(data, {
-    developerToken: Deno.env.get("GOOGLE_ADS_DEVELOPER_TOKEN"),
-    clientId: Deno.env.get("GOOGLE_CLIENT_ID"),
-    clientSecret: Deno.env.get("GOOGLE_CLIENT_SECRET"),
-  });
-}
-
-async function exchangeAccessToken(
-  auth: GadsAuth | null,
-): Promise<string | null> {
-  if (!auth?.refresh_token || !auth?.client_id || !auth?.client_secret) {
-    return null;
-  }
-  const { data } = await refreshGoogleAccessToken(
-    { clientId: auth.client_id, clientSecret: auth.client_secret },
-    auth.refresh_token,
-  );
-  return data.access_token || null;
-}
 
 function err(message: string, status = 400, extra: object = {}) {
   return new Response(JSON.stringify({ error: message, ...extra }), {
