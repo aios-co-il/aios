@@ -116,7 +116,7 @@ export async function executeModelTool(
           waNotify: run.wa_notify,
           waChatScope: run.input.bodyJson.wa_chat_scope,
           surface: run.input.surface,
-          runningAgentTaskId: runningAgentTaskIdFrom(run.input.bodyJson),
+          runningAgentTaskId: runningAgentTaskIdFrom(run.input),
           conversationId: run.serverConversationId,
           approval: {
             turnId: run.turnId,

@@ -1,7 +1,15 @@
-import type { RunBody } from "./contracts.ts";
+import { asUuidOrNull } from "../../_shared/uuid.ts";
+import type { RunInputs } from "./contracts.ts";
 
-export function runningAgentTaskIdFrom(body: RunBody): string | null {
-  return typeof body.agent_task_id === "string" && body.agent_task_id.trim()
-    ? body.agent_task_id.trim()
-    : null;
+/**
+ * The agent_tasks row a scheduled run executes. Only run-agent-task sends it,
+ * with the service role; a user-supplied id is ignored.
+ */
+export function runningAgentTaskIdFrom(
+  input: Pick<RunInputs, "bodyJson" | "request">,
+): string | null {
+  if (input.request.authKind !== "service") {
+    return null;
+  }
+  return asUuidOrNull(input.bodyJson.agent_task_id);
 }
