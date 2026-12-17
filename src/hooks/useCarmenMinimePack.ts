@@ -14,6 +14,8 @@ import {
   parseOrgMinimePack,
 } from "../../supabase/functions/_shared/carmen/minime-packs";
 
+const PACK_QUERY_STALE_MS = 5 * 60 * 1000;
+
 /**
  * The organization's global Mini Me character pack. Unset means the classic
  * built-in WebP renders; choosing לילו does not change persona or main character.
@@ -25,14 +27,22 @@ export function useCarmenMinimePack() {
   const { toast } = useToast();
   const query = useQuery({
     queryKey: packQueryKey(tenantId),
-    staleTime: 30 * 60 * 1000,
+    staleTime: PACK_QUERY_STALE_MS,
     queryFn: tenantId ? () => fetchPack(tenantId) : skipToken,
   });
 
   const mutation = useMutation({
-    mutationFn: (save: PackSave) => savePack(save.tenantId, save.packId),
-    onSuccess: (_data, save) =>
-      queryClient.setQueryData(packQueryKey(save.tenantId), save.packId),
+    mutationFn: (save: PackSave) =>
+      saveCarmenMinimePack(save.tenantId, save.packId),
+    onSuccess: (_data, save) => {
+      queryClient.setQueryData(packQueryKey(save.tenantId), save.packId);
+      void queryClient.invalidateQueries({
+        queryKey: packQueryKey(save.tenantId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["carmen-skins-options", save.tenantId],
+      });
+    },
     onError: (error) => {
       console.error("Saving Mini Me pack failed", error);
       toast({
@@ -74,33 +84,30 @@ async function fetchPack(tenantId: string): Promise<MinimePackId> {
   return parseOrgMinimePack(data?.setting_value);
 }
 
-async function savePack(
+/** Persists the org Mini Me pack; owners upsert classic instead of deleting (no DELETE RLS). */
+export async function saveCarmenMinimePack(
   tenantId: string | null | undefined,
   packId: MinimePackId,
 ) {
   if (!tenantId) {
     throw new Error("No organization selected");
   }
-  if (packId === CLASSIC_MINIME_PACK) {
-    const { error } = await supabase
-      .from("tenant_settings")
-      .delete()
-      .eq("tenant_id", tenantId)
-      .eq("setting_key", ORG_MINIME_PACK_SETTING_KEY);
-    if (error) {
-      throw error;
-    }
-    return;
-  }
-  const { error } = await supabase.from("tenant_settings").upsert(
-    {
-      tenant_id: tenantId,
-      setting_key: ORG_MINIME_PACK_SETTING_KEY,
-      setting_value: { pack: packId },
-    },
-    { onConflict: "tenant_id,setting_key" },
-  );
+  const { data, error } = await supabase
+    .from("tenant_settings")
+    .upsert(
+      {
+        tenant_id: tenantId,
+        setting_key: ORG_MINIME_PACK_SETTING_KEY,
+        setting_value: { pack: packId },
+      },
+      { onConflict: "tenant_id,setting_key" },
+    )
+    .select("tenant_id")
+    .maybeSingle();
   if (error) {
     throw error;
+  }
+  if (!data) {
+    throw new Error("שמירת חבילת הדמויות לא עדכנה שום רשומה");
   }
 }
