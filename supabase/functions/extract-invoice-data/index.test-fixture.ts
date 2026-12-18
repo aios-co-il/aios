@@ -1,12 +1,16 @@
 /** A fake network for extract-invoice-data: Supabase REST and storage, and OpenAI, with every request recorded. */
 
 export const SUPABASE_URL = "https://project.supabase.test";
+export const TENANT = "11111111-1111-4111-8111-111111111111";
+const USER = "33333333-3333-4333-8333-333333333333";
 
 /** One request the handler made, with a readable body. */
 export type RecordedRequest = { method: string; url: string; body: unknown };
 
 /** Which answers the fake services give; each test changes one. */
 export type Scenario = {
+  /** Who calls: a tenant member, a super admin from elsewhere, or another tenant's user. */
+  caller: "member" | "superAdmin" | "stranger";
   row: boolean;
   file: boolean;
   ai: { status: number; body: unknown };
@@ -24,6 +28,7 @@ export function toolAnswer(args: string) {
 /** Every service answers as when extraction succeeds. */
 export function happyScenario(): Scenario {
   return {
+    caller: "member",
     row: true,
     file: true,
     ai: {
@@ -57,13 +62,22 @@ function json(body: unknown, status = 200) {
 
 /** Answers one request the way Supabase or OpenAI would in this scenario. */
 function answer(url: URL, method: string, scenario: Scenario): Response {
+  if (url.pathname === "/auth/v1/user") {
+    return json({ id: USER, aud: "authenticated", role: "authenticated" });
+  }
+  if (url.pathname === "/rest/v1/tenant_users") {
+    return json(scenario.caller === "member" ? [{ user_id: USER }] : []);
+  }
+  if (url.pathname === "/rest/v1/rpc/is_super_admin") {
+    return json(scenario.caller === "superAdmin");
+  }
   if (url.pathname === "/rest/v1/invoice_uploads" && method === "GET") {
     return scenario.row
       ? json({
           id: "inv-1",
-          file_path: "tenant-1/a.png",
+          file_path: `${TENANT}/a.png`,
           mime_type: null,
-          tenant_id: "tenant-1",
+          tenant_id: TENANT,
         })
       : json({ code: "PGRST116", message: "no rows" }, 406);
   }
@@ -115,11 +129,17 @@ export function recordingFetch(
   };
 }
 
-/** A POST to the function with this body. */
-export function extractRequest(body: string) {
+/** A POST to the function with this body, signed in unless told otherwise. */
+export function extractRequest(body: string, signedIn = true) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (signedIn) {
+    headers.Authorization = "Bearer user-jwt";
+  }
   return new Request("https://edge.test/extract-invoice-data", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body,
   });
 }

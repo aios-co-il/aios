@@ -1,8 +1,12 @@
 import {
+  assert,
   assertEquals,
   assertStrictEquals,
   assertStringIncludes,
 } from "jsr:@std/assert@1";
+
+import { hashWhatsAppBody } from "../_shared/facebook-lead-dedup.ts";
+import type { HttpCall } from "../_shared/testing/fake-supabase-http.ts";
 
 import { withConsoleErrors } from "../_shared/testing/console-errors.ts";
 import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
@@ -41,10 +45,18 @@ const send = (senderUserId: string) => ({
   message: "שלום",
 });
 
+/** Whether a request is this write to whatsapp_outbound_intents. */
+function isIntent(method: string) {
+  return (call: HttpCall) =>
+    call.method === method &&
+    call.url.pathname === "/rest/v1/whatsapp_outbound_intents";
+}
+
 /** Runs the deployed handler on Staging; returns each reply, the gateway posts and what it logged as errors. */
 async function run(
   bodies: Array<Record<string, unknown>>,
   failing: Record<string, string> = {},
+  gatewayReply = () => Response.json({ success: true, messageId: "m1" }),
 ) {
   const http = fakeSupabaseHttp({
     supabaseUrl: SUPABASE_URL,
@@ -67,7 +79,7 @@ async function run(
       }),
     },
     failing,
-    other: () => Response.json({ success: true, messageId: "m1" }),
+    other: gatewayReply,
   });
   const env = {
     SUPABASE_URL,
@@ -175,5 +187,36 @@ Deno.test({
         );
       },
     );
+
+    await t.step(
+      "a private send records its outbound intent for the line before the gateway call",
+      async () => {
+        const { http } = await run([send(SUPER)]);
+        const intent = http.calls.findIndex(isIntent("POST"));
+        const post = http.calls.findIndex((c) => c.url.origin === GATEWAY);
+        assert(intent >= 0 && intent < post, `intent ${intent}, post ${post}`);
+        assertEquals(http.calls[intent].body, {
+          // The line's own tenant and the line: how manus-wa-webhook resolves the mirror.
+          tenant_id: OTHER_TENANT,
+          integration_id: FOREIGN_LINE,
+          chat_key: "501234567",
+          message_hash: await hashWhatsAppBody("שלום"),
+        });
+        assertEquals(http.calls.filter(isIntent("DELETE")), []);
+      },
+    );
+
+    await t.step("a send the gateway refuses releases its intent", async () => {
+      const { replies, http } = await run([send(SUPER)], {}, () =>
+        Response.json({ success: false, error: "bad number" }, { status: 400 }),
+      );
+      assertStrictEquals(replies[0].status, 500);
+      const released = http.calls.filter(isIntent("DELETE"));
+      assertStrictEquals(released.length, 1);
+      assertStrictEquals(
+        released[0].url.searchParams.get("tenant_id"),
+        `eq.${OTHER_TENANT}`,
+      );
+    });
   },
 });

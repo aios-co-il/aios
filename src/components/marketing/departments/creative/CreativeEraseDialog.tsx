@@ -40,10 +40,10 @@ interface Props {
   onSubmit: (job: EraseJob) => void;
 }
 
-const parseSize = (size: ImageSize) => {
+function parseSize(size: ImageSize) {
   const [width, height] = size.split("x").map(Number);
   return { width: width || 1024, height: height || 1024 };
-};
+}
 
 const blobToBase64 = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -186,7 +186,7 @@ export function CreativeEraseDialog({
     }
   }, [photo, allMarks, width, height]);
 
-  const pointFromEvent = (event: React.PointerEvent): ErasePoint | null => {
+  function pointFromEvent(event: React.PointerEvent): ErasePoint | null {
     const frame = frameRef.current;
     if (!frame) {
       return null;
@@ -199,9 +199,9 @@ export function CreativeEraseDialog({
       x: Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)),
       y: Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)),
     };
-  };
+  }
 
-  const onPointerDown = (event: React.PointerEvent) => {
+  function onPointerDown(event: React.PointerEvent) {
     if (event.button !== 0) {
       return;
     }
@@ -218,9 +218,9 @@ export function CreativeEraseDialog({
       rectOrigin.current = null;
       setDraft({ type: "stroke", points: [point], radius });
     }
-  };
+  }
 
-  const onPointerMove = (event: React.PointerEvent) => {
+  function onPointerMove(event: React.PointerEvent) {
     if (!painting.current || !draft) {
       return;
     }
@@ -240,9 +240,9 @@ export function CreativeEraseDialog({
       return;
     }
     setDraft({ ...draft, points: [...draft.points, point] });
-  };
+  }
 
-  const onPointerUp = () => {
+  function onPointerUp() {
     painting.current = false;
     rectOrigin.current = null;
     if (!draft) {
@@ -256,9 +256,9 @@ export function CreativeEraseDialog({
       setMarks((current) => [...current, draft]);
     }
     setDraft(null);
-  };
+  }
 
-  const exportJob = async (): Promise<EraseJob> => {
+  async function exportJob(): Promise<EraseJob> {
     if (!photo) {
       throw new Error("אין תמונה");
     }
@@ -345,7 +345,7 @@ export function CreativeEraseDialog({
       }),
       hint: hint.trim(),
     };
-  };
+  }
 
   return (
     <Dialog

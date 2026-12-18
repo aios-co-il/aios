@@ -1,7 +1,7 @@
 import type { ShareDb } from "../http.ts";
 import type { StoredRow } from "../share.ts";
 import { trimAhrefsReportsForPublic } from "./ahrefs-reports.ts";
-import { filterSeoReportsByDomain } from "./domain.ts";
+import { filterSeoReportsByDomain } from "../../_shared/seo/domain.ts";
 
 /**
  * The twelve newest Ahrefs reports in the accessible tenants (the client's

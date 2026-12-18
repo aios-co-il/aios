@@ -8,6 +8,7 @@ import { askCursorTool } from "./ask-cursor.ts";
 import { getCursorDirectSessionTool } from "./get-cursor-direct-session.ts";
 import { replyToCursorSessionTool } from "./reply-to-cursor-session.ts";
 import { replyToAiosSessionTool } from "./reply-to-aios-session.ts";
+import { replyToClaudeThreadTool } from "./reply-to-claude-thread.ts";
 import { generateCreativeTool } from "./generate-creative.ts";
 
 /** Runs one tools/call through its tool's handler. */
@@ -40,5 +41,6 @@ export const TOOL_HANDLERS: Record<
   get_cursor_direct_session: getCursorDirectSessionTool,
   reply_to_cursor_session: replyToCursorSessionTool,
   reply_to_aios_session: replyToAiosSessionTool,
+  reply_to_claude_thread: replyToClaudeThreadTool,
   generate_creative: generateCreativeTool,
 };

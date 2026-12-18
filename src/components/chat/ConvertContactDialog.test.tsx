@@ -5,7 +5,12 @@ import type { Database } from "@/integrations/supabase/types";
 import { withTestQuery } from "@/test/withTestQuery";
 import { ConvertContactDialog } from "./ConvertContactDialog";
 
-const mocks = vi.hoisted(() => ({ rpcBody: "" }));
+const mocks = vi.hoisted(() => ({
+  rpcBody: "",
+  provider: null as null | { integration_type: string },
+  updatedRows: [] as Array<{ id: string }>,
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
 
 vi.mock("@/hooks/useCurrentTenant", () => ({
   useCurrentTenant: () => ({ tenantId: "tenant-1" }),
@@ -13,9 +18,7 @@ vi.mock("@/hooks/useCurrentTenant", () => ({
 vi.mock("@/hooks/useTerminology", () => ({
   useTerminology: () => ({ terms: {} }),
 }));
-vi.mock("sonner", () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}));
+vi.mock("sonner", () => ({ toast: mocks.toast }));
 vi.mock("@/integrations/supabase/client", async () => {
   const { createClient } = await import("@supabase/supabase-js");
   return {
@@ -29,7 +32,12 @@ vi.mock("@/integrations/supabase/client", async () => {
           if (path === "/rest/v1/agencies") {
             response = [{ id: "agency-1", name: "Test agency" }];
           } else if (path === "/rest/v1/tenant_integrations") {
-            response = null;
+            response = mocks.provider;
+          } else if (
+            path === "/rest/v1/clients" &&
+            request.method === "PATCH"
+          ) {
+            response = mocks.updatedRows;
           } else if (path === "/rest/v1/rpc/create_client_with_assignment") {
             mocks.rpcBody = await request.text();
             response = "client-1";
@@ -50,6 +58,9 @@ vi.mock("@/integrations/supabase/client", async () => {
 describe("ConvertContactDialog client RPC arguments", () => {
   beforeEach(() => {
     mocks.rpcBody = "";
+    mocks.provider = null;
+    mocks.updatedRows = [];
+    vi.clearAllMocks();
   });
 
   it.each([
@@ -100,5 +111,50 @@ describe("ConvertContactDialog client RPC arguments", () => {
       p_name: "New client",
       ...values.optionalArgs,
     });
+  });
+});
+
+describe("ConvertContactDialog chat provider on a new client", () => {
+  beforeEach(() => {
+    mocks.provider = { integration_type: "manus_wa" };
+    vi.clearAllMocks();
+  });
+
+  async function convert() {
+    const user = userEvent.setup();
+    const onSuccess = vi.fn();
+    render(
+      withTestQuery(
+        <ConvertContactDialog
+          open
+          type="client"
+          senderName="New client"
+          senderPhone=""
+          onOpenChange={vi.fn()}
+          onSuccess={onSuccess}
+        />,
+      ),
+    );
+    await user.click(screen.getByRole("combobox"));
+    await user.click(
+      await screen.findByRole("option", { name: "Test agency" }),
+    );
+    await user.click(screen.getByRole("button", { name: "המר" }));
+    await waitFor(() =>
+      expect(onSuccess).toHaveBeenCalledWith("client-1", "client"),
+    );
+  }
+
+  it("warns when no row was updated", async () => {
+    mocks.updatedRows = [];
+    await convert();
+    expect(mocks.toast.warning).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports success when the provider row was updated", async () => {
+    mocks.updatedRows = [{ id: "client-1" }];
+    await convert();
+    expect(mocks.toast.success).toHaveBeenCalledTimes(1);
+    expect(mocks.toast.warning).not.toHaveBeenCalled();
   });
 });

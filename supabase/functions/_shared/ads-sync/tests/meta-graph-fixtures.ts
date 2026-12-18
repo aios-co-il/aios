@@ -2,7 +2,7 @@
  * Recorded-shape Meta Graph API responses and a stored report table, for the
  * ads sync write tests. stubGraph replaces globalThis.fetch; restore it after.
  */
-import { isRecord } from "../is-record.ts";
+import { isRecord } from "../../is-record.ts";
 import { createFakeDb, type FakeDb, type Row } from "./fake-postgrest.ts";
 
 export const WINDOW = { startDate: "2026-10-24", endDate: "2026-10-26" };

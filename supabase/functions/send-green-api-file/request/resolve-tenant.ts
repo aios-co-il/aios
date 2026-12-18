@@ -10,8 +10,8 @@ export type SendTenant = {
 
 /**
  * The body's tenant, else the client's or lead's; the group's chat id
- * whenever a group is named (its tenant only fills a gap); last, the user's
- * active tenant.
+ * whenever a group is named, read within that tenant when it is known (with
+ * none, the group's tenant fills the gap); last, the user's active tenant.
  */
 export async function resolveSendTenant(
   client: DbClient,
@@ -36,11 +36,15 @@ export async function resolveSendTenant(
     tenantId = data?.tenant_id ?? null;
   }
   if (fields.groupId) {
-    const { data: group } = await client
+    let query = client
       .from("whatsapp_groups")
       .select("tenant_id, group_chat_id")
-      .eq("id", fields.groupId)
-      .maybeSingle();
+      .eq("id", fields.groupId);
+    if (tenantId) {
+      // A known tenant sends only to its own groups.
+      query = query.eq("tenant_id", tenantId);
+    }
+    const { data: group } = await query.maybeSingle();
     tenantId = tenantId || group?.tenant_id || null;
     groupChatId = group?.group_chat_id || undefined;
   }

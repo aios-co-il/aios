@@ -1,8 +1,8 @@
 import {
-  impliedStatusKind,
   readStatusFilters,
   statusFiltersMatch,
-} from "../../../_shared/automation-status.ts";
+} from "../../../_shared/automation-status/filters.ts";
+import { impliedStatusKind } from "../../../_shared/automation-status/triggers.ts";
 import { checkCarmenScope } from "./carmen-scope.ts";
 import {
   checkKeyword,

@@ -1,3 +1,4 @@
+import { tenantUserAccess } from "../_shared/auth/tenant-access.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { HttpError } from "./http.ts";
 
@@ -13,56 +14,54 @@ export type PaymentClient = {
 /** The Sumit account a tenant's payment pages are created in. */
 export type SumitCredentials = { apiKey: string; companyId: string };
 
-/** The caller's tenant; 400 when they belong to none (or, with `.single()`, to several). */
-export async function findTenantId(
+/** The client and its tenant, for a caller who belongs to that tenant or is a super admin. */
+export type CallerClient = { tenantId: string; client: PaymentClient };
+
+/**
+ * The client by id, when the caller may act for its tenant. The tenant comes
+ * from the client, so a user of several tenants works in each of them; a
+ * client of a tenant the caller is not in answers 404 like a missing one.
+ */
+export async function findCallerClient(
   supabase: DbClient,
   userId: string,
-): Promise<string> {
-  const { data: tenantUser, error: tenantError } = await supabase
-    .from("tenant_users")
-    .select("tenant_id")
-    .eq("user_id", userId)
-    .single();
-
-  if (tenantError || !tenantUser) {
-    console.error("Error getting tenant:", tenantError);
-    throw new HttpError(400, "Could not find user tenant");
-  }
-  return tenantUser.tenant_id;
-}
-
-/** The tenant's client; 404 when it is not theirs. */
-export async function findClient(
-  supabase: DbClient,
-  tenantId: string,
   clientId: string,
-): Promise<PaymentClient> {
+): Promise<CallerClient> {
   const { data: client, error: clientError } = await supabase
     .from("clients")
-    .select("id, name, email, phone, contact_name")
+    .select("id, name, email, phone, contact_name, tenant_id")
     .eq("id", clientId)
-    .eq("tenant_id", tenantId)
-    .single();
+    .maybeSingle();
 
-  if (clientError || !client) {
+  if (clientError || !client?.tenant_id) {
     console.error("Error getting client:", clientError);
     throw new HttpError(404, "Client not found");
   }
-  return client;
+  const access = await tenantUserAccess(supabase, client.tenant_id, userId);
+  if (!access.member && !access.superAdmin) {
+    console.error("Caller is not in the client's tenant");
+    throw new HttpError(404, "Client not found");
+  }
+  const { tenant_id: tenantId, ...paymentClient } = client;
+  return { tenantId, client: paymentClient };
 }
 
-/** The API key and company id in the tenant's active Sumit integration settings; 400 without them. */
+/**
+ * The API key and company id of the tenant's active Sumit integration; 400
+ * without them. The settings page saves them in the `api_key` and
+ * `company_id` columns; an older row may hold them in its `settings` JSON.
+ */
 export async function findSumitCredentials(
   supabase: DbClient,
   tenantId: string,
 ): Promise<SumitCredentials> {
   const { data: integration, error: integrationError } = await supabase
     .from("tenant_integrations")
-    .select("settings")
+    .select("api_key, company_id, settings")
     .eq("tenant_id", tenantId)
     .eq("integration_type", "sumit")
     .eq("is_active", true)
-    .single();
+    .maybeSingle();
 
   if (integrationError || !integration) {
     console.error("Error getting Sumit integration:", integrationError);
@@ -72,13 +71,10 @@ export async function findSumitCredentials(
     );
   }
 
-  // Moved as is: the settings JSON is trusted to hold strings, as before the split.
-  const sumitSettings = integration.settings as {
-    api_key?: string;
-    company_id?: string;
-  };
-  const apiKey = sumitSettings?.api_key;
-  const companyId = sumitSettings?.company_id;
+  const apiKey =
+    integration.api_key || settingsField(integration.settings, "api_key");
+  const companyId =
+    integration.company_id || settingsField(integration.settings, "company_id");
   if (!apiKey || !companyId) {
     console.error("Missing Sumit credentials");
     throw new HttpError(
@@ -87,4 +83,16 @@ export async function findSumitCredentials(
     );
   }
   return { apiKey, companyId };
+}
+
+/** A credential kept in the settings JSON as a string or a number. */
+function settingsField(settings: unknown, key: string): string | undefined {
+  if (typeof settings !== "object" || settings === null) {
+    return undefined;
+  }
+  const value = Reflect.get(settings, key);
+  if (typeof value === "number") {
+    return String(value);
+  }
+  return typeof value === "string" && value ? value : undefined;
 }

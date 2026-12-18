@@ -7,6 +7,7 @@ import type { DbClient } from "../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../_shared/uuid.ts";
 import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
 import type { VoiceLine } from "./handler.ts";
+import { isRecord } from "../_shared/is-record.ts";
 
 /** A tenant_integrations row as far as the voice note needs it. */
 type LineRow = {
@@ -45,6 +46,21 @@ export async function loadVoiceLine(
   return gatewayLine(data);
 }
 
+/**
+ * Own gateway base when settings name a non-empty gateway_url; null when unset so
+ * send uses the Manus default. Throws LineGatewayRefusedError when the URL is not allowed.
+ */
+function resolveVoiceGatewayUrl(
+  settings: Record<string, unknown>,
+  integrationId: string,
+): string | null {
+  const raw = settings.gateway_url;
+  if (typeof raw !== "string" || raw.trim() === "") {
+    return null;
+  }
+  return lineGatewayUrl(settings, undefined, { integrationId });
+}
+
 /** The line's gateway fields, or null when its key or instance is missing. */
 function gatewayLine(row: LineRow | null): VoiceLine | null {
   const settings = isRecord(row?.settings) ? row.settings : {};
@@ -64,14 +80,6 @@ function gatewayLine(row: LineRow | null): VoiceLine | null {
     ),
     apiKey: row.api_key,
     instanceId,
-    gatewayUrl:
-      typeof settings.gateway_url === "string"
-        ? lineGatewayUrl(settings)
-        : null,
+    gatewayUrl: resolveVoiceGatewayUrl(settings, row.id),
   };
-}
-
-/** True for a plain JSON object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,3 +1,5 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import type { TablesUpdate } from "../../_shared/database.types.ts";
 
@@ -12,12 +14,14 @@ export async function executeUpdateSkill(
   args: UpdateSkillArgs,
   context: ToolExecutionContext,
 ) {
+  const input = updateSkillInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   const { data: current, error: lookupError } = await supabase
     .from("ai_skills")
     .select("id, version, name")
-    .eq("id", args.skill_id)
+    .eq("id", input.skill_id)
     .eq("tenant_id", tenantId)
     .maybeSingle();
   if (lookupError) {
@@ -27,17 +31,17 @@ export async function executeUpdateSkill(
     return { error: "Skill not found" };
   }
   const updates: TablesUpdate<"ai_skills"> = {
-    steps: args.body,
+    steps: input.body,
     version: (current.version || 1) + 1,
     updated_at: new Date().toISOString(),
   };
-  if (args.description) {
-    updates.description = args.description;
+  if (input.description) {
+    updates.description = input.description;
   }
   const { data, error } = await supabase
     .from("ai_skills")
     .update(updates)
-    .eq("id", args.skill_id)
+    .eq("id", input.skill_id)
     .eq("tenant_id", tenantId)
     .select("id, name, version")
     .single();
@@ -45,7 +49,7 @@ export async function executeUpdateSkill(
     throw error;
   }
   console.log(
-    `[Hermes] Skill updated: ${data.name} v${data.version} - ${args.change_note || ""}`,
+    `[Hermes] Skill updated: ${data.name} v${data.version} - ${input.change_note || ""}`,
   );
   return {
     skill_id: data.id,
@@ -54,3 +58,12 @@ export async function executeUpdateSkill(
     message: "הסקיל עודכן.",
   };
 }
+
+const updateSkillInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    skill_id: z.string({ required_error: "skill_id is required" }),
+    body: z.string(),
+    description: z.string().optional(),
+    change_note: z.string().optional(),
+  }),
+);

@@ -52,7 +52,7 @@ const asRecord = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
-const finiteOr = (value: unknown, fallback: number) => {
+function finiteOr(value: unknown, fallback: number) {
   const number =
     typeof value === "number"
       ? value
@@ -60,14 +60,14 @@ const finiteOr = (value: unknown, fallback: number) => {
         ? Number(value)
         : Number.NaN;
   return Number.isFinite(number) ? number : fallback;
-};
+}
 
-const generationCostOf = (meta: unknown): ImageGenerationCost | undefined => {
+function generationCostOf(meta: unknown): ImageGenerationCost | undefined {
   const cost = asRecord(meta).generation_cost;
   return cost && typeof cost === "object"
     ? (cost as ImageGenerationCost)
     : undefined;
-};
+}
 
 /** Scene rows (any order) → editor frames ordered by position, with the current still and clip attached. */
 export function scenesToFrames(

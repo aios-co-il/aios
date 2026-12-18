@@ -42,6 +42,14 @@ export function makeBuilder(table: string) {
   return b;
 }
 
+/** The fake make_settings_status rpc: the case's Make row without its token. */
+export async function fakeRpc(name: string, args: unknown) {
+  rec("rpc:" + name, args);
+  const { api_token, ...settings } = mk.c?.makeRow?.settings ?? {};
+  const data = mk.c?.makeRow ? { has_token: !!api_token, settings } : null;
+  return { data, error: null };
+}
+
 /** The fake make-api edge function. */
 export async function invokeMakeApi(name: string, opts: any) {
   rec("invoke:" + name, opts?.body);

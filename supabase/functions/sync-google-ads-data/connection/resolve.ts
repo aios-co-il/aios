@@ -23,18 +23,27 @@ export type AdsConnection = {
   settings?: ConnectionSettings | null;
 };
 
+/** The table's connection candidates: the one pinned to it, else the tenant's. */
+export type ConnectionCandidates = {
+  /** The usable connection pinned when the table was created (`integrationId`). */
+  pinned: AdsConnection | null;
+  /** Without a usable pin: the active connections of the tenant and its agency source tenants, newest first, needs_reauth last. */
+  fallbacks: Array<AdsConnection>;
+};
+
 /**
- * WHICH Google Ads connection the table uses: the exact one pinned when the
- * table was created (`integrationId`, multi-connection safe), else, for legacy
- * tables, an active one of the table's tenant or its agency source tenants,
- * newest first, preferring one not flagged needs_reauth. Never `.maybeSingle()`
- * on the fallback: it throws once a tenant has 2+ Google Ads connections.
+ * WHICH Google Ads connections the table may use: the exact one pinned when
+ * the table was created (`integrationId`, multi-connection safe), else, for
+ * legacy tables or a pin that was disabled or removed, every usable active
+ * connection of the table's tenant or its agency source tenants. The caller
+ * picks the fallback that can read the account (prepare.ts), so a newer
+ * connection someone added cannot take over the tables.
  */
-export async function resolveConnection(
+export async function resolveConnections(
   admin: SyncDb,
   tenantId: string,
   settings: TableSettings,
-): Promise<AdsConnection | null> {
+): Promise<ConnectionCandidates> {
   const chosenIntegrationId =
     settings.integrationId || settings.integration_id || null;
   if (chosenIntegrationId) {
@@ -48,19 +57,18 @@ export async function resolveConnection(
       serviceClient(),
       data,
     );
-    // A disabled/removed pinned connection falls through to the resolver instead of failing the table.
     if (pinned?.is_active && pinned?.api_key) {
-      return pinned;
+      return { pinned, fallbacks: [] };
     }
   }
-  return await newestTenantConnection(admin, tenantId);
+  return { pinned: null, fallbacks: await tenantConnections(admin, tenantId) };
 }
 
-/** The newest usable active connection of the tenant or its agency source tenants. */
-async function newestTenantConnection(
+/** The usable active connections of the tenant or its agency source tenants, newest first, needs_reauth last. */
+async function tenantConnections(
   admin: SyncDb,
   tenantId: string,
-): Promise<AdsConnection | null> {
+): Promise<Array<AdsConnection>> {
   const { data: accessRows } = await admin
     .from("agency_tenant_access")
     .select("source_tenant_id")
@@ -85,9 +93,8 @@ async function newestTenantConnection(
   const usable: Array<AdsConnection> = (
     await withGoogleTokens(serviceClient(), candidates || [])
   ).filter((connection: AdsConnection) => connection?.api_key);
-  return (
-    usable.find((connection) => !connection.settings?.needs_reauth) ||
-    usable[0] ||
-    null
-  );
+  return [
+    ...usable.filter((connection) => !connection.settings?.needs_reauth),
+    ...usable.filter((connection) => connection.settings?.needs_reauth),
+  ];
 }

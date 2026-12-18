@@ -15,7 +15,7 @@ BEGIN
   END IF;
 
   IF NOT has_table_privilege('authenticated', 'public.agent_approval_queue', 'SELECT') THEN
-    RAISE EXCEPTION 'grants: members must still read the approval queue';
+    RAISE EXCEPTION 'grants: authenticated must retain SELECT on the approval queue (RLS limits rows)';
   END IF;
 
   IF EXISTS (

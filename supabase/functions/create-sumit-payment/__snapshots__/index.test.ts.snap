@@ -19,17 +19,24 @@ snapshot[`creates a Sumit payment page and records the link 1`] = `
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+      url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
     },
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+      url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
     },
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.tenant-1&integration_type=eq.sumit&is_active=eq.true",
+      url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
     },
     {
       body: {
@@ -64,14 +71,14 @@ snapshot[`creates a Sumit payment page and records the link 1`] = `
       body: {
         amount: 1170,
         client_id: "client-1",
-        created_by: "user-1",
+        created_by: "33333333-3333-4333-8333-333333333333",
         description: "ריטיינר דצמבר",
         expires_at: "2026-12-18T10:00:00.000Z",
         payment_url: "https://pay.sumit.co.il/p/1",
         send_email: true,
         status: "pending",
         sumit_payment_id: "987",
-        tenant_id: "tenant-1",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
       },
       method: "POST",
       url: "https://project.supabase.test/rest/v1/payment_links?select=*",
@@ -100,17 +107,24 @@ snapshot[`a link that cannot be saved is still returned 1`] = `
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+      url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
     },
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+      url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+    },
+    {
+      body: {
+        _user_id: "33333333-3333-4333-8333-333333333333",
+      },
+      method: "POST",
+      url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
     },
     {
       body: null,
       method: "GET",
-      url: "https://project.supabase.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.tenant-1&integration_type=eq.sumit&is_active=eq.true",
+      url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
     },
     {
       body: {
@@ -145,14 +159,14 @@ snapshot[`a link that cannot be saved is still returned 1`] = `
       body: {
         amount: 1170,
         client_id: "client-1",
-        created_by: "user-1",
+        created_by: "33333333-3333-4333-8333-333333333333",
         description: "ריטיינר דצמבר",
         expires_at: "2027-01-10T10:00:00.000Z",
         payment_url: "https://pay.sumit.co.il/p/1",
         send_email: true,
         status: "pending",
         sumit_payment_id: "987",
-        tenant_id: "tenant-1",
+        tenant_id: "11111111-1111-4111-8111-111111111111",
       },
       method: "POST",
       url: "https://project.supabase.test/rest/v1/payment_links?select=*",
@@ -178,17 +192,24 @@ snapshot[`Sumit errors are passed on 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.tenant-1&integration_type=eq.sumit&is_active=eq.true",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
       },
       {
         body: {
@@ -236,17 +257,24 @@ snapshot[`Sumit errors are passed on 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.tenant-1&integration_type=eq.sumit&is_active=eq.true",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
       },
       {
         body: {
@@ -294,17 +322,24 @@ snapshot[`Sumit errors are passed on 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.tenant-1&integration_type=eq.sumit&is_active=eq.true",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
       },
       {
         body: {
@@ -393,12 +428,7 @@ snapshot[`refusals before Sumit is called 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
-      },
-      {
-        body: null,
-        method: "GET",
-        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
       },
     ],
     status: 404,
@@ -417,17 +447,24 @@ snapshot[`refusals before Sumit is called 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.tenant-1&integration_type=eq.sumit&is_active=eq.true",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
       },
     ],
     status: 400,
@@ -446,24 +483,37 @@ snapshot[`refusals before Sumit is called 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name&id=eq.client-1&tenant_id=eq.tenant-1",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
       },
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=settings&tenant_id=eq.tenant-1&integration_type=eq.sumit&is_active=eq.true",
+        url: "https://project.supabase.test/rest/v1/tenant_integrations?select=api_key%2Ccompany_id%2Csettings&tenant_id=eq.11111111-1111-4111-8111-111111111111&integration_type=eq.sumit&is_active=eq.true",
       },
     ],
     status: 400,
   },
-  noTenant: {
+  preflight: {
+    body: null,
+    cors: "authorization, x-client-info, apikey, content-type",
+    requests: [],
+    status: 200,
+  },
+  stranger: {
     body: {
-      error: "Could not find user tenant",
+      error: "Client not found",
     },
     cors: "authorization, x-client-info, apikey, content-type",
     requests: [
@@ -475,16 +525,22 @@ snapshot[`refusals before Sumit is called 1`] = `
       {
         body: null,
         method: "GET",
-        url: "https://project.supabase.test/rest/v1/tenant_users?select=tenant_id&user_id=eq.user-1",
+        url: "https://project.supabase.test/rest/v1/clients?select=id%2Cname%2Cemail%2Cphone%2Ccontact_name%2Ctenant_id&id=eq.client-1",
+      },
+      {
+        body: null,
+        method: "GET",
+        url: "https://project.supabase.test/rest/v1/tenant_users?select=user_id&tenant_id=eq.11111111-1111-4111-8111-111111111111&user_id=eq.33333333-3333-4333-8333-333333333333&limit=1",
+      },
+      {
+        body: {
+          _user_id: "33333333-3333-4333-8333-333333333333",
+        },
+        method: "POST",
+        url: "https://project.supabase.test/rest/v1/rpc/is_super_admin",
       },
     ],
-    status: 400,
-  },
-  preflight: {
-    body: null,
-    cors: "authorization, x-client-info, apikey, content-type",
-    requests: [],
-    status: 200,
+    status: 404,
   },
 }
 `;

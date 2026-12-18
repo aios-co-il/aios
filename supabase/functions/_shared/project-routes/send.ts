@@ -9,6 +9,7 @@ import type { CarmenWaNotify } from "../carmen-session-identity.ts";
 import { type ProjectRoute, SESSION_REFUSED } from "./route.ts";
 import { buildProjectPrompt, projectRefOf } from "./prompt.ts";
 import type { ProjectFile } from "./files.ts";
+import type { GroupSenderRole } from "./group-sender.ts";
 import { parkRequest } from "./refused.ts";
 import { deliverToLiveSession } from "./deliver.ts";
 import { dailyItems } from "../carmen/daily-memory.ts";
@@ -34,6 +35,8 @@ export type ProjectSend = {
   userId: string;
   conversationId: string;
   callerName: string | null;
+  /** Set for a group message: who its author is to the project (group-sender.ts). */
+  groupSenderRole?: GroupSenderRole;
   /** The originating private chat, for a WhatsApp turn; null for the app. */
   replyWhatsapp: CarmenWaNotify | null;
   /** The user sent a voice note; the answer is still text unless they ask to hear it. */
@@ -71,6 +74,7 @@ export async function sendToProject(
     tenantId: send.tenantId,
     channel: send.replyWhatsapp ? "whatsapp" : "app",
     callerName: send.callerName,
+    groupSenderRole: send.groupSenderRole,
     supabaseProjectRef: projectRefOf(env.SUPABASE_URL),
     files: send.files,
     voiceNote: send.voiceNote === true && send.replyWhatsapp !== null,
@@ -92,10 +96,23 @@ export async function sendToProject(
  * memory belongs to the owner alone. A failed read leaves the prompt without it.
  */
 async function ownerDailyPicture(sb: DbClient, send: ProjectSend) {
-  if (send.userId !== send.route.owner_user_id) {
+  if (!isOwnersOwnRequest(send)) {
     return [];
   }
   return dailyItems(await loadSharedMemory(sb, send.tenantId, send.userId));
+}
+
+/**
+ * True when the route's owner wrote the request. A group message runs as the owner, so there
+ * only the author's role says whether the owner wrote it.
+ */
+export function isOwnersOwnRequest(
+  send: Pick<ProjectSend, "userId" | "route" | "groupSenderRole">,
+): boolean {
+  if (send.userId !== send.route.owner_user_id) {
+    return false;
+  }
+  return send.groupSenderRole === undefined || send.groupSenderRole === "owner";
 }
 
 /** Parks the refused message; when it cannot be parked, the request fails as before. */

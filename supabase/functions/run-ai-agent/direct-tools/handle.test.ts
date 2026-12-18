@@ -14,49 +14,57 @@ function fixture(
   const executions: Array<
     Parameters<DirectToolDependencies["executeTool"]>[0]
   > = [];
+  const notified: Array<
+    Parameters<NonNullable<DirectToolDependencies["notifyApproval"]>>[1]
+  > = [];
   const dependencies: DirectToolDependencies = {
     executeTool: async (input) => {
       executions.push(input);
 
       return result;
     },
+    notifyApproval: async (_db, queued) => {
+      notified.push(queued);
+      return true;
+    },
   };
 
-  return { ...database, executions, dependencies };
+  return { ...database, executions, notified, dependencies };
+}
+
+/** Carmen with send_message and an owner caller; any other request throws. */
+function carmenCallerRows(request: Request): unknown {
+  const table = new URL(request.url).pathname.split("/").at(-1);
+  const rows: Record<string, unknown> = {
+    ai_agents: [
+      {
+        id: "agent",
+        name: "Carmen",
+        is_carmen: true,
+        active: true,
+        allowed_tools: ["send_message"],
+        disabled_tools: [],
+      },
+    ],
+    user_roles: [{ role: "owner" }],
+    profiles: { campaigner_id: null },
+  };
+  if (!table || !(table in rows)) {
+    throw new Error(`Unexpected request: ${request.url}`);
+  }
+
+  return rows[table];
 }
 
 Deno.test(
   "sensitive direct-tool calls enqueue approval after caller resolution without executing",
   async () => {
     const test = fixture((request) => {
-      const table = new URL(request.url).pathname.split("/").at(-1);
-
-      if (table === "ai_agents") {
-        return [
-          {
-            id: "agent",
-            name: "Carmen",
-            is_carmen: true,
-            active: true,
-            allowed_tools: ["send_message"],
-            disabled_tools: [],
-          },
-        ];
-      }
-
-      if (table === "user_roles") {
-        return [{ role: "owner" }];
-      }
-
-      if (table === "profiles") {
-        return { campaigner_id: null };
-      }
-
-      if (table === "agent_approval_queue") {
+      if (request.url.includes("agent_approval_queue")) {
         return { id: "approval" };
       }
 
-      throw new Error(`Unexpected request: ${request.url}`);
+      return carmenCallerRows(request);
     });
     const response = await handleDirectTool(
       {
@@ -77,6 +85,14 @@ Deno.test(
     );
     assertEquals((await response.json()).result.approval_id, "approval");
     assertEquals(test.executions, []);
+    assertEquals(
+      test.notified.map((queued) => [
+        queued.tenantId,
+        queued.approvalId,
+        queued.name,
+      ]),
+      [["t1", "approval", "send_message"]],
+    );
     assertEquals(
       [test.calls[0].method, new URL(test.calls[0].url).pathname],
       ["GET", "/rest/v1/ai_agents"],
@@ -132,7 +148,10 @@ Deno.test(
     );
     assertEquals(response.status, 200);
     assertEquals(test.executions.length, 1);
-    assertEquals(test.executions[0].approval, { outOfBand: true });
+    assertEquals(test.executions[0].approval, {
+      outOfBand: true,
+      approvalId: "approval",
+    });
     assertEquals(
       [test.executions[0].name, test.executions[0].args],
       ["read", { id: "client" }],

@@ -1,5 +1,6 @@
 // Stores a flow run a delay step paused (AIO-611); automation-delay-worker
 // resumes it from automation_delayed_runs.
+import { leadReplyGuard } from "../_shared/automation-delay/reply-guard.ts";
 import type { Json } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { type DelayStepConfig, delayStatusGuard } from "./delay-step.ts";
@@ -33,6 +34,11 @@ export async function pauseRunAtDelay(
     trigger_type: run.triggerType,
     payload: storedPayload(run.payload),
     status_guard: delayStatusGuard(run.config, run.payload),
+    reply_guard: leadReplyGuard(
+      run.config.delay_stop_if_lead_replied,
+      run.payload,
+      new Date(),
+    ),
     resume_at: run.resumeAt.toISOString(),
   };
   const restartedId = await restartOpenWait(supabase, run, wait);
@@ -72,6 +78,7 @@ type WaitValues = {
   trigger_type: string | null;
   payload: Json;
   status_guard: Json;
+  reply_guard: Json;
   resume_at: string;
 };
 

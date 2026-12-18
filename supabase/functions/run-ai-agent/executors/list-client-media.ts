@@ -1,3 +1,6 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { toolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ListClientMediaArgs = {
@@ -8,11 +11,12 @@ type ListClientMediaArgs = {
   limit?: number;
 };
 
-/** Preserves the existing list_client_media executor and side-effect order. */
 export async function executeListClientMedia(
   args: ListClientMediaArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listClientMediaInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   let q = supabase
@@ -22,7 +26,7 @@ export async function executeListClientMedia(
     )
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
-    .limit(args.limit || 20);
+    .limit(input.limit ?? 20);
   if (args.client_id) {
     q = q.eq("client_id", args.client_id);
   }
@@ -41,3 +45,9 @@ export async function executeListClientMedia(
   }
   return { count: data.length, media: data };
 }
+
+const listClientMediaInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: toolNumberSchema.optional(),
+  }),
+);

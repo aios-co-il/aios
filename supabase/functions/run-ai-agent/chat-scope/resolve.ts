@@ -22,6 +22,7 @@
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { asUuidOrNull } from "../../_shared/uuid.ts";
 import { phoneTail, uuids } from "./ids.ts";
+import { isClientGroupTurn } from "./client-group-turn.ts";
 import { CHAT_SCOPE_NOTES } from "./responses.ts";
 import { chatRoleTier, tenantRoleFor } from "./roles.ts";
 import { staffScopeFor } from "./staff-scope.ts";
@@ -29,7 +30,9 @@ import type { ChatScope, ChatScopeInput, ChatScopeMode } from "./types.ts";
 
 /**
  * Builds the caller's chat scope. owner / super_admin: every chat of the
- * tenant. A WhatsApp group turn by anyone else: that group only. Other staff:
+ * tenant, except in a client's WhatsApp group, where the client reads the
+ * reply. A WhatsApp group turn by anyone else, or by them in a client's group:
+ * that group only. Other staff:
  * the client- and lead-linked threads they are responsible for, plus their own
  * private chat with Carmen. Everyone else: nothing.
  */
@@ -42,7 +45,7 @@ export async function resolveChatScope(
     ? await tenantRoleFor(supabase, input.tenantId, userId)
     : null;
   const tier = chatRoleTier(role, input.callerCampaignerId);
-  if (tier === "full") {
+  if (tier === "full" && !(await isClientGroupTurn(supabase, input))) {
     return FULL_CHAT_SCOPE;
   }
 
@@ -71,6 +74,9 @@ export async function resolveChatScope(
 
   if (!tier) {
     return noneScope(CHAT_SCOPE_NOTES.notStaff);
+  }
+  if (tier === "full") {
+    return FULL_CHAT_SCOPE; // unreachable: a full tier returned above; narrows the type
   }
 
   const connectionUserIds = userId

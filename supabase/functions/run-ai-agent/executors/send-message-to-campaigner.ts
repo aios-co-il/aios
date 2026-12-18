@@ -1,10 +1,11 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import { loadStaffWhatsappRoster } from "./staff-whatsapp-roster.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { selectStaffMatch } from "../../_shared/staff-whatsapp.ts";
 import { formatStaffContact } from "../../_shared/staff-whatsapp.ts";
 import { sendStaffWhatsappMessage } from "../staff-alert-tool.ts";
 
-/** Preserves the existing send_message_to_campaigner executor and side-effect order. */
 export async function executeSendMessageToCampaigner(
   args: SendMessageToCampaignerArgs & {
     message?: string;
@@ -13,6 +14,8 @@ export async function executeSendMessageToCampaigner(
   },
   context: ToolExecutionContext,
 ) {
+  const input = sendMessageToCampaignerInputSchema.parse(args);
+
   const {
     supabase,
     tenantId,
@@ -33,9 +36,9 @@ export async function executeSendMessageToCampaigner(
   const entityType =
     name === "send_message_to_campaigner"
       ? "campaigner"
-      : args.entity_type || "auto";
-  const staffId = args.staff_id || args.campaigner_id || null;
-  const staffName = args.name || null;
+      : input.entity_type || "auto";
+  const staffId = input.staff_id || input.campaigner_id || null;
+  const staffName = input.name || null;
   if (!staffId && !staffName) {
     return {
       error:
@@ -105,3 +108,12 @@ type SendMessageToCampaignerArgs = {
   message_text: string;
   name?: string;
 };
+
+const sendMessageToCampaignerInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    entity_type: z.string().optional(),
+    staff_id: z.string().optional(),
+    campaigner_id: z.string().optional(),
+    name: z.string().optional(),
+  }),
+);

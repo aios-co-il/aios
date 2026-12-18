@@ -1,0 +1,245 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`EvalsTab characterization > creates an eval, and keeps the dialog on a failed create 1`] = `"<div class="flex flex-col space-y-1.5 text-center sm:text-right"><h2 id="radix-id" class="text-lg font-semibold leading-none tracking-tight">צור Eval</h2></div><div class="space-y-3"><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">שם</label><input dir="rtl" class="flex h-10 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-right ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm" placeholder="לדוגמה: זיהוי לקוחות בסיכון" value="בדיקה"></div><div><label class="block text-sm font-medium leading-none rtl:text-right peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Dataset (JSON array של {input, expected})</label><textarea dir="ltr" class="flex min-h-[80px] w-full rounded-md border border-input bg-card px-3 py-2 text-right ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono text-xs" rows="12">[{"input":"q","expected":"a"}]</textarea></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-10 px-4 py-2 w-full">צור</button></div><button type="button" class="absolute left-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x h-4 w-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span class="sr-only">Close</span></button>"`;
+
+exports[`EvalsTab characterization > creates an eval, and keeps the dialog on a failed create 2`] = `
+[
+  [
+    "agent_evals",
+    "insert",
+    {
+      "agent_id": "agent-a",
+      "dataset": [
+        {
+          "expected": "a",
+          "input": "q",
+        },
+      ],
+      "name": "בדיקה",
+      "tenant_id": "tenant-a",
+    },
+  ],
+  [
+    "toast",
+    "error",
+    "agent_evals.insert failed",
+  ],
+  [
+    "agent_evals",
+    "insert",
+    {
+      "agent_id": "agent-a",
+      "dataset": [
+        {
+          "expected": "a",
+          "input": "q",
+        },
+      ],
+      "name": "בדיקה",
+      "tenant_id": "tenant-a",
+    },
+  ],
+  [
+    "agent_evals",
+    "select",
+    "*",
+  ],
+  [
+    "agent_evals",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_evals",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "toast",
+    "success",
+    "Eval נוצר",
+  ],
+]
+`;
+
+exports[`EvalsTab characterization > renders evals, runs and an opened run with its results 1`] = `"<div class="space-y-4"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-check h-5 w-5"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg><h3 class="text-lg font-semibold">Evals — בדיקות איכות</h3></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="radix-id" data-state="closed"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 me-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Eval חדש</button></div><div class="space-y-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 flex items-center gap-3"><div class="flex-1"><div class="font-medium">זיהוי סיכון</div><div class="text-xs text-muted-foreground">2 מקרים • סף 7</div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play h-3 w-3 me-1"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>הרץ</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 flex items-center gap-3"><div class="flex-1"><div class="font-medium">ריק</div><div class="text-xs text-muted-foreground">0 מקרים • סף 5</div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play h-3 w-3 me-1"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>הרץ</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div></div><div class="pt-4 border-t"><h4 class="font-medium mb-2">ריצות אחרונות</h4><div data-orientation="vertical"><div data-state="closed" data-orientation="vertical" class="border-b"><h3 data-orientation="vertical" data-state="closed" class="flex"><button type="button" aria-controls="radix-id" aria-expanded="false" data-state="closed" data-orientation="vertical" id="radix-id" class="flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&amp;[data-state=open]>svg]:rotate-180" data-radix-collection-item=""><div class="flex items-center gap-2 flex-1"><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-primary text-primary-foreground hover:bg-primary/80">completed</div><span class="text-sm">10.12.2026, 8:00:00</span><span class="text-sm">1/2</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground">avg 6.5</div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4 shrink-0 transition-transform duration-200"><path d="m6 9 6 6 6-6"></path></svg></button></h3><div data-state="closed" id="radix-id" hidden="" role="region" aria-labelledby="radix-id" data-orientation="vertical" class="overflow-hidden text-sm transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down" style="--radix-accordion-content-height: var(--radix-collapsible-content-height); --radix-accordion-content-width: var(--radix-collapsible-content-width);"></div></div><div data-state="closed" data-orientation="vertical" class="border-b"><h3 data-orientation="vertical" data-state="closed" class="flex"><button type="button" aria-controls="radix-id" aria-expanded="false" data-state="closed" data-orientation="vertical" id="radix-id" class="flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&amp;[data-state=open]>svg]:rotate-180" data-radix-collection-item=""><div class="flex items-center gap-2 flex-1"><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">running</div><span class="text-sm">11.12.2026, 9:30:00</span><span class="text-sm">0/3</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4 shrink-0 transition-transform duration-200"><path d="m6 9 6 6 6-6"></path></svg></button></h3><div data-state="closed" id="radix-id" hidden="" role="region" aria-labelledby="radix-id" data-orientation="vertical" class="overflow-hidden text-sm transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down" style="--radix-accordion-content-height: var(--radix-collapsible-content-height); --radix-accordion-content-width: var(--radix-collapsible-content-width);"></div></div></div></div></div>"`;
+
+exports[`EvalsTab characterization > renders evals, runs and an opened run with its results 2`] = `"<div class="space-y-4"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-check h-5 w-5"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg><h3 class="text-lg font-semibold">Evals — בדיקות איכות</h3></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="radix-id" data-state="closed"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 me-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Eval חדש</button></div><div class="space-y-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 flex items-center gap-3"><div class="flex-1"><div class="font-medium">זיהוי סיכון</div><div class="text-xs text-muted-foreground">2 מקרים • סף 7</div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play h-3 w-3 me-1"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>הרץ</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-3 flex items-center gap-3"><div class="flex-1"><div class="font-medium">ריק</div><div class="text-xs text-muted-foreground">0 מקרים • סף 5</div></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play h-3 w-3 me-1"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>הרץ</button><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-10 w-10"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 h-4 w-4 text-destructive"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" x2="10" y1="11" y2="17"></line><line x1="14" x2="14" y1="11" y2="17"></line></svg></button></div></div><div class="pt-4 border-t"><h4 class="font-medium mb-2">ריצות אחרונות</h4><div data-orientation="vertical"><div data-state="open" data-orientation="vertical" class="border-b"><h3 data-orientation="vertical" data-state="open" class="flex"><button type="button" aria-controls="radix-id" aria-expanded="true" data-state="open" data-orientation="vertical" id="radix-id" class="flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&amp;[data-state=open]>svg]:rotate-180" data-radix-collection-item=""><div class="flex items-center gap-2 flex-1"><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-primary text-primary-foreground hover:bg-primary/80">completed</div><span class="text-sm">10.12.2026, 8:00:00</span><span class="text-sm">1/2</span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground">avg 6.5</div></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4 shrink-0 transition-transform duration-200"><path d="m6 9 6 6 6-6"></path></svg></button></h3><div data-state="open" id="radix-id" role="region" aria-labelledby="radix-id" data-orientation="vertical" class="overflow-hidden text-sm transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down" style="--radix-accordion-content-height: var(--radix-collapsible-content-height); --radix-accordion-content-width: var(--radix-collapsible-content-width);"><div class="pb-4 pt-0"><div class="space-y-2"><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-2 text-xs"><div class="flex items-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-4 w-4 text-green-500"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground">9</div><span class="font-medium truncate">שאלה 1</span></div><div class="text-muted-foreground">צפוי: תשובה</div><div class="text-muted-foreground">בפועל: תשובה</div><div class="italic mt-1">תואם</div></div><div class="rounded-lg border bg-card text-card-foreground shadow-elevation-1 p-2 text-xs"><div class="flex items-center gap-2 mb-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-x h-4 w-4 text-destructive"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground">4</div><span class="font-medium truncate">שאלה 2</span></div><div class="text-muted-foreground">צפוי: x</div><div class="text-muted-foreground">בפועל: y</div></div></div></div></div></div><div data-state="closed" data-orientation="vertical" class="border-b"><h3 data-orientation="vertical" data-state="closed" class="flex"><button type="button" aria-controls="radix-id" aria-expanded="false" data-state="closed" data-orientation="vertical" id="radix-id" class="flex flex-1 items-center justify-between py-4 font-medium transition-all hover:underline [&amp;[data-state=open]>svg]:rotate-180" data-radix-collection-item=""><div class="flex items-center gap-2 flex-1"><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">running</div><span class="text-sm">11.12.2026, 9:30:00</span><span class="text-sm">0/3</span></div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down h-4 w-4 shrink-0 transition-transform duration-200"><path d="m6 9 6 6 6-6"></path></svg></button></h3><div data-state="closed" id="radix-id" hidden="" role="region" aria-labelledby="radix-id" data-orientation="vertical" class="overflow-hidden text-sm transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down" style="--radix-accordion-content-height: var(--radix-collapsible-content-height); --radix-accordion-content-width: var(--radix-collapsible-content-width);"></div></div></div></div></div>"`;
+
+exports[`EvalsTab characterization > renders evals, runs and an opened run with its results 3`] = `
+[
+  [
+    "agent_evals",
+    "select",
+    "*",
+  ],
+  [
+    "agent_evals",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_evals",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_eval_runs",
+    "select",
+    "*",
+  ],
+  [
+    "agent_eval_runs",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_eval_runs",
+    "order",
+    [
+      "started_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_eval_runs",
+    "limit",
+    20,
+  ],
+]
+`;
+
+exports[`EvalsTab characterization > renders the empty state 1`] = `"<div class="space-y-4"><div class="flex items-center justify-between"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clipboard-check h-5 w-5"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg><h3 class="text-lg font-semibold">Evals — בדיקות איכות</h3></div><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 bg-primary text-primary-foreground shadow-elevation-1 hover:bg-primary/90 h-9 rounded-md px-3" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="radix-id" data-state="closed"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4 me-1"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>Eval חדש</button></div><div class="space-y-2"><p class="text-sm text-muted-foreground text-center py-4">אין Evals.</p></div><div class="pt-4 border-t"><h4 class="font-medium mb-2">ריצות אחרונות</h4><div data-orientation="vertical"></div></div></div>"`;
+
+exports[`EvalsTab characterization > runs, fails to run, and deletes evals 1`] = `
+[
+  [
+    "invoke",
+    "run-agent-eval",
+    {
+      "body": {
+        "eval_id": "e1",
+        "tenant_id": "tenant-a",
+      },
+    },
+  ],
+  [
+    "toast",
+    "success",
+    "Eval הסתיים: 3/4 עברו (avg 7.3)",
+  ],
+  [
+    "agent_eval_runs",
+    "select",
+    "*",
+  ],
+  [
+    "agent_eval_runs",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_eval_runs",
+    "order",
+    [
+      "started_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+  [
+    "agent_eval_runs",
+    "limit",
+    20,
+  ],
+  [
+    "invoke",
+    "run-agent-eval",
+    {
+      "body": {
+        "eval_id": "e2",
+        "tenant_id": "tenant-a",
+      },
+    },
+  ],
+  [
+    "toast",
+    "error",
+    "run failed",
+  ],
+  [
+    "agent_evals",
+    "delete",
+    null,
+  ],
+  [
+    "agent_evals",
+    "eq",
+    [
+      "id",
+      "e1",
+    ],
+  ],
+  [
+    "agent_evals",
+    "delete",
+    null,
+  ],
+  [
+    "agent_evals",
+    "eq",
+    [
+      "id",
+      "e2",
+    ],
+  ],
+  [
+    "agent_evals",
+    "select",
+    "*",
+  ],
+  [
+    "agent_evals",
+    "eq",
+    [
+      "agent_id",
+      "agent-a",
+    ],
+  ],
+  [
+    "agent_evals",
+    "order",
+    [
+      "created_at",
+      {
+        "ascending": false,
+      },
+    ],
+  ],
+]
+`;

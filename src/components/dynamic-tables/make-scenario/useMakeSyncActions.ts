@@ -59,14 +59,13 @@ async function runMakeScenario(
   scenarioId: string,
   api: MakeApiSettings | null,
 ) {
-  if (!scenarioId || !api?.api_token) {
+  if (!scenarioId || !api?.has_token) {
     throw new Error("חסרים פרטי סנריו או הגדרות Make");
   }
   const { data, error } = await supabase.functions.invoke("make-api", {
     body: {
       action: "run_scenario",
-      api_token: api.api_token,
-      team_id: api.team_id,
+      tenant_id: api.tenant_id,
       region: api.region || "eu1",
       scenario_id: scenarioId,
     },

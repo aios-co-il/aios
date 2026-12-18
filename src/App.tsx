@@ -24,6 +24,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CarmenLoadingScreen } from "@/components/shared/CarmenLoadingScreen";
 import { marketingRoutes } from "@/routes/marketingRoutes";
 import { tenantRoutes } from "@/routes/tenantRoutes";
+import { sharedRoutes } from "@/routes/sharedRoutes";
 import { StagingBanner } from "@/components/StagingBanner";
 import { setupReportQueryCachePersistence } from "@/lib/reportQueryCache";
 import {
@@ -37,9 +38,6 @@ const ChatInvite = lazy(() => import("./pages/ChatInvite"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const DataDeletion = lazy(() => import("./pages/DataDeletion"));
-const SharedDashboard = lazy(() => import("./pages/SharedDashboard"));
-const SharedTable = lazy(() => import("./pages/SharedTable"));
-const SharedSeoMonthly = lazy(() => import("./pages/SharedSeoMonthly"));
 const UnifiedCallback = lazy(() => import("./pages/UnifiedCallback"));
 const SignDocument = lazy(() => import("./pages/SignDocument"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
@@ -137,18 +135,7 @@ const App = () => (
                 />
                 <Route path="/privacy" element={<Privacy />} />
                 <Route path="/chat-invite/:token" element={<ChatInvite />} />
-                <Route
-                  path="/shared/dashboard/:shareToken"
-                  element={<SharedDashboard />}
-                />
-                <Route
-                  path="/shared/table/:shareToken"
-                  element={<SharedTable />}
-                />
-                <Route
-                  path="/shared/seo-monthly/:shareToken"
-                  element={<SharedSeoMonthly />}
-                />
+                {sharedRoutes()}
                 <Route path="/terms" element={<Terms />} />
                 <Route path="/data-deletion" element={<DataDeletion />} />
                 <Route

@@ -13,6 +13,7 @@ import {
   joinExistingUser,
   supabaseExistingUserStore,
 } from "./join-existing-user.ts";
+import { appLinkOrigin } from "../_shared/google-oauth/app-origin.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,15 +47,6 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const DEFAULT_FROM_EMAIL =
   Deno.env.get("RESEND_FROM_EMAIL") ?? "noreply@aios.co.il";
 const DEFAULT_FROM_NAME = Deno.env.get("RESEND_FROM_NAME") ?? "AIOS";
-
-function safeOrigin(baseUrl?: string): string {
-  const baseUrlInput = baseUrl || "https://aios.co.il";
-  try {
-    return new URL(baseUrlInput).origin;
-  } catch {
-    return baseUrlInput.split("/").slice(0, 3).join("/");
-  }
-}
 
 async function findUserIdByEmail(
   supabaseAdmin: ReturnType<typeof createClient>,
@@ -422,7 +414,7 @@ serve(async (req: Request) => {
       .maybeSingle();
     const orgName = tenantRow?.name || "AIOS";
 
-    const authRedirect = `${safeOrigin(baseUrl).replace(/\/+$/, "")}/auth`;
+    const authRedirect = `${appLinkOrigin(baseUrl)}/auth`;
 
     if (!resend) {
       if (!role) {

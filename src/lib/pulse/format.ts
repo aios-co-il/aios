@@ -1,8 +1,4 @@
-import type {
-  CampaignGoal,
-  PulseGoalDisplayRow,
-  PulseSnapshotRow,
-} from "./types";
+import type { CampaignGoal } from "./types";
 
 export function formatPulseMoney(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(Number(value))) {
@@ -19,55 +15,6 @@ export function goalLabel(goal: CampaignGoal): string {
     return "אינגייג׳מנט";
   }
   return "לידים";
-}
-
-export function formatGoalOutcomes(
-  row: Pick<PulseGoalDisplayRow, "goal" | "outcomes_7d">,
-): string {
-  return String(row.outcomes_7d);
-}
-
-export function formatGoalEfficiency(
-  row: Pick<PulseGoalDisplayRow, "efficiency_kind" | "efficiency">,
-): string {
-  if (row.efficiency === null || row.efficiency === undefined) {
-    return "—";
-  }
-  return row.efficiency_kind === "roas"
-    ? `ROAS ${row.efficiency}`
-    : `₪${row.efficiency}`;
-}
-
-export function formatGoalChange(
-  row: Pick<PulseGoalDisplayRow, "change_pct">,
-): string {
-  return formatPulseChange(row.change_pct);
-}
-
-export function formatPulseOutcomes(
-  row: Pick<PulseSnapshotRow, "is_ecommerce" | "leads_7d" | "purchases_7d">,
-): string {
-  if (row.is_ecommerce) {
-    return row.purchases_7d === null || row.purchases_7d === undefined
-      ? "—"
-      : String(row.purchases_7d);
-  }
-  return row.leads_7d === null || row.leads_7d === undefined
-    ? "—"
-    : String(row.leads_7d);
-}
-
-export function formatPulseEfficiency(
-  row: Pick<PulseSnapshotRow, "is_ecommerce" | "cpl_7d" | "roas_7d">,
-): string {
-  if (row.is_ecommerce) {
-    return row.roas_7d === null || row.roas_7d === undefined
-      ? "—"
-      : `ROAS ${row.roas_7d}`;
-  }
-  return row.cpl_7d === null || row.cpl_7d === undefined
-    ? "—"
-    : `₪${row.cpl_7d}`;
 }
 
 export function formatPulseChange(

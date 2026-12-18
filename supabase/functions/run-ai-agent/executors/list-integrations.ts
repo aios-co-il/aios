@@ -1,3 +1,5 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { integrationTypesFor } from "../whatsapp-lines.ts";
 
@@ -7,6 +9,8 @@ export async function executeListIntegrations(
   args: ListIntegrationsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listIntegrationsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
   let q = supabase
@@ -15,8 +19,8 @@ export async function executeListIntegrations(
       "id, integration_type, is_active, settings, last_sync_at, created_at",
     )
     .in("tenant_id", accessibleTenantIds);
-  if (args.type) {
-    q = q.in("integration_type", integrationTypesFor(args.type));
+  if (input.type) {
+    q = q.in("integration_type", integrationTypesFor(input.type));
   }
   if (args.only_active) {
     q = q.eq("is_active", true);
@@ -35,3 +39,9 @@ export async function executeListIntegrations(
     })),
   };
 }
+
+const listIntegrationsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    type: z.string().optional(),
+  }),
+);

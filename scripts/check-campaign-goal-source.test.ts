@@ -11,9 +11,11 @@ describe("check-campaign-goal-source", () => {
     expect(
       isGuardedPath("supabase/functions/_shared/campaign-goal/outcomes.ts"),
     ).toBe(false);
-    expect(isGuardedPath("supabase/functions/_shared/fbInsights.ts")).toBe(
-      false,
-    );
+    expect(
+      isGuardedPath(
+        "supabase/functions/_shared/fb-insights/insight-record/lead-signals.ts",
+      ),
+    ).toBe(false);
     expect(isGuardedPath("src/lib/adsMetrics.test.ts")).toBe(false);
     expect(isGuardedPath("src/lib/dashboardGoalFixtures.ts")).toBe(false);
     expect(isGuardedPath("docs/agents/carmen.md")).toBe(false);
@@ -59,9 +61,9 @@ describe("check-campaign-goal-source", () => {
       'if (objective === "OUTCOME_SALES") {',
     ].join("\n");
     expect(
-      findViolations("supabase/functions/make-api/index.ts", source),
+      findViolations("supabase/functions/make-api/blueprint/edit.ts", source),
     ).toEqual([
-      "supabase/functions/make-api/index.ts:2: a campaign objective compared to a goal objective",
+      "supabase/functions/make-api/blueprint/edit.ts:2: a campaign objective compared to a goal objective",
     ]);
   });
 

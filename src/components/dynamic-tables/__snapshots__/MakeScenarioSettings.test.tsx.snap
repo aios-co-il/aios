@@ -4,8 +4,8 @@ exports[`MakeScenarioSettings characterization > 'custom range blocks sync' 1`] 
 {
   "digest": "25ab4e1be4a271b3",
   "log": {
-    "db:tenant_integrations": [
-      "[["select","*"],["eq","tenant_id","t1"],["eq","integration_type","make_api"],["maybeSingle"]]",
+    "rpc:make_settings_status": [
+      "{"p_tenant_id":"t1"}",
     ],
   },
 }
@@ -25,14 +25,14 @@ exports[`MakeScenarioSettings characterization > 'pick scenario and save' 1`] = 
     "db:crm_tables": [
       "[["update",{"integration_settings":{"extra":1,"make_scenario_id":"12","sync_schedule":"manual","make_webhook_url":null,"default_sync_range":"last_30_days"}}],["eq","id","tb1"]]",
     ],
-    "db:tenant_integrations": [
-      "[["select","*"],["eq","tenant_id","t1"],["eq","integration_type","make_api"],["maybeSingle"]]",
-    ],
     "inval": [
       "["crm-tables","t1"]",
     ],
     "invoke:make-api": [
-      "{"action":"list_scenarios","api_token":"tok","team_id":"9","region":"eu1"}",
+      "{"action":"list_scenarios","tenant_id":"t1","region":"eu1"}",
+    ],
+    "rpc:make_settings_status": [
+      "{"p_tenant_id":"t1"}",
     ],
     "toast.success": [
       ""ההגדרות נשמרו בהצלחה"",
@@ -48,15 +48,15 @@ exports[`MakeScenarioSettings characterization > 'run scenario fails' 1`] = `
     "copy": [
       "["https://api.aios.co.il/functions/v1/webhook-google-ads-sync","הכתובת הועתקה"]",
     ],
-    "db:tenant_integrations": [
-      "[["select","*"],["eq","tenant_id","t1"],["eq","integration_type","make_api"],["maybeSingle"]]",
-    ],
     "invoke:make-api": [
-      "{"action":"list_scenarios","api_token":"tok","team_id":"9","region":"eu1"}",
-      "{"action":"run_scenario","api_token":"tok","team_id":"9","region":"eu1","scenario_id":"11"}",
+      "{"action":"list_scenarios","tenant_id":"t1","region":"eu1"}",
+      "{"action":"run_scenario","tenant_id":"t1","region":"eu1","scenario_id":"11"}",
     ],
     "onSync": [
       "1",
+    ],
+    "rpc:make_settings_status": [
+      "{"p_tenant_id":"t1"}",
     ],
     "toast.error": [
       ""שגיאה בהרצת הסנריו: run fail"",
@@ -69,16 +69,16 @@ exports[`MakeScenarioSettings characterization > 'run scenario' 1`] = `
 {
   "digest": "aea381fdf004716c",
   "log": {
-    "db:tenant_integrations": [
-      "[["select","*"],["eq","tenant_id","t1"],["eq","integration_type","make_api"],["maybeSingle"]]",
-    ],
     "inval": [
       "["crm-records","tb1","t1"]",
       "["crm-tables","t1"]",
     ],
     "invoke:make-api": [
-      "{"action":"list_scenarios","api_token":"tok","team_id":"9","region":"us1"}",
-      "{"action":"run_scenario","api_token":"tok","team_id":"9","region":"us1","scenario_id":"77"}",
+      "{"action":"list_scenarios","tenant_id":"t1","region":"us1"}",
+      "{"action":"run_scenario","tenant_id":"t1","region":"us1","scenario_id":"77"}",
+    ],
+    "rpc:make_settings_status": [
+      "{"p_tenant_id":"t1"}",
     ],
     "toast.success": [
       ""הסנריו הורץ בהצלחה! הנתונים יתעדכנו בקרוב."",
@@ -94,8 +94,8 @@ exports[`MakeScenarioSettings characterization > 'save fails' 1`] = `
     "db:crm_tables": [
       "[["update",{"integration_settings":{"make_scenario_id":"5","sync_schedule":"manual","make_webhook_url":null,"default_sync_range":"last_30_days"}}],["eq","id","tb1"]]",
     ],
-    "db:tenant_integrations": [
-      "[["select","*"],["eq","tenant_id","t1"],["eq","integration_type","make_api"],["maybeSingle"]]",
+    "rpc:make_settings_status": [
+      "{"p_tenant_id":"t1"}",
     ],
     "toast.error": [
       ""שגיאה בשמירת ההגדרות: save fail"",
@@ -108,11 +108,11 @@ exports[`MakeScenarioSettings characterization > 'webhook sync fails' 1`] = `
 {
   "digest": "1092bc090a4f777d",
   "log": {
-    "db:tenant_integrations": [
-      "[["select","*"],["eq","tenant_id","t1"],["eq","integration_type","make_api"],["maybeSingle"]]",
-    ],
     "fetch": [
       "["https://hook.eu1.make.com/a",{"method":"POST","headers":{"Content-Type":"application/json"},"body":"{\\"table_id\\":\\"tb1\\",\\"start_date\\":\\"2026-11-11\\",\\"end_date\\":\\"2026-12-11\\"}"}]",
+    ],
+    "rpc:make_settings_status": [
+      "{"p_tenant_id":"t1"}",
     ],
     "toast.error": [
       ""שגיאה בהפעלת הסנכרון: Webhook error: 500 - boom"",
@@ -125,9 +125,6 @@ exports[`MakeScenarioSettings characterization > 'webhook sync' 1`] = `
 {
   "digest": "be12dff48f8c3b64",
   "log": {
-    "db:tenant_integrations": [
-      "[["select","*"],["eq","tenant_id","t1"],["eq","integration_type","make_api"],["maybeSingle"]]",
-    ],
     "fetch": [
       "["https://hook.eu1.make.com/a",{"method":"POST","headers":{"Content-Type":"application/json"},"body":"{\\"table_id\\":\\"tb1\\",\\"start_date\\":\\"2026-12-04\\",\\"end_date\\":\\"2026-12-11\\"}"}]",
     ],
@@ -136,7 +133,10 @@ exports[`MakeScenarioSettings characterization > 'webhook sync' 1`] = `
       "["crm-tables","t1"]",
     ],
     "invoke:make-api": [
-      "{"action":"list_scenarios","api_token":"tok","team_id":"9","region":"eu1"}",
+      "{"action":"list_scenarios","tenant_id":"t1","region":"eu1"}",
+    ],
+    "rpc:make_settings_status": [
+      "{"p_tenant_id":"t1"}",
     ],
     "toast.success": [
       ""הסנכרון הופעל! הנתונים יתעדכנו בקרוב."",

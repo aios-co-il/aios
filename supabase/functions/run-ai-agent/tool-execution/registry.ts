@@ -6,6 +6,7 @@ import { memoryRoutes } from "./routes/memory.ts";
 import { taskMutationsRoutes } from "./routes/task-mutations.ts";
 import { clientListRoutes } from "./routes/client-list.ts";
 import { messagingRoutes } from "./routes/messaging.ts";
+import { reportScheduleRoutes } from "./routes/report-schedule.ts";
 import { delegationRoutes } from "./routes/delegation.ts";
 import { metaCampaignRoutes } from "./routes/meta-campaign.ts";
 import { campaignAlertRoutes } from "./routes/campaign-alert.ts";
@@ -17,7 +18,7 @@ import { onboardingRoutes } from "./routes/onboarding.ts";
 import { businessRecordRoutes } from "./routes/business-record.ts";
 import { automationToolRoutes } from "./routes/automation-tool.ts";
 import { adReportRoutes } from "./routes/ad-report.ts";
-import { knowledgeRoutes } from "./routes/knowledge.ts";
+import { knowledgeRoutes } from "../executors/kb/dispatch.ts";
 import { readersRoutes } from "./routes/readers.ts";
 import { conversationRoutes } from "./routes/conversation.ts";
 import { financeRoutes } from "./routes/finance.ts";
@@ -46,6 +47,7 @@ export const TOOL_ROUTES: Record<string, ToolRoute> = {
   ...taskMutationsRoutes,
   ...clientListRoutes,
   ...messagingRoutes,
+  ...reportScheduleRoutes,
   ...delegationRoutes,
   ...metaCampaignRoutes,
   ...campaignAlertRoutes,

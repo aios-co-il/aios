@@ -1,3 +1,4 @@
+import { assertEquals } from "jsr:@std/assert@1";
 import { assertSnapshot } from "jsr:@std/testing@1/snapshot";
 import { FakeTime } from "jsr:@std/testing@1/time";
 import {
@@ -109,7 +110,10 @@ Deno.test("refusals before Sumit is called", async (t) => {
     }),
   );
   const badUser = await run(paymentRequest(BODY), scenario({ user: false }));
-  const noTenant = await run(paymentRequest(BODY), scenario({ tenant: false }));
+  const stranger = await run(
+    paymentRequest(BODY),
+    scenario({ caller: "stranger" }),
+  );
   const noClient = await run(paymentRequest(BODY), scenario({ client: false }));
   const noIntegration = await run(
     paymentRequest(BODY),
@@ -117,7 +121,9 @@ Deno.test("refusals before Sumit is called", async (t) => {
   );
   const noCredentials = await run(
     paymentRequest(BODY),
-    scenario({ integration: { settings: { api_key: "k" } } }),
+    scenario({
+      integration: { api_key: "k", company_id: null, settings: null },
+    }),
   );
   const badJson = await run(paymentRequest("{not json"));
 
@@ -125,10 +131,71 @@ Deno.test("refusals before Sumit is called", async (t) => {
     preflight,
     noAuth,
     badUser,
-    noTenant,
+    stranger,
     noClient,
     noIntegration,
     noCredentials,
     badJson,
   });
 });
+
+Deno.test(
+  "credentials from the settings page or an older settings JSON both work",
+  async () => {
+    const columns = await run(paymentRequest(BODY));
+    const settingsJson = await run(
+      paymentRequest(BODY),
+      scenario({
+        integration: {
+          api_key: null,
+          company_id: null,
+          settings: { api_key: "old-key", company_id: 456 },
+        },
+      }),
+    );
+
+    assertEquals(columns.status, 200);
+    assertEquals(sumitCredentials(columns), {
+      CompanyID: 123,
+      APIKey: "sumit-key",
+    });
+    assertEquals(settingsJson.status, 200);
+    assertEquals(sumitCredentials(settingsJson), {
+      CompanyID: 456,
+      APIKey: "old-key",
+    });
+  },
+);
+
+Deno.test(
+  "the tenant comes from the client, so a user of several tenants and a super admin can create links",
+  async () => {
+    const member = await run(paymentRequest(BODY));
+    const superAdmin = await run(
+      paymentRequest(BODY),
+      scenario({ caller: "superAdmin" }),
+    );
+    const stranger = await run(
+      paymentRequest(BODY),
+      scenario({ caller: "stranger" }),
+    );
+
+    assertEquals(member.status, 200);
+    assertEquals(superAdmin.status, 200);
+    assertEquals(stranger.status, 404);
+    assertEquals(stranger.body, { error: "Client not found" });
+    assertEquals(
+      stranger.requests.some(({ url }) => url.includes("sumit.co.il")),
+      false,
+    );
+  },
+);
+
+/** The Credentials block of the request sent to Sumit. */
+function sumitCredentials(result: Awaited<ReturnType<typeof run>>) {
+  const call = result.requests.find(({ url }) => url.includes("sumit.co.il"));
+  const body = call?.body;
+  return typeof body === "object" && body !== null
+    ? Reflect.get(body, "Credentials")
+    : undefined;
+}

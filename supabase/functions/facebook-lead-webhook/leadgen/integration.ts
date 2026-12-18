@@ -1,5 +1,6 @@
 /** One form's mapping in a lead ads integration's settings. */
 export type FormMapping = {
+  page_id?: string;
   agency_id?: string | null;
   client_id?: string | null;
   tag_id?: string | null;

@@ -22,6 +22,8 @@ export interface ToolApproval {
   /** The board page marked with this message (workshop_artifact_id). */
   markedArtifactId?: string | null;
   outOfBand?: boolean;
+  /** The agent_approval_queue row whose approval runs this call. */
+  approvalId?: string | null;
   /** The client open in the workshop view (workshop_client_id). */
   viewClientId?: string | null;
   /** The project open on the workshop board (workshop_item_id). */
@@ -80,6 +82,8 @@ export interface ToolExecutionContext extends ToolCaller, ToolScope {
   waNotify?: ToolWhatsAppNotify | null;
   waChatScope?: WaChatScope | null;
   surface?: string | null;
+  /** agent_tasks row being executed when surface is `task` (run-agent-task). */
+  runningAgentTaskId?: string | null;
   conversationId?: string | null;
   approval: ToolApproval;
   appLinkOrigin?: string | null;

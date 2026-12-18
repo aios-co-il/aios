@@ -1,3 +1,5 @@
+import { z } from "npm:zod@3.25.76";
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { RETENTION_BATCH_LIMIT } from "../../_shared/client-retention.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
@@ -13,7 +15,6 @@ type BatchUpdateClientHealthArgs = {
   }>;
 };
 
-/** Preserves the existing batch_update_client_health executor and side-effect order. */
 export async function executeBatchUpdateClientHealth(
   args: BatchUpdateClientHealthArgs,
   context: ToolExecutionContext,
@@ -21,7 +22,7 @@ export async function executeBatchUpdateClientHealth(
   const {
     supabase,
     tenantId,
-    userId,
+    actorUserId,
     humanRequesterUserId,
     accessibleTenantIds,
     callerScope,
@@ -34,7 +35,7 @@ export async function executeBatchUpdateClientHealth(
   if (updates.length > RETENTION_BATCH_LIMIT) {
     throw new Error(`אפשר לעדכן עד ${RETENTION_BATCH_LIMIT} לקוחות בקריאה אחת`);
   }
-  let batchUserId = userId !== "system" ? userId : null;
+  let batchUserId = actorUserId;
   if (!batchUserId) {
     const { data: ownerRole } = await supabase
       .from("user_roles")
@@ -54,25 +55,29 @@ export async function executeBatchUpdateClientHealth(
   }> = [];
   for (const update of updates) {
     const clientId = update?.client_id;
-    const mood = update?.mood_status;
-    const note = typeof update?.note === "string" ? update.note.trim() : "";
-    if (!clientId || !mood || !note) {
-      results.push({
-        client_id: clientId || null,
-        success: false,
-        error: "חסר client_id, mood_status או note",
-      });
-      continue;
-    }
-    if (!["happy", "wavering", "churn_risk"].includes(mood)) {
-      results.push({
-        client_id: clientId,
-        success: false,
-        error: "mood_status לא חוקי",
-      });
-      continue;
-    }
     try {
+      const entry = batchHealthEntrySchema.parse(update);
+      const requestedMood = entry.mood_status;
+      const note = entry.note?.trim() || "";
+      if (!clientId || !requestedMood || !note) {
+        results.push({
+          client_id: clientId || null,
+          success: false,
+          error: "חסר client_id, mood_status או note",
+        });
+        continue;
+      }
+      const mood = (["happy", "wavering", "churn_risk"] as const).find(
+        (option) => option === requestedMood,
+      );
+      if (!mood) {
+        results.push({
+          client_id: clientId,
+          success: false,
+          error: "mood_status לא חוקי",
+        });
+        continue;
+      }
       await assertCallerCanAccessClient(supabase, clientId, callerScope);
       await setClientMoodStatus(supabase, {
         tenantId,
@@ -80,7 +85,7 @@ export async function executeBatchUpdateClientHealth(
         moodStatus: mood,
       });
       const commStatus =
-        update.communication_status ||
+        entry.communication_status ||
         (mood === "happy"
           ? "normal"
           : mood === "wavering"
@@ -133,3 +138,13 @@ export async function executeBatchUpdateClientHealth(
       "דווחי כמה עודכנו וכמה נכשלו. אסור לומר שנשלחה הודעה ללקוח.",
   };
 }
+
+const batchHealthEntrySchema = toolInputObjectSchema.pipe(
+  z.object({
+    mood_status: z.string().optional(),
+    note: z.string().optional().catch(undefined),
+    communication_status: z
+      .enum(["normal", "sensitive", "complaint"])
+      .optional(),
+  }),
+);

@@ -1,6 +1,6 @@
 import { syncClientAssets } from "../client-assets.ts";
 import { withBriefAnswers } from "../brief-answers.ts";
-import { type StartProjectPlan, planProject } from "../defaults.ts";
+import { type StartProjectPlan, planProject } from "../project-plan.ts";
 import { projectBrief } from "../project-brief.ts";
 import { publicUrlOf } from "../project-io.ts";
 import { openProjectRefusal } from "./open-project.ts";

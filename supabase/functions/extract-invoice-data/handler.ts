@@ -1,5 +1,6 @@
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { askOpenAi } from "./ask-openai.ts";
+import { callerUserId } from "./caller.ts";
 import { corsHeaders, jsonResponse } from "./http.ts";
 import { extractedUpdate, saveExtraction } from "./invoice-update.ts";
 import { readInvoiceFile } from "./invoice-file.ts";
@@ -11,6 +12,12 @@ export async function handleRequest(req: Request): Promise<Response> {
   }
 
   try {
+    // Only a member of the invoice's tenant (or a super admin) may have it read.
+    const userId = await callerUserId(req);
+    if (!userId) {
+      return jsonResponse({ error: "Unauthorized" }, 401);
+    }
+
     const { invoice_id } = await req.json();
     if (!invoice_id) {
       throw new Error("invoice_id required");
@@ -22,7 +29,7 @@ export async function handleRequest(req: Request): Promise<Response> {
     }
 
     const admin = serviceClient();
-    const { row, dataUrl } = await readInvoiceFile(admin, invoice_id);
+    const { row, dataUrl } = await readInvoiceFile(admin, invoice_id, userId);
     const answer = await askOpenAi(openaiKey, dataUrl);
     if (!answer.ok) {
       await markFailed(admin, invoice_id, answer.status);

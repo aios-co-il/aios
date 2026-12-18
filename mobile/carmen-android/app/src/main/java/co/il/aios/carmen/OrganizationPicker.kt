@@ -85,7 +85,8 @@ class OrganizationPicker(
                 if (activity.isFinishing) return@runOnUiThread
                 chosen.onSuccess {
                     render()
-                    Toast.makeText(activity, activity.getString(R.string.organization_saved, it.name), Toast.LENGTH_LONG).show()
+                    val savedMessage = CarmenLook.voice(activity).line(activity.getString(R.string.organization_saved, it.name))
+                    Toast.makeText(activity, savedMessage, Toast.LENGTH_LONG).show()
                     CarmenChat.reset()
                     // Show what the phone holds for the new organization now, and the server's once read.
                     onLookChanged()
@@ -109,7 +110,7 @@ class OrganizationPicker(
             CarmenChat.busy -> R.string.organization_during_answer
             else -> return false
         }
-        Toast.makeText(activity, reason, Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, CarmenLook.voice(activity).line(activity.getString(reason)), Toast.LENGTH_LONG).show()
         return true
     }
 

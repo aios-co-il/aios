@@ -1,13 +1,25 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import { callerMayReadInvoice } from "./caller.ts";
 
-/** The uploaded invoice's row and its file as a data URL for OpenAI. */
-export async function readInvoiceFile(admin: DbClient, invoiceId: string) {
+/**
+ * The uploaded invoice's row and its file as a data URL for OpenAI. Another
+ * tenant's invoice reads as not found, so its existence is not revealed.
+ */
+export async function readInvoiceFile(
+  admin: DbClient,
+  invoiceId: string,
+  userId: string,
+) {
   const { data: row, error: rowErr } = await admin
     .from("invoice_uploads")
     .select("id, file_path, mime_type, tenant_id")
     .eq("id", invoiceId)
     .single();
-  if (rowErr || !row) {
+  if (
+    rowErr ||
+    !row ||
+    !(await callerMayReadInvoice(admin, row.tenant_id, userId))
+  ) {
     throw new Error("invoice not found");
   }
 

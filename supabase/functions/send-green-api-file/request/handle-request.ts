@@ -1,5 +1,6 @@
 // send-green-api-file: a signed-in user sends a file (image, video, document
-// or voice) to a phone or group from a Green API line of their tenant.
+// or voice) to a phone or group from a Green API line of their tenant; a
+// service-role call (claude-send-as) sends a file by URL (service-send.ts).
 import { checkWhatsAppSend } from "../../_shared/integration-guard.ts";
 import { lineStore } from "../../_shared/report-sender/line-store.ts";
 import { sendKindColumns } from "../../_shared/client-card/send-kind.ts";
@@ -10,6 +11,7 @@ import {
   userClient,
 } from "../../_shared/supabase-clients.ts";
 import { internalError } from "../../_shared/telephony/response.ts";
+import { isServiceKey } from "../../_shared/timing-safe-equal.ts";
 import { legacyGreenLine } from "../line/legacy-line.ts";
 import { corsHeaders, reply } from "../respond.ts";
 import { uploadGreenFile } from "../send/green-upload.ts";
@@ -17,6 +19,7 @@ import { prepareGreenFileSend } from "../send/prepare.ts";
 import { saveSentFile } from "../send/save-sent-file.ts";
 import { bufferedFile, uploadFields } from "./read-upload.ts";
 import { resolveSendTenant } from "./resolve-tenant.ts";
+import { sendFileForService } from "./service-send.ts";
 
 /** Serves one request; errors become 500, and an upstream timeout 504. */
 export async function handleRequest(req: Request): Promise<Response> {
@@ -46,6 +49,10 @@ async function sendFile(req: Request): Promise<Response> {
   if (!authHeader) {
     return reply({ error: "Missing authorization header" }, 401);
   }
+  const token = authHeader.replace("Bearer ", "");
+  if (isServiceKey(token, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "")) {
+    return await sendFileForService(req);
+  }
   const client = userClient(authHeader);
   const userId = await signedInUser(client, authHeader);
   if (!userId) {
@@ -53,8 +60,8 @@ async function sendFile(req: Request): Promise<Response> {
   }
   const form = await req.formData();
   const fields = uploadFields(form);
-  // getUser admits signed-in users only: every send here is a person's, so
-  // an unnamed kind is "chat" and the client guard passes it.
+  // Past the service-key branch every send here is a person's, so an
+  // unnamed kind is "chat" and the client guard passes it.
   const isServiceRole = false;
   const sendColumns = sendKindColumns({
     sendKind: fields.sendKind,
@@ -75,6 +82,10 @@ async function sendFile(req: Request): Promise<Response> {
   );
   if (!tenantId) {
     return reply({ error: "Tenant not found" }, 404);
+  }
+  // A group the tenant does not own would otherwise fall through to a phone send.
+  if (fields.groupId && !groupChatId) {
+    return reply({ error: "contact_not_found" }, 400);
   }
   const admin = serviceClient();
   const send = await prepareGreenFileSend(

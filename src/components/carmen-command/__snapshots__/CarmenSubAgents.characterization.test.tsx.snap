@@ -1,0 +1,123 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CarmenSubAgents characterization > creates an agent: cancel, failed insert, then success 1`] = `
+[
+  [
+    [
+      "settings/agents/new-1",
+    ],
+  ],
+  [
+    [
+      "ai_agents",
+      "insert",
+      {
+        "active": true,
+        "engine": "gemini-3-flash",
+        "name": "טיוטה",
+        "talent": "כותב",
+        "tenant_id": "tenant-a",
+      },
+    ],
+    [
+      "ai_agents",
+      "select",
+      null,
+    ],
+    [
+      "ai_agents",
+      "single",
+      null,
+    ],
+    [
+      "toast",
+      "error",
+      "insert failed",
+    ],
+    [
+      "ai_agents",
+      "insert",
+      {
+        "active": true,
+        "engine": "gemini-3-flash",
+        "name": "טיוטה",
+        "talent": "כותב",
+        "tenant_id": "tenant-a",
+      },
+    ],
+    [
+      "ai_agents",
+      "select",
+      null,
+    ],
+    [
+      "ai_agents",
+      "single",
+      null,
+    ],
+    [
+      "ai_agents",
+      "select",
+      "*",
+    ],
+    [
+      "ai_agents",
+      "eq",
+      [
+        "tenant_id",
+        "tenant-a",
+      ],
+    ],
+    [
+      "ai_agents",
+      "order",
+      "created_at",
+    ],
+    [
+      "toast",
+      "success",
+      "הסוכן נוצר",
+    ],
+  ],
+]
+`;
+
+exports[`CarmenSubAgents characterization > lists sub-agents without Carmen and opens one 1`] = `"<div class="space-y-3" dir="rtl"><p class="text-sm text-muted-foreground">הסוכנים שעובדים תחת כרמן. כרמן מאצילה להם משימות; כל אחד עם מוח, כלים וידע משלו.</p><p class="text-sm text-muted-foreground">טוען…</p><ul class="space-y-1.5"></ul><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> סוכן חדש</button></div>"`;
+
+exports[`CarmenSubAgents characterization > lists sub-agents without Carmen and opens one 2`] = `"<div class="space-y-3" dir="rtl"><p class="text-sm text-muted-foreground">הסוכנים שעובדים תחת כרמן. כרמן מאצילה להם משימות; כל אחד עם מוח, כלים וידע משלו.</p><ul class="space-y-1.5"><li><button type="button" class="flex w-full items-center gap-3 rounded-lg border p-3 text-right hover:bg-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bot h-4 w-4 shrink-0 text-muted-foreground"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><span class="min-w-0 flex-1"><span class="block truncate font-medium">קופירייטר</span><span class="block truncate text-xs text-muted-foreground">מודעות</span></span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-foreground">gem-flash</div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left h-4 w-4 text-muted-foreground"><path d="m15 18-6-6 6-6"></path></svg></button></li><li><button type="button" class="flex w-full items-center gap-3 rounded-lg border p-3 text-right hover:bg-muted"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bot h-4 w-4 shrink-0 text-muted-foreground"><path d="M12 8V4H8"></path><rect width="16" height="12" x="4" y="8" rx="2"></rect><path d="M2 14h2"></path><path d="M20 14h2"></path><path d="M15 13v2"></path><path d="M9 13v2"></path></svg><span class="min-w-0 flex-1"><span class="block truncate font-medium">אנליסט</span></span><div class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80">כבוי</div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-left h-4 w-4 text-muted-foreground"><path d="m15 18-6-6 6-6"></path></svg></button></li></ul><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> סוכן חדש</button></div>"`;
+
+exports[`CarmenSubAgents characterization > lists sub-agents without Carmen and opens one 3`] = `
+[
+  [
+    "ai_agents",
+    "select",
+    "*",
+  ],
+  [
+    "ai_agents",
+    "eq",
+    [
+      "tenant_id",
+      "tenant-a",
+    ],
+  ],
+  [
+    "ai_agents",
+    "order",
+    "created_at",
+  ],
+]
+`;
+
+exports[`CarmenSubAgents characterization > opens the editor for an agent id, or says it was not found 1`] = `"<p class="text-sm text-muted-foreground">טוען…</p>"`;
+
+exports[`CarmenSubAgents characterization > opens the editor for an agent id, or says it was not found 2`] = `"<div class="-mx-4 -mt-4 flex min-h-[70vh] flex-col"><div>editor:a1:true:agent,embedded,onManageKeys</div></div>"`;
+
+exports[`CarmenSubAgents characterization > shows the empty state, and nothing loads without a tenant 1`] = `"<div class="space-y-3" dir="rtl"><p class="text-sm text-muted-foreground">הסוכנים שעובדים תחת כרמן. כרמן מאצילה להם משימות; כל אחד עם מוח, כלים וידע משלו.</p><ul class="space-y-1.5"></ul><p class="text-sm text-muted-foreground">אין עדיין סוכני משנה.</p><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> סוכן חדש</button></div>"`;
+
+exports[`CarmenSubAgents characterization > shows the empty state, and nothing loads without a tenant 2`] = `
+[
+  "<div class="space-y-3" dir="rtl"><p class="text-sm text-muted-foreground">הסוכנים שעובדים תחת כרמן. כרמן מאצילה להם משימות; כל אחד עם מוח, כלים וידע משלו.</p><ul class="space-y-1.5"></ul><p class="text-sm text-muted-foreground">אין עדיין סוכני משנה.</p><button class="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:size-4 [&amp;_svg]:shrink-0 border border-input bg-card shadow-elevation-1 hover:bg-accent hover:text-accent-foreground h-9 rounded-md px-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus h-4 w-4"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg> סוכן חדש</button></div>",
+  [],
+]
+`;

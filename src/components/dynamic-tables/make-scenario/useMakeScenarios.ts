@@ -2,35 +2,45 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { MakeApiSettings, MakeScenario } from "./makeScenarioTypes";
 
-/** Reads the tenant's Make.com API connection row. */
-async function fetchMakeSettings(tenantId: string | undefined) {
+/** Reads the tenant's Make.com connection without its token (make_settings_status). */
+async function fetchMakeSettings(
+  tenantId: string | undefined,
+): Promise<MakeApiSettings | null> {
   if (!tenantId) {
     return null;
   }
-  const { data, error } = await supabase
-    .from("tenant_integrations")
-    .select("*")
-    .eq("tenant_id", tenantId)
-    .eq("integration_type", "make_api")
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("make_settings_status", {
+    p_tenant_id: tenantId,
+  });
   if (error) {
     throw error;
   }
-  return data;
+  const status = data as {
+    has_token?: boolean;
+    settings?: { team_id?: string; region?: string };
+  } | null;
+  if (!status) {
+    return null;
+  }
+  return {
+    tenant_id: tenantId,
+    has_token: !!status.has_token,
+    team_id: status.settings?.team_id,
+    region: status.settings?.region,
+  };
 }
 
 /** Lists the team's scenarios; failures show as an empty list. */
 async function fetchMakeScenarios(
   api: MakeApiSettings | null,
 ): Promise<Array<MakeScenario>> {
-  if (!api?.api_token || !api?.team_id) {
+  if (!api?.has_token || !api?.team_id) {
     return [];
   }
   const { data, error } = await supabase.functions.invoke("make-api", {
     body: {
       action: "list_scenarios",
-      api_token: api.api_token,
-      team_id: api.team_id,
+      tenant_id: api.tenant_id,
       region: api.region || "eu1",
     },
   });
@@ -43,17 +53,16 @@ async function fetchMakeScenarios(
 
 /** Loads the tenant's Make.com connection and its scenarios. */
 export function useMakeScenarios(tenantId: string | undefined) {
-  const { data: makeSettings } = useQuery({
+  const { data: makeApiSettings = null } = useQuery({
     queryKey: ["make-settings", tenantId],
     queryFn: () => fetchMakeSettings(tenantId),
     enabled: !!tenantId,
   });
-  const makeApiSettings = makeSettings?.settings as MakeApiSettings | null;
 
   const { data: scenarios = [], isLoading: loadingScenarios } = useQuery({
     queryKey: ["make-scenarios", tenantId],
     queryFn: () => fetchMakeScenarios(makeApiSettings),
-    enabled: !!makeApiSettings?.api_token && !!makeApiSettings?.team_id,
+    enabled: !!makeApiSettings?.has_token && !!makeApiSettings?.team_id,
   });
 
   return { makeApiSettings, scenarios, loadingScenarios };

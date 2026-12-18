@@ -1,5 +1,6 @@
 // ElevenLabs Creatify Aurora lip sync (see lipsync.ts for the providers' shape).
-import { elevenLabsBaseUrl, imageMime } from "./elevenlabs.ts";
+import { imageMime } from "./elevenlabs.ts";
+import { elevenLabsBase } from "./elevenlabsApi.ts";
 import { providerJson } from "./json.ts";
 import type { ElevenLabsFlowResponse } from "./responses.ts";
 import type {
@@ -58,14 +59,11 @@ export function elevenLabsLipsyncProvider({
     needs: "image",
     estimate: estimateFor("elevenlabs"),
     async submit(input: MediaInput): Promise<SubmitResult> {
-      const response = await fetchImpl(
-        `${elevenLabsBaseUrl()}/v1/flows/video`,
-        {
-          method: "POST",
-          headers: auth(),
-          body: JSON.stringify(elevenLabsLipsyncBody(input)),
-        },
-      );
+      const response = await fetchImpl(`${elevenLabsBase()}/v1/flows/video`, {
+        method: "POST",
+        headers: auth(),
+        body: JSON.stringify(elevenLabsLipsyncBody(input)),
+      });
       const data = await providerJson<ElevenLabsFlowResponse>(response);
       if (!response.ok) {
         throw new Error(
@@ -79,7 +77,7 @@ export function elevenLabsLipsyncProvider({
     },
     async poll(jobId: string): Promise<PollResult> {
       const response = await fetchImpl(
-        `${elevenLabsBaseUrl()}/v1/flows/video/${encodeURIComponent(jobId)}`,
+        `${elevenLabsBase()}/v1/flows/video/${encodeURIComponent(jobId)}`,
         { headers: auth() },
       );
       const data = await providerJson<ElevenLabsFlowResponse>(response);

@@ -1,9 +1,7 @@
 import { buildDesignedCopyLayers } from "./designedLayers.ts";
 import { ensureLogoLayer } from "./designed/logo-layer.ts";
-import {
-  pickVariationComposition,
-  type CompositionId,
-} from "./compositions.ts";
+import { pickVariationComposition } from "./compositions.ts";
+import type { CompositionId } from "./compositions-catalog.ts";
 import type {
   CreativeFormat,
   CreativeLayer,

@@ -16,6 +16,7 @@ import {
   settleReaction,
 } from "./inbound.ts";
 import type { HandOffOutcome } from "./hand-off.ts";
+import { zonedClock } from "../time/zoned-clock.ts";
 
 const ACK_PROVIDER = "carmen_project_group_ack";
 const ACK_WINDOW_MS = 10 * 60_000;
@@ -24,13 +25,7 @@ const LAST_HOUR = 21;
 
 /** Whether `now` falls between 07:00 and 21:00 in Israel. */
 export function isAckHour(now: Date): boolean {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Jerusalem",
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(now),
-  );
+  const { hour } = zonedClock(now);
   return hour >= FIRST_HOUR && hour < LAST_HOUR;
 }
 

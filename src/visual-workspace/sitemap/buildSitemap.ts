@@ -1,17 +1,15 @@
 import type { MenuItem } from "@/hooks/useMenuItems";
 import {
-  INTEGRATION_SETTINGS,
   MENU_TABS,
   type MenuModule,
   type MenuTab,
   type MenuTabId,
   ORPHAN_MODULES,
-  SUB_MODULES,
-  parseParentMenuKey,
 } from "@/lib/menuStructure";
 
 import { buildNode, findModuleByKey, specialColumn } from "./sitemapNodes";
 import { type SidebarOverlay, computeSidebarOverlay } from "./sidebarOverlay";
+import { indexMenuItems } from "./sitemapIndex";
 
 /** One module on the sitemap, with its sub-pages and tenant overrides. */
 export type SitemapNode = {
@@ -40,33 +38,11 @@ export function buildSitemap(menuItems: Array<MenuItem>): {
   /** Overlay map for AppSidebar consumption. */
   overlay: SidebarOverlay;
 } {
-  // 1. Index overrides by key
-  const itemByKey = new Map<string, MenuItem>();
-  for (const m of menuItems) {
-    itemByKey.set(m.menu_key, m);
-  }
+  const { itemByKey, childrenByParent, moduleHomeOverrides } =
+    indexMenuItems(menuItems);
 
-  // 2. Map sub-modules / integration settings by parent
-  const childrenByParent = new Map<string, Array<MenuModule>>();
-  for (const sub of [...SUB_MODULES, ...INTEGRATION_SETTINGS]) {
-    const arr = childrenByParent.get(sub.parentKey) || [];
-    arr.push(sub);
-    childrenByParent.set(sub.parentKey, arr);
-  }
-
-  // 3. For each tab+section, gather default modules, then apply re-parent overrides
+  // For each tab+section, gather default modules, then apply re-parent overrides
   type CK = string;
-  const moduleHomeOverrides = new Map<
-    string,
-    { tabId: MenuTabId; sectionLabel: string }
-  >();
-  for (const m of menuItems) {
-    const parsed = parseParentMenuKey(m.parent_menu_key);
-    if (parsed) {
-      moduleHomeOverrides.set(m.menu_key, parsed);
-    }
-  }
-
   const columnsMap = new Map<CK, SitemapColumn>();
   /** The column of a tab section, created on first use. */
   function ensureColumn(tab: MenuTab, sectionLabel: string): SitemapColumn {

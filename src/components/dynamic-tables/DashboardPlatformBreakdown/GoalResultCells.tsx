@@ -1,10 +1,8 @@
 import { TableCell } from "@/components/ui/table";
-import {
-  formatGoalMoney,
-  formatGoalRoas,
-  type GoalMoneyPart,
-} from "@/lib/dashboardGoalMoney";
+import { formatGoalMoney, type GoalMoneyPart } from "@/lib/dashboardGoalMoney";
 import type { GoogleAdsFormatters } from "../GoogleAdsCampaignSection/types";
+import { EmptyCells } from "./EmptyCells";
+import { SplitSalesCells } from "./SplitSalesCells";
 
 /**
  * Add-to-cart, purchases, cost per purchase, revenue and ROAS; dashes for a
@@ -110,50 +108,6 @@ export function LeadCells({
             ? format.formatCurrency(figures.cpl)
             : "-"}
       </TableCell>
-    </>
-  );
-}
-
-/** Dashes for the columns a row's goal is not measured on. */
-function EmptyCells({ count }: { count: number }) {
-  return (
-    <>
-      {Array.from({ length: count }, (_, index) => (
-        <TableCell key={index}>-</TableCell>
-      ))}
-    </>
-  );
-}
-
-/** The sales cells of a total whose campaigns spent in several currencies. */
-function SplitSalesCells({
-  figures,
-  split,
-  format,
-  withValue,
-}: {
-  figures: { addToCart: number; addToCartTracked: boolean; purchases: number };
-  split: Array<GoalMoneyPart>;
-  format: GoogleAdsFormatters;
-  withValue: boolean;
-}) {
-  return (
-    <>
-      <TableCell>
-        {figures.addToCartTracked
-          ? format.formatNumber(figures.addToCart)
-          : "-"}
-      </TableCell>
-      <TableCell>{format.formatNumber(figures.purchases)}</TableCell>
-      <TableCell>
-        {formatGoalMoney(split, (m) => m.spend, { count: (m) => m.purchases })}
-      </TableCell>
-      {withValue && (
-        <>
-          <TableCell>{formatGoalMoney(split, (m) => m.revenue)}</TableCell>
-          <TableCell>{formatGoalRoas(split)}</TableCell>
-        </>
-      )}
     </>
   );
 }

@@ -35,7 +35,7 @@ export function GaDomainSearch({
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
 
-  const search = async () => {
+  async function search() {
     const query = domain.trim();
     if (!query || pending || connections.length === 0) {
       return;
@@ -89,7 +89,7 @@ export function GaDomainSearch({
     } finally {
       setPending(false);
     }
-  };
+  }
 
   return (
     <div className="space-y-2">

@@ -270,6 +270,11 @@
         }
       },
       {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/crm_tables?select=tenant_id%2Clast_sync_outcome&integration_type=eq.google_ads&campaign_active=not.is.false&last_sync_attempt_at=gte.2026-11-25T11%3A45%3A00.000Z",
+        "body": null
+      },
+      {
         "method": "POST",
         "url": "this-project.supabase.co/functions/v1/campaign-pulse-snapshot",
         "body": {

@@ -97,7 +97,13 @@ Deno.test(
     assertEquals(url.searchParams.get("tenant_id"), "in.(t1)");
     assertEquals(url.searchParams.get("id"), "in.(table-a)");
     assertEquals(url.searchParams.get("client_id"), "in.(client-a)");
-    assertEquals(write.body, { campaign_active: true });
+    const { campaign_active_changed_at: stampedAt, ...body } = write.body;
+    assertEquals(typeof stampedAt, "string");
+    assertEquals(body, {
+      campaign_active: true,
+      campaign_active_changed_by: null,
+      campaign_active_changed_via: "carmen",
+    });
   },
 );
 

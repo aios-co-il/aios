@@ -1,34 +1,30 @@
-export const LONG_TRANSCRIPT_THRESHOLD = 18_000;
-export const TRANSCRIPT_CHUNK_SIZE = 14_000;
+import { EXTRAS_MARKER } from "./meeting-summary/claude-answer.ts";
+import { SUMMARY_EXTRAS_SYSTEM_PROMPT } from "./meeting-summary/extras-prompt.ts";
 
-const SUMMARY_STRUCTURE = `מבנה הסיכום (בסדר הזה):
+/** Mandatory sections on every meeting summary (all summary paths). */
+export const MEETING_SUMMARY_SECTION_TEMPLATE = `מבנה הסיכום (חובה — בסדר הזה, כותרות ## בדיוק כפי שנכתבו):
+
 ## תקציר מנהלים
-5–8 משפטים שמסכמים את מטרת הפגישה, הנושאים המרכזיים והתוצאות בפועל.
+3–6 נקודות (•) עם מטרת הפגישה, התוצאות והדגשים העסקיים.
 
 ## נושאים שנדונו
-לכל נושא מהותי: כותרת קצרה (###) ופירוט של העובדות, הנתונים, הסטטוסים, החלופות והעמדות השונות שעלו. אל תאחד פריטים שונים לכותרת כללית אם האיחוד משמיט פרטים.
+לכל נושא מהותי: כותרת ### ופירוט עובדות, מספרים, סטטוסים והחלופות. אל תאחד נושאים אם האיחוד משמיט פרטים.
 
 ## החלטות
-רק החלטות שהתקבלו במפורש. ציין מי קיבל/אישר אותן כאשר הדבר ברור מהמקור. הצעה, התלבטות או שאלה פתוחה אינן החלטה.
+רק החלטות שהתקבלו במפורש. מי אישר, כשברור מהמקור. הצעה או שאלה פתוחה אינן החלטה.
 
 ## משימות לביצוע
-טבלה: | משימה | אחראי | דדליין |
-כל פעולה שהתחייבו לבצע בשורה נפרדת. אם אחראי או דדליין לא נאמרו במפורש, כתוב "לא צוין" — לעולם אל תשלים אותם לפי ההיגיון.
+טבלת Markdown בפורמט:
+| משימה | אחראי | דדליין |
+כל התחייבות לפעולה בשורה נפרדת. אם אחראי או דדליין לא נאמרו במפורש — "לא צוין". אל תמציא.
 
-## שאלות פתוחות ונושאים להכרעה
-התלבטויות, בדיקות שטרם הושלמו והחלטות שנדחו.
-
-## רעיונות והצעות שעלו
-רעיונות, הצעות וכיווני פעולה שמישהו העלה בפגישה גם אם לא התקבלה עליהם החלטה. לכל רעיון: מי העלה, מה ההצעה ומה הייתה התגובה.
-
-## נקודות חשובות
-נקודות כאב, הזדמנויות, סיכונים, תלות בחומרים או דגשים מקצועיים שעלו.
-
-## ציטוטים מרכזיים
-עד 4 ציטוטים קצרים ורק אם ניתן לשחזר את הניסוח מהתמלול בביטחון. כל ציטוט עם שם הדובר; אין לנסח ציטוט חדש.
+## שאלות פתוחות
+התלבטויות, מידע חסר, בדיקות שלא הושלמו והחלטות שנדחו.
 
 ## שלבים הבאים
-מה קורה אחרי הפגישה, כולל מועדים ופגישות המשך רק אם נאמרו במפורש.`;
+מה קורה אחרי הפגישה: מועדים, פגישות המשך ותלויות — רק אם נאמרו במפורש.`;
+
+const SUMMARY_STRUCTURE = MEETING_SUMMARY_SECTION_TEMPLATE;
 
 export const MEETING_SUMMARY_SYSTEM_PROMPT = `אתה עוזר מקצועי לסיכום פגישות עסקיות. כתוב סיכום מפורט, ברור ומאורגן בעברית, בפורמט Markdown.
 
@@ -76,165 +72,34 @@ export function buildMeetingSummaryCursorTask(
   recordingInfo: string,
   focusPrompt: string,
 ): string {
-  return `Task: write one Hebrew Markdown meeting summary for this recording and send only that summary back to AIOS. Do not edit files, do not open a pull request, and do not create another agent.
+  return `Task: write one Hebrew Markdown meeting summary for this recording and send it back to AIOS. Do not edit files, do not open a pull request, and do not create another agent.
 אתה מסכם פגישה עסקית עבור AIOS. אל תערוך קוד, אל תפתח PR ואל תשנה קבצים.
-החזר רק את סיכום ה-Markdown בעברית, בלי הקדמה ובלי קישור.
 
 ${MEETING_SUMMARY_SYSTEM_PROMPT}
 
 ${buildSummaryUserPrompt(source, recordingInfo, focusPrompt)}
 
 אם התמלול נפתח בשיחת חימום על לקוח אחר לפני שהלקוח של הפגישה מצטרף, רשום את זה בהערה קצרה ואל תערבב החלטות בין הלקוחות.
-שמור כל מספר, תאריך, שם, מחיר ויעד כפי שנאמרו. הבחן בין החלטה שהתקבלה, הצעה, ושאלה שעוד פתוחה.`;
+שמור כל מספר, תאריך, שם, מחיר ויעד כפי שנאמרו. הבחן בין החלטה שהתקבלה, הצעה, ושאלה שעוד פתוחה.
+
+לאחר הסיכום, בשורה נפרדת כתוב בדיוק: ${EXTRAS_MARKER}
+ואחריו אובייקט JSON אחד (בלי markdown fence) עם {"short": "...", "tasks": [{"title","owner","due_date","due_text"}]} לפי חוקי ה-extras למטה.
+התשובה ל-AIOS = הסיכום + שורת הסימון + ה-JSON, בלי הקדמה ובלי קישורים.
+
+--- Extras rules ---
+${SUMMARY_EXTRAS_SYSTEM_PROMPT}`;
 }
 
-export type MeetingSummaryTargetType =
-  "client" | "lead" | "campaigner" | "agency";
-
-export interface MeetingSummaryJob {
-  recording_id: string;
-  target_type: MeetingSummaryTargetType;
-  target_id: string;
-  target_name: string;
-  tenant_id: string;
-  created_by: string | null;
-  client_id: string | null;
-  brief_source: string;
-  /** The recording was unrecognized, so its summary may assign a client (AIO-563). */
-  assign_client_from_summary: boolean;
-}
-
-const SUMMARY_TARGET_TYPES = new Set<MeetingSummaryTargetType>([
-  "client",
-  "lead",
-  "campaigner",
-  "agency",
-]);
-
-export function meetingSummaryJobFromMetadata(
-  metadata: unknown,
-): MeetingSummaryJob | null {
-  if (!metadata || typeof metadata !== "object") {
-    return null;
-  }
-  const meta = metadata as Record<string, unknown>;
-  if (meta.purpose !== "meeting_summary") {
-    return null;
-  }
-  const targetType = String(meta.target_type || "");
-  if (!SUMMARY_TARGET_TYPES.has(targetType as MeetingSummaryTargetType)) {
-    return null;
-  }
-  const recordingId = String(meta.recording_id || "").trim();
-  const targetId = String(meta.target_id || "").trim();
-  const tenantId = String(meta.tenant_id || "").trim();
-  const targetName = String(meta.target_name || "").trim();
-  if (!recordingId || !targetId || !tenantId || !targetName) {
-    return null;
-  }
-  return {
-    recording_id: recordingId,
-    target_type: targetType as MeetingSummaryTargetType,
-    target_id: targetId,
-    target_name: targetName,
-    tenant_id: tenantId,
-    created_by: meta.created_by ? String(meta.created_by) : null,
-    client_id: meta.client_id ? String(meta.client_id) : null,
-    brief_source: meta.brief_source
-      ? String(meta.brief_source)
-      : "zoom_meeting",
-    assign_client_from_summary: meta.assign_client_from_summary === true,
-  };
-}
-
-export function buildExtractionSystemPrompt(
-  chunkNumber: number,
-  totalChunks: number,
-): string {
-  return `אתה מבצע שלב חילוץ עובדות מתוך חלק ${chunkNumber} מתוך ${totalChunks} של תמלול פגישה. אל תסכם באופן כללי ואל תדלג על פרטים אופרטיביים.
-
-חלץ בעברית, בנקודות מפורטות:
-1. כל נושא מהותי והפרטים הקונקרטיים שנאמרו עליו.
-2. סטטוס נוכחי של כל פריט, קמפיין, מוצר או תהליך שהוזכר.
-3. כל החלטה מפורשת, בנפרד מהצעה או דעה.
-4. כל משימה או התחייבות, עם אחראי ודדליין רק אם נאמרו במפורש.
-5. כל שאלה פתוחה, התלבטות, בדיקה או תלות בחומרים.
-6. מספרים, תאריכים, שמות ויעדים כפי שנאמרו.
-7. עד שני ציטוטים מילוליים חשובים, עם דובר וחותמת זמן אם קיימת.
-
-אל תמציא מידע, אל תסיק דדליין מתאריך אחר ואל תפתור סתירות. כשיש תיקון בתוך השיחה, תעד את התיקון. הפלט ישמש לסיכום סופי ולכן עדיף לכלול פרט מהותי מאשר לקצר.`;
-}
-
-export function splitTranscript(
-  transcript: string,
-  maxChars = TRANSCRIPT_CHUNK_SIZE,
-): Array<string> {
-  if (transcript.length <= maxChars) {
-    return [transcript];
-  }
-
-  const lines = transcript.split("\n");
-  const chunks: Array<string> = [];
-  let current: Array<string> = [];
-  let currentLength = 0;
-
-  const flush = () => {
-    if (current.length === 0) {
-      return;
-    }
-    chunks.push(current.join("\n"));
-    current = [];
-    currentLength = 0;
-  };
-
-  for (const line of lines) {
-    const additions = line.length + (current.length > 0 ? 1 : 0);
-    if (current.length > 0 && currentLength + additions > maxChars) {
-      flush();
-    }
-
-    if (line.length <= maxChars) {
-      current.push(line);
-      currentLength += line.length + (current.length > 1 ? 1 : 0);
-      continue;
-    }
-
-    flush();
-    for (let offset = 0; offset < line.length; offset += maxChars) {
-      chunks.push(line.slice(offset, offset + maxChars));
-    }
-  }
-
-  flush();
-  return chunks;
-}
-
-export type SummaryCompletion = (
-  systemPrompt: string,
-  userPrompt: string,
-  maxCompletionTokens: number,
-) => Promise<string>;
-
-export async function prepareDetailedSummarySource(
-  transcript: string,
-  complete: SummaryCompletion,
-): Promise<string> {
-  if (transcript.length <= LONG_TRANSCRIPT_THRESHOLD) {
-    return transcript;
-  }
-
-  const chunks = splitTranscript(transcript);
-  const extractedChunks = await Promise.all(
-    chunks.map((chunk, index) =>
-      complete(
-        buildExtractionSystemPrompt(index + 1, chunks.length),
-        `חלק ${index + 1} מתוך ${chunks.length}:\n\n${chunk}`,
-        4_000,
-      ),
-    ),
-  );
-
-  return extractedChunks
-    .map((notes, index) => `### ממצאים מחלק ${index + 1}\n${notes}`)
-    .join("\n\n");
-}
+export {
+  type MeetingSummaryJob,
+  meetingSummaryJobFromMetadata,
+  type MeetingSummaryTargetType,
+} from "./meeting-summary/job.ts";
+export {
+  buildExtractionSystemPrompt,
+  LONG_TRANSCRIPT_THRESHOLD,
+  prepareDetailedSummarySource,
+  splitTranscript,
+  type SummaryCompletion,
+  TRANSCRIPT_CHUNK_SIZE,
+} from "./meeting-summary/long-transcript.ts";

@@ -201,7 +201,7 @@ export function EditUserAgenciesDialog({
     },
   });
 
-  const handleSave = async () => {
+  async function handleSave() {
     if (!hasAssignment) {
       toast.error(
         "לא ניתן לעדכן סוכנויות: המשתמש לא משויך לקמפיינר או לאיש מכירות",
@@ -212,30 +212,16 @@ export function EditUserAgenciesDialog({
     try {
       // Handle based on user type
       if (userType === "sales_person" && userProfile?.sales_person_id) {
-        const salesPersonId = userProfile.sales_person_id;
-        // Update sales_person_agencies
-        const { error: deleteError } = await supabase
-          .from("sales_person_agencies")
-          .delete()
-          .eq("sales_person_id", userProfile.sales_person_id);
+        const { error: replaceError } = await supabase.rpc(
+          "replace_sales_person_agencies",
+          {
+            p_sales_person_id: userProfile.sales_person_id,
+            p_agency_ids: selectedAgencies,
+          },
+        );
 
-        if (deleteError) {
-          throw deleteError;
-        }
-
-        if (selectedAgencies.length > 0) {
-          const { error: insertError } = await supabase
-            .from("sales_person_agencies")
-            .insert(
-              selectedAgencies.map((agencyId) => ({
-                sales_person_id: salesPersonId,
-                agency_id: agencyId,
-              })),
-            );
-
-          if (insertError) {
-            throw insertError;
-          }
+        if (replaceError) {
+          throw replaceError;
         }
 
         queryClient.invalidateQueries({
@@ -251,7 +237,7 @@ export function EditUserAgenciesDialog({
     } catch (error: any) {
       toast.error("שגיאה בעדכון סוכנויות: " + error.message);
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

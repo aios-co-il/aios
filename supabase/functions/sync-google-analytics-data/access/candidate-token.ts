@@ -5,6 +5,7 @@ import {
   type GaSettings,
   googleClient,
 } from "./stored-connection.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 /**
  * A candidate connection's token, refreshed and saved when stale or forced.
@@ -27,17 +28,11 @@ export async function candidateToken(
   }
 
   const { clientId, clientSecret } = googleClient();
-  const refreshResponse = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: String(refreshToken),
-      grant_type: "refresh_token",
-    }),
-  });
-  const refreshData = await refreshResponse.json();
+  const refreshResponse = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    String(refreshToken),
+  );
+  const refreshData = refreshResponse.data;
   if (!refreshResponse.ok || !refreshData.access_token) {
     throw new Error("refresh_failed");
   }

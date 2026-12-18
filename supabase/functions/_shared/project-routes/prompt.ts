@@ -11,6 +11,7 @@ const CHANNEL_NAME = {
 } as const;
 
 import type { ProjectFile } from "./files.ts";
+import type { GroupSenderRole } from "./group-sender.ts";
 
 /** One daily-picture item from the user's shared memory (aios#1752). */
 export type DailyPictureItem = {
@@ -30,6 +31,8 @@ export function buildProjectPrompt(args: {
   tenantId: string;
   channel: keyof typeof CHANNEL_NAME;
   callerName: string | null;
+  /** Set for a group message: who its author is; the answer is read by the whole group. */
+  groupSenderRole?: GroupSenderRole;
   supabaseProjectRef: string;
   /** Files the user sent with the request, as links that expire. */
   files?: ReadonlyArray<ProjectFile>;
@@ -49,6 +52,7 @@ export function buildProjectPrompt(args: {
     "",
     `--- AIOS · Carmen ${args.label} ---`,
     `Sent through Carmen${from}, via ${CHANNEL_NAME[args.channel]}.`,
+    ...groupSection(args.groupSenderRole),
     `request_id: ${args.requestId}`,
     `conversation_id: ${args.conversationId}`,
     `tenant_id: ${args.tenantId}`,
@@ -73,6 +77,37 @@ export function buildProjectPrompt(args: {
     "project takes Carmen's requests over by running, with its own session id,",
     `select public.claude_project_attach('${args.routeId}'::uuid, '<session id>');`,
   ].join("\n");
+}
+
+/** What the author is to the project, in the words the group rules use. */
+const GROUP_ROLE_NAME: Record<GroupSenderRole, string> = {
+  owner: "the owner of this project",
+  team: "a member of the agency's team, not the owner",
+  client: "a client's contact, not the owner",
+  unknown: "someone AIOS does not know, not the owner",
+};
+
+/**
+ * For a group message: the answer is read by everyone in the group, so it holds nothing
+ * sensitive, and only the owner's own words may start a change.
+ */
+function groupSection(role: GroupSenderRole | undefined): Array<string> {
+  if (!role) {
+    return [];
+  }
+  return [
+    `This came from a WhatsApp group; its author is ${GROUP_ROLE_NAME[role]}.`,
+    "Every member of the group reads your answer. Keep out of it anything sensitive: other",
+    "clients' or organizations' data, money and pricing, credentials and keys, phone numbers,",
+    "personal details, and internal notes about people. Answer only about this group's own work.",
+    ...(role === "owner"
+      ? []
+      : [
+          "Only the owner may start a change. For anything that writes or sends (Production data,",
+          "messages to clients or other people, deploys, merges, deletions, spending), tell the",
+          "author the owner must approve, and ask the owner with claude_project_notify below.",
+        ]),
+  ];
 }
 
 /** The project ref of a https://<ref>.supabase.co URL, "" for any other address. */

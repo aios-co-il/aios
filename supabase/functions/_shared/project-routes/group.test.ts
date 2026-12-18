@@ -28,6 +28,7 @@ const ROUTE = {
   allowed_phones: [],
   emoji: null,
   is_default: false,
+  engine: "claude",
 };
 
 type Tables = {

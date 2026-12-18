@@ -1,7 +1,7 @@
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { authenticateCaller } from "./caller.ts";
 import { corsHeaders, HttpError, jsonResponse } from "./http.ts";
-import { findClient, findSumitCredentials, findTenantId } from "./lookups.ts";
+import { findCallerClient, findSumitCredentials } from "./lookups.ts";
 import { savePaymentLink } from "./payment-link.ts";
 import { createPaymentPage } from "./sumit-api.ts";
 
@@ -33,8 +33,11 @@ export async function handleRequest(req: Request): Promise<Response> {
       expirationDays = 30,
     }: PaymentRequest = await req.json();
 
-    const tenantId = await findTenantId(supabase, user.id);
-    const client = await findClient(supabase, tenantId, clientId);
+    const { tenantId, client } = await findCallerClient(
+      supabase,
+      user.id,
+      clientId,
+    );
     const credentials = await findSumitCredentials(supabase, tenantId);
     const page = await createPaymentPage(credentials, client, {
       description,

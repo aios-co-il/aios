@@ -1,40 +1,12 @@
 import { Check } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { CarmenOrb } from "@/components/carmen/CarmenOrb";
-import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
 import { MiniMeGenderPicker } from "@/components/carmen/MiniMe/MiniMeGenderPicker";
-import { CarmenPortrait } from "@/components/carmen-profile/CarmenPortrait";
-import {
-  type CarmenAvatarStyle,
-  useCarmenAvatarStyle,
-} from "@/hooks/useCarmenAvatarStyle";
+import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
 import { useUserRole } from "@/hooks/useUserRole";
 import { cn } from "@/lib/utils";
-import type { KeyboardEvent } from "react";
-import { CARMEN_ROLES } from "../../../supabase/functions/_shared/carmen/skin-roles";
-
-const OPTIONS: Array<{
-  style: CarmenAvatarStyle;
-  title: string;
-  description: string;
-}> = [
-  {
-    style: "orbs",
-    title: "ספירות",
-    description: "ספירת זכוכית בצבע של כל סקין. ברירת המחדל של המערכת.",
-  },
-  {
-    style: "minime",
-    title: "Mini Me",
-    description:
-      "דמות זכוכית עם עיניים גדולות וזרת בפה, בצבע ובאביזר של כל סקין, בסט זכר או נקבה.",
-  },
-  {
-    style: "character",
-    title: "כרמן",
-    description: "הדמות המאוירת של כרמן והפורטרטים של הסקינים.",
-  },
-];
+import { OPTIONS, selectWithArrows } from "./style-picker/styleOptions";
+import { StylePreview } from "./style-picker/StylePreview";
+import { CarmenMinimePackPicker } from "./CarmenMinimePackPicker";
 
 const HEADING_ID = "carmen-style-heading";
 
@@ -43,7 +15,7 @@ const HEADING_ID = "carmen-style-heading";
  * owners and super admins may save it (`tenant_settings` row-level security).
  */
 export function CarmenStylePicker() {
-  const { orgStyle: style, setStyle, saving } = useCarmenAvatarStyle();
+  const { orgStyle, setStyle, saving } = useCarmenAvatarStyle();
   const { isOwner, isSuperAdmin } = useUserRole();
   const canEdit = isOwner || isSuperAdmin;
 
@@ -62,12 +34,12 @@ export function CarmenStylePicker() {
         role="radiogroup"
         aria-labelledby={HEADING_ID}
         onKeyDown={(event) =>
-          canEdit && !saving && selectWithArrows(event, style, setStyle)
+          canEdit && !saving && selectWithArrows(event, orgStyle, setStyle)
         }
         className="grid gap-4 md:grid-cols-3"
       >
         {OPTIONS.map((option) => {
-          const selected = option.style === style;
+          const selected = option.style === orgStyle;
           return (
             <button
               key={option.style}
@@ -105,59 +77,12 @@ export function CarmenStylePicker() {
           );
         })}
       </div>
-      {style === "minime" && <MiniMeGenderPicker />}
+      {orgStyle === "minime" && (
+        <>
+          <CarmenMinimePackPicker />
+          <MiniMeGenderPicker />
+        </>
+      )}
     </section>
-  );
-}
-
-/** Radio-group arrow keys: move to the next or previous style and select it. */
-function selectWithArrows(
-  event: KeyboardEvent<HTMLDivElement>,
-  current: CarmenAvatarStyle,
-  select: (style: CarmenAvatarStyle) => void,
-) {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[
-    event.key
-  ];
-  if (!step) {
-    return;
-  }
-  event.preventDefault();
-  const index = OPTIONS.findIndex((option) => option.style === current);
-  const next = OPTIONS[(index + step + OPTIONS.length) % OPTIONS.length].style;
-  select(next);
-  event.currentTarget
-    .querySelector<HTMLButtonElement>(`[data-style="${next}"]`)
-    ?.focus();
-}
-
-/** A row of avatars in the given style. */
-function StylePreview({ style }: { style: CarmenAvatarStyle }) {
-  if (style === "character") {
-    return (
-      <div className="flex h-14 items-center gap-2">
-        <CarmenPortrait />
-      </div>
-    );
-  }
-  if (style === "minime") {
-    return (
-      <div className="flex h-14 items-center gap-1" aria-hidden="true">
-        {CARMEN_ROLES.slice(0, 6).map((role) => (
-          <MiniMe key={role.slug} skin={role.slug} className="w-11" />
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="flex h-14 items-center gap-2" aria-hidden="true">
-      {CARMEN_ROLES.slice(0, 6).map((role) => (
-        <CarmenOrb
-          key={role.slug}
-          tint={role.orbTint ?? undefined}
-          className="h-9 w-9"
-        />
-      ))}
-    </div>
   );
 }

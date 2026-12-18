@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
@@ -40,24 +40,13 @@ export default function EditManagedAgenciesDialog({
 
   const updateMutation = useMutation({
     mutationFn: async (agencyIds: Array<string>) => {
-      // Delete existing managed agencies
-      await supabase
-        .from("user_managed_agencies")
-        .delete()
-        .eq("user_id", user.id);
+      const { error } = await supabase.rpc("replace_user_managed_agencies", {
+        p_user_id: user.id,
+        p_agency_ids: agencyIds,
+      });
 
-      // Insert new managed agencies
-      if (agencyIds.length > 0) {
-        const { error } = await supabase.from("user_managed_agencies").insert(
-          agencyIds.map((agencyId) => ({
-            user_id: user.id,
-            agency_id: agencyId,
-          })),
-        );
-
-        if (error) {
-          throw error;
-        }
+      if (error) {
+        throw error;
       }
     },
     onSuccess: () => {
@@ -72,17 +61,17 @@ export default function EditManagedAgenciesDialog({
     },
   });
 
-  const handleSubmit = () => {
+  function handleSubmit() {
     updateMutation.mutate(selectedAgencies);
-  };
+  }
 
-  const handleToggle = (agencyId: string) => {
+  function handleToggle(agencyId: string) {
     setSelectedAgencies((prev) =>
       prev.includes(agencyId)
         ? prev.filter((id) => id !== agencyId)
         : [...prev, agencyId],
     );
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -23,7 +23,9 @@ Deno.env.set("SUPABASE_URL", "http://db.test");
 Deno.env.set("SUPABASE_ANON_KEY", "anon-key");
 Deno.env.set("SUPABASE_SERVICE_ROLE_KEY", "service-role-key");
 
-const handler = await loadServedHandler(new URL("./index.ts", import.meta.url));
+export const handler = await loadServedHandler(
+  new URL("./index.ts", import.meta.url),
+);
 
 /** The signed-in user. */
 export const SIGNED_IN: Route = external("/auth/v1/user", {
@@ -148,7 +150,7 @@ export async function send(
 }
 
 /** A multipart body with its random boundary masked. */
-function stableCall(call: Call): Call {
+export function stableCall(call: Call): Call {
   if (typeof call.body !== "string") {
     return call;
   }

@@ -7,6 +7,7 @@ import { isNumericId } from "../_shared/ad-tools/ids.ts";
 import { withGoogleToken } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { authorizeGoogleCall } from "./gate.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -55,18 +56,11 @@ async function exchangeAccessToken(auth: any): Promise<string | null> {
   if (!auth?.refresh_token || !auth?.client_id || !auth?.client_secret) {
     return null;
   }
-  const body = new URLSearchParams({
-    refresh_token: auth.refresh_token,
-    client_id: auth.client_id,
-    client_secret: auth.client_secret,
-    grant_type: "refresh_token",
-  });
-  const r = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body,
-  });
-  const j = await r.json();
-  return j.access_token || null;
+  const { data } = await refreshGoogleAccessToken(
+    { clientId: auth.client_id, clientSecret: auth.client_secret },
+    auth.refresh_token,
+  );
+  return data.access_token || null;
 }
 
 function err(message: string, status = 400, extra: any = {}) {

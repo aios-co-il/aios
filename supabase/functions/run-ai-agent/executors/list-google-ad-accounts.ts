@@ -1,13 +1,14 @@
+import { googleAdsRefreshToken } from "../google-ads-config.ts";
 import type { GoogleAdsIntegrationProjection } from "./google-ads-auth-types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { withGoogleToken } from "../../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../../_shared/supabase-clients.ts";
 import { buildGoogleCustomerClientMap } from "../../_shared/client-report-sync.ts";
+import { refreshGoogleAccessToken } from "../../_shared/google-oauth/refresh-access-token.ts";
 
 type ListGoogleAdAccountsArgs = { client_id?: string };
 
-/** Preserves the existing list_google_ad_accounts executor and side-effect order. */
 export async function executeListGoogleAdAccounts(
   args: ListGoogleAdAccountsArgs,
   context: ToolExecutionContext,
@@ -32,7 +33,8 @@ export async function executeListGoogleAdAccounts(
   }
   const gadsInteg = await withGoogleToken(serviceClient(), storedGadsInteg);
 
-  if (!gadsInteg?.settings?.refresh_token) {
+  const gadsRefreshToken = googleAdsRefreshToken(gadsInteg?.settings);
+  if (!gadsRefreshToken) {
     return {
       error:
         "אין חיבור Google Ads פעיל לטננט הזה. יש לחבר תחילה דרך הגדרות האינטגרציות.",
@@ -49,16 +51,10 @@ export async function executeListGoogleAdAccounts(
     };
   }
 
-  const tokResp = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    body: new URLSearchParams({
-      refresh_token: gadsInteg.settings.refresh_token,
-      client_id: gClientId,
-      client_secret: gClientSecret,
-      grant_type: "refresh_token",
-    }),
-  });
-  const tokData = await tokResp.json();
+  const { data: tokData } = await refreshGoogleAccessToken(
+    { clientId: gClientId, clientSecret: gClientSecret },
+    gadsRefreshToken,
+  );
   if (!tokData.access_token) {
     return {
       error: "כישלון בחידוש טוקן Google Ads",

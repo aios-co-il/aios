@@ -1,15 +1,11 @@
-import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useSeoKeywordRelevance } from "@/hooks/useSeoKeywordRelevance";
 import { IrrelevantReviewDialog } from "./keywords-table/IrrelevantReviewDialog";
 import type { LangFilter } from "./keywords-table/keywordLang";
 import { KeywordsToolbar } from "./keywords-table/KeywordsToolbar";
 import { KeywordTabs } from "./keywords-table/KeywordTabs";
 import type { SeoKeyword } from "./keywords-table/seoKeyword";
-import { useKeywordMarks } from "./keywords-table/useKeywordMarks";
-import { useKeywordTab, type KeywordTab } from "./keywords-table/useKeywordTab";
-import { useMergedKeywords } from "./keywords-table/useMergedKeywords";
-import { useVisibleKeywords } from "./keywords-table/useVisibleKeywords";
+import type { KeywordTab } from "./keywords-table/useKeywordTab";
+import { useKeywordsTableState } from "./keywords-table/useKeywordsTableState";
 
 interface SeoKeywordsTableProps {
   keywords: Array<SeoKeyword>;
@@ -54,56 +50,38 @@ export function SeoKeywordsTable({
   onLangFilterChange,
   onMarkRelevant,
 }: SeoKeywordsTableProps) {
-  const [langFilter, setLangFilterState] = useState<LangFilter>(
-    initialLangFilter ?? "all",
-  );
-  const [filterIrrelevant, setFilterIrrelevant] = useState(true);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const relevance = useSeoKeywordRelevance(relevancePersistKey, {
-    initialForceRelevant,
-    initialForceIrrelevant,
-    readOnly: relevanceReadOnly,
-  });
-  const { forceRelevant, forceIrrelevant, readOnly } = relevance;
-
-  useEffect(() => {
-    if (initialLangFilter && initialLangFilter !== langFilter) {
-      setLangFilterState(initialLangFilter);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialLangFilter]);
-
-  const merged = useMergedKeywords({
+  const {
+    langFilter,
+    setLangFilterState,
+    setFilterIrrelevant,
+    reviewOpen,
+    setReviewOpen,
+    readOnly,
+    forceIrrelevant,
+    merged,
+    effectiveTracked,
+    irrelevantKeywords,
+    applyRelevanceFilter,
+    visible,
+    tab,
+    setTab,
+    handleMarkRelevant,
+    handleMarkIrrelevant,
+    markProps,
+    canFilter,
+    openReview,
+  } = useKeywordsTableState({
     keywords,
     trackedKeywords,
     gscOnlyKeywords,
-    langFilter,
-    forceRelevant,
-    forceIrrelevant,
-  });
-  const { effectiveTracked, irrelevantKeywords } = merged;
-  const applyRelevanceFilter = readOnly ? true : filterIrrelevant;
-  const visible = useVisibleKeywords({
-    ...merged,
-    forceIrrelevant,
-    langFilter,
-    applyRelevanceFilter,
-  });
-  const [tab, setTab] = useKeywordTab(
     defaultTab,
-    visible.top20.length,
-    visible.allKeywords.length,
-  );
-
-  const { handleMarkRelevant, handleMarkIrrelevant, markProps } =
-    useKeywordMarks(relevance, onMarkRelevant);
-
-  // Manual marks filter even with an empty tracked list; auto-filter needs tracked terms.
-  const canFilter = effectiveTracked.length > 0 || forceIrrelevant.length > 0;
-  /** Opens the dialog of filtered phrases. */
-  function openReview() {
-    setReviewOpen(true);
-  }
+    relevancePersistKey,
+    initialForceRelevant,
+    initialForceIrrelevant,
+    relevanceReadOnly,
+    initialLangFilter,
+    onMarkRelevant,
+  });
 
   return (
     <>

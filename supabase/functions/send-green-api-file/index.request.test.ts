@@ -87,7 +87,7 @@ Deno.test("send-green-api-file tenant lookup", async (t) => {
     );
   });
 
-  await t.step("keeps a client's tenant over its group's", async () => {
+  await t.step("reads a group within the client's tenant", async () => {
     await assertSnapshot(
       t,
       await send(

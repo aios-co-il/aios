@@ -1,5 +1,5 @@
 import type { DashboardDb } from "../http.ts";
-import { resolveDashboardGscToken } from "./gsc-token.ts";
+import { resolveGscAccessToken } from "../../_shared/gscKeywords.ts";
 
 /** A keyword's numbers in one comparison window. */
 type GscKeyword = {
@@ -31,7 +31,7 @@ export async function loadGscMultiPeriod(
     return null;
   }
   try {
-    const accessToken = await resolveDashboardGscToken(supabase, tenants);
+    const accessToken = await resolveGscAccessToken(supabase, tenants);
     if (!accessToken) {
       return null;
     }

@@ -1,7 +1,7 @@
 import { isExplicitApprovalPhrase } from "../wa-approval-flow.ts";
 import { answerFor, briefAnswersOf } from "./brief-answers.ts";
 import { type Db } from "./db.ts";
-import { type StartProjectPlan } from "./defaults.ts";
+import { type StartProjectPlan } from "./project-plan.ts";
 import { LANDING_DEPARTMENT, LANDING_PROJECT_TYPE } from "./landing/kind.ts";
 import { tappedAnswers } from "./tapped-answers.ts";
 

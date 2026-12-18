@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { gmailGoogleClient } from "../_shared/google-oauth/google-client.ts";
+import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
 // Gmail API proxy v1
 
 const corsHeaders = {
@@ -17,18 +18,12 @@ async function refreshTokenIfNeeded(supabaseService: any, tokenData: any) {
 
   const { clientId, clientSecret } = gmailGoogleClient();
 
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: tokenData.refresh_token,
-      grant_type: "refresh_token",
-    }),
-  });
+  const res = await refreshGoogleAccessToken(
+    { clientId, clientSecret },
+    tokenData.refresh_token,
+  );
 
-  const tokens = await res.json();
+  const tokens = res.data;
   if (!tokens.access_token) {
     throw new Error("Token refresh failed");
   }

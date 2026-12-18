@@ -97,6 +97,9 @@ fun contractBytes(name: String, mbName: String): Int {
 /** Release signing from local.properties (carmen.release.*) or CARMEN_RELEASE_* env vars in CI. */
 val releaseStoreFile = backendSetting("carmen.release.storeFile", "CARMEN_RELEASE_STORE_FILE")
 
+/** Default assistant display name (matches ASSISTANT_DEFAULT_NAME / assistant-name.ts). */
+val assistantDefaultName = backendSetting("carmen.assistantDefaultName", "ASSISTANT_DEFAULT_NAME", "לילו")
+
 android {
     namespace = "co.il.aios.carmen"
     compileSdk = 35
@@ -107,6 +110,7 @@ android {
         targetSdk = 35
         versionCode = 36
         versionName = "0.9.21"
+        resValue("string", "carmen_name", assistantDefaultName)
         // 64-bit phones only: keeps the APK small enough to download reliably to a phone.
         ndk { abiFilters += listOf("arm64-v8a") }
         // Chat pictures (ChatPictures.kt): the site's limits and bucket, never a copy.
@@ -139,7 +143,7 @@ android {
             dimension = "env"
             applicationIdSuffix = ".staging"
             signingConfig = signingConfigs.getByName("debug")
-            resValue("string", "app_name", "Carmen Staging")
+            resValue("string", "app_name", "$assistantDefaultName Staging")
             // Google sign-in returns to this scheme; each variant has its own so they never clash.
             manifestPlaceholders["authScheme"] = "carmen-aios-staging"
             buildConfigField("String", "AUTH_SCHEME", "\"carmen-aios-staging\"")
@@ -153,7 +157,7 @@ android {
         }
         create("production") {
             dimension = "env"
-            resValue("string", "app_name", "Carmen")
+            resValue("string", "app_name", assistantDefaultName)
             signingConfig = signingConfigs.getByName("release")
             manifestPlaceholders["authScheme"] = "carmen-aios"
             buildConfigField("String", "AUTH_SCHEME", "\"carmen-aios\"")

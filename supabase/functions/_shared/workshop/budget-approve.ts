@@ -1,9 +1,5 @@
-import {
-  approvesRequest,
-  budgetOf,
-  requestFresh,
-  withBudget,
-} from "./budget.ts";
+import { requestFresh } from "./budget-check.ts";
+import { approvesRequest, budgetOf, withBudget } from "./budget.ts";
 import type { PaidTool } from "./budget-types.ts";
 
 /**

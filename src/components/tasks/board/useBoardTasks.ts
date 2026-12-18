@@ -1,32 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { skipToken, useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { toast } from "sonner";
 
 import { syncLocalTasksForAgencyFilter } from "@/lib/taskBoardAgency";
-import { isMineQueueFilter } from "@/lib/taskFilters";
 
 import type { Task } from "../taskTypes";
-import { fetchBoardTasks, type BoardTasksInput } from "./fetchBoardTasks";
-import {
-  filterBoardViewTasks,
-  type BoardViewFilterOptions,
-} from "./filterBoardViewTasks";
-import {
-  useViewAsBoardReset,
-  type ViewAsResetInput,
-} from "./useViewAsBoardReset";
-
-interface BoardTasksOptions
-  extends
-    Omit<BoardTasksInput, "tenantId">,
-    Omit<BoardViewFilterOptions, "tenantId" | "mineIdentity" | "filters">,
-    Omit<ViewAsResetInput, "setLocalTasks"> {
-  tenantId: string | null | undefined;
-  agencyIds: Array<string>;
-  viewAsUserId: string | null | undefined;
-  mineIdentityReady: boolean;
-}
+import type { BoardTasksOptions } from "./tasks-hook/boardTasksTypes";
+import { useBoardViewFilter } from "./tasks-hook/useBoardViewFilter";
+import { useFetchedBoardTasks } from "./tasks-hook/useFetchedBoardTasks";
+import { useViewAsBoardReset } from "./useViewAsBoardReset";
 
 /**
  * Loads the board's tasks and keeps an optimistic local copy, narrowed to
@@ -34,87 +15,21 @@ interface BoardTasksOptions
  */
 export function useBoardTasks(options: BoardTasksOptions) {
   const {
-    tenantId,
-    filters,
-    campaignerFilter,
-    mineIdentity,
-    viewMode,
-    dateRange,
-  } = options;
-  const {
     data: fetchedTasks = [],
     isLoading,
     isFetching,
     isSuccess,
     isError,
     error: tasksError,
-  } = useQuery({
-    queryKey: [
-      "tasks",
-      tenantId,
-      options.crossTenantAgencyIds,
-      options.ownedAgencyShares,
-      options.agencyIds.join(","),
-      viewMode === "chat" ? "chat" : format(dateRange.start, "yyyy-MM-dd"),
-      viewMode === "chat" ? "chat" : format(dateRange.end, "yyyy-MM-dd"),
-      filters,
-      campaignerFilter,
-      viewMode,
-      mineIdentity?.campaignerIds.join(","),
-      options.selectedAgency,
-      options.isViewingAs,
-      options.viewAsUserId,
-      options.boardUserId,
-    ],
-    queryFn:
-      tenantId &&
-      options.boardUserId &&
-      (isMineQueueFilter(campaignerFilter) ? options.mineIdentityReady : true)
-        ? () => fetchBoardTasks({ ...options, tenantId })
-        : skipToken,
-    staleTime: 1000 * 60,
-  });
+  } = useFetchedBoardTasks(options);
+  const { campaignerFilter } = options;
 
   // Local tasks state for optimistic updates
   const [localTasks, setLocalTasks] = useState<Array<Task>>([]);
 
   useViewAsBoardReset({ ...options, setLocalTasks });
 
-  const applyBoardViewFilters = useMemo(
-    () => (rows: Array<Task>) =>
-      filterBoardViewTasks(rows, {
-        selectedAgency: options.selectedAgency,
-        tenantId: tenantId ?? "",
-        crossTenantAgencyIds: options.crossTenantAgencyIds,
-        ownedAgencyShares: options.ownedAgencyShares,
-        campaignerFilter,
-        mineIdentity: mineIdentity ?? null,
-        filters: {
-          relatedKind: filters.relatedKind,
-          relatedId: filters.relatedId,
-          period: filters.period,
-          showAllRecurring: filters.showAllRecurring,
-        },
-        viewMode,
-        isViewingAs: options.isViewingAs,
-        boardUserId: options.boardUserId,
-      }),
-    [
-      options.selectedAgency,
-      campaignerFilter,
-      filters.relatedKind,
-      filters.relatedId,
-      filters.period,
-      filters.showAllRecurring,
-      viewMode,
-      tenantId,
-      options.crossTenantAgencyIds,
-      options.ownedAgencyShares,
-      mineIdentity,
-      options.isViewingAs,
-      options.boardUserId,
-    ],
-  );
+  const applyBoardViewFilters = useBoardViewFilter(options);
 
   // Fingerprint of the fetched rows the sync below depends on.
   const fetchedFingerprint = JSON.stringify(

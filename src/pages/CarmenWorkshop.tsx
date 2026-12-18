@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { WorkshopFeed } from "@/components/workshop/WorkshopFeed/WorkshopFeed";
 import { useWorkshopArtifacts } from "@/components/workshop/useWorkshopArtifacts";
 import { useStoryboardBoard } from "@/components/workshop/useStoryboardBoard";
-import { filmAspect } from "@/components/workshop/storyboardScenes";
+import { filmAspect } from "@/components/workshop/filmFrame";
 import {
   prefillComposer,
   setWorkshopContext,

@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
-import { processAutomationOnlyLeadWebhook } from "../_shared/automation-only-lead-webhook.ts";
+import { processAutomationOnlyLeadWebhook } from "../_shared/automation-only-lead-webhook/process.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

@@ -6,9 +6,8 @@ import {
   keyScore,
   lineCharsFor,
   motionCaptions,
-  phraseLines,
-  phraseSizes,
 } from "../src/compose/motion-captions.ts";
+import { phraseLines, phraseSizes } from "../src/compose/motion-phrases.ts";
 import {
   SKIN_FRAMES,
   isSkinSwitch,

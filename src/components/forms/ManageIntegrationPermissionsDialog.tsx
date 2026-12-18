@@ -90,21 +90,21 @@ export function ManageIntegrationPermissionsDialog({
     enabled: !!tenantId && open,
   });
 
-  const hasPermission = (userId: string) => {
+  function hasPermission(userId: string) {
     return permissions?.some((p) => p.user_id === userId);
-  };
+  }
 
-  const isOwner = (userId: string) => {
+  function isOwner(userId: string) {
     return userId === integrationOwnerId;
-  };
+  }
 
-  const handleTogglePermission = async (targetUserId: string) => {
+  async function handleTogglePermission(targetUserId: string) {
     if (hasPermission(targetUserId)) {
       await revokePermission.mutateAsync({ userId: targetUserId });
     } else {
       await grantPermission.mutateAsync({ userId: targetUserId });
     }
-  };
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
