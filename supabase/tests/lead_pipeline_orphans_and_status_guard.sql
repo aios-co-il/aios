@@ -15,6 +15,8 @@ DECLARE
   v_result jsonb;
   v_blocked boolean;
   v_count bigint;
+  v_sqlstate text;
+  v_stage_bypass uuid;
   v_orphan_key text := public.lead_pipeline_kanban_orphan_stage_key();
 BEGIN
   INSERT INTO public.tenants (name, slug)
@@ -171,21 +173,61 @@ BEGIN
 
   v_blocked := false;
   BEGIN
+    PERFORM set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
     PERFORM set_config('aios.skip_lead_status_validation', '1', true);
     SET LOCAL ROLE authenticated;
     INSERT INTO public.leads (tenant_id, company_name, status)
     VALUES (v_tenant_bypass, 'Non-privileged skip', 'bogus_status');
   EXCEPTION
-    WHEN check_violation THEN
+    WHEN SQLSTATE '23514' THEN
       v_blocked := true;
     WHEN OTHERS THEN
-      v_blocked := true;
+      GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
+      RAISE EXCEPTION 'authenticated skip_lead_status_validation expected 23514, got %', v_sqlstate;
   END;
   RESET ROLE;
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'skip_lead_status_validation must not apply to authenticated role';
   END IF;
+
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant_bypass, 'stage_bypass_guard', 'Guarded') RETURNING id INTO v_stage_bypass;
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_bypass, 'Stage guard lead', 'stage_bypass_guard');
+
+  v_blocked := false;
+  BEGIN
+    PERFORM set_config('request.jwt.claims',
+      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+    PERFORM set_config('aios.allow_pipeline_stage_with_leads', '1', true);
+    SET LOCAL ROLE authenticated;
+    DELETE FROM public.lead_pipeline_stages WHERE id = v_stage_bypass;
+  EXCEPTION
+    WHEN SQLSTATE '23503' THEN
+      v_blocked := true;
+    WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
+      RAISE EXCEPTION 'authenticated allow_pipeline_stage_with_leads expected 23503, got %', v_sqlstate;
+  END;
+  RESET ROLE;
+  PERFORM set_config('aios.allow_pipeline_stage_with_leads', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'allow_pipeline_stage_with_leads must not apply to authenticated role';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('role', 'service_role')::text, true);
+  PERFORM set_config('aios.skip_lead_status_validation', '1', true);
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_bypass, 'Service role skip', 'bogus_status');
+  DELETE FROM public.leads
+  WHERE tenant_id = v_tenant_bypass AND company_name = 'Service role skip';
+  PERFORM set_config('aios.skip_lead_status_validation', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
 END;
 $test$;
 
