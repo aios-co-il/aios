@@ -75,7 +75,8 @@ describe("assistant name helpers", () => {
         metadata: { visual_identity: { displayName: "מיני מי" } },
       }),
     ).toBe("מיני מי");
-    expect(orgAssistantName({ name: "כרמן", metadata: {} })).toBe("לילו");
+    expect(orgAssistantName({ name: "כרמן", metadata: {} })).toBe("כרמן");
+    expect(orgAssistantName({ name: "לילו", metadata: {} })).toBe("לילו");
     expect(personalAssistantName("כרמן", "כרמן", "לילו")).toBe("לילו");
     expect(personalAssistantName("מיני מי", "כרמן", null)).toBe("מיני מי");
     expect(personalAssistantName(null, "כרמן", null)).toBe("כרמן");

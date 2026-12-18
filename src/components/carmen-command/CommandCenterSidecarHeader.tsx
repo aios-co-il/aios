@@ -31,7 +31,7 @@ export function CommandCenterSidecarHeader({
     >
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-[var(--cc-accent)]">
-          {session ? `${name} · איתך במערכת` : "כרמן · תיקון מערכת"}
+          {session ? `${name} · איתך במערכת` : `${name} · תיקון מערכת`}
         </p>
         <p
           className="truncate text-[10px] text-[var(--cc-text-dim)]"
