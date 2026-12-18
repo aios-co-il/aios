@@ -94,9 +94,7 @@ async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
   });
   if (!senderAccepted(outcome)) {
     console.error(
-      "[project-routes] private ack failed:",
-      outcome.httpStatus ?? "-",
-      outcome.error ?? "",
+      `[project-routes] private ack failed: ${outcome.httpStatus ?? "-"} ${outcome.error ?? ""}`,
     );
   }
 }
@@ -108,10 +106,8 @@ export async function routePrivateToProject(
 ): Promise<PrivateRouting> {
   const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
   // Failed voice notes ("[הודעת קול · …]") fall through to Carmen's resend prompt.
-  if (
-    (message.outgoing && !toItself) ||
-    isVoiceTranscriptionFailure(message.messageText)
-  ) {
+  const failedVoice = isVoiceTranscriptionFailure(message.messageText);
+  if ((message.outgoing && !toItself) || failedVoice) {
     return { handled: false };
   }
   const routes = await routesListing(sb, message.tenantId, message.senderPhone);
