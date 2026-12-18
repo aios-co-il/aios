@@ -100,6 +100,7 @@ async function askBrain(
     effectivePhone,
   );
   const mergedHistory = buildCarmenMergedHistory(recentContext, history);
+  turn.ctx.onAnswering?.();
   return await withInboundPicture(
     whatsappPictureBucket(supabase),
     tenantId,

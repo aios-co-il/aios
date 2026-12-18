@@ -1888,10 +1888,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             tenantId,
             integrationId: integ.id,
           }),
+          onAnswering: isOutgoingFromPhone ? undefined : inbound.seenByCarmen,
         });
-        if (result.handled) {
-          carmenOutcome = result.outcome;
-        }
+        // 👀 went on only if she answered; her verdict replaces it.
+        carmenOutcome = await inbound.settleCarmenTurn(result);
         console.log("[carmen-group]", {
           groupChatId,
           authorPhone,
@@ -2061,8 +2061,9 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           tenantId,
           integrationId: integ.id,
         }),
+        onAnswering: isOutgoingFromPhone ? undefined : inbound.seenByCarmen,
       });
-      // Replaces the 👀 a listed phone's message got with Carmen's verdict.
+      // Replaces the 👀 (a listed phone's, or Carmen's own) with her verdict.
       carmenOutcome = await inbound.settleCarmenTurn(result);
       console.log("[carmen-private]", {
         chatId: chatIdForCarmen,
