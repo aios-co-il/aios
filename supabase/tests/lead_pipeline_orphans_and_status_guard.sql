@@ -123,15 +123,11 @@ BEGIN
     json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
 
-  v_blocked := false;
-  BEGIN
-    INSERT INTO public.leads (agency_id, company_name, status)
-    VALUES (v_agency, 'Bypass insert', 'bogus_status');
-  EXCEPTION WHEN check_violation THEN
-    v_blocked := true;
-  END;
-  IF NOT v_blocked THEN
-    RAISE EXCEPTION 'owner insert without tenant_id and bogus status must fail';
+  -- Inserts are never rejected over status: the bogus status falls back to the tenant's first active stage.
+  INSERT INTO public.leads (agency_id, company_name, status)
+  VALUES (v_agency, 'Bypass insert', 'bogus_status');
+  IF (SELECT status FROM public.leads WHERE agency_id = v_agency AND company_name = 'Bypass insert') <> 'valid_bypass' THEN
+    RAISE EXCEPTION 'owner insert without tenant_id and bogus status must fall back to the first active stage';
   END IF;
 
   INSERT INTO public.leads (tenant_id, company_name, status)
