@@ -149,4 +149,12 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🔄",
     sends: "none",
   },
+  "project-reply-watchdog": {
+    label: "פרויקט Claude שלא ענה — מעבר לגרוק",
+    description:
+      "כל 2 דקות: הודעת וואטסאפ פרטית שפרויקט Claude לא ענה עליה תוך 10 דקות עוברת לגרוק של המסלול, והבעלים מקבל הודעה פעם אחת ב-6 שעות.",
+    category: "system",
+    icon: "🛟",
+    sends: "whatsapp",
+  },
 };
