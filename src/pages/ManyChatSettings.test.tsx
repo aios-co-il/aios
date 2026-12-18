@@ -9,6 +9,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withTestQuery } from "@/test/withTestQuery";
 import { supabase } from "@/integrations/supabase/client";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import {
   resetRecordedBackend,
   type RecordedBackend,
@@ -106,7 +107,9 @@ function openSyncTab() {
 describe("ManyChatSettings", () => {
   it("loads the saved settings and subscribes to sync jobs", async () => {
     renderPage({ row: savedRow, toSync: 4, conflicts: 2 });
-    expect(await screen.findByDisplayValue("key-1")).toBeInTheDocument();
+    expect(
+      await screen.findByPlaceholderText("שמור (מסתיים ב-y-1)"),
+    ).toBeInTheDocument();
     expect(screen.getByText("ManyChat מחובר ופעיל")).toBeInTheDocument();
     expect(screen.getByText("sync dialog")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /הגדרות הודעת פגישה/ }));
@@ -135,7 +138,7 @@ describe("ManyChatSettings", () => {
         .sort(),
     ).toEqual([
       "GET /rest/v1/sync_jobs?select=*&tenant_id=eq.tenant-1&job_type=eq.manychat_sync&order=created_at.desc&limit=1",
-      "GET /rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.manychat",
+      `GET /rest/v1/tenant_integrations?select=${TENANT_INTEGRATION_PUBLIC_COLUMNS}&tenant_id=eq.tenant-1&integration_type=eq.manychat`,
       "HEAD /rest/v1/leads?select=id&tenant_id=eq.tenant-1&manychat_subscriber_id=eq.SYNC_CONFLICT",
       "HEAD /rest/v1/leads?select=id&tenant_id=eq.tenant-1&manychat_subscriber_id=is.null&phone=not.is.null",
     ]);
@@ -143,7 +146,7 @@ describe("ManyChatSettings", () => {
 
   it("saves the key and meeting settings over the existing row", async () => {
     renderPage({ row: savedRow });
-    const key = await screen.findByDisplayValue("key-1");
+    const key = await screen.findByLabelText("API Key");
     fireEvent.change(key, { target: { value: "key-2" } });
     fireEvent.click(screen.getByRole("button", { name: "שמור הגדרות" }));
     await waitFor(() =>
@@ -155,6 +158,7 @@ describe("ManyChatSettings", () => {
       tenant_id: "tenant-1",
       integration_type: "manychat",
       api_key: "key-2",
+      api_token_last_4: "ey-2",
       is_active: true,
       auto_sync_enabled: false,
       settings: {
@@ -169,7 +173,7 @@ describe("ManyChatSettings", () => {
     await screen.findByText("ManyChat לא מחובר");
     expect(screen.queryByRole("tab", { name: "סנכרון לידים" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("API Key"), {
-      target: { value: " " },
+      target: { value: "bad-key" },
     });
     backend.respond = (request) =>
       request.method === "POST"
@@ -178,12 +182,12 @@ describe("ManyChatSettings", () => {
     fireEvent.click(screen.getByRole("button", { name: "שמור הגדרות" }));
     await waitFor(() => expect(toasts).toEqual(["error:שגיאה בשמירת ההגדרות"]));
     const post = backend.requests.find((r) => r.method === "POST");
-    expect(post?.body).toMatchObject({ api_key: " ", is_active: false });
+    expect(post?.body).toMatchObject({ api_key: "bad-key", is_active: true });
   });
 
   it("starts a sync with the chosen reset option", async () => {
     renderPage({ row: savedRow, toSync: 4, conflicts: 2 });
-    await screen.findByDisplayValue("key-1");
+    await screen.findByPlaceholderText("שמור (מסתיים ב-y-1)");
     openSyncTab();
     const start = await screen.findByRole("button", {
       name: "התחל סנכרון (4 לידים)",
@@ -208,7 +212,7 @@ describe("ManyChatSettings", () => {
 
   it("shows a running job, its log, and stops it", async () => {
     renderPage({ row: savedRow, job: runningJob, toSync: 6 });
-    await screen.findByDisplayValue("key-1");
+    await screen.findByPlaceholderText("שמור (מסתיים ב-y-1)");
     openSyncTab();
     expect(await screen.findByText("רץ ברקע")).toBeInTheDocument();
     expect(screen.getByText("4 / 10")).toBeInTheDocument();
@@ -228,7 +232,7 @@ describe("ManyChatSettings", () => {
 
   it("follows realtime job updates", async () => {
     renderPage({ row: savedRow, toSync: 6 });
-    await screen.findByDisplayValue("key-1");
+    await screen.findByPlaceholderText("שמור (מסתיים ב-y-1)");
     openSyncTab();
     await screen.findByText("לידים לסנכרון");
     act(() =>
@@ -244,7 +248,7 @@ describe("ManyChatSettings", () => {
       toSync: 3,
       startReply: { message: "nothing" },
     });
-    await screen.findByDisplayValue("key-1");
+    await screen.findByPlaceholderText("שמור (מסתיים ב-y-1)");
     openSyncTab();
     fireEvent.click(
       await screen.findByRole("button", { name: "התחל סנכרון (3 לידים)" }),

@@ -1,4 +1,5 @@
-import { copyToClipboard } from "@/lib/copyToClipboard";
+// prettier-ignore
+import { copyToClipboard, getClientIntegrationSelect } from "@/lib/copyToClipboard";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -132,7 +133,7 @@ export default function GoogleAdsSettings() {
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenant.id)
         .eq("integration_type", "google_ads_via_make")
         .maybeSingle();
@@ -153,7 +154,7 @@ export default function GoogleAdsSettings() {
       }
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", currentTenant.id)
         .eq("integration_type", "google_ads_make")
         .maybeSingle();

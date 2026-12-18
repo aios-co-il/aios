@@ -111,6 +111,7 @@ import {
 import { PreviousPeriodToggle } from "@/components/reports/PreviousPeriod/PreviousPeriodToggle";
 import { previousReportRecords } from "@/components/reports/PreviousPeriod/previousReportRecords";
 import { usePreviousPeriodRecords } from "@/components/reports/PreviousPeriod/usePreviousPeriodRecords";
+// prettier-ignore
 import { isSeoReportSource } from "@/lib/seoReports";
 import {
   fetchWooReportAttribution,
@@ -1344,7 +1345,7 @@ export default function DynamicTableView({
         // Step 2: pull ALL reports for this client (all months) and rebuild
         const { data: reports, error } = await supabase
           .from("ahrefs_reports")
-          .select("*")
+          .select("report_data,report_date,domain,received_at")
           .eq("tenant_id", table.tenant_id)
           .eq("client_id", clientId)
           .order("report_date", { ascending: false });

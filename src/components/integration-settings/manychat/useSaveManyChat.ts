@@ -16,28 +16,40 @@ export function useSaveManyChat(
       if (!tenantId) {
         throw new Error("No tenant");
       }
-      const integrationData = {
-        tenant_id: tenantId,
-        integration_type: "manychat",
-        api_key: apiKey,
-        is_active: apiKey.trim().length > 0,
-        auto_sync_enabled: false,
-        settings: {
-          meeting_trigger_name: meeting.triggerName,
-          meeting_custom_fields: {
-            meeting_date: meeting.dateFieldId || undefined,
-            meeting_time: meeting.timeFieldId || undefined,
-            meeting_location: meeting.locationFieldId || undefined,
-            contact_name: meeting.contactNameFieldId || undefined,
-          },
+      const settings = {
+        meeting_trigger_name: meeting.triggerName,
+        meeting_custom_fields: {
+          meeting_date: meeting.dateFieldId || undefined,
+          meeting_time: meeting.timeFieldId || undefined,
+          meeting_location: meeting.locationFieldId || undefined,
+          contact_name: meeting.contactNameFieldId || undefined,
         },
       };
+      const isActive =
+        apiKey.trim().length > 0 || Boolean(integration?.has_credential);
       const { error } = integration
         ? await supabase
             .from("tenant_integrations")
-            .update(integrationData)
-            .eq("id", integration.id)
-        : await supabase.from("tenant_integrations").insert(integrationData);
+            .update({
+              tenant_id: tenantId,
+              integration_type: "manychat",
+              is_active: isActive,
+              auto_sync_enabled: false,
+              settings,
+              ...(apiKey.trim()
+                ? { api_key: apiKey, api_token_last_4: apiKey.slice(-4) }
+                : {}),
+            })
+            .eq("id", String(integration.id))
+        : await supabase.from("tenant_integrations").insert({
+            tenant_id: tenantId,
+            integration_type: "manychat",
+            api_key: apiKey,
+            api_token_last_4: apiKey.slice(-4),
+            is_active: isActive,
+            auto_sync_enabled: false,
+            settings,
+          });
       if (error) {
         throw error;
       }
