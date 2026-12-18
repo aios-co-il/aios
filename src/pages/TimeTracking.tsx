@@ -20,18 +20,11 @@ import {
   Pencil,
   Filter,
   X,
-  Pause,
   Coffee,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
-import {
-  format,
-  differenceInMinutes,
-  parse,
-  startOfDay,
-  endOfDay,
-} from "date-fns";
+import { format, differenceInMinutes, startOfDay, endOfDay } from "date-fns";
 import { he } from "date-fns/locale";
 import {
   Popover,

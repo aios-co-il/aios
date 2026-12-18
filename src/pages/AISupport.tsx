@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,7 +48,6 @@ interface Conversation {
 }
 
 export default function AISupport() {
-  const { tenantSlug } = useParams<{ tenantSlug: string }>();
   const { tenantId } = useCurrentTenant();
 
   const [input, setInput] = useState("");
@@ -201,7 +199,6 @@ export default function AISupport() {
       const reader = response.body!.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
-      let newConversationId = currentConversationId;
       let assistantContent = "";
 
       while (true) {
@@ -244,7 +241,6 @@ export default function AISupport() {
               };
               setMessages((prev) => [...prev, toolMessage]);
             } else if (parsed.type === "conversation_id") {
-              newConversationId = parsed.id;
               setCurrentConversationId(parsed.id);
             } else if (parsed.type === "title_update") {
               // Title was auto-generated, refresh conversation list

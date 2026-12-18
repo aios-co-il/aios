@@ -72,7 +72,7 @@ export default function GreenAPISettings({
   const [selectedUserId, setSelectedUserId] = useState<string>("");
 
   // Fetch existing integration for current user
-  const { data: integration, isLoading } = useQuery({
+  const { data: integration } = useQuery({
     queryKey: ["green-api-integration", tenantId, userId],
     queryFn: async () => {
       if (!tenantId || !userId) {
@@ -299,15 +299,13 @@ export default function GreenAPISettings({
   // Reconfigure webhooks mutation (for existing integrations)
   const reconfigureMutation = useMutation({
     mutationFn: async () => {
-      if (!integration?.instance_id || !integration?.api_key) {
+      if (!integration?.id) {
         throw new Error("אין פרטי חיבור שמורים");
       }
-      // The refresh also gives the line its webhook token, so a failure must show.
-      const configured = await configureWebhooks(
-        integration.instance_id,
-        integration.api_key,
-      );
-      if (!configured) {
+      const { error } = await supabase.functions.invoke("configure-green-api", {
+        body: { integrationId: integration.id },
+      });
+      if (error) {
         throw new Error("רענון הגדרות ה-Webhook נכשל. נסה שוב.");
       }
     },

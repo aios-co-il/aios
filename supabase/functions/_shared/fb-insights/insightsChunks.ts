@@ -9,9 +9,22 @@
 const CHUNK_DAYS = 30;
 const MIN_SPLIT_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_MAX_RETRIES = 3;
+const DEFAULT_BASE_DELAY_MS = 1_000;
+
+// Code 2 = Service temporarily unavailable, code 4 = Application request limit
+// reached; 17/32/613 are Meta's user/page/custom rate-limit codes.
+const META_TRANSIENT_CODES = new Set([2, 4, 17, 32, 613]);
 
 /** A date range, both ends included, as yyyy-MM-dd. */
 export type DateRange = { since: string; until: string };
+
+/** Optional retry controls for `fetchInsightsInChunks` (overridden in tests). */
+export type FetchInsightsOptions = {
+  sleep?: (ms: number) => Promise<void>;
+  maxRetries?: number;
+  baseDelayMs?: number;
+};
 
 type GraphPage = {
   data?: Array<unknown>;
@@ -19,11 +32,12 @@ type GraphPage = {
   paging?: { next?: string };
 };
 
-/** A Graph error the read reports, with Meta's code when it gave one. */
+/** A Graph error the read reports, with Meta's code and HTTP status when given. */
 export class GraphReadError extends Error {
   constructor(
     message: string,
     readonly code: number | undefined,
+    readonly status?: number,
   ) {
     super(message);
   }
@@ -52,17 +66,29 @@ export function isMetaOverload(error: unknown): boolean {
   );
 }
 
+/** Meta rate-limit and temporary-unavailability errors worth retrying with backoff. */
+export function isMetaTransient(error: unknown): boolean {
+  return (
+    error instanceof GraphReadError &&
+    (error.status === 429 ||
+      (error.code !== undefined && META_TRANSIENT_CODES.has(error.code)))
+  );
+}
+
 /**
  * Every row of the range, read chunk by chunk through `firstUrl` and its
- * pages. Other errors (permissions, rate limits) fail the read as before.
+ * pages. Transient rate-limit/unavailable errors back off and retry; other
+ * errors (permissions, invalid tokens) fail the read immediately.
  */
 export async function fetchInsightsInChunks(
   range: DateRange,
   firstUrl: (chunk: DateRange) => string,
+  options?: FetchInsightsOptions,
 ): Promise<Array<unknown>> {
+  const retry = resolveRetryOptions(options);
   const rows: Array<unknown> = [];
   for (const chunk of dateChunks(range)) {
-    rows.push(...(await fetchChunk(chunk, firstUrl)));
+    rows.push(...(await fetchChunk(chunk, firstUrl, retry)));
   }
   return rows;
 }
@@ -71,9 +97,10 @@ export async function fetchInsightsInChunks(
 async function fetchChunk(
   chunk: DateRange,
   firstUrl: (chunk: DateRange) => string,
+  retry: Required<FetchInsightsOptions>,
 ): Promise<Array<unknown>> {
   try {
-    return await fetchPages(firstUrl(chunk));
+    return await fetchPages(firstUrl(chunk), retry);
   } catch (error) {
     const days = daysIn(chunk);
     if (!isMetaOverload(error) || days < MIN_SPLIT_DAYS * 2) {
@@ -81,29 +108,67 @@ async function fetchChunk(
     }
     const [first, second] = dateChunks(chunk, Math.ceil(days / 2));
     return [
-      ...(await fetchChunk(first, firstUrl)),
-      ...(await fetchChunk(second, firstUrl)),
+      ...(await fetchChunk(first, firstUrl, retry)),
+      ...(await fetchChunk(second, firstUrl, retry)),
     ];
   }
 }
 
 /** Every page of one read. */
-async function fetchPages(firstUrl: string): Promise<Array<unknown>> {
+async function fetchPages(
+  firstUrl: string,
+  retry: Required<FetchInsightsOptions>,
+): Promise<Array<unknown>> {
   const rows: Array<unknown> = [];
   let next: string | null = firstUrl;
   while (next) {
-    const response = await fetch(next);
-    const page: GraphPage = await response.json();
-    if (page.error) {
-      throw new GraphReadError(
-        page.error.message || JSON.stringify(page.error),
-        page.error.code,
-      );
-    }
+    const page = await fetchPageWithBackoff(next, retry);
     rows.push(...(page.data ?? []));
     next = page.paging?.next ?? null;
   }
   return rows;
+}
+
+/** Fetches one Graph page, backing off exponentially on transient Meta errors. */
+async function fetchPageWithBackoff(
+  url: string,
+  retry: Required<FetchInsightsOptions>,
+): Promise<GraphPage> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url);
+      const page: GraphPage = await response.json();
+      if (page.error) {
+        throw new GraphReadError(
+          page.error.message || JSON.stringify(page.error),
+          page.error.code,
+          response.status,
+        );
+      }
+      if (response.status === 429) {
+        throw new GraphReadError("HTTP 429 Too Many Requests", undefined, 429);
+      }
+      return page;
+    } catch (error) {
+      if (!isMetaTransient(error) || attempt >= retry.maxRetries) {
+        throw error;
+      }
+      await retry.sleep(retry.baseDelayMs * 2 ** attempt);
+    }
+  }
+}
+
+/** Fills in default backoff settings for `fetchInsightsInChunks`. */
+function resolveRetryOptions(
+  options?: FetchInsightsOptions,
+): Required<FetchInsightsOptions> {
+  return {
+    sleep:
+      options?.sleep ??
+      ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms))),
+    maxRetries: options?.maxRetries ?? DEFAULT_MAX_RETRIES,
+    baseDelayMs: options?.baseDelayMs ?? DEFAULT_BASE_DELAY_MS,
+  };
 }
 
 /** Days in a range, both ends counted. */

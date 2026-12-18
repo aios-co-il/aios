@@ -1,7 +1,9 @@
-import { toolInputObjectSchema } from "../../tool-input-schemas.ts";
 import { z } from "npm:zod@3.25.76";
-import { nullableToolTextSchema } from "../../tool-input-schemas.ts";
-import { Constants } from "../../../_shared/database.types.ts";
+import {
+  nullableToolTextSchema,
+  optionalToolTextSchema,
+  toolInputObjectSchema,
+} from "../../tool-input-schemas.ts";
 import type { TablesUpdate } from "../../../_shared/database.types.ts";
 
 export interface LeadFields {
@@ -19,8 +21,8 @@ export function leadUpdateFields(args: LeadFields): TablesUpdate<"leads"> {
   const input = leadUpdateFieldsInputSchema.parse(args);
 
   const updates: TablesUpdate<"leads"> = {};
-  if (args.company_name) {
-    updates.company_name = String(args.company_name);
+  if (input.company_name) {
+    updates.company_name = input.company_name;
   }
   if (args.contact_name !== undefined) {
     updates.contact_name = input.contact_name;
@@ -43,16 +45,18 @@ export function leadUpdateFields(args: LeadFields): TablesUpdate<"leads"> {
   return updates;
 }
 
+const optionalLeadCompanyNameSchema = z
+  .union([z.string(), z.number().transform(String)])
+  .optional();
+
 /** Fields consumed by leadUpdateFields; parse once before executing the tool. */
 const leadUpdateFieldsInputSchema = toolInputObjectSchema.pipe(
   z.object({
+    company_name: optionalLeadCompanyNameSchema,
     contact_name: nullableToolTextSchema,
     phone: nullableToolTextSchema,
     email: nullableToolTextSchema,
-    source: z.preprocess(
-      (value) => value || undefined,
-      z.enum(Constants.public.Enums.lead_source).optional(),
-    ),
+    source: optionalToolTextSchema,
     notes: nullableToolTextSchema,
     follow_up_date: nullableToolTextSchema,
   }),

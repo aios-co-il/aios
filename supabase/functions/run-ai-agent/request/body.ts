@@ -66,6 +66,8 @@ export const runAgentRequestSchema = z
     context_metadata: contextMetadataSchema.optional().catch(undefined),
     stream: optionalBoolean,
     surface: optionalString,
+    /** agent_tasks.id when surface is `task` (run-agent-task). */
+    agent_task_id: optionalString,
     brain_slug: z.unknown(),
     /** Any truthy direct_tool asks for a direct call (service-only). */
     direct_tool: z.preprocess(

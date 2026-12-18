@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { fetchFirstActiveLeadStageKey } from "../_shared/lead-pipeline-stage.ts";
 import type { LeadClientContext } from "../_shared/lead-routing.ts";
 import type { LeadPayload } from "./lead-payload.ts";
 import { json } from "./respond.ts";
@@ -27,6 +28,20 @@ export async function insertIntakeLead(
     routedClient,
     parsedFormData,
   } = input;
+
+  if (!tenantId) {
+    return json({ success: false, error: "Missing tenant for new lead" }, 400);
+  }
+
+  const initialStatus = await fetchFirstActiveLeadStageKey(supabase, tenantId);
+  if (!initialStatus.ok) {
+    const message =
+      initialStatus.reason === "query_failed"
+        ? "Failed to load lead pipeline stages"
+        : "No active lead pipeline stage configured for tenant";
+    return json({ success: false, error: message }, 500);
+  }
+
   const { data: lead, error } = await supabase
     .from("leads")
     .insert({
@@ -47,7 +62,7 @@ export async function insertIntakeLead(
       form_qa_summary: input.formQaSummary,
       tenant_id: tenantId,
       manychat_subscriber_id: payload.manychat_subscriber_id || null,
-      status: "new",
+      status: initialStatus.stageKey,
     })
     .select()
     .single();

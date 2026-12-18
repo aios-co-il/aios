@@ -1,5 +1,6 @@
 // One-off import for tenant פ.ד פסגות. Safe to leave; idempotent via DELETE+INSERT for empty tenant only when ?reset=1.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { fetchFirstActiveLeadStageKey } from "../_shared/lead-pipeline-stage.ts";
 import leads from "./leads.json" with { type: "json" };
 
 const corsHeaders = {
@@ -30,6 +31,11 @@ Deno.serve(async (req) => {
       (tags ?? []).map((t) => [t.name as string, t.id as string]),
     );
 
+    const initialStage = await fetchFirstActiveLeadStageKey(supabase, TENANT);
+    if (!initialStage.ok) {
+      throw new Error("No active lead pipeline stage for tenant");
+    }
+
     // Insert leads in batches
     const BATCH = 100;
     let inserted = 0;
@@ -43,7 +49,7 @@ Deno.serve(async (req) => {
         const row = {
           id,
           tenant_id: TENANT,
-          status: "new",
+          status: initialStage.stageKey,
           source: "other",
           company_name: company,
           contact_name: l.name || null,

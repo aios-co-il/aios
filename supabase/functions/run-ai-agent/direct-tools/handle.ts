@@ -16,8 +16,7 @@ import { directToolPool } from "../../_shared/carmen-direct-tools.mjs";
 import { ALL_TOOLS } from "../tool-catalog.ts";
 import { MANAGER_ROLES } from "../../_shared/carmen/manager-roles.ts";
 import { classifyDirectTool } from "../../_shared/carmen-direct-tools.mjs";
-import { runsAsCarmen } from "./peer-caller.ts";
-import { peerSendNeedsProof } from "./peer-send-proof.ts";
+import { clientCardSendRefusal, runsAsCarmen } from "./peer-caller.ts";
 
 export type { DirectToolDependencies } from "./dependencies.ts";
 
@@ -134,16 +133,12 @@ export async function handleDirectTool(
     );
   }
 
-  const peerProof = asCarmen && name === "send_message";
-  if (
-    needsApproval(name) ||
-    (peerProof &&
-      (await (dependencies.peerSendNeedsProof ?? peerSendNeedsProof)(
-        supabase,
-        tenantId,
-        queued.args,
-      )))
-  ) {
+  // Never queued for a peer: a client-card send is refused with the way to
+  // send it directly (peer-caller.ts, David's 13.12 decision).
+  if (asCarmen && name === "send_message" && args.contact_type === "client") {
+    return json({ result: clientCardSendRefusal() });
+  }
+  if (needsApproval(name)) {
     return queue();
   }
 

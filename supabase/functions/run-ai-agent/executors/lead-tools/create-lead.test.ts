@@ -25,23 +25,25 @@ Deno.test(
 );
 
 Deno.test(
-  "lead creation accepts omitted contact names and stores numeric names as text",
+  "lead creation accepts omitted or null contact names and stores numeric names as text",
   async () => {
     for (const [args, expected] of [
       [{ company_name: "Acme" }, undefined],
+      [{ company_name: "Acme", contact_name: null }, null],
       [{ company_name: "Acme", contact_name: 123 }, "123"],
     ] as const) {
       const fixture = executorClient([
         { id: "agency" },
+        [{ stage_key: "new", label: "New" }],
         { id: "lead", company_name: "Acme", status: "new" },
       ]);
       await leadToolRoute(args, { ...fixture.context, name: "create_lead" });
-      assertObjectMatch(fixture.calls[1].body as object, {
+      assertObjectMatch(fixture.calls[2].body as object, {
         company_name: "Acme",
         ...(expected === undefined ? {} : { contact_name: expected }),
       });
       assertEquals(
-        Object.hasOwn(fixture.calls[1].body as object, "contact_name"),
+        Object.hasOwn(fixture.calls[2].body as object, "contact_name"),
         expected !== undefined,
       );
     }
@@ -53,6 +55,7 @@ Deno.test(
   async () => {
     const fixture = executorClient([
       { id: "agency" },
+      [{ stage_key: "new", label: "New" }],
       { id: "lead", company_name: "Ada", status: "new" },
     ]);
     await assertRejects(

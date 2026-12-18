@@ -91,7 +91,7 @@ export async function triggerFlow(
         phone: record.phone || "",
         email: record.email || "",
         source: "paid_ads",
-        status: "new",
+        status: record.status || "",
         agency_id: record.agency_id || "",
         notes: record.notes || "",
         facebook_form_id: input.formId,

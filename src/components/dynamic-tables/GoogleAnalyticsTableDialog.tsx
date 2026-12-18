@@ -193,7 +193,7 @@ export function GoogleAnalyticsTableDialog({
     (client) => client.id === selectedClient,
   )?.name;
 
-  const handleCreate = async () => {
+  async function handleCreate() {
     if (!tableName.trim()) {
       toast({ title: "נא למלא שם טבלה", variant: "destructive" });
       return;
@@ -264,9 +264,9 @@ export function GoogleAnalyticsTableDialog({
     } finally {
       setIsCreating(false);
     }
-  };
+  }
 
-  const resetForm = () => {
+  function resetForm() {
     setTableName("");
     setCategory("analytics");
     setSelectedProperty("");
@@ -276,7 +276,7 @@ export function GoogleAnalyticsTableDialog({
     setPickedProperty(null);
     setClientSearch("");
     setClientPopoverOpen(false);
-  };
+  }
 
   const filteredProperties = useMemo(() => {
     if (!properties) {

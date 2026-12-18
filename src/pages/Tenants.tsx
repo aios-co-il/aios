@@ -1,6 +1,5 @@
 import React, { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,8 +16,6 @@ import {
   Plus,
   Building2,
   Building,
-  Users,
-  Settings,
   Link as LinkIcon,
   RefreshCw,
   Trash2,
@@ -41,9 +38,7 @@ import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUserTenants } from "@/hooks/useUserTenants";
 
 export default function Tenants() {
-  const navigate = useNavigate();
   const { toast } = useToast();
-  const [selectedTenant, setSelectedTenant] = useState<string | null>(null);
   const [subTenantParentId, setSubTenantParentId] = useState<string | null>(
     null,
   );
@@ -81,8 +76,6 @@ export default function Tenants() {
   const { currentTenantId, currentTenant } = useTenant();
   const { userId } = useCurrentUser();
   const { userTenants: tenants, isLoading, refetch } = useUserTenants(userId);
-
-  const queryClient = useQueryClient();
 
   // Organize tenants into organizations and sub-organizations
   const organizeTenants = () => {
@@ -156,7 +149,7 @@ export default function Tenants() {
 
       return { tenantId, slug: tenantData?.slug };
     },
-    onSuccess: ({ tenantId, slug }) => {
+    onSuccess: ({ slug }) => {
       // CRITICAL: Use window.location.href for full page reload
       // React Router's navigate() doesn't refresh the page, which can leave
       // stale cached data and cause URL/state mismatch issues

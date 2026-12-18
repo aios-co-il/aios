@@ -237,7 +237,7 @@ const PALETTES: Record<CreativeVisualStyleId, Palette> = {
   },
 };
 
-const hexLuma = (hex: string) => {
+function hexLuma(hex: string) {
   const value = hex.replace("#", "");
   if (value.length < 6) {
     return 0.5;
@@ -246,20 +246,20 @@ const hexLuma = (hex: string) => {
   const g = Number.parseInt(value.slice(2, 4), 16) / 255;
   const b = Number.parseInt(value.slice(4, 6), 16) / 255;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
+}
 
 const inkOn = (hex: string) => (hexLuma(hex) > 0.55 ? "#111111" : "#ffffff");
 
-const normalizeHex = (value: string) => {
+function normalizeHex(value: string) {
   const hex = value.trim();
   const raw = hex.startsWith("#") ? hex : `#${hex}`;
   return /^#[0-9a-f]{6}$/i.test(raw) ? raw : undefined;
-};
+}
 
-export const applyBrandPalette = (
+export function applyBrandPalette(
   base: Palette,
   colors?: Array<string>,
-): Palette => {
+): Palette {
   const cleaned = (colors ?? [])
     .map(normalizeHex)
     .filter((item): item is string => !!item);
@@ -285,7 +285,7 @@ export const applyBrandPalette = (
     ctaText: inkOn(accent),
     band: `${dark}e6`,
   };
-};
+}
 
 const FAT_DISPLAY_STYLES = new Set<CreativeVisualStyleId>([
   "adaptive",
@@ -379,7 +379,7 @@ export const cleanLine = (line: string) =>
 const normalizeKey = (value: string) =>
   value.replace(/\s+/g, " ").trim().toLowerCase();
 
-export const isInternalCopyLine = (line: string): boolean => {
+export function isInternalCopyLine(line: string): boolean {
   const cleaned = cleanLine(line);
   if (!cleaned) {
     return true;
@@ -401,11 +401,11 @@ export const isInternalCopyLine = (line: string): boolean => {
     return true;
   }
   return false;
-};
+}
 
-const labeledField = (
+function labeledField(
   line: string,
-): { key: keyof CopyParts | "skip"; value: string } | null => {
+): { key: keyof CopyParts | "skip"; value: string } | null {
   const match = cleanLine(line).match(/^(.{2,24}?)\s*[:：]\s*(.*)$/);
   if (!match) {
     return null;
@@ -415,9 +415,9 @@ const labeledField = (
     return null;
   }
   return { key, value: match[2].trim() };
-};
+}
 
-const clip = (value: string | undefined, max: number) => {
+function clip(value: string | undefined, max: number) {
   if (!value) {
     return undefined;
   }
@@ -426,12 +426,12 @@ const clip = (value: string | undefined, max: number) => {
     return undefined;
   }
   return next.slice(0, max);
-};
+}
 
-export const parseCreativeCopy = (
+export function parseCreativeCopy(
   copyText: string,
   fallbackTitle?: string,
-): CopyParts => {
+): CopyParts {
   const parts: CopyParts = {};
   let pending: keyof CopyParts | null = null;
   const source = typeof copyText === "string" ? copyText : "";
@@ -505,9 +505,9 @@ export const parseCreativeCopy = (
     body: clip(parts.body, 80),
     cta: clip(parts.cta, 48),
   };
-};
+}
 
-export const heroWord = (headline?: string): string | undefined => {
+export function heroWord(headline?: string): string | undefined {
   if (!headline) {
     return undefined;
   }
@@ -532,7 +532,7 @@ export const heroWord = (headline?: string): string | undefined => {
   }
   const two = words.slice(0, 2).join(" ");
   return (two.length <= 16 ? two : words[0]).slice(0, 16);
-};
+}
 
 const splitSentences = (value: string): Array<string> =>
   value
@@ -540,7 +540,7 @@ const splitSentences = (value: string): Array<string> =>
     .map(cleanLine)
     .filter((line) => line && !isInternalCopyLine(line));
 
-export const punchScore = (value: string): number => {
+export function punchScore(value: string): number {
   const text = cleanLine(value);
   if (!text || isInternalCopyLine(text)) {
     return -100;
@@ -572,9 +572,9 @@ export const punchScore = (value: string): number => {
     score -= 22;
   }
   return score;
-};
+}
 
-export const wrapPosterLine = (text: string, maxPerLine = 14): string => {
+export function wrapPosterLine(text: string, maxPerLine = 14): string {
   if (text.length <= maxPerLine) {
     return text;
   }
@@ -598,12 +598,12 @@ export const wrapPosterLine = (text: string, maxPerLine = 14): string => {
     }
   }
   return `${words.slice(0, best).join(" ")}\n${words.slice(best).join(" ")}`;
-};
+}
 
-export const strongestLine = (
+export function strongestLine(
   copyText: string,
   fallbackTitle?: string,
-): string | undefined => {
+): string | undefined {
   const parts = parseCreativeCopy(copyText, fallbackTitle);
   const candidates = [parts.headline, parts.offer, parts.body]
     .filter((item): item is string => !!item)
@@ -615,9 +615,9 @@ export const strongestLine = (
     (left, right) => punchScore(right) - punchScore(left),
   );
   return clip(ranked[0], 40);
-};
+}
 
-const posterFontSize = (text: string, story: boolean) => {
+function posterFontSize(text: string, story: boolean) {
   const longest = Math.max(...text.split("\n").map((line) => line.length), 1);
   if (longest <= 6) {
     return story ? 76 : 66;
@@ -632,12 +632,12 @@ const posterFontSize = (text: string, story: boolean) => {
     return story ? 36 : 32;
   }
   return story ? 30 : 28;
-};
+}
 
 const flattenLayerText = (value?: string) =>
   (value ?? "").replace(/\n/g, " ").replace(/\s+/g, " ").trim();
 
-export const buildCampaignVisualBrief = ({
+export function buildCampaignVisualBrief({
   copyText,
   title,
   brief,
@@ -647,7 +647,7 @@ export const buildCampaignVisualBrief = ({
   title?: string;
   brief?: string;
   instructions?: string;
-}): string => {
+}): string {
   const parts = parseCreativeCopy(copyText ?? "");
   const bits = [
     parts.headline,
@@ -663,11 +663,11 @@ export const buildCampaignVisualBrief = ({
     return "the specific situation described in this variation's copy — not a generic destination or product catalog";
   }
   return unique.join(". ");
-};
+}
 
 const ANGLE_LINE = /^(?:וריאציה|variation)\s*\d+\s*[—–\-|:•·]\s*(.+)$/i;
 
-const sanitizeCopyAngle = (raw?: string): string | undefined => {
+function sanitizeCopyAngle(raw?: string): string | undefined {
   if (!raw) {
     return undefined;
   }
@@ -677,12 +677,12 @@ const sanitizeCopyAngle = (raw?: string): string | undefined => {
     .replace(/\s+/g, " ")
     .trim();
   return angle && !isInternalCopyLine(angle) ? angle : undefined;
-};
+}
 
-export const extractCopyAngle = (
+export function extractCopyAngle(
   copyText?: string,
   copyLabel?: string,
-): string | undefined => {
+): string | undefined {
   const firstCopyLine = copyText
     ?.split("\n")
     .map((line) => line.trim())
@@ -705,10 +705,10 @@ export const extractCopyAngle = (
     }
   }
   return sanitizeCopyAngle(copyLabel);
-};
+}
 
 /** When an approved visual concept already chose the photograph, copy is overlay-only. */
-export const buildCopyOverlayLock = ({
+export function buildCopyOverlayLock({
   copyText,
   title,
   copyLabel,
@@ -716,7 +716,7 @@ export const buildCopyOverlayLock = ({
   copyText?: string;
   title?: string;
   copyLabel?: string;
-}): string => {
+}): string {
   const parts = parseCreativeCopy(copyText ?? "", title);
   const idea =
     strongestLine(copyText ?? "", title) || parts.headline || parts.body;
@@ -731,10 +731,10 @@ export const buildCopyOverlayLock = ({
   ]
     .filter(Boolean)
     .join("\n");
-};
+}
 
 /** Default path: quote headline + CTA so the model paints a finished Hebrew ad. */
-export const buildPaintedCopyLock = ({
+export function buildPaintedCopyLock({
   copyText,
   title,
   copyLabel,
@@ -744,7 +744,7 @@ export const buildPaintedCopyLock = ({
   title?: string;
   copyLabel?: string;
   conceptLocked?: boolean;
-}): string => {
+}): string {
   const parts = parseCreativeCopy(copyText ?? "", title);
   const idea =
     strongestLine(copyText ?? "", title) || parts.headline || parts.body;
@@ -769,9 +769,9 @@ export const buildPaintedCopyLock = ({
   ]
     .filter(Boolean)
     .join("\n");
-};
+}
 
-export const buildCopySceneBrief = ({
+export function buildCopySceneBrief({
   copyText,
   title,
   brief,
@@ -787,7 +787,7 @@ export const buildCopySceneBrief = ({
   copyLabel?: string;
   angle?: string;
   paintCopy?: boolean;
-}): string => {
+}): string {
   const parts = parseCreativeCopy(copyText ?? "", title);
   const strong = strongestLine(copyText ?? "", title);
   const angle =
@@ -832,7 +832,7 @@ export const buildCopySceneBrief = ({
     );
   }
   return lines.join("\n");
-};
+}
 
 export const isLegacyCaptionPlate = (layer: CreativeLayer): boolean =>
   layer.type === "shape" &&
@@ -850,10 +850,10 @@ export const isLegacyHeadlineBand = (layer: CreativeLayer): boolean =>
   layer.height >= 12 &&
   layer.height <= 36;
 
-export const shouldRebuildDesignedLayers = (
+export function shouldRebuildDesignedLayers(
   layers: Array<CreativeLayer>,
   copyText?: string,
-): boolean => {
+): boolean {
   if (
     layers.some(
       (layer) =>
@@ -928,7 +928,7 @@ export const shouldRebuildDesignedLayers = (
     return true;
   }
   return false;
-};
+}
 
 export const pickNextVariationStyle = (
   _used: Array<CreativeVisualStyleId> = [],
@@ -959,11 +959,11 @@ export const makeLogoLayer = (
     ...slot,
   });
 
-export const ensureLogoLayer = (
+export function ensureLogoLayer(
   layers: Array<CreativeLayer>,
   logoUrl?: string,
   slot?: { x: number; y: number; width: number; height: number },
-): Array<CreativeLayer> => {
+): Array<CreativeLayer> {
   const withoutLogo = layers.filter((item) => !isLogoLayer(item));
   if (!logoUrl) {
     return withoutLogo;
@@ -982,9 +982,9 @@ export const ensureLogoLayer = (
     ];
   }
   return [...withoutLogo, makeLogoLayer(logoUrl, slot)];
-};
+}
 
-export const buildDesignedCopyLayers = ({
+export function buildDesignedCopyLayers({
   copyText,
   format,
   styleId,
@@ -1000,7 +1000,7 @@ export const buildDesignedCopyLayers = ({
   logoUrl?: string;
   compositionId?: CompositionId;
   brandColors?: Array<string>;
-}): Array<CreativeLayer> => {
+}): Array<CreativeLayer> {
   const parts = parseCreativeCopy(copyText ?? "", title);
   const poster = strongestLine(copyText ?? "", title);
   if (!poster && !parts.cta) {
@@ -1160,9 +1160,9 @@ export const buildDesignedCopyLayers = ({
   }
 
   return layers;
-};
+}
 
-export const hydrateVariationLayers = (
+export function hydrateVariationLayers(
   variation: CreativeVariation,
   copyText: string,
   title?: string,
@@ -1170,7 +1170,7 @@ export const hydrateVariationLayers = (
   logoUrl?: string,
   brandColors?: Array<string>,
   liveTextLayers?: boolean,
-): CreativeVariation => {
+): CreativeVariation {
   const compositionId =
     variation.compositionId ?? pickVariationComposition({ seed: variation.id });
   const existing = variation.layers ?? [];
@@ -1205,7 +1205,7 @@ export const hydrateVariationLayers = (
     liveTextLayers: true,
     layers: ensureLogoLayer(layers),
   };
-};
+}
 
 export const styleLabelForId = (styleId?: CreativeVisualStyleId) =>
   styleId ? visualStyleById(styleId).label : undefined;

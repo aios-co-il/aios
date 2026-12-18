@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { lineGatewayUrl } from "../../_shared/wa-gateway/line-gateway-url.ts";
+import {
+  isLineGatewayRefusedError,
+  lineGatewayUrl,
+} from "../../_shared/wa-gateway/line-gateway-url.ts";
 import type { CheckRow } from "../check-row.ts";
 import { timedFetch } from "../timed-fetch.ts";
 
@@ -10,7 +13,7 @@ export async function probeWhatsAppLines(
 ): Promise<void> {
   const { data: waIntegrations } = await supabase
     .from("tenant_integrations")
-    .select("tenant_id, api_key, settings")
+    .select("id, tenant_id, api_key, settings")
     .eq("integration_type", "manus_wa")
     .eq("is_active", true)
     .limit(10);
@@ -19,8 +22,26 @@ export async function probeWhatsAppLines(
     if (!instanceId || !integ.api_key) {
       continue;
     }
+    let gatewayBase: string;
+    try {
+      gatewayBase = lineGatewayUrl(integ.settings, undefined, {
+        integrationId: integ.id,
+      });
+    } catch (error) {
+      if (isLineGatewayRefusedError(error)) {
+        rows.push({
+          tenant_id: integ.tenant_id,
+          service: "whatsapp",
+          status: "warn",
+          latency_ms: null,
+          detail: `gateway_url refused: ${error.detail.reason}`,
+        });
+        continue;
+      }
+      throw error;
+    }
     const res = await timedFetch(
-      `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/status`,
+      `${gatewayBase}/api/v1/instances/${instanceId}/status`,
       {
         headers: { "X-Api-Key": integ.api_key },
       },

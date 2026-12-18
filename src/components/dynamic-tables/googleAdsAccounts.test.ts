@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { type GoogleAdsAccount, managerIdSetting } from "./googleAdsAccounts";
 
-const account = (overrides: Partial<GoogleAdsAccount>): GoogleAdsAccount => ({
-  id: "1234567890",
-  name: "Shop",
-  currency: "ILS",
-  manager: false,
-  ...overrides,
-});
+function account(overrides: Partial<GoogleAdsAccount>): GoogleAdsAccount {
+  return {
+    id: "1234567890",
+    name: "Shop",
+    currency: "ILS",
+    manager: false,
+    ...overrides,
+  };
+}
 
 describe("managerIdSetting", () => {
   it("carries the MCC the account is reached through", () => {

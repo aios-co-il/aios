@@ -108,7 +108,7 @@ export function CreativeBriefEditor({
     item.payload?.copy_text,
   ]);
 
-  const patchBook = (patch: Partial<BrandBook>) => {
+  function patchBook(patch: Partial<BrandBook>) {
     const current = draft.brandBook ?? {
       colors: [],
       notes: "",
@@ -118,12 +118,12 @@ export function CreativeBriefEditor({
       ...draft,
       brandBook: { ...current, ...patch, source: patch.source ?? "manual" },
     });
-  };
+  }
 
-  const upload = async (
+  async function upload(
     kind: "logo" | "reference" | "brandbook",
     files: FileList | null,
-  ) => {
+  ) {
     if (!files?.length) {
       return;
     }
@@ -207,9 +207,9 @@ export function CreativeBriefEditor({
         bookInputRef.current.value = "";
       }
     }
-  };
+  }
 
-  const assignClient = async (clientId: string | null) => {
+  async function assignClient(clientId: string | null) {
     const next = { ...draft, clientId };
     setDraft(next);
     if (!onAssignClient) {
@@ -223,9 +223,9 @@ export function CreativeBriefEditor({
     } finally {
       setAssigning(false);
     }
-  };
+  }
 
-  const autoBrandBook = () => {
+  function autoBrandBook() {
     const book = deriveBrandBook({
       clientName: client?.name ?? undefined,
       website: client?.website ?? draft.clientWebsite,
@@ -237,7 +237,7 @@ export function CreativeBriefEditor({
     });
     setDraft({ ...draft, brandBook: book });
     toast.success("נוצר ברנדבוק אוטומטי מהלקוח, הבריף והלוגו");
-  };
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-background">

@@ -18,7 +18,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -41,9 +40,6 @@ import {
   Search,
   Plus,
   Settings,
-  TrendingUp,
-  TrendingDown,
-  Minus,
   RefreshCw,
   ExternalLink,
   MoreVertical,

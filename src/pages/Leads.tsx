@@ -48,7 +48,6 @@ import {
 import { useViewAs } from "@/contexts/ViewAsContext";
 import {
   DndContext,
-  DragCancelEvent,
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
@@ -161,6 +160,9 @@ import {
   stagesForKanbanQuery,
   type LeadValueFilterMode,
 } from "@/lib/leadStageFilter";
+// prettier-ignore
+import { formatLeadStatusValidationError, leadKanbanRpcStageIds } from "@/lib/leadPipelineStages";
+import { useKanbanDisplayStages } from "@/hooks/useKanbanDisplayStages";
 import * as followUpFilter from "@/lib/leadFollowUpFilter";
 import * as leadDateRange from "@/lib/leadDateRange";
 import {
@@ -255,36 +257,11 @@ function hexToLightBg(hex: string): string {
   return `rgba(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}, 0.15)`;
 }
 
-const PRODUCT_LABELS: Record<string, string> = {
-  google_ads: "Google Ads",
-  facebook_ads: "פרסום פייסבוק",
-  seo: "SEO",
-  website_design: "עיצוב אתרים",
-  social_media: "ניהול רשתות חברתיות",
-  content_marketing: "שיווק תוכן",
-  branding: "מיתוג",
-  consulting: "ייעוץ שיווקי",
-  other: "אחר",
-};
-
-// Helper function to get style for a status
-function getStatusStyle(statusKey: string | null, statuses: Array<LeadStatus>) {
-  if (!statusKey) {
-    return "";
-  }
-  const status = statuses.find((s) => s.status_key === statusKey);
-  if (!status) {
-    return "";
-  }
-  return `border-2`;
-}
-
 // Pure UI component - no drag logic
 function LeadCardContent({
   lead,
   onStatusChange,
   onResponseStatusChange,
-  productsLookup = {},
   leadStatuses = [],
   pipelineStages = [],
   isCompanyNameVisible = true,
@@ -663,7 +640,7 @@ const playBubbleAnimation = () => {
 
 export default function Leads() {
   const { toast } = useToast();
-  const { selectedAgency, setSelectedAgency, agencies } = useAgency();
+  const { selectedAgency, agencies } = useAgency();
   const { userAgencyIds } = useUserAgencies();
   const { isOwner, isSuperAdmin } = useUserRole();
   const { tenantId } = useCurrentTenant();
@@ -782,6 +759,9 @@ export default function Leads() {
     }));
   }, [pipelineStagesData]);
 
+  const kanbanRpcStageIds = leadKanbanRpcStageIds(
+    PIPELINE_STAGES.map((stage) => stage.id),
+  );
   const queryClient = useQueryClient();
   const [activeId, setActiveId] = useState<string | null>(null);
   const { viewMode, setViewMode, defaultView, setDefaultView } =
@@ -894,11 +874,6 @@ export default function Leads() {
     {},
   );
 
-  // Stage-based data for Kanban view
-  const [stageLeadsData, setStageLeadsData] = useState<
-    Record<string, { leads: Array<any>; totalCount: number }>
-  >({});
-
   // Load More state - tracks additional leads fetched beyond initial 50 per stage
   const [stageOffsets, setStageOffsets] = useState<Record<string, number>>({});
   const [accumulatedLeads, setAccumulatedLeads] = useState<
@@ -920,21 +895,6 @@ export default function Leads() {
         updated[key] = updated[key].map((l: any) =>
           l.id === leadId ? { ...l, follow_up_date: newDate } : l,
         );
-      }
-      return updated;
-    });
-    // Update stageLeadsData
-    setStageLeadsData((prev) => {
-      const updated = { ...prev };
-      for (const key of Object.keys(updated)) {
-        if (updated[key]?.leads) {
-          updated[key] = {
-            ...updated[key],
-            leads: updated[key].leads.map((l: any) =>
-              l.id === leadId ? { ...l, follow_up_date: newDate } : l,
-            ),
-          };
-        }
       }
       return updated;
     });
@@ -986,25 +946,6 @@ export default function Leads() {
     }
   }, [leadIdFromUrl]);
 
-  // Kanban columns follow the stage filter so unselected stages are hidden.
-  const KANBAN_STAGES = useMemo(
-    () =>
-      PIPELINE_STAGES.filter((stage) =>
-        leadMatchesStageFilter(stage.id, filterStageIds, stageFilterMode),
-      ),
-    [PIPELINE_STAGES, filterStageIds, stageFilterMode],
-  );
-
-  // Keep the mobile stage on a column the filter still shows
-  useEffect(() => {
-    if (KANBAN_STAGES.length === 0) {
-      return;
-    }
-    if (!KANBAN_STAGES.some((stage) => stage.id === selectedMobileStage)) {
-      setSelectedMobileStage(KANBAN_STAGES[0].id);
-    }
-  }, [KANBAN_STAGES, selectedMobileStage]);
-
   // Fetch total count for pagination - skip for Kanban view (not needed)
   const { data: totalLeadsCount = 0 } = useQuery({
     queryKey: [
@@ -1022,7 +963,7 @@ export default function Leads() {
       startDate?.toISOString(),
       endDate?.toISOString(),
       dateField,
-      PIPELINE_STAGES.map((stage) => stage.id).join(","),
+      kanbanRpcStageIds.join(","),
       isViewingAs,
       viewAsSalesPersonId,
       isOwner,
@@ -1081,7 +1022,7 @@ export default function Leads() {
         query,
         filterStageIds,
         stageFilterMode,
-        PIPELINE_STAGES.map((stage) => stage.id),
+        kanbanRpcStageIds,
       );
 
       // When viewing as a sales person, force filter to their leads
@@ -1128,7 +1069,6 @@ export default function Leads() {
   const {
     data: kanbanStageData,
     isLoading: isKanbanLoading,
-    refetch: refetchKanban,
     isFetching: isKanbanFetching,
   } = useQuery({
     queryKey: [
@@ -1146,7 +1086,7 @@ export default function Leads() {
       startDate?.toISOString(),
       endDate?.toISOString(),
       dateField,
-      PIPELINE_STAGES.map((s) => s.id).join(","),
+      kanbanRpcStageIds.join(","),
       isViewingAs,
       viewAsSalesPersonId,
       leadsPerStageLimit,
@@ -1163,7 +1103,7 @@ export default function Leads() {
 
       const stageIds = stagesForKanbanQuery(
         filterStageIds,
-        PIPELINE_STAGES.map((stage) => stage.id),
+        kanbanRpcStageIds,
         stageFilterMode,
       );
       const responseNeedsClient = responseFilterNeedsClient(
@@ -1310,7 +1250,7 @@ export default function Leads() {
       startDate?.toISOString(),
       endDate?.toISOString(),
       dateField,
-      PIPELINE_STAGES.map((s) => s.id).join(","),
+      kanbanRpcStageIds.join(","),
       isViewingAs,
       viewAsSalesPersonId,
     ],
@@ -1337,7 +1277,7 @@ export default function Leads() {
       const { data, error } = await supabase.rpc("get_leads_by_stages", {
         p_tenant_id: tenantId,
         p_agency_ids: agencyIds,
-        p_stages: PIPELINE_STAGES.map((s) => s.id),
+        p_stages: kanbanRpcStageIds,
         p_limit_per_stage: 0,
         p_search_query: searchQuery.trim() || undefined,
         p_sales_person_ids: salesPersonFilter,
@@ -1375,6 +1315,16 @@ export default function Leads() {
     placeholderData: (previousData) => previousData,
   });
 
+  const KANBAN_DISPLAY_STAGES = useKanbanDisplayStages({
+    pipelineStages: PIPELINE_STAGES,
+    kanbanStageData,
+    stageCountMap,
+    filterStageIds,
+    stageFilterMode,
+    selectedMobileStage,
+    setSelectedMobileStage,
+  });
+
   // NOTE: Previously this effect re-fetched all accumulated leads whenever
   // kanbanStageData changed, causing extra network round-trips on every drag.
   // Optimistic updates in the mutations now keep accumulatedLeads in sync,
@@ -1384,7 +1334,6 @@ export default function Leads() {
   const {
     data: tableLeads,
     isLoading: isTableLoading,
-    refetch: refetchTable,
     isFetching: isTableFetching,
   } = useQuery({
     queryKey: [
@@ -1404,7 +1353,7 @@ export default function Leads() {
       startDate?.toISOString(),
       endDate?.toISOString(),
       dateField,
-      PIPELINE_STAGES.map((stage) => stage.id).join(","),
+      kanbanRpcStageIds.join(","),
       isViewingAs,
       viewAsSalesPersonId,
       isOwner,
@@ -1558,7 +1507,7 @@ export default function Leads() {
         query,
         filterStageIds,
         stageFilterMode,
-        PIPELINE_STAGES.map((stage) => stage.id),
+        kanbanRpcStageIds,
       );
 
       // When viewing as a sales person, force filter to their leads
@@ -1609,7 +1558,6 @@ export default function Leads() {
   // Combine loading/fetching states
   const isLoading = isKanbanView ? isKanbanLoading : isTableLoading;
   const isFetching = isKanbanView ? isKanbanFetching : isTableFetching;
-  const refetch = isKanbanView ? refetchKanban : refetchTable;
 
   // For table view, use tableLeads directly
   // For kanban view, flatten all stage leads into single array for compatibility
@@ -2008,40 +1956,6 @@ export default function Leads() {
         return updated;
       });
 
-      // Optimistically update stageLeadsData
-      setStageLeadsData((prev) => {
-        const updated = { ...prev };
-        let movedLead: any = null;
-        for (const key of Object.keys(updated)) {
-          if (updated[key]?.leads) {
-            const idx = updated[key].leads.findIndex(
-              (l: any) => l.id === leadId,
-            );
-            if (idx !== -1) {
-              movedLead = { ...updated[key].leads[idx], status: newStatus };
-              updated[key] = {
-                ...updated[key],
-                leads: [
-                  ...updated[key].leads.slice(0, idx),
-                  ...updated[key].leads.slice(idx + 1),
-                ],
-                totalCount: Math.max(0, updated[key].totalCount - 1),
-              };
-              break;
-            }
-          }
-        }
-        if (movedLead) {
-          const target = updated[newStatus] || { leads: [], totalCount: 0 };
-          updated[newStatus] = {
-            ...target,
-            leads: [movedLead, ...target.leads],
-            totalCount: target.totalCount + 1,
-          };
-        }
-        return updated;
-      });
-
       // Return context with the snapshots for rollback
       return { previousKanbanEntries, previousTableEntries, leadId };
     },
@@ -2067,7 +1981,7 @@ export default function Leads() {
       queryClient.invalidateQueries({ queryKey: ["leads-table", tenantId] });
       toast({
         title: "שגיאה בעדכון סטטוס",
-        description: error.message,
+        description: formatLeadStatusValidationError(error) ?? error.message,
         variant: "destructive",
       });
     },
@@ -2155,21 +2069,6 @@ export default function Leads() {
           updated[key] = updated[key].map((l: any) =>
             l.id === leadId ? { ...l, response_status: responseStatus } : l,
           );
-        }
-        return updated;
-      });
-      // Optimistically update stageLeadsData
-      setStageLeadsData((prev) => {
-        const updated = { ...prev };
-        for (const key of Object.keys(updated)) {
-          if (updated[key]?.leads) {
-            updated[key] = {
-              ...updated[key],
-              leads: updated[key].leads.map((l: any) =>
-                l.id === leadId ? { ...l, response_status: responseStatus } : l,
-              ),
-            };
-          }
         }
         return updated;
       });
@@ -2293,7 +2192,7 @@ export default function Leads() {
     setActiveId(event.active.id as string);
   };
 
-  const handleDragCancel = (_event: DragCancelEvent) => {
+  const handleDragCancel = () => {
     setActiveId(null);
   };
 
@@ -2924,7 +2823,7 @@ export default function Leads() {
 
   const chatStageIds = stagesForKanbanQuery(
     filterStageIds,
-    PIPELINE_STAGES.map((stage) => stage.id),
+    kanbanRpcStageIds,
     stageFilterMode,
   ).filter((stageId) => stageId !== NO_MATCHING_STAGE_ID);
 
@@ -2992,7 +2891,7 @@ export default function Leads() {
 
   const stagePresetCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const stage of PIPELINE_STAGES) {
+    for (const stage of KANBAN_DISPLAY_STAGES) {
       counts[stage.id] = stageCountMap?.[stage.id] ?? 0;
     }
 
@@ -3020,13 +2919,13 @@ export default function Leads() {
       counts[newStatus] = (counts[newStatus] || 0) + 1;
     }
 
-    counts.all = PIPELINE_STAGES.reduce(
+    counts.all = KANBAN_DISPLAY_STAGES.reduce(
       (sum, stage) => sum + (counts[stage.id] || 0),
       0,
     );
     return counts;
   }, [
-    PIPELINE_STAGES,
+    KANBAN_DISPLAY_STAGES,
     stageCountMap,
     optimisticStatusByLeadId,
     kanbanStageData,
@@ -3255,7 +3154,7 @@ export default function Leads() {
                   onDragEnd={handleDragEnd}
                   onDragCancel={handleDragCancel}
                 >
-                  {KANBAN_STAGES.map((stage) => {
+                  {KANBAN_DISPLAY_STAGES.map((stage) => {
                     if (stage.id !== selectedMobileStage) {
                       return null;
                     }
@@ -3436,7 +3335,7 @@ export default function Leads() {
                     </SheetHeader>
                     <ScrollArea className="h-[320px] mt-6">
                       <div className="grid gap-3 px-1">
-                        {KANBAN_STAGES.map((stage) => {
+                        {KANBAN_DISPLAY_STAGES.map((stage) => {
                           const stageCount = getLeadsCountByStage(stage.id);
                           const isSelected = selectedMobileStage === stage.id;
                           return (
@@ -3477,10 +3376,10 @@ export default function Leads() {
                 <div
                   className="hidden md:grid gap-0"
                   style={{
-                    gridTemplateColumns: `repeat(${Math.max(KANBAN_STAGES.length, 1)}, minmax(0, 1fr))`,
+                    gridTemplateColumns: `repeat(${Math.max(KANBAN_DISPLAY_STAGES.length, 1)}, minmax(0, 1fr))`,
                   }}
                 >
-                  {KANBAN_STAGES.map((stage, index) => {
+                  {KANBAN_DISPLAY_STAGES.map((stage, index) => {
                     const allStageLeads = getLeadsByStage(stage.id);
                     const totalInStage = getLeadsCountByStage(stage.id);
                     const loadedCount = getLoadedCountByStage(stage.id);
@@ -3502,7 +3401,7 @@ export default function Leads() {
                         key={stage.id}
                         className="relative min-w-0 overflow-hidden"
                         style={{
-                          zIndex: KANBAN_STAGES.length - index,
+                          zIndex: KANBAN_DISPLAY_STAGES.length - index,
                         }}
                       >
                         <LeadsKanbanStage
@@ -3933,7 +3832,6 @@ function TableWithStickyScroll({
   const [selectedSalesPeople, setSelectedSalesPeople] = useState<Array<string>>(
     [],
   );
-  const { selectedAgency } = useAgency();
   const { activeStatuses: leadStatuses, isLoading: isStatusesLoading } =
     useLeadStatuses();
   const { activeStages: pipelineStagesData } = useLeadPipelineStages();
@@ -4262,7 +4160,7 @@ function TableWithStickyScroll({
       });
       toast({
         title: "שגיאה בעדכון סטטוס",
-        description: error.message,
+        description: formatLeadStatusValidationError(error) ?? error.message,
         variant: "destructive",
       });
     },

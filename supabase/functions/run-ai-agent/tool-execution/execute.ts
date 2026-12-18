@@ -27,6 +27,7 @@ export async function executeTool({
   waNotify,
   waChatScope,
   surface,
+  runningAgentTaskId,
   conversationId,
   approval = {},
   appLinkOrigin,
@@ -85,6 +86,7 @@ export async function executeTool({
     callerManagedAgencyIds,
     callerPhone,
     surface,
+    runningAgentTaskId,
     conversationId,
     approval,
     appLinkOrigin,
@@ -112,6 +114,7 @@ export type ExecuteToolInput = {
   waNotify?: ToolExecutionContext["waNotify"];
   waChatScope?: ToolExecutionContext["waChatScope"];
   surface?: string | null;
+  runningAgentTaskId?: string | null;
   conversationId?: string | null;
   approval?: ToolApproval;
   /** The chat's app origin (request Origin), for full links to files the app serves. */

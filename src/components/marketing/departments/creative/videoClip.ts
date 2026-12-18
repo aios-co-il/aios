@@ -5,8 +5,9 @@ export const CLIP_USD_PER_5S = 0.85;
 export const CLIP_CREDITS_PER_5S = 5100;
 
 /** The provider renders 5 s or 10 s clips; the composition trims them to the scene length. */
-export const clipSeconds = (duration: number | undefined) =>
-  Number(duration) > 5 ? 10 : 5;
+export function clipSeconds(duration: number | undefined) {
+  return Number(duration) > 5 ? 10 : 5;
+}
 
 export interface ClipEstimate {
   count: number;
@@ -29,17 +30,20 @@ export function clipEstimate(frames: Array<StoryboardFrame>): ClipEstimate {
 }
 
 /** A scene can be animated once it has a stored still and no clip is being made for it. */
-export const canAnimate = (frame: StoryboardFrame) =>
-  !!frame.stillAssetId &&
-  !!frame.imageUrl &&
-  frame.status !== "clip_generating";
+export function canAnimate(frame: StoryboardFrame) {
+  return (
+    !!frame.stillAssetId &&
+    !!frame.imageUrl &&
+    frame.status !== "clip_generating"
+  );
+}
 
 /**
  * "Animate all": approved stills without a clip, failed attempts, and clips the still or
  * prompt has since outdated. Current clips are kept so only changed scenes cost again.
  */
-export const framesToAnimate = (frames: Array<StoryboardFrame>) =>
-  [...frames]
+export function framesToAnimate(frames: Array<StoryboardFrame>) {
+  return [...frames]
     .sort((a, b) => a.order - b.order)
     .filter(
       (frame) =>
@@ -48,6 +52,7 @@ export const framesToAnimate = (frames: Array<StoryboardFrame>) =>
           frame.status === "failed" ||
           (!!frame.clipAssetId && frame.clipStale === true)),
     );
+}
 
 /** Fields only the generation jobs change; live updates may overwrite them in a draft. */
 const JOB_FIELDS = [

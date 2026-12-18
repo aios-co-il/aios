@@ -48,7 +48,7 @@ export interface CreativeAgentBrief {
   previousStyleId?: CreativeVisualStyleId;
 }
 
-const resolveLabeledRefs = ({
+function resolveLabeledRefs({
   refs,
   talentUrls,
   editTargetUrl,
@@ -60,7 +60,7 @@ const resolveLabeledRefs = ({
   editTargetUrl?: string;
   directorRefUrls: Array<string>;
   logoUrl?: string;
-}): Array<StaticRef> => {
+}): Array<StaticRef> {
   const labeled: Array<StaticRef> =
     refs.length > 0
       ? [...refs]
@@ -78,12 +78,12 @@ const resolveLabeledRefs = ({
     labeled.push({ url: logoUrl, kind: "logo" });
   }
   return labeled;
-};
+}
 
-export const formatConceptJobBrief = (
+export function formatConceptJobBrief(
   concept?: CreativeAgentBrief["concept"],
   visualPrompt?: string,
-): string => {
+): string {
   if (
     concept &&
     (concept.name || concept.bigIdea || concept.hook || concept.visualLanguage)
@@ -106,9 +106,9 @@ export const formatConceptJobBrief = (
     return "1. CONCEPT — photograph the scene in CONCEPT PHOTOGRAPH below. Headline/CTA are TYPE only.";
   }
   return "1. CONCEPT — no approved concept on file. Photograph the copy idea as a concrete situation. Do not invent a generic lifestyle default.";
-};
+}
 
-export const formatBrandColorJobBrief = (kit: CreativeBrandKit): string => {
+export function formatBrandColorJobBrief(kit: CreativeBrandKit): string {
   const colors = kit.brandBook?.colors ?? [];
   if (colors.length === 0) {
     return "2. BRAND COLORS — none on file. Do not invent a style-board palette (no purple-orange, no pink-cyan unless the topic is that).";
@@ -120,9 +120,9 @@ export const formatBrandColorJobBrief = (kit: CreativeBrandKit): string => {
   ]
     .filter(Boolean)
     .join(" ");
-};
+}
 
-export const formatReferenceJobBrief = (refs: Array<StaticRef>): string => {
+export function formatReferenceJobBrief(refs: Array<StaticRef>): string {
   if (refs.length === 0) {
     return "3. CRITICAL REFERENCE URLS — none on file.";
   }
@@ -135,12 +135,12 @@ export const formatReferenceJobBrief = (refs: Array<StaticRef>): string => {
   ]
     .filter(Boolean)
     .join("\n");
-};
+}
 
-export const formatStyleJobBrief = (
+export function formatStyleJobBrief(
   styleId?: CreativeVisualStyleId,
   previousStyleId?: CreativeVisualStyleId,
-): string => {
+): string {
   const selected = styleId ? visualStyleById(styleId) : undefined;
   if (!selected) {
     return "4. PROJECT STYLE — none sent. Invent from the copy, brand colors, and concept.";
@@ -159,14 +159,14 @@ export const formatStyleJobBrief = (
   ]
     .filter(Boolean)
     .join("\n");
-};
+}
 
 /** Style on the card being replaced / siblinged, else the last live card. Same id as the job → no STYLE CHANGE. */
-export const resolvePreviousStyleId = (
+export function resolvePreviousStyleId(
   replacing?: { visualStyle?: CreativeVisualStyleId },
   styleSource?: { visualStyle?: CreativeVisualStyleId },
   live: Array<{ rejected?: boolean; visualStyle?: CreativeVisualStyleId }> = [],
-): CreativeVisualStyleId | undefined => {
+): CreativeVisualStyleId | undefined {
   if (replacing) {
     return replacing.visualStyle;
   }
@@ -175,7 +175,7 @@ export const resolvePreviousStyleId = (
   }
   return [...live].reverse().find((item) => !item.rejected && item.visualStyle)
     ?.visualStyle;
-};
+}
 
 /** Compact mandatory brief Cursor Creative Direct must honor on every job. */
 export const buildCreativeJobBrief = ({
@@ -201,7 +201,7 @@ export const buildCreativeJobBrief = ({
     formatStyleJobBrief(styleId, previousStyleId),
   ].join("\n\n");
 
-export const buildCreativeAgentPrompt = ({
+export function buildCreativeAgentPrompt({
   title,
   format,
   copyText,
@@ -219,7 +219,7 @@ export const buildCreativeAgentPrompt = ({
   concept,
   styleId,
   previousStyleId,
-}: CreativeAgentBrief): string => {
+}: CreativeAgentBrief): string {
   const parts = parseCreativeCopy(copyText, title);
   const headline = strongestLine(copyText, title) || parts.headline;
   const photograph = visualPrompt?.trim();
@@ -275,4 +275,4 @@ export const buildCreativeAgentPrompt = ({
   ]
     .filter(Boolean)
     .join("\n\n");
-};
+}

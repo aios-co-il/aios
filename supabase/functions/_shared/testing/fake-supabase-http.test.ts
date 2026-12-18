@@ -30,6 +30,46 @@ Deno.test("fakeSupabaseHttp", async (t) => {
     ]);
   });
 
+  await t.step("applies like. patterns", async () => {
+    assertEquals(await tasks("due=like.%25-10-%25"), ["a", "b"]);
+    assertEquals(await tasks("agent=like.carm*"), ["b", "c"]);
+  });
+
+  await t.step(
+    "stateful: inserts append over defaults, deletes remove and answer their rows",
+    async () => {
+      const tables = { notes: [{ id: "a", body: "old" }] };
+      const http = fakeSupabaseHttp({
+        supabaseUrl: SUPABASE_URL,
+        tables,
+        stateful: true,
+        defaults: { notes: () => ({ kind: "default", body: "unset" }) },
+      });
+      const rows = { prefer: "return=representation" };
+      await http.fetch(`${SUPABASE_URL}/rest/v1/notes`, {
+        method: "POST",
+        headers: rows,
+        body: JSON.stringify({ id: "b", body: "new" }),
+      });
+      assertEquals(tables.notes, [
+        { id: "a", body: "old" },
+        { id: "b", body: "new", kind: "default" },
+      ]);
+      const deleted = await http.fetch(
+        `${SUPABASE_URL}/rest/v1/notes?id=eq.a`,
+        {
+          method: "DELETE",
+          headers: rows,
+        },
+      );
+      assertEquals(await deleted.json(), [{ id: "a", body: "old" }]);
+      assertEquals(
+        tables.notes.map((row) => row.id),
+        ["b"],
+      );
+    },
+  );
+
   await t.step("an operator it does not model throws", async () => {
     await assertRejects(
       () => tasks("title=ilike.*report*"),

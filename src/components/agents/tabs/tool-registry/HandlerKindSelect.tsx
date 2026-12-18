@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { AgentTool } from "./agentTool";
+import { isHandlerKind, type AgentTool } from "./agentTool";
 
 type HandlerKind = AgentTool["handler_kind"];
 
@@ -15,13 +15,20 @@ export function HandlerKindSelect({
   value,
   onChange,
 }: {
-  value: HandlerKind;
+  value: string;
   onChange: (value: HandlerKind) => void;
 }) {
   return (
     <div>
       <Label>סוג מבצע</Label>
-      <Select value={value} onValueChange={(v) => onChange(v as HandlerKind)}>
+      <Select
+        value={value}
+        onValueChange={(value) => {
+          if (isHandlerKind(value)) {
+            onChange(value);
+          }
+        }}
+      >
         <SelectTrigger>
           <SelectValue />
         </SelectTrigger>

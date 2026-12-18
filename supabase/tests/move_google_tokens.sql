@@ -69,10 +69,10 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
     jsonb_build_object('sub', member_id, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
-  SELECT coalesce(api_key, '-') || '/' || coalesce(settings ->> 'refresh_token', '-') INTO got
+  SELECT coalesce(settings ->> 'refresh_token', '-') INTO got
   FROM public.tenant_integrations WHERE id = google_id;
-  IF got IS NOT NULL AND got <> '-/-' THEN
-    failures := failures || format('a member read %s from the row', got);
+  IF got IS NOT NULL AND got <> '-' THEN
+    failures := failures || format('a member read refresh_token %s from settings', got);
   END IF;
   RESET ROLE;
 

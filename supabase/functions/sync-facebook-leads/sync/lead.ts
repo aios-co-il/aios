@@ -55,7 +55,7 @@ export async function syncLead(
   }
 
   const salesPersonIds = salesPersonIdsOf(formMapping);
-  const leadRecord = leadRecordOf({
+  const leadRecord = await leadRecordOf(run.db, {
     tenantId,
     formId,
     leadgenId,

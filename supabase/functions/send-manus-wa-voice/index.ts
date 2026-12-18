@@ -55,7 +55,8 @@ async function sendFile(
   to: string,
   fileUrl: string,
 ): Promise<boolean> {
-  const gateway = line.gatewayUrl || DEFAULT_GATEWAY;
+  // gatewayUrl is null only when the line has no custom gateway_url (Manus default).
+  const gateway = line.gatewayUrl ?? DEFAULT_GATEWAY;
   const r = await fetch(
     `${gateway}/api/v1/instances/${line.instanceId}/send/file`,
     {

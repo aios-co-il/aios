@@ -1,4 +1,4 @@
--- Pulse status 'inactive' (20261212090000_pulse_inactive_status): every
+-- Pulse status 'inactive' (20261218090000_pulse_inactive_status): every
 -- status column takes it, goal statuses stay nullable, and an unknown status
 -- is still refused. Synthetic rows inside one transaction that is rolled back.
 BEGIN;

@@ -1,6 +1,11 @@
 import { bindToolRoute } from "../tool-execution/route.ts";
 import { describe, it } from "jsr:@std/testing/bdd";
-import { assert, assertEquals, assertObjectMatch } from "jsr:@std/assert@1";
+import {
+  assert,
+  assertEquals,
+  assertObjectMatch,
+  assertRejects,
+} from "jsr:@std/assert@1";
 import { executeCreateAgentTask } from "./create-agent-task.ts";
 import type { ToolWhatsAppNotify } from "../tool-context.ts";
 import { executorClient } from "./executor-client.test-fixture.ts";
@@ -58,16 +63,22 @@ Deno.test(
   "a weekly reminder is stored as a cron schedule at its Israel hour",
   async () => {
     const fixture = executorClient(
-      [
-        {
-          id: "task",
-          title: "reminder",
-          status: "pending",
-          schedule_type: "recurring",
-          scheduled_at: "2099-01-02T14:00:00Z",
-          next_run: "2099-01-02T14:00:00Z",
-        },
-      ],
+      (request) => {
+        if (request.url.includes("/agent_tasks") && request.method === "GET") {
+          return [];
+        }
+        if (request.method === "POST") {
+          return {
+            id: "task",
+            title: "reminder",
+            status: "pending",
+            schedule_type: "recurring",
+            scheduled_at: "2099-01-02T14:00:00Z",
+            next_run: "2099-01-02T14:00:00Z",
+          };
+        }
+        return [];
+      },
       200,
       { agentId: "agent" },
     );
@@ -83,7 +94,9 @@ Deno.test(
       fixture.context,
     );
 
-    const body = fixture.calls[0].body;
+    const postCall = fixture.calls.find((call) => call.method === "POST");
+    assert(postCall);
+    const body = postCall.body;
     assert(body !== null && typeof body === "object");
     assertObjectMatch(body, {
       schedule_type: "recurring",
@@ -91,7 +104,7 @@ Deno.test(
       timezone: "Asia/Jerusalem",
     });
     assert("next_run" in body && typeof body.next_run === "string");
-    assertEquals(new Date(body.next_run).getUTCDay(), 5);
+    assertEquals(new Date(body.next_run as string).getUTCDay(), 5);
     assertEquals(result.scheduled_at_utc, "2099-01-02T14:00:00Z");
   },
 );
@@ -118,3 +131,29 @@ describe("agent task priority defaults", () => {
     });
   }
 });
+
+Deno.test(
+  "rejects fallback agent_id from another tenant before inserting",
+  async () => {
+    const fixture = executorClient([null], 200, { agentId: null });
+
+    await assertRejects(
+      () =>
+        executeCreateAgentTask(
+          { title: "Task", agent_id: "other-tenant-agent" },
+          fixture.context,
+        ),
+      Error,
+      "Agent not found in accessible tenants",
+    );
+
+    assertEquals(
+      fixture.calls.map((call) => [call.method, new URL(call.url).pathname]),
+      [["GET", "/rest/v1/ai_agents"]],
+    );
+    assertEquals(
+      new URL(fixture.calls[0].url).searchParams.get("tenant_id"),
+      "in.(t1,shared)",
+    );
+  },
+);

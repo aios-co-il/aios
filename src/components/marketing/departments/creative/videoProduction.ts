@@ -23,34 +23,40 @@ export interface VideoProduction extends z.output<
   status: z.output<typeof creativeVideoProduction>["status"];
 }
 
-export const getProduction = (payload: unknown): VideoProduction | null =>
-  readCreativeVideoProduction(payload);
+export function getProduction(payload: unknown): VideoProduction | null {
+  return readCreativeVideoProduction(payload);
+}
 
 /** gpt-image-1, high quality portrait: about 6,240 output tokens at $40 / M. */
 const GPT_IMAGE_STILL_USD = 0.25;
 
-export const stillUsd = (model: StillModel) =>
-  model === "nano-banana-pro" ? NANO_BANANA_PRO_IMAGE_USD : GPT_IMAGE_STILL_USD;
+export function stillUsd(model: StillModel) {
+  return model === "nano-banana-pro"
+    ? NANO_BANANA_PRO_IMAGE_USD
+    : GPT_IMAGE_STILL_USD;
+}
 
 /** Scenes the production must animate: no clip yet, an outdated clip, or a failed try. */
-export const framesNeedingClip = (frames: Array<StoryboardFrame>) =>
-  frames.filter(
+export function framesNeedingClip(frames: Array<StoryboardFrame>) {
+  return frames.filter(
     (frame) =>
       frame.status !== "clip_generating" &&
       (!frame.clipAssetId ||
         frame.clipStale === true ||
         frame.status === "failed"),
   );
+}
 
 /** Scenes that need a still first: no picture yet, and something to draw. */
-export const framesNeedingStill = (frames: Array<StoryboardFrame>) =>
-  [...frames]
+export function framesNeedingStill(frames: Array<StoryboardFrame>) {
+  return [...frames]
     .sort((a, b) => a.order - b.order)
     .filter(
       (frame) =>
         !frame.imageUrl &&
         (frame.visualPrompt?.trim() || frame.voiceover?.trim()),
     );
+}
 
 export interface ProductionPlan {
   stills: Array<StoryboardFrame>;
@@ -69,7 +75,9 @@ export interface ProductionPlan {
   assembleOnly: boolean;
 }
 
-const round = (value: number) => Math.round(value * 100) / 100;
+function round(value: number) {
+  return Math.round(value * 100) / 100;
+}
 
 /** What one click of "הפק סרט" will make, and what it costs, before anything is queued. */
 export function productionPlan(

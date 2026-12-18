@@ -1,7 +1,11 @@
 // Builds the RTL DOCX of a meeting summary from its Markdown (moved out of
 // ../meeting-summary.ts, which saves it). Pure apart from zipping.
 import { zipSync } from "https://esm.sh/fflate@0.8.2";
-import { makeParagraph, markdownToDocxParagraphs } from "./docx-paragraphs.ts";
+import {
+  createDocxHyperlinkRegistry,
+  makeParagraph,
+  markdownToDocxParagraphs,
+} from "./docx-paragraphs.ts";
 
 export function buildDocx(
   summary: string,
@@ -9,7 +13,8 @@ export function buildDocx(
   dateStr: string,
   recordingId?: string,
 ): Uint8Array {
-  const bodyContent = markdownToDocxParagraphs(summary);
+  const linkRegistry = createDocxHyperlinkRegistry();
+  const bodyContent = markdownToDocxParagraphs(summary, linkRegistry);
 
   const metaLine = `תאריך הפקה: ${dateStr}${recordingId ? ` | מזהה הקלטה: ${recordingId}` : ""}`;
 
@@ -62,6 +67,10 @@ export function buildDocx(
     <w:name w:val="List Paragraph"/>
     <w:pPr><w:bidi/><w:ind w:right="720"/></w:pPr>
   </w:style>
+  <w:style w:type="character" w:styleId="Hyperlink">
+    <w:name w:val="Hyperlink"/>
+    <w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr>
+  </w:style>
 </w:styles>`;
 
   const numberingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -97,6 +106,7 @@ export function buildDocx(
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
+  ${linkRegistry.relationshipXml()}
 </Relationships>`;
 
   const enc = new TextEncoder();

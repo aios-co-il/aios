@@ -1,12 +1,16 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
+import { toolNumberSchema } from "../tool-input-schemas.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 
 type ListGoalsArgs = { status?: string; limit?: number };
 
-/** Preserves the existing list_goals executor and side-effect order. */
 export async function executeListGoals(
   args: ListGoalsArgs,
   context: ToolExecutionContext,
 ) {
+  const input = listGoalsInputSchema.parse(args);
+
   const { supabase, accessibleTenantIds } = context;
 
   let query = supabase
@@ -16,7 +20,7 @@ export async function executeListGoals(
     )
     .in("tenant_id", accessibleTenantIds)
     .order("created_at", { ascending: false })
-    .limit(args.limit || 20);
+    .limit(input.limit ?? 20);
   if (args.status) {
     query = query.eq("status", args.status);
   }
@@ -26,3 +30,9 @@ export async function executeListGoals(
   }
   return { count: data.length, goals: data };
 }
+
+const listGoalsInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    limit: toolNumberSchema.optional(),
+  }),
+);

@@ -194,6 +194,44 @@ Deno.test(
     });
 
     await t.step(
+      "names who switched the report off and when, when it was recorded",
+      () => {
+        const at = "2026-11-29T22:30:00Z";
+
+        assertStrictEquals(
+          lineOf({
+            ...ARCHI_SALT,
+            switched_off_at: at,
+            switched_off_by: "אביעד\n(DMM)",
+            switched_off_via: "app",
+          }),
+          'Acme — דוח "Archi.Salt" כבוי (כובה ב-30.11 על ידי אביעד DMM) אבל הוציא ₪283 ב-3 הימים האחרונים',
+        );
+        assertStrictEquals(
+          lineOf({
+            ...ARCHI_SALT,
+            switched_off_at: at,
+            switched_off_by: "דנה",
+            switched_off_via: "carmen",
+          }),
+          'Acme — דוח "Archi.Salt" כבוי (כובה ב-30.11 על ידי דנה דרך כרמן) אבל הוציא ₪283 ב-3 הימים האחרונים',
+        );
+        assertStrictEquals(
+          lineOf({
+            ...ARCHI_SALT,
+            switched_off_at: at,
+            switched_off_via: "client_status",
+          }),
+          'Acme — דוח "Archi.Salt" כבוי (כובה ב-30.11 כשהלקוח הפסיק להיות פעיל) אבל הוציא ₪283 ב-3 הימים האחרונים',
+        );
+        assertStrictEquals(
+          lineOf({ ...ARCHI_SALT, switched_off_at: "not a date" }),
+          'Acme — דוח "Archi.Salt" כבוי אבל הוציא ₪283 ב-3 הימים האחרונים',
+        );
+      },
+    );
+
+    await t.step(
       "a client with only a sync flag stays healthy in the digest counts",
       () => {
         const performance = clientPerformance({
@@ -222,3 +260,13 @@ Deno.test(
     );
   },
 );
+
+/** The alert line of one switched-off table that spent. */
+function lineOf(item: OffReportSpend): string {
+  return evaluatePulseInstantAlerts(
+    [offSpending([item])],
+    [],
+    NO_CONTACT_OFF,
+    WEDNESDAY.getTime(),
+  )[0].line;
+}

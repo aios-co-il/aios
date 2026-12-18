@@ -22,6 +22,8 @@ type AutomationTrigger = Database["public"]["Enums"]["automation_trigger"];
  * may answer there asked her in that same chat moments ago (carmen-proof.ts).
  * `opt_in`: the client card's switch for that kind and target.
  * `queue_approval`: an approved send_message row of agent_approval_queue.
+ * `send_as_log`: the claude_send_as_log row of a send in a person's own name
+ * that is going out now (send-as-proof.ts).
  */
 export type ClientRule =
   | { proof: "never"; refusal: ClientSendRefusal }
@@ -31,6 +33,7 @@ export type ClientRule =
   | { proof: "automation" }
   | { proof: "carmen_request"; refusal: ClientSendRefusal }
   | { proof: "queue_approval" }
+  | { proof: "send_as_log" }
   | { proof: "opt_in"; kind: ClientAutoSendKind };
 
 export const CLIENT_RULES: Record<SendKind, ClientRule> = {
@@ -50,6 +53,10 @@ export const CLIENT_RULES: Record<SendKind, ClientRule> = {
   // A send in a person's name (claude-send-as) that he approved in the
   // queue for this group moments ago (approval-proof.ts).
   approved_send: { proof: "queue_approval" },
+  // A send in the line owner's own name that he asked his agent for
+  // (claude_send_as, service role only, rate-limited and logged): David's
+  // decision of 13.12, the agent sends when he asks, without the queue.
+  owner_send: { proof: "send_as_log" },
 };
 
 /** The rule of a service-role send that names no kind. */

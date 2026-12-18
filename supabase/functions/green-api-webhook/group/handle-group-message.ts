@@ -73,6 +73,9 @@ async function isGroupBlocked(
   call: WebhookCall,
   groupId: string,
 ): Promise<boolean> {
+  if (!call.connectionUserId) {
+    return false;
+  }
   const { data: blockedContact } = await call.supabaseClient
     .from("blocked_contacts")
     .select("id")

@@ -3,8 +3,10 @@ import { Maximize2 } from "lucide-react";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { useCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
+import { CarmenAvatar } from "@/components/carmen/CarmenAvatar";
+import { CARMEN_CHARACTER } from "@/lib/agentSeats";
+import { useSignedPortraitDisplay } from "@/hooks/useSignedPortraitDisplay";
 import { CarmenOrbBuddy } from "@/components/carmen/CarmenOrbBuddy";
-import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
 import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-roles";
 import type { useDraggableCard } from "./useDraggableCard";
 import type { CarmenFaceState } from "./carmenFaceState";
@@ -28,6 +30,11 @@ export function CarmenSessionVideoCard({
   const { buildPath, isReady } = useTenantPath();
   const identity = useCarmenIdentity();
   const { style } = useCarmenAvatarStyle();
+  const sessionPortrait = useSignedPortraitDisplay({
+    image: identity.image,
+    fallbackImage: CARMEN_CHARACTER,
+    signedStorage: identity.portraitSignedStorage,
+  });
   return (
     <div
       ref={videoCard.ref}
@@ -54,10 +61,11 @@ export function CarmenSessionVideoCard({
       )}
       {style === "character" ? (
         <img
-          key={identity.image}
-          src={identity.image}
+          key={sessionPortrait.src}
+          src={sessionPortrait.src}
           alt=""
-          className={`carmen-session-character ${identity.custom ? "is-custom" : ""}`}
+          onError={sessionPortrait.onImgError}
+          className={`carmen-session-character ${identity.identityCustom ? "is-custom" : ""}`}
         />
       ) : style === "orbs" ? (
         // Deep green glass on the light card; dark mode turns it see-through.
@@ -69,7 +77,15 @@ export function CarmenSessionVideoCard({
         </div>
       ) : (
         <div className="carmen-session-orb">
-          <MiniMe skin={identity.activeSkin} state={faceState} />
+          <CarmenAvatar
+            skin={identity.activeSkin}
+            image={identity.image}
+            name={identity.name}
+            custom={identity.custom}
+            signedStorage={identity.portraitSignedStorage}
+            state={faceState}
+            className="h-full w-full"
+          />
         </div>
       )}
       <div className="carmen-session-caption">
