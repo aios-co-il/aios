@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestQueryHarness } from "@/test/withTestQuery";
 import {
   DEFAULT_ASSISTANT_NAME,
+  MARKETING_CAPTAIN_TENANT_ID,
   defaultAssistantName,
   orgAssistantName,
+  orgDefaultAssistantName,
   personalAssistantName,
 } from "../../../supabase/functions/_shared/carmen/assistant-name.ts";
 import { CarmenChatBar } from "./CarmenChatBar";
@@ -62,10 +64,19 @@ function DefaultChatHost() {
 }
 
 describe("assistant name helpers", () => {
-  it("defaults to Lilo and allows env override", () => {
-    expect(DEFAULT_ASSISTANT_NAME).toBe("לילו");
-    expect(defaultAssistantName(undefined)).toBe("לילו");
-    expect(defaultAssistantName("כרמן")).toBe("כרמן");
+  it("defaults to Carmen globally and allows env override", () => {
+    expect(DEFAULT_ASSISTANT_NAME).toBe("כרמן");
+    expect(defaultAssistantName(undefined)).toBe("כרמן");
+    expect(defaultAssistantName("לילו")).toBe("לילו");
+  });
+
+  it("defaults per org: Lilo for Marketing Captain, Carmen elsewhere", () => {
+    expect(orgDefaultAssistantName(MARKETING_CAPTAIN_TENANT_ID)).toBe("לילו");
+    expect(orgDefaultAssistantName("other-org")).toBe("כרמן");
+    expect(
+      orgAssistantName({ name: "כרמן" }, MARKETING_CAPTAIN_TENANT_ID),
+    ).toBe("לילו");
+    expect(orgAssistantName({ name: "כרמן" }, "other-org")).toBe("כרמן");
   });
 
   it("keeps an org custom name and prefers per-user custom display name", () => {
@@ -76,7 +87,6 @@ describe("assistant name helpers", () => {
       }),
     ).toBe("מיני מי");
     expect(orgAssistantName({ name: "כרמן", metadata: {} })).toBe("כרמן");
-    expect(orgAssistantName({ name: "לילו", metadata: {} })).toBe("לילו");
     expect(personalAssistantName("כרמן", "כרמן", "לילו")).toBe("לילו");
     expect(personalAssistantName("מיני מי", "כרמן", null)).toBe("מיני מי");
     expect(personalAssistantName(null, "כרמן", null)).toBe("כרמן");
