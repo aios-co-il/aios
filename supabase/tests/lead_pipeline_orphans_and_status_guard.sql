@@ -206,6 +206,12 @@ BEGIN
     '00000000-0000-0000-0000-000000000001'::uuid,
     'owner'
   );
+  INSERT INTO public.user_roles (user_id, role, tenant_id)
+  VALUES (
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'owner',
+    v_tenant_bypass
+  );
 
   INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
   VALUES (v_tenant_bypass, 'stage_bypass_guard', 'Guarded') RETURNING id INTO v_stage_bypass;
@@ -218,7 +224,13 @@ BEGIN
       '{"sub":"00000000-0000-0000-0000-000000000001","role":"service_role"}'::text, true);
     PERFORM set_config('aios.allow_pipeline_stage_with_leads', '1', true);
     SET LOCAL ROLE authenticated;
-    DELETE FROM public.lead_pipeline_stages WHERE id = v_stage_bypass;
+    UPDATE public.lead_pipeline_stages
+    SET is_active = false
+    WHERE id = v_stage_bypass;
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count < 1 THEN
+      RAISE EXCEPTION 'authenticated allow_pipeline test did not update stage row';
+    END IF;
   EXCEPTION
     WHEN SQLSTATE '23503' THEN
       v_blocked := true;
