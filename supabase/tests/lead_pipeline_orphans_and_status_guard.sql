@@ -164,17 +164,19 @@ BEGIN
     RAISE EXCEPTION 'reserved orphan stage key must be rejected on insert';
   END IF;
 
+  SET LOCAL ROLE service_role;
   PERFORM set_config('aios.skip_lead_status_validation', '1', true);
   INSERT INTO public.leads (tenant_id, company_name, status)
   VALUES (v_tenant_bypass, 'Privileged skip', 'bogus_status');
   DELETE FROM public.leads
   WHERE tenant_id = v_tenant_bypass AND company_name = 'Privileged skip';
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
+  RESET ROLE;
 
   v_blocked := false;
   BEGIN
     PERFORM set_config('request.jwt.claims',
-      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+      '{"sub":"00000000-0000-0000-0000-000000000001","role":"service_role"}'::text, true);
     PERFORM set_config('aios.skip_lead_status_validation', '1', true);
     SET LOCAL ROLE authenticated;
     INSERT INTO public.leads (tenant_id, company_name, status)
@@ -193,6 +195,24 @@ BEGIN
     RAISE EXCEPTION 'skip_lead_status_validation must not apply to authenticated role';
   END IF;
 
+  INSERT INTO auth.users (id, email)
+  VALUES (
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'qa-jwt-spoof-' || v_tag || '@example.invalid'
+  );
+  INSERT INTO public.tenant_users (tenant_id, user_id, role)
+  VALUES (
+    v_tenant_bypass,
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'owner'
+  );
+  INSERT INTO public.user_roles (user_id, role, tenant_id)
+  VALUES (
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'owner',
+    v_tenant_bypass
+  );
+
   INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
   VALUES (v_tenant_bypass, 'stage_bypass_guard', 'Guarded') RETURNING id INTO v_stage_bypass;
   INSERT INTO public.leads (tenant_id, company_name, status)
@@ -201,10 +221,16 @@ BEGIN
   v_blocked := false;
   BEGIN
     PERFORM set_config('request.jwt.claims',
-      json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+      '{"sub":"00000000-0000-0000-0000-000000000001","role":"service_role"}'::text, true);
     PERFORM set_config('aios.allow_pipeline_stage_with_leads', '1', true);
     SET LOCAL ROLE authenticated;
-    DELETE FROM public.lead_pipeline_stages WHERE id = v_stage_bypass;
+    UPDATE public.lead_pipeline_stages
+    SET is_active = false
+    WHERE id = v_stage_bypass;
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    IF v_count < 1 THEN
+      RAISE EXCEPTION 'authenticated allow_pipeline test did not update stage row';
+    END IF;
   EXCEPTION
     WHEN SQLSTATE '23503' THEN
       v_blocked := true;
@@ -219,15 +245,14 @@ BEGIN
     RAISE EXCEPTION 'allow_pipeline_stage_with_leads must not apply to authenticated role';
   END IF;
 
-  PERFORM set_config('request.jwt.claims',
-    json_build_object('role', 'service_role')::text, true);
+  SET LOCAL ROLE service_role;
   PERFORM set_config('aios.skip_lead_status_validation', '1', true);
   INSERT INTO public.leads (tenant_id, company_name, status)
   VALUES (v_tenant_bypass, 'Service role skip', 'bogus_status');
   DELETE FROM public.leads
   WHERE tenant_id = v_tenant_bypass AND company_name = 'Service role skip';
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
-  PERFORM set_config('request.jwt.claims', '', true);
+  RESET ROLE;
 END;
 $test$;
 
