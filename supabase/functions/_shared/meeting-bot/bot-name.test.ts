@@ -149,10 +149,10 @@ Deno.test("bot_name handles mixed Hebrew and emoji", () => {
   assertRecallBotName(mixed);
 });
 
-Deno.test("the meeting bot joins as Lilo and falls back to the default name", () => {
-  assertEquals(meetingBotName("לילו"), "לילו · מתמלל ומסכם");
-  assertEquals(
-    meetingBotName(""),
-    `${DEFAULT_ASSISTANT_NAME} · מתמלל ומסכם`,
-  );
-});
+Deno.test(
+  "the meeting bot joins as Lilo and falls back to the default name",
+  () => {
+    assertEquals(meetingBotName("לילו"), "לילו · מתמלל ומסכם");
+    assertEquals(meetingBotName(""), `${DEFAULT_ASSISTANT_NAME} · מתמלל ומסכם`);
+  },
+);
