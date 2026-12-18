@@ -4,12 +4,13 @@
  * The audio is transcribed from those bytes, kept in the private wa-media bucket once
  * the message row exists, and never stored in raw_provider_data.
  */
-import { keepMessageMedia } from "../_shared/wa-media/archive.ts";
+import { keepMessageMedia } from "../_shared/wa-media/keep.ts";
 import {
   MAX_WA_MEDIA_BYTES,
   servedType,
 } from "../_shared/wa-media/media-type.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { Json, TablesInsert } from "../_shared/database.types.ts";
 
 /** The decoded audio of a voice note. */
 export type InlineAudio = { bytes: Uint8Array<ArrayBuffer>; mime: string };
@@ -55,6 +56,44 @@ export function withoutInlineAudio<T>(payload: T): T {
   const rest: Record<string, unknown> = { ...media, inline: true };
   delete rest.base64;
   return { ...(payload as object), media: rest } as T;
+}
+
+/** The payload's inline audio as a file to transcribe, or null. */
+export function voiceBlob(payload: unknown): Blob | null {
+  const audio = inlineAudio(payload);
+  return audio ? new Blob([audio.bytes], { type: audio.mime }) : null;
+}
+
+/** The start of the payload for the media debug log, without the audio's bytes. */
+export function storedPreview(payload: unknown): string {
+  return JSON.stringify(withoutInlineAudio(payload) ?? {}).slice(0, 1500);
+}
+
+/**
+ * Saves the message to chat_messages: raw_provider_data is the payload without its inline
+ * audio, plus the row's own raw_provider_data. Then keeps the voice note for the saved row.
+ */
+export async function saveChatMessage(
+  sb: DbClient,
+  payload: unknown,
+  row: Omit<TablesInsert<"chat_messages">, "raw_provider_data"> & {
+    tenant_id: string;
+    raw_provider_data: Record<string, Json>;
+  },
+): Promise<{ error: { message: string } | null }> {
+  const raw = {
+    ...(withoutInlineAudio(payload) || {}),
+    ...row.raw_provider_data,
+  };
+  const { data, error } = await sb
+    .from("chat_messages")
+    .insert({ ...row, raw_provider_data: raw })
+    .select("id")
+    .maybeSingle();
+  if (!error) {
+    await keepInlineVoice(sb, row.tenant_id, data?.id, inlineAudio(payload));
+  }
+  return { error };
 }
 
 /** Keeps the voice note in wa-media for the stored message. Never throws. */
