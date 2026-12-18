@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS wa_gateway.cutover_backup (
   saved_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE wa_gateway.cutover_backup ADD COLUMN IF NOT EXISTS new_instance_id text;
+ALTER TABLE wa_gateway.cutover_backup ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON wa_gateway.cutover_backup FROM PUBLIC, anon, authenticated;
 
 -- Points the line at the gateway number that already serves its phone. Refuses unless the
