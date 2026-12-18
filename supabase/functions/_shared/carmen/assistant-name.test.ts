@@ -2,21 +2,23 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   DEFAULT_ASSISTANT_NAME,
   FALLBACK_ASSISTANT_NAME,
+  MARKETING_CAPTAIN_TENANT_ID,
   defaultAssistantName,
   orgAssistantName,
+  orgDefaultAssistantName,
   personalAssistantName,
 } from "./assistant-name.ts";
 
 Deno.test("defaultAssistantName", async (t) => {
-  await t.step("falls back to Lilo when unset or blank", () => {
-    assertEquals(FALLBACK_ASSISTANT_NAME, "לילו");
-    assertEquals(defaultAssistantName(undefined), "לילו");
-    assertEquals(defaultAssistantName(null), "לילו");
-    assertEquals(defaultAssistantName("   "), "לילו");
+  await t.step("falls back to Carmen when unset or blank", () => {
+    assertEquals(FALLBACK_ASSISTANT_NAME, "כרמן");
+    assertEquals(defaultAssistantName(undefined), "כרמן");
+    assertEquals(defaultAssistantName(null), "כרמן");
+    assertEquals(defaultAssistantName("   "), "כרמן");
   });
 
   await t.step("uses configured env override when present", () => {
-    assertEquals(defaultAssistantName(" כרמן "), "כרמן");
+    assertEquals(defaultAssistantName(" לילו "), "לילו");
   });
 });
 
@@ -81,3 +83,46 @@ Deno.test(
     assertEquals(personalAssistantName(" ", "כרמן"), "כרמן");
   },
 );
+
+const DMM_TENANT_ID = "11111111-1111-4111-8111-111111111111";
+
+Deno.test("the default name is per organization", async (t) => {
+  await t.step(
+    "Marketing Captain defaults to Lilo, other orgs to Carmen",
+    () => {
+      assertEquals(
+        orgDefaultAssistantName(MARKETING_CAPTAIN_TENANT_ID),
+        "לילו",
+      );
+      assertEquals(orgDefaultAssistantName(DMM_TENANT_ID), "כרמן");
+      assertEquals(orgDefaultAssistantName(null), DEFAULT_ASSISTANT_NAME);
+      assertEquals(orgDefaultAssistantName(undefined), DEFAULT_ASSISTANT_NAME);
+    },
+  );
+
+  await t.step("an unnamed Carmen agent gets its own org's default", () => {
+    const carmen = { name: "Carmen", metadata: null };
+    assertEquals(
+      orgAssistantName({ ...carmen, tenant_id: MARKETING_CAPTAIN_TENANT_ID }),
+      "לילו",
+    );
+    assertEquals(
+      orgAssistantName({ ...carmen, tenant_id: DMM_TENANT_ID }),
+      "כרמן",
+    );
+    assertEquals(orgAssistantName(null, MARKETING_CAPTAIN_TENANT_ID), "לילו");
+    assertEquals(orgAssistantName(null, DMM_TENANT_ID), "כרמן");
+  });
+
+  await t.step("a name the owner set wins in every org", () => {
+    const named = { name: "מיני מי", metadata: {} };
+    assertEquals(
+      orgAssistantName({ ...named, tenant_id: MARKETING_CAPTAIN_TENANT_ID }),
+      "מיני מי",
+    );
+    assertEquals(
+      orgAssistantName({ ...named, tenant_id: DMM_TENANT_ID }),
+      "מיני מי",
+    );
+  });
+});
