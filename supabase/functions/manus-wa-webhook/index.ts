@@ -48,6 +48,7 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
+import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
@@ -139,9 +140,7 @@ interface ManusMessageContainer {
 // ── Incoming voice notes → transcript (OpenAI Whisper) ────────────────
 // Returns structured result: clear 🎤 transcript when available, otherwise an
 // explicit status (no_audio_url / transcription_failed / …) — never silent.
-type MediaAuth = {
-  apiKey?: string;
-  gateway?: string;
+type MediaAuth = InboundMediaAuth & {
   supabase?: SupabaseClient<Database>;
   tenantId?: string;
 };
@@ -187,29 +186,6 @@ function looksAudio(
       pickObj(msgContainer?.audioMessage)?.mimetype,
     url,
   });
-}
-// Fetch the media bytes. Manus media URLs sometimes require the instance API key
-// (X-Api-Key), so retry with it if an anonymous fetch is rejected.
-async function fetchMedia(url: string, auth?: MediaAuth): Promise<Blob | null> {
-  try {
-    const r = await fetch(url);
-    if (r.ok) {
-      return await r.blob();
-    }
-  } catch (_) {
-    /* try authed */
-  }
-  if (auth?.apiKey) {
-    try {
-      const r = await fetch(url, { headers: { "X-Api-Key": auth.apiKey } });
-      if (r.ok) {
-        return await r.blob();
-      }
-    } catch (_) {
-      /* give up */
-    }
-  }
-  return null;
 }
 // The Manus gateway currently emits hasMedia=true for voice notes without a URL,
 // MIME type, or media object. The same WhatsApp message is also delivered to the
@@ -371,9 +347,9 @@ async function resolveMessageText(
   let source: "none" | "direct_whisper" = "none";
   let transcript: string | null = null;
 
-  if (url && isAudio) {
+  if (url && isAudio && auth?.gateway) {
     try {
-      const blob = await fetchMedia(url, auth);
+      const blob = await fetchInboundMedia(url, auth);
       if (!blob) {
         status = VOICE_STATUSES.DOWNLOAD_FAILED;
       } else if (blob.size <= 0 || blob.size > 25 * 1024 * 1024) {
@@ -703,7 +679,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     const mediaAuth: MediaAuth = {
       apiKey: integ.api_key as string | undefined,
-      gateway: lineGateway ?? undefined,
+      gateway: lineGateway,
       supabase,
       tenantId,
     };
