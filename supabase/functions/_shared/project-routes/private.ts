@@ -28,6 +28,7 @@ import { sharePicture } from "./files.ts";
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
+import { isVoiceTranscriptionFailure } from "../wa-voice-resolve.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -93,7 +94,9 @@ async function sendAck(message: PrivateMessage, ack: string): Promise<void> {
   });
   if (!senderAccepted(outcome)) {
     console.error(
-      `[project-routes] private ack failed: ${outcome.httpStatus ?? "-"} ${outcome.error ?? ""}`,
+      "[project-routes] private ack failed:",
+      outcome.httpStatus ?? "-",
+      outcome.error ?? "",
     );
   }
 }
@@ -104,7 +107,11 @@ export async function routePrivateToProject(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   const toItself = phoneListed(message.senderPhone, [message.linePhone ?? ""]);
-  if (message.outgoing && !toItself) {
+  // Failed voice notes ("[הודעת קול · …]") fall through to Carmen's resend prompt.
+  if (
+    (message.outgoing && !toItself) ||
+    isVoiceTranscriptionFailure(message.messageText)
+  ) {
     return { handled: false };
   }
   const routes = await routesListing(sb, message.tenantId, message.senderPhone);
