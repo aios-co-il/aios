@@ -173,8 +173,7 @@ BEGIN
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
   RESET ROLE;
 
-  -- The skip flag must not let an authenticated session keep a bogus status: the insert is
-  -- either refused (RLS) or stored with the fallback stage, never with 'bogus_status'.
+  v_blocked := false;
   BEGIN
     PERFORM set_config('request.jwt.claims',
       '{"sub":"00000000-0000-0000-0000-000000000001","role":"service_role"}'::text, true);
@@ -183,13 +182,16 @@ BEGIN
     INSERT INTO public.leads (tenant_id, company_name, status)
     VALUES (v_tenant_bypass, 'Non-privileged skip', 'bogus_status');
   EXCEPTION
+    WHEN SQLSTATE '23514' THEN
+      v_blocked := true;
     WHEN OTHERS THEN
-      NULL;
+      GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
+      RAISE EXCEPTION 'authenticated skip_lead_status_validation expected 23514, got %', v_sqlstate;
   END;
   RESET ROLE;
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
   PERFORM set_config('request.jwt.claims', '', true);
-  IF EXISTS (SELECT 1 FROM public.leads WHERE tenant_id = v_tenant_bypass AND status = 'bogus_status') THEN
+  IF NOT v_blocked THEN
     RAISE EXCEPTION 'skip_lead_status_validation must not apply to authenticated role';
   END IF;
 
