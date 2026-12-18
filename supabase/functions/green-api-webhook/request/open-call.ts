@@ -11,6 +11,7 @@ import {
   refuseUnverifiedCall,
   unauthorizedWebhookResponse,
 } from "../webhook-auth.ts";
+import { readWebhookBody } from "./read-body.ts";
 import type { WebhookCall } from "./webhook-call.ts";
 
 /** The verified call, or the Response that ends it. */
@@ -24,7 +25,7 @@ export async function openCall(req: Request): Promise<WebhookCall | Response> {
     return jsonResponse({ received: true, deferred: true });
   }
 
-  const webhookData: GreenWebhook = await req.json();
+  const webhookData = await readWebhookBody(req);
 
   // Extract instance ID from webhook to identify the tenant
   const instanceId = webhookData.instanceData?.idInstance;
