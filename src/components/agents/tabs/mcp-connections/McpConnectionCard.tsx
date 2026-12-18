@@ -1,12 +1,10 @@
+import { z } from "zod";
 import { CheckCircle2, RefreshCw, Trash2, Wrench, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { AgentMcpConnectionRow } from "../agentReadQueries";
 import { isSupabaseFunctionUrl } from "@functions/_shared/public-api/hosts.ts";
-
-/** One tool a server lists in `available_tools`. */
-type McpTool = { name: string };
 
 /**
  * One connection: state, URL, last error, tool count and (when ready) the
@@ -24,7 +22,7 @@ export function McpConnectionCard({
   onResync: () => void;
   onDisconnect: () => void;
 }) {
-  const tools = (connection.available_tools ?? []) as Array<McpTool>;
+  const tools = readMcpTools(connection.available_tools);
   const ready = connection.state === "ready";
   const canResync = isSupabaseFunctionUrl(
     connection.url ?? "",
@@ -85,4 +83,45 @@ export function McpConnectionCard({
       )}
     </Card>
   );
+}
+
+const text = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined)
+  .catch((ctx) => {
+    console.warn("Rejected MCP tool field", {
+      paths: ctx.error.issues.map((issue) => issue.path),
+    });
+    return undefined;
+  });
+
+const mcpTool = z.object({ name: z.string(), description: text });
+
+/** A named MCP tool is the unit displayed by the connection panel. */
+function readMcpTools(value: unknown) {
+  return z
+    .array(z.unknown())
+    .catch((ctx) => {
+      if (ctx.input != null) {
+        console.warn("Rejected MCP tool list", {
+          paths: ctx.error.issues.map((issue) => issue.path),
+        });
+      }
+      return [];
+    })
+    .parse(value)
+    .flatMap((raw, index) => {
+      const p = mcpTool.safeParse(raw);
+
+      if (!p.success) {
+        console.warn("Rejected MCP tool", {
+          index,
+          paths: p.error.issues.map((issue) => issue.path),
+        });
+        return [];
+      }
+
+      return [p.data];
+    });
 }

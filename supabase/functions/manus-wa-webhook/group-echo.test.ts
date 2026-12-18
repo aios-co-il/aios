@@ -69,90 +69,105 @@ const CHECK = {
   now: NOW,
 };
 
-Deno.test("isOwnGroupEcho", async (t) => {
-  await t.step(
-    "matches our outbound to the same group in the window",
-    async () => {
-      const { db, sentEqNull } = fakeDb({
+Deno.test({
+  name: "isOwnGroupEcho",
+  // supabase-js starts an unref'd auth refresh timer per client.
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async (t) => {
+    await t.step(
+      "matches our outbound to the same group in the window",
+      async () => {
+        const { db, sentEqNull } = fakeDb({
+          whatsapp_groups: GROUPS,
+          chat_messages: [outbound({})],
+        });
+
+        assertEquals(await isOwnGroupEcho(db, CHECK), true);
+        assertEquals(sentEqNull(), false);
+      },
+    );
+
+    await t.step(
+      "keeps a message when the outbound went elsewhere",
+      async () => {
+        const { db } = fakeDb({
+          whatsapp_groups: GROUPS,
+          chat_messages: [
+            outbound({ group_id: null }),
+            outbound({ group_id: OTHER_GROUP_ROW }),
+            outbound({ tenant_id: OTHER_TENANT }),
+          ],
+        });
+
+        assertEquals(await isOwnGroupEcho(db, CHECK), false);
+      },
+    );
+
+    await t.step(
+      "keeps a message older, inbound or with other text",
+      async () => {
+        const old = new Date(NOW.getTime() - GROUP_ECHO_WINDOW_MS - 1000);
+        const { db } = fakeDb({
+          whatsapp_groups: GROUPS,
+          chat_messages: [
+            outbound({ created_at: old.toISOString() }),
+            outbound({ direction: "inbound" }),
+            outbound({ message_text: "משהו אחר" }),
+          ],
+        });
+
+        assertEquals(await isOwnGroupEcho(db, CHECK), false);
+      },
+    );
+
+    await t.step("finds the group under the routed tenant too", async () => {
+      const { db } = fakeDb({
+        whatsapp_groups: [{ ...GROUPS[0], tenant_id: OTHER_TENANT }],
+        chat_messages: [outbound({ tenant_id: OTHER_TENANT })],
+      });
+
+      const check = { ...CHECK, tenantIds: [TENANT, OTHER_TENANT] };
+      assertEquals(await isOwnGroupEcho(db, check), true);
+    });
+
+    await t.step(
+      "keeps a message a person typed on the Green API phone",
+      async () => {
+        const typed = {
+          provider: "green_api",
+          typed: "outgoingMessageReceived",
+        };
+        const { db } = fakeDb({
+          whatsapp_groups: GROUPS,
+          chat_messages: [outbound(typed)],
+        });
+
+        assertEquals(await isOwnGroupEcho(db, CHECK), false);
+      },
+    );
+
+    await t.step("drops the echo of our own Green API send", async () => {
+      const sent = {
+        provider: "green_api",
+        typed: "outgoingAPIMessageReceived",
+      };
+      const { db } = fakeDb({
         whatsapp_groups: GROUPS,
-        chat_messages: [outbound({})],
+        chat_messages: [outbound(sent)],
       });
 
       assertEquals(await isOwnGroupEcho(db, CHECK), true);
-      assertEquals(sentEqNull(), false);
-    },
-  );
-
-  await t.step("keeps a message when the outbound went elsewhere", async () => {
-    const { db } = fakeDb({
-      whatsapp_groups: GROUPS,
-      chat_messages: [
-        outbound({ group_id: null }),
-        outbound({ group_id: OTHER_GROUP_ROW }),
-        outbound({ tenant_id: OTHER_TENANT }),
-      ],
     });
 
-    assertEquals(await isOwnGroupEcho(db, CHECK), false);
-  });
-
-  await t.step(
-    "keeps a message older, inbound or with other text",
-    async () => {
-      const old = new Date(NOW.getTime() - GROUP_ECHO_WINDOW_MS - 1000);
-      const { db } = fakeDb({
-        whatsapp_groups: GROUPS,
-        chat_messages: [
-          outbound({ created_at: old.toISOString() }),
-          outbound({ direction: "inbound" }),
-          outbound({ message_text: "משהו אחר" }),
-        ],
+    await t.step("keeps the message when the group is unknown", async () => {
+      const { db, calls } = fakeDb({
+        whatsapp_groups: [],
+        chat_messages: [outbound({})],
       });
 
       assertEquals(await isOwnGroupEcho(db, CHECK), false);
-    },
-  );
-
-  await t.step("finds the group under the routed tenant too", async () => {
-    const { db } = fakeDb({
-      whatsapp_groups: [{ ...GROUPS[0], tenant_id: OTHER_TENANT }],
-      chat_messages: [outbound({ tenant_id: OTHER_TENANT })],
+      assertEquals(calls.length, 1);
     });
-
-    const check = { ...CHECK, tenantIds: [TENANT, OTHER_TENANT] };
-    assertEquals(await isOwnGroupEcho(db, check), true);
-  });
-
-  await t.step(
-    "keeps a message a person typed on the Green API phone",
-    async () => {
-      const typed = { provider: "green_api", typed: "outgoingMessageReceived" };
-      const { db } = fakeDb({
-        whatsapp_groups: GROUPS,
-        chat_messages: [outbound(typed)],
-      });
-
-      assertEquals(await isOwnGroupEcho(db, CHECK), false);
-    },
-  );
-
-  await t.step("drops the echo of our own Green API send", async () => {
-    const sent = { provider: "green_api", typed: "outgoingAPIMessageReceived" };
-    const { db } = fakeDb({
-      whatsapp_groups: GROUPS,
-      chat_messages: [outbound(sent)],
-    });
-
-    assertEquals(await isOwnGroupEcho(db, CHECK), true);
-  });
-
-  await t.step("keeps the message when the group is unknown", async () => {
-    const { db, calls } = fakeDb({
-      whatsapp_groups: [],
-      chat_messages: [outbound({})],
-    });
-
-    assertEquals(await isOwnGroupEcho(db, CHECK), false);
-    assertEquals(calls.length, 1);
-  });
+  },
 });

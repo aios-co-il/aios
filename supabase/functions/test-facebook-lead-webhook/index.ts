@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { createTestFacebookLead } from "./create-test-lead.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,17 +40,6 @@ serve(async (req) => {
         },
       );
     }
-
-    integrations?.forEach((i, idx) => {
-      const settings = i.settings as any;
-      console.log("Integration:", {
-        id: i.id,
-        tenant_id: i.tenant_id,
-        page_id: settings?.page_id,
-        has_api_key: !!i.api_key,
-        shared_from: i.shared_from_integration_id,
-      });
-    });
 
     // Find matching integration by page_id
     let integration = integrations?.find((i) => {
@@ -117,37 +107,16 @@ serve(async (req) => {
     // This ensures test leads go to the correct tenant (e.g., Nexus Capital, not MarketingCaptain)
     const targetTenantId = tenant_id || integration.tenant_id;
 
-    const fakeLeadgenId = `test_${Date.now()}`;
-    const leadRecord: Record<string, any> = {
-      company_name: `Test Lead ${new Date().toLocaleTimeString()}`,
-      contact_name: "Test Contact",
-      email: "test@example.com",
-      phone: "0501234567",
-      source: "paid_ads",
-      status: "new",
-      tenant_id: targetTenantId,
-      agency_id: specificFormMapping?.agency_id || null,
-      notes: `Test Facebook Lead\nFake Leadgen ID: ${fakeLeadgenId}\nForm ID: ${form_id || "not specified"}`,
-    };
-
-    const { data: newLead, error: insertError } = await supabase
-      .from("leads")
-      .insert(leadRecord)
-      .select("id")
-      .single();
-
-    if (insertError) {
-      console.error("Error inserting lead:", insertError);
-      return new Response(
-        JSON.stringify({
-          error: "Failed to insert lead",
-          details: insertError,
-        }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    const created = await createTestFacebookLead(supabase, {
+      targetTenantId,
+      formId: form_id,
+      agencyId: specificFormMapping?.agency_id,
+    });
+    if ("error" in created) {
+      return new Response(JSON.stringify({ error: created.error }), {
+        status: created.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Update last_sync_at
@@ -159,10 +128,10 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        lead_id: newLead.id,
+        lead_id: created.leadId,
         integration_id: integration.id,
         tenant_id: integration.tenant_id,
-        agency_id: leadRecord.agency_id,
+        agency_id: specificFormMapping?.agency_id || null,
         message: "Test lead created successfully! Check the Leads page.",
       }),
       {

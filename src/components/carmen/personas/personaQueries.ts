@@ -29,6 +29,28 @@ export async function loadChoice(tenantId: string, userId: string) {
   return data?.persona_key ?? null;
 }
 
+/** One cache entry per org and user for the personal display name override. */
+export function customNameQueryKey(
+  tenantId: string | null | undefined,
+  userId: string | null | undefined,
+) {
+  return ["carmen-personas", tenantId, "custom-name", userId];
+}
+
+/** The user's custom personal display name override, or null when unset. */
+export async function loadCustomDisplayName(tenantId: string, userId: string) {
+  const { data, error } = await supabase
+    .from("carmen_persona_choices")
+    .select("custom_display_name")
+    .eq("tenant_id", tenantId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) {
+    throw error;
+  }
+  return data?.custom_display_name ?? null;
+}
+
 /** Records the user's pick; RLS lets a user write only their own row. */
 export async function saveChoice(tenantId: string | null, key: string) {
   if (!tenantId) {
@@ -36,6 +58,31 @@ export async function saveChoice(tenantId: string | null, key: string) {
   }
   const { error } = await supabase.from("carmen_persona_choices").upsert(
     { tenant_id: tenantId, persona_key: key },
+    {
+      onConflict: "tenant_id,user_id",
+    },
+  );
+  if (error) {
+    throw error;
+  }
+}
+
+/** Saves the user's personal custom display name without affecting other users or the org. */
+export async function saveCustomDisplayName(
+  tenantId: string | null,
+  customDisplayName: string | null,
+  fallbackPersonaKey = "carmen",
+) {
+  if (!tenantId) {
+    throw new Error("No organization selected");
+  }
+  const trimmed = customDisplayName?.trim() || null;
+  const { error } = await supabase.from("carmen_persona_choices").upsert(
+    {
+      tenant_id: tenantId,
+      persona_key: fallbackPersonaKey,
+      custom_display_name: trimmed,
+    },
     {
       onConflict: "tenant_id,user_id",
     },

@@ -1055,6 +1055,7 @@ export type Database = {
           parallel_subtasks: Json | null
           priority: number
           queue_position: number | null
+          recurring_dedupe_key: string | null
           result: Json | null
           run_count: number | null
           schedule_type: string | null
@@ -1088,6 +1089,7 @@ export type Database = {
           parallel_subtasks?: Json | null
           priority?: number
           queue_position?: number | null
+          recurring_dedupe_key?: string | null
           result?: Json | null
           run_count?: number | null
           schedule_type?: string | null
@@ -1121,6 +1123,7 @@ export type Database = {
           parallel_subtasks?: Json | null
           priority?: number
           queue_position?: number | null
+          recurring_dedupe_key?: string | null
           result?: Json | null
           run_count?: number | null
           schedule_type?: string | null
@@ -4681,18 +4684,21 @@ export type Database = {
       }
       carmen_persona_choices: {
         Row: {
+          custom_display_name: string | null
           persona_key: string
           tenant_id: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          custom_display_name?: string | null
           persona_key: string
           tenant_id: string
           updated_at?: string
           user_id?: string
         }
         Update: {
+          custom_display_name?: string | null
           persona_key?: string
           tenant_id?: string
           updated_at?: string
@@ -18488,6 +18494,51 @@ export type Database = {
           },
         ]
       }
+      whatsapp_outbound_intents: {
+        Row: {
+          chat_key: string
+          created_at: string
+          expires_at: string
+          id: string
+          integration_id: string
+          message_hash: string
+          tenant_id: string
+        }
+        Insert: {
+          chat_key: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          integration_id: string
+          message_hash: string
+          tenant_id: string
+        }
+        Update: {
+          chat_key?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          integration_id?: string
+          message_hash?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_outbound_intents_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whatsapp_outbound_intents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       whatsapp_sessions: {
         Row: {
           chat_id: string
@@ -19290,6 +19341,7 @@ export type Database = {
         Args: { p_file_id: string; p_tenant_id: string }
         Returns: Json
       }
+      aios_db_session_may_bypass_lead_guards: { Args: never; Returns: boolean }
       archive_leads: { Args: { p_lead_ids: string[] }; Returns: number }
       assign_role_by_email: {
         Args: { _email: string; _role: Database["public"]["Enums"]["app_role"] }
@@ -19459,6 +19511,15 @@ export type Database = {
       bump_skill_usage_by_slug: {
         Args: { p_slugs: string[]; p_tenant_id: string }
         Returns: undefined
+      }
+      caller_can_manage_agency_link: {
+        Args: {
+          p_agency_id: string
+          p_need_write: boolean
+          p_tenant_id: string
+          p_user_id: string
+        }
+        Returns: boolean
       }
       caller_can_read_tenant: {
         Args: { p_tenant_id: string }
@@ -19713,6 +19774,10 @@ export type Database = {
         Args: { p_campaigner_id: string; p_client_id: string; p_tenant: string }
         Returns: Json
       }
+      carmen_grok_webhook_url_allowed: {
+        Args: { p_url: string }
+        Returns: boolean
+      }
       carmen_is_client_phone: {
         Args: { p_phone: string; p_tenant_id: string }
         Returns: boolean
@@ -19803,6 +19868,10 @@ export type Database = {
         Args: { p_route_id: string; p_secret: string }
         Returns: undefined
       }
+      carmen_project_route_grok_vault_owned: {
+        Args: { p_route_id: string; p_secret_id: string }
+        Returns: boolean
+      }
       carmen_query_system_graph: {
         Args: { p_depth?: number; p_limit?: number; p_query: string }
         Returns: {
@@ -19874,6 +19943,10 @@ export type Database = {
       carmen_user_choices_grok_secret_set: {
         Args: { p_secret: string; p_tenant_id: string; p_user_id: string }
         Returns: undefined
+      }
+      carmen_user_choices_grok_vault_owned: {
+        Args: { p_secret_id: string; p_tenant_id: string; p_user_id: string }
+        Returns: boolean
       }
       chat_allowed_connection_user_ids: {
         Args: { p_tenant_id: string; p_user_id: string }
@@ -20167,6 +20240,10 @@ export type Database = {
           whatsapp_direct: boolean
           whatsapp_group: boolean
         }[]
+      }
+      client_belongs_to_tenant: {
+        Args: { p_client_id: string; p_tenant_id: string }
+        Returns: boolean
       }
       client_card_logs_system_sends: {
         Args: { p_tenant: string }
@@ -20848,6 +20925,7 @@ export type Database = {
         Args: { p_campaign_name: string; p_source: string }
         Returns: string[]
       }
+      lead_pipeline_kanban_orphan_stage_key: { Args: never; Returns: string }
       lead_source_compact: { Args: { p_source: string }; Returns: string }
       lead_source_is_given: { Args: { p_source: string }; Returns: boolean }
       lead_source_key: { Args: { p_source: string }; Returns: string }
@@ -21023,6 +21101,14 @@ export type Database = {
             Returns: Json
           }
         | { Args: { p_item_id: string; p_options: Json }; Returns: Json }
+      prune_orphan_sales_person_agencies: {
+        Args: { p_sales_person_id: string }
+        Returns: number
+      }
+      prune_orphan_user_managed_agencies: {
+        Args: { p_tenant_id: string; p_user_id: string }
+        Returns: number
+      }
       pulse_open_integration_disconnects: {
         Args: { p_tenant_id: string }
         Returns: {
@@ -21288,6 +21374,10 @@ export type Database = {
         Args: { p_agency_ids?: string[]; p_sales_person_id: string }
         Returns: undefined
       }
+      replace_user_managed_agencies: {
+        Args: { p_agency_ids?: string[]; p_user_id: string }
+        Returns: undefined
+      }
       report_whatsapp_sender_usable: {
         Args: {
           p_integration_id: string
@@ -21297,6 +21387,10 @@ export type Database = {
         Returns: boolean
       }
       require_tenant_reader: { Args: { p_tenant_id: string }; Returns: boolean }
+      resolve_managed_agencies_tenant: {
+        Args: { p_user_id: string }
+        Returns: string
+      }
       resolve_send_recipient: {
         Args: {
           p_address: string

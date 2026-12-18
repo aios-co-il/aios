@@ -51,6 +51,7 @@ export async function engineAck(
       id: route.id,
       label: route.label,
       trigger_word: route.trigger_word,
+      aliases: route.aliases ?? [],
     },
     correlationId: correlation.correlationId,
   };

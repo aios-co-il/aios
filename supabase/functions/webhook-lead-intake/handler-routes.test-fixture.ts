@@ -46,6 +46,15 @@ export function intakeRoutes(rnd: () => number): Array<Route> {
         : [],
     ),
     rest("GET", "client_contacts", [{ phone: "0507776665", email: null }]),
+    rest("GET", "lead_pipeline_stages", [
+      {
+        tenant_id: "T1",
+        stage_key: "new",
+        label: "New",
+        is_active: true,
+        sort_order: 0,
+      },
+    ]),
     rest("GET", "leads", existing),
     rest(
       "PATCH",

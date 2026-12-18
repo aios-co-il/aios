@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowRight, ListTodo, Settings } from "lucide-react";
+import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useCommandCenterAccess } from "@/components/carmen-command/access";
 import { CarmenPanel } from "@/components/carmen-command/CarmenPanel";
@@ -28,6 +29,7 @@ const active = "border-[var(--cc-line-strong)] text-[var(--cc-accent)]";
 export default function CarmenCommandCenter() {
   const { tenantSlug } = useParams<{ tenantSlug: string }>();
   const { tenantId } = useCurrentTenant();
+  const { name: assistantName } = useCarmenIdentity();
   const access = useCommandCenterAccess();
   const [searchParams, setSearchParams] = useSearchParams();
   // ?panel=<path>; the legacy ?settings=<section> link (agent editor, old
@@ -83,7 +85,7 @@ export default function CarmenCommandCenter() {
       <button
         type="button"
         onClick={() => setPanel("tasks")}
-        title="משימות כרמן"
+        title={`משימות ${assistantName}`}
         className={`${headerBtn} ${tasksOpen ? active : idle}`}
       >
         <ListTodo className="h-4 w-4" />
@@ -97,7 +99,7 @@ export default function CarmenCommandCenter() {
       <button
         type="button"
         onClick={() => setPanel("")}
-        title="הגדרות כרמן"
+        title={`הגדרות ${assistantName}`}
         className={`${headerBtn} ${panelOpen && !tasksOpen ? active : idle}`}
       >
         <Settings className="h-4 w-4" />

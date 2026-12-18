@@ -10,6 +10,7 @@ import {
   signedProfileImageQueryOptions,
 } from "@/lib/profileAvatars";
 import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
+import { usePersonalDisplayName } from "@/components/carmen/personas/usePersonalDisplayName";
 import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { readAgentIdentity } from "../../supabase/functions/_shared/carmen/agent-identity.ts";
 import {
@@ -32,6 +33,7 @@ export function useCarmenIdentity() {
   const { tenantId } = useCurrentTenant();
   const agentQuery = useCarmenAgentQuery(tenantId);
   const persona = useActivePersona();
+  const customDisplayName = usePersonalDisplayName();
   const orgName = useMemo(
     () =>
       agentQuery.data
@@ -102,8 +104,12 @@ export function useCarmenIdentity() {
         ? { tenantId, path: mainAvatarPath }
         : undefined;
   return {
-    // The character the user picked names the assistant for them; else the org's name (AIO-592).
-    name: personalAssistantName(persona?.displayName, orgName),
+    // The user's custom display name or picked character names the assistant for them; else the org's name (AIO-592).
+    name: personalAssistantName(
+      persona?.displayName,
+      orgName,
+      customDisplayName,
+    ),
     orgName,
     image: image || CARMEN_CHARACTER,
     portraitSignedStorage,

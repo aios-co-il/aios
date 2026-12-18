@@ -1,3 +1,5 @@
+import { loadNamedLine } from "../whatsapp/named-line.ts";
+
 /** The WhatsApp line a campaigner step sends from, with its credentials. */
 export type CampaignerSender = {
   integration: any;
@@ -7,26 +9,27 @@ export type CampaignerSender = {
 };
 
 /**
- * The line the step names when it is active (Green API or Manus), else the
- * tenant's first active Green API line; missing credentials throw.
+ * The line the step names when it is active (Green API or Manus, the
+ * automation's tenant's own or shared with it), else the run tenant's first
+ * active Green API line; missing credentials throw.
  */
 export async function resolveCampaignerSender(
   supabase: any,
   integrationId: unknown,
   tenantId: string,
+  automationTenantId: string | null,
 ): Promise<CampaignerSender> {
   let integration: any = null;
   let providerType: "green_api" | "manus_wa" = "green_api";
 
-  if (integrationId) {
-    const { data: specificIntegration, error } = await supabase
-      .from("tenant_integrations")
-      .select("id, api_key, settings, user_id, integration_type, instance_id")
-      .eq("id", integrationId)
-      .eq("is_active", true)
-      .maybeSingle();
+  if (typeof integrationId === "string" && integrationId) {
+    const specificIntegration = await loadNamedLine(
+      supabase,
+      integrationId,
+      automationTenantId,
+    );
 
-    if (!error && specificIntegration) {
+    if (specificIntegration) {
       integration = specificIntegration;
       if (specificIntegration.integration_type === "manus_wa") {
         providerType = "manus_wa";

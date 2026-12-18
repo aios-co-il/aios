@@ -1,3 +1,4 @@
+import { fetchFirstActiveLeadStageKey } from "../../_shared/lead-pipeline-stage.ts";
 import {
   buildLeadRoutingPayload,
   resolveLeadClient,
@@ -58,6 +59,15 @@ export async function buildFlowLead(
   );
   const routingPayload = buildLeadRoutingPayload(flowClient, fieldData);
 
+  const initialStage = await fetchFirstActiveLeadStageKey(supabase, tenantId);
+  if (!initialStage.ok) {
+    throw new Error(
+      initialStage.reason === "query_failed"
+        ? "Failed to load lead pipeline stages"
+        : "No active lead pipeline stage configured for tenant",
+    );
+  }
+
   const contact = detectContactFields(leadData, {
     name:
       fieldData.full_name ||
@@ -73,7 +83,7 @@ export async function buildFlowLead(
     email: contact.email || null,
     phone: contact.phone || null,
     source: "paid_ads",
-    status: "new",
+    status: initialStage.stageKey,
     tenant_id: tenantId,
     agency_id: stepConfig.agency_id || null,
     client_id: flowClient?.client_id || null,

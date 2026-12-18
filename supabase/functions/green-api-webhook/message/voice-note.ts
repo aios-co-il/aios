@@ -24,7 +24,10 @@ export async function transcribeVoiceNote(
 ): Promise<string> {
   const { webhookData } = call;
   const downloadUrl = messageData.fileMessageData?.downloadUrl || null;
-  const { transcription, voiceStatus } = await transcribe(call, downloadUrl);
+  const { transcription, voiceStatus, reason } = await transcribe(
+    call,
+    downloadUrl,
+  );
 
   // Stash for chat_messages.raw_provider_data._voice (attached at insert).
   webhookData._voiceResolve = buildVoiceMeta({
@@ -39,6 +42,7 @@ export async function transcribeVoiceNote(
     status: voiceStatus,
     hasTranscript: !!transcription,
     messageId: webhookData?.idMessage || null,
+    ...(reason ? { reason } : {}),
   });
 
   return formatVoiceMessageText({
@@ -56,36 +60,73 @@ export async function transcribeVoiceNote(
 async function transcribe(
   call: WebhookCall,
   downloadUrl: string | null,
-): Promise<{ transcription: string; voiceStatus: VoiceStatus }> {
-  const { supabaseClient, tenantId, isIncoming, isManualOutgoing } = call;
+): Promise<{
+  transcription: string;
+  voiceStatus: VoiceStatus;
+  reason?: string;
+}> {
+  const {
+    supabaseClient,
+    tenantId,
+    isIncoming,
+    isManualOutgoing,
+    webhookData,
+  } = call;
+  const messageId = webhookData?.idMessage || null;
 
   if (!downloadUrl) {
-    return { transcription: "", voiceStatus: VOICE_STATUSES.NO_AUDIO_URL };
+    return {
+      transcription: "",
+      voiceStatus: VOICE_STATUSES.NO_AUDIO_URL,
+      reason: "missing_download_url",
+    };
   }
   if (!(isIncoming || isManualOutgoing)) {
     return {
       transcription: "",
       voiceStatus: VOICE_STATUSES.TRANSCRIPTION_FAILED,
+      reason: "not_user_message",
     };
   }
 
   try {
     const audioResponse = await fetch(downloadUrl);
     if (!audioResponse.ok) {
-      return { transcription: "", voiceStatus: VOICE_STATUSES.DOWNLOAD_FAILED };
+      console.error("[green-api] voice download failed", {
+        status: audioResponse.status,
+        messageId,
+      });
+      return {
+        transcription: "",
+        voiceStatus: VOICE_STATUSES.DOWNLOAD_FAILED,
+        reason: `download_http_${audioResponse.status}`,
+      };
     }
     const audioBlob = await audioResponse.blob();
     if (audioBlob.size <= 0 || audioBlob.size > 25 * 1024 * 1024) {
-      return { transcription: "", voiceStatus: VOICE_STATUSES.EMPTY_AUDIO };
+      console.error("[green-api] voice invalid audio size", {
+        bytes: audioBlob.size,
+        messageId,
+      });
+      return {
+        transcription: "",
+        voiceStatus: VOICE_STATUSES.EMPTY_AUDIO,
+        reason: `invalid_size_${audioBlob.size}`,
+      };
     }
     const t = await aiTranscribe(audioBlob, {
       language: "he",
       filename: "audio.ogg",
     });
     if (!(t && t.trim())) {
+      console.error("[green-api] voice transcription failed", {
+        bytes: audioBlob.size,
+        messageId,
+      });
       return {
         transcription: "",
         voiceStatus: VOICE_STATUSES.TRANSCRIPTION_FAILED,
+        reason: "empty_or_failed_whisper",
       };
     }
     // Name-aware rewrite: fix garbled client/team names against the real list.
@@ -99,6 +140,10 @@ async function transcribe(
     return {
       transcription: "",
       voiceStatus: VOICE_STATUSES.TRANSCRIPTION_FAILED,
+      reason:
+        transcribeError instanceof Error
+          ? transcribeError.message
+          : String(transcribeError),
     };
   }
 }

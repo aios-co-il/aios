@@ -15,6 +15,14 @@
         "Authorization": "Bearer ${GROK_MCP_BEARER}"
       },
       "timeout": 120000
+    },
+    "AIOS-Reply": {
+      "type": "http",
+      "url": "https://api.aios.co.il/functions/v1/cursor-mcp/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CURSOR_AGENT_REPLY_BEARER}"
+      },
+      "timeout": 60000
     }
   }
 }

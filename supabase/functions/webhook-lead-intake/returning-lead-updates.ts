@@ -77,9 +77,13 @@ export async function returningLeadUpdates(
     hasUpdates = true;
   }
 
-  const firstActiveStageKey = tenantId
+  const firstActiveStageResult = tenantId
     ? await fetchFirstActiveLeadStageKey(supabase, tenantId)
     : null;
+  const firstActiveStageKey =
+    firstActiveStageResult?.ok === true
+      ? firstActiveStageResult.stageKey
+      : null;
 
   Object.assign(
     updates,
