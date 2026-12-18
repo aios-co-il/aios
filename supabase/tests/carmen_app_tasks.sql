@@ -1,9 +1,7 @@
--- Carmen Android app tasks tab (20261216210000_carmen_app_tasks):
--- a member whose website has another organization open lists and toggles their
--- own tasks in the app's organization; nobody lists or toggles tasks in an
--- organization they do not belong to, or toggles another user's task; anon
--- cannot call either function. Synthetic users, tenants and tasks inside one
--- transaction that is rolled back.
+-- Carmen Android app tasks tab (20261216210000 + 20261217180000):
+-- owner/campaigner in the app org list and toggle per tasks UPDATE RLS; today
+-- rows survive 200+ overdue; done window uses Asia/Jerusalem; restricted
+-- client viewers cannot update; cross-tenant and anon denied. Rolls back.
 BEGIN;
 
 CREATE FUNCTION pg_temp.qa_sign_in(p_user uuid)
@@ -20,6 +18,7 @@ DECLARE
   v_member uuid := gen_random_uuid();
   v_peer uuid := gen_random_uuid();
   v_outsider uuid := gen_random_uuid();
+  v_viewer uuid := gen_random_uuid();
   v_site uuid;
   v_app uuid;
   v_site_agency uuid;
@@ -30,13 +29,22 @@ DECLARE
   v_my_done_task uuid;
   v_peer_task uuid;
   v_site_task uuid;
+  v_cp_member uuid;
+  v_cp_peer uuid;
+  v_cp_viewer uuid;
+  v_done_in_window uuid;
+  v_done_before_window uuid;
   v_rows integer;
+  v_i integer;
+  v_ref date := DATE '2026-12-17';
+  v_tz text := 'Asia/Jerusalem';
+  v_window_start timestamptz := ((v_ref - 14)::timestamp AT TIME ZONE v_tz);
   v_updated uuid;
   v_status public.task_status;
 BEGIN
   INSERT INTO auth.users (id, email)
   SELECT u, 'qa-app-tasks-' || u || '@example.invalid'
-  FROM unnest(ARRAY[v_member, v_peer, v_outsider]) AS u;
+  FROM unnest(ARRAY[v_member, v_peer, v_outsider, v_viewer]) AS u;
 
   INSERT INTO public.tenants (name, slug)
   VALUES ('QA ROLLBACK site org', 'qa-at-site-' || v_tag) RETURNING id INTO v_site;
@@ -51,11 +59,28 @@ BEGIN
   INSERT INTO public.clients (tenant_id, agency_id, name)
   VALUES (v_app, v_app_agency, 'QA App Client') RETURNING id INTO v_app_client;
 
+  INSERT INTO public.campaigners (full_name, tenant_id)
+  VALUES ('QA member camp', v_app) RETURNING id INTO v_cp_member;
+  INSERT INTO public.campaigners (full_name, tenant_id)
+  VALUES ('QA peer camp', v_app) RETURNING id INTO v_cp_peer;
+  INSERT INTO public.campaigners (full_name, tenant_id)
+  VALUES ('QA viewer camp', v_app) RETURNING id INTO v_cp_viewer;
+
   INSERT INTO public.tenant_users (tenant_id, user_id, role) VALUES
     (v_site, v_member, 'member'),
     (v_app, v_member, 'member'),
     (v_app, v_peer, 'member'),
+    (v_app, v_viewer, 'member'),
     (v_site, v_outsider, 'member');
+
+  INSERT INTO public.user_roles (user_id, role, tenant_id) VALUES
+    (v_member, 'owner', v_app),
+    (v_peer, 'campaigner', v_app),
+    (v_viewer, 'campaigner', v_app);
+
+  UPDATE public.profiles SET campaigner_id = v_cp_member WHERE id = v_member;
+  UPDATE public.profiles SET campaigner_id = v_cp_peer WHERE id = v_peer;
+  UPDATE public.profiles SET campaigner_id = v_cp_viewer WHERE id = v_viewer;
 
   INSERT INTO public.user_active_tenant (user_id, tenant_id) VALUES
     (v_member, v_site),
@@ -74,8 +99,8 @@ BEGIN
   VALUES (v_app, v_app_agency, v_member, 'QA done task', 'done', CURRENT_DATE)
   RETURNING id INTO v_my_done_task;
 
-  INSERT INTO public.tasks (tenant_id, agency_id, created_by, title, status, due_date)
-  VALUES (v_app, v_app_agency, v_peer, 'QA peer task', 'open', CURRENT_DATE)
+  INSERT INTO public.tasks (tenant_id, agency_id, client_id, created_by, campaigner_id, title, status, due_date)
+  VALUES (v_app, v_app_agency, v_app_client, v_peer, v_cp_peer, 'QA peer task', 'open', CURRENT_DATE)
   RETURNING id INTO v_peer_task;
 
   INSERT INTO public.tasks (tenant_id, agency_id, created_by, title, status, due_date)
@@ -146,11 +171,14 @@ BEGIN
   EXCEPTION WHEN no_data_found THEN NULL;
   END;
 
-  BEGIN
-    PERFORM public.carmen_app_set_task_status(v_app, v_peer_task, 'done');
-    RAISE EXCEPTION 'member: updating a colleague''s task must be refused';
-  EXCEPTION WHEN no_data_found THEN NULL;
-  END;
+  v_updated := public.carmen_app_set_task_status(v_app, v_peer_task, 'done');
+  IF v_updated IS DISTINCT FROM v_peer_task THEN
+    RAISE EXCEPTION 'owner: updating colleague task in app org must return its id';
+  END IF;
+  v_updated := public.carmen_app_set_task_status(v_app, v_peer_task, 'open');
+  IF v_updated IS DISTINCT FROM v_peer_task THEN
+    RAISE EXCEPTION 'owner: reopening colleague task must return its id';
+  END IF;
 
   BEGIN
     PERFORM public.carmen_app_set_task_status(v_app, v_my_today_task, 'in_progress');
@@ -164,6 +192,80 @@ BEGIN
   IF v_status <> 'open' THEN
     RAISE EXCEPTION 'peer task must remain open, got %', v_status;
   END IF;
+
+  -- Unassigned campaigner in the app org cannot toggle a colleague's assigned task.
+  PERFORM pg_temp.qa_sign_in(v_viewer);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM public.carmen_app_set_task_status(v_app, v_peer_task, 'done');
+    RAISE EXCEPTION 'viewer: updating colleague task must be refused';
+  EXCEPTION WHEN no_data_found THEN NULL;
+  END;
+  RESET ROLE;
+
+  -- Today filter keeps due-today rows when 200+ overdue exist for the same owner.
+  FOR v_i IN 1..201 LOOP
+    INSERT INTO public.tasks (tenant_id, agency_id, created_by, title, status, due_date)
+    VALUES (
+      v_app,
+      v_app_agency,
+      v_member,
+      'QA overdue ' || v_i,
+      'open',
+      CURRENT_DATE - (200 + v_i)
+    );
+  END LOOP;
+
+  PERFORM pg_temp.qa_sign_in(v_member);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_rows
+  FROM public.carmen_app_list_tasks(v_app, 'today', CURRENT_DATE)
+  WHERE id = v_my_today_task;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'member: today task must appear with 200+ overdue rows';
+  END IF;
+  RESET ROLE;
+
+  -- Done window uses Asia/Jerusalem start-of-day, not UTC cast of p_today.
+  INSERT INTO public.tasks (tenant_id, agency_id, created_by, title, status, due_date, updated_at)
+  VALUES (v_app, v_app_agency, v_member, 'QA done in window', 'done', v_ref, v_window_start)
+  RETURNING id INTO v_done_in_window;
+
+  INSERT INTO public.tasks (tenant_id, agency_id, created_by, title, status, due_date, updated_at)
+  VALUES (
+    v_app,
+    v_app_agency,
+    v_member,
+    'QA done before window',
+    'done',
+    v_ref,
+    v_window_start - interval '1 second'
+  )
+  RETURNING id INTO v_done_before_window;
+
+  PERFORM pg_temp.qa_sign_in(v_member);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_rows
+  FROM public.carmen_app_list_tasks(v_app, 'done', v_ref)
+  WHERE id = v_done_in_window;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'member: done filter must include task at IL window start';
+  END IF;
+
+  SELECT count(*) INTO v_rows
+  FROM public.carmen_app_list_tasks(v_app, 'done', v_ref)
+  WHERE id = v_done_before_window;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'member: done filter must exclude task before IL window start';
+  END IF;
+
+  -- Assigned campaigner may toggle own task.
+  PERFORM pg_temp.qa_sign_in(v_peer);
+  v_updated := public.carmen_app_set_task_status(v_app, v_peer_task, 'done');
+  IF v_updated IS DISTINCT FROM v_peer_task THEN
+    RAISE EXCEPTION 'campaigner: marking assigned task done must return its id';
+  END IF;
+  RESET ROLE;
 
   -- Outsider cannot list or update tasks in v_app.
   PERFORM pg_temp.qa_sign_in(v_outsider);
