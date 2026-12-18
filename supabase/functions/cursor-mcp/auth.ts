@@ -1,5 +1,17 @@
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { timingSafeEqualStr } from "../_shared/timing-safe-equal.ts";
+
+/** Tools a Cursor Cloud Agent may call with CURSOR_AGENT_REPLY_BEARER: answering its handoff only. */
+export const REPLY_ONLY_TOOLS: ReadonlyArray<string> = [
+  "reply_to_claude_thread",
+];
+
+/** True when the bearer is CURSOR_AGENT_REPLY_BEARER, the key Cursor Cloud Agents hold (.mcp.json). */
+export function isReplyOnlyBearer(bearer: string | undefined): boolean {
+  const replyBearer = Deno.env.get("CURSOR_AGENT_REPLY_BEARER") || "";
+  return !!replyBearer && !!bearer && timingSafeEqualStr(bearer, replyBearer);
+}
 
 function acceptedBearers(): Array<string> {
   return [
@@ -9,6 +21,9 @@ function acceptedBearers(): Array<string> {
 }
 
 export function isAuthorizedBearer(bearer: string | undefined): boolean {
+  if (isReplyOnlyBearer(bearer)) {
+    return true;
+  }
   const allowed = acceptedBearers();
   if (!allowed.length) {
     return true;
