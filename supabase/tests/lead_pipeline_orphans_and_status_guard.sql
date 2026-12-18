@@ -195,6 +195,18 @@ BEGIN
     RAISE EXCEPTION 'skip_lead_status_validation must not apply to authenticated role';
   END IF;
 
+  INSERT INTO auth.users (id, email)
+  VALUES (
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'qa-jwt-spoof-' || v_tag || '@example.invalid'
+  );
+  INSERT INTO public.tenant_users (tenant_id, user_id, role)
+  VALUES (
+    v_tenant_bypass,
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'owner'
+  );
+
   INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
   VALUES (v_tenant_bypass, 'stage_bypass_guard', 'Guarded') RETURNING id INTO v_stage_bypass;
   INSERT INTO public.leads (tenant_id, company_name, status)
