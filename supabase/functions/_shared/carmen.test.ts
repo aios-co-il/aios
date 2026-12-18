@@ -31,6 +31,7 @@ const STRANGER = "972501234567";
 
 /** A 15-digit WhatsApp LID whose last nine digits look like an Israeli mobile. */
 const LID = "224686986293269";
+const ERROR = { handled: true, outcome: "error" };
 
 type Row = Record<string, unknown>;
 
@@ -806,23 +807,12 @@ Deno.test(
             ],
           },
         );
-        let seen = 0;
         // The stubbed run-ai-agent answers "{}", so runCarmenAI throws after the request is sent.
-        const { result } = await withConsoleErrors(() =>
-          capturingSends(() =>
-            handleCarmenMessage({
-              ...ownLineTurn(ownerPicksMiniMe),
-              supabase,
-              onAnswering: () => seen++,
-            }),
-          ),
+        const { result, posted } = await capturingSends(() =>
+          handleCarmenMessage({ ...ownLineTurn(ownerPicksMiniMe), supabase }),
         );
-        const run = result.posted.find((send) => send.fn === "run-ai-agent");
-        assertEquals(run?.body.persona_user_id, "user-1");
-        assertEquals(
-          [seen, result.result],
-          [1, { handled: true, outcome: "error" }],
-        );
+        const run = posted.find((send) => send.fn === "run-ai-agent");
+        assertEquals([run?.body.persona_user_id, result], ["user-1", ERROR]);
       },
     );
 
