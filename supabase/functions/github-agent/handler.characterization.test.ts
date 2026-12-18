@@ -10,7 +10,7 @@
 // approval reads are scoped to the tenant.
 // AIO-107: updated after comparing all 4,873 scenarios; only 40 chat-support
 // audit statuses change from pending_approval to success when approval is false.
-// Fail-safe approval: only boolean false waives queueing; audit rows keep the raw flag.
+// Fail-safe approval, raw flag in audit, approval state machine, queue insert errors.
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -22,7 +22,7 @@ import { scenarios } from "./characterization.test-fixture.ts";
 
 // Update EXPECTED_DIGEST only via: deno test -A --no-check --node-modules-dir=none supabase/functions/github-agent/handler.characterization.test.ts (repo root).
 const EXPECTED_DIGEST =
-  "88802e27d3938143027f88b664c0128fac30e39628f8c5dda28320d3eaed0b28";
+  "e9c15c3055a6aadaff8e908070cc3d32b9589da6361fa61f3328f4a09e1e16dd";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const BASE_ENV = ENV_KEYS;
 

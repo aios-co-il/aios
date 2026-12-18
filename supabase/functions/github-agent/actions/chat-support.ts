@@ -97,9 +97,11 @@ ${JSON.stringify(userContext, null, 2)}
   const requiresApprovalRaw = parsed.requires_approval;
   parsed.requires_approval = requiresApproval(requiresApprovalRaw);
 
+  let queueError: string | null = null;
+
   // If action needed and requires approval, add to queue
   if (parsed.action_needed && parsed.requires_approval) {
-    await supabase.from("agent_approval_queue").insert({
+    const { error } = await supabase.from("agent_approval_queue").insert({
       tenant_id: tenantId,
       requested_by: userId,
       action_type: parsed.action_needed,
@@ -110,9 +112,19 @@ ${JSON.stringify(userContext, null, 2)}
       status: "pending",
     });
 
-    parsed.response +=
-      "\n\n⏳ הפעולה הועברה לתור אישורים. אדמין צריך לאשר לפני ביצוע.";
+    if (error) {
+      console.error("[github-agent] agent_approval_queue insert failed", error);
+      queueError = error.message || "Failed to queue approval";
+      parsed.response += `\n\n⚠️ לא הצלחתי להעביר את הפעולה לתור אישורים: ${queueError}`;
+    } else {
+      parsed.response +=
+        "\n\n⏳ הפעולה הועברה לתור אישורים. אדמין צריך לאשר לפני ביצוע.";
+    }
   }
+
+  const queued = Boolean(
+    parsed.action_needed && parsed.requires_approval && !queueError,
+  );
 
   // Log the action
   await supabase.from("agent_action_log").insert({
@@ -122,11 +134,9 @@ ${JSON.stringify(userContext, null, 2)}
       message,
       response: parsed,
       requires_approval_raw: requiresApprovalRaw,
+      queue_error: queueError,
     },
-    status:
-      parsed.action_needed && parsed.requires_approval
-        ? "pending_approval"
-        : "success",
+    status: queueError ? "error" : queued ? "pending_approval" : "success",
     user_id: userId,
     conversation_id: request.conversation_id,
   });

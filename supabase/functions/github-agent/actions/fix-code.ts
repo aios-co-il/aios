@@ -5,6 +5,33 @@ import { openFixPullRequest } from "../github-pr.ts";
 // ==========================================
 // Fix Code - creates PR on GitHub
 // ==========================================
+
+async function markFixFailed(
+  supabase: any,
+  approvalId: string,
+  tenantId: string,
+  message: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from("agent_approval_queue")
+    .update({
+      status: "failed",
+      execution_result: { error: message },
+    })
+    .eq("id", approvalId)
+    .eq("tenant_id", tenantId);
+  if (error) {
+    console.error("[github-agent] failed to mark approval failed", error);
+  }
+}
+
+function fixErrorResponse(message: string, status: number): Response {
+  return new Response(JSON.stringify({ success: false, error: message }), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 export async function handleFixCode(
   supabase: any,
   request: AgentRequest,
@@ -14,15 +41,9 @@ export async function handleFixCode(
   githubToken: string | null,
 ) {
   if (!githubToken) {
-    return new Response(
-      JSON.stringify({
-        error:
-          "GitHub token not configured. Go to Agent Hub settings to add it.",
-      }),
-      {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
+    return fixErrorResponse(
+      "GitHub token not configured. Go to Agent Hub settings to add it.",
+      400,
     );
   }
 
@@ -44,9 +65,13 @@ export async function handleFixCode(
     throw new Error("Approved action not found");
   }
 
-  const { file_path, new_code } = approval.proposed_changes;
+  const proposed = approval.proposed_changes ?? {};
+  const file_path = proposed.file_path as string | undefined;
+  const new_code = proposed.new_code as string | undefined;
   if (!file_path || !new_code) {
-    throw new Error("Missing fix details");
+    const message = "Missing fix details";
+    await markFixFailed(supabase, approval_id, tenantId, message);
+    return fixErrorResponse(message, 400);
   }
 
   // Get repo info from credentials metadata
@@ -82,7 +107,8 @@ export async function handleFixCode(
           branch: branchName,
         },
       })
-      .eq("id", approval_id);
+      .eq("id", approval_id)
+      .eq("tenant_id", tenantId);
 
     // Log
     await supabase.from("agent_action_log").insert({
@@ -102,7 +128,10 @@ export async function handleFixCode(
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "GitHub fix execution failed";
     console.error("GitHub error:", err);
-    throw err;
+    await markFixFailed(supabase, approval_id, tenantId, message);
+    return fixErrorResponse(message, 500);
   }
 }

@@ -166,3 +166,61 @@ for (const { flag, expected, action, queued, logStatus } of [
     },
   );
 }
+
+Deno.test("chat support reports queue insert failures", async () => {
+  const logs: Array<{ status?: string }> = [];
+  const client = {
+    from(table: string) {
+      return {
+        insert: (row: { status?: string }) => {
+          if (table === "agent_action_log") {
+            logs.push(row);
+          }
+          return Promise.resolve({
+            error:
+              table === "agent_approval_queue"
+                ? { message: "insert denied" }
+                : null,
+          });
+        },
+      };
+    },
+  };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = () =>
+    Promise.resolve(
+      Response.json({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                response: "Reply",
+                action_needed: "code_fix",
+                requires_approval: true,
+              }),
+            },
+          },
+        ],
+      }),
+    );
+
+  try {
+    const response = await handleChatSupport(
+      client,
+      { action: "chat_support", tenant_id: "tenant", message: "Help" },
+      null,
+      "tenant",
+      "key",
+      null,
+    );
+    const body = await response.json();
+    assertEquals(body.response.includes("insert denied"), true);
+    assertEquals(body.response.includes("⏳"), false);
+    assertEquals(
+      logs.map((log) => log.status),
+      ["error"],
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
