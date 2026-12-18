@@ -113,8 +113,8 @@ class ConversationTools(
         /** The call's project word once Carmen took the call over: her name opens each question. */
         const val CARMEN = "כרמן"
 
-        /** Carmen's name opening a question ("כרמן, …", "היי מיני מי …"), as the server reads it (focus.ts). */
-        private val CARMEN_ADDRESS = Regex("^\\s*(?:היי\\s+)?(?:כרמן|מיני\\s?מי)(?=$|[\\s,:.!?\\-–—])")
+        /** Carmen's name opening a question ("כרמן, …", "קרמן, …", "היי מיני מי …"), as the server reads it (focus.ts). */
+        private val CARMEN_ADDRESS = Regex("^\\s*(?:היי\\s+)?(?:כרמן|קרמן|מיני\\s?מי)(?=$|[\\s,:.!?\\-–—])")
 
         /** Whether the question names Carmen first, so it is hers and not the call's project. */
         fun addressesCarmen(question: String): Boolean = CARMEN_ADDRESS.containsMatchIn(question)

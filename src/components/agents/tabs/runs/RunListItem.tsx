@@ -1,3 +1,4 @@
+import type { Tables } from "@/integrations/supabase/types";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
 import { GitBranch, RotateCw } from "lucide-react";
@@ -12,13 +13,14 @@ export function RunListItem({
   onSelect,
   onReplay,
 }: {
-  r: any;
+  r: Tables<"agent_runs">;
   selected: boolean;
   onSelect: () => void;
   onReplay: () => void;
 }) {
   const meta = STATUS_META[r.status] ?? STATUS_META.failed;
   const Icon = meta.icon;
+
   return (
     <button
       onClick={onSelect}

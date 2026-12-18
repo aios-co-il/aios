@@ -123,3 +123,56 @@ Deno.test({
     );
   },
 });
+
+Deno.test({
+  name: "cron-sync-facebook-insights returns 500 when every attempted table fails",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const http = fakeSupabaseHttp({
+      supabaseUrl: SUPABASE_URL,
+      tables: {
+        crm_tables: insightsTables(1),
+        tenant_integrations: [
+          {
+            id: "int-1",
+            tenant_id: TENANT,
+            integration_type: "facebook",
+            is_active: true,
+            connection_visibility: "org",
+            updated_at: "2026-11-01T00:00:00Z",
+            api_key: "fb-token",
+          },
+        ],
+      },
+      rpc: { kick_internal_function: () => null },
+      other: (url) =>
+        url.hostname === "graph.facebook.com"
+          ? new Response("<html>bad gateway</html>", { status: 502 })
+          : Response.json({ ok: true }),
+    });
+    const res = await withRuntime(
+      {
+        env: { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: "service-key" },
+        fetch: http.fetch,
+      },
+      async () => {
+        const handle = await servedHandler(
+          new URL("./index.ts", import.meta.url),
+        );
+        return await handle(
+          new Request(SUPABASE_URL, {
+            method: "POST",
+            headers: { Authorization: "Bearer service-key" },
+            body: JSON.stringify({ table_ids: ["t0"] }),
+          }),
+        );
+      },
+    );
+    const body = await res.json();
+
+    assertEquals(res.status, 500);
+    assertEquals(body.success, false);
+    assertEquals([body.synced, body.failed], [0, 1]);
+  },
+});

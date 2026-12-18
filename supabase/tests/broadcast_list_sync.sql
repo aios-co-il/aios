@@ -23,6 +23,12 @@ BEGIN
           '{"source":"leads","stageKeys":["qa-stage"]}')
   RETURNING id INTO v_list;
 
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES
+    (v_tenant, 'qa-stage', 'QA Stage'),
+    (v_tenant, 'other', 'Other')
+  ON CONFLICT (tenant_id, stage_key) DO NOTHING;
+
   -- 1. A matching lead joins the list.
   INSERT INTO public.leads (tenant_id, company_name, contact_name, status, phone)
   VALUES (v_tenant, 'QA ROLLBACK', 'QA Lead', 'qa-stage', '050-123-4567')

@@ -14,8 +14,6 @@ import {
 
 // The webhook reads the message's picture with the rest of it.
 export { manusPicture } from "./inbound-picture.ts";
-// ...and the gateway of the line that received it.
-export { lineGatewayUrl as gatewayOf } from "../_shared/wa-gateway/line-gateway-url.ts";
 
 /** A reaction is only worth sending now: past this, give up and answer in text. */
 const REACTION_TIMEOUT_MS = 4_000;
@@ -49,7 +47,7 @@ export function manusInbound(
   payload: ManusInboundFields,
   apiKey: string | null | undefined,
   fetcher: typeof fetch = fetch,
-  gatewayUrl: string = MANUS_GATEWAY_URL,
+  gatewayUrl: string | null = MANUS_GATEWAY_URL,
 ): InboundHandle {
   const instanceId = textOf(payload.instanceId);
   const messageId = textOf(payload.messageId) || textOf(payload.id);
@@ -58,7 +56,7 @@ export function manusInbound(
   const participant = group ? groupAuthorOf(payload) : null;
   const named = apiKey && instanceId && messageId && chatId;
   const react =
-    named && (!group || participant)
+    gatewayUrl && named && (!group || participant)
       ? (emoji: string) =>
           sendReaction(fetcher, {
             gatewayUrl,

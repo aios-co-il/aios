@@ -90,6 +90,10 @@ BEGIN
     RAISE EXCEPTION 'Requires a tenant';
   END IF;
 
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant, 'new', 'New')
+  ON CONFLICT (tenant_id, stage_key) DO UPDATE SET is_active = true;
+
   -- 2. Trigger: a new lead keeps the source as sent and gets one dated row.
   INSERT INTO public.leads (company_name, tenant_id, source, campaign_name, created_at)
   VALUES ('QA ROLLBACK lead source', v_tenant, 'FB', 'QA campaign', v_latest_at)
@@ -150,6 +154,9 @@ BEGIN
   INSERT INTO public.broadcast_list_rules (list_id, tenant_id, filter)
   VALUES (v_other_list, v_tenant, '{"sources": ["other"]}');
 
+  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
+  VALUES (v_tenant, v_stage, 'QA ROLLBACK stage');
+
   INSERT INTO public.leads (company_name, tenant_id, source, status)
   VALUES
     ('QA ROLLBACK rule FB', v_tenant, 'FB', v_stage),
@@ -188,8 +195,6 @@ BEGIN
     RAISE EXCEPTION 'origin tag: a lead sent as "Facebook Ads" must carry the FB tag';
   END IF;
 
-  INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
-  VALUES (v_tenant, v_stage, 'QA ROLLBACK stage');
   v_found := public.get_leads_by_stages(
     p_tenant_id => v_tenant,
     p_stages => ARRAY[v_stage],

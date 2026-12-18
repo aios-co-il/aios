@@ -49,12 +49,12 @@ export function setField(
       leadData.source = sourceMappings[strValue.toLowerCase()] || "other";
       break;
     case "status": {
-      // Map status to response_status using dynamic tenant statuses
-      const matchedStatus = statusMappings[strValue.toLowerCase().trim()];
-      if (matchedStatus) {
-        leadData.response_status = matchedStatus;
+      const matchedStage = statusMappings[strValue.toLowerCase().trim()];
+      if (matchedStage) {
+        leadData.status = matchedStage;
+      } else {
+        leadData.status = strValue;
       }
-      // Don't set a default - leave as null if not matched
       break;
     }
     case "monthly_budget":

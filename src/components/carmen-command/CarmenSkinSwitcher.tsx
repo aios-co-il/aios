@@ -73,7 +73,7 @@ export function CarmenSkinSwitcher({
                     skin={s.slug}
                     image={s.avatarUrl}
                     name={s.name}
-                    custom
+                    custom={!!s.hasSkinUpload}
                     className="!h-7 !w-7 shrink-0"
                   />
                 </span>

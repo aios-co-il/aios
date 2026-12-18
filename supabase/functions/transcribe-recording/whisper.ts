@@ -1,5 +1,5 @@
 // Whisper transcription of one file, split into chunks when it is too large.
-import { aiTranscribe } from "../_shared/ai.ts";
+import { meetingWhisperTranscribe } from "./meeting-whisper.ts";
 import { geminiAudioFormat, WHISPER_MAX_BYTES } from "./audio-format.ts";
 import { touchProcessing } from "./recording-status.ts";
 import { splitOversizedBlob } from "./split-audio.ts";
@@ -18,14 +18,7 @@ async function whisperTranscribe(
   console.log(
     `🎙️ Transcribing ${audioBlob.size} bytes via Whisper (ext=${ext})`,
   );
-  const text = await aiTranscribe(audioBlob, {
-    language: "he",
-    filename: `recording.${ext}`,
-  });
-  if (!text) {
-    throw new Error("Whisper returned empty transcription");
-  }
-  return text;
+  return await meetingWhisperTranscribe(audioBlob, `recording.${ext}`);
 }
 
 /** Transcribes with Whisper, splitting oversized files into chunks when the format allows. */

@@ -22,7 +22,7 @@ export function GoalCard({
           <div className="flex items-center gap-2 mb-1">
             <h4 className="font-medium truncate">{g.title}</h4>
             <Badge
-              variant={PRIORITY_COLORS[g.priority] as any}
+              variant={PRIORITY_COLORS[g.priority]}
               className="text-[10px] h-4"
             >
               {PRIORITY_LABELS[g.priority]}

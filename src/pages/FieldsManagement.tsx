@@ -133,7 +133,7 @@ export default function FieldsManagement() {
     is_visible: true,
   });
 
-  const { data: fields = [], isLoading } = useQuery({
+  const { data: fields = [] } = useQuery({
     queryKey: ["custom-fields", tenantId, selectedEntity],
     queryFn: async () => {
       const { data, error } = await supabase

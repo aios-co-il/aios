@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { FakeTime } from "jsr:@std/testing@1/time";
 
 import { fakeSupabaseHttp } from "../_shared/testing/fake-supabase-http.ts";
+import { leadPipelineStagesForTenant } from "../_shared/testing/lead-pipeline-stage-rows.ts";
 import {
   servedHandler,
   withRuntime,
@@ -98,6 +99,7 @@ const tables = {
   client_contacts: [],
   chat_contact_tags: [],
   lead_notification_events: [],
+  lead_pipeline_stages: leadPipelineStagesForTenant("tenant-1"),
 };
 
 /** The Graph API and trigger-automation as the webhook meets them. */

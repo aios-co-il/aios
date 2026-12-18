@@ -8,7 +8,7 @@
 //      (the same place run-ai-agent's resolveLLMTarget reads). This keeps voice,
 //      embeddings, etc. working even when the env secret was never configured.
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
-import { requestWhisper } from "./openai/whisper.ts";
+import { logScribeFailure, requestWhisper } from "./openai/whisper.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const OPENAI_BASE = "https://api.openai.com/v1";
@@ -477,13 +477,7 @@ export async function aiVisionJSON(
   }
 }
 
-// Diarized speech-to-text (ElevenLabs Scribe v2) — separates multiple speakers
-// in one audio file. Used for single-file recordings (manual uploads, calls)
-// and for the system/tab channel of meeting recordings, so each speaker gets a
-// label. Requires ELEVENLABS_API_KEY;
-// returns null when the key is missing or the request fails (callers fall
-// back to Whisper without diarization). Language is auto-detected (handles
-// mixed Hebrew/English meetings).
+// ElevenLabs Scribe v2 diarization; null when the key is missing or the request fails.
 export interface DiarizedSegment {
   start: number;
   end: number;
@@ -493,12 +487,11 @@ export interface DiarizedSegment {
 
 export async function aiDiarizeTranscribe(
   audio: Blob,
-  opts?: { filename?: string },
+  opts?: { filename?: string; signal?: AbortSignal },
 ): Promise<Array<DiarizedSegment> | null> {
   const key = Deno.env.get("ELEVENLABS_API_KEY");
-  if (!key) {
-    return null;
-  }
+  // prettier-ignore
+  if (!key) { return null; }
   try {
     const form = new FormData();
     form.append("file", audio, opts?.filename || "audio.webm");
@@ -508,6 +501,7 @@ export async function aiDiarizeTranscribe(
       method: "POST",
       headers: { "xi-api-key": key },
       body: form,
+      ...(opts?.signal ? { signal: opts.signal } : {}),
     });
     if (!r.ok) {
       console.error("[scribe] error", r.status, (await r.text()).slice(0, 300));
@@ -551,7 +545,7 @@ export async function aiDiarizeTranscribe(
       .filter((s) => s.text);
     return cleaned.length > 0 ? cleaned : null;
   } catch (e) {
-    console.error("[scribe] failed", e);
+    logScribeFailure(e);
     return null;
   }
 }
@@ -576,62 +570,4 @@ function logScribeUsage(bytes: number, words: Array<{ end?: unknown }>): void {
   });
 }
 
-// OpenAI TTS voices usable for Carmen. 'shimmer'/'nova' read Hebrew well.
-export const AI_VOICES = [
-  "alloy",
-  "echo",
-  "fable",
-  "onyx",
-  "nova",
-  "shimmer",
-  "coral",
-  "sage",
-] as const;
-
-// Text-to-speech (OpenAI). Returns raw audio bytes (default opus/ogg, ideal for
-// WhatsApp voice notes) or null.
-export async function aiSpeak(
-  text: string,
-  opts?: {
-    voice?: string;
-    model?: string;
-    format?: "opus" | "mp3" | "aac" | "flac" | "wav";
-    instructions?: string;
-    key?: string;
-  },
-): Promise<Uint8Array | null> {
-  const key = opts?.key || (await resolveOpenAIKey());
-  if (!key || !text?.trim()) {
-    return null;
-  }
-  try {
-    const r = await fetch(`${OPENAI_BASE}/audio/speech`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: opts?.model || "gpt-4o-mini-tts",
-        voice: opts?.voice || "shimmer",
-        input: text.slice(0, 4000),
-        response_format: opts?.format || "opus",
-        // gpt-4o-mini-tts supports style steering (accent/tone/pacing)
-        ...(opts?.instructions ? { instructions: opts.instructions } : {}),
-      }),
-    });
-    if (!r.ok) {
-      return null;
-    }
-    // gpt-4o-mini-tts ≈ $0.015/min of audio; ~1000 chars ≈ 1 spoken minute.
-    logAiUsage({
-      source: "aiSpeak",
-      model: opts?.model || "gpt-4o-mini-tts",
-      cost_usd: +((Math.min(text.length, 4000) / 1000) * 0.015).toFixed(6),
-      meta: { chars: Math.min(text.length, 4000), estimated: true },
-    });
-    return new Uint8Array(await r.arrayBuffer());
-  } catch {
-    return null;
-  }
-}
+export { AI_VOICES, aiSpeak } from "./openai/speech.ts";

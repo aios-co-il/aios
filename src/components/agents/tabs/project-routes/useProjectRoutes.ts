@@ -6,9 +6,13 @@ import {
 } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { CARMEN_PROJECT_ROUTES_AUTHENTICATED_SELECT } from "@/lib/carmenGrokClientSelect";
 
-export type ProjectRouteRow =
-  Database["public"]["Tables"]["carmen_project_routes"]["Row"];
+/** Browser-visible route row (no Vault secret id column). */
+export type ProjectRouteRow = Omit<
+  Database["public"]["Tables"]["carmen_project_routes"]["Row"],
+  "grok_webhook_secret_id"
+>;
 
 /** The fields the form edits. */
 export type ProjectRouteDraft = Pick<
@@ -41,13 +45,13 @@ export function useProjectRoutes(tenantId: string | null) {
       ? async () => {
           const { data, error } = await supabase
             .from("carmen_project_routes")
-            .select("*")
+            .select(CARMEN_PROJECT_ROUTES_AUTHENTICATED_SELECT)
             .eq("tenant_id", tenantId)
             .order("created_at");
           if (error) {
             throw error;
           }
-          return data ?? [];
+          return (data ?? []) as unknown as Array<ProjectRouteRow>;
         }
       : skipToken,
   });
@@ -95,6 +99,23 @@ export function useProjectRouteMutations(tenantId: string | null) {
     },
     onSuccess: refresh,
   });
+  // Every chat route of the signed-in owner: RLS keeps the update to their own rows.
+  const setEngine = useMutation({
+    mutationFn: async (engine: string) => {
+      if (!tenantId) {
+        throw new Error("לא נבחר ארגון");
+      }
+      const { error } = await supabase
+        .from("carmen_project_routes")
+        .update({ engine })
+        .eq("tenant_id", tenantId)
+        .eq("purpose", "chat");
+      if (error) {
+        throw error;
+      }
+    },
+    onSuccess: refresh,
+  });
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
@@ -107,5 +128,5 @@ export function useProjectRouteMutations(tenantId: string | null) {
     },
     onSuccess: refresh,
   });
-  return { save, setActive, remove };
+  return { save, setActive, setEngine, remove };
 }

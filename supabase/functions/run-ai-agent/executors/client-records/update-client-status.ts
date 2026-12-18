@@ -35,9 +35,6 @@ export async function executeUpdateClientStatus(
 const updateClientStatusInputSchema = toolInputObjectSchema.pipe(
   z.object({
     client_id: optionalToolTextSchema,
-    status: z.preprocess(
-      (value) => value || undefined,
-      z.enum(Constants.public.Enums.client_status).optional(),
-    ),
+    status: z.enum(Constants.public.Enums.client_status),
   }),
 );

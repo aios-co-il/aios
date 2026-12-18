@@ -15,7 +15,7 @@ import { SERVICE_KEY, scenarios } from "./characterization.test-fixture.ts";
 import { stdServedHandler } from "./std-serve.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "067e9aa2f0144250f5cbd3c30185ade6de76db45b42a4187213455e346617343";
+  "7789f673c44c703f6d22442e5897caa5f3535d01c4c8a3cc35a823e83f480573";
 const COUNT = Number(Deno.env.get("CHAR_COUNT") ?? 400);
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const ENV: Record<string, string> = {

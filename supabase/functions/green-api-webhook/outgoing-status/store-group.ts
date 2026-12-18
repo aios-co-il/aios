@@ -24,13 +24,17 @@ export async function storePhoneSentGroupMessage(
 
   const groupId = existingGroup?.id ?? (await createGroup(call, groupChatId));
 
-  const { data: blockedContact } = await supabaseClient
-    .from("blocked_contacts")
-    .select("id")
-    .eq("tenant_id", tenantId)
-    .eq("connection_user_id", connectionUserId)
-    .eq("group_id", groupId)
-    .maybeSingle();
+  let blockedContact: { id: string } | null = null;
+  if (connectionUserId) {
+    const { data } = await supabaseClient
+      .from("blocked_contacts")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .eq("connection_user_id", connectionUserId)
+      .eq("group_id", groupId)
+      .maybeSingle();
+    blockedContact = data;
+  }
 
   if (blockedContact || existingGroup?.is_blocked) {
     return jsonResponse({ success: true, blocked: true });

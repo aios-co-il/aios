@@ -1,11 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import {
-  useQuery,
-  useQueryClient,
-  useMutation,
-  skipToken,
-} from "@tanstack/react-query";
+import { useQuery, useQueryClient, skipToken } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useTenantPath } from "@/hooks/useTenantPath";
@@ -16,7 +11,6 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -103,26 +97,11 @@ type SelectedContact = {
   activeChatProvider?: string | null;
 };
 
-const normalizePhone = (phone?: string | null) => {
-  if (!phone) {
-    return "";
-  }
-  const digits = (phone.match(/\d+/g) || []).join("");
-  let p = digits.replace(/^00/, "");
-  if (p.startsWith("972")) {
-    p = p.slice(3);
-  }
-  if (p.startsWith("0")) {
-    p = p.slice(1);
-  }
-  return p.slice(-9);
-};
-
 export default function Chat() {
   const { clientId } = useParams();
   const { tenantId } = useCurrentTenant();
   const { buildPath } = useTenantPath();
-  const { userAgencyIds, isLoading: agenciesLoading } = useUserAgencies();
+  const { userAgencyIds } = useUserAgencies();
   const { selectedAgency } = useAgency();
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
@@ -312,7 +291,7 @@ export default function Chat() {
           schema: "public",
           table: "whatsapp_groups",
         },
-        (payload) => {
+        () => {
           // Invalidate queries to refresh the list with new group name
           queryClient.invalidateQueries({
             queryKey: ["active-chats", tenantId],

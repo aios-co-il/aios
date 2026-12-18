@@ -1,3 +1,4 @@
+import { fetchFirstActiveLeadStageKey } from "../../_shared/lead-pipeline-stage.ts";
 import {
   buildLeadRoutingPayload,
   resolveLeadClient,
@@ -77,6 +78,15 @@ export async function buildMappedLead(
     email: null,
   });
 
+  const initialStage = await fetchFirstActiveLeadStageKey(supabase, tenantId);
+  if (!initialStage.ok) {
+    throw new Error(
+      initialStage.reason === "query_failed"
+        ? "Failed to load lead pipeline stages"
+        : "No active lead pipeline stage configured for tenant",
+    );
+  }
+
   const record: MappedLeadRecord = {
     company_name:
       fieldData.company ||
@@ -84,7 +94,7 @@ export async function buildMappedLead(
       detected.name ||
       "Facebook Lead",
     source: "paid_ads",
-    status: "new",
+    status: initialStage.stageKey,
     tenant_id: tenantId,
     agency_id: formMapping.agency_id || null,
     client_id: routedClient?.client_id || null,
