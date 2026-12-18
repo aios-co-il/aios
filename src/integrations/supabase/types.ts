@@ -21870,6 +21870,19 @@ export type Database = {
         Args: { client_id: string; tenant_id: string }
         Returns: boolean
       }
+      wa_gateway_cut_over_line: {
+        Args: {
+          p_gateway_url?: string
+          p_instance_id: string
+          p_integration_id: string
+          p_webhook_url: string
+        }
+        Returns: Json
+      }
+      wa_gateway_roll_back_line: {
+        Args: { p_integration_id: string }
+        Returns: Json
+      }
       wa_media_link: {
         Args: {
           p_message_id: string
