@@ -87,14 +87,15 @@ ${JSON.stringify(userContext, null, 2)}
     parsed.action_needed != null &&
     typeof parsed.action_needed !== "string"
   ) {
-    console.warn("[github-agent] rejected non-string action type");
+    console.error(
+      "[github-agent] rejected non-string action_needed",
+      parsed.action_needed,
+    );
     parsed.action_needed = null;
   }
 
-  // Preserve omitted optional fields in the existing response contract.
-  if (parsed.requires_approval !== undefined) {
-    parsed.requires_approval = requiresApproval(parsed.requires_approval);
-  }
+  const requiresApprovalRaw = parsed.requires_approval;
+  parsed.requires_approval = requiresApproval(requiresApprovalRaw);
 
   // If action needed and requires approval, add to queue
   if (parsed.action_needed && parsed.requires_approval) {
@@ -117,7 +118,11 @@ ${JSON.stringify(userContext, null, 2)}
   await supabase.from("agent_action_log").insert({
     tenant_id: tenantId,
     action_type: "chat_support",
-    action_details: { message, response: parsed },
+    action_details: {
+      message,
+      response: parsed,
+      requires_approval_raw: requiresApprovalRaw,
+    },
     status:
       parsed.action_needed && parsed.requires_approval
         ? "pending_approval"
