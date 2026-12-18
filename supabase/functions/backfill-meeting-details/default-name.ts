@@ -13,10 +13,11 @@ const LEGACY_ZOOM_TOPICS = ["Zoom meeting", "Zoom"];
 
 /** Exact names the meeting bot, manual uploads and older Zoom imports give. */
 const DEFAULT_NAMES = new Set([
-  // Rows from before AIO-592, when every bot meeting was named after Carmen.
-  ...MEETING_PLATFORMS.map((platform) =>
+  // Rows from before AIO-592, when every bot meeting was named after Carmen, plus the current default.
+  ...MEETING_PLATFORMS.flatMap((platform) => [
+    defaultBotTopic(platform, "כרמן"),
     defaultBotTopic(platform, DEFAULT_ASSISTANT_NAME),
-  ),
+  ]),
   MANUAL_RECORDING_TOPIC,
   ...LEGACY_ZOOM_TOPICS,
 ]);

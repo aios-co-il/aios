@@ -4684,18 +4684,21 @@ export type Database = {
       }
       carmen_persona_choices: {
         Row: {
+          custom_display_name: string | null
           persona_key: string
           tenant_id: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          custom_display_name?: string | null
           persona_key: string
           tenant_id: string
           updated_at?: string
           user_id?: string
         }
         Update: {
+          custom_display_name?: string | null
           persona_key?: string
           tenant_id?: string
           updated_at?: string
