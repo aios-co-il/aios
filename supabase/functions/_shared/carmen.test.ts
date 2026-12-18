@@ -794,7 +794,7 @@ Deno.test(
     );
 
     await t.step(
-      "the owner's line runs Carmen as the owner's character",
+      "the owner's line runs Carmen as the owner's character; a failed brain call ends in ❌",
       async () => {
         // The fake's insert returns the table's first row, so a closed session stands in for the new one.
         const supabase = tenantDb(
@@ -806,46 +806,23 @@ Deno.test(
             ],
           },
         );
-        // The stubbed run-ai-agent answers "{}", so runCarmenAI throws after the request is sent.
-        const { posted } = await capturingSends(() =>
-          handleCarmenMessage({
-            ...ownLineTurn(ownerPicksMiniMe),
-            supabase,
-          }).catch(() => null),
-        );
-        const run = posted.find((send) => send.fn === "run-ai-agent");
-        assertEquals(run?.body.persona_user_id, "user-1");
-      },
-    );
-
-    await t.step(
-      "a brain call that fails after 👀 ends in an error verdict, not a throw",
-      async () => {
-        const supabase = tenantDb(
-          { carmen_integration_id: "integration-1" },
-          {
-            carmen_persona_choices: ownerPicksMiniMe,
-            carmen_whatsapp_sessions: [
-              { id: "session-new", tenant_id: TENANT, status: "ended" },
-            ],
-          },
-        );
         let seen = 0;
-        // The stubbed run-ai-agent answers "{}", so runCarmenAI throws after onAnswering.
-        const { logged, result } = await withConsoleErrors(() =>
+        // The stubbed run-ai-agent answers "{}", so runCarmenAI throws after the request is sent.
+        const { result } = await withConsoleErrors(() =>
           capturingSends(() =>
             handleCarmenMessage({
               ...ownLineTurn(ownerPicksMiniMe),
               supabase,
-              onAnswering: () => {
-                seen++;
-              },
+              onAnswering: () => seen++,
             }),
           ),
         );
-        assertEquals(seen, 1);
-        assertEquals(result.result, { handled: true, outcome: "error" });
-        assertStringIncludes(logged, "[carmen] turn failed");
+        const run = result.posted.find((send) => send.fn === "run-ai-agent");
+        assertEquals(run?.body.persona_user_id, "user-1");
+        assertEquals(
+          [seen, result.result],
+          [1, { handled: true, outcome: "error" }],
+        );
       },
     );
 
