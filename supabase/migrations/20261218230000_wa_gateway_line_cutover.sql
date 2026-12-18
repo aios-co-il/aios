@@ -33,8 +33,9 @@ BEGIN
   IF p_webhook_url IS NULL OR p_webhook_url !~ '^https://[^/]+/functions/v1/manus-wa-webhook$' THEN
     RAISE EXCEPTION 'webhook url must be https://<host>/functions/v1/manus-wa-webhook';
   END IF;
-  IF p_gateway_url IS NULL OR p_gateway_url !~ '^https://[^/]+$' THEN
-    RAISE EXCEPTION 'gateway url must be https://<host>';
+  -- Host only: send-manus-wa-message refuses a port or credentials (lineGatewayUrl).
+  IF p_gateway_url IS NULL OR p_gateway_url !~ '^https://[A-Za-z0-9.-]+$' THEN
+    RAISE EXCEPTION 'gateway url must be https://<host>, with no port or credentials';
   END IF;
   SELECT * INTO v_line FROM public.tenant_integrations
     WHERE id = p_integration_id AND integration_type = 'manus_wa' FOR UPDATE;
@@ -51,9 +52,19 @@ BEGIN
   IF NOT FOUND OR v_number.status <> 'CONNECTED' THEN
     RAISE EXCEPTION 'gateway number % is not connected', p_instance_id;
   END IF;
-  IF regexp_replace(coalesce(v_number."phoneNumber", ''), '\D', '', 'g')
-     <> regexp_replace(coalesce(v_line.settings->>'phone_number', ''), '\D', '', 'g') THEN
+  IF regexp_replace(coalesce(v_number."phoneNumber", ''), '\D', '', 'g') = ''
+     OR regexp_replace(coalesce(v_number."phoneNumber", ''), '\D', '', 'g')
+        <> regexp_replace(coalesce(v_line.settings->>'phone_number', ''), '\D', '', 'g') THEN
     RAISE EXCEPTION 'gateway number % is not the line''s phone', p_instance_id;
+  END IF;
+  -- One line per gateway number: a number that already sends events, or that another line
+  -- names, stays with that line.
+  IF nullif(v_number."webhookUrl", '') IS NOT NULL OR EXISTS (
+    SELECT 1 FROM public.tenant_integrations other
+    WHERE other.id <> v_line.id AND other.integration_type = 'manus_wa'
+      AND other.settings->>'instance_id' = p_instance_id
+  ) THEN
+    RAISE EXCEPTION 'gateway number % already serves another line', p_instance_id;
   END IF;
 
   INSERT INTO wa_gateway.cutover_backup (integration_id, old_api_key, old_settings, new_instance_id)
@@ -79,6 +90,7 @@ END;
 $$;
 
 -- Puts the line back on what it had before the cut-over, and stops the gateway number's events.
+-- Only while the line is still on the number it was cut over to, so a second call changes nothing.
 CREATE OR REPLACE FUNCTION public.wa_gateway_roll_back_line(p_integration_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -87,11 +99,19 @@ SET search_path TO ''
 AS $$
 DECLARE
   v_backup wa_gateway.cutover_backup%ROWTYPE;
+  v_line public.tenant_integrations%ROWTYPE;
 BEGIN
+  -- Same lock order as the cut-over: the line first, then its backup.
+  SELECT * INTO v_line FROM public.tenant_integrations
+    WHERE id = p_integration_id AND integration_type = 'manus_wa' FOR UPDATE;
   SELECT * INTO v_backup FROM wa_gateway.cutover_backup
     WHERE integration_id = p_integration_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'no cut-over saved for line %', p_integration_id;
+  END IF;
+  IF nullif(v_line.settings->>'gateway_url', '') IS NULL
+     OR v_line.settings->>'instance_id' IS DISTINCT FROM v_backup.new_instance_id THEN
+    RAISE EXCEPTION 'line % is not on the gateway number it was cut over to', p_integration_id;
   END IF;
   UPDATE public.tenant_integrations
     SET api_key = v_backup.old_api_key, settings = v_backup.old_settings

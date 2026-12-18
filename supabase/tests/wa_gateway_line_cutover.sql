@@ -32,6 +32,22 @@ BEGIN
     VALUES ('gw-other-' || tag, owner_id, 'other', '972500000009', 'CONNECTED', 'wgk_other_' || tag),
            ('gw-off-' || tag, owner_id, 'off', '972500000001', 'DISCONNECTED', 'wgk_off_' || tag),
            ('gw-' || tag, owner_id, 'line', '+972 50-000-0001', 'CONNECTED', 'wgk_new_' || tag);
+  INSERT INTO wa_gateway.instances (id, "userId", name, "phoneNumber", status, "apiKey", "webhookUrl")
+    VALUES ('gw-busy-' || tag, owner_id, 'busy', '972500000001', 'CONNECTED', 'wgk_busy_' || tag, hook);
+
+  BEGIN
+    PERFORM public.wa_gateway_cut_over_line(line_id, 'gw-busy-' || tag, hook);
+    refused := false;
+  EXCEPTION WHEN raise_exception THEN refused := true;
+  END;
+  INSERT INTO wa_gateway_cutover_results VALUES ('a number that already serves a line is refused', refused);
+
+  BEGIN
+    PERFORM public.wa_gateway_cut_over_line(line_id, 'gw-' || tag, hook, 'https://wa-gateway-eta.vercel.app:444');
+    refused := false;
+  EXCEPTION WHEN raise_exception THEN refused := true;
+  END;
+  INSERT INTO wa_gateway_cutover_results VALUES ('a gateway url with a port is refused', refused);
 
   BEGIN
     PERFORM public.wa_gateway_cut_over_line(line_id, 'gw-off-' || tag, hook);
@@ -84,6 +100,13 @@ BEGIN
     AND line_row.settings->>'instance_id' = 'manus-' || tag
     AND line_row.settings->>'gateway_url' IS NULL
     AND number_row."webhookUrl" IS NULL);
+
+  BEGIN
+    PERFORM public.wa_gateway_roll_back_line(line_id);
+    refused := false;
+  EXCEPTION WHEN raise_exception THEN refused := true;
+  END;
+  INSERT INTO wa_gateway_cutover_results VALUES ('a second roll-back is refused', refused);
 END
 $behavior$;
 
@@ -91,7 +114,7 @@ DO $test$
 DECLARE
   v_fail integer;
 BEGIN
-  SELECT count(*) INTO v_fail FROM wa_gateway_cutover_results WHERE NOT passed;
+  SELECT count(*) INTO v_fail FROM wa_gateway_cutover_results WHERE passed IS NOT TRUE;
   IF v_fail > 0 THEN
     RAISE EXCEPTION 'wa_gateway_line_cutover: % failing check(s)', v_fail;
   END IF;
