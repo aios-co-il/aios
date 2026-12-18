@@ -49,6 +49,11 @@ import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
 import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
+import {
+  inlineAudio,
+  keepInlineVoice,
+  withoutInlineAudio,
+} from "./inline-voice.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
@@ -265,7 +270,10 @@ function logMediaDebug(
           audioMessage_keys: msgContainer?.audioMessage
             ? Object.keys(Object(msgContainer.audioMessage))
             : null,
-          preview: JSON.stringify(payload ?? {}).slice(0, 1500),
+          preview: JSON.stringify(withoutInlineAudio(payload) ?? {}).slice(
+            0,
+            1500,
+          ),
         },
       })
       .then(
@@ -344,12 +352,16 @@ async function resolveMessageText(
       ? VOICE_STATUSES.TRANSCRIPTION_FAILED
       : VOICE_STATUSES.NO_AUDIO_URL
     : VOICE_STATUSES.NOT_VOICE_MEDIA;
-  let source: "none" | "direct_whisper" = "none";
+  let source: "none" | "direct_whisper" | "inline_audio" = "none";
   let transcript: string | null = null;
+  // Our gateway sends a voice note's audio inline; older lines only name a URL.
+  const inline = isAudio ? inlineAudio(payload) : null;
 
-  if (url && isAudio && auth?.gateway) {
+  if (isAudio && (inline || (url && auth?.gateway))) {
     try {
-      const blob = await fetchInboundMedia(url, auth);
+      const blob = inline
+        ? new Blob([inline.bytes], { type: inline.mime })
+        : await fetchInboundMedia(url!, auth);
       if (!blob) {
         status = VOICE_STATUSES.DOWNLOAD_FAILED;
       } else if (blob.size <= 0 || blob.size > 25 * 1024 * 1024) {
@@ -362,7 +374,7 @@ async function resolveMessageText(
         if (t && t.trim()) {
           transcript = (await aiCleanTranscript(t)).trim();
           status = VOICE_STATUSES.OK;
-          source = "direct_whisper";
+          source = inline ? "inline_audio" : "direct_whisper";
         } else {
           status = VOICE_STATUSES.TRANSCRIPTION_FAILED;
         }
@@ -1732,7 +1744,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             }
           }
           if (wgId) {
-            const { error: groupInsertErr } = await supabase
+            const { data: groupRow, error: groupInsertErr } = await supabase
               .from("chat_messages")
               .insert({
                 group_id: wgId,
@@ -1744,17 +1756,25 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
                 sender_phone: authorPhone || null,
                 sender_name: senderName,
                 raw_provider_data: {
-                  ...(payload || {}),
+                  ...(withoutInlineAudio(payload) || {}),
                   _voice: voiceMeta,
                   _group_author_raw: authorRaw || null,
                 },
-              });
+              })
+              .select("id")
+              .maybeSingle();
             if (groupInsertErr) {
               console.warn(
                 "[manus-wa group] chat_messages insert failed (non-fatal):",
                 groupInsertErr.message,
               );
             } else {
+              await keepInlineVoice(
+                supabase,
+                groupTenantId,
+                groupRow?.id,
+                inlineAudio(payload),
+              );
               console.log("[manus-wa group] chat_messages saved", {
                 groupChatId,
                 authorPhone,
@@ -1948,22 +1968,35 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       }
     }
 
-    const { error: insertError } = await supabase.from("chat_messages").insert({
-      client_id: clientId,
-      lead_id: leadId,
-      tenant_id: tenantId,
-      ...manusLineColumns(integ, tenantId),
-      message_text: messageText,
-      direction: isOutgoingFromPhone ? "outbound" : "inbound",
-      channel: "whatsapp",
-      sender_phone: counterpartPhone,
-      raw_provider_data: { ...(payload || {}), _voice: voiceMeta },
-    });
+    const { data: savedRow, error: insertError } = await supabase
+      .from("chat_messages")
+      .insert({
+        client_id: clientId,
+        lead_id: leadId,
+        tenant_id: tenantId,
+        ...manusLineColumns(integ, tenantId),
+        message_text: messageText,
+        direction: isOutgoingFromPhone ? "outbound" : "inbound",
+        channel: "whatsapp",
+        sender_phone: counterpartPhone,
+        raw_provider_data: {
+          ...(withoutInlineAudio(payload) || {}),
+          _voice: voiceMeta,
+        },
+      })
+      .select("id")
+      .maybeSingle();
 
     if (insertError) {
       console.error("Failed to insert chat_messages:", insertError);
       throw insertError;
     }
+    await keepInlineVoice(
+      supabase,
+      tenantId,
+      savedRow?.id,
+      inlineAudio(payload),
+    );
 
     // ===== Carmen WhatsApp session handling =====
     // Private replies stay in the originating counterpart chat (Ana→Ana, David→David).

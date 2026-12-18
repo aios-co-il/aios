@@ -69,7 +69,13 @@ export async function archiveMessageMedia(
     return download;
   }
 
-  return await keep(sb, tenantId, messageId, download.bytes, download.mime);
+  return await keepMessageMedia(
+    sb,
+    tenantId,
+    messageId,
+    download.bytes,
+    download.mime,
+  );
 }
 
 /** The file already kept for the message, or null. */
@@ -150,7 +156,7 @@ async function downloadFile(
 }
 
 /** Uploads the file and records it; the row is written only after the file is stored. */
-async function keep(
+export async function keepMessageMedia(
   sb: DbClient,
   tenantId: string,
   messageId: string,
