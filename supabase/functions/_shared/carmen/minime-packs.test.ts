@@ -5,6 +5,8 @@ import {
   minimePackMeetingBotUrl,
   minimePackPortraitUrl,
   minimePackRoleSlug,
+  minimePackMainUrl,
+  orgMinimePack,
   parseOrgMinimePack,
 } from "./minime-packs.ts";
 
@@ -39,4 +41,32 @@ Deno.test("לילו maps the requested skills to shipped JPEG paths", () => {
 Deno.test("minimePackRoleSlug resolves members", () => {
   assertEquals(minimePackRoleSlug("creative_studio"), "creative_direct");
   assertEquals(minimePackRoleSlug("copywriter"), "copywriter");
+});
+
+Deno.test("orgMinimePack", async (t) => {
+  await t.step("keeps the pack the owner picked", () => {
+    assertEquals(
+      orgMinimePack({ pack: "classic" }, "לילו"),
+      CLASSIC_MINIME_PACK,
+    );
+    assertEquals(orgMinimePack({ pack: "lilo" }, "כרמן"), LILO_MINIME_PACK);
+  });
+
+  await t.step("defaults to לילו for an assistant named לילו", () => {
+    assertEquals(orgMinimePack(null, " לילו "), LILO_MINIME_PACK);
+    assertEquals(orgMinimePack({ pack: "other" }, "Lilo"), LILO_MINIME_PACK);
+  });
+
+  await t.step("defaults to classic for any other name", () => {
+    assertEquals(orgMinimePack(null, "כרמן"), CLASSIC_MINIME_PACK);
+    assertEquals(orgMinimePack(undefined, undefined), CLASSIC_MINIME_PACK);
+  });
+});
+
+Deno.test("minimePackMainUrl", () => {
+  assertEquals(
+    minimePackMainUrl(LILO_MINIME_PACK),
+    "/brand/minime-packs/lilo/marketing_manager.jpg",
+  );
+  assertEquals(minimePackMainUrl(CLASSIC_MINIME_PACK), null);
 });

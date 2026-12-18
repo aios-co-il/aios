@@ -3,9 +3,10 @@
  *
  * Org surfaces (the main WhatsApp line, the phone line, the AI's self-introduction) use the org's
  * name: the display name the owner sets on the Carmen agent, else the agent's own name, else
- * `DEFAULT_ASSISTANT_NAME` (`ASSISTANT_DEFAULT_NAME` env or "לילו"). A Carmen variant in either
- * field counts as unset, because the profile saves the agent's name as its display name by
- * default. Personal surfaces (a user's own line, a meeting a user sends the bot to, Command
+ * `DEFAULT_ASSISTANT_NAME` (`ASSISTANT_DEFAULT_NAME` env or "לילו"). A Carmen display name does
+ * not override the agent's name, because the profile saves the agent's name as its display name
+ * by default; an agent still named Carmen keeps "כרמן", so each org keeps the name it has (an
+ * org that renamed its agent to לילו shows לילו, an org whose agent is כרמן stays כרמן). Personal surfaces (a user's own line, a meeting a user sends the bot to, Command
  * Center) use the user's custom display name or picked character, falling back to the org's name.
  *
  * Pure (it imports only pure sibling modules), so the frontend imports it too.
@@ -50,7 +51,10 @@ function readEnvDefaultAssistantName(): string | undefined {
   return fromNode || undefined;
 }
 
-/** The product default, used only when the org set no custom name. */
+/** The name of an org whose Carmen agent still carries a Carmen name. */
+export const CARMEN_ASSISTANT_NAME = "כרמן";
+
+/** The product default, used only when the org's agent has no name at all. */
 export const DEFAULT_ASSISTANT_NAME = defaultAssistantName(
   readEnvDefaultAssistantName(),
 );
@@ -62,7 +66,10 @@ export function orgAssistantName(agent: CarmenAgentRef | null): string {
     return displayName;
   }
   const name = agent?.name?.trim();
-  return name && !isCarmenName(name) ? name : DEFAULT_ASSISTANT_NAME;
+  if (!name) {
+    return DEFAULT_ASSISTANT_NAME;
+  }
+  return isCarmenName(name) ? CARMEN_ASSISTANT_NAME : name;
 }
 
 /**

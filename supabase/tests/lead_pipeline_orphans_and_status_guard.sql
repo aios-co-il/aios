@@ -52,34 +52,33 @@ BEGIN
     RAISE EXCEPTION 'tenant B should not expose tenant A orphans';
   END IF;
 
-  v_blocked := false;
-  BEGIN
-    INSERT INTO public.leads (tenant_id, company_name, status)
-    VALUES (v_tenant_a, 'Bad status', 'not_a_real_stage');
-  EXCEPTION WHEN check_violation THEN
-    v_blocked := true;
-  END;
-  IF NOT v_blocked THEN
-    RAISE EXCEPTION 'unknown stage_key insert should fail with check_violation';
+  -- Inserts are never rejected over status (David 2026-12-18). Tenant A has no
+  -- active stage here, so the unknown status is kept with a warning.
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_a, 'Bad status', 'not_a_real_stage');
+  IF NOT EXISTS (SELECT 1 FROM public.leads WHERE tenant_id = v_tenant_a AND company_name = 'Bad status') THEN
+    RAISE EXCEPTION 'unknown stage_key insert must not be rejected';
   END IF;
+  DELETE FROM public.leads WHERE tenant_id = v_tenant_a AND company_name = 'Bad status';
 
   INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
   VALUES (v_tenant_b, 'only_tenant_b', 'Only B');
 
-  v_blocked := false;
-  BEGIN
-    INSERT INTO public.leads (tenant_id, company_name, status)
-    VALUES (v_tenant_a, 'Cross tenant stage', 'only_tenant_b');
-  EXCEPTION WHEN check_violation THEN
-    v_blocked := true;
-  END;
-  IF NOT v_blocked THEN
-    RAISE EXCEPTION 'other tenant stage_key on insert should fail';
-  END IF;
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_a, 'Cross tenant stage', 'only_tenant_b');
+  DELETE FROM public.leads WHERE tenant_id = v_tenant_a AND company_name = 'Cross tenant stage';
 
   INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
   VALUES (v_tenant_a, 'valid_target', 'Valid');
   UPDATE public.leads SET status = 'valid_target' WHERE id = v_orphan_lead;
+
+  -- With an active stage, a bad status on insert falls back to the first active stage.
+  INSERT INTO public.leads (tenant_id, company_name, status)
+  VALUES (v_tenant_a, 'Fallback status', 'not_a_real_stage');
+  IF (SELECT status FROM public.leads WHERE tenant_id = v_tenant_a AND company_name = 'Fallback status') <> 'valid_target' THEN
+    RAISE EXCEPTION 'bad status on insert should fall back to the first active stage';
+  END IF;
+  DELETE FROM public.leads WHERE tenant_id = v_tenant_a AND company_name = 'Fallback status';
 
   INSERT INTO public.lead_pipeline_stages (tenant_id, stage_key, label)
   VALUES (v_tenant_a, 'custom_guard', 'Custom') RETURNING id INTO v_stage_a;
@@ -124,15 +123,11 @@ BEGIN
     json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   SET LOCAL ROLE authenticated;
 
-  v_blocked := false;
-  BEGIN
-    INSERT INTO public.leads (agency_id, company_name, status)
-    VALUES (v_agency, 'Bypass insert', 'bogus_status');
-  EXCEPTION WHEN check_violation THEN
-    v_blocked := true;
-  END;
-  IF NOT v_blocked THEN
-    RAISE EXCEPTION 'owner insert without tenant_id and bogus status must fail';
+  -- Inserts are never rejected over status: the bogus status falls back to the tenant's first active stage.
+  INSERT INTO public.leads (agency_id, company_name, status)
+  VALUES (v_agency, 'Bypass insert', 'bogus_status');
+  IF (SELECT status FROM public.leads WHERE agency_id = v_agency AND company_name = 'Bypass insert') <> 'valid_bypass' THEN
+    RAISE EXCEPTION 'owner insert without tenant_id and bogus status must fall back to the first active stage';
   END IF;
 
   INSERT INTO public.leads (tenant_id, company_name, status)
@@ -173,7 +168,8 @@ BEGIN
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
   RESET ROLE;
 
-  v_blocked := false;
+  -- The skip flag must not let an authenticated session keep a bogus status: the insert is
+  -- either refused (RLS) or stored with the fallback stage, never with 'bogus_status'.
   BEGIN
     PERFORM set_config('request.jwt.claims',
       '{"sub":"00000000-0000-0000-0000-000000000001","role":"service_role"}'::text, true);
@@ -182,16 +178,13 @@ BEGIN
     INSERT INTO public.leads (tenant_id, company_name, status)
     VALUES (v_tenant_bypass, 'Non-privileged skip', 'bogus_status');
   EXCEPTION
-    WHEN SQLSTATE '23514' THEN
-      v_blocked := true;
     WHEN OTHERS THEN
-      GET STACKED DIAGNOSTICS v_sqlstate = RETURNED_SQLSTATE;
-      RAISE EXCEPTION 'authenticated skip_lead_status_validation expected 23514, got %', v_sqlstate;
+      NULL;
   END;
   RESET ROLE;
   PERFORM set_config('aios.skip_lead_status_validation', '', true);
   PERFORM set_config('request.jwt.claims', '', true);
-  IF NOT v_blocked THEN
+  IF EXISTS (SELECT 1 FROM public.leads WHERE tenant_id = v_tenant_bypass AND status = 'bogus_status') THEN
     RAISE EXCEPTION 'skip_lead_status_validation must not apply to authenticated role';
   END IF;
 
