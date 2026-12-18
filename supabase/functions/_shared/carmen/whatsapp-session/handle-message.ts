@@ -53,7 +53,14 @@ export async function handleCarmenMessage(
   if ("stop" in caller) {
     return caller.stop;
   }
-  return session.activeSession
-    ? await continueSession(routed, caller, session.activeSession)
-    : await startSession(routed, caller);
+  try {
+    return session.activeSession
+      ? await continueSession(routed, caller, session.activeSession)
+      : await startSession(routed, caller);
+  } catch (err) {
+    // She took the message (and may have put 👀 on it): end with an error verdict, as a
+    // failed continued session already does, so the caller can show ❌.
+    console.error("[carmen] turn failed", { err: String(err) });
+    return { handled: true, outcome: "error" };
+  }
 }
