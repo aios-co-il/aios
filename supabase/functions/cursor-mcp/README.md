@@ -32,6 +32,10 @@ Cloud Environment secret, equal to the Supabase secret of the same name). That
 key lists and calls `reply_to_claude_thread` only; every other tool is refused.
 Its tenant is `CURSOR_DEFAULT_TENANT_ID`, and the answer reaches a hand-off of
 that tenant only.
+A hand-off of any other tenant is refused, so agents of other tenants cannot
+answer through this key. Every agent that runs code in the Cursor environment can
+read the key: rotate it (new random value in both places) whenever an agent run
+looks wrong or a Cursor environment member leaves.
 
 ### Sticky agent (conversation memory)
 
