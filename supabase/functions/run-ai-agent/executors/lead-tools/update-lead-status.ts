@@ -1,4 +1,5 @@
 import { z } from "npm:zod@3.25.76";
+import { resolveLeadPipelineStageKey } from "../../../_shared/lead-pipeline-stage.ts";
 import {
   toolInputObjectSchema,
   optionalToolTextSchema,
@@ -8,16 +9,44 @@ import type { ToolExecutionContext } from "../../tool-context.ts";
 /** Updates lead status within the resolved tenant scope. */
 export async function executeUpdateLeadStatus(
   args: { lead_id: string; status: string },
-  context: Pick<ToolExecutionContext, "supabase" | "accessibleTenantIds">,
+  context: Pick<
+    ToolExecutionContext,
+    "supabase" | "accessibleTenantIds" | "tenantId"
+  >,
 ) {
-  const { supabase, accessibleTenantIds } = context;
+  const { supabase, accessibleTenantIds, tenantId } = context;
   const input = updateLeadStatusInputSchema.parse(args);
+  if (!tenantId || !accessibleTenantIds.includes(tenantId)) {
+    throw new Error("Lead not found");
+  }
+
+  const { data: leadRow, error: leadError } = await supabase
+    .from("leads")
+    .select("tenant_id")
+    .eq("id", input.lead_id)
+    .eq("tenant_id", tenantId)
+    .single();
+  if (leadError || !leadRow?.tenant_id) {
+    throw leadError ?? new Error("Lead not found");
+  }
+
+  const resolved = await resolveLeadPipelineStageKey(
+    supabase,
+    leadRow.tenant_id,
+    input.status,
+  );
+  if (!resolved.ok) {
+    if (resolved.reason === "query_failed") {
+      throw new Error("Failed to load lead pipeline stages");
+    }
+    throw new Error("No active lead pipeline stage configured for tenant");
+  }
 
   const { data, error } = await supabase
     .from("leads")
-    .update({ status: input.status })
+    .update({ status: resolved.stageKey })
     .eq("id", input.lead_id)
-    .in("tenant_id", accessibleTenantIds)
+    .eq("tenant_id", tenantId)
     .select("id, company_name, status")
     .single();
   if (error) {

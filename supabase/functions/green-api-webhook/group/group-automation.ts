@@ -3,7 +3,7 @@
 import type { InboundMessage } from "../message/inbound-message.ts";
 import type { WebhookCall } from "../request/webhook-call.ts";
 import { dispatchAutomation } from "../trigger-automation.ts";
-import { groupInviteLink, type GroupRecord } from "./invite-link.ts";
+import { groupInviteLink } from "./invite-link.ts";
 
 /** Dispatches the group message to trigger-automation; never throws. */
 export async function dispatchGroupAutomation(
@@ -47,7 +47,7 @@ export async function dispatchGroupAutomation(
           group_invite_link: inviteLink || null,
           connection_user_id: connectionUserId,
           direction: isOutgoing ? "outbound" : "inbound",
-          chat_id: groupChatId(groupRecord),
+          chat_id: groupRecord?.group_chat_id || message.senderData.chatId,
           tags: groupTags,
         },
       },
@@ -59,16 +59,4 @@ export async function dispatchGroupAutomation(
       automationError,
     );
   }
-}
-
-/**
- * The automation's chat_id. The inline handler fell back to a `chatId` name
- * that was not in scope, so a group row without group_chat_id threw and the
- * automation was skipped; that is kept until a fix with its own test (AIO-TBD).
- */
-function groupChatId(groupRecord: GroupRecord): string {
-  if (!groupRecord?.group_chat_id) {
-    throw new ReferenceError("chatId is not defined");
-  }
-  return groupRecord.group_chat_id;
 }

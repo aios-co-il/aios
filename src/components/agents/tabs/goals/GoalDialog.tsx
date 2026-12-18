@@ -1,3 +1,4 @@
+import { isGoalPriority } from "./goalMeta";
 import { useState } from "react";
 import type { AgentGoal } from "@/hooks/useAgentGoals";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,14 @@ export function GoalDialog({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label>עדיפות</Label>
-            <Select value={priority} onValueChange={(v: any) => setPriority(v)}>
+            <Select
+              value={priority}
+              onValueChange={(value) => {
+                if (isGoalPriority(value)) {
+                  setPriority(value);
+                }
+              }}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>

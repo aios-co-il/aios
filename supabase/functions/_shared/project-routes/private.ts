@@ -11,11 +11,12 @@ import type { DbClient } from "../supabase-clients.ts";
 import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
 import { carmenTakesOver, handOffOutcome } from "./hand-off.ts";
 import { grokTakesOver } from "./grok-fallback.ts";
+import { engineCommand, sendToEngine } from "./engine.ts";
 import { chatTarget } from "./focus.ts";
 import { whatsAppChatKey } from "./focus-store.ts";
 import { isVoiceNoteText } from "./match.ts";
 import { phoneListed } from "./phones.ts";
-import { PROJECT_ROUTE_COLUMNS } from "./route.ts";
+import { routesListing } from "./route.ts";
 import {
   handOffEmoji,
   type InboundMessage,
@@ -26,6 +27,7 @@ import {
 import { sharePicture } from "./files.ts";
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
+import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -59,6 +61,9 @@ export async function routePrivateMessage(
   message: PrivateMessage,
 ): Promise<PrivateRouting> {
   try {
+    if (await shouldSkipPrivateSelfEcho(sb, message)) {
+      return { handled: true, provider: "self_echo", ack: "" };
+    }
     const project = await routePrivateToProject(sb, message);
     const routed = project.handled
       ? project
@@ -102,23 +107,7 @@ export async function routePrivateToProject(
   if (message.outgoing && !toItself) {
     return { handled: false };
   }
-  const { data, error } = await sb
-    .from("carmen_project_routes")
-    .select(PROJECT_ROUTE_COLUMNS)
-    .eq("tenant_id", message.tenantId)
-    .eq("active", true)
-    // The meeting-summary route (aios#1769) never takes chat.
-    .eq("purpose", "chat")
-    .order("created_at");
-  if (error) {
-    console.error(
-      `[project-routes] private route lookup failed: ${error.message}`,
-    );
-    return { handled: false };
-  }
-  const routes = (data ?? []).filter((route) =>
-    phoneListed(message.senderPhone, route.allowed_phones),
-  );
+  const routes = await routesListing(sb, message.tenantId, message.senderPhone);
   if (routes.length === 0) {
     return { handled: false };
   }
@@ -126,6 +115,10 @@ export async function routePrivateToProject(
   const inbound = message.outgoing ? null : (message.inbound ?? null);
   if (inbound) {
     markSeen(inbound);
+  }
+  const command = await engineCommand(sb, message, routes, inbound);
+  if (command) {
+    return command;
   }
   const trigger = await chatTarget(sb, {
     tenantId: message.tenantId,
@@ -138,6 +131,10 @@ export async function routePrivateToProject(
   });
   if (!trigger) {
     return { handled: false };
+  }
+  const engine = await sendToEngine(sb, message, trigger, inbound);
+  if (engine) {
+    return engine;
   }
   const outcome = await handOffOutcome(sb, {
     route: trigger.route,

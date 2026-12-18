@@ -1,5 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
 
+export {
+  invalidateSignedProfileImageCache,
+  resetSignedProfileImageCacheForTests,
+  signProfileImage,
+  signedProfileImageQueryOptions,
+  SIGNED_PROFILE_IMAGE_STALE_MS,
+  SIGNED_PROFILE_URL_REFRESH_BUFFER_MS,
+  SIGNED_PROFILE_URL_TTL_SEC,
+} from "./profileAvatarSignedUrl";
+
 const BUCKET = "entity-attachments";
 const EXT: Record<string, string> = {
   "image/png": "png",
@@ -54,17 +64,4 @@ export async function uploadProfileImage(
     throw error;
   }
   return path;
-}
-
-export async function signProfileImage(
-  tenantId: string,
-  path: string | undefined | null,
-): Promise<string | undefined> {
-  if (!path || !path.startsWith(`${tenantId}/agent-avatars/`)) {
-    return undefined;
-  }
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(path, 3600);
-  return error ? undefined : data.signedUrl;
 }

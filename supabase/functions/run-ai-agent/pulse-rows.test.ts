@@ -1,5 +1,5 @@
 import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import { marketingWorkItemListRows } from "./marketing-rows.ts";
+import { marketingWorkItemListRows } from "./executors/list-marketing-work-items.ts";
 import { pulseSnapshotRows, retentionPulseRows } from "./pulse-rows.ts";
 
 function nulls(...keys: Array<string>) {

@@ -6,7 +6,6 @@ import {
   Building2,
   Users,
   Megaphone,
-  DollarSign,
   CheckSquare,
   Clock,
   Truck,
@@ -27,12 +26,9 @@ import {
   MessagesSquare,
   PenLine,
   Mail,
-  Radar,
   Plug,
   Share2,
-  UserPlus,
   ShieldCheck,
-  BarChart2,
   Home as HomeIcon,
 } from "lucide-react";
 

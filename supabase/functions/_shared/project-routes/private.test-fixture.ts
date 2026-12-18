@@ -15,6 +15,10 @@ export const CTO = {
   allowed_phones: ["0521234567"],
   emoji: "🛠️",
   is_default: false,
+  engine: "claude",
+  grok_webhook_url: null,
+  grok_webhook_auth: null,
+  grok_webhook_signature_header: null,
 };
 
 /** A message from David's phone. */
@@ -120,8 +124,9 @@ export function fakeDb(routes: Array<unknown>, { workerSends = false } = {}) {
         rows.push({ table, row });
         return chain;
       },
-      update: () => {
+      update: (row: unknown) => {
         writing = true;
+        rows.push({ table, row });
         return chain;
       },
       maybeSingle: () => Promise.resolve(result()),

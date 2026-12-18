@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,7 +38,6 @@ import {
   CheckCircle,
   Clock,
   Copy,
-  ExternalLink,
   Link,
   Download,
   History,
@@ -350,11 +349,9 @@ export default function Signatures() {
           await supabase.from("signature_recipients").insert(rows)
         ).error;
         if (recError?.message?.includes("field_values")) {
-          recError = (
-            await supabase
-              .from("signature_recipients")
-              .insert(rows.map(({ field_values: _fv, ...rest }) => rest))
-          ).error;
+          rows.forEach((row) => delete row.field_values);
+          recError = (await supabase.from("signature_recipients").insert(rows))
+            .error;
         }
         if (recError) {
           throw recError;
@@ -477,10 +474,10 @@ export default function Signatures() {
         .update(patch)
         .eq("id", renameDoc.id);
       if (error?.message?.includes("template_name")) {
-        const { template_name: _name, ...withoutName } = patch;
+        const { title, content, updated_at } = patch;
         ({ error } = await supabase
           .from("signature_documents")
-          .update(withoutName)
+          .update({ title, content, updated_at })
           .eq("id", renameDoc.id));
       }
       if (error) {

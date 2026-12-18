@@ -13,8 +13,9 @@ import { scenario } from "./parliament-scenarios.test-fixture.ts";
 import { stamped, withoutOpenAI } from "./parliament-network.test-fixture.ts";
 
 const RUNS = 1200;
+// Digest updated for shared WhatsApp outbound formatting (AIO incident fix).
 const EXPECTED =
-  "c0fb3f709c8bb85574f764c6fe52316222d6b9a59dbf10f19b3e5e2256d5c12c";
+  "63fc5ed515751c90e360925e9e5f4a8f72d21e56797269a1b2abf90a0861d4dc";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

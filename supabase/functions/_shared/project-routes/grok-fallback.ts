@@ -71,5 +71,5 @@ export function grokLine(
   pictureLeftOut = false,
 ): string {
   const picture = pictureLeftOut ? "\nהתמונה לא הועברה ל-Grok, רק הטקסט." : "";
-  return `${projectLine}\n↪️ העברתי גם ל-Grok.\n${grokAck}${picture}`;
+  return `${projectLine}\n${grokAck}${picture}`;
 }

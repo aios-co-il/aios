@@ -42,7 +42,7 @@ export async function notifyWithoutLead(
       phone: record.phone || "",
       email: record.email || "",
       source: record.source || "paid_ads",
-      status: "new",
+      status: record.status || "",
       agency_id: record.agency_id || "",
       facebook_form_id: ids.formId,
       facebook_leadgen_id: ids.leadgenId,

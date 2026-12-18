@@ -15,6 +15,7 @@ const ROUTE: ProjectRoute = {
   allowed_phones: ["052-1234567"],
   emoji: null,
   is_default: false,
+  engine: "claude",
 };
 
 /** A WhatsApp origin as the webhook sends it. */

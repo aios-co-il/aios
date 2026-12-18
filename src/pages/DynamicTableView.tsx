@@ -46,7 +46,6 @@ import {
   User,
 } from "lucide-react";
 import { format, subDays } from "date-fns";
-import { he } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { shouldShowQueryError } from "@/lib/queryUi";
 import { Calendar } from "@/components/ui/calendar";
@@ -62,7 +61,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { toast } from "sonner";
@@ -73,7 +72,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
@@ -86,7 +84,6 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GoogleAnalyticsDashboard } from "@/components/dynamic-tables/GoogleAnalyticsDashboard";
 import { SearchConsoleDashboard } from "@/components/dynamic-tables/SearchConsoleDashboard";
-import { SeoDashboardView } from "@/components/dynamic-tables/SeoDashboardView";
 import { SeoReportTabs } from "@/components/dynamic-tables/SeoReportTabs";
 import { AlertsManagementDialog } from "@/components/dynamic-tables/AlertsManagementDialog";
 import { ActiveAlerts } from "@/components/dynamic-tables/ActiveAlerts";
@@ -96,7 +93,6 @@ import { MakeScenarioSettings } from "@/components/dynamic-tables/MakeScenarioSe
 import { EditTableDialog } from "@/components/dynamic-tables/EditTableDialog";
 import { SendReportDialog } from "@/components/dynamic-tables/SendReportDialog";
 
-import { MaskyooSiblingCard } from "@/components/dynamic-tables/MaskyooSiblingCard";
 import {
   CURRENCY_OPTIONS,
   getCurrencySymbol,
@@ -234,7 +230,6 @@ export default function DynamicTableView({
   const [selectedSyncDateRange, setSelectedSyncDateRange] =
     useState<string>("last_30_days");
   const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("ILS");
-  const [activeTab, setActiveTab] = useState<string>("main"); // 'main' | 'facebook' | 'google_ads' | 'combined'
   const [showGoogleSettingsDialog, setShowGoogleSettingsDialog] =
     useState(false);
   const [selectedGoogleAccount, setSelectedGoogleAccount] =
@@ -2033,7 +2028,6 @@ export default function DynamicTableView({
   const hasGoogleSearchConsole =
     table?.integration_type === "google_search_console";
   const hasAhrefs = table?.integration_type === "ahrefs";
-  const hasMultipleIntegrations = hasFacebook && hasGoogleAds;
 
   // Check if this Google Ads table needs a scenario to be cloned
   const needsScenarioClone =
@@ -2050,14 +2044,6 @@ export default function DynamicTableView({
     table?.integration_settings?.make_scenario_id &&
     !table?.integration_settings?.last_sync_at &&
     displayRecords.length === 0;
-
-  // Check if scenario exists and has synced before (no alert needed)
-  const scenarioIsWorking =
-    table?.integration_type === "google_ads" &&
-    table?.integration_settings?.data_source === "make_api" &&
-    table?.integration_settings?.make_scenario_id &&
-    (table?.integration_settings?.last_sync_at ||
-      (!recordsPending && displayRecords.length > 0));
 
   return (
     <div

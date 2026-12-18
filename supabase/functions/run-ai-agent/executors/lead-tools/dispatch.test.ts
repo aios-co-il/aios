@@ -13,6 +13,7 @@ Deno.test(
   async () => {
     const fixture = executorClient([
       { id: "agency" },
+      [{ stage_key: "new", label: "New" }],
       { id: "lead", company_name: "Contact", status: "new" },
     ]);
     const args = {
@@ -35,6 +36,7 @@ Deno.test(
       fixture.calls.map((call) => [call.method, new URL(call.url).pathname]),
       [
         ["GET", "/rest/v1/agencies"],
+        ["GET", "/rest/v1/lead_pipeline_stages"],
         ["POST", "/rest/v1/leads"],
       ],
     );
@@ -42,7 +44,7 @@ Deno.test(
       new URL(fixture.calls[0].url).searchParams.get("tenant_id"),
       "in.(t1,shared)",
     );
-    assertEquals(fixture.calls[1].body, {
+    assertEquals(fixture.calls[2].body, {
       contact_name: "Contact",
       tenant_id: "t1",
       agency_id: "agency",
