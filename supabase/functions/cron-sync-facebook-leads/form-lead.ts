@@ -36,7 +36,7 @@ export async function processFormLead(
     mapping.client_id,
   );
   const routingPayload = buildLeadRoutingPayload(routedClient, fieldData);
-  const leadRecord = buildLeadRecord({
+  const leadRecord = await buildLeadRecord(supabase, {
     tenantId: integration.tenant_id,
     formId,
     leadgenId,

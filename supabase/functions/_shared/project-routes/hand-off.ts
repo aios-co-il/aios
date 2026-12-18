@@ -138,7 +138,7 @@ export function handOffReply(
   }
   if (error === SESSION_REFUSED) {
     // A retry now meets the same refusal: a replaced session or a signed-out worker.
-    return `❌ ${label} לא זמין כרגע: ההעברה לפרויקט נכשלה ולא נשמרה. נסו שוב מאוחר יותר.`;
+    return `הסוכן ${label} לא זמין כרגע ❌: ההעברה לפרויקט נכשלה ולא נשמרה. נסו שוב מאוחר יותר.`;
   }
   return `לא הצלחתי להעביר ל-${label} כרגע. נסו שוב בעוד רגע.`;
 }
@@ -149,5 +149,5 @@ export function handOffReply(
  * names neither.
  */
 export function parkedReply(label: string): string {
-  return `⏳ ${label} לא קיבל עדיין: ההעברה לפרויקט נכשלה. שמרתי את ההודעה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`;
+  return `הסוכן ${label} עדיין לא קיבל את ההודעה — ההעברה לפרויקט נכשלה. שמרתי אותה, והיא תישלח ברגע שהחיבור לפרויקט יחזור.`;
 }

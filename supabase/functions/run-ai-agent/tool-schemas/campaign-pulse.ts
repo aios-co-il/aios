@@ -45,7 +45,7 @@ export const campaignPulseTools = [
         campaigner_id: { type: "string" },
         status: {
           type: "string",
-          enum: ["healthy", "warning", "critical", "no_data"],
+          enum: ["healthy", "warning", "critical", "no_data", "inactive"],
         },
       },
     },

@@ -1,6 +1,8 @@
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { lineForCaller, recordLineStatus } from "./line-access.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { syncManusGroupsForTenant } from "../_shared/manus-wa-sync-groups-core.mjs";
-import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import { loadInstanceStatus } from "./status-gateway.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -98,21 +100,19 @@ Deno.serve(async (req) => {
     }
 
     const { instanceId, apiKey, integrationId } = body;
-    let realInstanceId = instanceId;
-    let realApiKey = apiKey;
-    let lineSettings: unknown;
-
-    if (!realApiKey && integrationId) {
-      const { data: integ } = await supabase
-        .from("tenant_integrations")
-        .select("api_key, settings")
-        .eq("id", integrationId)
-        .maybeSingle();
-      if (integ) {
-        [realApiKey, lineSettings] = [integ.api_key, integ.settings];
-        realInstanceId = (integ.settings as any)?.instance_id || realInstanceId;
-      }
+    // A named line is read with its own key, never the body's, so a caller cannot record another instance's status on it.
+    const line = integrationId
+      ? await lineForCaller(serviceClient(), claims.claims.sub, integrationId)
+      : null;
+    if (integrationId && !line) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
+    const realInstanceId = line ? line.instanceId : instanceId;
+    const realApiKey = line ? line.api_key : apiKey;
+    const lineSettings = line?.settings;
 
     if (!realInstanceId || !realApiKey) {
       return new Response(
@@ -124,55 +124,24 @@ Deno.serve(async (req) => {
       );
     }
 
-    const res = await fetch(
-      `${lineGatewayUrl(lineSettings)}/api/v1/instances/${realInstanceId}/status`,
-      {
-        headers: { "X-Api-Key": realApiKey },
-      },
-    );
-
-    const text = await res.text();
-    let data: any;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { raw: text };
+    const status = await loadInstanceStatus({
+      settings: lineSettings,
+      corsHeaders,
+      integrationId,
+      instanceId: realInstanceId,
+      apiKey: realApiKey,
+    });
+    if ("reply" in status) {
+      return status.reply;
     }
-
-    if (!res.ok) {
-      return new Response(
-        JSON.stringify({
-          error: "Gateway error",
-          status: res.status,
-          details: data,
-        }),
-        {
-          status: res.status,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
-    }
+    const { data } = status;
 
     // Persist status + phone_number to settings if integrationId provided
-    if (integrationId && data?.success) {
-      const supabaseSvc = createClient(
-        Deno.env.get("SUPABASE_URL") ?? "",
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      );
-      const { data: cur } = await supabaseSvc
-        .from("tenant_integrations")
-        .select("settings")
-        .eq("id", integrationId)
-        .maybeSingle();
-      const merged = {
-        ...((cur?.settings as any) || {}),
+    if (line && data?.success) {
+      await recordLineStatus(serviceClient(), line, {
         status: data.status,
         phone_number: data.phoneNumber,
-      };
-      await supabaseSvc
-        .from("tenant_integrations")
-        .update({ settings: merged })
-        .eq("id", integrationId);
+      });
     }
 
     return new Response(JSON.stringify(data), {
@@ -181,7 +150,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("manus-wa-status error:", msg);
-    return new Response(JSON.stringify({ error: msg }), {
+    return new Response(JSON.stringify({ error: "Internal error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

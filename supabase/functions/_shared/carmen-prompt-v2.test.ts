@@ -1,4 +1,5 @@
 import { assert, assertMatch, assertStringIncludes } from "jsr:@std/assert@1";
+import { DEFAULT_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
 import { v2Prompt } from "./carmen/fake-v2-prompt.ts";
 
 Deno.test("buildCarmenV2SystemPrompt pulse rules", async (t) => {
@@ -38,9 +39,15 @@ Deno.test(
       },
     );
 
-    await t.step("an org that did not rename keeps Carmen", () => {
-      assertStringIncludes(v2Prompt(null), "את כרמן, מנהלת השיווק");
-    });
+    await t.step(
+      "an org that did not rename uses the default assistant name",
+      () => {
+        assertStringIncludes(
+          v2Prompt(null),
+          `את ${DEFAULT_ASSISTANT_NAME}, מנהלת השיווק`,
+        );
+      },
+    );
   },
 );
 

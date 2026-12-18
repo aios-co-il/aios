@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { describe, it } from "jsr:@std/testing/bdd";
 import { stub } from "jsr:@std/testing@1/mock";
 import { executeManageTaskCollaborators } from "./manage-task-collaborators.ts";
@@ -10,7 +10,7 @@ describe("task collaborator activity attribution", () => {
     it(`uses a nullable actor for ${userId ?? "a null user"}`, async () => {
       const actorUserId = userId === user ? user : null;
       const fixture = executorClient(
-        [{ tenant_id: "t1" }, { id: "collaborator" }],
+        [{ tenant_id: "t1" }, { id: "campaigner" }, { id: "collaborator" }],
         200,
         { userId, actorUserId },
       );
@@ -24,7 +24,7 @@ describe("task collaborator activity attribution", () => {
           fixture.context,
         );
 
-        assertEquals(fixture.calls[1].body, {
+        assertEquals(fixture.calls[2].body, {
           task_id: "task",
           campaigner_id: "campaigner",
           tenant_id: "t1",
@@ -41,4 +41,34 @@ describe("task collaborator activity attribution", () => {
       }
     });
   }
+
+  it("rejects a campaigner_id from another tenant before inserting", async () => {
+    const fixture = executorClient([{ tenant_id: "t1" }, null], 200);
+
+    await assertRejects(
+      () =>
+        executeManageTaskCollaborators(
+          {
+            task_id: "task",
+            campaigner_id: "other-tenant-campaigner",
+            action: "add",
+          },
+          fixture.context,
+        ),
+      Error,
+      "Campaigner not found in accessible tenants",
+    );
+
+    assertEquals(
+      fixture.calls.map((call) => [call.method, new URL(call.url).pathname]),
+      [
+        ["GET", "/rest/v1/tasks"],
+        ["GET", "/rest/v1/campaigners"],
+      ],
+    );
+    assertEquals(
+      new URL(fixture.calls[1].url).searchParams.get("tenant_id"),
+      "in.(t1)",
+    );
+  });
 });

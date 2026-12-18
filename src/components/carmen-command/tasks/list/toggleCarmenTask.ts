@@ -3,6 +3,7 @@ import type { CarmenTaskRow } from "@/lib/carmenTaskRows";
 import { requireTenantId } from "@/lib/requireTenantId";
 import { computeNextRun } from "../../../../../supabase/functions/_shared/agent-task-schedule.ts";
 import { toggleAutomation } from "../automationSwitch";
+import { agentTaskWriteError } from "./agentTaskWriteError";
 
 const db = supabase as any;
 
@@ -52,7 +53,10 @@ async function toggleAgentTask(row: CarmenTaskRow, on: boolean) {
   if (on && raw.status === "paused") {
     patch.status = "pending";
   }
-  await throwIfError(db.from("agent_tasks").update(patch).eq("id", row.id));
+  const { error } = await db.from("agent_tasks").update(patch).eq("id", row.id);
+  if (error) {
+    throw agentTaskWriteError(error);
+  }
 }
 
 /** Await a Supabase write and throw its error. */

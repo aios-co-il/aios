@@ -62,7 +62,8 @@ export const PERSON_ONLY_SENDERS: CallSiteLists["personOnly"] = {
 
 export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "broadcast-dispatch/send/green-image.ts": "AIO-261(b) Green API images",
-  "manage-manus-wa/index.ts": "AIO-261(b) send_message, after AIO-229",
+  "manage-manus-wa/send-text.ts":
+    "AIO-261(b) send_message, send-guard in manage-manus-wa/index",
   "notify-team-message/send/green-sender.ts":
     "AIO-261(b) staff notices, override phones",
   "scheduled-report-worker/email-channel.ts": "AIO-261(b) report emails",
@@ -74,6 +75,8 @@ export const KNOWN_BYPASSES: CallSiteLists["bypasses"] = {
   "_shared/calendar-conference.ts":
     "AIO-248 Carmen's calendar notification parameters",
   "_shared/signature/resend.ts": "AIO-267 signature emails, automations",
+  "_shared/user-invite/invitation-email.ts":
+    "AIO-246 org invite emails via Resend, shared by invite-user and create-org-for-client",
   "_shared/wa-gateway/send-text.ts":
     "AIO-267 Manus text send for automation steps, same as trigger-automation",
   "auto-sync-new-lead/subscriber-update.ts":

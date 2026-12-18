@@ -56,6 +56,38 @@ Deno.test("aiChat", async (t) => {
 
 Deno.test("aiTranscribe", async (t) => {
   await t.step(
+    "sends Hebrew language to Whisper without code-switch hint",
+    async () => {
+      const restoreEnv = setEnv(ENV);
+      const realFetch = globalThis.fetch;
+      let whisperBody: FormData | null = null;
+      globalThis.fetch = (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input).href;
+        if (
+          url.endsWith("/audio/transcriptions") &&
+          init?.body instanceof FormData
+        ) {
+          whisperBody = init.body;
+          return Promise.resolve(Response.json({ text: "שלום" }));
+        }
+        return Promise.resolve(new Response(null, { status: 204 }));
+      };
+      try {
+        const { aiTranscribe } = await import("./ai.ts");
+        const text = await aiTranscribe(new Blob([new Uint8Array(10)]), {
+          language: "he",
+        });
+        assertEquals(text, "שלום");
+        assertEquals(whisperBody?.get("language"), "he");
+        assertEquals(whisperBody?.get("prompt"), null);
+      } finally {
+        globalThis.fetch = realFetch;
+        restoreEnv();
+      }
+    },
+  );
+
+  await t.step(
     "logs Whisper's error status and body and alerts David once on insufficient_quota (aios#1672)",
     async () => {
       const restoreEnv = setEnv(ENV);
@@ -105,6 +137,56 @@ Deno.test("aiTranscribe", async (t) => {
           true,
         );
         assertEquals(typeof notify, "object");
+      } finally {
+        globalThis.fetch = realFetch;
+        console.error = realError;
+        restoreEnv();
+      }
+    },
+  );
+});
+
+Deno.test("resolveOpenAIKey (aios#1672)", async (t) => {
+  await t.step(
+    "logs DB lookup failures and retries instead of caching null",
+    async () => {
+      const restoreEnv = setEnv({
+        OPENAI_API_KEY: "",
+        SUPABASE_URL: "https://db.test",
+        SUPABASE_SERVICE_ROLE_KEY: "service-test",
+      });
+      const realFetch = globalThis.fetch;
+      const realError = console.error;
+      const errors: Array<string> = [];
+      let attempts = 0;
+      console.error = (...args: Array<unknown>) =>
+        errors.push(JSON.stringify(args));
+      globalThis.fetch = () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return Promise.resolve(new Response("boom", { status: 503 }));
+        }
+        return Promise.resolve(
+          Response.json([{ settings: { openai_api_key: "sk-from-db" } }]),
+        );
+      };
+
+      try {
+        const { resolveOpenAIKey } = await import("./ai.ts?no-env-key");
+
+        const first = await resolveOpenAIKey();
+        const second = await resolveOpenAIKey();
+
+        assertEquals(first, null);
+        assertEquals(second, "sk-from-db");
+        assertEquals(attempts, 2);
+        assertEquals(
+          errors.some(
+            (e) =>
+              e.includes("[ai] OpenAI key lookup failed") && e.includes("503"),
+          ),
+          true,
+        );
       } finally {
         globalThis.fetch = realFetch;
         console.error = realError;

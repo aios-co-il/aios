@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { withTestQuery } from "@/test/withTestQuery";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import { useUserIntegrations } from "./useUserIntegrations";
 import { useResolvedGscIntegration } from "./useResolvedGscIntegration";
 
@@ -109,14 +110,11 @@ describe("useUserIntegrations identity boundary", () => {
       const selects = mocks.selects.filter(
         ({ table }) => table === "tenant_integrations",
       );
-      const publicColumns =
-        "id, tenant_id, user_id, integration_type, is_active, settings, display_name, connection_visibility, shared_from_integration_id, auto_sync_enabled, last_sync_at, created_at, updated_at, instance_id, company_id, api_token_last_4";
-      const expected = google ? publicColumns : `${publicColumns}, api_key`;
       expect(selects.map(({ columns }) => columns)).toEqual(
-        Array.from({ length: reads }, () => expected),
+        Array.from({ length: reads }, () => TENANT_INTEGRATION_PUBLIC_COLUMNS),
       );
       for (const { columns } of selects) {
-        expect(columns.split(", ").includes("api_key")).toBe(!google);
+        expect(columns.includes("api_key")).toBe(false);
       }
     },
   );

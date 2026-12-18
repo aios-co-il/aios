@@ -8,7 +8,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useTheme, ColorPalette } from "@/contexts/ThemeContext";
 import { BRAND_PRESETS } from "@/theme";
 import { CarmenStylePicker } from "@/components/carmen/CarmenStylePicker";

@@ -46,6 +46,21 @@ export async function loadVoiceLine(
   return gatewayLine(data);
 }
 
+/**
+ * Own gateway base when settings name a non-empty gateway_url; null when unset so
+ * send uses the Manus default. Throws LineGatewayRefusedError when the URL is not allowed.
+ */
+function resolveVoiceGatewayUrl(
+  settings: Record<string, unknown>,
+  integrationId: string,
+): string | null {
+  const raw = settings.gateway_url;
+  if (typeof raw !== "string" || raw.trim() === "") {
+    return null;
+  }
+  return lineGatewayUrl(settings, undefined, { integrationId });
+}
+
 /** The line's gateway fields, or null when its key or instance is missing. */
 function gatewayLine(row: LineRow | null): VoiceLine | null {
   const settings = isRecord(row?.settings) ? row.settings : {};
@@ -65,9 +80,6 @@ function gatewayLine(row: LineRow | null): VoiceLine | null {
     ),
     apiKey: row.api_key,
     instanceId,
-    gatewayUrl:
-      typeof settings.gateway_url === "string"
-        ? lineGatewayUrl(settings)
-        : null,
+    gatewayUrl: resolveVoiceGatewayUrl(settings, row.id),
   };
 }

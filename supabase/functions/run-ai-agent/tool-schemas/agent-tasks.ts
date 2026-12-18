@@ -1,3 +1,5 @@
+import { Constants } from "../../_shared/database.types.ts";
+
 export const agentTasksTools = [
   {
     name: "create_agent_task",
@@ -110,7 +112,10 @@ export const agentTasksTools = [
           type: "string",
           description: "מילת חיפוש בכותרת המשימה",
         },
-        status: { type: "string" },
+        status: {
+          type: "string",
+          enum: Constants.public.Enums.task_status,
+        },
         client_id: { type: "string" },
       },
       required: ["search_term"],

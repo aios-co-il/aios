@@ -82,7 +82,7 @@ export function CommandCenterSidecar({
       )}
       {brain.noBrainAccess && (
         <p className="m-3 rounded-lg border border-[var(--cc-line)] p-3 text-center text-sm text-[var(--cc-text-dim)]">
-          אין לך הרשאה לאף מוח של כרמן. אפשר לבקש גישה ממנהל המערכת.
+          אין לך הרשאה לאף מוח של {identity.name}. אפשר לבקש גישה ממנהל המערכת.
         </p>
       )}
       <div

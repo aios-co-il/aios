@@ -93,6 +93,14 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🧹",
     sends: "none",
   },
+  "whatsapp-outbound-intents-cleanup": {
+    label: "ניקוי רישומי שליחה של וואטסאפ",
+    description:
+      "כל 10 דקות: מוחק רישומים של הודעות פרטיות שקו Manus שלח, שעברו עליהם 10 דקות. הרישום מזהה את ההד של ההודעה בצ'אט של הבעלים עם עצמו.",
+    category: "system",
+    icon: "🧹",
+    sends: "none",
+  },
   "cleanup-processed-webhook-messages": {
     label: "ניקוי הודעות webhook",
     description:
@@ -131,6 +139,14 @@ export const SYSTEM_CRON_JOBS: Record<string, CronJobMeta> = {
       "כל יום ב-03:30 UTC: מוחק מהדלי agent-url-files את הקבצים שתוקף הקישור שלהם פג (agent_url_file_link).",
     category: "system",
     icon: "🧹",
+    sends: "none",
+  },
+  "cursor-handoff-sweep": {
+    label: "מעקב סוכני Cursor שהופעלו מ-Claude",
+    description:
+      "כל 5 דקות: בודק handoffs של Cursor שנשלחו לפני יותר מ-10 דקות ולא נענו, ומדווח סטטוס סופי (FINISHED/ERROR) לטרד.",
+    category: "system",
+    icon: "🔄",
     sends: "none",
   },
 };

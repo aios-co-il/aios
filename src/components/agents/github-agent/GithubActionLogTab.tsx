@@ -1,3 +1,4 @@
+import { readActionDetails } from "../tabs/runs/actionDetails";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TabsContent } from "@/components/ui/tabs";
@@ -20,7 +21,7 @@ export function GithubActionLogTab({
           </CardContent>
         </Card>
       ) : (
-        actionLog.map((log: any) => (
+        actionLog.map((log) => (
           <div
             key={log.id}
             className="flex items-center gap-3 p-3 rounded-lg border text-sm"
@@ -38,8 +39,8 @@ export function GithubActionLogTab({
               {log.action_type}
             </Badge>
             <span className="flex-1 text-muted-foreground truncate">
-              {log.action_details?.message ||
-                log.action_details?.error ||
+              {readActionDetails(log.action_details).message ||
+                readActionDetails(log.action_details).error ||
                 JSON.stringify(log.action_details).substring(0, 100)}
             </span>
             <span className="text-xs text-muted-foreground shrink-0">

@@ -32,6 +32,7 @@ import {
   type PersonaSpeaker,
   loadPersonaSpeaker,
 } from "../_shared/carmen/persona-speaker.ts";
+import { DEFAULT_ASSISTANT_NAME } from "../_shared/carmen/assistant-name.ts";
 import { pickGreeting } from "./greetings.ts";
 import { agentMoodPrompt } from "../_shared/carmen/agent-mood.ts";
 import { voiceBriefScope } from "./voice-scope.ts";
@@ -136,7 +137,11 @@ export function sessionInstructions(
 
 /** The call's opening line, said by the session's character (ElevenLabs `first_message`, OpenAI `greeting`). */
 export function sessionGreeting(context: SessionContext): string {
-  return pickGreeting(context.speaker);
+  return pickGreeting(
+    context.speaker,
+    Math.random,
+    context.agent?.profile.assistantName ?? DEFAULT_ASSISTANT_NAME,
+  );
 }
 
 /** The picked character's mood replaces Carmen's own for this caller. */

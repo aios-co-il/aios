@@ -11,8 +11,9 @@ import {
 import { scenario } from "./direct-scenarios.test-fixture.ts";
 
 const RUNS = 1500;
+// Digest updated for shared WhatsApp outbound formatting (AIO incident fix) and the default assistant name Lilo (AIO-592).
 const EXPECTED =
-  "2d550519f7ed365513bb684a8ee89630912352e032a4bd05ddf29cb92b5335fc";
+  "b5f36f05f18267e768742beb03b009474c51a8a2962408d4a0538af9c1ff42b9";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",

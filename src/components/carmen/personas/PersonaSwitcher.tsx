@@ -3,6 +3,7 @@ import { Plus, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MiniMeGenderPicker } from "@/components/carmen/MiniMe/MiniMeGenderPicker";
+import { PersonalNameForm } from "./PersonalNameForm";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUserRole } from "@/hooks/useUserRole";
 import { PersonaCard } from "./PersonaCard";
@@ -104,6 +105,7 @@ export function PersonaSwitcher({
           />
         ))}
       </div>
+      <PersonalNameForm fallbackPersonaKey={activeKey ?? "carmen"} />
       <MiniMeGenderPicker />
       {editing && (
         <PersonaEditor

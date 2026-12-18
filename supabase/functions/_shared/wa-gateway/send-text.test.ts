@@ -39,3 +39,37 @@ Deno.test("a group is sent to by its id", async () => {
   assertEquals(sent.url.endsWith("/instances/inst1/send/group"), true);
   assertEquals(sent.body, { groupId: "120363@g.us", body: "hi" });
 });
+
+Deno.test(
+  "a disallowed line gateway_url refuses without calling the gateway",
+  async () => {
+    let fetches = 0;
+    const original = globalThis.fetch;
+    globalThis.fetch = (() => {
+      fetches++;
+      return Promise.resolve(new Response("{}"));
+    }) as typeof fetch;
+    try {
+      const res = await sendManusText(
+        {
+          settings: { gateway_url: "https://evil.example.com" },
+          instanceId: "inst1",
+          apiKey: "k",
+          integrationId: "line-1",
+        },
+        "+1",
+        "hi",
+      );
+      assertEquals(res.status, 400);
+      assertEquals(await res.json(), {
+        error: "line_gateway_refused",
+        reason: "host_not_allowed",
+        host: "evil.example.com",
+        integrationId: "line-1",
+      });
+      assertEquals(fetches, 0);
+    } finally {
+      globalThis.fetch = original;
+    }
+  },
+);

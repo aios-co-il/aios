@@ -11,6 +11,7 @@ export const PULSE_STATUS_LABELS: Record<string, string> = {
   warning: "🟡 תשומת לב",
   critical: "🔴 קריטי",
   no_data: "🟡 אין טבלת קמפיין מחוברת",
+  inactive: "⚪ אין קמפיין פעיל",
 };
 
 /** The "🔴 דורש טיפול" block of a WhatsApp pulse answer, or [] without issues. */

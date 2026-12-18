@@ -136,7 +136,13 @@ function validRows<Row>(
 ): Array<Row> {
   return rows.flatMap((row) => {
     const parsed = schema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
+    if (parsed.success) {
+      return [parsed.data];
+    }
+    console.warn("Skipping invalid pulse row", {
+      fields: parsed.error.issues.map(({ path }) => path.join(".")),
+    });
+    return [];
   });
 }
 

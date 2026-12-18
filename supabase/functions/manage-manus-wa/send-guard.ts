@@ -10,6 +10,26 @@ import {
   isAnonToken,
   type ManusSendAuthInput,
 } from "./send-auth.ts";
+import type { LineGatewayContext } from "../_shared/wa-gateway/line-gateway-url.ts";
+import {
+  authorizeLineAdmin,
+  type LineAdminAuthInput,
+} from "./line-admin-auth.ts";
+import { resolveLineRoute } from "./line-gateway.ts";
+
+/** The line's gateway route, or a 400 when settings.gateway_url is disallowed. */
+export function lineRouteOrRefusal(
+  settings: unknown,
+  manusBase: string,
+  headers: Record<string, string>,
+  context?: LineGatewayContext,
+): Response | { base: string; own: boolean } {
+  const routed = resolveLineRoute(settings, manusBase, context);
+  if (!routed.ok) {
+    return json(routed.body, 400, headers);
+  }
+  return routed.route;
+}
 
 /** 401 for the public anon key, which no action accepts. */
 export function anonRefusal(
@@ -48,6 +68,27 @@ export async function manusSendRefusal(
     // A failed membership lookup must not reach the caller as Postgres text.
     console.error(
       "[manage-manus-wa] send_message auth lookup failed",
+      err instanceof Error ? err.message : err,
+    );
+    return json({ error: "Internal error" }, 500, headers);
+  }
+}
+
+/** 401/403 when this caller may not run `action` on the line or tenant (line-admin-auth.ts); 500 when a lookup fails. send_message is left to send-auth.ts. */
+export async function lineAdminRefusal(
+  action: string,
+  input: LineAdminAuthInput,
+  headers: Record<string, string>,
+): Promise<Response | null> {
+  if (action === "send_message") {
+    return null;
+  }
+  try {
+    const auth = await authorizeLineAdmin(input);
+    return auth.ok ? null : json({ error: auth.error }, auth.status, headers);
+  } catch (err) {
+    console.error(
+      "[manage-manus-wa] line admin auth lookup failed",
       err instanceof Error ? err.message : err,
     );
     return json({ error: "Internal error" }, 500, headers);

@@ -13,7 +13,13 @@ export type PulsePayload = z.infer<typeof pulsePayloadSchema>;
 /** Validate fields the refresh consumes while retaining the full pulse answer. */
 export function readPulsePayload(value: unknown): PulsePayload | null {
   const parsed = pulsePayloadSchema.safeParse(value);
-  return parsed.success ? parsed.data : null;
+  if (parsed.success) {
+    return parsed.data;
+  }
+  console.warn("Ignoring invalid pulse response", {
+    fields: parsed.error.issues.map(({ path }) => path.join(".")),
+  });
+  return null;
 }
 
 /** How the refresh went, as the tool result's `refresh` field shows it. */

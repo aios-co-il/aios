@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 
 type PersonalType = "green_api" | "manus_wa";
 export type MaybeId = string | null | undefined;
@@ -8,7 +9,7 @@ export type MaybeId = string | null | undefined;
 async function fetchManyChat(tenantId: MaybeId) {
   const { data, error } = await supabase
     .from("tenant_integrations")
-    .select("*")
+    .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
     .filter("tenant_id", "eq", tenantId)
     .eq("integration_type", "manychat")
     .maybeSingle();
@@ -29,7 +30,7 @@ async function fetchPersonal(
   }
   const { data, error } = await supabase
     .from("tenant_integrations")
-    .select("*")
+    .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
     .filter("tenant_id", "eq", tenantId)
     .eq("user_id", userId)
     .eq("integration_type", type)
