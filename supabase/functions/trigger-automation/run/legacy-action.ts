@@ -28,6 +28,7 @@ import { executeCreateManychatSubscriber } from "../executors/manychat-create-su
 /** An automation without flow steps: one action, configured on the automation row. */
 export interface LegacyAutomation {
   id: string;
+  tenant_id?: string | null;
   action_type: string;
   configuration?: Record<string, unknown> | null;
 }
@@ -37,9 +38,13 @@ type OrgActionExecutor = (
   config: unknown,
   payloadData: unknown,
   tenantId: string,
+  automationTenantId: string | null,
 ) => Promise<unknown>;
 
-/** The actions that take the client, the configuration, the payload and the org. */
+/**
+ * The actions that take the client, the configuration, the payload, the org
+ * the run is in and the automation row's org (which a named line must belong to).
+ */
 const ORG_ACTIONS: Record<string, OrgActionExecutor> = {
   email: executeEmail,
   send_whatsapp: executeSendWhatsapp,
@@ -86,6 +91,7 @@ export async function runLegacyAction(
       configuration,
       payloadData,
       tenantId,
+      automation.tenant_id ?? null,
     );
   }
   if (isLeadAction(actionType)) {

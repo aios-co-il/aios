@@ -41,7 +41,7 @@ export async function notifyWithoutLead(
       phone: leadRecord.phone || "",
       email: leadRecord.email || "",
       source: leadRecord.source || "paid_ads",
-      status: "new",
+      status: leadRecord.status || "",
       agency_id: leadRecord.agency_id || "",
       facebook_form_id: lead.formId,
       facebook_leadgen_id: lead.leadgenId,

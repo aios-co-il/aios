@@ -1,3 +1,4 @@
+import type { Tables } from "../../../integrations/supabase/types";
 import { ClipboardCheck } from "lucide-react";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useAgentEvalLists, useEvalActions } from "./evals/useAgentEvals";
@@ -6,7 +7,11 @@ import { EvalList } from "./evals/EvalList";
 import { EvalRunsList } from "./evals/EvalRunsList";
 
 /** The agent's quality evals: create, run, delete, and the latest runs. */
-export function EvalsTab({ agent }: { agent: any }) {
+export function EvalsTab({
+  agent,
+}: {
+  agent: Pick<Tables<"ai_agents">, "id">;
+}) {
   const { tenantId } = useCurrentTenant();
   const { evals, runs } = useAgentEvalLists(agent.id);
   const { runEval, removeEval } = useEvalActions(agent.id, tenantId);

@@ -38,38 +38,46 @@ vi.mock("@/components/carmen/personas/useActivePersona", () => ({
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-  useMutation: () => ({ mutateAsync: vi.fn() }),
+  skipToken: Symbol("skipToken"),
+  useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: vi.fn() }),
+  useMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useQuery: ({ queryKey }: { queryKey: ReadonlyArray<unknown> }) => ({
     isLoading: false,
     isSuccess: true,
     data:
       queryKey[0] === "carmen-avatar-style"
         ? state.avatarStyle?.style
-        : queryKey[0] === "carmen-skins-agent"
-          ? { id: "agent-a", metadata: {} }
-          : queryKey[0] === "carmen-identity"
-            ? state.identity
+        : queryKey[0] === "carmen-agent"
+          ? {
+              id: "agent-a",
+              metadata: {
+                visual_identity: { skins: state.identity.skinAvatars },
+              },
+            }
+          : queryKey[0] === "carmen-main-avatar-signed"
+            ? undefined
             : queryKey[0] === "carmen-skin-avatar"
               ? queryKey[2]
                 ? "https://example.com/tenant-portrait.webp"
                 : undefined
-              : queryKey[0] === "carmen-skins-options"
-                ? [
-                    ...CARMEN_ROLES.map((role) => ({
-                      slug: role.slug,
-                      name: role.name,
-                      description: null,
-                    })),
-                    {
-                      slug: "tenant-editor",
-                      name: "עורכת וידאו",
-                      description: null,
-                    },
-                    { slug: "qa", name: "QA", description: null },
-                    { slug: "legal", name: "משפטי", description: null },
-                  ]
-                : undefined,
+              : queryKey[0] === "carmen-minime-pack"
+                ? "classic"
+                : queryKey[0] === "carmen-skins-options"
+                  ? [
+                      ...CARMEN_ROLES.map((role) => ({
+                        slug: role.slug,
+                        name: role.name,
+                        description: null,
+                      })),
+                      {
+                        slug: "tenant-editor",
+                        name: "עורכת וידאו",
+                        description: null,
+                      },
+                      { slug: "qa", name: "QA", description: null },
+                      { slug: "legal", name: "משפטי", description: null },
+                    ]
+                  : undefined,
   }),
 }));
 

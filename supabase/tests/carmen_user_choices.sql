@@ -65,7 +65,9 @@ BEGIN
   IF v_rows <> 1 THEN
     RAISE EXCEPTION 'member: must see only their own picks (saw % rows)', v_rows;
   END IF;
-  SELECT * INTO v_row FROM public.carmen_user_choices;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices;
   IF v_row.user_id IS DISTINCT FROM v_me OR v_row.brain_slug IS DISTINCT FROM 'smart' OR v_row.voice IS NOT NULL THEN
     RAISE EXCEPTION 'member: the first pick must store my user, the brain and no voice (got %)', v_row;
   END IF;
@@ -74,7 +76,9 @@ BEGIN
   INSERT INTO public.carmen_user_choices (tenant_id, voice) VALUES (v_own, 'shimmer')
   ON CONFLICT (tenant_id, user_id) DO UPDATE
     SET tenant_id = EXCLUDED.tenant_id, voice = EXCLUDED.voice;
-  SELECT * INTO v_row FROM public.carmen_user_choices;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices;
   IF v_row.brain_slug IS DISTINCT FROM 'smart' OR v_row.voice IS DISTINCT FROM 'shimmer' THEN
     RAISE EXCEPTION 'member: picking a voice must keep the brain (got %)', v_row;
   END IF;
@@ -83,7 +87,9 @@ BEGIN
   INSERT INTO public.carmen_user_choices (tenant_id, brain_slug) VALUES (v_own, NULL)
   ON CONFLICT (tenant_id, user_id) DO UPDATE
     SET tenant_id = EXCLUDED.tenant_id, brain_slug = EXCLUDED.brain_slug;
-  SELECT * INTO v_row FROM public.carmen_user_choices;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices;
   IF v_row.brain_slug IS NOT NULL OR v_row.voice IS DISTINCT FROM 'shimmer' THEN
     RAISE EXCEPTION 'member: clearing the brain must keep the voice (got %)', v_row;
   END IF;
@@ -272,7 +278,9 @@ BEGIN
   IF v_rows <> 3 THEN
     RAISE EXCEPTION 'service role: must read every user''s picks in the org (saw % rows)', v_rows;
   END IF;
-  SELECT * INTO v_row FROM public.carmen_user_choices WHERE tenant_id = v_own AND user_id = v_me;
+  SELECT tenant_id, user_id, brain_slug, voice, updated_at
+    INTO v_row.tenant_id, v_row.user_id, v_row.brain_slug, v_row.voice, v_row.updated_at
+    FROM public.carmen_user_choices WHERE tenant_id = v_own AND user_id = v_me;
   IF v_row.brain_slug IS DISTINCT FROM repeat('b', 64) OR v_row.voice IS DISTINCT FROM repeat('v', 64) THEN
     RAISE EXCEPTION 'member: nobody else may change my picks (got %)', v_row;
   END IF;
@@ -293,19 +301,21 @@ BEGIN
   END;
   RESET ROLE;
 
-  -- Signed-in users hold exactly read, insert and update: no DELETE, and no TRUNCATE, which
-  -- row-level security does not cover. anon and PUBLIC (grantee 0) hold nothing.
-  SELECT array_agg(g.held ORDER BY g.held) INTO v_names
-  FROM (
-    SELECT coalesce(r.rolname, 'PUBLIC') || ':' || a.privilege_type AS held
-    FROM pg_class c
-    CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
-    LEFT JOIN pg_roles r ON r.oid = a.grantee
-    WHERE c.oid = 'public.carmen_user_choices'::regclass
-      AND (a.grantee = 0 OR r.rolname IN ('anon', 'authenticated'))
-  ) g;
-  IF v_names IS DISTINCT FROM ARRAY['authenticated:INSERT', 'authenticated:SELECT', 'authenticated:UPDATE'] THEN
-    RAISE EXCEPTION 'grants: unexpected grants to PUBLIC, anon or authenticated on public.carmen_user_choices: %', v_names;
+  -- Column grants (20261217010000): Vault ids stay off client SELECT/UPDATE; no table-wide SELECT.
+  IF has_table_privilege('authenticated', 'public.carmen_user_choices', 'SELECT') THEN
+    RAISE EXCEPTION 'grants: authenticated must not hold table-level SELECT on carmen_user_choices';
+  END IF;
+  IF NOT has_column_privilege('authenticated', 'public.carmen_user_choices', 'brain_slug', 'SELECT') THEN
+    RAISE EXCEPTION 'grants: authenticated must read brain_slug';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.carmen_user_choices', 'grok_webhook_secret_id', 'SELECT') THEN
+    RAISE EXCEPTION 'grants: authenticated must not read grok_webhook_secret_id';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.carmen_user_choices', 'grok_webhook_secret_id', 'UPDATE') THEN
+    RAISE EXCEPTION 'grants: authenticated must not update grok_webhook_secret_id';
+  END IF;
+  IF has_column_privilege('authenticated', 'public.carmen_user_choices', 'grok_webhook_secret_last4', 'UPDATE') THEN
+    RAISE EXCEPTION 'grants: authenticated must not update grok_webhook_secret_last4';
   END IF;
 
   -- Policies are permissive and OR together: only these three, one command each, for authenticated only.

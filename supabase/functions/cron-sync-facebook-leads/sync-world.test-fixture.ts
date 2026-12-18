@@ -89,6 +89,9 @@ function readRows(s: Scenario, call: Call): unknown {
       ? [{ phone: "0502222222", email: "p@example.test" }]
       : [];
   }
+  if (t === "lead_pipeline_stages") {
+    return [{ stage_key: "new", label: "New", sort_order: 0 }];
+  }
   // leads, deleted_facebook_leads, automations, flow_processed_leads,
   // lead_notification_events: a seeded hit or miss.
   const hit = pick(seed, k, 5) === 0;

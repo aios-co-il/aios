@@ -6,8 +6,12 @@ import { lineSetting } from "../_shared/report-sender/line-access.ts";
 import { sendKindColumns } from "../_shared/client-card/send-kind.ts";
 import { refuseClientSend } from "../_shared/client-send/sender-step.ts";
 import { toGatewayPhone } from "../_shared/telephony/phone.ts";
-import { lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+// prettier-ignore
+import { gatewayRefusedResponse, isLineGatewayRefusedError, lineGatewayUrl } from "../_shared/wa-gateway/line-gateway-url.ts";
+import { lineSendIntent } from "../_shared/whatsapp-channel/outbound-intent.ts";
+import { deliveryUnknownResponse } from "./delivery-unknown.ts";
 import { liveLineDeps } from "./line.ts";
+import { resolveTarget } from "./contact/resolve-target.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -103,43 +107,16 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Resolve tenant + group chat id
-    let tenantId: string | undefined = providedTenantId;
-    let groupChatId: string | undefined;
-    if (!tenantId && clientId) {
-      const { data } = await supabase
-        .from("clients")
-        .select("tenant_id")
-        .eq("id", clientId)
-        .single();
-      tenantId = data?.tenant_id;
-    } else if (!tenantId && leadId) {
-      const { data } = await supabase
-        .from("leads")
-        .select("tenant_id")
-        .eq("id", leadId)
-        .single();
-      tenantId = data?.tenant_id;
-    }
-    if (groupId) {
-      const { data: group } = await supabase
-        .from("whatsapp_groups")
-        .select("tenant_id, group_chat_id")
-        .eq("id", groupId)
-        .single();
-      if (!tenantId) {
-        tenantId = group?.tenant_id;
-      }
-      groupChatId = group?.group_chat_id;
-    }
-    if (!tenantId) {
-      const { data } = await supabase
-        .from("user_active_tenant")
-        .select("tenant_id")
-        .eq("user_id", userId)
-        .single();
-      tenantId = data?.tenant_id;
-    }
+    const { tenantId, groupChatId } = await resolveTarget(
+      supabase,
+      {
+        tenantId: providedTenantId,
+        clientId,
+        leadId,
+        groupId,
+      },
+      userId,
+    );
 
     const access = await senderAccess(admin, tenantId ?? "", userId);
     if (access instanceof Response) {
@@ -240,11 +217,14 @@ Deno.serve(async (req) => {
     }
 
     const url = groupChatId
-      ? `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/group`
-      : `${lineGatewayUrl(integ.settings)}/api/v1/instances/${instanceId}/send/text`;
+      ? `${lineGatewayUrl(integ.settings, undefined, { integrationId: integ.id })}/api/v1/instances/${instanceId}/send/group`
+      : `${lineGatewayUrl(integ.settings, undefined, { integrationId: integ.id })}/api/v1/instances/${instanceId}/send/text`;
     const payload = groupChatId
       ? { groupId: groupChatId, body: message }
       : { to, body: message };
+    // After the gateway URL (which can refuse) and before the call: the line can mirror the send
+    // back before chat_messages has it.
+    const intent = await lineSendIntent(admin, integ, to, message);
     console.log(
       "[send-manus-wa] POST",
       url,
@@ -334,26 +314,11 @@ Deno.serve(async (req) => {
     }
 
     if (abortedOnce && (!res || !res.ok)) {
-      // Return a soft-failure: we don't know if the message was delivered. Caller should treat as "in-flight"
-      // and must NOT retry, otherwise the recipient may receive duplicates.
-      console.warn(
-        '[send-manus-wa] aborted without confirmation — returning 202 to signal "delivery unknown, do not retry"',
-      );
-      return new Response(
-        JSON.stringify({
-          success: false,
-          delivered: "unknown",
-          error:
-            "Manus gateway did not respond within timeout; message may or may not have been delivered. Not retried to avoid duplicate sends.",
-        }),
-        {
-          status: 202,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+      return deliveryUnknownResponse(corsHeaders);
     }
 
     if (!res || !res.ok || respData?.success === false) {
+      await intent.release();
       throw (
         lastErr ||
         new Error(
@@ -383,13 +348,12 @@ Deno.serve(async (req) => {
       console.error("Failed to save message:", insertError);
     }
 
-    return new Response(
-      JSON.stringify({ success: true, messageId: respData.messageId }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
+    // prettier-ignore
+    return new Response(JSON.stringify({ success: true, messageId: respData.messageId }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (e) {
+    if (isLineGatewayRefusedError(e)) {
+      return gatewayRefusedResponse(e, corsHeaders);
+    }
     const msg = e instanceof Error ? e.message : "Unknown error";
     console.error("send-manus-wa-message error:", msg);
     return new Response(JSON.stringify({ error: msg }), {

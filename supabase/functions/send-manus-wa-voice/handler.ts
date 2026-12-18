@@ -20,6 +20,10 @@
 import { isServiceRoleRequest } from "../_shared/auth/edge-caller-auth.ts";
 import type { CarmenConnectionRole } from "../_shared/carmen-connection-role.ts";
 import { DEFAULT_SPEECH_VOICE } from "../_shared/carmen/voices/voice-choice.ts";
+import {
+  gatewayRefusedResponse,
+  isLineGatewayRefusedError,
+} from "../_shared/wa-gateway/line-gateway-url.ts";
 import { readRequest, type VoiceNoteRequest } from "./request.ts";
 
 /** The Manus line a voice note leaves from, with what the gateway needs. */
@@ -86,6 +90,9 @@ export function createVoiceNoteHandler(
 
       return await sendVoiceNote(deps, request);
     } catch (error) {
+      if (isLineGatewayRefusedError(error)) {
+        return gatewayRefusedResponse(error, CORS_JSON);
+      }
       console.error("[send-manus-wa-voice] failed", error);
       return json({ error: "Internal error" }, 500);
     }
@@ -149,7 +156,12 @@ async function speakInLineVoice(
   return await deps.speak(text, DEFAULT_SPEECH_VOICE);
 }
 
+const CORS_JSON = {
+  "Access-Control-Allow-Origin": "*",
+  "Content-Type": "application/json",
+};
+
 /** A JSON response. */
 function json(body: Record<string, unknown>, status = 200): Response {
-  return Response.json(body, { status });
+  return Response.json(body, { status, headers: CORS_JSON });
 }

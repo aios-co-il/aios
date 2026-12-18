@@ -1,3 +1,5 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import type { Database } from "../../_shared/database.types.ts";
 
 import type { ToolExecutionContext } from "../tool-context.ts";
@@ -16,17 +18,18 @@ type HandoffMarketingWorkItemArgs = {
     | "measurement";
 };
 
-/** Preserves the existing handoff_marketing_work_item executor and side-effect order. */
 export async function executeHandoffMarketingWorkItem(
   args: HandoffMarketingWorkItemArgs,
   context: ToolExecutionContext,
 ) {
+  const input = handoffMarketingWorkItemInputSchema.parse(args);
+
   const { supabase, tenantId } = context;
 
   const { data: item } = await supabase
     .from("marketing_work_items")
     .select("id, pipeline_id, payload, title")
-    .eq("id", args.item_id)
+    .eq("id", input.item_id)
     .eq("tenant_id", tenantId)
     .maybeSingle();
   if (!item) {
@@ -66,7 +69,7 @@ export async function executeHandoffMarketingWorkItem(
       },
       updated_at: new Date().toISOString(),
     })
-    .eq("id", args.item_id)
+    .eq("id", input.item_id)
     .eq("tenant_id", tenantId);
   const currentPayload =
     item.payload === null
@@ -89,3 +92,9 @@ export async function executeHandoffMarketingWorkItem(
     stage_type: target.stage_type,
   };
 }
+
+const handoffMarketingWorkItemInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    item_id: z.string({ required_error: "item_id is required" }),
+  }),
+);

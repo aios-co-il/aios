@@ -10,8 +10,10 @@ import {
   sendCarmenReplyViaActionStep,
 } from "../carmen.ts";
 
-/** WhatsApp keeps a message readable up to about this length. */
-const MAX_WHATSAPP_CHARS = 3_500;
+import {
+  formatWhatsAppOutbound,
+  splitWhatsAppSegments,
+} from "../whatsapp-channel/outbound.ts";
 
 /** The Carmen automation that serves the chat, or null. */
 export async function chatAutomationId(
@@ -44,18 +46,23 @@ export async function sendWhatsAppAnswer(
     );
     return false;
   }
-  return await sendCarmenReplyViaActionStep({
-    supabase: sb,
-    automationId,
-    tenantId: target.tenant_id,
-    connectionUserId: target.connection_user_id,
-    chatId: target.chat_id,
-    phoneNumber: target.phone_number || "",
-    isGroup: target.is_group,
-    message:
-      text.length > MAX_WHATSAPP_CHARS
-        ? `${text.slice(0, MAX_WHATSAPP_CHARS)}…`
-        : text,
-    sendRef: target.phone_number,
-  });
+  const formatted = formatWhatsAppOutbound(text, null);
+  let sent = false;
+  for (const segment of splitWhatsAppSegments(formatted)) {
+    sent = await sendCarmenReplyViaActionStep({
+      supabase: sb,
+      automationId,
+      tenantId: target.tenant_id,
+      connectionUserId: target.connection_user_id,
+      chatId: target.chat_id,
+      phoneNumber: target.phone_number || "",
+      isGroup: target.is_group,
+      message: segment,
+      sendRef: target.phone_number,
+    });
+    if (!sent) {
+      return false;
+    }
+  }
+  return sent;
 }

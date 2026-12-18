@@ -11,14 +11,15 @@ creates a real Cloud Agent via
 
 ## Tools
 
-| Tool                        | What it does                                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `get_cursor_direct_session` | Read-only: return the fixed Cursor Direct bc-… id (from `CURSOR_DIRECT_AGENT_ID` / DB). No new agent. |
-| `reply_to_cursor_session`   | Post into the fixed or explicit live Cursor chat. No new Background Agent. `session_id` optional.     |
-| `list_cursor_task_sessions` | Read-only: active/recent bc-… sessions mapped to tasks                                                |
-| `get_cursor_task_session`   | Read-only: lookup session for a `public.tasks` id                                                     |
-| `request_dev_task`          | Code/feature/bugfix. Opens a named agent (`AIOS · <title>`) and tracks bc-…                           |
-| `ask_cursor`                | Research/planning (tracked when a new bc-… is created). Not for connection tests.                     |
+| Tool                        | What it does                                                                                                |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `get_cursor_direct_session` | Read-only: return the fixed Cursor Direct bc-… id (from `CURSOR_DIRECT_AGENT_ID` / DB). No new agent.       |
+| `reply_to_cursor_session`   | Post into the fixed or explicit live Cursor chat. No new Background Agent. `session_id` optional.           |
+| `list_cursor_task_sessions` | Read-only: active/recent bc-… sessions mapped to tasks                                                      |
+| `get_cursor_task_session`   | Read-only: lookup session for a `public.tasks` id                                                           |
+| `request_dev_task`          | Code/feature/bugfix. Opens a named agent (`AIOS · <title>`) and tracks bc-…                                 |
+| `ask_cursor`                | Research/planning (tracked when a new bc-… is created). Not for connection tests.                           |
+| `reply_to_claude_thread`    | Deliver one prefixed, idempotent answer into the Claude project `reply_session` for a `cursor_handoffs` id. |
 
 Both are **asynchronous**: the call returns `https://cursor.com/agents/<bcId>`
 immediately.

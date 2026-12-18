@@ -1,4 +1,6 @@
 // The CRM lead row an integration-mapped Facebook lead becomes.
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { fetchFirstActiveLeadStageKey } from "../_shared/lead-pipeline-stage.ts";
 import type { FormMapping } from "./sync-context.ts";
 
 const DEFAULT_COMPANY = "ליד מפייסבוק";
@@ -14,17 +16,31 @@ function firstMatching(
  * The lead row: base columns, then the form's field mappings, then
  * name/phone/email from common Facebook field names when still unset.
  */
-export function buildLeadRecord(params: {
-  tenantId: string;
-  formId: string;
-  leadgenId: string;
-  mapping: FormMapping;
-  fbLead: any;
-  fieldData: Record<string, string>;
-  clientId: string | null;
-  formQaSummary: unknown;
-}): Record<string, any> {
+export async function buildLeadRecord(
+  supabase: SupabaseClient,
+  params: {
+    tenantId: string;
+    formId: string;
+    leadgenId: string;
+    mapping: FormMapping;
+    fbLead: any;
+    fieldData: Record<string, string>;
+    clientId: string | null;
+    formQaSummary: unknown;
+  },
+): Promise<Record<string, any>> {
   const { formId, leadgenId, mapping, fbLead, fieldData } = params;
+  const initialStage = await fetchFirstActiveLeadStageKey(
+    supabase,
+    params.tenantId,
+  );
+  if (!initialStage.ok) {
+    throw new Error(
+      initialStage.reason === "query_failed"
+        ? "Failed to load lead pipeline stages"
+        : "No active lead pipeline stage configured for tenant",
+    );
+  }
   const leadRecord: Record<string, any> = {
     tenant_id: params.tenantId,
     agency_id: mapping.agency_id,
@@ -34,7 +50,7 @@ export function buildLeadRecord(params: {
         ? mapping.sales_person_id
         : null,
     source: "paid_ads",
-    status: "new",
+    status: initialStage.stageKey,
     facebook_form_id: formId,
     facebook_leadgen_id: leadgenId,
     form_data: fieldData,

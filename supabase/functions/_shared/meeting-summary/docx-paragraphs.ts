@@ -1,5 +1,12 @@
 // Markdown → WordprocessingML paragraphs for the summary DOCX (./docx.ts). Pure.
 
+import {
+  makeDocxInlineRuns,
+  registerDocxHyperlinkUrl,
+} from "./docx-hyperlink.ts";
+
+export { parseMarkdownHyperlink } from "./docx-hyperlink.ts";
+
 function escapeXml(s: string): string {
   return s
     .replace(/&/g, "&amp;")
@@ -8,7 +15,33 @@ function escapeXml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function markdownToDocxParagraphs(md: string): string {
+export type DocxHyperlinkRegistry = {
+  register(url: string): string;
+  relationshipXml(): string;
+};
+
+/** Assigns rId3+ for external hyperlinks in document.xml.rels. */
+export function createDocxHyperlinkRegistry(): DocxHyperlinkRegistry {
+  const urls: Array<string> = [];
+  return {
+    register(url: string): string {
+      return registerDocxHyperlinkUrl(urls, url);
+    },
+    relationshipXml(): string {
+      return urls
+        .map(
+          (url, index) =>
+            `<Relationship Id="rId${index + 3}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXml(url)}" TargetMode="External"/>`,
+        )
+        .join("");
+    },
+  };
+}
+
+export function markdownToDocxParagraphs(
+  md: string,
+  links?: DocxHyperlinkRegistry,
+): string {
   const lines = md.split("\n");
   let paragraphs = "";
 
@@ -18,75 +51,63 @@ export function markdownToDocxParagraphs(md: string): string {
       continue;
     }
 
-    // Heading 1
     if (/^# (.+)$/.test(trimmed)) {
-      const text = trimmed.replace(/^# /, "");
-      paragraphs += makeParagraph(text, "Heading1");
+      paragraphs += makeParagraph(
+        trimmed.replace(/^# /, ""),
+        "Heading1",
+        links,
+      );
       continue;
     }
-    // Heading 2
     if (/^## (.+)$/.test(trimmed)) {
-      const text = trimmed.replace(/^## /, "");
-      paragraphs += makeParagraph(text, "Heading2");
+      paragraphs += makeParagraph(
+        trimmed.replace(/^## /, ""),
+        "Heading2",
+        links,
+      );
       continue;
     }
-    // Heading 3
     if (/^### (.+)$/.test(trimmed)) {
-      const text = trimmed.replace(/^### /, "");
-      paragraphs += makeParagraph(text, "Heading3");
+      paragraphs += makeParagraph(
+        trimmed.replace(/^### /, ""),
+        "Heading3",
+        links,
+      );
       continue;
     }
-    // Bullet list
     if (/^[-*] (.+)$/.test(trimmed)) {
-      const text = trimmed.replace(/^[-*] /, "");
-      paragraphs += makeListParagraph(text);
+      paragraphs += makeListParagraph(trimmed.replace(/^[-*] /, ""), links);
       continue;
     }
-    // Numbered list
     if (/^\d+\. (.+)$/.test(trimmed)) {
-      const text = trimmed.replace(/^\d+\. /, "");
-      paragraphs += makeListParagraph(text);
+      paragraphs += makeListParagraph(trimmed.replace(/^\d+\. /, ""), links);
       continue;
     }
-    // Blockquote
     if (/^> (.+)$/.test(trimmed)) {
-      const text = trimmed.replace(/^> /, "");
-      paragraphs += makeBlockquote(text);
+      paragraphs += makeBlockquote(trimmed.replace(/^> /, ""), links);
       continue;
     }
-    // Regular paragraph
-    paragraphs += makeParagraph(trimmed, "Normal");
+    paragraphs += makeParagraph(trimmed, "Normal", links);
   }
 
   return paragraphs;
 }
 
-function makeRuns(text: string): string {
-  // Handle **bold** and *italic* inline formatting
-  let runs = "";
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
-  for (const part of parts) {
-    if (/^\*\*(.+)\*\*$/.test(part)) {
-      const inner = part.replace(/^\*\*|\*\*$/g, "");
-      runs += `<w:r><w:rPr><w:b/><w:bCs/><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(inner)}</w:t></w:r>`;
-    } else if (/^\*(.+)\*$/.test(part)) {
-      const inner = part.replace(/^\*|\*$/g, "");
-      runs += `<w:r><w:rPr><w:i/><w:iCs/><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(inner)}</w:t></w:r>`;
-    } else if (part) {
-      runs += `<w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space="preserve">${escapeXml(part)}</w:t></w:r>`;
-    }
-  }
-  return runs;
+export function makeParagraph(
+  text: string,
+  style: string,
+  links?: DocxHyperlinkRegistry,
+): string {
+  return `<w:p><w:pPr><w:pStyle w:val="${style}"/><w:bidi/></w:pPr>${makeDocxInlineRuns(text, links)}</w:p>`;
 }
 
-export function makeParagraph(text: string, style: string): string {
-  return `<w:p><w:pPr><w:pStyle w:val="${style}"/><w:bidi/></w:pPr>${makeRuns(text)}</w:p>`;
+function makeListParagraph(
+  text: string,
+  links?: DocxHyperlinkRegistry,
+): string {
+  return `<w:p><w:pPr><w:pStyle w:val="ListParagraph"/><w:bidi/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>${makeDocxInlineRuns(text, links)}</w:p>`;
 }
 
-function makeListParagraph(text: string): string {
-  return `<w:p><w:pPr><w:pStyle w:val="ListParagraph"/><w:bidi/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr>${makeRuns(text)}</w:p>`;
-}
-
-function makeBlockquote(text: string): string {
-  return `<w:p><w:pPr><w:pStyle w:val="Normal"/><w:bidi/><w:ind w:right="720"/><w:pBdr><w:right w:val="single" w:sz="12" w:space="4" w:color="3B82F6"/></w:pBdr></w:pPr>${makeRuns(text)}</w:p>`;
+function makeBlockquote(text: string, links?: DocxHyperlinkRegistry): string {
+  return `<w:p><w:pPr><w:pStyle w:val="Normal"/><w:bidi/><w:ind w:right="720"/><w:pBdr><w:right w:val="single" w:sz="12" w:space="4" w:color="3B82F6"/></w:pBdr></w:pPr>${makeDocxInlineRuns(text, links)}</w:p>`;
 }

@@ -65,6 +65,9 @@ async function isBlocked(
   column: "client_id" | "lead_id" | "sender_phone",
   value: string,
 ): Promise<boolean> {
+  if (!call.connectionUserId) {
+    return false;
+  }
   const { data: blocked } = await call.supabaseClient
     .from("blocked_contacts")
     .select("id")

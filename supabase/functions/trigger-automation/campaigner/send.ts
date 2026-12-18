@@ -15,6 +15,7 @@ export async function sendCampaignerMessage(
         settings: integration?.settings,
         instanceId: idInstance,
         apiKey: apiTokenInstance,
+        integrationId: integration?.id,
       },
       chatId,
       message,

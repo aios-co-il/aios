@@ -1,3 +1,5 @@
+import { toolInputObjectSchema } from "../tool-input-schemas.ts";
+import { z } from "npm:zod@3.25.76";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { assertCallerCanAccessClient } from "../../_shared/auth-helpers.ts";
 
@@ -6,14 +8,15 @@ type GetClientRetainerArgs = {
   client_name?: string;
 };
 
-/** Preserves the existing get_client_retainer executor and side-effect order. */
 export async function executeGetClientRetainer(
   args: GetClientRetainerArgs,
   context: ToolExecutionContext,
 ) {
+  const input = getClientRetainerInputSchema.parse(args);
+
   const { supabase, tenantId, accessibleTenantIds, callerScope } = context;
 
-  let clientId = args.client_id as string | undefined;
+  let clientId = input.client_id as string | undefined;
   if (!clientId && args.client_name) {
     const { data: found } = await supabase
       .from("clients")
@@ -55,3 +58,9 @@ export async function executeGetClientRetainer(
     source: overlay ? "client_tenant_financial_data" : "clients",
   };
 }
+
+const getClientRetainerInputSchema = toolInputObjectSchema.pipe(
+  z.object({
+    client_id: z.string().optional(),
+  }),
+);

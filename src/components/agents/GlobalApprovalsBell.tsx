@@ -27,6 +27,7 @@ export function GlobalApprovalsBell() {
       if (!currentTenantId) {
         return [];
       }
+
       const { data, error } = await supabase
         .from("agent_approval_queue")
         .select(
@@ -39,8 +40,9 @@ export function GlobalApprovalsBell() {
       if (error) {
         throw error;
       }
+
       return (data ?? []).filter(
-        (it: any) => !it.expires_at || new Date(it.expires_at) > new Date(),
+        (it) => !it.expires_at || new Date(it.expires_at) > new Date(),
       );
     },
     enabled: !!currentTenantId,
@@ -52,6 +54,7 @@ export function GlobalApprovalsBell() {
     if (!currentTenantId) {
       return;
     }
+
     const ch = supabase
       .channel(`approvals-${currentTenantId}`)
       .on(
@@ -68,6 +71,7 @@ export function GlobalApprovalsBell() {
           }),
       )
       .subscribe();
+
     return () => {
       supabase.removeChannel(ch);
     };
@@ -105,7 +109,7 @@ export function GlobalApprovalsBell() {
                 אין בקשות
               </p>
             )}
-            {items.map((it: any) => (
+            {items.map((it) => (
               <button
                 key={it.id}
                 onClick={() =>
