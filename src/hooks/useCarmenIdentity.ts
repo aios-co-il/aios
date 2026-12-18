@@ -18,6 +18,11 @@ import {
   orgAssistantName,
   personalAssistantName,
 } from "../../supabase/functions/_shared/carmen/assistant-name.ts";
+import { useCarmenMinimePack } from "./useCarmenMinimePack";
+import {
+  minimePackMainUrl,
+  minimePackPortraitUrl,
+} from "../../supabase/functions/_shared/carmen/minime-packs.ts";
 import { placeholderDataForTenantInQueryKey } from "@/lib/queryPlaceholderSameTenant";
 import { useMemo } from "react";
 
@@ -76,7 +81,12 @@ export function useCarmenIdentity() {
   const activeSkin = useSessionSkin(tenantId);
   const { skins } = useCarmenSkins();
   const activeName = skins.find((skin) => skin.slug === activeSkin)?.name;
-  const defaultPortrait = getSkinPortrait(activeSkin, activeName);
+  // The org's character pack (לילו) replaces the built-in Carmen art, main and skins.
+  const { packId } = useCarmenMinimePack();
+  const packMain = minimePackMainUrl(packId) ?? undefined;
+  const defaultPortrait =
+    (activeSkin ? minimePackPortraitUrl(packId, activeSkin) : packMain) ??
+    getSkinPortrait(activeSkin, activeName);
   const skinPath = activeSkin ? skinAvatars[activeSkin]?.avatarPath : undefined;
   const skinAvatar = useQuery({
     queryKey: ["carmen-skin-avatar", tenantId, skinPath],
@@ -94,7 +104,8 @@ export function useCarmenIdentity() {
     },
   });
   // A skin's own avatar wins over Carmen's base avatar while that skin is active.
-  const identityPortrait = orgAvatarUrl || getSkinPortrait("carmen", undefined);
+  const identityPortrait =
+    orgAvatarUrl || packMain || getSkinPortrait("carmen", undefined);
   const skinUploadUrl = skinPath ? skinAvatar.data : undefined;
   const image = skinUploadUrl || defaultPortrait || orgAvatarUrl;
   const portraitSignedStorage =

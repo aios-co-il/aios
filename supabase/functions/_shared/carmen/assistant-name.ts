@@ -60,6 +60,9 @@ function readEnvDefaultAssistantName(): string | undefined {
   return fromNode || undefined;
 }
 
+/** The name of an org whose Carmen agent still carries a Carmen name. */
+export const CARMEN_ASSISTANT_NAME = "כרמן";
+
 /** The global default, used only when the org set no custom name and has no default of its own. */
 export const DEFAULT_ASSISTANT_NAME = defaultAssistantName(
   readEnvDefaultAssistantName(),
@@ -86,7 +89,16 @@ export function orgAssistantName(
     return displayName;
   }
   const name = agent?.name?.trim();
-  return name && !isCarmenName(name) ? name : orgDefaultAssistantName(tenantId);
+  if (!name) {
+    return orgDefaultAssistantName(tenantId);
+  }
+  if (!isCarmenName(name)) {
+    return name;
+  }
+  // An agent still named Carmen keeps "כרמן", except in an org with its own default (Marketing Captain).
+  return (
+    (tenantId && ORG_DEFAULT_ASSISTANT_NAMES[tenantId]) || CARMEN_ASSISTANT_NAME
+  );
 }
 
 /**

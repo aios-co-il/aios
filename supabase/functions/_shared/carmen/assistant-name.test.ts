@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  CARMEN_ASSISTANT_NAME,
   DEFAULT_ASSISTANT_NAME,
   FALLBACK_ASSISTANT_NAME,
   MARKETING_CAPTAIN_TENANT_ID,
@@ -43,31 +44,42 @@ Deno.test("orgAssistantName", async (t) => {
     },
   );
 
-  await t.step(
-    "uses DEFAULT_ASSISTANT_NAME when the display name is just the default Carmen name",
-    () => {
-      // The profile saves the agent's name as its display name until the owner changes it.
-      assertEquals(
-        orgAssistantName({
-          name: "Carmen",
-          metadata: { visual_identity: { displayName: "Carmen" } },
-        }),
-        DEFAULT_ASSISTANT_NAME,
-      );
-    },
-  );
-
-  await t.step("falls back to DEFAULT_ASSISTANT_NAME", () => {
+  await t.step("keeps כרמן for an agent still named Carmen", () => {
+    // The profile saves the agent's name as its display name until the owner changes it.
+    assertEquals(
+      orgAssistantName({
+        name: "Carmen",
+        metadata: { visual_identity: { displayName: "Carmen" } },
+      }),
+      CARMEN_ASSISTANT_NAME,
+    );
     assertEquals(
       orgAssistantName({ name: "Carmen AI", metadata: null }),
-      DEFAULT_ASSISTANT_NAME,
+      CARMEN_ASSISTANT_NAME,
     );
-    assertEquals(orgAssistantName(null), DEFAULT_ASSISTANT_NAME);
     assertEquals(
       orgAssistantName({
         name: "כרמן",
         metadata: { visual_identity: { displayName: "  " } },
       }),
+      CARMEN_ASSISTANT_NAME,
+    );
+  });
+
+  await t.step("keeps לילו for an agent renamed to Lilo", () => {
+    assertEquals(
+      orgAssistantName({
+        name: "לילו",
+        metadata: { visual_identity: { displayName: "כרמן" } },
+      }),
+      "לילו",
+    );
+  });
+
+  await t.step("falls back to DEFAULT_ASSISTANT_NAME without a name", () => {
+    assertEquals(orgAssistantName(null), DEFAULT_ASSISTANT_NAME);
+    assertEquals(
+      orgAssistantName({ name: " ", metadata: null }),
       DEFAULT_ASSISTANT_NAME,
     );
   });

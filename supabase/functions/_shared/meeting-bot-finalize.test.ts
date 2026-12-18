@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { afterEach, beforeEach, describe, it } from "jsr:@std/testing/bdd";
-import { DEFAULT_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
+import { CARMEN_ASSISTANT_NAME } from "./carmen/assistant-name.ts";
 import {
   finalizeMeetingBotSession,
   type MeetingBotSession,
@@ -177,12 +177,12 @@ describe("finalizeMeetingBotSession names an unnamed meeting", () => {
     });
   });
 
-  it("after the default assistant in an org that did not rename", async () => {
+  it("after כרמן in an org whose agent is still named Carmen", async () => {
     const name = await insertedName([
       { name: "כרמן", is_carmen: true, active: true, metadata: {} },
     ]);
     assertEquals(name, {
-      meeting_topic: `Microsoft Teams — ${DEFAULT_ASSISTANT_NAME}`,
+      meeting_topic: `Microsoft Teams — ${CARMEN_ASSISTANT_NAME}`,
       topic_set_manually: false,
     });
   });
