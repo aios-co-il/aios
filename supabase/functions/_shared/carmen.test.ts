@@ -818,6 +818,37 @@ Deno.test(
       },
     );
 
+    await t.step(
+      "a brain call that fails after 👀 ends in an error verdict, not a throw",
+      async () => {
+        const supabase = tenantDb(
+          { carmen_integration_id: "integration-1" },
+          {
+            carmen_persona_choices: ownerPicksMiniMe,
+            carmen_whatsapp_sessions: [
+              { id: "session-new", tenant_id: TENANT, status: "ended" },
+            ],
+          },
+        );
+        let seen = 0;
+        // The stubbed run-ai-agent answers "{}", so runCarmenAI throws after onAnswering.
+        const { logged, result } = await withConsoleErrors(() =>
+          capturingSends(() =>
+            handleCarmenMessage({
+              ...ownLineTurn(ownerPicksMiniMe),
+              supabase,
+              onAnswering: () => {
+                seen++;
+              },
+            }),
+          ),
+        );
+        assertEquals(seen, 1);
+        assertEquals(result.result, { handled: true, outcome: "error" });
+        assertStringIncludes(logged, "[carmen] turn failed");
+      },
+    );
+
     /** The run-ai-agent request body of one turn on the owner's line, changed by `turn`. */
     async function runRequestBody(turn: Partial<CarmenContext>) {
       const supabase = tenantDb(
