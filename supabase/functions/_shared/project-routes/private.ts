@@ -26,6 +26,7 @@ import {
 } from "./inbound.ts";
 import { sharePicture } from "./files.ts";
 import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
+import { approvedCode } from "../carmen/approvals/spoken-code.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
 import { isVoiceTranscriptionFailure } from "../wa-voice-resolve.ts";
@@ -108,6 +109,11 @@ export async function routePrivateToProject(
   // Failed voice notes ("[הודעת קול · …]") fall through to Carmen's resend prompt.
   const failedVoice = isVoiceTranscriptionFailure(message.messageText);
   if ((message.outgoing && !toItself) || failedVoice) {
+    return { handled: false };
+  }
+  // "כן 0518", typed or spoken, answers Carmen's approval queue, even when it
+  // names a project or the chat follows one.
+  if (approvedCode(message.messageText)) {
     return { handled: false };
   }
   const routes = await routesListing(sb, message.tenantId, message.senderPhone);
