@@ -1,8 +1,11 @@
+import { calendarForDate } from "./calendarForDate";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { getCalendarEvents, addCalendarEvent } from "@/lib/calendarApi";
+import { addCalendarEvent } from "@/lib/calendarApi";
+import { type CalendarPayloadEvent } from "@/lib/calendarEventsPayload";
+import { errorMessage } from "@/components/broadcast/templateUtils";
 import {
   formatMeetingLeadUpdate,
   formatMeetingWhatsappMessage,
@@ -26,13 +29,15 @@ export function useMeetingScheduler(tenantId?: string | null) {
   const [personalMessage, setPersonalMessage] = useState("");
   const [isSchedulingMeeting, setIsSchedulingMeeting] = useState(false);
   const [isLoadingCalendar, setIsLoadingCalendar] = useState(false);
-  const [calendarEvents, setCalendarEvents] = useState<Array<any>>([]);
+  const [calendarEvents, setCalendarEvents] = useState<
+    Array<CalendarPayloadEvent>
+  >([]);
   const [calendarError, setCalendarError] = useState<string | null>(null);
 
   /**
    * טעינת אירועי יומן לתאריך נתון (דרך Unified)
    */
-  const fetchCalendarEvents = async (selectedDate: Date) => {
+  async function fetchCalendarEvents(selectedDate: Date) {
     if (!tenantId) {
       return;
     }
@@ -41,27 +46,17 @@ export function useMeetingScheduler(tenantId?: string | null) {
     setCalendarEvents([]);
 
     try {
-      const startOfDay = new Date(selectedDate);
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(selectedDate);
-      endOfDay.setHours(23, 59, 59, 999);
-
-      const data = await getCalendarEvents(
-        startOfDay.toISOString(),
-        endOfDay.toISOString(),
-        { tenantId },
-      );
-
-      if (data?.events) {
-        setCalendarEvents(data.events);
+      const events = await calendarForDate(selectedDate, tenantId);
+      if (events) {
+        setCalendarEvents(events);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error fetching calendar events:", err);
-      setCalendarError(err.message || "שגיאה בטעינת היומן");
+      setCalendarError(errorMessage(err) || "שגיאה בטעינת היומן");
     } finally {
       setIsLoadingCalendar(false);
     }
-  };
+  }
 
   /**
    * טיפול בבחירת תאריך
@@ -205,7 +200,7 @@ export function useMeetingScheduler(tenantId?: string | null) {
   /**
    * קביעת פגישה (דרך Unified)
    */
-  const scheduleMeeting = async (params: {
+  async function scheduleMeeting(params: {
     contactName: string;
     contactEmail?: string;
     contactId: string;
@@ -213,7 +208,7 @@ export function useMeetingScheduler(tenantId?: string | null) {
     additionalEmails?: Array<string>;
     inviteeLabels?: Array<string>;
     onSuccess?: () => void;
-  }) => {
+  }) {
     const {
       contactName,
       contactEmail,
@@ -363,13 +358,13 @@ export function useMeetingScheduler(tenantId?: string | null) {
       if (onSuccess) {
         onSuccess();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Meeting scheduling error:", error);
-      toast.error(`שגיאה בקביעת פגישה: ${error.message}`);
+      toast.error(`שגיאה בקביעת פגישה: ${errorMessage(error)}`);
     } finally {
       setIsSchedulingMeeting(false);
     }
-  };
+  }
 
   /**
    * איפוס הטופס

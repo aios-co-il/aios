@@ -6,6 +6,7 @@ import {
   TENANT_INTEGRATION_PUBLIC_COLUMNS,
   toClientIntegration,
   type ClientIntegration,
+  type TenantIntegrationRow,
 } from "@/lib/tenantIntegrationsClient";
 import { isReportTenantScopedIntegration } from "@/lib/reportIntegrationTypes";
 
@@ -120,7 +121,7 @@ export function useUserIntegrations(
         (p) => p.integration_id,
       );
 
-      let sharedIntegrations: Array<any> = [];
+      let sharedIntegrations: Array<TenantIntegrationRow> = [];
       if (sharedIntegrationIds.length > 0) {
         const { data: shared, error: sharedError } = await selectIntegrations()
           .in("tenant_id", tenantIds)

@@ -1,5 +1,3 @@
-import type { RecurrenceFrequency } from "@/lib/taskRecurrence";
-
 export const DURATION_OPTIONS = [30, 60, 90, 120, 150, 180] as const;
 
 /** The card frame every section of the task detail uses. */
@@ -27,7 +25,7 @@ export interface TaskDetailTask {
   self_reminder_at?: string | null;
   google_calendar_event_id?: string | null;
   duration_minutes?: number | null;
-  recurrence_frequency?: RecurrenceFrequency | null;
+  recurrence_frequency?: string | null;
   recurrence_weekday?: number | null;
   recurrence_monthday?: number | null;
 }

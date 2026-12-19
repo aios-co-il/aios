@@ -1,3 +1,4 @@
+import { parseBroadcastContacts } from "./parseBroadcastContacts";
 import { useState } from "react";
 import {
   useBroadcastLists,
@@ -180,13 +181,7 @@ function ListDetailDialog({
   };
 
   const importCsv = () => {
-    const rows = csv
-      .split("\n")
-      .map((line) => {
-        const [name, phone, email] = line.split(",").map((c) => c?.trim());
-        return { name, phone, email };
-      })
-      .filter((r) => r.phone || r.email);
+    const rows = parseBroadcastContacts(csv);
     if (!rows.length) {
       toast.error("לא נמצאו שורות תקינות");
       return;
@@ -203,7 +198,7 @@ function ListDetailDialog({
     );
   };
 
-  const loadHeaders = async () => {
+  async function loadHeaders() {
     if (!sheetUrl.trim()) {
       return;
     }
@@ -212,14 +207,15 @@ function ListDetailDialog({
       const res = await sheetHeaders(sheetUrl.trim());
       setHeaders(res.headers);
       setMap(res.suggestedMap || {});
-    } catch (e: any) {
+    } catch (e) {
       toast.error(
-        "שגיאה בטעינת הגיליון: " + (e?.message || "ודא שהגיליון משותף לצפייה"),
+        "שגיאה בטעינת הגיליון: " +
+          (errorMessage(e) || "ודא שהגיליון משותף לצפייה"),
       );
     } finally {
       setLoadingHeaders(false);
     }
-  };
+  }
 
   const runSheetImport = () =>
     sheetImport.mutate(
