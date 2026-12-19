@@ -31,17 +31,17 @@ export function ManyChatControls({
   const { data: tags, isError: tagsError } = useQuery({
     queryKey: ["manychat-tags", tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke(
-        "get-manychat-tags",
-        {
-          body: { tenantId },
-        },
-      );
+      const { data, error } = await supabase.functions.invoke<{
+        tags?: unknown;
+      }>("get-manychat-tags", {
+        body: { tenantId },
+      });
       if (error) {
         throw error;
       }
-      return parseManyChatTags(data);
+      return data?.tags || [];
     },
+    select: (tags) => parseManyChatTags({ tags }),
     enabled: !!tenantId,
   });
 

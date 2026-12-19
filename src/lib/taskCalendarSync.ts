@@ -4,6 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 export async function markLinkedTaskDoneForCalendarEvent(
   eventId: string,
 ): Promise<string | null> {
+  if (!eventId.trim()) {
+    throw new Error("לא ניתן למחוק אירוע ללא מזהה תקין");
+  }
+
   const { data: task, error: fetchError } = await supabase
     .from("tasks")
     .select("id, status")
