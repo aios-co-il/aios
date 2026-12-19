@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { isRecord } from "../../supabase/functions/_shared/is-record.ts";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -157,25 +158,17 @@ export function isGoogleIntegrationConnected(
   return !!(integration?.is_active && integration?.has_credential);
 }
 
-/** Accept optional string columns without coercing their stored values. */
-function isNullableString(value: unknown) {
-  return value === undefined || value === null || typeof value === "string";
-}
-
 /** Validate the selected integration identity before using the browser row. */
 export function isTenantIntegrationRow(
   value: unknown,
 ): value is TenantIntegrationRow {
-  if (!isRecord(value)) {
-    return false;
-  }
-  return (
-    typeof value.id === "string" &&
-    typeof value.tenant_id === "string" &&
-    typeof value.integration_type === "string" &&
-    isNullableString(value.user_id) &&
-    (value.settings === undefined ||
-      value.settings === null ||
-      isRecord(value.settings))
-  );
+  return tenantIntegrationRowSchema.safeParse(value).success;
 }
+
+const tenantIntegrationRowSchema = z.object({
+  id: z.string(),
+  tenant_id: z.string(),
+  integration_type: z.string(),
+  user_id: z.string().nullish(),
+  settings: z.unknown().refine(isRecord).nullish(),
+});
