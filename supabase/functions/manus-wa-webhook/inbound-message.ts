@@ -14,6 +14,8 @@ import {
 
 // The webhook reads the message's picture with the rest of it.
 export { manusPicture } from "./inbound-picture.ts";
+// And its text, labelled with the kind of file our gateway sent with it.
+export { mediaMessageText as manusText } from "./inline-media.ts";
 
 /** A reaction is only worth sending now: past this, give up and answer in text. */
 const REACTION_TIMEOUT_MS = 4_000;
