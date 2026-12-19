@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
-import { isRecord } from "../../../../supabase/functions/_shared/is-record";
+import { isRecord } from "@functions/_shared/is-record";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {

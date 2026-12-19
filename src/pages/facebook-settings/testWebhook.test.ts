@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testFacebookWebhook } from "./testWebhook";
 
 const invoke = vi.hoisted(() => vi.fn());
@@ -14,6 +14,8 @@ beforeEach(() => {
     error: null,
   });
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("Facebook webhook test request", () => {
   it.each([undefined, null, false, {}, [], "", "  "])(
@@ -43,5 +45,48 @@ describe("Facebook webhook test request", () => {
     expect(invoke).toHaveBeenCalledWith("test-facebook-lead-webhook", {
       body: { page_id: "123", form_id: "form", tenant_id: "tenant" },
     });
+  });
+
+  it("parses an explicit endpoint failure without reporting success", async () => {
+    invoke.mockResolvedValue({
+      data: { error: "No matching integration found" },
+      error: null,
+    });
+
+    await expect(
+      testFacebookWebhook({ page_id: "page" }, "tenant"),
+    ).resolves.toEqual({ error: "No matching integration found" });
+  });
+
+  it.each([
+    null,
+    [],
+    {},
+    { success: "true", lead_id: "lead" },
+    { success: true },
+    { success: true, lead_id: 42 },
+  ])(
+    "rejects malformed endpoint data %j instead of exposing it to the mutation",
+    async (data) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      invoke.mockResolvedValue({ data, error: null });
+
+      await expect(
+        testFacebookWebhook({ page_id: "page" }, "tenant"),
+      ).rejects.toThrow("תשובה לא תקינה");
+      expect(log).toHaveBeenCalledWith(
+        "Invalid Facebook webhook test response",
+        expect.any(Array),
+      );
+    },
+  );
+
+  it("preserves invocation errors before parsing a response", async () => {
+    const error = new Error("Network failed");
+    invoke.mockResolvedValue({ data: null, error });
+
+    await expect(
+      testFacebookWebhook({ page_id: "page" }, "tenant"),
+    ).rejects.toBe(error);
   });
 });
