@@ -3,17 +3,15 @@ import { unarchiveExistingLead } from "./unarchive-lead.ts";
 
 function makeStagesClient(activeKeys: ReadonlyArray<string>) {
   function selectChain(filters: Record<string, unknown> = {}) {
+    const listResult = Promise.resolve({
+      data: activeKeys.map((stage_key) => ({ stage_key, label: stage_key })),
+      error: null,
+    });
+
     return {
       eq: (col: string, val: string | boolean) =>
         selectChain({ ...filters, [col]: val }),
-      order: () => ({
-        limit: () => ({
-          maybeSingle: async () => ({
-            data: activeKeys[0] ? { stage_key: activeKeys[0] } : null,
-            error: null,
-          }),
-        }),
-      }),
+      order: () => listResult,
       maybeSingle: async () => {
         const stageKey = filters.stage_key as string | undefined;
         if (

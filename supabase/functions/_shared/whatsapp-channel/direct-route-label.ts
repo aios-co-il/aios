@@ -33,6 +33,23 @@ export function hebrewWhatsAppRouteLabel(
   return storedLabel.trim();
 }
 
+/**
+ * The name a project route's WhatsApp replies open with: its first Hebrew name among its label,
+ * trigger word and aliases ("CTO" with alias "סי טי או" answers as "סי טי או"), else null.
+ */
+export function routeHebrewName(route: {
+  label: string;
+  trigger_word: string;
+  aliases?: Array<string> | null;
+}): string | null {
+  const names = [route.label, route.trigger_word, ...(route.aliases ?? [])];
+  return (
+    names
+      .map((name) => name.trim())
+      .find((name) => /^\p{Script=Hebrew}/u.test(name)) ?? null
+  );
+}
+
 /** LABEL map for direct providers (interim acks / engine lines). */
 export const DIRECT_PROVIDER_HEBREW: Record<WhatsAppDirectProvider, string> = {
   claude: "קלוד",

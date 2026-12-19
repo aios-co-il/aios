@@ -93,9 +93,10 @@ function query(rows: Array<Row>) {
   const builder = {
     select: () => builder,
     eq(column: string, value: unknown) {
-      filters.push((row) => row[column] === value);
+      filters.push((row) => valueAt(row, column) === value);
       return builder;
     },
+    limit: () => builder,
     gt(column: string, value: string) {
       filters.push((row) => String(row[column]) > value);
       return builder;
@@ -121,6 +122,19 @@ function query(rows: Array<Row>) {
   };
 
   return builder;
+}
+
+/** A column's value; `a->>b` reads key `b` of the JSON column `a`. */
+function valueAt(row: Row, column: string): unknown {
+  const [name, key] = column.split("->>");
+  if (key === undefined) {
+    return row[name];
+  }
+  const json = row[name];
+
+  return typeof json === "object" && json !== null
+    ? (json as Row)[key]
+    : undefined;
 }
 
 /** The bytes of an upload body. */

@@ -130,3 +130,11 @@ export function broadcastRequest(integrationId: string): Request {
 export async function reply(response: Response) {
   return { status: response.status, body: await response.json() };
 }
+
+/** supabase-js starts an unref'd auth refresh timer per client. */
+export function leakSafeTest(
+  name: string,
+  fn: (t: Deno.TestContext) => void | Promise<void>,
+) {
+  Deno.test({ name, sanitizeOps: false, sanitizeResources: false, fn });
+}

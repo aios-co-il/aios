@@ -1,6 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import type { Fetcher } from "../carmen/whatsapp-picture/fetch.ts";
 import { archiveMessageMedia } from "./archive.ts";
+import { pairSettings } from "./green-pair.ts";
+
+pairSettings.retryMs = 0;
 import { fakeDb } from "./archive.test-fixture.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
@@ -137,3 +140,60 @@ Deno.test("archiveMessageMedia", async (t) => {
     },
   );
 });
+
+Deno.test(
+  "archiveMessageMedia pairs a gateway message with Green's file",
+  async (t) => {
+    const GATEWAY = "44444444-4444-4444-8444-444444444444";
+    const OTHER_TENANT = "22222222-2222-4222-8222-222222222222";
+    const gateway = (tenant: string) => ({
+      id: GATEWAY,
+      tenant_id: tenant,
+      provider: "manus_wa",
+      integration_id: null,
+      raw_provider_data: { messageId: "WA-1", message: {} },
+    });
+    const green = (tenant: string) => ({
+      ...greenMessage(GREEN_URL),
+      tenant_id: tenant,
+      raw_provider_data: {
+        idMessage: "WA-1",
+        instanceData: { idInstance: 7107123456 },
+        messageData: { fileMessageData: { downloadUrl: GREEN_URL } },
+      },
+    });
+
+    await t.step(
+      "keeps Green's file once and links the gateway message",
+      async () => {
+        const db = fakeDb({ chat_messages: [gateway(TENANT), green(TENANT)] });
+        const { fetcher, calls } = serving(GREEN_URL, JPEG, "image/jpeg");
+
+        const result = await archiveMessageMedia(
+          db.sb,
+          TENANT,
+          GATEWAY,
+          fetcher,
+        );
+
+        assertEquals(result.ok, true);
+        assertEquals(calls.length, 1);
+        assertEquals(
+          (db.tables.wa_message_media ?? []).map((r) => r.message_id).sort(),
+          [GATEWAY, MESSAGE].sort(),
+        );
+      },
+    );
+
+    await t.step("never pairs with another tenant's Green row", async () => {
+      const db = fakeDb({
+        chat_messages: [gateway(TENANT), green(OTHER_TENANT)],
+      });
+      const { fetcher } = serving(GREEN_URL, JPEG, "image/jpeg");
+
+      const result = await archiveMessageMedia(db.sb, TENANT, GATEWAY, fetcher);
+
+      assertEquals(result, { ok: false, refusal: "no_media" });
+    });
+  },
+);

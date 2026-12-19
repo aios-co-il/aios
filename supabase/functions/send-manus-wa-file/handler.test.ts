@@ -11,6 +11,7 @@ import {
   broadcastRequest,
   COLLEAGUE,
   fakeDeps,
+  leakSafeTest,
   MEMBER,
   reply,
   reportRequest,
@@ -18,83 +19,86 @@ import {
 } from "./fake-deps.ts";
 import { handleFileSend } from "./handler.ts";
 
-Deno.test("handleFileSend refuses before anything is uploaded", async (t) => {
-  await t.step("a caller who is not a member of the tenant", async () => {
-    const { deps, calls } = fakeDeps({
-      authenticate: async () => ({ kind: "user", userId: "user-stranger" }),
+leakSafeTest(
+  "handleFileSend refuses before anything is uploaded",
+  async (t) => {
+    await t.step("a caller who is not a member of the tenant", async () => {
+      const { deps, calls } = fakeDeps({
+        authenticate: async () => ({ kind: "user", userId: "user-stranger" }),
+      });
+      const result = await reply(
+        await handleFileSend(reportRequest({ integrationId: "carmen" }), deps),
+      );
+      assertEquals(result, {
+        status: 403,
+        body: { error: "Forbidden", code: "forbidden" },
+      });
+      assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
     });
-    const result = await reply(
-      await handleFileSend(reportRequest({ integrationId: "carmen" }), deps),
-    );
-    assertEquals(result, {
-      status: 403,
-      body: { error: "Forbidden", code: "forbidden" },
-    });
-    assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
-  });
 
-  await t.step("a service call on behalf of a non-member", async () => {
-    const { deps, calls } = fakeDeps({
-      authenticate: async () => ({ kind: "service", userId: null }),
-    });
-    const result = await handleFileSend(
-      reportRequest({ senderUserId: "user-stranger" }),
-      deps,
-    );
-    assertEquals(result.status, 403);
-    assertEquals(calls.uploads, 0);
-  });
-
-  await t.step("another tenant's line, never swapped for one", async () => {
-    const { deps, calls } = fakeDeps();
-    const result = await reply(
-      await handleFileSend(reportRequest({ integrationId: "foreign" }), deps),
-    );
-    assertEquals(result, {
-      status: 403,
-      body: { error: "sender_not_allowed", code: "sender_not_allowed" },
-    });
-    assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
-  });
-
-  await t.step("another member's private line", async () => {
-    const { deps, calls } = fakeDeps();
-    const result = await reply(
-      await handleFileSend(
-        reportRequest({ integrationId: "colleaguePrivate" }),
+    await t.step("a service call on behalf of a non-member", async () => {
+      const { deps, calls } = fakeDeps({
+        authenticate: async () => ({ kind: "service", userId: null }),
+      });
+      const result = await handleFileSend(
+        reportRequest({ senderUserId: "user-stranger" }),
         deps,
-      ),
-    );
-    assertEquals(result, {
-      status: 403,
-      body: { error: "sender_not_allowed", code: "sender_not_allowed" },
+      );
+      assertEquals(result.status, 403);
+      assertEquals(calls.uploads, 0);
     });
-    assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
-  });
 
-  await t.step("Staging blocks the recipient", async () => {
-    const destinations: Array<string> = [];
-    const { deps, calls } = fakeDeps({
-      guard: (destination) => {
-        destinations.push(destination);
-        return {
-          decision: "BLOCK",
-          reason: "not_in_allowlist",
-          environment: "staging",
-        };
-      },
+    await t.step("another tenant's line, never swapped for one", async () => {
+      const { deps, calls } = fakeDeps();
+      const result = await reply(
+        await handleFileSend(reportRequest({ integrationId: "foreign" }), deps),
+      );
+      assertEquals(result, {
+        status: 403,
+        body: { error: "sender_not_allowed", code: "sender_not_allowed" },
+      });
+      assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
     });
-    const result = await reply(
-      await handleFileSend(reportRequest({ integrationId: "carmen" }), deps),
-    );
-    assertEquals(result.status, 403);
-    assertEquals(result.body.error, "blocked_by_staging_safe_mode");
-    assertEquals(destinations, ["972501234567"]);
-    assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
-  });
-});
 
-Deno.test("handleFileSend sends from the resolved line", async (t) => {
+    await t.step("another member's private line", async () => {
+      const { deps, calls } = fakeDeps();
+      const result = await reply(
+        await handleFileSend(
+          reportRequest({ integrationId: "colleaguePrivate" }),
+          deps,
+        ),
+      );
+      assertEquals(result, {
+        status: 403,
+        body: { error: "sender_not_allowed", code: "sender_not_allowed" },
+      });
+      assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
+    });
+
+    await t.step("Staging blocks the recipient", async () => {
+      const destinations: Array<string> = [];
+      const { deps, calls } = fakeDeps({
+        guard: (destination) => {
+          destinations.push(destination);
+          return {
+            decision: "BLOCK",
+            reason: "not_in_allowlist",
+            environment: "staging",
+          };
+        },
+      });
+      const result = await reply(
+        await handleFileSend(reportRequest({ integrationId: "carmen" }), deps),
+      );
+      assertEquals(result.status, 403);
+      assertEquals(result.body.error, "blocked_by_staging_safe_mode");
+      assertEquals(destinations, ["972501234567"]);
+      assertEquals(calls, { uploads: 0, delivered: [], records: 0 });
+    });
+  },
+);
+
+leakSafeTest("handleFileSend sends from the resolved line", async (t) => {
   await t.step("the named line", async () => {
     const { deps, calls } = fakeDeps();
     const result = await reply(
@@ -173,7 +177,7 @@ Deno.test("handleFileSend sends from the resolved line", async (t) => {
   });
 });
 
-Deno.test("handleFileSend asks the client send guard first", async (t) => {
+leakSafeTest("handleFileSend asks the client send guard first", async (t) => {
   await t.step("a staff alert to a client is refused, never sent", async () => {
     const requests: Array<ClientSendRequest> = [];
     const guard = guardDb({ recipient: resolved("client", [CLIENT]) });

@@ -44,6 +44,7 @@ export async function sendOpener(
   const mergedHistory = buildCarmenMergedHistory(priorContext, []);
   const hasPriorContext = priorContext.length > 0;
 
+  ctx.onAnswering?.();
   let opener: string;
   try {
     opener = await runCarmenAI(

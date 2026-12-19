@@ -38,6 +38,7 @@ export async function answerOpeningRequest(
     ctx.phoneNumber,
   );
   const mergedHistory = buildCarmenMergedHistory(recentContext, []);
+  turn.ctx.onAnswering?.();
   const carmenResponse = await withInboundPicture(
     whatsappPictureBucket(supabase),
     tenantId,

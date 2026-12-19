@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDeleteStageError,
+  formatLeadStatusValidationError,
   formatPipelineStageGuardError,
   formatUpdateStageError,
 } from "./leadPipelineStageErrors";
+
+describe("formatLeadStatusValidationError", () => {
+  it("returns Hebrew for invalid pipeline status 23514", () => {
+    const postgrestError = {
+      code: "23514",
+      message:
+        'Lead status "bogus" is not an active pipeline stage for tenant 00000000-0000-0000-0000-000000000001',
+    };
+
+    expect(formatLeadStatusValidationError(postgrestError)).toBe(
+      'הסטטוס "bogus" אינו שלב פעיל בצנרת הלידים. בחרו שלב מהרשימה.',
+    );
+  });
+});
 
 describe("formatPipelineStageGuardError", () => {
   it("returns a Hebrew message naming the stage and lead count for 23503", () => {

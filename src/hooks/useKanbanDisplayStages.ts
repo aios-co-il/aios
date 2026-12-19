@@ -27,6 +27,39 @@ const UNASSIGNED_KANBAN_STAGE: KanbanPipelineStage = {
   hexColor: "#f59e0b",
 };
 
+export function buildKanbanDisplayStages({
+  pipelineStages,
+  kanbanStageData,
+  stageCountMap,
+  filterStageIds,
+  stageFilterMode,
+}: {
+  pipelineStages: ReadonlyArray<KanbanPipelineStage>;
+  kanbanStageData?: Record<string, { totalCount: number }> | null;
+  stageCountMap?: Record<string, number> | null;
+  filterStageIds: ReadonlyArray<string>;
+  stageFilterMode: LeadValueFilterMode;
+}): ReadonlyArray<KanbanPipelineStage> {
+  const kanbanStages = pipelineStages.filter((stage) =>
+    leadMatchesStageFilter(stage.id, filterStageIds, stageFilterMode),
+  );
+  const orphanCount =
+    kanbanStageData?.[LEAD_PIPELINE_UNASSIGNED_STAGE_KEY]?.totalCount ??
+    stageCountMap?.[LEAD_PIPELINE_UNASSIGNED_STAGE_KEY] ??
+    0;
+  const showUnassigned =
+    orphanCount > 0 &&
+    leadMatchesStageFilter(
+      LEAD_PIPELINE_UNASSIGNED_STAGE_KEY,
+      filterStageIds,
+      stageFilterMode,
+    );
+  if (showUnassigned) {
+    return [...kanbanStages, UNASSIGNED_KANBAN_STAGE];
+  }
+  return kanbanStages;
+}
+
 export function useKanbanDisplayStages({
   pipelineStages,
   kanbanStageData,
@@ -44,32 +77,23 @@ export function useKanbanDisplayStages({
   selectedMobileStage: string;
   setSelectedMobileStage: (stageId: string) => void;
 }): ReadonlyArray<KanbanPipelineStage> {
-  const displayStages = useMemo(() => {
-    const kanbanStages = pipelineStages.filter((stage) =>
-      leadMatchesStageFilter(stage.id, filterStageIds, stageFilterMode),
-    );
-    const orphanCount =
-      kanbanStageData?.[LEAD_PIPELINE_UNASSIGNED_STAGE_KEY]?.totalCount ??
-      stageCountMap?.[LEAD_PIPELINE_UNASSIGNED_STAGE_KEY] ??
-      0;
-    const showUnassigned =
-      orphanCount > 0 &&
-      leadMatchesStageFilter(
-        LEAD_PIPELINE_UNASSIGNED_STAGE_KEY,
+  const displayStages = useMemo(
+    () =>
+      buildKanbanDisplayStages({
+        pipelineStages,
+        kanbanStageData,
+        stageCountMap,
         filterStageIds,
         stageFilterMode,
-      );
-    if (showUnassigned) {
-      return [...kanbanStages, UNASSIGNED_KANBAN_STAGE];
-    }
-    return kanbanStages;
-  }, [
-    pipelineStages,
-    kanbanStageData,
-    stageCountMap,
-    filterStageIds,
-    stageFilterMode,
-  ]);
+      }),
+    [
+      pipelineStages,
+      kanbanStageData,
+      stageCountMap,
+      filterStageIds,
+      stageFilterMode,
+    ],
+  );
 
   useEffect(() => {
     if (displayStages.length === 0) {

@@ -54,6 +54,9 @@ Deno.test({
               }
             : undefined,
       rest("GET", "tenant_integrations", [INTEGRATION]),
+      rest("GET", "lead_pipeline_stages", [
+        { stage_key: "new", label: "New", is_active: true, sort_order: 0 },
+      ]),
       rest("POST", "leads", (call) => [{ id: "L1", ...(call.body as object) }]),
       (call) =>
         call.url.includes("trigger-automation") ? { success: true } : undefined,

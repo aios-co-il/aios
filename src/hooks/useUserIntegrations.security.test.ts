@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  getClientIntegrationSelect,
+  TENANT_INTEGRATION_PUBLIC_COLUMNS,
   toClientIntegration,
 } from "../lib/tenantIntegrationsClient.ts";
 import {
@@ -48,14 +48,12 @@ test("report integration types are tenant-scoped for listing", () => {
   expect(REPORT_TENANT_SCOPED_INTEGRATION_TYPES.has("facebook")).toBeTruthy();
 });
 
+test("browser integration select never requests api_key", () => {
+  expect(TENANT_INTEGRATION_PUBLIC_COLUMNS.includes("api_key")).toBe(false);
+});
+
 for (const integrationType of GOOGLE_TYPES) {
   test(`useUserIntegrations pipeline strips secrets for ${integrationType}`, () => {
-    const select = getClientIntegrationSelect(integrationType);
-    expect(
-      !select.includes("api_key"),
-      `${integrationType} select must omit api_key`,
-    ).toBeTruthy();
-
     const dbRow = {
       id: `int-${integrationType}`,
       tenant_id: "tenant-arba",
@@ -67,7 +65,6 @@ for (const integrationType of GOOGLE_TYPES) {
         refresh_token: "1//secret-refresh-token",
         google_email: "ads@arba.co.il",
         connected_at: "2026-01-15T10:00:00Z",
-        needs_reauth: false,
         client_sites: { "client-1": "https://example.com/" },
         available_sites: [
           { siteUrl: "https://example.com/", permissionLevel: "siteOwner" },
@@ -85,7 +82,6 @@ for (const integrationType of GOOGLE_TYPES) {
       api_token_last_4: null,
     };
 
-    // Mirrors useUserIntegrations tenant-scoped mapping.
     const clientRows = [
       toClientIntegration(dbRow, { _isOwn: true, _sharedByName: null }),
       toClientIntegration(
@@ -103,10 +99,7 @@ for (const integrationType of GOOGLE_TYPES) {
   });
 }
 
-test("facebook integrations still expose api_key for legacy frontend flows", () => {
-  const select = getClientIntegrationSelect("facebook_lead_ads");
-  expect(select.includes("api_key")).toBeTruthy();
-
+test("Facebook integrations expose has_credential without api_key in the browser", () => {
   const client = toClientIntegration({
     id: "fb-1",
     tenant_id: "tenant-1",
@@ -114,10 +107,9 @@ test("facebook integrations still expose api_key for legacy frontend flows", () 
     is_active: true,
     api_key: "EAAB-legacy-page-token",
     settings: { page_name: "Demo Page" },
+    api_token_last_4: null,
   });
 
-  expect((client as { api_key?: string }).api_key).toBe(
-    "EAAB-legacy-page-token",
-  );
   expect(client.has_credential).toBe(true);
+  assertNoSecrets(client, "facebook");
 });
