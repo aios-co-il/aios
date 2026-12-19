@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Share2, CheckCircle2 } from "lucide-react";
@@ -8,7 +9,6 @@ interface SharedFacebookConnectionBannerProps {
   integration: {
     id: string;
     shared_from_integration_id?: string | null;
-    settings?: any;
   } | null;
 }
 
@@ -53,10 +53,9 @@ export function SharedFacebookConnectionBanner({
     return null;
   }
 
-  const sourceTenantName =
-    (sourceIntegration.tenants as any)?.name || "ארגון אחר";
-  const sourceSettings = sourceIntegration.settings as any;
-  const pageName = sourceSettings?.page_name;
+  const source = sharedFacebookSourceSchema.parse(sourceIntegration);
+  const sourceTenantName = source.tenants.name || "ארגון אחר";
+  const pageName = source.settings.page_name;
 
   return (
     <Alert className="bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800 text-right">
@@ -79,3 +78,14 @@ export function SharedFacebookConnectionBanner({
     </Alert>
   );
 }
+
+const sharedFacebookSourceSchema = z
+  .object({
+    tenants: z
+      .object({ name: z.string().optional().catch(undefined) })
+      .catch({}),
+    settings: z
+      .object({ page_name: z.string().optional().catch(undefined) })
+      .catch({}),
+  })
+  .catch({ tenants: {}, settings: {} });
