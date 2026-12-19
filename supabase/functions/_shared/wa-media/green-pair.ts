@@ -41,7 +41,8 @@ export async function greenPairOf(
   return data?.id ?? null;
 }
 
-/** Records that the message's file is the one already kept; no second copy is stored. */
+/** Records that the message's file is the one already kept; no second copy is stored, and a row
+ * another path wrote meanwhile is left as it is. */
 export async function linkMessageMedia(
   sb: DbClient,
   tenantId: string,
@@ -58,7 +59,7 @@ export async function linkMessageMedia(
       mime_type: media.mime,
       file_size: media.size,
     },
-    { onConflict: "tenant_id,message_id" },
+    { onConflict: "tenant_id,message_id", ignoreDuplicates: true },
   );
   if (error) {
     console.error(`[wa-media] link failed: ${error.message}`);
