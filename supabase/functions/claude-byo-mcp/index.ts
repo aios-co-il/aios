@@ -11,7 +11,9 @@
 // run-ai-agent applies their role, drops blocked tools and queues sends, deletes, access and
 // money changes in the org's approval queue (_shared/carmen-direct-tools.mjs). Plus pa_memory_read / pa_memory_write on
 // tenant_pa_memory for the token's org (pa_memory_write needs a write token): a write token holder can replace org-wide memory notes,
-// which later sessions read, so treat memory as untrusted input. See ./policy.ts.
+// which later sessions read, so treat memory as untrusted input. See ./policy.ts. And
+// whatsapp_reply for any scope: it answers only the WhatsApp chat that fired the session, gated
+// by that request's one-time key (./whatsapp-reply.ts).
 import {
   handleStreamableMcpRequest,
   isStreamableMcpPath,
@@ -35,6 +37,11 @@ import {
   toolText,
 } from "./rpc.ts";
 import { type Ctx, listTools, memoryTool, runDirect } from "./store.ts";
+import {
+  WHATSAPP_REPLY_TOOL,
+  whatsappReply,
+  whatsappReplyToolDef,
+} from "./whatsapp-reply.ts";
 
 const PROTOCOL_VERSION = "2024-11-05";
 const MAX_RESULT = 60_000;
@@ -54,7 +61,9 @@ async function callTool(
   const args = (params.arguments ?? {}) as Record<string, unknown>;
   try {
     let result: unknown;
-    if (isPaMemoryTool(name, ctx.scope)) {
+    if (name === WHATSAPP_REPLY_TOOL) {
+      result = await whatsappReply(ctx, args);
+    } else if (isPaMemoryTool(name, ctx.scope)) {
       result = await memoryTool(ctx, name, args);
     } else if (isToolInScope(name, ctx.scope)) {
       result =
@@ -91,7 +100,9 @@ async function handleRpc(msg: McpRpcMessage, ctx: Ctx): Promise<Response> {
       case "ping":
         return rpcResult(id, {});
       case "tools/list":
-        return rpcResult(id, { tools: await listTools(ctx) });
+        return rpcResult(id, {
+          tools: [...(await listTools(ctx)), whatsappReplyToolDef],
+        });
       case "tools/call":
         return await callTool(id, params, ctx);
       default:
