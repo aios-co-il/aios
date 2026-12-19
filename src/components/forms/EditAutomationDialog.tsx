@@ -1,3 +1,4 @@
+import { EDIT_AUTOMATION_TRIGGER_OPTIONS } from "./automationTriggerOptions";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
@@ -144,24 +145,6 @@ const LEAD_DATE_FIELDS = [
 ];
 
 const TASK_DATE_FIELDS = [{ value: "due_date", label: "תאריך יעד" }];
-
-const EDIT_TRIGGER_OPTIONS = [
-  { value: "task_assigned", label: "משימה שוייכה" },
-  { value: "task_collaborator_added", label: "קמפיינר נוסף למשימה" },
-  { value: "task_update_added", label: "עדכון נוסף למשימה" },
-  { value: "task_status_changed", label: "סטטוס משימה השתנה" },
-  { value: "lead_status_changed", label: "סטטוס ליד השתנה" },
-  { value: "lead_created", label: "ליד נוצר" },
-  { value: "client_created", label: "לקוח נוצר" },
-  { value: "client_status_changed", label: "סטטוס לקוח השתנה" },
-  { value: "onboarding_status_changed", label: "סטטוס קליטה השתנה" },
-  { value: "meeting_created", label: "נוצרה פגישה" },
-  { value: "task_calendar_created", label: "משימה נוספה ליומן" },
-  { value: "task_overdue", label: "משימה לא הושלמה בזמן" },
-  { value: "inbound_webhook_task", label: "קבלת משימה מ-Webhook" },
-  { value: "inbound_webhook_lead", label: "קליטת ליד מ-Webhook" },
-  { value: "report_alert_triggered", label: "התראת דוח פייסבוק" },
-];
 
 interface EditAutomationDialogProps {
   automation: any;
@@ -510,7 +493,7 @@ export function EditAutomationDialog({
                   <FormLabel>מתי להפעיל? אפשר לבחור כמה *</FormLabel>
                   <FormControl>
                     <TriggerTypeMultiSelect
-                      options={EDIT_TRIGGER_OPTIONS}
+                      options={EDIT_AUTOMATION_TRIGGER_OPTIONS}
                       value={field.value || []}
                       onChange={(next) => {
                         field.onChange(next);

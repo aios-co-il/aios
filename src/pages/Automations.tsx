@@ -1,3 +1,5 @@
+import { CampaignPulseTemplate } from "./Automations/CampaignPulseTemplate";
+import { isAutomationTrigger } from "@/lib/automationTriggers";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -487,6 +489,10 @@ export default function Automations() {
   // synthesis is a planned engine enhancement.
   const createCampaignPulseMutation = useMutation({
     mutationFn: async () => {
+      const triggerType: string = "scheduled_daily";
+      if (!isAutomationTrigger(triggerType)) {
+        throw new Error("Unsupported automation trigger: scheduled_daily");
+      }
       if (!tenantId) {
         throw new Error("No tenant");
       }
@@ -511,12 +517,12 @@ export default function Automations() {
           description:
             "סריקת בוקר יומית: קמפיינרית → SEO → אנליסטית → דוח. תבנית כבויה לעריכה.",
           tenant_id: tenantId,
-          trigger_type: "scheduled_daily",
+          trigger_type: triggerType,
           action_type: "notification",
           configuration: { hour: 8, minute: 0 },
           is_flow: true,
           active: false,
-        } as any)
+        })
         .select()
         .single();
       if (autoErr) {
@@ -1031,29 +1037,10 @@ export default function Automations() {
         </div>
       )}
 
-      {/* Campaign Pulse template */}
-      <div className="flex items-center gap-3 p-4 rounded-lg border bg-gradient-to-l from-orange-500/10 to-transparent">
-        <div className="p-2 rounded-full bg-orange-500/20">
-          <Zap className="h-5 w-5 text-orange-500" />
-        </div>
-        <div className="flex-1">
-          <p className="font-semibold text-sm">תבנית: Campaign Pulse</p>
-          <p className="text-xs text-muted-foreground">
-            סריקת בוקר יומית עם סקינז — קמפיינרית ← SEO ← אנליסטית ← דוח. נוצרת
-            כבויה לעריכה.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          variant="outline"
-          className="shrink-0 border-orange-500 text-orange-600 hover:bg-orange-50"
-          onClick={() => createCampaignPulseMutation.mutate()}
-          disabled={createCampaignPulseMutation.isPending}
-        >
-          <Plus className="h-4 w-4 ml-2" />
-          צור תבנית
-        </Button>
-      </div>
+      <CampaignPulseTemplate
+        onCreate={() => createCampaignPulseMutation.mutate()}
+        pending={createCampaignPulseMutation.isPending}
+      />
 
       {/* Meta WhatsApp lead welcome template */}
       <div className="flex items-center gap-3 p-4 rounded-lg border bg-gradient-to-l from-emerald-500/10 to-transparent">
