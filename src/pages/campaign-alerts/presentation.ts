@@ -1,5 +1,6 @@
 import type { Json } from "@/integrations/supabase/types";
-import { asJsonObject } from "@/lib/jsonFields";
+import { z } from "zod";
+
 export const ALERT_FILTERS = ["all", "critical", "warning", "info"] as const;
 
 /** Whether the saved alert filter is one offered by the UI. */
@@ -11,10 +12,7 @@ export type AlertFilter = (typeof ALERT_FILTERS)[number];
 
 /** Read the alert message displayed by the alert card. */
 export function getAlertMessage(details: Json): string | number | null {
-  const message = asJsonObject(details).message;
-  return typeof message === "string" || typeof message === "number"
-    ? message
-    : null;
+  return alertDetailsSchema.parse(details).message;
 }
 
 export const severityConfig = {
@@ -63,3 +61,15 @@ export type Alert = {
   resolved_at: string | null;
   created_at: string;
 };
+
+const alertDetailsSchema = z
+  .object({
+    message: z
+      .union([
+        z.string(),
+        z.custom<number>((value) => typeof value === "number"),
+      ])
+      .nullable()
+      .catch(null),
+  })
+  .catch({ message: null });
