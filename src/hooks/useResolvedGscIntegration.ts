@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserIntegrations } from "@/hooks/useUserIntegrations";
 import { seoDomainsMatch } from "@/lib/seoDomain";
+import { readGscSettings } from "./seo-scope/gscSettings";
 
 export interface ResolvedGscIntegration {
   /** GSC integration ID to use for fetch-gsc-data calls. Null when nothing is available. */
@@ -61,17 +62,13 @@ export function useResolvedGscIntegration(params: {
     if (!personalIntegrations.length || !clientId) {
       return false;
     }
-    return personalIntegrations.some((i: any) => {
-      const settings = i?.settings || {};
-      const mapped: string | null = settings?.client_sites?.[clientId] || null;
-      const availableSites: Array<any> = Array.isArray(
-        settings?.available_sites,
-      )
-        ? settings.available_sites
-        : [];
+    return personalIntegrations.some((i) => {
+      const settings = readGscSettings(i?.settings);
+      const mapped = settings.client_sites.get(clientId) || null;
+      const availableSites = settings.available_sites;
 
       const meta = mapped
-        ? availableSites.find((s: any) => s?.siteUrl === mapped)
+        ? availableSites.find((s) => s.siteUrl === mapped)
         : null;
       const mappedIsUsable =
         !!mapped && (!meta || meta.permissionLevel !== "siteUnverifiedUser");
