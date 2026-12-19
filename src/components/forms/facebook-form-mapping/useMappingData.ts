@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
-import { isRecord } from "@functions/_shared/is-record";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -118,9 +117,13 @@ function readFacebookSettings(
     return null;
   }
   const mappings = value.form_mappings;
+  const validMappings = z.record(z.unknown()).safeParse(mappings).success;
   return {
     ...value,
-    form_mappings: isRecord(mappings) ? mappings : undefined,
+    // The container is validated; keep the original DB JSON and its own keys.
+    form_mappings: validMappings
+      ? (mappings as StoredFacebookSettings["form_mappings"])
+      : undefined,
   };
 }
 

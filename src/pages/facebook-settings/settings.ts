@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isRecord } from "../../../supabase/functions/_shared/is-record";
 import { parseFacebookPages } from "./parseFacebookPages";
 
 /** Preserve legacy numeric display settings without exposing untyped fields. */
@@ -28,7 +27,11 @@ const facebookDisplaySettingsSchema = z
     pages: z.unknown().transform(parseFacebookPages),
     form_mappings: z
       .unknown()
-      .transform((value) => (isRecord(value) ? Object.keys(value) : [])),
+      .transform((value) =>
+        z.record(z.unknown()).safeParse(value).success
+          ? Object.keys(value ?? {})
+          : [],
+      ),
   })
   .transform(({ form_mappings, ...settings }) => ({
     ...settings,
