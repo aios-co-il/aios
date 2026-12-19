@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isRecord } from "../../supabase/functions/_shared/is-record.ts";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -170,5 +169,5 @@ const tenantIntegrationRowSchema = z.object({
   tenant_id: z.string(),
   integration_type: z.string(),
   user_id: z.string().nullish(),
-  settings: z.unknown().refine(isRecord).nullish(),
+  settings: z.record(z.unknown()).nullish(),
 });
