@@ -18,24 +18,27 @@ Deno.test("parseOrgMinimePack defaults to classic", () => {
   assertEquals(parseOrgMinimePack({ pack: "classic" }), CLASSIC_MINIME_PACK);
 });
 
-Deno.test("לילו maps the requested skills to shipped JPEG paths", () => {
+Deno.test("לילו maps all eleven roles to their shipped portraits", () => {
   const root = "/brand/minime-packs/lilo";
   const expect = (slug: string, path: string) =>
     assertStrictEquals(minimePackPortraitUrl(LILO_MINIME_PACK, slug), path);
 
-  expect("marketing_manager", `${root}/marketing_manager.jpg`);
-  expect("campaigner", `${root}/campaigner.jpg`);
-  expect("web_builder", `${root}/web_builder.jpg`);
-  expect("automator", `${root}/automator.jpg`);
-  expect("creative_direct", `${root}/creative_direct.jpg`);
-  expect("creative_studio", `${root}/creative_direct.jpg`);
-  expect("copywriter", `${root}/copywriter.jpg`);
-  expect("cfo", `${root}/cfo.jpg`);
+  expect("marketing_manager", `${root}/marketing_manager.webp`);
+  expect("campaigner", `${root}/campaigner.webp`);
+  expect("web_builder", `${root}/web_builder.webp`);
+  expect("automator", `${root}/automator.webp`);
+  expect("creative_direct", `${root}/creative_direct.webp`);
+  expect("creative_studio", `${root}/creative_direct.webp`);
+  expect("copywriter", `${root}/copywriter.webp`);
+  expect("cfo", `${root}/cfo.webp`);
   assertStrictEquals(
     minimePackMeetingBotUrl(LILO_MINIME_PACK),
     `${root}/meeting_bot.jpg`,
   );
-  assertEquals(minimePackPortraitUrl(LILO_MINIME_PACK, "seo"), null);
+  expect("seo", `${root}/seo.webp`);
+  expect("analyst", `${root}/analyst.webp`);
+  expect("video_director", `${root}/video_director.webp`);
+  expect("video_editor", `${root}/video_editor.webp`);
 });
 
 Deno.test("minimePackRoleSlug resolves members", () => {
@@ -66,7 +69,7 @@ Deno.test("orgMinimePack", async (t) => {
 Deno.test("minimePackMainUrl", () => {
   assertEquals(
     minimePackMainUrl(LILO_MINIME_PACK),
-    "/brand/minime-packs/lilo/marketing_manager.jpg",
+    "/brand/minime-packs/lilo/marketing_manager.webp",
   );
   assertEquals(minimePackMainUrl(CLASSIC_MINIME_PACK), null);
 });
