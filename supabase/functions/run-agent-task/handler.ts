@@ -1,3 +1,4 @@
+import { normalizeCheckpoint } from "./checkpoint.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { extractCampaignShutdownJob } from "../_shared/client-campaign-shutdown.ts";
 import { requireAuth } from "../_shared/security.ts";
@@ -13,7 +14,7 @@ import { callRunAiAgent, commandTextFor } from "./steps/call-agent.ts";
 import { runCampaignShutdown } from "./steps/campaign-shutdown.ts";
 import { requireTaskAgent } from "./steps/find-agent.ts";
 import { deliverReminder } from "./steps/reminder.ts";
-import { respond, type TaskCheckpoint, type TaskRun } from "./task-run.ts";
+import { respond, type TaskRun } from "./task-run.ts";
 
 /** Runs one agent_tasks row for an authorised caller: a reminder, a shutdown job, or an AI run. */
 export async function handleTask(req: Request): Promise<Response> {
@@ -84,7 +85,7 @@ async function startRun(
     })
     .eq("id", taskId);
 
-  const checkpoint = (task.result as TaskCheckpoint | null) || {};
+  const checkpoint = normalizeCheckpoint(task.result);
   const runCount = (task.run_count || 0) + 1;
   await supabase
     .from("agent_tasks")
