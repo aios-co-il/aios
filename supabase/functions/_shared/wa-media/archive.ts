@@ -4,8 +4,8 @@
  * (`fetchAllowed`), within the bucket's size limit. Later calls reuse the kept file.
  */
 import {
-  type Fetcher,
   fetchAllowed,
+  type Fetcher,
   type PictureFetchRefusal,
   readCapped,
 } from "../carmen/whatsapp-picture/fetch.ts";
@@ -14,6 +14,7 @@ import type { DbClient } from "../supabase-clients.ts";
 import { MAX_WA_MEDIA_BYTES, servedType } from "./media-type.ts";
 import { messageMediaSource } from "./source.ts";
 import { keepMessageMedia } from "./keep.ts";
+import { pairedGreenMedia } from "./green-pair.ts";
 
 export { WA_MEDIA_BUCKET } from "./keep.ts";
 
@@ -56,7 +57,9 @@ export async function archiveMessageMedia(
   const apiKey = await lineApiKey(sb, tenantId, message.data);
   const source = messageMediaSource(message.data, apiKey);
   if (!source) {
-    return { ok: false, refusal: "no_media" };
+    return await pairedGreenMedia(sb, tenantId, messageId, message.data, (id) =>
+      archiveMessageMedia(sb, tenantId, id, fetcher),
+    );
   }
 
   const download = await downloadFile(
