@@ -159,6 +159,7 @@ export async function routePrivateToProject(
     voiceNote: isVoiceNoteText(message.messageText),
     files: await sharePicture(sb, message.tenantId, message.picture),
     park: !trigger.byDefault,
+    watch: { integrationId: message.integrationId },
   });
   if (carmenTakesOver(trigger, outcome)) {
     return { handled: false };

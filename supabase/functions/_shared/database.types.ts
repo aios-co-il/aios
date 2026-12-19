@@ -4952,6 +4952,7 @@ export type Database = {
           summary_job: Json | null
           tenant_id: string
           user_id: string
+          watch: Json | null
         }
         Insert: {
           channel: string
@@ -4969,6 +4970,7 @@ export type Database = {
           summary_job?: Json | null
           tenant_id: string
           user_id: string
+          watch?: Json | null
         }
         Update: {
           channel?: string
@@ -4986,6 +4988,7 @@ export type Database = {
           summary_job?: Json | null
           tenant_id?: string
           user_id?: string
+          watch?: Json | null
         }
         Relationships: [
           {
