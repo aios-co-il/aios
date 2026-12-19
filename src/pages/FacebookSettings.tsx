@@ -1,3 +1,4 @@
+import { testFacebookWebhook } from "./facebook-settings/testWebhook";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -346,29 +347,8 @@ export default function FacebookSettings() {
 
   // Test webhook mutation
   const testWebhookMutation = useMutation({
-    mutationFn: async () => {
-      const settings = readFacebookDisplaySettings(
-        leadAdsIntegration?.settings,
-      );
-      const pageId = settings.page_id;
-      const firstFormId = settings.formIds[0];
-
-      const { data, error } = await supabase.functions.invoke(
-        "test-facebook-lead-webhook",
-        {
-          body: {
-            page_id: pageId,
-            form_id: firstFormId,
-            tenant_id: currentTenant?.id,
-          },
-        },
-      );
-
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
+    mutationFn: () =>
+      testFacebookWebhook(leadAdsIntegration?.settings, currentTenant?.id),
     onSuccess: (data) => {
       if (data?.success) {
         toast.success(`ליד טסט נוצר בהצלחה! ID: ${data.lead_id}`);

@@ -10,43 +10,31 @@ export function rawFormMappings(
   return isRecord(mappings) ? { ...mappings } : {};
 }
 
-/** Readable form mappings; entries that are not objects are skipped. */
+/** Keep every saved form removable, with safe editor defaults for rejected entries. */
 export function parseFormMappings(
   settings: StoredFacebookSettings | null,
 ): Record<string, StoredFormMapping> {
-  const result: Record<string, StoredFormMapping> = {};
-  for (const [formId, value] of Object.entries(rawFormMappings(settings))) {
-    const mapping = storedFormMappingSchema.safeParse(value);
-    if (mapping.success) {
-      result[formId] = mapping.data;
-    }
-  }
-  return result;
+  return Object.fromEntries(
+    Object.entries(rawFormMappings(settings)).map(
+      ([formId, value]): [string, StoredFormMapping] => [
+        formId,
+        storedFormMappingSchema.parse(isRecord(value) ? value : {}),
+      ],
+    ),
+  );
 }
 
 /** Lead-form endpoint data at the frontend's untyped invoke boundary. */
 export function parseLeadForms(value: unknown) {
-  return z
-    .object({
-      forms: z
-        .array(
-          z.object({
-            id: z.string(),
-            name: z.string(),
-            status: z.string(),
-            fields: z.array(
-              z.object({
-                key: z.string(),
-                label: z.string(),
-                type: z.string(),
-              }),
-            ),
-          }),
-        )
-        .optional()
-        .default([]),
-    })
+  const { forms } = z
+    .object({ forms: z.array(z.unknown()).catch([]) })
     .parse(value || {});
+  return {
+    forms: forms.flatMap((form) => {
+      const parsed = leadFormSchema.safeParse(form);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  };
 }
 
 /** Keep settings extensions and the existing mapping object identity at the read boundary. */
@@ -86,6 +74,29 @@ export type StoredFormMapping = FormMapping & {
 };
 
 const optString = z.string().optional().catch(undefined);
+
+const leadFieldSchema = z
+  .object({
+    key: z.string().min(1),
+    label: z.string().catch(""),
+    type: z.string().catch(""),
+  })
+  .transform((field) => ({ ...field, label: field.label || field.key }));
+
+const leadFormSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().catch(""),
+  status: z.string().catch(""),
+  fields: z
+    .array(z.unknown())
+    .catch([])
+    .transform((fields) =>
+      fields.flatMap((field) => {
+        const parsed = leadFieldSchema.safeParse(field);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    ),
+});
 
 const nullableString = z.string().nullable().catch(null);
 

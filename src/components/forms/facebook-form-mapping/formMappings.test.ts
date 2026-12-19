@@ -17,9 +17,10 @@ describe("facebook form mappings", () => {
     },
   };
 
-  it("parses object mappings and skips malformed entries", () => {
+  it("parses mappings and retains malformed entries as removable forms", () => {
     const parsed = parseFormMappings(settings);
-    expect(Object.keys(parsed)).toEqual(["f1"]);
+    expect(Object.keys(parsed)).toEqual(["f1", "f2"]);
+    expect(parsed.f2.field_mappings).toEqual({});
     expect(parsed.f1).toMatchObject({
       field_mappings: { email: "email" },
       agency_id: "a1",
