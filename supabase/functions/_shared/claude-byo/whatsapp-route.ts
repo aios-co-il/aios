@@ -7,12 +7,14 @@
  */
 import type { DbClient } from "../supabase-clients.ts";
 import { phoneListed } from "../project-routes/phones.ts";
+import { routeWhatsAppDirect } from "../agent-channel/whatsapp-direct.ts";
+import type { DirectMessage } from "../agent-channel/whatsapp-direct-types.ts";
 
 /** A routine route of the org, as tenant_claude_routes holds it. */
 export type TenantClaudeRoute = {
   id: string;
   wake_word: string;
-  allowed_phones: string[];
+  allowed_phones: Array<string>;
 };
 
 /** The message for a routine route, as the webhook resolved it. */
@@ -120,4 +122,29 @@ export async function routeToTenantClaude(
     console.error("[claude-byo] whatsapp routing failed:", e);
     return { matched: false };
   }
+}
+
+/**
+ * Private-chat routing (project-routes/private.ts) after the project routes: the org's own
+ * Claude when its wake word and an allowed phone match, else Claude Direct's words. A matched
+ * message whose fire failed is still handled, with an ack that says so, so Carmen does not
+ * answer it instead.
+ */
+export async function routeOrgClaudeOrDirect(
+  sb: DbClient,
+  msg: TenantClaudeMessage & DirectMessage,
+): Promise<
+  { handled: false } | { handled: true; provider: string; ack: string }
+> {
+  const outcome = await routeToTenantClaude(sb, msg);
+  if (!outcome.matched) {
+    return routeWhatsAppDirect(msg);
+  }
+  return outcome.fired
+    ? { handled: true, provider: "tenant_claude", ack: "" }
+    : {
+        handled: true,
+        provider: "tenant_claude_failed",
+        ack: "❌ לא הצלחתי להעביר את ההודעה ל-Claude של הארגון. נסו שוב בעוד רגע.",
+      };
 }
