@@ -1,14 +1,16 @@
+import type { ClaudeToolArguments } from "./input.ts";
 import { requestDevTaskTool } from "./request-dev-task.ts";
 import { askClaudeTool } from "./ask-claude.ts";
 
 /** Runs one tools/call through its tool's handler. */
 export async function handleToolCall(
-  name: string,
-  args: Record<string, any>,
+  name: unknown,
+  args: ClaudeToolArguments,
   ctx: { tenantId: string | null; agentId: string | null },
 ): Promise<string> {
-  const handler = Object.hasOwn(TOOL_HANDLERS, name)
-    ? TOOL_HANDLERS[name]
+  const key = String(name);
+  const handler = Object.hasOwn(TOOL_HANDLERS, key)
+    ? TOOL_HANDLERS[key]
     : undefined;
   if (handler) {
     return await handler(args, ctx);
@@ -21,7 +23,7 @@ export async function handleToolCall(
 export const TOOL_HANDLERS: Record<
   string,
   (
-    args: Record<string, any>,
+    args: ClaudeToolArguments,
     ctx: { tenantId: string | null; agentId: string | null },
   ) => Promise<string>
 > = {

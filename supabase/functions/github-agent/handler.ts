@@ -1,3 +1,4 @@
+import type { Database } from "../_shared/database.types.ts";
 // The served request: CORS preflight, caller check (caller-access.ts), then
 // one action. A user call acts as that user; an internal service-role call
 // carries no user (requested_by and user_id stay null).
@@ -13,6 +14,7 @@ import { callerDenied } from "./caller-access.ts";
 import { type AgentRequest, corsHeaders } from "./config.ts";
 import { getGithubToken } from "./github-token.ts";
 
+/** Check the caller before dispatching one tenant-scoped GitHub action. */
 export async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -33,7 +35,10 @@ export async function handle(req: Request): Promise<Response> {
       throw new Error("Missing authorization header");
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
     const token = authHeader.replace("Bearer ", "");
 
     // Internal calls from run-ai-agent come in with the service-role key as

@@ -12,6 +12,7 @@
 import { isSuperAdmin } from "../automation-run-auth.ts";
 import type { DbClient } from "../supabase-clients.ts";
 import { asUuidOrNull } from "../uuid.ts";
+import { isTenantMemberUsing } from "./tenant-membership.ts";
 
 export type TenantUserAccess = { member: boolean; superAdmin: boolean };
 
@@ -85,19 +86,16 @@ export async function isTenantMember(
   tenantId: string,
   userId: string,
 ): Promise<boolean> {
-  if (!asUuidOrNull(tenantId) || !asUuidOrNull(userId)) {
-    return false;
-  }
-  const { data, error } = await sb
-    .from("tenant_users")
-    .select("user_id")
-    .eq("tenant_id", tenantId)
-    .eq("user_id", userId)
-    .limit(1);
-  if (error) {
-    throw new Error(`tenant_users lookup failed: ${error.message}`);
-  }
-  return (data ?? []).length > 0;
+  return await isTenantMemberUsing(tenantId, userId, async () => {
+    const { data, error } = await sb
+      .from("tenant_users")
+      .select("user_id")
+      .eq("tenant_id", tenantId)
+      .eq("user_id", userId)
+      .limit(1);
+
+    return { data, error };
+  });
 }
 
 /** The message of an Error or of a PostgREST error object. */

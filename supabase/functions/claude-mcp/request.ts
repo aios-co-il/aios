@@ -1,3 +1,5 @@
+import { readClaudeRequest } from "./requestBody.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { PROTOCOL_VERSION, SERVER_INFO, corsHeaders } from "./config.ts";
 import { TOOLS } from "./tools/schemas.ts";
 import { rpcError, rpcResult } from "./rpc.ts";
@@ -25,14 +27,14 @@ export async function handleRequest(req: Request): Promise<Response> {
     );
   }
 
-  let msg: any;
+  let raw: unknown;
   try {
-    msg = await req.json();
+    raw = await req.json();
   } catch {
     return rpcError(null, -32700, "Parse error");
   }
 
-  const { id, method, params } = msg ?? {};
+  const { id, method, params } = readClaudeRequest(raw);
 
   // Shared-secret gate, fails closed: every caller must present
   // CLAUDE_MCP_BEARER (Carmen's MCP client forwards the connection's bearer
@@ -67,16 +69,16 @@ export async function handleRequest(req: Request): Promise<Response> {
         return rpcResult(id, { tools: TOOLS });
 
       case "tools/call": {
-        const name = params?.name as string;
-        const args = (params?.arguments ?? {}) as Record<string, any>;
+        const name = params.name;
+        const args = params.arguments;
         try {
           const ctx = await resolveContext(bearerFrom(req));
           const text = await handleToolCall(name, args, ctx);
           return rpcResult(id, { content: [{ type: "text", text }] });
-        } catch (e: any) {
+        } catch (e) {
           // Surface tool failures as an MCP tool error so the agent sees them.
           return rpcResult(id, {
-            content: [{ type: "text", text: `❌ ${String(e?.message ?? e)}` }],
+            content: [{ type: "text", text: `❌ ${getErrorMessage(e)}` }],
             isError: true,
           });
         }
@@ -85,8 +87,8 @@ export async function handleRequest(req: Request): Promise<Response> {
       default:
         return rpcError(id, -32601, `Method not found: ${method}`);
     }
-  } catch (e: any) {
-    console.error("[claude-mcp]", e?.message ?? e);
-    return rpcError(id, -32603, `Internal error: ${String(e?.message ?? e)}`);
+  } catch (e) {
+    console.error("[claude-mcp]", getErrorMessage(e));
+    return rpcError(id, -32603, `Internal error: ${getErrorMessage(e)}`);
   }
 }

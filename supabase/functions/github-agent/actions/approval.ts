@@ -1,11 +1,14 @@
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { Database } from "../../_shared/database.types.ts";
 import { type AgentRequest, corsHeaders } from "../config.ts";
 import { handleFixCode } from "./fix-code.ts";
 
 // ==========================================
 // Handle approval/rejection
 // ==========================================
+/** Record the tenant-scoped approval decision before any approved fix. */
 export async function handleApproval(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   request: AgentRequest,
   userId: string | null,
   tenantId: string,

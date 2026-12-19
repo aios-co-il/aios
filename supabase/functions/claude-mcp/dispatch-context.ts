@@ -1,11 +1,14 @@
+import type { Database } from "../_shared/database.types.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
 import { SUPABASE_SERVICE_ROLE_KEY, SUPABASE_URL } from "./config.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
+/** Create the existing service client with its generated database contract. */
 function sbClient() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return null;
   }
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });
 }
@@ -13,6 +16,7 @@ function sbClient() {
 // MEMORY: pull the last few Carmen → Claude dispatches for this tenant so a fresh
 // routine session knows what was already asked (and where it landed) instead of
 // starting cold. Returns a prompt block, or '' when there's nothing / no tenant.
+/** Recall the tenant's recent dispatches before preparing the routine prompt. */
 export async function recentDispatchContext(
   tenantId: string | null,
 ): Promise<string> {
@@ -30,7 +34,7 @@ export async function recentDispatchContext(
       .eq("tenant_id", tenantId)
       .order("created_at", { ascending: false })
       .limit(5);
-    const rows = (data || []) as Array<any>;
+    const rows = data || [];
     if (!rows.length) {
       return "";
     }
@@ -55,7 +59,7 @@ export async function recentDispatchContext(
   } catch (e) {
     console.error(
       "[claude-mcp] recentDispatchContext failed:",
-      (e as any)?.message ?? e,
+      getErrorMessage(e),
     );
     return "";
   }
@@ -63,6 +67,7 @@ export async function recentDispatchContext(
 
 // VISIBILITY (durable): persist the dispatch so David has a record of what Carmen
 // asked + the live session URL, and future sessions can recall it. Never throws.
+/** Record the dispatch for the tenant's durable activity history. */
 export async function logDispatch(args: {
   tenantId: string | null;
   agentId: string | null;
@@ -87,6 +92,6 @@ export async function logDispatch(args: {
       session_url: args.sessionUrl || null,
     });
   } catch (e) {
-    console.error("[claude-mcp] logDispatch failed:", (e as any)?.message ?? e);
+    console.error("[claude-mcp] logDispatch failed:", getErrorMessage(e));
   }
 }

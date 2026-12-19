@@ -1,3 +1,4 @@
+import type { Tables } from "../../database.types.ts";
 import { markParliamentFailed, type ParliamentState } from "../logic.ts";
 import { serviceClient } from "../store.ts";
 import { stateFromRun } from "./state.ts";
@@ -5,7 +6,7 @@ import { stateFromRun } from "./state.ts";
 /** The conversation's running parliament run and its state. */
 export async function loadRunningParliament(conversationId: string): Promise<{
   sb: ReturnType<typeof serviceClient>;
-  run: any | null;
+  run: Tables<"agent_runs"> | null;
   state: ParliamentState | null;
 }> {
   const sb = serviceClient();

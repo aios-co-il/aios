@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { Database } from "../../_shared/database.types.ts";
 import { requiresApproval } from "./approval-decision.ts";
 import { AI_GATEWAY_URL, type AgentRequest, corsHeaders } from "../config.ts";
 import { getUserContext } from "../user-context.ts";
@@ -7,7 +9,7 @@ import { getUserContext } from "../user-context.ts";
 // ==========================================
 /** Analyze a support request and queue actions only after normalizing approval. */
 export async function handleChatSupport(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   request: AgentRequest,
   userId: string | null,
   tenantId: string,

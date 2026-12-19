@@ -1,10 +1,14 @@
+import type { Tables } from "../../database.types.ts";
 import type { SendContext } from "../types.ts";
 import { type ParliamentState, parseBrainRoute } from "../logic.ts";
 import { serviceClient } from "../store.ts";
 
 /** The send context of a stored run, for launching more seat rounds. */
 export async function rebuildCtx(
-  run: any,
+  run: Pick<
+    Tables<"agent_runs">,
+    "tenant_id" | "user_id" | "agent_id" | "goal"
+  >,
   conversationId: string,
   state: ParliamentState,
 ): Promise<SendContext> {
