@@ -29,6 +29,7 @@ import { postManusWaSend, senderAccepted } from "../whatsapp/manus-send.ts";
 import type { InboundPicture } from "../carmen/whatsapp-picture/turn.ts";
 import { shouldSkipPrivateSelfEcho } from "./private-self-echo.ts";
 import { isVoiceTranscriptionFailure } from "../wa-voice-resolve.ts";
+import { routeToTenantClaude } from "../claude-byo/whatsapp-route.ts";
 
 /** One private message, as the WhatsApp webhook resolved it. */
 export type PrivateMessage = {
@@ -68,9 +69,14 @@ export async function routePrivateMessage(
     const project = await routePrivateToProject(sb, message);
     const routed = project.handled
       ? project
-      : await routeWhatsAppDirect(message);
+      : ((await routeToOrgClaude(sb, message)) ??
+        (await routeWhatsAppDirect(message)));
     if (routed.handled && !project.handled) {
-      await settleReaction(message.inbound, REACTION.done);
+      const failed = routed.provider === "tenant_claude_failed";
+      await settleReaction(
+        message.inbound,
+        failed ? REACTION.failed : REACTION.done,
+      );
     }
     if (routed.handled && routed.ack) {
       await sendAck(message, routed.ack);
@@ -80,6 +86,24 @@ export async function routePrivateMessage(
     console.error("[project-routes] private routing failed:", error);
     return { handled: false };
   }
+}
+
+/** The org's own Claude (AIOS × Claude), when its wake word and an allowed phone match. */
+async function routeToOrgClaude(
+  sb: DbClient,
+  message: PrivateMessage,
+): Promise<PrivateRouting | null> {
+  const outcome = await routeToTenantClaude(sb, message);
+  if (!outcome.matched) {
+    return null;
+  }
+  return outcome.fired
+    ? { handled: true, provider: "tenant_claude", ack: "" }
+    : {
+        handled: true,
+        provider: "tenant_claude_failed",
+        ack: "❌ לא הצלחתי להעביר את ההודעה ל-Claude של הארגון. נסו שוב בעוד רגע.",
+      };
 }
 
 /** Sends the ack to the chat; a failed send is logged, the hand-off already happened. */
