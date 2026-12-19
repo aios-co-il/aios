@@ -2,11 +2,14 @@
 
 A small native Kotlin app: say "היי כרמן" or "היי מיני מי" on the phone ("היי לילו" talks to the Claude project named "לילו"), hear typing and "אני כבר איתך", then talk live
 with Carmen. Phase 1 (AIO-348) is the wake word; phase 2 (AIO-352) connects it to Carmen's brain
-through the same Realtime session the web Command Center uses. The home screen is Carmen herself, in
-the organization's style (the glass orb by default, the Mini Me, or her approved character, set on the web under
-Settings → Branding → סגנון כרמן), **דברו עם כרמן** for a live conversation by tap, and the wake word
-listening switch. The system's Command Center (chat and live conversation) opens from there in a
-web view. Sign-in (email or Google) and settings use the AIOS
+through the same Realtime session the web Command Center uses. The app has three screens behind
+bottom tabs (`AppTabs.kt`), all in one look (`values/themes.xml`): **שיחה**, the home, one
+conversation with Carmen in the organization's style (the glass orb by default, the Mini Me, or her
+approved character, set on the web under Settings → Branding → סגנון כרמן) whose composer types,
+dictates (mic) or starts a live conversation (the wave button, shown while nothing is typed), and
+which shows a live conversation's transcript when it ends; **משימות**, the user's AIOS tasks in the
+app's organization; and **הגדרות**, with the wake word listening switch and a link to the system's
+Command Center in a web view. Sign-in (email or Google) and settings use the AIOS
 look of the web app's `/auth`. Test report and Go/No-Go:
 [`docs/wake-word-test-report.md`](docs/wake-word-test-report.md).
 
@@ -38,14 +41,14 @@ the Production app needs one uninstall first.
 2. Open **Carmen** (or **Carmen Staging**) and sign in with your AIOS email and password, or with
    Google. Google returns to the app through `carmen-aios://auth/…` (Staging:
    `carmen-aios-staging://`), which must be in the Supabase Auth redirect list (`supabase/config.toml`).
-3. The home screen is Carmen. Allow microphone and notifications; wake word listening turns on
-   the first time, and the **האזנה ל"היי כרמן" או "היי מיני מי"** switch turns it on or off.
+3. The app opens on the chat. Allow microphone and notifications; wake word listening turns on
+   the first time, and **הגדרות** turns it on or off.
 4. In **הגדרות**, tap **הגדרות חיסכון בסוללה** and set Carmen to _Unrestricted_, and on Android
    14+ allow full-screen notifications, so the Carmen screen opens over the lock screen.
-5. Say "היי כרמן" (or "היי מיני מי") or tap **דברו עם כרמן**: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
+5. Say "היי כרמן" (or "היי מיני מי") or tap the wave button in the chat: Carmen says "אני כבר איתך", greets once connected, and listens. Tap **סגור**
    to end the conversation, or **זו הפעלת שווא** to record a false activation; 45 seconds of
-   silence also ends it. **כתבו לכרמן** opens a typed chat (its mic button dictates into the input), and **מרכז הפיקוד** the system's
-   Command Center.
+   silence also ends it, and its transcript joins the chat. In the chat the mic button dictates into
+   the input; **הגדרות → פתיחת מרכז הפיקוד** opens the system's Command Center.
 
 Stop listening from the switch or from the notification's **עצור האזנה** action.
 
@@ -66,12 +69,14 @@ Stop listening from the switch or from the notification's **עצור האזנה*
 | Carmen's brain (`run-ai-agent` stream)                             | `CarmenBrain.kt`                               |
 | Project answers read aloud during a call, "היי לילו" calls         | `ProjectReplies.kt`, `ProjectCall.kt`          |
 | Carmen screen state and transcript                                 | `CarmenSession.kt`, `CarmenActivity.kt`        |
-| Home screen: portrait, talk button, listening switch               | `MainActivity.kt`                              |
-| Typed chat with Carmen (same brain as the system chat)             | `ChatActivity.kt`                              |
+| Launcher entry: sign-in or the chat                                | `MainActivity.kt`                              |
+| Bottom tabs: chat, tasks, settings                                 | `AppTabs.kt`, `layout/app_tabs.xml`            |
+| Chat tab: typing, dictation, live call button, call transcripts    | `ChatActivity.kt`, `LivePermissions.kt`        |
+| Tasks tab (user's tasks in the app's organization)                 | `TasksActivity.kt`, `TaskList.kt`              |
 | Chat dictation (record, `transcribe-voice`, text into the input)   | `ChatDictation.kt`, `ChatActivity.kt`          |
 | Command Center web view, one sign-in for both                      | `CommandCenterActivity.kt`                     |
 | Carmen portrait animation                                          | `CarmenPortrait.kt`                            |
-| Settings and test screen                                           | `SettingsActivity.kt`                          |
+| Settings tab and test log                                          | `SettingsActivity.kt`                          |
 | Sign-in screen and Google sign-in callback                         | `SignInActivity.kt`, `AuthCallbackActivity.kt` |
 
 The wake word runs on the phone only (`SpeechModelStore.kt` downloads its model once). Audio goes to OpenAI only during a conversation after the

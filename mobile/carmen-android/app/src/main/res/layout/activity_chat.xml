@@ -1,36 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app's home: one conversation, written to, dictated to or called live from the composer. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/carmen_background"
     android:layoutDirection="rtl"
     android:orientation="vertical">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:background="@color/carmen_card"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
+    <LinearLayout style="@style/Carmen.TopBar">
 
         <ImageView
             android:id="@+id/chat_avatar"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="10dp"
             android:contentDescription="@string/app_name"
             android:src="@drawable/carmen_orb_icon" />
 
         <TextView
             android:id="@+id/chat_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:text="@string/carmen_name"
-            android:textColor="@color/carmen_text"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            style="@style/Carmen.ScreenTitle"
+            android:text="@string/carmen_name" />
+
+        <Button
+            android:id="@+id/chat_organization_button"
+            style="@style/Carmen.Pill" />
     </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/carmen_line" />
 
     <ScrollView
         android:id="@+id/chat_scroll"
@@ -46,71 +47,84 @@
             android:padding="16dp" />
     </ScrollView>
 
-    <!-- The pictures attached to the next message, filled by ChatActivity.showAttached. -->
-    <HorizontalScrollView
-        android:id="@+id/chat_pictures_scroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/carmen_card"
-        android:paddingHorizontal="10dp"
-        android:paddingTop="10dp"
-        android:scrollbars="none"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:id="@+id/chat_pictures"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/carmen_card"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/composer_card"
+        android:orientation="vertical"
         android:padding="10dp">
 
-        <ImageButton
-            android:id="@+id/chat_attach"
-            android:layout_width="44dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="4dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/chat_attach"
-            android:src="@drawable/ic_attach_picture" />
+        <!-- The pictures attached to the next message, filled by ChatActivity.showAttached. -->
+        <HorizontalScrollView
+            android:id="@+id/chat_pictures_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="8dp"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/chat_pictures"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
         <EditText
             android:id="@+id/chat_input"
-            style="@style/Carmen.Input"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="0dp"
-            android:layout_weight="1"
+            android:background="@null"
             android:imeOptions="actionSend"
             android:importantForAutofill="no"
             android:inputType="textMultiLine|textCapSentences"
             android:maxLines="5"
-            android:minHeight="48dp"
-            android:paddingVertical="10dp" />
+            android:minHeight="40dp"
+            android:paddingHorizontal="6dp"
+            android:textColor="@color/carmen_text"
+            android:textColorHint="@color/carmen_muted"
+            android:textSize="16sp" />
 
-        <ImageButton
-            android:id="@+id/chat_mic"
-            android:layout_width="44dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="4dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/chat_dictate"
-            android:src="@drawable/ic_mic" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <ImageButton
-            android:id="@+id/chat_send"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/primary_button"
-            android:contentDescription="@string/chat_send"
-            android:src="@drawable/ic_send" />
+            <ImageButton
+                android:id="@+id/chat_attach"
+                style="@style/Carmen.RoundIcon"
+                android:contentDescription="@string/chat_attach"
+                android:src="@drawable/ic_attach_picture" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/chat_mic"
+                style="@style/Carmen.RoundIcon"
+                android:layout_marginEnd="8dp"
+                android:contentDescription="@string/chat_dictate"
+                android:src="@drawable/ic_mic" />
+
+            <!-- Live conversation with nothing typed, send with a message, stop while answering. -->
+            <ImageButton
+                android:id="@+id/chat_send"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/round_primary"
+                android:contentDescription="@string/chat_live"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_live"
+                app:tint="@color/carmen_background" />
+        </LinearLayout>
     </LinearLayout>
+
+    <include layout="@layout/app_tabs" />
 </LinearLayout>
