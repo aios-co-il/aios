@@ -1,3 +1,6 @@
+import type { Database } from "../_shared/database.types.ts";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+
 // CORS headers, upstream API URLs and the request shape of github-agent.
 
 export const corsHeaders = {
@@ -29,3 +32,6 @@ export interface AgentRequest {
   // For approve/reject
   approval_id?: string;
 }
+
+/** The generated database contract on this handler's existing SDK version. */
+export type GithubClient = SupabaseClient<Database>;
