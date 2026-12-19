@@ -161,11 +161,6 @@ export function recordMatchesEntitySearch(
   return false;
 }
 
-/** Keep provider name fields only when their stored value is text. */
-function optionalString(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
-}
-
 /** Aggregate Facebook insight records at campaign/adset/ad granularity. */
 export function aggregateFacebookRecordsAtLevel(
   records: Array<{ data?: AdsMetricData | null }>,
@@ -324,3 +319,8 @@ export type AdsEntityRow = {
   all_conversions?: number;
   all_conversions_value?: number;
 };
+
+/** Keep provider name fields only when their stored value is text. */
+function optionalString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}

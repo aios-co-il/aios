@@ -10,24 +10,6 @@ import {
   type WooOrderAttribution,
 } from "./wooAttribution.ts";
 
-/** Supply complete nullable attribution fields for the order fixture. */
-function attribution(
-  fields: Partial<WooOrderAttribution> & { label: string },
-): WooOrderAttribution {
-  return {
-    source_type: null,
-    utm_source: null,
-    utm_medium: null,
-    utm_campaign: null,
-    utm_content: null,
-    utm_term: null,
-    referrer: null,
-    session_entry: null,
-    device_type: null,
-    ...fields,
-  };
-}
-
 test("extractWooOrderAttribution reads WC meta fields", () => {
   const attr = extractWooOrderAttribution([
     { key: "_wc_order_attribution_source_type", value: "utm" },
@@ -183,3 +165,21 @@ test("summarizeGoogleAttributedWooOrders splits paid vs organic Google", () => {
   expect(summary.organicOrders).toBe(1);
   expect(summary.organicRevenue).toBe(150);
 });
+
+/** Supply complete nullable attribution fields for the order fixture. */
+function attribution(
+  fields: Partial<WooOrderAttribution> & { label: string },
+): WooOrderAttribution {
+  return {
+    source_type: null,
+    utm_source: null,
+    utm_medium: null,
+    utm_campaign: null,
+    utm_content: null,
+    utm_term: null,
+    referrer: null,
+    session_entry: null,
+    device_type: null,
+    ...fields,
+  };
+}
