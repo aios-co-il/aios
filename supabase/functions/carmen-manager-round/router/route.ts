@@ -20,6 +20,7 @@ import {
   kindMode,
   kindNotifySince,
 } from "../../_shared/manager-round/modes.ts";
+import { agencyAllowsSend } from "../../_shared/manager-round/agency-quiet.ts";
 import type { ManagerSettings } from "../../_shared/manager-round/settings.ts";
 import type { FindingRow, RouteDecision } from "../findings/types.ts";
 import { decide, keep } from "./decision.ts";
@@ -57,8 +58,19 @@ export function routeFinding(
     return keep(finding, ctx, ladderPreview(finding, kind, ctx));
   }
   if (!isDeliverable(finding, kind, ctx.settings, ctx.floors)) {
+    const quiet = !agencyAllowsSend(
+      ctx.settings.agencies,
+      finding.agency_id,
+      finding.source_event_at,
+    );
     return keep(finding, ctx, [
-      action(0, "hold", [], null, "before_notify_since"),
+      action(
+        0,
+        "hold",
+        [],
+        null,
+        quiet ? "agency_quiet" : "before_notify_since",
+      ),
     ]);
   }
   if (mode === "david_only" || KIND_POLICY[kind].start === 2) {
@@ -70,7 +82,8 @@ export function routeFinding(
 }
 
 /**
- * An event at or after the kind's notify_since and its collector's first run.
+ * An event at or after the kind's notify_since and its collector's first run,
+ * about a client of an agency that is not quiet (agency-quiet.ts).
  * A finding that worsens keeps its first event time, so one first seen before
  * notify_since stays silent even when it turns critical (the safe direction).
  */
@@ -84,6 +97,11 @@ export function isDeliverable(
   const event = Date.parse(finding.source_event_at);
   const floor = floors[kind];
   return (
+    agencyAllowsSend(
+      settings.agencies,
+      finding.agency_id,
+      finding.source_event_at,
+    ) &&
     !!since &&
     event >= Date.parse(since) &&
     (!floor || event >= Date.parse(floor))
