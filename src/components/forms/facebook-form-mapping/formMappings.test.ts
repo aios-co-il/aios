@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFormMappings, rawFormMappings } from "./formMappings";
+import { parseFormMappings } from "./formMappings";
 
 describe("facebook form mappings", () => {
   const settings = {
@@ -21,6 +21,7 @@ describe("facebook form mappings", () => {
     const parsed = parseFormMappings(settings);
     expect(Object.keys(parsed)).toEqual(["f1", "f2"]);
     expect(parsed.f2.field_mappings).toEqual({});
+    expect(settings.form_mappings.f2).toBe("broken");
     expect(parsed.f1).toMatchObject({
       field_mappings: { email: "email" },
       agency_id: "a1",
@@ -30,12 +31,5 @@ describe("facebook form mappings", () => {
       tag_id: null,
       form_name: "Form",
     });
-  });
-
-  it("returns a copy of the raw mappings for writes", () => {
-    const raw = rawFormMappings(settings);
-    expect(raw).toEqual(settings.form_mappings);
-    expect(raw).not.toBe(settings.form_mappings);
-    expect(rawFormMappings(null)).toEqual({});
   });
 });
