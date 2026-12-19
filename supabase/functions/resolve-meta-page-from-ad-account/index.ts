@@ -1,3 +1,5 @@
+import { getFbToken } from "./getFbToken.ts";
+import type { ResolvedPageResult } from "./indexTypes.ts";
 /**
  * resolve-meta-page-from-ad-account
  *
@@ -23,6 +25,9 @@
  */
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database, TablesInsert } from "../_shared/database.types.ts";
+
+import { getPath } from "../_shared/provider-json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,35 +38,6 @@ const corsHeaders = {
 
 const FB_VERSION = "v21.0";
 const FB_BASE = `https://graph.facebook.com/${FB_VERSION}`;
-
-async function getFbToken(
-  supabase: any,
-  tenantId: string,
-): Promise<string | null> {
-  // Try own integration first, then shared
-  let { data: integ } = await supabase
-    .from("tenant_integrations")
-    .select("api_key, shared_from_integration_id")
-    .eq("tenant_id", tenantId)
-    .in("integration_type", ["facebook", "facebook_lead_ads"])
-    .eq("is_active", true)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (integ?.shared_from_integration_id && !integ?.api_key) {
-    const { data: src } = await supabase
-      .from("tenant_integrations")
-      .select("api_key")
-      .eq("id", integ.shared_from_integration_id)
-      .eq("is_active", true)
-      .maybeSingle();
-    if (src?.api_key) {
-      integ = { ...integ, api_key: src.api_key };
-    }
-  }
-  return integ?.api_key ?? null;
-}
 
 async function fbGet(url: string) {
   const r = await fetch(url);
@@ -155,7 +131,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabase = createClient(
+    const supabase = createClient<Database>(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
@@ -209,7 +185,7 @@ Deno.serve(async (req) => {
     const pageDetails = await fetchPageDetails(resolved.page_id, token);
     const igAccount = pageDetails?.instagram_business_account;
 
-    const result: Record<string, any> = {
+    const result: ResolvedPageResult = {
       page_id: resolved.page_id,
       page_name: pageDetails?.name ?? null,
       category: pageDetails?.category ?? null,
@@ -223,7 +199,7 @@ Deno.serve(async (req) => {
     // Auto-upsert into social_pages
     if (auto_upsert) {
       // Facebook page
-      const fbRow: Record<string, any> = {
+      const fbRow: TablesInsert<"social_pages"> = {
         tenant_id,
         client_id: client_id ?? null,
         platform: "facebook",
@@ -241,7 +217,7 @@ Deno.serve(async (req) => {
 
       // Instagram account
       if (igAccount?.id) {
-        const igRow: Record<string, any> = {
+        const igRow: TablesInsert<"social_pages"> = {
           tenant_id,
           client_id: client_id ?? null,
           platform: "instagram",
@@ -263,10 +239,10 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error("resolve-meta-page-from-ad-account error:", err);
     return new Response(
-      JSON.stringify({ error: err?.message ?? String(err) }),
+      JSON.stringify({ error: getPath(err, "message") ?? String(err) }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

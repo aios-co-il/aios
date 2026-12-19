@@ -1,3 +1,4 @@
+import { cdrRows } from "./cdr-query.ts";
 // sync-maskyoo-cdr: pulls the tenant's recent Maskyoo calls (CDR) into
 // call_logs, matched to its leads and clients, for a signed-in user.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -63,7 +64,7 @@ async function syncCdr(req: Request): Promise<Response> {
       502,
     );
   }
-  const rows = Array.isArray(answer.data?.result) ? answer.data.result : [];
+  const rows = cdrRows(answer.data);
   const { inserted, updated } = await storeCalls(supabase, tenant_id, rows);
 
   await supabase

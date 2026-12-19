@@ -1,8 +1,8 @@
+import type { Tables, TablesUpdate } from "../_shared/database.types.ts";
 /** A call from a phone the tenant already has: note it and reopen the lead. */
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import {
   applyRepeatInboundReopen,
-  type LeadOriginRow,
   reopenRepeatLead,
 } from "../_shared/lead-repeat-reopen.ts";
 import { triggerAutomation } from "./automation.ts";
@@ -11,11 +11,7 @@ import { phonesMatch } from "./phone.ts";
 import { respond } from "./respond.ts";
 
 /** A leads row; the reopen fields are read loosely, as the table returns them. */
-type LeadRow = LeadOriginRow & {
-  id: string;
-  tenant_id: string | null;
-  [column: string]: any;
-};
+type LeadRow = Tables<"leads">;
 
 /** The tenant's lead with this phone, if any. */
 export async function findReturningLead(
@@ -71,11 +67,11 @@ export async function updateReturningLead(
 function returningLeadUpdates(
   existingLead: LeadRow,
   call: CallFields,
-): Record<string, unknown> {
+): TablesUpdate<"leads"> {
   const { maskyooNumber, callStatus, callDuration, contactName } = call;
   const newNote = `[${new Date().toISOString()}] שיחה נכנסת מ-Maskyoo${maskyooNumber ? ` (${maskyooNumber})` : ""}${callStatus ? ` - סטטוס: ${callStatus}` : ""}${callDuration ? ` - משך: ${callDuration}` : ""}`;
   const existingNotes = existingLead.notes || "";
-  const updates: Record<string, unknown> = {
+  const updates: TablesUpdate<"leads"> = {
     notes: existingNotes ? `${existingNotes}\n${newNote}` : newNote,
     updated_at: new Date().toISOString(),
   };

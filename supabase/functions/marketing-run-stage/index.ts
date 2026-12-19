@@ -1,3 +1,5 @@
+import { imageSizeForFormat } from "./imageSizeForFormat.ts";
+import type { StageAgent, StageOutput } from "./indexTypes.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireAuth } from "../_shared/security.ts";
@@ -5,6 +7,8 @@ import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { buildSkillsBlockBySlug } from "../_shared/skills/registry.ts";
 import { formatApprovedConceptsFromPayload } from "../_shared/copy-concepts.ts";
 import { postManusWaSend } from "../_shared/whatsapp/manus-send.ts";
+
+import { getPath, getString } from "../_shared/provider-json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -21,19 +25,6 @@ const COST_IN_PER_M = 0.15;
 const COST_OUT_PER_M = 0.6;
 // gpt-image-1 medium ~1024px (approximate blended cost for marketing creatives)
 const GPT_IMAGE1_COST_PER_IMAGE = 0.042;
-
-const imageSizeForFormat = (format: unknown): string => {
-  switch (format) {
-    case "9:16":
-    case "4:5":
-      return "1024x1536";
-    case "16:9":
-      return "1536x1024";
-    case "1:1":
-    default:
-      return "1024x1024";
-  }
-};
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -157,7 +148,7 @@ serve(async (req) => {
       .eq("id", item.client_id)
       .maybeSingle();
 
-    let agent: any = null;
+    let agent: StageAgent | null = null;
     if (stage.agent_id) {
       const { data: a } = await admin
         .from("ai_agents")
@@ -199,8 +190,8 @@ serve(async (req) => {
     // Get OpenAI API key from tenant_integrations
     const OPENAI_API_KEY = await getOpenAIKey(item.tenant_id);
 
-    const cfg = (stage.configuration as any) ?? {};
-    const instructions: string = cfg.instructions ?? "";
+    const cfg: unknown = stage.configuration ?? {};
+    const instructions: string = getString(cfg, "instructions") ?? "";
     const stageType: string = stage.stage_type;
     const defaultSkinByStage: Record<string, string> = {
       strategy: "campaigner",
@@ -212,8 +203,8 @@ serve(async (req) => {
       measurement: "analyst",
     };
     const skinSlug: string =
-      cfg.skin ??
-      cfg.skin_slug ??
+      getString(cfg, "skin") ??
+      getString(cfg, "skin_slug") ??
       defaultSkinByStage[stageType] ??
       "campaigner";
     const skinBlock = await buildSkillsBlockBySlug([skinSlug], item.tenant_id);
@@ -314,7 +305,7 @@ serve(async (req) => {
     let assetUrl: string | null = null;
     let tokensIn = 0;
     let tokensOut = 0;
-    let outputJson: any = {};
+    let outputJson: StageOutput = {};
 
     if (stageType === "creative") {
       const imageSize = imageSizeForFormat(item.payload?.format);
@@ -581,7 +572,9 @@ serve(async (req) => {
         .eq("pipeline_id", item.pipeline_id)
         .order("sort_order");
       const stages = allStages ?? [];
-      const currentIdx = stages.findIndex((s: any) => s.id === stage_id);
+      const currentIdx = stages.findIndex(
+        (s: { id: string }) => s.id === stage_id,
+      );
       if (currentIdx >= 0 && currentIdx < stages.length - 1) {
         const nextStage = stages[currentIdx + 1];
         nextStageId = nextStage.id;
@@ -628,19 +621,20 @@ serve(async (req) => {
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
-  } catch (e: any) {
+  } catch (e) {
     console.error("marketing-run-stage error:", e);
+    const errorText = String(getPath(e, "message") ?? e);
     if (runId) {
       await admin
         .from("marketing_runs")
         .update({
           status: "failed",
-          error: String(e.message ?? e),
+          error: errorText,
           finished_at: new Date().toISOString(),
         })
         .eq("id", runId);
     }
-    return new Response(JSON.stringify({ error: String(e.message ?? e) }), {
+    return new Response(JSON.stringify({ error: errorText }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

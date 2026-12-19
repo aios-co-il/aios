@@ -1,8 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { DbClient } from "../_shared/supabase-clients.ts";
 
 /** The tenant's active Facebook token, or the token of the integration it shares from. */
 export async function getFbToken(
-  supabase: any,
+  supabase: DbClient,
   tenant_id: string,
 ): Promise<string | null> {
   let { data: integ } = await supabase
@@ -32,7 +32,7 @@ export async function getFbToken(
  * named, then the requested tenant.
  */
 export async function resolveFbToken(
-  supabase: any,
+  supabase: DbClient,
   tenant_id: string,
   client_id: string | undefined,
 ): Promise<string | null> {

@@ -1,5 +1,10 @@
 import { assert, assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
-import { executeCreativeStudioTool } from "./creative-studio-tools.ts";
+import {
+  type CreativeStudioDb,
+  type CreativeStudioQuery,
+  type CreativeStudioTable,
+  executeCreativeStudioTool,
+} from "./creative-studio-tools.ts";
 import { missingForStudio } from "./creative-studio/missing.ts";
 import {
   CREATIVE_STUDIO_TOOLS,
@@ -14,7 +19,7 @@ function fakeDb(tables: Record<string, Array<unknown>>) {
     payload?: unknown;
     filters: Array<string>;
   }> = [];
-  const from = (table: string) => {
+  function from(table: string) {
     const call = {
       table,
       op: "select",
@@ -30,35 +35,28 @@ function fakeDb(tables: Record<string, Array<unknown>>) {
       }
       return list;
     };
-    const q: Record<string, unknown> = {
+    const q: CreativeStudioQuery & CreativeStudioTable = {
       select: () => q,
-      eq: (key: string, value: unknown) => (
-        call.filters.push(`${key}=${value}`),
-        q
-      ),
+      eq: (column, value) => {
+        call.filters.push(`${column}=${value}`);
+        return q;
+      },
       order: () => q,
-      update: (payload: unknown) => (
-        (call.op = "update"),
-        (call.payload = payload),
-        q
-      ),
-      insert: (payload: unknown) => (
-        (call.op = "insert"),
-        (call.payload = payload),
-        q
-      ),
+      update: (payload) => ((call.op = "update"), (call.payload = payload), q),
+      insert: (payload) => ((call.op = "insert"), (call.payload = payload), q),
       delete: () => ((call.op = "delete"), q),
       single: async () => ({ data: { id: "new-scene" }, error: null }),
       maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
-      then: (resolve: (value: unknown) => unknown) =>
+      then: (onfulfilled, onrejected) =>
         Promise.resolve({
           data: call.op === "select" ? rows() : null,
           error: null,
-        }).then(resolve),
+        }).then(onfulfilled, onrejected),
     };
     return q;
-  };
-  return { db: { from }, calls };
+  }
+  const db: CreativeStudioDb = { from };
+  return { db, calls };
 }
 
 const videoItem = {

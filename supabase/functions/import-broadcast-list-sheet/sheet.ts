@@ -13,7 +13,7 @@ export async function fetchSheetRows(
   sheetId: string,
   sheetRange: string,
   googleApiKey: string,
-): Promise<Array<Array<any>> | Response> {
+): Promise<Array<Array<unknown>> | Response> {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(sheetRange)}?key=${googleApiKey}`;
   const res = await fetch(url);
   if (!res.ok) {
@@ -28,7 +28,7 @@ export async function fetchSheetRows(
     );
   }
   const sheet = await res.json();
-  const rows: Array<Array<any>> = sheet.values || [];
+  const rows: Array<Array<unknown>> = sheet.values || [];
   if (rows.length < 1) {
     return json({ error: "empty_sheet" }, 400);
   }
@@ -38,7 +38,7 @@ export async function fetchSheetRows(
 /** The headers, the first five rows and a mapping guessed from header names (he/en). */
 export function previewResponse(
   headers: Array<string>,
-  rows: Array<Array<any>>,
+  rows: Array<Array<unknown>>,
 ): Response {
   const previewRows = rows
     .slice(1, 6)

@@ -52,7 +52,7 @@ export function mappedColumns(
 function customFields(
   headers: Array<string>,
   map: Record<string, string>,
-  row: Array<any>,
+  row: Array<unknown>,
 ): Record<string, string> {
   const custom_fields: Record<string, string> = {};
   headers.forEach((h, i) => {
@@ -73,7 +73,7 @@ export function membersFromRows(
   headers: Array<string>,
   map: Record<string, string>,
   idx: Record<string, number>,
-  rows: Array<Array<any>>,
+  rows: Array<Array<unknown>>,
 ): Array<ListMember> {
   const members: Array<ListMember> = [];
   const seen = new Set<string>();

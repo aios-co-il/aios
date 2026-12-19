@@ -1,7 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Action, Insights } from "./response.ts";
 
 /** Lead count from Meta's actions list (lead, leadgen, grouped and *.lead types). */
-export function leadsFromActions(actions: Array<any>): number {
+export function leadsFromActions(actions: Array<Action>): number {
   if (!Array.isArray(actions)) {
     return 0;
   }
@@ -24,18 +24,18 @@ export function leadsFromActions(actions: Array<any>): number {
  * Cost per lead of one insights row: Meta's own lead cost when it reports
  * one, else spend over leads; null without a row or without leads.
  */
-export function cplFrom(ins: any): number | null {
+export function cplFrom(ins: Insights | null): number | null {
   if (!ins) {
     return null;
   }
   const leadAction = (ins.cost_per_action_type || []).find(
-    (a: any) =>
+    (a) =>
       [
         "lead",
         "onsite_conversion.lead_grouped",
         "offsite_conversion.fb_pixel_lead",
         "leadgen.other",
-      ].includes(a.action_type) ||
+      ].includes(String(a.action_type || "")) ||
       String(a.action_type || "").endsWith(".lead"),
   );
   if (leadAction) {

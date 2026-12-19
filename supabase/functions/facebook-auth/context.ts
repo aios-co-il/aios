@@ -1,12 +1,9 @@
-import {
-  createClient,
-  type SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
 /** Service-role client; tenant_integrations settings are free-form JSON, so rows are typed below. */
-// deno-lint-ignore no-explicit-any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- no generated Database type for these tables
-export type FbDb = SupabaseClient<any>;
+export type FbDb = DbClient;
 
 /** A Facebook Page as /me/accounts lists it. */
 export type FbPage = { id: string; name?: string; access_token?: string };
@@ -56,7 +53,7 @@ export function htmlResponse(html: string): Response {
 /** The service-role client and the project URL the callback lives on. */
 export function functionContext(): { supabase: FbDb; supabaseUrl: string } {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  const supabase = createClient(
+  const supabase = createClient<Database>(
     supabaseUrl,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );

@@ -1,9 +1,11 @@
+import type { SubscribeBody } from "./indexTypes.ts";
 // Subscribes a Facebook Page to the `leadgen` webhook field on the Meta App.
 // Stores per-page subscription status in tenant_integrations.settings.page_subscriptions.
 // Also sets settings.delivery_mode = 'webhook' for the integration.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { asRecord } from "../_shared/provider-json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,14 +13,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
-interface SubscribeBody {
-  integration_id: string;
-  page_id: string;
-  // Optional: explicit page access token (otherwise we fetch via Graph from the user token)
-  page_access_token?: string;
-  action?: "subscribe" | "unsubscribe";
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -145,9 +139,10 @@ serve(async (req) => {
     }
 
     // Update integration.settings (delivery_mode + page_subscriptions[page_id])
-    const settings = (integration.settings as Record<string, any> | null) ?? {};
-    const pageSubs =
-      (settings.page_subscriptions as Record<string, any> | undefined) ?? {};
+    const settings = asRecord(integration.settings);
+    const pageSubs = {
+      ...asRecord(settings.page_subscriptions),
+    };
     if (action === "subscribe") {
       pageSubs[page_id] = {
         status: "subscribed",

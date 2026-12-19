@@ -1,3 +1,5 @@
+import type { TablesInsert, TablesUpdate } from "./database.types.ts";
+
 /**
  * Carmen tools for the Creative studio chat. Plain TypeScript, no Deno APIs.
  *
@@ -20,8 +22,42 @@ import { getStudioState } from "./creative-studio/state.ts";
 import { studioUiAction } from "./creative-studio/ui-action.ts";
 import { asRecord, type Project } from "./creative-studio/values.ts";
 
-// deno-lint-ignore no-explicit-any
-type Db = any;
+/** Project payload is an opaque JSON transport boundary; other columns use generated fields. */
+type StudioProjectUpdate = Omit<
+  TablesUpdate<"marketing_work_items">,
+  "payload"
+> & { payload?: unknown };
+
+type QueryResult = { data: unknown; error: { message: string } | null };
+
+export interface CreativeStudioQuery extends PromiseLike<QueryResult> {
+  select(columns: string): CreativeStudioQuery;
+  eq(
+    column: "id" | "item_id" | "tenant_id",
+    value: unknown,
+  ): CreativeStudioQuery;
+  order(column: string): CreativeStudioQuery;
+  single(): PromiseLike<QueryResult>;
+  maybeSingle(): PromiseLike<QueryResult>;
+}
+
+export interface CreativeStudioTable {
+  select(columns: string): CreativeStudioQuery;
+  update(
+    values: StudioProjectUpdate | TablesUpdate<"marketing_video_scenes">,
+  ): CreativeStudioQuery;
+  insert(values: TablesInsert<"marketing_video_scenes">): CreativeStudioQuery;
+  delete(): CreativeStudioQuery;
+}
+
+/** Only the builder methods the studio tools call; the generated-schema client satisfies it. */
+export interface CreativeStudioDb {
+  from(
+    table: "marketing_work_items" | "marketing_video_scenes",
+  ): CreativeStudioTable;
+}
+
+type Db = CreativeStudioDb;
 
 /** Runs one Creative studio tool on the project args.item_id names, inside the caller's tenant. */
 export async function executeCreativeStudioTool(

@@ -1,3 +1,4 @@
+import { getText } from "../_shared/provider-json.ts";
 // make-maskyoo-call: a signed-in user's click-to-call through the tenant's
 // Maskyoo account. Maskyoo rings the user's phone and connects it to the
 // destination; every attempt is logged in call_logs.
@@ -107,7 +108,9 @@ async function placeCall(req: Request): Promise<Response> {
   }
 
   const callUuid =
-    answer.data?.result?.call_uuid || answer.data?.call_uuid || null;
+    getText(answer.data, "result", "call_uuid") ||
+    getText(answer.data, "call_uuid") ||
+    null;
   if (callUuid) {
     await saveProviderCallId(supabase, callLog.id, callUuid);
   }

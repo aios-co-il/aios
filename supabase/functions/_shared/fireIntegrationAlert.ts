@@ -1,21 +1,12 @@
+import type { FireIntegrationAlertInput } from "./fireIntegrationAlertTypes.ts";
+export type {
+  AlertType,
+  FireIntegrationAlertInput,
+} from "./fireIntegrationAlertTypes.ts";
 // Shared helper to fire integration_disconnected / ad_account_blocked triggers
 // with throttle (default 6h per tenant+provider+account+alert_type) and rich payload.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-export type AlertType = "disconnected" | "blocked" | "reconnected";
-
-export interface FireIntegrationAlertInput {
-  tenant_id: string;
-  provider: string; // e.g. 'facebook', 'google_ads', 'google_analytics', 'gsc', 'gmail', 'telegram', 'green_api', 'manychat'
-  alert_type: AlertType;
-  account_id?: string | null;
-  account_name?: string | null;
-  client_id?: string | null;
-  client_name?: string | null;
-  reason?: string | null;
-  /** Throttle window in hours. Default 6. Pass 0 to disable throttle. */
-  throttleHours?: number;
-}
+import { errorMessage } from "./provider-json.ts";
 
 const PROVIDER_LABEL_HE: Record<string, string> = {
   facebook: "Meta / Facebook Ads",
@@ -196,8 +187,8 @@ export async function fireIntegrationAlert(
     });
 
     return { fired: true };
-  } catch (e: any) {
-    console.error("[fireIntegrationAlert] failed:", e?.message);
-    return { fired: false, reason: e?.message };
+  } catch (e) {
+    console.error("[fireIntegrationAlert] failed:", errorMessage(e));
+    return { fired: false, reason: errorMessage(e) };
   }
 }

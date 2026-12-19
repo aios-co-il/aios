@@ -1,4 +1,11 @@
+import {
+  OPENAI_API_KEY,
+  AI_GATEWAY_URL,
+  generateDayIdeas,
+} from "./generateDayIdeas.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import type { Database } from "../_shared/database.types.ts";
+import type { DbClient } from "../_shared/supabase-clients.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,8 +15,6 @@ const corsHeaders = {
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-const AI_GATEWAY_URL = "https://api.openai.com/v1/chat/completions";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -22,7 +27,10 @@ Deno.serve(async (req) => {
       throw new Error("Missing authorization");
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient<Database>(
+      SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY,
+    );
     const token = authHeader.replace("Bearer ", "");
     const {
       data: { user },
@@ -50,7 +58,7 @@ Deno.serve(async (req) => {
       throw new Error("OPENAI_API_KEY not configured");
     }
 
-    let result: any;
+    let result: unknown;
 
     if (action === "generate_copy") {
       result = await generateCopy(
@@ -63,7 +71,7 @@ Deno.serve(async (req) => {
         supabase,
       );
     } else if (action === "generate_day_ideas") {
-      result = await generateDayIdeas({ date, tenant_id }, supabase);
+      result = await generateDayIdeas({ date, tenant_id });
     } else {
       throw new Error(`Unknown action: ${action}`);
     }
@@ -80,99 +88,6 @@ Deno.serve(async (req) => {
   }
 });
 
-// ─── generate_day_ideas ────────────────────────────────────────────────────
-async function generateDayIdeas(
-  params: { date: string; tenant_id: string },
-  _supabase: any,
-) {
-  const { date } = params;
-
-  // Parse the date to understand context (day of week, month, upcoming events)
-  const d = new Date(date);
-  const dayNames = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
-  const monthNames = [
-    "ינואר",
-    "פברואר",
-    "מרץ",
-    "אפריל",
-    "מאי",
-    "יוני",
-    "יולי",
-    "אוגוסט",
-    "ספטמבר",
-    "אוקטובר",
-    "נובמבר",
-    "דצמבר",
-  ];
-  const dayOfWeek = dayNames[d.getDay()];
-  const monthName = monthNames[d.getMonth()];
-  const dayNum = d.getDate();
-  const year = d.getFullYear();
-
-  const systemPrompt = `אתה מנהל תוכן סושיאל מדיה מנוסה בישראל.
-תפקידך להציע רעיונות לפוסטים לפי תאריך ספציפי, תוך התחשבות ב:
-- אקטואליה ישראלית ועולמית (חגים, אירועים, מגמות)
-- ימים מיוחדים בלוח השנה הישראלי והבינלאומי
-- טרנדים עונתיים ותרבותיים
-- ימי המודעות הבינלאומיים
-- אירועי ספורט, תרבות, כלכלה
-
-כל רעיון צריך להיות ספציפי, אקטואלי ורלוונטי לתאריך.
-כתוב בעברית.`;
-
-  const userPrompt = `תאריך: יום ${dayOfWeek}, ${dayNum} ב${monthName} ${year}
-
-צור 4 רעיונות לפוסטים סושיאל שמתאימים לתאריך הזה.
-חשוב על: מה קורה בישראל ובעולם בתקופה הזו? אילו חגים/אירועים/ימי מודעות קרובים?
-מה הטרנדים הרלוונטיים לחודש הזה?
-
-החזר JSON בפורמט הבא (בלי markdown, רק JSON טהור):
-{
-  "ideas": [
-    {
-      "topic": "נושא קצר ומדויק",
-      "rationale": "למה הרעיון הזה רלוונטי לתאריך הזה (1-2 משפטים)",
-      "platform": "instagram",
-      "hook": "פתיח קצר לפוסט (משפט אחד מושך)"
-    }
-  ]
-}`;
-
-  const response = await fetch(AI_GATEWAY_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "gpt-4o-mini",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      temperature: 0.85,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`AI Gateway error: ${response.status} - ${errorText}`);
-  }
-
-  const data = await response.json();
-  const content = data.choices?.[0]?.message?.content || "";
-
-  let parsed;
-  try {
-    const jsonMatch = content.match(/\{[\s\S]*\}/);
-    parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : { ideas: [] };
-  } catch {
-    parsed = { ideas: [] };
-  }
-
-  return { ideas: parsed.ideas || [] };
-}
-
 // ─── generate_copy ─────────────────────────────────────────────────────────
 async function generateCopy(
   params: {
@@ -183,7 +98,7 @@ async function generateCopy(
     post_id: string;
     tenant_id: string;
   },
-  supabase: any,
+  supabase: DbClient,
 ) {
   const { prompt, tone, target_audience, call_to_action, post_id, tenant_id } =
     params;
@@ -275,7 +190,7 @@ async function generateCreativePrompt(
     post_id: string;
     tenant_id: string;
   },
-  supabase: any,
+  supabase: DbClient,
 ) {
   const { prompt, style, additional_notes, post_id } = params;
 

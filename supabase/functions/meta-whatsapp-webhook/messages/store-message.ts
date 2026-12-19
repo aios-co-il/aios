@@ -1,3 +1,4 @@
+import { jsonColumn } from "../../_shared/json-column.ts";
 // One message is stored once (by its wamid) on the line's tenant, on the
 // client, else lead, whose phone matches, unless that contact is blocked.
 import {
@@ -68,7 +69,7 @@ export async function storeMessage(
     sender_name: contactNames.get(item.peerPhone) || null,
     is_blocked: false,
     created_at: timestampIso(item.message.timestamp),
-    raw_provider_data: rawProviderData,
+    raw_provider_data: jsonColumn(rawProviderData),
   });
   if (insertError) {
     console.error("Failed to store Meta WhatsApp message", insertError);

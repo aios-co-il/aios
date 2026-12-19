@@ -1,6 +1,9 @@
+import type { SchedulePayload, ScheduleResult } from "./scheduleContracts.ts";
+import { pickFn } from "./pickFn.ts";
 // Campaign Scheduler Cron — picks campaign_schedules rows whose next_run_at has arrived
 // and executes pause/resume via carmen-fb-tools / carmen-google-tools.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { errorMessage } from "../_shared/provider-json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,16 +14,6 @@ const corsHeaders = {
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-function pickFn(entity_type: string): { fn: string; level?: string } | null {
-  if (entity_type.startsWith("fb_")) {
-    return { fn: "carmen-fb-tools" };
-  }
-  if (entity_type.startsWith("google_")) {
-    return { fn: "carmen-google-tools" };
-  }
-  return null;
-}
 
 // Minimal cron-next calc: only supports HH:MM daily ("min hour * * *") and "min hour * * dow"
 // For richer cron use: rely on run_at for one-shot, and store next_run_at upfront.
@@ -75,7 +68,7 @@ function naiveNextRun(
   return null;
 }
 
-async function invokeEdgeFn(name: string, payload: any) {
+async function invokeEdgeFn(name: string, payload: SchedulePayload) {
   const r = await fetch(`${SB_URL}/functions/v1/${name}`, {
     method: "POST",
     headers: {
@@ -85,7 +78,7 @@ async function invokeEdgeFn(name: string, payload: any) {
     },
     body: JSON.stringify(payload),
   });
-  const json = await r.json().catch(() => ({}));
+  const json: unknown = await r.json().catch(() => ({}));
   return { ok: r.ok, json };
 }
 
@@ -106,7 +99,7 @@ Deno.serve(async (req) => {
       .lte("next_run_at", nowIso)
       .limit(50);
 
-    const results: Array<any> = [];
+    const results: Array<ScheduleResult> = [];
     for (const row of due || []) {
       const route = pickFn(row.entity_type);
       if (!route) {
@@ -121,7 +114,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      const payload: any = {
+      const payload: SchedulePayload = {
         tenant_id: row.tenant_id,
         action: row.action,
         confirmed: true,
@@ -181,9 +174,10 @@ Deno.serve(async (req) => {
       JSON.stringify({ success: true, processed: results.length, results }),
       { status: 200, headers: corsHeaders },
     );
-  } catch (e: any) {
+  } catch (e) {
     console.error("[campaign-scheduler-cron]", e);
-    return new Response(JSON.stringify({ error: String(e?.message || e) }), {
+    const message = String(errorMessage(e) || e);
+    return new Response(JSON.stringify({ error: message }), {
       status: 500,
       headers: corsHeaders,
     });

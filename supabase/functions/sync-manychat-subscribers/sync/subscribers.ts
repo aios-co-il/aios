@@ -1,24 +1,29 @@
+import { getPath } from "../../_shared/provider-json.ts";
 import type { Db } from "../db.ts";
 import { normalizePhone } from "../phone.ts";
 import { json } from "../responses.ts";
 
 /** A ManyChat subscriber found in a message, keyed by its normalized phone. */
-export type Subscriber = { phone: string; subscriberId: string };
+export type Subscriber = { phone: string; subscriberId: string | number };
 export type SubscribersMap = Map<string, Subscriber>;
 
 /** The subscriber id and phone in one message's ManyChat payload, if both are usable. */
-function subscriberOf(providerData: any): Subscriber | null {
+function subscriberOf(providerData: unknown): Subscriber | null {
   const subscriberId =
-    providerData?.subscriber?.id ||
-    providerData?.subscriber_id ||
-    providerData?.subscriberId;
-  let phone =
-    providerData?.phone ||
-    providerData?.contact?.phone ||
-    providerData?.subscriber?.phone;
+    getPath(providerData, "subscriber", "id") ||
+    getPath(providerData, "subscriber_id") ||
+    getPath(providerData, "subscriberId");
+  const rawPhone =
+    getPath(providerData, "phone") ||
+    getPath(providerData, "contact", "phone") ||
+    getPath(providerData, "subscriber", "phone");
+  let phone = phoneText(rawPhone, "phone");
   // A template placeholder for the phone: use subscriber.id when it looks like a phone.
   if (!phone || phone.startsWith("{{") || phone === "") {
-    const possiblePhone = providerData?.subscriber?.id;
+    const possiblePhone = phoneText(
+      getPath(providerData, "subscriber", "id"),
+      "possiblePhone",
+    );
     if (
       possiblePhone &&
       (possiblePhone.startsWith("972") || possiblePhone.startsWith("05"))
@@ -26,9 +31,26 @@ function subscriberOf(providerData: any): Subscriber | null {
       phone = possiblePhone;
     }
   }
+  if (typeof subscriberId !== "string" && typeof subscriberId !== "number") {
+    if (subscriberId) {
+      throw new TypeError("Invalid ManyChat subscriber id");
+    }
+    return null;
+  }
   return subscriberId && phone && !phone.startsWith("{{")
     ? { phone, subscriberId }
     : null;
+}
+
+/** Keep the existing logged failure for truthy non-text phones (AIO-90). */
+function phoneText(value: unknown, expression: string): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  if (typeof value !== "string") {
+    throw new TypeError(`${expression}.startsWith is not a function`);
+  }
+  return value;
 }
 
 /** The first subscriber per normalized phone in the chat messages' payloads; a payload that throws is logged and skipped. */

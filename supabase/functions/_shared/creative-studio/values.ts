@@ -1,4 +1,17 @@
+import type { Tables } from "../database.types.ts";
 import type { executeCreativeStudioTool } from "../creative-studio-tools.ts";
+
+export type SceneFields = Partial<
+  Pick<
+    Tables<"marketing_video_scenes">,
+    | "title"
+    | "visual_prompt"
+    | "motion_prompt"
+    | "overlay_text"
+    | "voiceover_text"
+    | "duration_s"
+  >
+>;
 
 /** The Supabase client the studio tools get (typed where the entry declares it). */
 export type Db = Parameters<typeof executeCreativeStudioTool>[0];
