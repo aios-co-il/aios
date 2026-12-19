@@ -21,10 +21,8 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/contexts/TenantContext";
-import {
-  useAgencyClients,
-  useTableDialogAgencies,
-} from "@/hooks/useAgencyClients";
+// prettier-ignore
+import { getClientIntegrationSelect, useAgencyClients, useTableDialogAgencies } from "@/hooks/useAgencyClients";
 import { Loader2, TrendingUp, ExternalLink, Link, Globe } from "lucide-react";
 
 interface AhrefsTableDialogProps {
@@ -66,7 +64,7 @@ export function AhrefsTableDialog({
 
           const { data } = await supabase
             .from("tenant_integrations")
-            .select("*")
+            .select(getClientIntegrationSelect())
             .eq("tenant_id", activeTenantId)
             .eq("integration_type", "ahrefs")
             .eq("user_id", user.id)

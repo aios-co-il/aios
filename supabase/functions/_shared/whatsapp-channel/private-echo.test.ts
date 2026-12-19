@@ -1,109 +1,136 @@
-import { assert, assertStrictEquals } from "jsr:@std/assert@1";
-import { parseProjectTrigger } from "../project-routes/match.ts";
-import type { ProjectRoute } from "../project-routes/route.ts";
+import { assertEquals } from "jsr:@std/assert@1";
 import {
-  isDefensiveFormattedAgentReply,
-  isOwnPrivateEcho,
-  shouldIgnoreSelfChatMirror,
+  ownPrivateEchoSource,
+  PRIVATE_ECHO_WINDOW_MS,
+  type PrivateEchoCheck,
 } from "./private-echo.ts";
+import { lineSendIntent, recordOutboundIntent } from "./outbound-intent.ts";
+import {
+  echoWorld,
+  LINE,
+  LINE_PHONE,
+  MANUS_LINE,
+  OTHER_LINE,
+  OTHER_TENANT,
+  senderRow,
+  TENANT,
+} from "./private-echo.test-fixture.ts";
 
-const LILO: ProjectRoute = {
-  id: "r1",
-  tenant_id: "t",
-  owner_user_id: "o",
-  trigger_word: "לילו",
-  aliases: [],
-  label: "לילו",
-  description: null,
-  cloud_session_id: null,
-  allowed_phones: ["972521234567"],
-  emoji: null,
-  is_default: true,
-  engine: "grok",
-  grok_webhook_url: null,
-  grok_webhook_auth: null,
-  grok_webhook_signature_header: null,
-};
+const REPLY = "📣 *CTO*\nה-CI ירוק";
 
-const CTO: ProjectRoute = {
-  ...LILO,
-  id: "r2",
-  trigger_word: "CTO",
-  label: "CTO",
-  is_default: false,
-  engine: "claude",
-};
-
-const ECHO_LABELS = [
-  "לילו:\nכן, דוד, לילו כאן",
-  "CTO:\nבודק את זה עכשיו",
-  "גרוק:\nהנה תשובה",
-  "קלוד:\nמוכן",
-  "קרסר:\nעל זה",
-  "Grok Bot Direct:\nlegacy",
-];
-
-Deno.test(
-  "agent reply echoes are dropped; a real owner line still routes",
-  () => {
-    for (const echo of ECHO_LABELS) {
-      assert(
-        shouldIgnoreSelfChatMirror(true, echo, true),
-        `expected drop: ${echo.slice(0, 20)}`,
-      );
-    }
-    const owner = "לילו מה קורה עכשיו";
-    assertStrictEquals(shouldIgnoreSelfChatMirror(true, owner, false), false);
-    assert(parseProjectTrigger(owner, [LILO]));
-    assert(parseProjectTrigger("CTO תבדוק מחר", [CTO]));
-  },
-);
-
-Deno.test(
-  "isDefensiveFormattedAgentReply matches multiline agent shape only",
-  () => {
-    assert(isDefensiveFormattedAgentReply("לילו:\nשלום"));
-    assert(!isDefensiveFormattedAgentReply("לילו: שלום"));
-    assert(!isDefensiveFormattedAgentReply("https://example.com"));
-  },
-);
-
-Deno.test("isOwnPrivateEcho matches tenant-scoped outbound rows", async () => {
-  const now = new Date("2026-12-17T12:00:00.000Z");
-  const db = {
-    from(table: string) {
-      assertStrictEquals(table, "chat_messages");
-      return {
-        select() {
-          return this;
-        },
-        eq() {
-          return this;
-        },
-        in() {
-          return this;
-        },
-        gte() {
-          return this;
-        },
-        order() {
-          return this;
-        },
-        limit() {
-          return Promise.resolve({
-            data: [{ provider: "manus_wa", typed: null }],
-            error: null,
-          });
-        },
-      };
-    },
+/** The mirror of REPLY on the line's chat with itself, as the guard is asked about it. */
+function mirror(overrides: Partial<PrivateEchoCheck> = {}): PrivateEchoCheck {
+  return {
+    tenantId: TENANT,
+    integrationId: LINE,
+    chatPhone: LINE_PHONE,
+    messageText: REPLY,
+    now: new Date(),
+    ...overrides,
   };
-  assert(
-    await isOwnPrivateEcho(db, {
-      tenantId: "t",
-      senderPhone: "972521234567",
-      messageText: "לילו:\nשלום",
-      now,
-    }),
+}
+
+Deno.test("ownPrivateEchoSource", async (t) => {
+  await t.step(
+    "a send's intent, recorded before its gateway call, explains its mirror once",
+    async () => {
+      const { db, tables } = echoWorld();
+      await lineSendIntent(db, MANUS_LINE, LINE_PHONE, REPLY);
+
+      assertEquals(await ownPrivateEchoSource(db, mirror()), "outbound_intent");
+      assertEquals(tables.whatsapp_outbound_intents, []);
+      // The owner typing the same text again is a message, not a second mirror.
+      assertEquals(await ownPrivateEchoSource(db, mirror()), null);
+    },
+  );
+
+  await t.step(
+    "an intent of another line, tenant or chat explains nothing",
+    async () => {
+      const { db, tables } = echoWorld();
+      await recordOutboundIntent(db, {
+        tenantId: TENANT,
+        integrationId: OTHER_LINE,
+        phone: LINE_PHONE,
+        messageText: REPLY,
+      });
+      await recordOutboundIntent(db, {
+        tenantId: OTHER_TENANT,
+        integrationId: LINE,
+        phone: LINE_PHONE,
+        messageText: REPLY,
+      });
+      await recordOutboundIntent(db, {
+        tenantId: TENANT,
+        integrationId: LINE,
+        phone: "972509999999",
+        messageText: REPLY,
+      });
+
+      assertEquals(await ownPrivateEchoSource(db, mirror()), null);
+      assertEquals(tables.whatsapp_outbound_intents.length, 3);
+    },
+  );
+
+  await t.step(
+    "a refused send's released intent and an expired one explain nothing",
+    async () => {
+      const { db, tables } = echoWorld();
+      const refused = await lineSendIntent(db, MANUS_LINE, LINE_PHONE, REPLY);
+      await refused.release();
+      assertEquals(tables.whatsapp_outbound_intents, []);
+      await lineSendIntent(db, MANUS_LINE, LINE_PHONE, REPLY);
+
+      const later = new Date(Date.now() + 11 * 60 * 1000);
+      assertEquals(
+        await ownPrivateEchoSource(db, mirror({ now: later })),
+        null,
+      );
+    },
+  );
+
+  await t.step("a group send records no intent", async () => {
+    const { db, tables } = echoWorld();
+    await lineSendIntent(db, MANUS_LINE, "120363416882903532@g.us", REPLY);
+    assertEquals(tables.whatsapp_outbound_intents, []);
+  });
+
+  await t.step(
+    "without an intent, a sender's chat_messages row on this line and chat explains the mirror",
+    async () => {
+      const { db } = echoWorld({ chat_messages: [senderRow(REPLY)] });
+      assertEquals(await ownPrivateEchoSource(db, mirror()), "chat_messages");
+    },
+  );
+
+  await t.step(
+    "a sender's row of another line, chat or older than the window explains nothing",
+    async () => {
+      const old = new Date(Date.now() - PRIVATE_ECHO_WINDOW_MS - 1000);
+      const { db } = echoWorld({
+        chat_messages: [
+          senderRow(REPLY, { integration_id: OTHER_LINE }),
+          senderRow(REPLY, { sender_phone: "972509999999" }),
+          senderRow(REPLY, { created_at: old.toISOString() }),
+          senderRow(REPLY, { provider: "green_api" }),
+        ],
+      });
+      assertEquals(await ownPrivateEchoSource(db, mirror()), null);
+    },
+  );
+
+  await t.step(
+    "the row manus-wa-webhook stores for the message itself is not its own echo",
+    async () => {
+      const { db } = echoWorld({
+        chat_messages: [
+          senderRow(REPLY, {
+            sent_by_user_id: null,
+            raw_provider_data: { id: "wamid-1", fromMe: true },
+          }),
+        ],
+      });
+      assertEquals(await ownPrivateEchoSource(db, mirror()), null);
+    },
   );
 });

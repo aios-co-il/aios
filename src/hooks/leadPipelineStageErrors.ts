@@ -31,6 +31,39 @@ export function formatPipelineStageGuardError(error: unknown): string | null {
 export const STAGE_HAS_ACTIVE_LEADS_ERROR =
   "לא ניתן למחוק שלב שיש בו לידים פעילים. יש להעביר אותם לשלב אחר לפני המחיקה.";
 
+const LEAD_STATUS_VALIDATION_PATTERN =
+  /^Lead status "(.+)" is not an active pipeline stage for tenant /;
+
+/** Hebrew toast when Postgres rejects an invalid lead pipeline status (23514). */
+export function formatLeadStatusValidationError(error: unknown): string | null {
+  if (
+    typeof error !== "object" ||
+    error === null ||
+    !("code" in error) ||
+    error.code !== "23514"
+  ) {
+    return null;
+  }
+
+  const message =
+    "message" in error && typeof error.message === "string"
+      ? error.message
+      : error instanceof Error
+        ? error.message
+        : "";
+
+  if (message === "Lead status is required") {
+    return "יש לבחור שלב בצנרת הלידים.";
+  }
+
+  const match = LEAD_STATUS_VALIDATION_PATTERN.exec(message);
+  if (match) {
+    return `הסטטוס "${match[1]}" אינו שלב פעיל בצנרת הלידים. בחרו שלב מהרשימה.`;
+  }
+
+  return "הסטטוס שנבחר אינו שלב פעיל בצנרת הלידים.";
+}
+
 /** Formats a pipeline stage delete error into a user-facing Hebrew message. */
 export function formatDeleteStageError(error: unknown): string {
   return (

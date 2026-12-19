@@ -31,6 +31,7 @@ const STRANGER = "972501234567";
 
 /** A 15-digit WhatsApp LID whose last nine digits look like an Israeli mobile. */
 const LID = "224686986293269";
+const ERROR = { handled: true, outcome: "error" };
 
 type Row = Record<string, unknown>;
 
@@ -794,7 +795,7 @@ Deno.test(
     );
 
     await t.step(
-      "the owner's line runs Carmen as the owner's character",
+      "the owner's line runs Carmen as the owner's character; a failed brain call ends in ❌",
       async () => {
         // The fake's insert returns the table's first row, so a closed session stands in for the new one.
         const supabase = tenantDb(
@@ -807,14 +808,11 @@ Deno.test(
           },
         );
         // The stubbed run-ai-agent answers "{}", so runCarmenAI throws after the request is sent.
-        const { posted } = await capturingSends(() =>
-          handleCarmenMessage({
-            ...ownLineTurn(ownerPicksMiniMe),
-            supabase,
-          }).catch(() => null),
+        const { result, posted } = await capturingSends(() =>
+          handleCarmenMessage({ ...ownLineTurn(ownerPicksMiniMe), supabase }),
         );
         const run = posted.find((send) => send.fn === "run-ai-agent");
-        assertEquals(run?.body.persona_user_id, "user-1");
+        assertEquals([run?.body.persona_user_id, result], ["user-1", ERROR]);
       },
     );
 

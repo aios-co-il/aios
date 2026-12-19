@@ -1,4 +1,5 @@
 import { act, screen, within } from "@testing-library/react";
+import { scrubSupabaseFunctionHosts } from "@/test/scrubSupabaseHosts";
 import type userEvent from "@testing-library/user-event";
 import { LINES } from "./settingsData.test-fixture";
 import type { SettingsScript } from "./settings.test-fixture";
@@ -27,7 +28,9 @@ export const trace = { html: [] as Array<string> };
 
 /** The page's markup with React's per-render ids masked, and which field has focus. */
 export function stableHtml(): string {
-  const html = document.body.innerHTML.replace(/:r[0-9a-z]+:/g, ":id:");
+  const html = scrubSupabaseFunctionHosts(
+    document.body.innerHTML.replace(/:r[0-9a-z]+:/g, ":id:"),
+  );
   return `${html}|focus:${document.activeElement?.id ?? ""}`;
 }
 

@@ -1,21 +1,21 @@
-/** The tenant's lead statuses by label and by key, lower-cased and trimmed. */
+/** Pipeline stage mappings by label and key (lower-cased and trimmed). */
 import type { ImportCaller } from "./caller.ts";
 
-/** label or key -> status_key, from the tenant's lead_statuses. */
+/** label or key -> stage_key, from the tenant's active lead_pipeline_stages. */
 export async function loadStatusMappings(
   supabaseAdmin: ImportCaller["admin"],
   tenantId: string,
 ): Promise<Record<string, string>> {
-  const { data: tenantStatuses } = await supabaseAdmin
-    .from("lead_statuses")
-    .select("status_key, label")
-    .eq("tenant_id", tenantId);
+  const { data: tenantStages } = await supabaseAdmin
+    .from("lead_pipeline_stages")
+    .select("stage_key, label")
+    .eq("tenant_id", tenantId)
+    .eq("is_active", true);
   const statusMappings: Record<string, string> = {};
-  if (tenantStatuses) {
-    for (const status of tenantStatuses) {
-      statusMappings[status.label.toLowerCase().trim()] = status.status_key;
-      statusMappings[status.status_key.toLowerCase().trim()] =
-        status.status_key;
+  if (tenantStages) {
+    for (const stage of tenantStages) {
+      statusMappings[stage.label.toLowerCase().trim()] = stage.stage_key;
+      statusMappings[stage.stage_key.toLowerCase().trim()] = stage.stage_key;
     }
   }
   return statusMappings;

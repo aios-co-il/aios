@@ -19,7 +19,9 @@ export const PULSE_CRITICAL_ALERT_TYPES = [
  */
 export const STALE_SYNC_MS = 30 * 60 * 60 * 1000;
 
-export type PulseStatus = "healthy" | "warning" | "critical" | "no_data";
+/** inactive = every campaign of the client is paused or ended. */
+export type PulseStatus =
+  "healthy" | "warning" | "critical" | "no_data" | "inactive";
 
 export type CampaignTableLike = {
   id?: string;

@@ -63,16 +63,22 @@ Deno.test(
   "a weekly reminder is stored as a cron schedule at its Israel hour",
   async () => {
     const fixture = executorClient(
-      [
-        {
-          id: "task",
-          title: "reminder",
-          status: "pending",
-          schedule_type: "recurring",
-          scheduled_at: "2099-01-02T14:00:00Z",
-          next_run: "2099-01-02T14:00:00Z",
-        },
-      ],
+      (request) => {
+        if (request.url.includes("/agent_tasks") && request.method === "GET") {
+          return [];
+        }
+        if (request.method === "POST") {
+          return {
+            id: "task",
+            title: "reminder",
+            status: "pending",
+            schedule_type: "recurring",
+            scheduled_at: "2099-01-02T14:00:00Z",
+            next_run: "2099-01-02T14:00:00Z",
+          };
+        }
+        return [];
+      },
       200,
       { agentId: "agent" },
     );
@@ -88,7 +94,9 @@ Deno.test(
       fixture.context,
     );
 
-    const body = fixture.calls[0].body;
+    const postCall = fixture.calls.find((call) => call.method === "POST");
+    assert(postCall);
+    const body = postCall.body;
     assert(body !== null && typeof body === "object");
     assertObjectMatch(body, {
       schedule_type: "recurring",
@@ -96,7 +104,7 @@ Deno.test(
       timezone: "Asia/Jerusalem",
     });
     assert("next_run" in body && typeof body.next_run === "string");
-    assertEquals(new Date(body.next_run).getUTCDay(), 5);
+    assertEquals(new Date(body.next_run as string).getUTCDay(), 5);
     assertEquals(result.scheduled_at_utc, "2099-01-02T14:00:00Z");
   },
 );

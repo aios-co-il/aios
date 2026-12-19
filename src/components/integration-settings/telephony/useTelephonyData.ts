@@ -1,5 +1,6 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 
 /** The signed-in user's telephony row and the tenant's active Paycall row. */
 export function useTelephonyData(
@@ -31,7 +32,7 @@ export function useTelephonyData(
       ? async () => {
           const { data } = await supabase
             .from("tenant_integrations")
-            .select("*")
+            .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
             .eq("tenant_id", tenantId)
             .eq("integration_type", "paycall")
             .eq("is_active", true)

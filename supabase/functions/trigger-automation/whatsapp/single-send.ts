@@ -1,7 +1,4 @@
-import {
-  logLineGatewayRefusal,
-  resolveLineGatewayBase,
-} from "../../_shared/wa-gateway/line-gateway-resolve.ts";
+import { resolveLineGatewayBase } from "../../_shared/wa-gateway/line-gateway-resolve.ts";
 import { replaceTemplateVariables } from "../template-variables.ts";
 import type { SingleSender } from "./single-sender.ts";
 
@@ -18,6 +15,20 @@ export type SingleSend = {
 
 /** The provider's answer to the text, and to the media when one was sent. */
 export type SingleSendResult = { sendResult: any; mediaResult: any };
+
+/**
+ * The Manus line's gateway base; throws `line_gateway_refused` when its
+ * settings.gateway_url is unusable. `lineGatewayUrl` already logs the refusal.
+ */
+export function manusGatewayBase(sender: SingleSender): string {
+  const gateway = resolveLineGatewayBase(sender.integration?.settings, {
+    integrationId: sender.integration?.id,
+  });
+  if (!gateway.ok) {
+    throw new Error(`line_gateway_refused: ${JSON.stringify(gateway.body)}`);
+  }
+  return gateway.base;
+}
 
 /** Sends the text, then any file or image, through Manus or Green API. */
 export function sendSingleMessage(send: SingleSend): Promise<SingleSendResult> {
@@ -41,14 +52,7 @@ async function sendThroughManus(send: SingleSend): Promise<SingleSendResult> {
   const { idInstance, apiTokenInstance } = sender;
   const isGroup = chatId.includes("@g.us");
   const manusRecipient = isGroup ? chatId : chatId.replace(/[^0-9]/g, "");
-  const gateway = resolveLineGatewayBase(sender.integration?.settings, {
-    integrationId: sender.integration?.id,
-  });
-  if (!gateway.ok) {
-    logLineGatewayRefusal("trigger-automation/manus-send", gateway.body);
-    throw new Error(`line_gateway_refused: ${JSON.stringify(gateway.body)}`);
-  }
-  const manusBase = gateway.base;
+  const manusBase = manusGatewayBase(sender);
   const post = (endpoint: string, payload: Record<string, unknown>) =>
     fetch(`${manusBase}/api/v1/instances/${idInstance}/${endpoint}`, {
       method: "POST",

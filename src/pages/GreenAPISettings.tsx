@@ -1,4 +1,5 @@
-import { copyToClipboard } from "@/lib/copyToClipboard";
+// prettier-ignore
+import { copyToClipboard, getClientIntegrationSelect } from "@/lib/copyToClipboard";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
@@ -81,7 +82,7 @@ export default function GreenAPISettings({
 
       const { data, error } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .eq("tenant_id", tenantId)
         .eq("user_id", userId)
         .eq("integration_type", "green_api")
@@ -122,7 +123,7 @@ export default function GreenAPISettings({
 
       const { data: integrations } = await supabase
         .from("tenant_integrations")
-        .select("*")
+        .select(getClientIntegrationSelect())
         .in("id", integrationIds)
         .eq("integration_type", "green_api");
 

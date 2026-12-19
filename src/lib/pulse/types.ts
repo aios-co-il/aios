@@ -1,7 +1,9 @@
 import type { PulseCampaignGoalRow } from "@/lib/pulseCampaignGoals";
 import type { PulsePlatform } from "@functions/_shared/pulse/platforms.ts";
 
-export type PulseStatus = "healthy" | "warning" | "critical" | "no_data";
+/** inactive = every campaign of the client is paused or ended. */
+export type PulseStatus =
+  "healthy" | "warning" | "critical" | "no_data" | "inactive";
 
 export type PulsePeriod = "last_7_days" | "this_week" | "last_week";
 

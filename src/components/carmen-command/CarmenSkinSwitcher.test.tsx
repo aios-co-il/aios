@@ -61,7 +61,7 @@ vi.mock("@tanstack/react-query", () => ({
                 ? "https://example.com/tenant-portrait.webp"
                 : undefined
               : queryKey[0] === "carmen-minime-pack"
-                ? "classic"
+                ? { pack: "classic" }
                 : queryKey[0] === "carmen-skins-options"
                   ? [
                       ...CARMEN_ROLES.map((role) => ({

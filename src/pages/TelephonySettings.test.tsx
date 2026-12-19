@@ -6,6 +6,7 @@ import {
   type RecordedBackend,
   type RecordedRequest,
 } from "@/components/integration-settings/recordedSupabase.test-fixture";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import TelephonySettings from "./TelephonySettings";
 
 const backend = vi.hoisted((): RecordedBackend => ({
@@ -94,7 +95,7 @@ describe("TelephonySettings", () => {
       ],
       [
         "GET",
-        "/rest/v1/tenant_integrations?select=*&tenant_id=eq.tenant-1&integration_type=eq.paycall&is_active=eq.true",
+        `/rest/v1/tenant_integrations?select=${TENANT_INTEGRATION_PUBLIC_COLUMNS}&tenant_id=eq.tenant-1&integration_type=eq.paycall&is_active=eq.true`,
         undefined,
       ],
     ]);

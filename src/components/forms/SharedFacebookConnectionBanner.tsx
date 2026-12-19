@@ -33,7 +33,6 @@ export function SharedFacebookConnectionBanner({
           id,
           tenant_id,
           settings,
-          api_key,
           tenants:tenant_id (
             name
           )

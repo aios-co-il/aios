@@ -146,6 +146,56 @@ Deno.test("aiTranscribe", async (t) => {
   );
 });
 
+Deno.test("resolveOpenAIKey (aios#1672)", async (t) => {
+  await t.step(
+    "logs DB lookup failures and retries instead of caching null",
+    async () => {
+      const restoreEnv = setEnv({
+        OPENAI_API_KEY: "",
+        SUPABASE_URL: "https://db.test",
+        SUPABASE_SERVICE_ROLE_KEY: "service-test",
+      });
+      const realFetch = globalThis.fetch;
+      const realError = console.error;
+      const errors: Array<string> = [];
+      let attempts = 0;
+      console.error = (...args: Array<unknown>) =>
+        errors.push(JSON.stringify(args));
+      globalThis.fetch = () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return Promise.resolve(new Response("boom", { status: 503 }));
+        }
+        return Promise.resolve(
+          Response.json([{ settings: { openai_api_key: "sk-from-db" } }]),
+        );
+      };
+
+      try {
+        const { resolveOpenAIKey } = await import("./ai.ts?no-env-key");
+
+        const first = await resolveOpenAIKey();
+        const second = await resolveOpenAIKey();
+
+        assertEquals(first, null);
+        assertEquals(second, "sk-from-db");
+        assertEquals(attempts, 2);
+        assertEquals(
+          errors.some(
+            (e) =>
+              e.includes("[ai] OpenAI key lookup failed") && e.includes("503"),
+          ),
+          true,
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+        console.error = realError;
+        restoreEnv();
+      }
+    },
+  );
+});
+
 Deno.test("aiDiarizeTranscribe", async (t) => {
   await t.step("logs the Scribe usage priced by audio length", async () => {
     const restoreEnv = setEnv({ ...ENV, ELEVENLABS_API_KEY: "xi-test" });

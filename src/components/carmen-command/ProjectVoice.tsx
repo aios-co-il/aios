@@ -3,10 +3,8 @@
  * avatar, "<label> עונה…" while it works, and a banner while the chat is with it.
  */
 import type { Ref } from "react";
+import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import type { ProjectVoice } from "@/lib/projectChat";
-
-/** The word that hands the chat back to Carmen (focus.ts on the server). */
-const BACK_TO_CARMEN = "כרמן";
 
 /** The project's symbol, where Carmen's avatar would be. */
 export function ProjectAvatar({ project }: { project: ProjectVoice }) {
@@ -45,6 +43,7 @@ export function ProjectFocusBanner({
 }: {
   project: ProjectVoice | null;
 }) {
+  const { name } = useCarmenIdentity();
   if (!project) {
     return null;
   }
@@ -57,7 +56,7 @@ export function ProjectFocusBanner({
       <span className="font-semibold text-[var(--cc-text)]">
         בשיחה עם {project.label}
       </span>
-      <span>· כדי לחזור, כתבו "{BACK_TO_CARMEN}"</span>
+      <span>· כדי לחזור, כתבו &quot;{name}&quot;</span>
     </p>
   );
 }
