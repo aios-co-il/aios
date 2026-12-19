@@ -3,7 +3,11 @@ import { ingestChannelReply } from "../_shared/agent-channel/ingest.ts";
 import { ChannelReplyValidationError } from "../_shared/agent-channel/ingest/errors.ts";
 import { resolveCallbackOrigin } from "../_shared/agent-channel/logic.ts";
 import { verifyCallbackToken } from "../_shared/agent-channel/hmac.ts";
-import { loadSession, serviceClient } from "../_shared/agent-channel/store.ts";
+import {
+  loadSession,
+  serviceClient,
+  SessionLookupError,
+} from "../_shared/agent-channel/store.ts";
 import type {
   CallbackPayload,
   ChannelProvider,
@@ -51,7 +55,13 @@ Deno.serve(async (req) => {
   }
 
   const sb = serviceClient();
-  const session = sessionId ? await loadSession(sb, sessionId) : null;
+  let session: Awaited<ReturnType<typeof loadSession>> = null;
+  try {
+    session = sessionId ? await loadSession(sb, sessionId) : null;
+  } catch (error) {
+    console.error("[agent-channel-callback] session read failed", error);
+    return json(503, { error: "Unable to load callback session" });
+  }
   const origin = resolveCallbackOrigin(body.origin, session?.provider);
   const tenantId = String(body.tenant_id || session?.tenant_id || "").trim();
   if (!tenantId || !sessionId) {
@@ -89,6 +99,10 @@ Deno.serve(async (req) => {
     return json(200, { ok: true, ...result });
   } catch (e: any) {
     console.error("[agent-channel-callback]", e?.message ?? e);
+    if (e instanceof SessionLookupError) {
+      return json(503, { error: "Unable to load callback session" });
+    }
+
     const status =
       e instanceof ChannelReplyValidationError ? e.httpStatus : 400;
     return json(status, { error: String(e?.message ?? e) });

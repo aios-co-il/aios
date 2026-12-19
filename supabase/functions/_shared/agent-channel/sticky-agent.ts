@@ -1,3 +1,4 @@
+import type { DbClient } from "../supabase-clients.ts";
 /** Cursor / Codex Direct — optional reuse of an open Cloud Agent chat (bc-…). */
 
 import {
@@ -5,6 +6,7 @@ import {
   resolveCursorDirectSession,
 } from "../cursor-direct-session.ts";
 import { lightweightBrainEnabled } from "../carmen-brain-flags.ts";
+import { loadOpenChatRows } from "./sticky-agent/session-rows.ts";
 
 export type OpenChatProvider = "cursor";
 
@@ -100,9 +102,7 @@ export function busyOpenChatMessage(
 }
 
 export async function collectOpenChatIds(
-  sb: {
-    from: (table: string) => any;
-  },
+  sb: DbClient,
   args: {
     tenantId: string;
     provider: OpenChatProvider;
@@ -133,19 +133,13 @@ export async function collectOpenChatIds(
   }
 
   try {
-    const { data: sessions } = await sb
-      .from("agent_channel_sessions")
-      .select("external_session_id")
-      .eq("tenant_id", args.tenantId)
-      .eq("provider", args.provider)
-      .not("external_session_id", "is", null)
-      .order("last_activity_at", { ascending: false })
-      .limit(5);
-    for (const row of sessions || []) {
-      ids.push(...uniqueCloudAgentIds(row?.external_session_id));
+    const sessions = await loadOpenChatRows(sb, args.tenantId, args.provider);
+    for (const row of sessions) {
+      ids.push(...uniqueCloudAgentIds(String(row.external_session_id || "")));
     }
-  } catch {
-    /* ignore */
+  } catch (error) {
+    console.error("[agent-channel] open chat lookup failed", error);
+    throw new Error("לא הצלחתי לקרוא את הצ'אטים הפתוחים של Cursor");
   }
 
   return uniqueCloudAgentIds(...ids);
