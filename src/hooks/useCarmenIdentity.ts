@@ -14,7 +14,7 @@ import { usePersonalDisplayName } from "@/components/carmen/personas/usePersonal
 import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { readAgentIdentity } from "../../supabase/functions/_shared/carmen/agent-identity.ts";
 import {
-  DEFAULT_ASSISTANT_NAME,
+  orgDefaultAssistantName,
   orgAssistantName,
   personalAssistantName,
 } from "../../supabase/functions/_shared/carmen/assistant-name.ts";
@@ -42,9 +42,9 @@ export function useCarmenIdentity() {
   const orgName = useMemo(
     () =>
       agentQuery.data
-        ? orgAssistantName(agentQuery.data)
-        : DEFAULT_ASSISTANT_NAME,
-    [agentQuery.data],
+        ? orgAssistantName(agentQuery.data, tenantId)
+        : orgDefaultAssistantName(tenantId),
+    [agentQuery.data, tenantId],
   );
   const skinAvatars = useMemo(
     () => readSkinAvatars(agentQuery.data?.metadata),
