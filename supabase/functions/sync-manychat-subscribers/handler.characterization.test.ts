@@ -6,6 +6,7 @@
 // behaviour changes the digest. Re-pinned when the chat message and lead
 // lookups were limited to the tenants in scope (responses unchanged; the
 // REST calls gained a tenant_id filter).
+// Re-pinned in AIO-90 when finite numeric provider phones/ids became text before matching.
 // deno-lint-ignore-file no-explicit-any
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -15,7 +16,7 @@ import {
 import { scenarios } from "./characterization.test-fixture.ts";
 
 const EXPECTED_DIGEST =
-  "cd35385931d3015a81e79864b0d3e7ae2f1ffc5d14fdb4b9f97e023a0c43e91e";
+  "2aafb7942414aa67c872d16e9d15482b502d1db36c4c60a703a58ab24da3d189";
 const COUNT = Number(Deno.env.get("CHAR_COUNT") ?? 400);
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 const ENV: Record<string, string> = {
