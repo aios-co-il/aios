@@ -5037,6 +5037,7 @@ export type Database = {
           tenant_id: string
           trigger_word: string
           updated_at: string
+          voice: string | null
         }
         Insert: {
           active?: boolean
@@ -5063,6 +5064,7 @@ export type Database = {
           tenant_id: string
           trigger_word: string
           updated_at?: string
+          voice?: string | null
         }
         Update: {
           active?: boolean
@@ -5089,6 +5091,7 @@ export type Database = {
           tenant_id?: string
           trigger_word?: string
           updated_at?: string
+          voice?: string | null
         }
         Relationships: [
           {
@@ -20259,6 +20262,10 @@ export type Database = {
             }
             Returns: Json
           }
+      claude_project_set_voice: {
+        Args: { p_route_id: string; p_voice: string }
+        Returns: string
+      }
       claude_queue_group_send_as_david: {
         Args: {
           p_group_chat_id: string
