@@ -2,7 +2,7 @@ import type { ManyChatControlsProps } from "./ManyChatControlsTypes";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { parseManyChatTags } from "@/lib/manychatTags";
+import { parseManyChatTags } from "@/components/integration-settings/manychat/tags";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
