@@ -35,4 +35,35 @@ describe("stored numeric WhatsApp connection labels", () => {
       ).toBeVisible();
     },
   );
+
+  it.each([
+    { idInstance: 123, instance_id: "abcd5678" },
+    { idInstance: false, instance_id: 123, instanceId: "abcd5678" },
+    { instanceId: 123 },
+  ])("ignores malformed instance IDs in the picker: %j", async (settings) => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render(
+      withTestQuery(
+        <WaProviderConnectionPicker
+          integrations={[
+            {
+              id: "legacy",
+              integration_type: "green_api",
+              settings: { ...settings, instance_name: "Primary" },
+            },
+          ]}
+          value="legacy"
+          onChange={() => {}}
+        />,
+      ),
+    );
+
+    await user.click(screen.getByRole("combobox"));
+
+    expect(
+      await screen.findByRole("option", {
+        name: "idInstance" in settings ? "Primary (··5678)" : "Primary",
+      }),
+    ).toBeVisible();
+  });
 });
