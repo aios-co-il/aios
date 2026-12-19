@@ -1,8 +1,5 @@
-import {
-  parseFormMappings,
-  getStoredPageId,
-  type StoredFacebookSettings,
-} from "./formMappings";
+import type { StoredFacebookSettings } from "./useMappingData";
+import { parseFormMappings, getStoredPageId } from "./formMappings";
 import { useEffect } from "react";
 import { DEFAULT_MAPPINGS, type FacebookForm, type FormField } from "./types";
 import type { EditorState } from "./useEditorState";

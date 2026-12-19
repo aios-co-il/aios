@@ -1,4 +1,4 @@
-import type { LeadForm } from "../../../../supabase/functions/get-facebook-forms/graph";
+import type { LeadForm } from "@functions/get-facebook-forms/graph";
 /** One question of a Facebook lead form. */
 export interface FormField {
   key: string;
