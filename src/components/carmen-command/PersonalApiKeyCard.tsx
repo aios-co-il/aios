@@ -1,3 +1,4 @@
+import { removePersonalKey } from "./personalKeyRemoval";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -84,25 +85,12 @@ export function PersonalApiKeyCard() {
     }
   };
 
-  const remove = async () => {
-    setBusy(true);
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        return;
-      }
-      await sb.from("user_api_keys").delete().eq("user_id", user.id);
+  /** Delete the current key and refresh the card when removal succeeds. */
+  function remove() {
+    return removePersonalKey(setBusy, toast, () => {
       qc.invalidateQueries({ queryKey: ["user-api-key"] });
-      toast({
-        title: "המפתח הוסר",
-        description: "הגישה לכרמן דרך המפתח האישי בוטלה",
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
+  }
 
   return (
     <Card className="shadow-card">
