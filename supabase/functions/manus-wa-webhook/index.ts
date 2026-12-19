@@ -49,7 +49,7 @@ import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
 import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
-import { saveChatMessage, storedPreview, voiceBlob } from "./inline-voice.ts";
+import { saveChatMessage, storedPreview, voiceBlob } from "./inline-media.ts";
 import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
