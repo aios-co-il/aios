@@ -1,4 +1,4 @@
-import { isJsonObject } from "./jsonFields.ts";
+import { isRecord } from "../../supabase/functions/_shared/is-record.ts";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -166,7 +166,7 @@ function isNullableString(value: unknown) {
 export function isTenantIntegrationRow(
   value: unknown,
 ): value is TenantIntegrationRow {
-  if (!isJsonObject(value)) {
+  if (!isRecord(value)) {
     return false;
   }
   return (
@@ -176,6 +176,6 @@ export function isTenantIntegrationRow(
     isNullableString(value.user_id) &&
     (value.settings === undefined ||
       value.settings === null ||
-      isJsonObject(value.settings))
+      isRecord(value.settings))
   );
 }
