@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- integration settings JSON is untyped */
+import { parseLeadForms, readFacebookSettings } from "./formMappings";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -65,7 +65,7 @@ export function usePageForms(
       if (error) {
         throw error;
       }
-      return data;
+      return parseLeadForms(data);
     },
     enabled:
       !!credential && !!selectedPageId && !!effectivePageTokens[selectedPageId],
@@ -88,7 +88,7 @@ export function useIntegrationSettings(integrationId: string | null) {
       if (error) {
         throw error;
       }
-      return data?.settings as any;
+      return readFacebookSettings(data?.settings);
     },
     enabled: !!integrationId,
   });

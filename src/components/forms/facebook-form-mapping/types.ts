@@ -1,3 +1,4 @@
+import type { LeadForm } from "../../../../supabase/functions/get-facebook-forms/graph";
 /** One question of a Facebook lead form. */
 export interface FormField {
   key: string;
@@ -5,31 +6,12 @@ export interface FormField {
   type: string;
 }
 
-/** A Facebook lead form with its questions. */
-export interface FacebookForm {
-  id: string;
-  name: string;
-  status: string;
-  fields: Array<FormField>;
-}
+/** The typed lead form returned by the integration endpoint. */
+export type FacebookForm = LeadForm;
 
-/** How one lead form's answers and leads are routed. */
-export interface FormMapping {
-  field_mappings: Record<string, string>;
-  agency_id: string | null;
-  client_id?: string | null;
-  create_crm_lead?: boolean;
-  sales_person_id: string | null; // legacy single
-  sales_person_ids?: Array<string>; // new multi-select
-  tag_id: string | null;
-}
-
-/** A saved mapping as stored in the integration settings. */
-export type SavedFormMapping = FormMapping & {
-  form_name?: string;
-  page_id?: string;
-  tag_id?: string;
-};
+export type { FormMapping } from "./formMappings";
+import type { FormMapping, StoredFormMapping } from "./formMappings";
+export type SavedFormMapping = StoredFormMapping;
 
 /** A Facebook page the token can reach. */
 export interface FacebookPage {
