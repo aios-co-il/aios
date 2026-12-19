@@ -52,13 +52,23 @@ export function inlineAudio(payload: unknown): InlineMedia | null {
 
 /** The payload as it is stored: the inline file's bytes left out. */
 export function withoutInlineMedia<T>(payload: T): T {
-  const media = mediaOf(payload);
-  if (!media || !("base64" in media)) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return payload;
   }
-  const rest: Record<string, unknown> = { ...media, inline: true };
-  delete rest.base64;
-  return { ...(payload as object), media: rest } as T;
+  const copy: Record<string, unknown> = {
+    ...(payload as Record<string, unknown>),
+  };
+  // The gateway may also wrap the message in `data`, with its own copy of the file.
+  if (copy.data && typeof copy.data === "object" && !Array.isArray(copy.data)) {
+    copy.data = withoutInlineMedia(copy.data);
+  }
+  const media = mediaOf(payload);
+  if (media && "base64" in media) {
+    const rest: Record<string, unknown> = { ...media, inline: true };
+    delete rest.base64;
+    copy.media = rest;
+  }
+  return copy as T;
 }
 
 /** The payload's inline audio as a file to transcribe, or null. */
@@ -79,15 +89,21 @@ const MEDIA_LABELS: Record<string, string> = {
 };
 
 /**
- * The message text: the body, labelled with the kind of file our gateway sent with it, so a
- * picture without a caption no longer reads as an empty "[מדיה]". Voice notes and payloads
- * that name no media type keep their body as it is.
+ * The text stored for the message: labelled with the kind of file our gateway sent with it,
+ * so a picture without a caption no longer reads as an empty "[מדיה]". Only the stored row
+ * carries the label: routing, Carmen's address check and echo matching keep the caption.
+ * Voice notes and payloads that name no media type keep their text as it is.
  */
-export function mediaMessageText(payload: unknown, isAudio: boolean): string {
-  const p = (payload ?? {}) as { body?: unknown; mediaType?: unknown };
-  const body = p.body != null ? String(p.body).trim() : "";
-  const kind = typeof p.mediaType === "string" ? p.mediaType : "";
-  if (isAudio || !kind || kind === "audio") {
+export function mediaMessageText(
+  payload: unknown,
+  text: string | null | undefined,
+): string {
+  const kind =
+    typeof (payload as { mediaType?: unknown } | null)?.mediaType === "string"
+      ? String((payload as { mediaType: string }).mediaType)
+      : "";
+  const body = (text ?? "").trim();
+  if (!kind || kind === "audio") {
     return body;
   }
   const media = mediaOf(payload);
@@ -97,7 +113,8 @@ export function mediaMessageText(payload: unknown, isAudio: boolean): string {
       ? `📎 [קובץ${fileName ? `: ${fileName}` : ""}]`
       : (MEDIA_LABELS[kind] ?? "[מדיה]");
   const note = media?.error === "too_large" ? " · גדול מדי, לא נשמר" : "";
-  const caption = body && body !== fileName ? ` ${body}` : "";
+  const caption =
+    body && body !== fileName && body !== "[מדיה]" ? ` ${body}` : "";
   return `${label}${note}${caption}`;
 }
 
@@ -119,7 +136,11 @@ export async function saveChatMessage(
   };
   const { data, error } = await sb
     .from("chat_messages")
-    .insert({ ...row, raw_provider_data: raw })
+    .insert({
+      ...row,
+      message_text: mediaMessageText(payload, row.message_text),
+      raw_provider_data: raw,
+    })
     .select("id")
     .maybeSingle();
   if (!error) {

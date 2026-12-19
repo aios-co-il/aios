@@ -50,7 +50,7 @@ import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
 import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
 import { saveChatMessage, storedPreview, voiceBlob } from "./inline-media.ts";
-import { manusInbound, manusPicture, manusText } from "./inbound-message.ts";
+import { manusInbound, manusPicture } from "./inbound-message.ts";
 import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
 
@@ -284,9 +284,9 @@ async function resolveMessageText(
 ): Promise<VoiceResolveResult> {
   const messageId =
     String(payload?.messageId || payload?.id || "").trim() || null;
+  const body = payload?.body != null ? String(payload.body).trim() : "";
   const urlEarly = pickAudioUrl(payload, msgContainer);
   const audioEarly = looksAudio(payload, msgContainer, urlEarly);
-  const body = manusText(payload, audioEarly);
 
   // Prefer body for plain text and non-voice media captions (images/docs).
   // For voice, ensure the 🎤 marker is present so Carmen knows it's a transcript.

@@ -116,41 +116,43 @@ Deno.test("keepInlineMedia stores a picture under its own type", async () => {
 });
 
 Deno.test("mediaMessageText labels the file our gateway sent", () => {
-  assertEquals(mediaMessageText(picture, false), "📷 [תמונה]");
+  assertEquals(mediaMessageText(picture, ""), "📷 [תמונה]");
+  assertEquals(mediaMessageText(picture, "[מדיה]"), "📷 [תמונה]");
   assertEquals(
-    mediaMessageText({ ...picture, body: " the logo " }, false),
-    "📷 [תמונה] the logo",
+    mediaMessageText(picture, " כרמן מה יש בתמונה? "),
+    "📷 [תמונה] כרמן מה יש בתמונה?",
   );
   const doc = {
     mediaType: "document",
-    body: "quote.pdf",
     media: { kind: "document", fileName: "quote.pdf", base64: "AQID" },
   };
-  assertEquals(mediaMessageText(doc, false), "📎 [קובץ: quote.pdf]");
+  assertEquals(mediaMessageText(doc, "quote.pdf"), "📎 [קובץ: quote.pdf]");
   assertEquals(
-    mediaMessageText({ ...doc, body: "the quote" }, false),
+    mediaMessageText(doc, "the quote"),
     "📎 [קובץ: quote.pdf] the quote",
   );
   assertEquals(
-    mediaMessageText(
-      { mediaType: "video", body: "", media: { error: "too_large" } },
-      false,
-    ),
+    mediaMessageText({ mediaType: "video", media: { error: "too_large" } }, ""),
     "🎬 [סרטון] · גדול מדי, לא נשמר",
   );
-  assertEquals(mediaMessageText({ mediaType: "sticker" }, false), "[מדבקה]");
+  assertEquals(mediaMessageText({ mediaType: "sticker" }, null), "[מדבקה]");
 });
 
 Deno.test(
   "mediaMessageText leaves voice notes and plain messages alone",
   () => {
-    assertEquals(mediaMessageText({ body: " hi " }, false), "hi");
-    assertEquals(mediaMessageText(voice, true), "");
-    assertEquals(
-      mediaMessageText({ mediaType: "audio", body: "x" }, false),
-      "x",
-    );
-    assertEquals(mediaMessageText({ hasMedia: true, body: "" }, false), "");
-    assertEquals(mediaMessageText(null, false), "");
+    assertEquals(mediaMessageText({ body: " hi " }, " hi "), "hi");
+    assertEquals(mediaMessageText(voice, "🎤 שלום"), "🎤 שלום");
+    assertEquals(mediaMessageText({ hasMedia: true }, "[מדיה]"), "[מדיה]");
+    assertEquals(mediaMessageText(null, undefined), "");
   },
 );
+
+Deno.test("withoutInlineMedia also strips the copy wrapped in data", () => {
+  const stored = withoutInlineMedia({
+    media: { mimetype: "image/jpeg", base64: "AQID" },
+    data: { media: { mimetype: "image/jpeg", base64: "AQID" } },
+  });
+  assertEquals(JSON.stringify(stored).includes("AQID"), false);
+  assertEquals((stored.data.media as Record<string, unknown>).inline, true);
+});
