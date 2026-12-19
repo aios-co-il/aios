@@ -6722,6 +6722,7 @@ export type Database = {
           tier: string | null
           updated_at: string
           website: string | null
+          weekly_update_enabled: boolean
           whatsapp_avatar_url: string | null
           whatsapp_group_id: string | null
         }
@@ -6773,6 +6774,7 @@ export type Database = {
           tier?: string | null
           updated_at?: string
           website?: string | null
+          weekly_update_enabled?: boolean
           whatsapp_avatar_url?: string | null
           whatsapp_group_id?: string | null
         }
@@ -6824,6 +6826,7 @@ export type Database = {
           tier?: string | null
           updated_at?: string
           website?: string | null
+          weekly_update_enabled?: boolean
           whatsapp_avatar_url?: string | null
           whatsapp_group_id?: string | null
         }
