@@ -1,32 +1,12 @@
+import type { GoogleAnalyticsRecord, GaRecordData } from "./indexTypes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getPath } from "../_shared/provider-json.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-webhook-secret",
 };
-
-interface GoogleAnalyticsRecord {
-  date?: string;
-  source?: string;
-  medium?: string;
-  source_medium?: string;
-  campaign?: string;
-  sessions?: number;
-  users?: number;
-  new_users?: number;
-  pageviews?: number;
-  bounce_rate?: number;
-  avg_session_duration?: number;
-  pages_per_session?: number;
-  // Top pages data
-  page_path?: string;
-  page_title?: string;
-  // Additional metrics
-  transactions?: number;
-  revenue?: number;
-  conversion_rate?: number;
-}
 
 // Field definitions for Google Analytics data
 const GA_FIELDS = [
@@ -142,7 +122,7 @@ Deno.serve(async (req) => {
       .eq("table_id", table_id);
 
     const existingKeys = new Set(
-      (existingFieldsRes.data || []).map((f: any) => f.key),
+      (existingFieldsRes.data || []).map((f: { key: string }) => f.key),
     );
 
     const fieldsToInsert = GA_FIELDS.filter(
@@ -173,7 +153,7 @@ Deno.serve(async (req) => {
 
     for (const record of records) {
       // Build record data
-      const recordData: Record<string, any> = {};
+      const recordData: GaRecordData = {};
 
       // Map incoming data to our field structure
       if (record.date) {
@@ -226,7 +206,6 @@ Deno.serve(async (req) => {
       }
 
       // Check for existing record by date + source_medium
-      const matchCondition: Record<string, any> = { table_id };
 
       if (recordData.date && recordData.source_medium) {
         // Try to find existing record with same date and source
@@ -236,9 +215,9 @@ Deno.serve(async (req) => {
           .eq("table_id", table_id);
 
         const existingRecord = existingRecords?.find(
-          (r: any) =>
-            r.data?.date === recordData.date &&
-            r.data?.source_medium === recordData.source_medium,
+          (r: { data: unknown }) =>
+            getPath(r.data, "date") === recordData.date &&
+            getPath(r.data, "source_medium") === recordData.source_medium,
         );
 
         if (existingRecord) {

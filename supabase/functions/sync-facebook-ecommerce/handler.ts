@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { redactSyncError } from "../_shared/ads-sync/redact.ts";
 import { corsHeaders, json } from "./responses.ts";
 import { syncEcommerceTable, type FailureRecorder } from "./sync/run.ts";
@@ -16,12 +15,17 @@ export async function handleRequest(req: Request): Promise<Response> {
   const failure: FailureRecorder = { record: null };
   try {
     return await syncEcommerceTable(req, failure);
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in sync-facebook-ecommerce:", error);
     await failure.record?.(
       error instanceof Error ? error.message : String(error),
     );
     // Upstream errors can print the request URL, Meta access token included.
-    return json({ error: redactSyncError(error?.message ?? error) }, 500);
+    return json(
+      {
+        error: redactSyncError(error instanceof Error ? error.message : error),
+      },
+      500,
+    );
   }
 }

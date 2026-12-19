@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { DbClient } from "../../_shared/supabase-clients.ts";
 import {
   FB_INSIGHTS_FIELD_KEYS,
   FB_INSIGHTS_FIELD_NAMES,
@@ -10,7 +10,7 @@ import {
  * another tenant than the caller). A failed insert is logged, not fatal.
  */
 export async function ensureInsightFields(
-  supabaseAdmin: any,
+  supabaseAdmin: DbClient,
   tableId: string,
 ): Promise<void> {
   const fieldKeys = FB_INSIGHTS_FIELD_KEYS;

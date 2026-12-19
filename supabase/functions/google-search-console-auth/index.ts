@@ -1,3 +1,7 @@
+import { projectSites } from "./projectSites.ts";
+import { storedTokenExpired } from "./storedTokenExpired.ts";
+import { corsHeaders } from "./response-headers.ts";
+import { getObject, getPath, getString } from "../_shared/provider-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { withGoogleTokens } from "../_shared/google-oauth/integration-tokens.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
@@ -29,12 +33,6 @@ import { storeSearchConsoleConnection } from "./store-connection.ts";
 import { callbackUri } from "../_shared/google-oauth/exchange-code.ts";
 import { refuseGscSitesAccess } from "./sites-access.ts";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   // Handle CORS preflight requests
@@ -257,7 +255,7 @@ Deno.serve(async (req) => {
       ]);
 
       let accessToken = integration.api_key;
-      const settings = integration.settings as any;
+      const settings = getObject(integration.settings);
       const ownerEmail = settings?.google_email || null;
 
       const refreshAccessToken = async (): Promise<{
@@ -269,13 +267,13 @@ Deno.serve(async (req) => {
         }
         const refreshResponse = await refreshGoogleAccessToken(
           { clientId, clientSecret },
-          settings.refresh_token,
+          getString(settings, "refresh_token") || "",
         );
         const refreshData = refreshResponse.data;
         if (refreshData.access_token) {
           accessToken = refreshData.access_token;
           const newExpiresAt = new Date(
-            Date.now() + refreshData.expires_in * 1000,
+            Date.now() + Number(refreshData.expires_in) * 1000,
           ).toISOString();
           await supabase
             .from("tenant_integrations")
@@ -290,7 +288,7 @@ Deno.serve(async (req) => {
       };
 
       // Proactive refresh if expired
-      if (settings?.expires_at && new Date(settings.expires_at) < new Date()) {
+      if (storedTokenExpired(settings?.expires_at)) {
         await refreshAccessToken();
       }
 
@@ -300,14 +298,14 @@ Deno.serve(async (req) => {
         });
 
       let sitesResponse = await fetchSites();
-      let sitesData: any = await sitesResponse.json().catch(() => ({}));
+      let sitesData: unknown = await sitesResponse.json().catch(() => ({}));
 
       // If credentials invalid, try one forced refresh and retry once.
       const looksUnauthorized =
         sitesResponse.status === 401 ||
-        sitesData?.error?.code === 401 ||
+        getPath(sitesData, "error", "code") === 401 ||
         /invalid.*credential|invalid_grant|unauthorized/i.test(
-          sitesData?.error?.message || "",
+          String(getPath(sitesData, "error", "message") || ""),
         );
 
       if (looksUnauthorized) {
@@ -328,12 +326,13 @@ Deno.serve(async (req) => {
         }
       }
 
-      if (sitesData?.error) {
+      const sitesError = getPath(sitesData, "error");
+      if (sitesError) {
         // Still failing after refresh -> reconnect required.
         const stillUnauthorized =
-          sitesData.error.code === 401 ||
+          getPath(sitesError, "code") === 401 ||
           /invalid.*credential|invalid_grant|unauthorized/i.test(
-            sitesData.error.message || "",
+            String(getPath(sitesError, "message") || ""),
           );
         if (stillUnauthorized) {
           return new Response(
@@ -352,29 +351,25 @@ Deno.serve(async (req) => {
         // UI stays usable instead of looping on "reconnect".
         console.error(
           "GSC get_sites Google API error:",
-          JSON.stringify(sitesData.error),
+          JSON.stringify(sitesError),
         );
-        const cachedOnError = Array.isArray(settings?.available_sites)
-          ? settings.available_sites
-          : [];
+        const cachedSites = settings?.available_sites;
+        const cachedOnError = Array.isArray(cachedSites) ? cachedSites : [];
         return new Response(
           JSON.stringify({
             sites: cachedOnError,
             needs_reconnect: cachedOnError.length === 0,
             owner_email: ownerEmail,
             reason: "google_api_error",
-            error_detail: sitesData.error.message || String(sitesData.error),
-            error_code: sitesData.error.code ?? null,
-            error_status: sitesData.error.status ?? null,
+            error_detail: getPath(sitesError, "message") || String(sitesError),
+            error_code: getPath(sitesError, "code") ?? null,
+            error_status: getPath(sitesError, "status") ?? null,
           }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
 
-      const sites = (sitesData.siteEntry || []).map((site: any) => ({
-        siteUrl: site.siteUrl,
-        permissionLevel: site.permissionLevel,
-      }));
+      const sites = projectSites(sitesData);
 
       // Cache the fresh list back into settings.available_sites so the UI can
       // fall back to it even if a future call fails.
@@ -392,10 +387,10 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ sites, owner_email: ownerEmail }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error fetching sites:", error);
       return new Response(
-        JSON.stringify({ error: error.message || String(error) }),
+        JSON.stringify({ error: getString(error, "message") || String(error) }),
         {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -1,10 +1,13 @@
+import { getString } from "../_shared/provider-json.ts";
+import { searchAnalyticsBody } from "./searchAnalyticsBody.ts";
+import { corsHeaders } from "./response-headers.ts";
 // Live GSC data fetch for the Search Console dashboard tab. Must be deployed to
 // production — the SEO dashboard calls it directly; when it is missing the tab
 // shows an "edge function" error (404 on the OPTIONS preflight).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { asArray, asRecord } from "../_shared/provider-json.ts";
 import {
   GSC_PERIOD_DEFINITIONS,
-  fetchGscKeywordsFromApi,
   gscPeriodBounds,
   readGscSnapshots,
 } from "../_shared/gscKeywords.ts";
@@ -15,12 +18,6 @@ import {
 } from "../_shared/seo/client-gsc-access.ts";
 import { serviceClient } from "../_shared/supabase-clients.ts";
 import { refreshGoogleAccessToken } from "../_shared/google-oauth/refresh-access-token.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -101,8 +98,8 @@ Deno.serve(async (req) => {
 
     // Refresh token if needed
     let accessToken = integration.api_key;
-    const settings = integration.settings as any;
-    const ownerEmail = settings?.google_email || null;
+    const settings = asRecord(integration.settings);
+    const ownerEmail = settings.google_email || null;
 
     const refreshAccessToken = async (): Promise<{
       ok: boolean;
@@ -113,13 +110,13 @@ Deno.serve(async (req) => {
       }
       const refreshResponse = await refreshGoogleAccessToken(
         { clientId, clientSecret },
-        settings.refresh_token,
+        getString(settings, "refresh_token") || "",
       );
       const refreshData = refreshResponse.data;
       if (refreshData.access_token) {
         accessToken = refreshData.access_token;
         const newExpiresAt = new Date(
-          Date.now() + refreshData.expires_in * 1000,
+          Date.now() + Number(refreshData.expires_in) * 1000,
         ).toISOString();
         await supabase
           .from("tenant_integrations")
@@ -133,7 +130,12 @@ Deno.serve(async (req) => {
       return { ok: false, reason: refreshData.error || "refresh_failed" };
     };
 
-    if (settings?.expires_at && new Date(settings.expires_at) < new Date()) {
+    const expiresAt = settings.expires_at;
+    if (
+      (typeof expiresAt === "string" || typeof expiresAt === "number") &&
+      expiresAt &&
+      new Date(expiresAt) < new Date()
+    ) {
       await refreshAccessToken();
     }
 
@@ -183,13 +185,7 @@ Deno.serve(async (req) => {
     }
 
     // Build request body for GSC API
-    const requestBody: any = {
-      startDate: start,
-      endDate: end,
-      dimensions: ["query"],
-      rowLimit: 1000,
-      dataState: "final",
-    };
+    const requestBody = searchAnalyticsBody(start, end);
 
     // If specific keywords provided, filter by them
     if (keywords && Array.isArray(keywords) && keywords.length > 0) {
@@ -205,7 +201,7 @@ Deno.serve(async (req) => {
     // Otherwise, fetch a single page (1,000 rows).
     const maxPages = aggregateAll ? 5 : 1;
     const pageSize = 1000;
-    const collectedRows: Array<any> = [];
+    const collectedRows: Array<unknown> = [];
 
     for (let page = 0; page < maxPages; page++) {
       const pagedBody = {
@@ -300,12 +296,12 @@ Deno.serve(async (req) => {
     }
 
     // Transform response
-    const rows = collectedRows.map((row: any) => ({
-      keyword: row.keys?.[0] || "",
+    const rows = collectedRows.map(asRecord).map((row) => ({
+      keyword: String(asArray(row.keys)[0] || ""),
       clicks: row.clicks || 0,
       impressions: row.impressions || 0,
-      ctr: row.ctr ? Math.round(row.ctr * 10000) / 100 : 0,
-      position: row.position ? Math.round(row.position * 10) / 10 : 0,
+      ctr: row.ctr ? Math.round(Number(row.ctr) * 10000) / 100 : 0,
+      position: row.position ? Math.round(Number(row.position) * 10) / 10 : 0,
     }));
 
     // Filter by specific keywords if provided
@@ -314,7 +310,7 @@ Deno.serve(async (req) => {
       const keywordSet = new Set(
         keywords.map((k: string) => k.toLowerCase().trim()),
       );
-      filteredRows = rows.filter((r: any) =>
+      filteredRows = rows.filter((r) =>
         keywordSet.has(r.keyword.toLowerCase().trim()),
       );
     }

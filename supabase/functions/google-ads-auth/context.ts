@@ -1,12 +1,10 @@
-import {
-  createClient,
-  type SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 
-/** Clients of this function; tenant_integrations settings are free-form JSON, so rows are typed below. */
-// deno-lint-ignore no-explicit-any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- no generated Database type for these tables
-export type AdsDb = SupabaseClient<any>;
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import type { Database } from "../_shared/database.types.ts";
+
+/** Generated database contract shared by the caller and service clients. */
+export type AdsDb = DbClient;
 
 /** The settings JSON of a Google Ads connection. */
 export type AdsSettings = {
@@ -54,7 +52,7 @@ export function googleConfig() {
 
 /** Service-role client, used where RLS would hide other tenants' shared connections. */
 export function adminClient(): AdsDb {
-  return createClient(
+  return createClient<Database>(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );
@@ -62,7 +60,7 @@ export function adminClient(): AdsDb {
 
 /** Client that acts as the caller, so RLS applies. */
 export function callerClient(authorization: string | null): AdsDb {
-  return createClient(
+  return createClient<Database>(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_ANON_KEY") ?? "",
     // A missing header stays null, as before, so the user lookup fails with 401.

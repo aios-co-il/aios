@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { resolveManualSyncWindow } from "../../_shared/ads-sync/requested-window.ts";
 import { toDateString } from "../../_shared/report-sync-window.ts";
 import { configuredRange } from "./configured-range.ts";
@@ -9,7 +8,7 @@ import { configuredRange } from "./configured-range.ts";
  * `date_range` is widened to the legacy 120-day pull.
  */
 export function requestedWindow(
-  requestBody: any,
+  requestBody: { start_date?: unknown; end_date?: unknown },
   dateRange: string,
   caller: { internalCron: boolean },
 ) {

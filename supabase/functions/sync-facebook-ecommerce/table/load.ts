@@ -1,4 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { DbClient } from "../../_shared/supabase-clients.ts";
+import type { Tables } from "../../_shared/database.types.ts";
+import { asRecord, getText, getString } from "../../_shared/provider-json.ts";
 import { json } from "../responses.ts";
 
 /**
@@ -7,10 +9,15 @@ import { json } from "../responses.ts";
  * account.
  */
 export async function loadEcommerceTable(
-  readClient: any,
+  readClient: DbClient,
   tableId: string,
 ): Promise<
-  | { table: any; settings: any; adAccountId: string; dateRange: string }
+  | {
+      table: Tables<"crm_tables">;
+      settings: ReturnType<typeof asRecord>;
+      adAccountId: string;
+      dateRange: string;
+    }
   | { response: Response }
 > {
   const { data: table, error: tableError } = await readClient
@@ -27,8 +34,8 @@ export async function loadEcommerceTable(
       response: json({ error: "Table is not a Facebook Ecommerce table" }, 400),
     };
   }
-  const settings = table.integration_settings || {};
-  const rawAdAccountId = settings.ad_account_id;
+  const settings = asRecord(table.integration_settings);
+  const rawAdAccountId = getText(settings, "ad_account_id");
   const adAccountId =
     rawAdAccountId && !String(rawAdAccountId).startsWith("act_")
       ? `act_${rawAdAccountId}`
@@ -36,6 +43,6 @@ export async function loadEcommerceTable(
   if (!adAccountId) {
     return { response: json({ error: "No ad account configured" }, 400) };
   }
-  const dateRange = settings.date_range || "last_30_days";
+  const dateRange = getString(settings, "date_range") || "last_30_days";
   return { table, settings, adAccountId, dateRange };
 }

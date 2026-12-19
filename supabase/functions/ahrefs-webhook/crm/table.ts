@@ -1,15 +1,18 @@
+import type { Tables } from "../../_shared/database.types.ts";
+import { getPath } from "../../_shared/provider-json.ts";
 /**
  * The client's SEO table for a domain: the crm_tables row (integration
  * ahrefs) a report's keywords are copied into.
  */
-// deno-lint-ignore-file no-explicit-any
 import type { Db } from "../db.ts";
 
 /** The client's Ahrefs tables. */
 export async function clientSeoTables(
   supabase: Db,
   clientId: string,
-): Promise<Array<any> | null> {
+): Promise<Array<
+  Pick<Tables<"crm_tables">, "id" | "integration_settings">
+> | null> {
   const { data } = await supabase
     .from("crm_tables")
     .select("id, integration_settings")
@@ -19,9 +22,11 @@ export async function clientSeoTables(
 }
 
 /** Whether a table is the one for this domain. */
-export function isDomainTable(t: any, domain: string): boolean {
-  const settings = t.integration_settings as any;
-  return settings?.targetDomain === domain;
+export function isDomainTable(
+  t: Pick<Tables<"crm_tables">, "id" | "integration_settings">,
+  domain: string,
+): boolean {
+  return getPath(t.integration_settings, "targetDomain") === domain;
 }
 
 /** Creates the domain's SEO table when the client has none; errors are logged. */
@@ -33,8 +38,9 @@ export async function ensureSeoTable(
 ): Promise<void> {
   try {
     const existingTables = await clientSeoTables(supabase, clientId);
-    const domainTableExists = existingTables?.some((t: any) =>
-      isDomainTable(t, domain),
+    const domainTableExists = existingTables?.some(
+      (t: Pick<Tables<"crm_tables">, "id" | "integration_settings">) =>
+        isDomainTable(t, domain),
     );
     if (!domainTableExists) {
       await supabase.from("crm_tables").insert({

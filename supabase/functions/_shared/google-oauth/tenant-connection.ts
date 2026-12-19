@@ -6,17 +6,9 @@ import type { Json } from "../database.types.ts";
 import { serviceClient } from "../supabase-clients.ts";
 import type { GoogleTokens } from "./exchange-code.ts";
 import { UserFacingError } from "./user-facing-error.ts";
+import { jsonSchema } from "../json-column.ts";
 
-const jsonSchema: z.ZodType<Json> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(jsonSchema),
-    z.record(jsonSchema.optional()),
-  ]),
-);
+export { jsonSchema } from "../json-column.ts";
 
 /** Where a settings value that is not an object is kept when the row is rewritten. */
 const UNREADABLE_SETTINGS_KEY = "unreadable_settings";

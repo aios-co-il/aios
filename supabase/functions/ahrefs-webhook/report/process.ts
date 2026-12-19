@@ -3,7 +3,6 @@
  * client, update or insert it, and copy a new report into the client's SEO
  * table.
  */
-// deno-lint-ignore-file no-explicit-any
 import { syncSeoRecords } from "../crm/sync-records.ts";
 import { ensureSeoTable } from "../crm/table.ts";
 import type { Db } from "../db.ts";
@@ -19,7 +18,7 @@ import {
 /** The report with its tenant and client filled in, or null without a domain. */
 async function ownReport(
   supabase: Db,
-  report: any,
+  report: unknown,
 ): Promise<OwnedReport | null> {
   const fields = readReport(report);
   const domain = fields.domain;
@@ -36,7 +35,7 @@ async function ownReport(
 /** Saves one report and answers its result. */
 export async function processReport(
   supabase: Db,
-  report: any,
+  report: unknown,
 ): Promise<ReportResult> {
   const r = await ownReport(supabase, report);
   if (!r) {

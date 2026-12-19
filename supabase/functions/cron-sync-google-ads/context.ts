@@ -1,12 +1,8 @@
-import {
-  createClient,
-  type SupabaseClient,
-} from "https://esm.sh/@supabase/supabase-js@2";
+import type { Database } from "../_shared/database.types.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-/** The service-role client; these tables have no generated types here. */
-// deno-lint-ignore no-explicit-any
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- no generated Database type for these tables
-export type CronDb = SupabaseClient<any>;
+/** The generated service-role database contract. */
+export type CronDb = ReturnType<typeof createClient<Database>>;
 
 /** What every step of one cron call shares. */
 export type CronContext = {
@@ -20,7 +16,7 @@ export function cronContext(): CronContext {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   return {
-    supabase: createClient(supabaseUrl, serviceKey),
+    supabase: createClient<Database>(supabaseUrl, serviceKey),
     supabaseUrl,
     serviceKey,
   };

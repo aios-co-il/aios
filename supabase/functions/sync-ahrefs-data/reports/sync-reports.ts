@@ -1,3 +1,5 @@
+import type { Json } from "../../_shared/database.types.ts";
+import { getString } from "../../_shared/provider-json.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { AhrefsConfig } from "../config.ts";
 import { json } from "../responses.ts";
@@ -18,11 +20,13 @@ export async function syncFromReports(
   supabase: DbClient,
   tableId: string,
   tableRow: TableRow,
-  settings: any,
+  settings: Json,
   config: AhrefsConfig,
 ): Promise<Response> {
   const clientId =
-    settings.clientId || settings.client_id || tableRow.client_id;
+    getString(settings, "clientId") ||
+    getString(settings, "client_id") ||
+    tableRow.client_id;
   if (!clientId) {
     return json({ error: "Missing client ID for Ahrefs reports table" }, 400);
   }
@@ -57,7 +61,12 @@ export async function syncFromReports(
     .from("crm_tables")
     .update({
       last_sync_at: syncedAt,
-      integration_settings: { ...settings, last_sync_at: syncedAt },
+      integration_settings: {
+        ...(settings && typeof settings === "object" && !Array.isArray(settings)
+          ? settings
+          : {}),
+        last_sync_at: syncedAt,
+      },
     })
     .eq("id", tableId);
 

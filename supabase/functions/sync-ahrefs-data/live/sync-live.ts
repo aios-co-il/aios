@@ -1,3 +1,4 @@
+import type { Json } from "../../_shared/database.types.ts";
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import type { AhrefsConfig } from "../config.ts";
 import { json } from "../responses.ts";
@@ -10,7 +11,7 @@ async function insertRecords(
   supabase: DbClient,
   tableId: string,
   tenantId: string,
-  records: Array<any>,
+  records: Array<Json>,
 ): Promise<void> {
   const recordsToInsert = records.map((record) => ({
     table_id: tableId,

@@ -1,3 +1,4 @@
+import { asRecord, getString } from "../../_shared/provider-json.ts";
 /** One report's fields, read from any of the names senders use. */
 export type ReportFields = {
   tenant_id: string | null;
@@ -20,16 +21,31 @@ export type ReportResult = {
 };
 
 /** Reads a report's fields; the report itself is its data when none is named. */
-// deno-lint-ignore no-explicit-any
-export function readReport(report: any): ReportFields {
+export function readReport(value: unknown): ReportFields {
+  const report = asRecord(value);
   return {
-    tenant_id: report.tenant_id || report.tenantId || null,
-    client_id: report.client_id || report.clientId || null,
-    agency_id: report.agency_id || report.agencyId || null,
-    domain: report.domain || report.target || report.url || report.site || null,
+    tenant_id:
+      getString(report, "tenant_id") || getString(report, "tenantId") || null,
+    client_id:
+      getString(report, "client_id") || getString(report, "clientId") || null,
+    agency_id:
+      getString(report, "agency_id") || getString(report, "agencyId") || null,
+    domain:
+      getString(report, "domain") ||
+      getString(report, "target") ||
+      getString(report, "url") ||
+      getString(report, "site") ||
+      null,
     report_type:
-      report.report_type || report.reportType || report.type || "general",
-    report_date: report.report_date || report.reportDate || report.date || null,
+      getString(report, "report_type") ||
+      getString(report, "reportType") ||
+      getString(report, "type") ||
+      "general",
+    report_date:
+      getString(report, "report_date") ||
+      getString(report, "reportDate") ||
+      getString(report, "date") ||
+      null,
     report_data:
       report.report_data || report.reportData || report.data || report,
     metadata: report.metadata || report.meta || {},
@@ -37,10 +53,9 @@ export function readReport(report: any): ReportFields {
 }
 
 /** The result for a report without a domain, naming the keys it had. */
-// deno-lint-ignore no-explicit-any
-export function missingDomain(report: any): ReportResult {
+export function missingDomain(report: unknown): ReportResult {
   return {
     success: false,
-    error: `Missing domain. Send at least { "domain": "example.com", ... }. Got keys: ${Object.keys(report).join(", ")}`,
+    error: `Missing domain. Send at least { "domain": "example.com", ... }. Got keys: ${Object.keys(asRecord(report)).join(", ")}`,
   };
 }

@@ -1,3 +1,4 @@
+import type { Database } from "../../_shared/database.types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { trustedInternalCron } from "../../_shared/auth/edge-caller-auth.ts";
 
@@ -6,7 +7,7 @@ export type Caller = { internalCron: boolean; userId: string | null };
 
 /** The caller's client (their JWT, RLS applies) and the service-role client. */
 export function requestClients(req: Request) {
-  const supabase = createClient(
+  const supabase = createClient<Database>(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_ANON_KEY") ?? "",
     {
@@ -16,7 +17,7 @@ export function requestClients(req: Request) {
     },
   );
   // Service-role client for writes (bypass RLS - tables can be in different tenants than the requester)
-  const supabaseAdmin = createClient(
+  const supabaseAdmin = createClient<Database>(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );
