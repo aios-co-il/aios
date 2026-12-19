@@ -1,4 +1,6 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- integration settings JSON is untyped */
+import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
+import { isRecord } from "../../../../supabase/functions/_shared/is-record";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -65,7 +67,7 @@ export function usePageForms(
       if (error) {
         throw error;
       }
-      return data;
+      return parseLeadForms(data);
     },
     enabled:
       !!credential && !!selectedPageId && !!effectivePageTokens[selectedPageId],
@@ -88,9 +90,64 @@ export function useIntegrationSettings(integrationId: string | null) {
       if (error) {
         throw error;
       }
-      return data?.settings as any;
+      return readFacebookSettings(data?.settings);
     },
     enabled: !!integrationId,
   });
   return existingSettings;
 }
+
+/** Lead-form endpoint data at the frontend's untyped invoke boundary. */
+function parseLeadForms(value: unknown) {
+  const { forms } = z
+    .object({ forms: z.array(z.unknown()).catch([]) })
+    .parse(value || {});
+  return {
+    forms: forms.flatMap((form) => {
+      const parsed = leadFormSchema.safeParse(form);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  };
+}
+
+/** Keep settings extensions and the existing mapping object identity at the read boundary. */
+function readFacebookSettings(
+  value: Json | undefined,
+): StoredFacebookSettings | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const mappings = value.form_mappings;
+  return {
+    ...value,
+    form_mappings: isRecord(mappings) ? mappings : undefined,
+  };
+}
+
+const leadFieldSchema = z
+  .object({
+    key: z.string().min(1),
+    label: z.string().catch(""),
+    type: z.string().catch(""),
+  })
+  .transform((field) => ({ ...field, label: field.label || field.key }));
+
+const leadFormSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().catch(""),
+  status: z.string().catch(""),
+  fields: z
+    .array(z.unknown())
+    .catch([])
+    .transform((fields) =>
+      fields.flatMap((field) => {
+        const parsed = leadFieldSchema.safeParse(field);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    ),
+});
+
+export type StoredFacebookSettings = {
+  page_id?: Json;
+  form_mappings?: Record<string, Json | undefined>;
+};

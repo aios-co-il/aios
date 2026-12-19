@@ -1,3 +1,4 @@
+import { parseFormMappings } from "./formMappings";
 import {
   useIntegrationSettings,
   usePageForms,
@@ -7,11 +8,7 @@ import { useEditorState } from "./useEditorState";
 import { useFacebookPages } from "./useFacebookPages";
 import { useMappingEffects } from "./useMappingEffects";
 import { useMappingMutations } from "./useMappingMutations";
-import type {
-  FacebookForm,
-  FacebookFormMappingProps,
-  SavedFormMapping,
-} from "./types";
+import type { FacebookForm, FacebookFormMappingProps } from "./types";
 
 /** Everything the form mapping section shows and does. */
 export function useFormMappingSection(props: FacebookFormMappingProps) {
@@ -50,8 +47,7 @@ export function useFormMappingSection(props: FacebookFormMappingProps) {
     selectedForm,
   );
 
-  const existingFormMappings = (existingSettings?.form_mappings ||
-    {}) as Record<string, SavedFormMapping>;
+  const existingFormMappings = parseFormMappings(existingSettings ?? null);
   const mappedFormIds = Object.keys(existingFormMappings);
   return {
     ...props,
