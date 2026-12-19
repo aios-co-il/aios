@@ -1,3 +1,4 @@
+import { numericMetric } from "../keyword-metrics.ts";
 import type { Json } from "../../_shared/database.types.ts";
 import { ahrefsHeaders } from "../domain.ts";
 import { type JsonObject, jsonObjects } from "../json.ts";
@@ -8,9 +9,9 @@ export type OrganicKeyword = {
   keyword: Json | undefined;
   position: Json;
   traffic: Json;
-  volume: Json | undefined;
-  kd: Json | undefined;
-  cpc: Json | undefined;
+  volume: number | null;
+  kd: number | null;
+  cpc: number | null;
   url: Json;
 };
 
@@ -68,9 +69,9 @@ function mapOrganicRow(k: JsonObject): OrganicKeyword {
     keyword: k.keyword,
     position: k.best_position ?? k.position ?? null,
     traffic: k.sum_traffic ?? k.traffic ?? 0,
-    volume: k.volume,
-    kd: k.keyword_difficulty,
-    cpc: k.cpc,
+    volume: numericMetric(k.volume),
+    kd: numericMetric(k.keyword_difficulty),
+    cpc: numericMetric(k.cpc),
     url: k.best_position_url ?? k.url ?? "",
   };
 }
@@ -83,9 +84,9 @@ export function organicFromTracked(
     keyword: k.keyword,
     position: k.position ?? k.best_position ?? null,
     traffic: k.traffic ?? 0,
-    volume: k.volume ?? null,
-    kd: k.kd ?? null,
-    cpc: k.cpc ?? null,
+    volume: numericMetric(k.volume),
+    kd: numericMetric(k.kd),
+    cpc: numericMetric(k.cpc),
     url: k.url ?? "",
   }));
 }
