@@ -15,8 +15,8 @@
     "calls": []
   },
   "leads": {
-    "status": 200,
-    "body": "{\"success\":true}",
+    "status": 500,
+    "body": "{\"error\":\"No active lead pipeline stage configured for tenant\"}",
     "calls": [
       {
         "method": "GET",
@@ -67,6 +67,11 @@
       {
         "method": "GET",
         "url": "graph.facebook.com/v21.0/lg-0?access_token=page-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/lead_pipeline_stages?select=stage_key%2Clabel&tenant_id=eq.tenant-1&is_active=eq.true&order=sort_order.asc",
         "body": null
       },
       {
@@ -252,6 +257,11 @@
       },
       {
         "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/lead_pipeline_stages?select=stage_key%2Clabel&tenant_id=eq.tenant-1&is_active=eq.true&order=sort_order.asc",
+        "body": null
+      },
+      {
+        "method": "GET",
         "url": "this-project.supabase.co/rest/v1/leads?select=*&tenant_id=eq.tenant-1",
         "body": null
       },
@@ -358,6 +368,11 @@
       {
         "method": "GET",
         "url": "graph.facebook.com/v21.0/lg-2?access_token=page-token",
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "this-project.supabase.co/rest/v1/lead_pipeline_stages?select=stage_key%2Clabel&tenant_id=eq.tenant-1&is_active=eq.true&order=sort_order.asc",
         "body": null
       },
       {
@@ -516,254 +531,9 @@
         "body": null
       },
       {
-        "method": "POST",
-        "url": "this-project.supabase.co/rest/v1/lead_notification_events",
-        "body": {
-          "tenant_id": "tenant-2",
-          "source": "facebook",
-          "external_id": "lg-3",
-          "client_id": null,
-          "form_id": "form-flow"
-        }
-      },
-      {
-        "method": "POST",
-        "url": "this-project.supabase.co/functions/v1/trigger-automation",
-        "body": {
-          "automationId": "auto-1",
-          "source": "flow",
-          "data": {
-            "contact_name": "Dana Levi",
-            "company_name": "Dana Levi",
-            "phone": "050-123-4567",
-            "email": "Dana@Example.com",
-            "source": "paid_ads",
-            "status": "new",
-            "agency_id": "agency-2",
-            "notes": "leadgen_id: lg-3\nFacebook Form: form-flow\nSource: Facebook Lead Ads (via Flow)\nfb_full_name: Dana Levi\nfb_phone_number: 050-123-4567\nfb_email: Dana@Example.com\nfb_עיר מגורים: תל אביב",
-            "facebook_form_id": "form-flow",
-            "facebook_leadgen_id": "lg-3",
-            "crm_lead_created": false,
-            "client_id": "",
-            "client_name": "",
-            "client_phone": "",
-            "client_email": "",
-            "client_whatsapp_group_id": "",
-            "form_data": {
-              "עיר מגורים": "תל אביב"
-            },
-            "form_qa_summary": "עיר מגורים: תל אביב",
-            "fb_עיר_מגורים": "תל אביב",
-            "fb_full_name": "Dana Levi",
-            "fb_phone_number": "050-123-4567",
-            "fb_email": "Dana@Example.com",
-            "fb_עיר מגורים": "תל אביב"
-          }
-        }
-      },
-      {
-        "method": "POST",
-        "url": "this-project.supabase.co/rest/v1/flow_processed_leads",
-        "body": {
-          "automation_id": "auto-1",
-          "tenant_id": "tenant-2",
-          "leadgen_id": "lg-3",
-          "facebook_form_id": "form-flow"
-        }
-      },
-      {
         "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/automations?select=id%2Cactive&id=eq.auto-2&active=eq.true",
+        "url": "this-project.supabase.co/rest/v1/lead_pipeline_stages?select=stage_key%2Clabel&tenant_id=eq.tenant-2&is_active=eq.true&order=sort_order.asc",
         "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/automation_flow_steps?select=action_type%2Cconfiguration&automation_id=eq.auto-2&step_type=eq.trigger",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/automation_flow_steps?select=id&automation_id=eq.auto-2&step_type=eq.action&action_type=eq.create_lead&limit=1",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=api_key%2Cshared_from_integration_id&id=eq.int-1&is_active=eq.true",
-        "body": null
-      },
-      {
-        "method": "POST",
-        "url": "this-project.supabase.co/rest/v1/lead_notification_events",
-        "body": {
-          "tenant_id": "tenant-3",
-          "source": "fb-intake",
-          "external_id": "lg-3",
-          "form_id": "form-flow"
-        }
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/lead_notification_events?select=id&tenant_id=eq.tenant-3&source=eq.fb-flow%3Aauto-2&external_id=eq.lg-3",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/leads?select=id&tenant_id=eq.tenant-3&facebook_leadgen_id=eq.lg-3&limit=1",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/leads?select=id&tenant_id=eq.tenant-3&notes=ilike.%25lg-3%25&limit=1",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "graph.facebook.com/v21.0/lg-3?access_token=page-token",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/agencies?select=id&tenant_id=eq.tenant-3&status=eq.active&is_default=eq.true&limit=1",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/agencies?select=id&tenant_id=eq.tenant-3&status=eq.active&order=created_at.asc&limit=1",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/agency_tenant_access?select=agency_id&accessing_tenant_id=eq.tenant-3&order=created_at.asc&limit=1",
-        "body": null
-      },
-      {
-        "method": "POST",
-        "url": "this-project.supabase.co/rest/v1/leads?select=id",
-        "body": {
-          "company_name": "Dana Levi",
-          "contact_name": "Dana Levi",
-          "email": "Dana@Example.com",
-          "phone": "050-123-4567",
-          "source": "paid_ads",
-          "status": "new",
-          "tenant_id": "tenant-3",
-          "agency_id": null,
-          "client_id": null,
-          "facebook_form_id": "form-flow",
-          "facebook_leadgen_id": "lg-3",
-          "form_data": {
-            "full_name": "Dana Levi",
-            "phone_number": "050-123-4567",
-            "email": "Dana@Example.com",
-            "עיר מגורים": "תל אביב"
-          },
-          "form_qa_summary": "עיר מגורים: תל אביב",
-          "notes": "leadgen_id: lg-3\nFacebook Form: form-flow\nSource: Facebook Lead Ads (via Flow)\nfb_full_name: Dana Levi\nfb_phone_number: 050-123-4567\nfb_email: Dana@Example.com\nfb_עיר מגורים: תל אביב"
-        }
-      },
-      {
-        "method": "POST",
-        "url": "this-project.supabase.co/functions/v1/trigger-automation",
-        "body": {
-          "automationId": "auto-2",
-          "source": "flow",
-          "data": {
-            "lead_id": "00000000-0000-4000-8000-000000000002",
-            "contact_name": "Dana Levi",
-            "company_name": "Dana Levi",
-            "phone": "050-123-4567",
-            "email": "Dana@Example.com",
-            "source": "paid_ads",
-            "status": "new",
-            "agency_id": "",
-            "notes": "leadgen_id: lg-3\nFacebook Form: form-flow\nSource: Facebook Lead Ads (via Flow)\nfb_full_name: Dana Levi\nfb_phone_number: 050-123-4567\nfb_email: Dana@Example.com\nfb_עיר מגורים: תל אביב",
-            "facebook_form_id": "form-flow",
-            "facebook_leadgen_id": "lg-3",
-            "crm_lead_created": true,
-            "client_id": "",
-            "client_name": "",
-            "client_phone": "",
-            "client_email": "",
-            "client_whatsapp_group_id": "",
-            "form_data": {
-              "עיר מגורים": "תל אביב"
-            },
-            "form_qa_summary": "עיר מגורים: תל אביב",
-            "fb_עיר_מגורים": "תל אביב",
-            "fb_full_name": "Dana Levi",
-            "fb_phone_number": "050-123-4567",
-            "fb_email": "Dana@Example.com",
-            "fb_עיר מגורים": "תל אביב"
-          }
-        }
-      },
-      {
-        "method": "POST",
-        "url": "this-project.supabase.co/rest/v1/flow_processed_leads",
-        "body": {
-          "automation_id": "auto-2",
-          "tenant_id": "tenant-3",
-          "leadgen_id": "lg-3",
-          "facebook_form_id": "form-flow"
-        }
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=id%2Csettings&integration_type=eq.facebook_lead_ads&is_active=eq.true",
-        "body": null
-      },
-      {
-        "method": "PATCH",
-        "url": "this-project.supabase.co/rest/v1/tenant_integrations?id=eq.int-1",
-        "body": {
-          "settings": {
-            "page_subscriptions": {
-              "page-1": true
-            },
-            "form_mappings": {
-              "form-new": {
-                "agency_id": "agency-1",
-                "tag_id": "tag-1",
-                "sales_person_ids": ["sp-1", "sp-2"]
-              },
-              "form-repeat": {
-                "agency_id": "agency-1",
-                "tag_id": "tag-1"
-              },
-              "form-notify": {
-                "create_crm_lead": false
-              }
-            },
-            "last_webhook_at": "2026-06-15T10:00:00.000Z"
-          }
-        }
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/tenant_integrations?select=*&integration_type=eq.facebook_lead_ads&is_active=eq.true",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/automation_flow_steps?select=automation_id%2Cconfiguration%2Ctenant_id&step_type=eq.trigger&configuration-%3E%3Efacebook_form_id=eq.form-unknown",
-        "body": null
-      },
-      {
-        "method": "GET",
-        "url": "this-project.supabase.co/rest/v1/automation_flow_steps?select=tenant_id&step_type=eq.trigger&configuration-%3E%3Efacebook_page_id=eq.page-1",
-        "body": null
-      },
-      {
-        "method": "POST",
-        "url": "this-project.supabase.co/rest/v1/lead_notification_events?on_conflict=tenant_id%2Csource%2Cexternal_id&columns=%22tenant_id%22%2C%22source%22%2C%22external_id%22%2C%22form_id%22",
-        "body": [
-          {
-            "tenant_id": "tenant-1",
-            "source": "fb-unmapped",
-            "external_id": "lg-4",
-            "form_id": "form-unknown"
-          }
-        ]
       }
     ]
   },

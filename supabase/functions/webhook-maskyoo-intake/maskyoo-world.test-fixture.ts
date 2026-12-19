@@ -80,15 +80,15 @@ export function world(seed: number) {
       lead_pipeline_stages: [
         {
           tenant_id: TENANT,
-          stage_key: "fresh",
-          is_active: rnd() < 0.6,
-          sort_order: 2,
+          stage_key: "first",
+          is_active: true,
+          sort_order: 0,
         },
         {
           tenant_id: TENANT,
-          stage_key: "first",
+          stage_key: "fresh",
           is_active: rnd() < 0.6,
-          sort_order: 1,
+          sort_order: 2,
         },
       ],
       lead_source_events: [],

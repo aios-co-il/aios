@@ -19,7 +19,7 @@ const SEEDS = 3000;
 const CLOCK = Date.UTC(2026, 11, 12, 10, 30);
 // Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "3e2ca6b60edc956ecd9d5248782bf3ae36abd40e056c551b5bf000c407b5a136";
+  "94285ea07d94018694ff3c896e860a29ce785c467ab887ff974596e81e8bbd5a";
 
 const ENV: Record<string, string> = {
   SUPABASE_URL: "http://supabase.test",
@@ -120,23 +120,31 @@ async function sha256(text: string): Promise<string> {
     .join("");
 }
 
-Deno.test("trigger-automation handler keeps its behaviour", async () => {
-  const saved = Object.keys(ENV).map((k) => [k, Deno.env.get(k)] as const);
-  Object.entries(ENV).forEach(([k, v]) => Deno.env.set(k, v));
-  try {
-    const handler = await servedHandler(new URL("./index.ts", import.meta.url));
-    const runs: Array<string> = [];
-    for (let seed = 1; seed <= SEEDS; seed += 1) {
-      runs.push(await run(handler, seed));
+Deno.test({
+  name: "trigger-automation handler keeps its behaviour",
+  // supabase-js starts an unref'd auth refresh timer per client.
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const saved = Object.keys(ENV).map((k) => [k, Deno.env.get(k)] as const);
+    Object.entries(ENV).forEach(([k, v]) => Deno.env.set(k, v));
+    try {
+      const handler = await servedHandler(
+        new URL("./index.ts", import.meta.url),
+      );
+      const runs: Array<string> = [];
+      for (let seed = 1; seed <= SEEDS; seed += 1) {
+        runs.push(await run(handler, seed));
+      }
+      const dump = Deno.env.get("CHAR_DUMP");
+      if (dump) {
+        await Deno.writeTextFile(dump, runs.join("\n"));
+      }
+      assertEquals(await sha256(runs.join("\n")), DIGEST);
+    } finally {
+      saved.forEach(([k, v]) =>
+        v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v),
+      );
     }
-    const dump = Deno.env.get("CHAR_DUMP");
-    if (dump) {
-      await Deno.writeTextFile(dump, runs.join("\n"));
-    }
-    assertEquals(await sha256(runs.join("\n")), DIGEST);
-  } finally {
-    saved.forEach(([k, v]) =>
-      v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v),
-    );
-  }
+  },
 });

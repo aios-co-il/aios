@@ -1,10 +1,16 @@
 // The CRM side of a characterization scenario: rows the dedupe checks find,
 // the insert's answer, and the form flows whose lead actions run.
+import {
+  CHARACTERIZATION_PIPELINE_STAGES_KEY,
+  characterizationPipelineStageRows,
+} from "../_shared/testing/lead-pipeline-stage-rows.ts";
 import type { Rand } from "./characterization-world.test-fixture.ts";
 
 /** Dedupe, insert and flow rows the sync reads and writes. */
 export function crmRows(r: Rand): Record<string, unknown> {
-  const d: Record<string, unknown> = {};
+  const d: Record<string, unknown> = {
+    [CHARACTERIZATION_PIPELINE_STAGES_KEY]: characterizationPipelineStageRows(),
+  };
   if (r.chance(0.2)) {
     d["GET leads:id|notes,tenant_id"] = [{ id: "dup-lg" }];
   }

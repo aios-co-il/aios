@@ -1,18 +1,22 @@
 import type { CarmenAutomationConfig } from "../../carmen-config.ts";
 import type { DbClient } from "../../supabase-clients.ts";
+import { DEFAULT_ASSISTANT_NAME } from "../assistant-name.ts";
 import type { PersonaProfile } from "../personas.ts";
 import { callWordsOf } from "../persona-runtime.ts";
 import { findCarmenAgent } from "./find-carmen-agent.ts";
 import { HB, HE, escapeRegExp } from "./call-words.ts";
 
 // Voice transcription (Whisper) spells the wake-word "כרמן" inconsistently:
-// "קרמן" (kuf↔kaf), "כארמן"/"קארמן" (with an alef). The transcript is also
-// prefixed with a 🎤 marker. Accept any of these so a spoken "כרמן ..." still
-// triggers Carmen instead of being dropped as 'no_keyword'.
-export const CARMEN_NAME_VARIANT_RE = /[כק]א?רמן/;
+// "קרמן" (kuf↔kaf), "כארמן"/"קארמן" (with an alef). Also accept "לילו" as a
+// whole word so both names trigger the assistant everywhere (T1c).
+export const CARMEN_NAME_VARIANT_RE = new RegExp(
+  `(?:[כק]א?רמן|${HB}לילו${HE})`,
+  "u",
+);
 
 // Resolve the configured trigger keyword(s). Supports a single `trigger_keyword`
-// (legacy) or a `trigger_keywords` array (multiple wake-words), defaulting to "כרמן".
+// (legacy) or a `trigger_keywords` array (multiple wake-words), defaulting to
+// DEFAULT_ASSISTANT_NAME.
 // `persona` carries the call words of characters the org's members picked
 // (AIO-570); they call Carmen too, after the automation's own keywords, but only
 // on an automation that runs Carmen (see carmenPersonaWords).
@@ -23,7 +27,7 @@ export function resolveTriggerKeywords(
   const list =
     Array.isArray(cfg?.trigger_keywords) && cfg.trigger_keywords.length
       ? cfg.trigger_keywords
-      : [cfg?.trigger_keyword || "כרמן"];
+      : [cfg?.trigger_keyword || DEFAULT_ASSISTANT_NAME];
   const out = list
     .map((k) =>
       String(k || "")
@@ -31,7 +35,7 @@ export function resolveTriggerKeywords(
         .toLowerCase(),
     )
     .filter(Boolean);
-  const own = out.length ? out : ["כרמן"];
+  const own = out.length ? out : [DEFAULT_ASSISTANT_NAME];
   return [...new Set([...own, ...carmenPersonaWords(cfg, own, persona)])];
 }
 

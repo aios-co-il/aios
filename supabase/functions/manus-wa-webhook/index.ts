@@ -48,7 +48,10 @@ import { consumeGroupActivation } from "../_shared/carmen-group-verification.ts"
 import { isUnresolvedGroupAuthor } from "./group-author.ts";
 import { makeVoiceSender } from "./voice-sender.ts";
 import { greenRowText } from "./green-transcript-row.ts";
-import { gatewayOf, manusInbound, manusPicture } from "./inbound-message.ts";
+import { fetchInboundMedia, type InboundMediaAuth } from "./fetch-media.ts";
+import { saveChatMessage, storedPreview, voiceBlob } from "./inline-media.ts";
+import { manusInbound, manusPicture } from "./inbound-message.ts";
+import { inboundLineGateway } from "./line-gateway-inbound.ts";
 import { manusLineColumns } from "./line-row.ts";
 
 const corsHeaders = {
@@ -138,9 +141,7 @@ interface ManusMessageContainer {
 // ── Incoming voice notes → transcript (OpenAI Whisper) ────────────────
 // Returns structured result: clear 🎤 transcript when available, otherwise an
 // explicit status (no_audio_url / transcription_failed / …) — never silent.
-type MediaAuth = {
-  apiKey?: string;
-  gateway?: string;
+type MediaAuth = InboundMediaAuth & {
   supabase?: SupabaseClient<Database>;
   tenantId?: string;
 };
@@ -186,29 +187,6 @@ function looksAudio(
       pickObj(msgContainer?.audioMessage)?.mimetype,
     url,
   });
-}
-// Fetch the media bytes. Manus media URLs sometimes require the instance API key
-// (X-Api-Key), so retry with it if an anonymous fetch is rejected.
-async function fetchMedia(url: string, auth?: MediaAuth): Promise<Blob | null> {
-  try {
-    const r = await fetch(url);
-    if (r.ok) {
-      return await r.blob();
-    }
-  } catch (_) {
-    /* try authed */
-  }
-  if (auth?.apiKey) {
-    try {
-      const r = await fetch(url, { headers: { "X-Api-Key": auth.apiKey } });
-      if (r.ok) {
-        return await r.blob();
-      }
-    } catch (_) {
-      /* give up */
-    }
-  }
-  return null;
 }
 // The Manus gateway currently emits hasMedia=true for voice notes without a URL,
 // MIME type, or media object. The same WhatsApp message is also delivered to the
@@ -288,7 +266,7 @@ function logMediaDebug(
           audioMessage_keys: msgContainer?.audioMessage
             ? Object.keys(Object(msgContainer.audioMessage))
             : null,
-          preview: JSON.stringify(payload ?? {}).slice(0, 1500),
+          preview: storedPreview(payload),
         },
       })
       .then(
@@ -367,12 +345,14 @@ async function resolveMessageText(
       ? VOICE_STATUSES.TRANSCRIPTION_FAILED
       : VOICE_STATUSES.NO_AUDIO_URL
     : VOICE_STATUSES.NOT_VOICE_MEDIA;
-  let source: "none" | "direct_whisper" = "none";
+  let source: "none" | "direct_whisper" | "inline_audio" = "none";
   let transcript: string | null = null;
+  // Our gateway sends a voice note's audio inline; older lines only name a URL.
+  const inline = isAudio ? voiceBlob(payload) : null;
 
-  if (url && isAudio) {
+  if (isAudio && (inline || (url && auth?.gateway))) {
     try {
-      const blob = await fetchMedia(url, auth);
+      const blob = inline ?? (url ? await fetchInboundMedia(url, auth) : null);
       if (!blob) {
         status = VOICE_STATUSES.DOWNLOAD_FAILED;
       } else if (blob.size <= 0 || blob.size > 25 * 1024 * 1024) {
@@ -385,7 +365,7 @@ async function resolveMessageText(
         if (t && t.trim()) {
           transcript = (await aiCleanTranscript(t)).trim();
           status = VOICE_STATUSES.OK;
-          source = "direct_whisper";
+          source = inline ? "inline_audio" : "direct_whisper";
         } else {
           status = VOICE_STATUSES.TRANSCRIPTION_FAILED;
         }
@@ -688,12 +668,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     if (secretCheck === "mismatch") {
       // ACK 200 so Manus doesn't disable the webhook; the settings page shows
       // settings.webhook_error so the tenant can resync the secret.
-      console.error(
-        "Webhook secret mismatch for instance",
-        instanceId,
-        "received secret:",
-        headerSecret ? `${headerSecret.slice(0, 6)}…` : "(none)",
-      );
+      console.error("Webhook secret mismatch for instance", instanceId);
       return ok({ received: true, ignored: "secret_mismatch" }, 200);
     }
 
@@ -702,8 +677,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const connectionUserId = integ.user_id ?? null;
     const event = payload.event;
 
-    // Credentials + diagnostics for resolving inbound voice-note media.
-    const lineGateway = gatewayOf(settings);
+    const lineGateway = inboundLineGateway(settings, integ.id);
     // The message's own handle: its quote and its 👀/✅ reaction, in a private chat or a group.
     const inbound = manusInbound(payload, integ.api_key, fetch, lineGateway);
     const mediaAuth: MediaAuth = {
@@ -1761,27 +1735,24 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             }
           }
           if (wgId) {
-            const { error: groupInsertErr } = await supabase
-              .from("chat_messages")
-              .insert({
-                group_id: wgId,
-                tenant_id: groupTenantId,
-                ...manusLineColumns(integ, groupTenantId),
-                message_text: messageText,
-                direction: isOutgoingFromPhone ? "outbound" : "inbound",
-                channel: "whatsapp",
-                sender_phone: authorPhone || null,
-                sender_name: senderName,
-                raw_provider_data: {
-                  ...(payload || {}),
-                  _voice: voiceMeta,
-                  _group_author_raw: authorRaw || null,
-                },
-              });
-            if (groupInsertErr) {
+            const saved = await saveChatMessage(supabase, payload, {
+              group_id: wgId,
+              tenant_id: groupTenantId,
+              ...manusLineColumns(integ, groupTenantId),
+              message_text: messageText,
+              direction: isOutgoingFromPhone ? "outbound" : "inbound",
+              channel: "whatsapp",
+              sender_phone: authorPhone || null,
+              sender_name: senderName,
+              raw_provider_data: {
+                _voice: voiceMeta,
+                _group_author_raw: authorRaw || null,
+              },
+            });
+            if (saved.error) {
               console.warn(
                 "[manus-wa group] chat_messages insert failed (non-fatal):",
-                groupInsertErr.message,
+                saved.error.message,
               );
             } else {
               console.log("[manus-wa group] chat_messages saved", {
@@ -1917,10 +1888,10 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
             tenantId,
             integrationId: integ.id,
           }),
+          onAnswering: isOutgoingFromPhone ? undefined : inbound.seenByCarmen,
         });
-        if (result.handled) {
-          carmenOutcome = result.outcome;
-        }
+        // 👀 went on only if she answered; her verdict replaces it.
+        carmenOutcome = await inbound.settleCarmenTurn(result);
         console.log("[carmen-group]", {
           groupChatId,
           authorPhone,
@@ -1977,7 +1948,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       }
     }
 
-    const { error: insertError } = await supabase.from("chat_messages").insert({
+    const { error: insertError } = await saveChatMessage(supabase, payload, {
       client_id: clientId,
       lead_id: leadId,
       tenant_id: tenantId,
@@ -1986,7 +1957,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
       direction: isOutgoingFromPhone ? "outbound" : "inbound",
       channel: "whatsapp",
       sender_phone: counterpartPhone,
-      raw_provider_data: { ...(payload || {}), _voice: voiceMeta },
+      raw_provider_data: { _voice: voiceMeta },
     });
 
     if (insertError) {
@@ -2090,8 +2061,9 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
           tenantId,
           integrationId: integ.id,
         }),
+        onAnswering: isOutgoingFromPhone ? undefined : inbound.seenByCarmen,
       });
-      // Replaces the 👀 a listed phone's message got with Carmen's verdict.
+      // Replaces the 👀 (a listed phone's, or Carmen's own) with her verdict.
       carmenOutcome = await inbound.settleCarmenTurn(result);
       console.log("[carmen-private]", {
         chatId: chatIdForCarmen,

@@ -15,7 +15,7 @@ import { world } from "./maskyoo-world.test-fixture.ts";
 
 // Re-pinned for lead pipeline follow-up (#2397): new leads use first active stage.
 const DIGEST =
-  "3d4dce0c85a08e7a9b230f1bdd379274be9c1de10f5ba6d640e1bb9b8db4b2cd";
+  "f2e07a5e23d27dcc96823de8c403d0dfa9cdd0107d10713e8d87cc4a51ba6cd7";
 const RUNS = 400;
 
 /** Hex SHA-256 of a text. */

@@ -59,6 +59,16 @@ export function restRows(s: Scenario, table: string, call: Call): unknown {
       const id = param(call, "automation_id");
       return s.steps.filter((step) => !id || step.automation_id === id);
     }
+    case "lead_pipeline_stages":
+      return [
+        {
+          tenant_id: TENANT,
+          stage_key: "new",
+          label: "New",
+          is_active: true,
+          sort_order: 0,
+        },
+      ];
     case "leads":
       return choose(s, call, 5) ? [LEAD] : [];
     case "clients":

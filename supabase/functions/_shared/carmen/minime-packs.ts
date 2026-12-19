@@ -63,6 +63,27 @@ export function parseOrgMinimePack(settingValue: unknown): MinimePackId {
   return pack === LILO_MINIME_PACK ? LILO_MINIME_PACK : CLASSIC_MINIME_PACK;
 }
 
+/** True for the לילו name, in Hebrew or English. */
+export function isLiloName(name: string | null | undefined): boolean {
+  const trimmed = name?.trim().toLowerCase();
+  return trimmed === "לילו" || trimmed === "lilo";
+}
+
+/**
+ * The org's pack: the one the owner picked in Settings → Branding, else לילו
+ * when the org's assistant is named לילו, else classic.
+ */
+export function orgMinimePack(
+  settingValue: unknown,
+  orgAssistantName: string | null | undefined,
+): MinimePackId {
+  const pack = (settingValue as { pack?: unknown } | null | undefined)?.pack;
+  if (pack === LILO_MINIME_PACK || pack === CLASSIC_MINIME_PACK) {
+    return pack;
+  }
+  return isLiloName(orgAssistantName) ? LILO_MINIME_PACK : CLASSIC_MINIME_PACK;
+}
+
 /** Role slug used to look up a pack file (members may map to another role). */
 export function minimePackRoleSlug(
   skinSlug: string | undefined | null,
@@ -95,6 +116,11 @@ export function minimePackPortraitUrl(
   }
   const file = assets.roleFiles[roleSlug];
   return file ? `${assets.assetRoot}/${file}` : null;
+}
+
+/** The pack's main character (the marketing manager art), or null for classic. */
+export function minimePackMainUrl(packId: MinimePackId): string | null {
+  return minimePackPortraitUrl(packId, "marketing_manager");
 }
 
 /** Zoom / meeting bot tile when the org uses a pack (PR #2312 may read this path). */

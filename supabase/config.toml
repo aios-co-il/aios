@@ -1,4 +1,5 @@
-project_id = "nzuaubfalileuihehlso"
+# Linked project IDs live on [remotes.develop] and [remotes.production] only. A top-level
+# project_id equal to [remotes.production] makes the Supabase CLI fail function deploys.
 
 [db.seed]
 enabled = true

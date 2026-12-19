@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestQueryHarness } from "@/test/withTestQuery";
+import { scrubSupabaseFunctionHosts } from "@/test/scrubSupabaseHosts";
 import { stubRadixPointer } from "@/test/stubRadixPointer";
 import MetaWhatsAppSettings from "./MetaWhatsAppSettings";
 import {
@@ -157,7 +158,12 @@ async function digestOf(flow: Flow): Promise<string> {
   await flow.steps(user);
   await settle();
 
-  const state = { trace: trace.html, calls: be.calls, log: out.log };
+  const scrub = (s: string) => scrubSupabaseFunctionHosts(s);
+  const state = {
+    trace: trace.html,
+    calls: be.calls.map(scrub),
+    log: out.log.map(scrub),
+  };
   return createHash("sha256").update(JSON.stringify(state)).digest("hex");
 }
 

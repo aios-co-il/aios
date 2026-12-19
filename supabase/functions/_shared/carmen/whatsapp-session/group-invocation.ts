@@ -1,4 +1,8 @@
+import { DEFAULT_ASSISTANT_NAME } from "../assistant-name.ts";
 import { HB, HE, asCarmenName } from "./call-words.ts";
+
+// Built-in assistant names that wake her everywhere alongside "כרמן"/"קרמן".
+const BUILTIN_CALL_WORDS = ["לילו", DEFAULT_ASSISTANT_NAME];
 
 // Whole-word Carmen name (כרמן / קרמן / קארמן / כארמן).
 const CARMEN_NAME_WORD_RE = new RegExp(`${HB}[כק]א?רמן${HE}`, "u");
@@ -70,7 +74,7 @@ export function groupMessageInvokesCarmen(
     String(message || "")
       .replace(/^\s*🎤\s*/, "")
       .trim(),
-    callWords,
+    [...BUILTIN_CALL_WORDS, ...callWords],
   );
   if (!content) {
     return false;

@@ -12,6 +12,7 @@ import {
   resetRecordedBackend,
   type RecordedBackend,
 } from "@/components/integration-settings/recordedSupabase.test-fixture";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 import ChatIntegrations from "./ChatIntegrations";
 import {
   chatIntegrationsResponder,
@@ -240,7 +241,7 @@ describe("ChatIntegrations page", () => {
     expect(paths.sort()).toEqual([
       "/rest/v1/integration_user_permissions?select=integration_id&user_id=eq.user-1",
       "/rest/v1/profiles?select=id,full_name,email&id=in.(owner-1)",
-      "/rest/v1/tenant_integrations?select=*&id=in.(shared-1)&integration_type=eq.green_api",
+      `/rest/v1/tenant_integrations?select=${TENANT_INTEGRATION_PUBLIC_COLUMNS}&id=in.(shared-1)&integration_type=eq.green_api`,
       "/rest/v1/whatsapp_groups?select=*,agencies(name)&tenant_id=eq.tenant-1&order=group_name.asc",
     ]);
   });

@@ -87,10 +87,12 @@ export function useFacebookPages(
   integrationId?: string | null,
 ) {
   let credential: FacebookCredential | null = null;
-  if (accessToken) {
-    credential = { access_token: accessToken };
-  } else if (sharedFromIntegrationId && integrationId) {
+  if (integrationId) {
     credential = { integration_id: integrationId };
+  } else if (accessToken) {
+    credential = { access_token: accessToken };
+  } else if (sharedFromIntegrationId) {
+    credential = null;
   }
 
   const pagesQuery = useQuery({

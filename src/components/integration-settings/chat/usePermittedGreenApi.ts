@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { MaybeId } from "./useChatProviderRows";
+import { TENANT_INTEGRATION_PUBLIC_COLUMNS } from "@/lib/tenantIntegrationsClient";
 
 /** Green API rows other users shared with this user, each with its owner's profile. */
 async function fetchPermittedGreenApi(userId: string) {
@@ -17,7 +18,7 @@ async function fetchPermittedGreenApi(userId: string) {
   }
   const { data: integrations, error: intError } = await supabase
     .from("tenant_integrations")
-    .select("*")
+    .select(TENANT_INTEGRATION_PUBLIC_COLUMNS)
     .in(
       "id",
       permissions.map((p) => p.integration_id),

@@ -46,11 +46,7 @@ export function CommandCenterSidecarShell({
   return (
     <div className={`carmen-session-layout${onWorkshop ? " is-workshop" : ""}`}>
       {open && (
-        <aside
-          className="carmen-session"
-          aria-label="פגישת עבודה עם כרמן"
-          dir="rtl"
-        >
+        <aside className="carmen-session" aria-label="פגישת עבודה" dir="rtl">
           <CommandCenterSidecar onClose={() => setOpen(false)} session />
         </aside>
       )}
