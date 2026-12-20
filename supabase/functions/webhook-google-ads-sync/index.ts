@@ -1,6 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readWebhookJson } from "../_shared/http/webhook-body.ts";
 import { fetchTableRecords } from "../_shared/ads-sync/campaign-records.ts";
 import { recordWebhookRun } from "./record-run.ts";
+import { isWithinRange, normalizeDate } from "./sync-dates.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,9 +10,26 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-webhook-secret",
 };
 
+/** The sync call's body; the rest of each record is read field by field. */
+type AdsSyncBody = {
+  table_id?: string;
+  records?: unknown;
+  start_date?: unknown;
+  end_date?: unknown;
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
+  }
+
+  // A bad request is refused before the database is touched.
+  const read = await readWebhookJson<AdsSyncBody>(req);
+  if (!read.ok) {
+    return new Response(JSON.stringify({ error: read.error }), {
+      status: read.status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   try {
@@ -18,7 +37,7 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const body = await req.json();
+    const body = read.body;
     const { table_id, records } = body;
 
     if (!table_id) {
@@ -103,57 +122,6 @@ Deno.serve(async (req) => {
 
     const expectedFields =
       campaignType === "ecommerce" ? ecommerceFields : leadFields;
-
-    const normalizeDate = (value: unknown): string => {
-      if (!value) {
-        return "";
-      }
-      const raw = String(value).trim();
-      if (!raw) {
-        return "";
-      }
-
-      // Already ISO-like date
-      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-        return raw;
-      }
-
-      // DD/MM/YYYY or DD-MM-YYYY
-      const ddmmyyyy = raw.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
-      if (ddmmyyyy) {
-        const [, dd, mm, yyyy] = ddmmyyyy;
-        return `${yyyy}-${mm}-${dd}`;
-      }
-
-      // YYYY/MM/DD
-      const yyyymmdd = raw.match(/^(\d{4})[/](\d{2})[/](\d{2})$/);
-      if (yyyymmdd) {
-        const [, yyyy, mm, dd] = yyyymmdd;
-        return `${yyyy}-${mm}-${dd}`;
-      }
-
-      const parsed = new Date(raw);
-      if (Number.isNaN(parsed.getTime())) {
-        return "";
-      }
-      return parsed.toISOString().slice(0, 10);
-    };
-
-    const isWithinRange = (dateStr: string, start?: string, end?: string) => {
-      if (!start && !end) {
-        return true;
-      }
-      if (!dateStr) {
-        return false;
-      }
-      if (start && dateStr < start) {
-        return false;
-      }
-      if (end && dateStr > end) {
-        return false;
-      }
-      return true;
-    };
 
     const syncStartDate = normalizeDate(body.start_date);
     const syncEndDate = normalizeDate(body.end_date);
