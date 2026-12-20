@@ -9,6 +9,8 @@
 //      embeddings, etc. working even when the env secret was never configured.
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
 import { logScribeFailure, requestWhisper } from "./openai/whisper.ts";
+import type { TranscribeOptions } from "./openai/whisper-hebrew.ts";
+import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const OPENAI_BASE = "https://api.openai.com/v1";
@@ -304,17 +306,7 @@ export async function aiCleanTranscript(
   if (raw.length < 2) {
     return raw;
   }
-  const names = (opts?.knownNames || [])
-    .map((n) => String(n || "").trim())
-    .filter(Boolean)
-    .slice(0, 400);
-  const namesBlock = names.length
-    ? `\n\nרשימת שמות אמיתיים במערכת (לקוחות וחברי צוות). אם בתמלול מופיע שם שנשמע דומה לאחד מהם אך משובש — תקן אותו לשם המדויק מהרשימה. אל תמציא שם שלא ברשימה:\n${names.join(", ")}`
-    : "";
-  const prompt = `אתה מתקן תמלולים של הודעות קוליות בעברית. קיבלת תמלול גולמי שעלול להכיל שגיאות תמלול, הומופונים ומילים משובשות (למשל "קרמן" במקום "כרמן", "דיבור" במקום "דיוור", שמות משובשים). שכתב אותו לטקסט הכי הגיוני, ברור ותקני — תוך שמירה מוחלטת על המשמעות והכוונה המקורית. אל תוסיף מידע, אל תענה על התוכן, אל תקצר ואל תרחיב — רק תקן שגיאות תמלול. אם הטקסט כבר תקין, החזר אותו כמו שהוא. החזר אך ורק את הטקסט המתוקן, בלי הקדמות ובלי מרכאות.${namesBlock}
-
-תמלול גולמי:
-${raw}`;
+  const prompt = cleanTranscriptPrompt(raw, opts?.knownNames);
   try {
     const cleaned = await aiChat(prompt);
     const out = (cleaned || "").trim();
@@ -328,11 +320,10 @@ ${raw}`;
   }
 }
 
-// Speech-to-text (OpenAI Whisper). Accepts an audio Blob/File; returns the
-// transcript text or null. Defaults to Hebrew.
+// Speech-to-text (OpenAI Whisper): the transcript or null. Defaults to Hebrew.
 export async function aiTranscribe(
   audio: Blob,
-  opts?: { language?: string; filename?: string; key?: string },
+  opts?: TranscribeOptions,
 ): Promise<string | null> {
   const key = opts?.key || (await resolveOpenAIKey());
   if (!key) {
@@ -344,12 +335,12 @@ export async function aiTranscribe(
   const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
     model: "whisper-1",
     language: opts?.language || "he",
+    ...(opts?.prompt ? { prompt: opts.prompt } : {}),
   });
   if (!j) {
     return null;
   }
-  // Whisper bills per audio minute ($0.006/min); duration estimated from
-  // blob size (webm/ogg opus ≈ 12KB/s) since the simple response has none.
+  // Whisper bills $0.006/min; minutes estimated from size (opus ≈ 12KB/s).
   const estMinutes = audio.size / (12 * 1024 * 60);
   logAiUsage({
     source: "aiTranscribe",
