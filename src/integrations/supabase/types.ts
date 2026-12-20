@@ -21976,6 +21976,15 @@ export type Database = {
         Args: { p_meta: Json; p_voice: string }
         Returns: boolean
       }
+      wa_gateway_attach_number: {
+        Args: {
+          p_gateway_url?: string
+          p_instance_id: string
+          p_tenant_id: string
+          p_webhook_url: string
+        }
+        Returns: Json
+      }
       wa_gateway_client_belongs_to_tenant: {
         Args: { client_id: string; tenant_id: string }
         Returns: boolean
