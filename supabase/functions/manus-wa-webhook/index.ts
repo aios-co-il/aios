@@ -780,7 +780,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const resolvedMsg = await resolveMessageText(
       payload,
       msgContainer,
-      mediaAuth,
+      isGroup ? { ...mediaAuth, tenantId: undefined } : mediaAuth,
     );
     const messageText = resolvedMsg.messageText;
     const voiceMeta = resolvedMsg.voiceMeta;
