@@ -3,13 +3,15 @@
 // and every response, database/API call and log line is hashed into one
 // digest. The digest was taken on the single-file handler before it was
 // split into topic files; a refactor that keeps it keeps the behaviour.
+// Retaken 20.12 when the client read stopped selecting the missing
+// clients.contact_email column (owner email now comes from clients.email).
 import { assertEquals } from "jsr:@std/assert@1";
 import { recordNetwork } from "../_shared/webhook-snapshot/recorded-network.test-fixture.ts";
 import { scenario } from "./handler-scenarios.test-fixture.ts";
 import { stdServedHandler } from "./std-served-handler.test-fixture.ts";
 
 const DIGEST =
-  "df897461ca1add6ef0e93c4c824935fc5b60f4a4761f3089629c525827157337";
+  "2366e914129e0bd2a56585ae285ce8c7bec32b67cbb46647cae33362d87dcf1b";
 
 type Handler = (req: Request) => Promise<Response>;
 
