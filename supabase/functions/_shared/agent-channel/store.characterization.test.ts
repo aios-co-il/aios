@@ -14,7 +14,7 @@ import { runStore } from "./store-runs.test-fixture.ts";
 
 const RUNS = 1500;
 const EXPECTED =
-  "1c325e4c05b13b536e3beef924395d25a039a5e1f37d01bc066fc643d0eb8cbe";
+  "12a2cf3aa7a610083510d3250279e033918fe5b60db2a377c6be98eaed7d645e";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {

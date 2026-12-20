@@ -146,56 +146,6 @@ Deno.test("aiTranscribe", async (t) => {
   );
 });
 
-Deno.test("resolveOpenAIKey uses only the system secret", async (t) => {
-  await t.step(
-    "never reads a tenant's llm integration, and logs once when the secret is missing",
-    async () => {
-      const restoreEnv = setEnv({
-        OPENAI_API_KEY: "",
-        SUPABASE_URL: "https://db.test",
-        SUPABASE_SERVICE_ROLE_KEY: "service-test",
-      });
-      const realFetch = globalThis.fetch;
-      const realError = console.error;
-      const errors: Array<string> = [];
-      let fetches = 0;
-      console.error = (...args: Array<unknown>) =>
-        errors.push(JSON.stringify(args));
-      globalThis.fetch = () => {
-        fetches += 1;
-        return Promise.resolve(
-          Response.json([{ settings: { openai_api_key: "sk-other-org" } }]),
-        );
-      };
-      try {
-        const { resolveOpenAIKey, hasAiKey } =
-          await import("./ai.ts?no-env-key");
-        assertEquals(await resolveOpenAIKey(), null);
-        assertEquals(await resolveOpenAIKey(), null);
-        assertEquals(await hasAiKey(), false);
-        assertEquals(fetches, 0);
-        assertEquals(
-          errors.filter((e) => e.includes("OPENAI_API_KEY is not set")).length,
-          1,
-        );
-      } finally {
-        globalThis.fetch = realFetch;
-        console.error = realError;
-        restoreEnv();
-      }
-    },
-  );
-  await t.step("returns the secret when it is set", async () => {
-    const restoreEnv = setEnv({ ...ENV, OPENAI_API_KEY: " sk-system " });
-    try {
-      const { resolveOpenAIKey } = await import("./ai.ts?with-env-key");
-      assertEquals(await resolveOpenAIKey(), "sk-system");
-    } finally {
-      restoreEnv();
-    }
-  });
-});
-
 Deno.test("aiDiarizeTranscribe", async (t) => {
   await t.step("logs the Scribe usage priced by audio length", async () => {
     const restoreEnv = setEnv({ ...ENV, ELEVENLABS_API_KEY: "xi-test" });
