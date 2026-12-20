@@ -44,21 +44,21 @@ export function voiceNotePrompt(clientNames: Array<string>): string {
 export type VoiceNoteHints = { prompt: string; knownNames: Array<string> };
 
 /**
- * The org's hints: active clients for Whisper, all clients and team for the clean-up. Names go
- * only with the system's own OpenAI key (OPENAI_API_KEY): without it ai.ts may fall back to
- * another org's integration key, and one org's names must not reach another org's account.
- * Callers pass a tenant only once it is certain (not a shared line's owner before its group).
+ * The org's hints: active clients for Whisper, all clients and team for the clean-up (as before
+ * this prompt existed). The Whisper prompt carries names only with the system's own OpenAI key
+ * (OPENAI_API_KEY): without it ai.ts may fall back to another org's integration key. Callers
+ * pass a tenant only once it is certain (not a shared line's owner before its group).
  */
 export async function voiceNoteHints(
   supabase: DbClient | undefined,
   tenantId: string | undefined,
   systemKey = Boolean(Deno.env.get("OPENAI_API_KEY")),
 ): Promise<VoiceNoteHints> {
-  if (!supabase || !tenantId || !systemKey) {
+  if (!supabase || !tenantId) {
     return { prompt: voiceNotePrompt([]), knownNames: [] };
   }
   const [active, knownNames] = await Promise.all([
-    activeClientNames(supabase, tenantId),
+    systemKey ? activeClientNames(supabase, tenantId) : [],
     fetchKnownEntityNames(supabase, tenantId),
   ]);
   return { prompt: voiceNotePrompt(active), knownNames };
