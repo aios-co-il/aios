@@ -14,7 +14,7 @@ Deno.test(
   () => {
     const names = Array.from({ length: 80 }, (_, i) => `לקוח מספר ${i}`);
     const prompt = voiceNotePrompt(names);
-    assert(prompt.length <= 440);
+    assert(prompt.length <= 360);
     assert(prompt.endsWith("לילו, כרמן"));
     assert(prompt.includes("לקוח מספר 79"));
     assert(!prompt.includes("לקוח מספר 0,"));

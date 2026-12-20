@@ -22,8 +22,8 @@ export const VOICE_NOTE_TERMS = [
   "כרמן",
 ];
 
-/** Whisper reads at most ~224 prompt tokens; Hebrew runs ~2 characters a token. */
-const PROMPT_MAX_CHARS = 440;
+/** Whisper reads at most ~224 prompt tokens; Hebrew names run ~1.65 characters a token. */
+const PROMPT_MAX_CHARS = 360;
 
 /**
  * The Whisper prompt: client names first and the fixed terms last, dropping names
