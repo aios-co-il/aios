@@ -40,7 +40,8 @@
 .carmen-session-video {
   position: fixed;
   z-index: 70;
-  width: 236px;
+  /* The width comes from the user's resize (useCardResize), default 120px. */
+  width: 120px;
   aspect-ratio: 1;
   overflow: hidden;
   border: 1px solid hsl(var(--border));
@@ -72,6 +73,64 @@
   width: 100%;
   left: 0;
 }
+/* Pack art (לילו) is a full-body figure, taller than wide: show all of it. */
+.carmen-session-character.is-pack {
+  inset: 2% 0 14%;
+  width: 100%;
+  height: 84%;
+  object-fit: contain;
+  /* The art has wide transparent margins; `scale` leaves the breathing transform alone. */
+  scale: 1.2;
+}
+/* With a mouse the expand button shows on hover, so the small card stays clear. */
+@media (hover: hover) {
+  .carmen-session-expand {
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .carmen-session-video:hover .carmen-session-expand,
+  .carmen-session-expand:focus-visible {
+    opacity: 1;
+  }
+}
+/* Corner handle that resizes the card (drag, or arrow keys when focused). */
+.carmen-session-resize {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: 11;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  cursor: nesw-resize;
+  touch-action: none;
+  background: none;
+  opacity: 0.55;
+}
+.carmen-session-resize::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-bottom: 2px solid hsl(var(--muted-foreground));
+  border-left: 2px solid hsl(var(--muted-foreground));
+  border-bottom-left-radius: 3px;
+}
+.carmen-session-resize:hover,
+.carmen-session-resize:focus-visible {
+  opacity: 1;
+}
+.carmen-session-video.is-compact .carmen-session-caption {
+  padding: 12px 8px 6px;
+  padding-inline-end: 22px;
+  font-size: 11px;
+}
+.carmen-session-video.is-compact .carmen-session-caption > span:last-child {
+  display: none;
+}
 /* Orb style: the humanised orb floats in the middle of the card. */
 .carmen-session-orb {
   position: absolute;
@@ -88,6 +147,8 @@
   align-items: center;
   gap: 8px;
   padding: 22px 14px 12px;
+  /* Room for the resize corner. */
+  padding-inline-end: 24px;
   background: linear-gradient(transparent, hsl(var(--card) / 0.92));
   color: hsl(var(--foreground));
   font-size: 13px;
@@ -163,9 +224,6 @@
     z-index: 60;
     width: auto;
     border: 0;
-  }
-  .carmen-session-video {
-    width: 140px;
   }
 }
 /* Workshop phones: the board stays on screen and the same session sits under it. */
