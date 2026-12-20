@@ -18162,6 +18162,57 @@ export type Database = {
         }
         Relationships: []
       }
+      wa_line_assignments: {
+        Row: {
+          access_level: Database["public"]["Enums"]["wa_line_access_level"]
+          created_at: string
+          created_by: string | null
+          id: string
+          integration_id: string
+          scope_id: string
+          scope_type: Database["public"]["Enums"]["wa_line_assignment_scope"]
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          access_level?: Database["public"]["Enums"]["wa_line_access_level"]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          integration_id: string
+          scope_id: string
+          scope_type: Database["public"]["Enums"]["wa_line_assignment_scope"]
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          access_level?: Database["public"]["Enums"]["wa_line_access_level"]
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          integration_id?: string
+          scope_id?: string
+          scope_type?: Database["public"]["Enums"]["wa_line_assignment_scope"]
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wa_line_assignments_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wa_line_assignments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wa_media_links: {
         Row: {
           created_at: string
@@ -21989,9 +22040,28 @@ export type Database = {
         }
         Returns: Json
       }
+      wa_gateway_instance_levels: {
+        Args: { _auth_user_id: string; _tenant_id: string }
+        Returns: {
+          access_level: Database["public"]["Enums"]["wa_line_access_level"]
+          instance_id: string
+        }[]
+      }
+      wa_gateway_is_tenant_admin: {
+        Args: { _auth_user_id: string; _tenant_id: string }
+        Returns: boolean
+      }
       wa_gateway_roll_back_line: {
         Args: { p_integration_id: string }
         Returns: Json
+      }
+      wa_line_access_level: {
+        Args: { _integration_id: string; _user_id: string }
+        Returns: Database["public"]["Enums"]["wa_line_access_level"]
+      }
+      wa_line_my_access_level: {
+        Args: { _integration_id: string }
+        Returns: Database["public"]["Enums"]["wa_line_access_level"]
       }
       wa_media_link: {
         Args: {
@@ -22333,6 +22403,13 @@ export type Database = {
       task_status: "open" | "in_progress" | "done"
       task_type: "campaign" | "collection" | "creative" | "other"
       tenant_status: "active" | "inactive" | "suspended" | "trial"
+      wa_line_access_level: "view" | "operate" | "admin"
+      wa_line_assignment_scope:
+        | "tenant"
+        | "agency"
+        | "campaigner"
+        | "client_team"
+        | "client"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -22629,6 +22706,14 @@ export const Constants = {
       task_status: ["open", "in_progress", "done"],
       task_type: ["campaign", "collection", "creative", "other"],
       tenant_status: ["active", "inactive", "suspended", "trial"],
+      wa_line_access_level: ["view", "operate", "admin"],
+      wa_line_assignment_scope: [
+        "tenant",
+        "agency",
+        "campaigner",
+        "client_team",
+        "client",
+      ],
     },
   },
 } as const
