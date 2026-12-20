@@ -1,7 +1,8 @@
 /**
  * The spoken answer made sayable before the voice engine hears it: normalized (normalize.ts),
- * the org's and the built-in pronunciations (pronounce.ts), then Dicta's nikud (nikud.ts). The
- * written answer and its file name are untouched. A failed step speaks the text it got so far.
+ * the org's and the built-in pronunciations (pronounce.ts), then Dicta's nikud (nikud.ts) only
+ * when SPOKEN_NIKUD is "on": it sends the answer to an outside service, which needs David's OK.
+ * The written answer is untouched. A failed step speaks the text it got so far.
  */
 import type { DbClient } from "../../_shared/supabase-clients.ts";
 import { loadPronunciations } from "../../_shared/carmen/pronunciations/dictionary.ts";
@@ -14,14 +15,15 @@ import { withNikud } from "./nikud.ts";
 export function preparedSpeaker(
   speak: Speaker,
   db: () => DbClient,
-  nikud: typeof withNikud = withNikud,
+  nikud: typeof withNikud | null = nikudWhenOn(),
 ): Speaker {
   return async (text, signal, voice, tenantId) => {
     let said = text;
     try {
       said = normalizeSpoken(text);
       const own = tenantId ? await loadPronunciations(db(), tenantId) : [];
-      said = await nikud(sayTerms(said, own), signal);
+      said = sayTerms(said, own);
+      said = nikud ? await nikud(said, signal) : said;
     } catch (error) {
       console.error(
         "[carmen-project-reply] spoken text kept as it was:",
@@ -30,4 +32,9 @@ export function preparedSpeaker(
     }
     return speak(said, signal, voice, tenantId);
   };
+}
+
+/** Dicta's nikud when SPOKEN_NIKUD is "on"; off by default. */
+function nikudWhenOn(): typeof withNikud | null {
+  return Deno.env.get("SPOKEN_NIKUD") === "on" ? withNikud : null;
 }
