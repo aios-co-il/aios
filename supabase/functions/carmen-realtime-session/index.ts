@@ -24,6 +24,7 @@ import {
   sessionInstructions,
 } from "./session-context.ts";
 import { personaReply } from "./persona-reply.ts";
+import { resolveOpenAIKey } from "./openai-key.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,14 +44,6 @@ const TURN_DETECTION = {
   create_response: true,
   interrupt_response: true,
 };
-
-// Mirrors resolveOpenAIKey in _shared/ai.ts (kept local so this function stays
-// single-file deployable): only AIOS's own OPENAI_API_KEY secret, never another
-// organization's integration key.
-function resolveOpenAIKey(): Promise<string | null> {
-  const envKey = Deno.env.get("OPENAI_API_KEY")?.trim();
-  return Promise.resolve(envKey ? envKey : null);
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -121,7 +114,8 @@ Deno.serve(async (req) => {
     const key = userKey ?? (await resolveOpenAIKey());
     if (!key) {
       return json(500, {
-        error: "No OpenAI key available (OPENAI_API_KEY secret is not set)",
+        error:
+          "No OpenAI key available (OPENAI_API_KEY secret is not set, and the system org's key is missing or could not be read)",
       });
     }
 

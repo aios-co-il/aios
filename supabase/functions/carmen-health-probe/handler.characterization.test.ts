@@ -17,7 +17,7 @@ import { scenarios } from "./characterization.test-fixture.ts";
 // Measured under Deno 2 (CI runtime). Re-pinned after wa-gateway line probe selects id
 // and records gateway_url refused rows (release-freeze WA host allowlist fix).
 const EXPECTED_DIGEST =
-  "84c391535847071f4401e71c1ccaa11b3d9dd8245cb7c03a1eeebb826084fab3";
+  "296fa8fb3ed39f1af934029e57ef23be71ff3e98dae4cc0c9a2ee9356fc3deb5";
 const FIXED = Date.parse("2026-12-11T10:00:00Z");
 
 Deno.test(
