@@ -12,6 +12,7 @@ DO $behavior$
 DECLARE
   tag text := left(gen_random_uuid()::text, 8);
   hook constant text := 'https://api.example.test/functions/v1/manus-wa-webhook';
+  gw constant text := 'https://wa-gateway-eta.vercel.app';
   v_tenant uuid;
   v_other uuid;
   owner_id integer;
@@ -40,35 +41,35 @@ BEGIN
   SELECT count(*) INTO lines_before FROM public.tenant_integrations WHERE tenant_id = v_tenant;
 
   BEGIN
-    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-busy-' || tag, hook);
+    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-busy-' || tag, hook, gw);
     refused := false;
   EXCEPTION WHEN raise_exception THEN refused := true;
   END;
   INSERT INTO wa_gateway_attach_results VALUES ('a number that already sends events is refused', refused);
 
   BEGIN
-    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-named-' || tag, hook);
+    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-named-' || tag, hook, gw);
     refused := false;
   EXCEPTION WHEN raise_exception THEN refused := true;
   END;
   INSERT INTO wa_gateway_attach_results VALUES ('a number another line names is refused', refused);
 
   BEGIN
-    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-theirs-' || tag, hook);
+    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-theirs-' || tag, hook, gw);
     refused := false;
   EXCEPTION WHEN raise_exception THEN refused := true;
   END;
   INSERT INTO wa_gateway_attach_results VALUES ('a number bound to another org is refused', refused);
 
   BEGIN
-    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-off-' || tag, hook);
+    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-off-' || tag, hook, gw);
     refused := false;
   EXCEPTION WHEN raise_exception THEN refused := true;
   END;
   INSERT INTO wa_gateway_attach_results VALUES ('a number that is not connected is refused', refused);
 
   BEGIN
-    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-' || tag, 'https://evil.test/hook');
+    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-' || tag, 'https://evil.test/hook', gw);
     refused := false;
   EXCEPTION WHEN raise_exception THEN refused := true;
   END;
@@ -85,7 +86,7 @@ BEGIN
   SELECT 'refused attaches add no line',
     count(*) = lines_before FROM public.tenant_integrations WHERE tenant_id = v_tenant;
 
-  result := public.wa_gateway_attach_number(v_tenant, 'gw-' || tag, hook);
+  result := public.wa_gateway_attach_number(v_tenant, 'gw-' || tag, hook, gw);
   SELECT * INTO line_row FROM public.tenant_integrations WHERE id = (result->>'integration_id')::uuid;
   SELECT * INTO number_row FROM wa_gateway.instances WHERE id = 'gw-' || tag;
   INSERT INTO wa_gateway_attach_results VALUES ('the org gets a line on the number',
@@ -103,7 +104,7 @@ BEGIN
     AND number_row.tenant_id = v_tenant);
 
   BEGIN
-    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-' || tag, hook);
+    PERFORM public.wa_gateway_attach_number(v_tenant, 'gw-' || tag, hook, gw);
     refused := false;
   EXCEPTION WHEN raise_exception THEN refused := true;
   END;

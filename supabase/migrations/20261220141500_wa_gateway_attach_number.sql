@@ -1,13 +1,15 @@
 -- Gives an org a gateway number that is connected but serves no line yet (a client's phone
 -- scanned on the AIOS gateway before its org existed): a new manus_wa line in that org takes
 -- the number's key, and the number sends its events to manus-wa-webhook with the line's new
--- secret. Keys stay inside the database. Service role only.
+-- secret. Keys stay inside the database. Service role only: the function does not check who
+-- asks, so its caller must first verify that the requester may manage p_tenant_id. The
+-- caller also names the gateway URL (from its configuration); there is no default.
 
 CREATE OR REPLACE FUNCTION public.wa_gateway_attach_number(
   p_tenant_id uuid,
   p_instance_id text,
   p_webhook_url text,
-  p_gateway_url text DEFAULT 'https://wa-gateway-eta.vercel.app'
+  p_gateway_url text
 )
 RETURNS jsonb
 LANGUAGE plpgsql

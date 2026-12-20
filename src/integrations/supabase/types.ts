@@ -21978,7 +21978,7 @@ export type Database = {
       }
       wa_gateway_attach_number: {
         Args: {
-          p_gateway_url?: string
+          p_gateway_url: string
           p_instance_id: string
           p_tenant_id: string
           p_webhook_url: string
