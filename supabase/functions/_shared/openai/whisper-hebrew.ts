@@ -8,6 +8,14 @@ export const WHISPER_DEFAULT_LANGUAGE = "he";
 export const WHISPER_HEBREW_CODE_SWITCH_PROMPT =
   "Hebrew–English business meeting with code-switching. Transcribe Hebrew in Hebrew script; write English words, product names, and acronyms in Latin letters as spoken.";
 
+/** aiTranscribe's options; `prompt` names words Whisper should spell right. */
+export type TranscribeOptions = {
+  language?: string;
+  filename?: string;
+  key?: string;
+  prompt?: string;
+};
+
 export type WhisperFieldMap = Record<string, string> & { prompt?: string };
 
 /** Adds the Hebrew code-switch prompt for meeting transcription when enabled. */

@@ -13,12 +13,20 @@ const ELEVENLABS_FORMAT = "opus_48000_64";
 // Multilingual v2 has no Hebrew and reads it as gibberish; v3 speaks it (as voice-sample.ts).
 const ELEVENLABS_MODEL = "eleven_v3";
 const HEBREW_LETTER = /[\u05D0-\u05EA]/;
+/**
+ * v3's "Natural" stability: livelier than the default, steadier than "Creative" (0.0). v3 takes
+ * no speed setting (only v2 and Flash do, up to 1.2).
+ */
+const V3_VOICE_SETTINGS = { stability: 0.5 };
 
 /** The ElevenLabs request body: Hebrew text is marked as Hebrew so v3 never guesses. */
-export function elevenLabsBody(text: string): Record<string, string> {
-  return HEBREW_LETTER.test(text)
-    ? { text, model_id: ELEVENLABS_MODEL, language_code: "he" }
-    : { text, model_id: ELEVENLABS_MODEL };
+export function elevenLabsBody(text: string): Record<string, unknown> {
+  const body = {
+    text,
+    model_id: ELEVENLABS_MODEL,
+    voice_settings: V3_VOICE_SETTINGS,
+  };
+  return HEBREW_LETTER.test(text) ? { ...body, language_code: "he" } : body;
 }
 
 /** Whether the bytes are an Ogg file (they start with the "OggS" capture pattern). */

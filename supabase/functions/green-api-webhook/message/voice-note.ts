@@ -3,7 +3,7 @@
 // tenant's llm integration (the old inline call read only OPENAI_API_KEY,
 // unset on this project, so every note became '[הודעת קול]').
 import { aiTranscribe, aiCleanTranscript } from "../../_shared/ai.ts";
-import { fetchKnownEntityNames } from "../../_shared/carmen.ts";
+import { voiceNoteHints } from "../../_shared/voice/voice-note-hints.ts";
 import {
   VOICE_STATUSES,
   buildVoiceMeta,
@@ -114,9 +114,11 @@ async function transcribe(
         reason: `invalid_size_${audioBlob.size}`,
       };
     }
+    const hints = await voiceNoteHints(supabaseClient, tenantId);
     const t = await aiTranscribe(audioBlob, {
       language: "he",
       filename: "audio.ogg",
+      prompt: hints.prompt,
     });
     if (!(t && t.trim())) {
       console.error("[green-api] voice transcription failed", {
@@ -130,9 +132,8 @@ async function transcribe(
       };
     }
     // Name-aware rewrite: fix garbled client/team names against the real list.
-    const knownNames = await fetchKnownEntityNames(supabaseClient, tenantId);
     return {
-      transcription: (await aiCleanTranscript(t, { knownNames })).trim(),
+      transcription: (await aiCleanTranscript(t, hints)).trim(),
       voiceStatus: VOICE_STATUSES.OK,
     };
   } catch (transcribeError) {
