@@ -28,6 +28,8 @@ export type Speaker = (
   signal: AbortSignal,
   /** The route's voice id (carmen_project_routes.voice); null speaks the default. */
   voice?: string | null,
+  /** The answer's org, whose pronunciations the spoken text uses. */
+  tenantId?: string,
 ) => Promise<Uint8Array | null>;
 
 /**
@@ -60,7 +62,8 @@ export async function withSpokenAnswer(
   try {
     const text = spokenText(wanted.content);
     const bytes = await withinDeadline(
-      (signal) => speak(text, signal, wanted.speechVoice ?? null),
+      (signal) =>
+        speak(text, signal, wanted.speechVoice ?? null, wanted.tenantId),
       timeoutMs,
     );
     if (!bytes) {

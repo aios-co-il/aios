@@ -2,13 +2,15 @@
 // The OpenAI endpoints are wire-compatible with what the gateway exposed, so
 // callers keep parsing `choices[0].message.content` and `data[0].embedding`.
 //
-// Key resolution (in order):
-//   1. The OPENAI_API_KEY edge-function secret, if set.
-//   2. Fallback: the active `llm` tenant integration's settings.openai_api_key
-//      (the same place run-ai-agent's resolveLLMTarget reads). This keeps voice,
-//      embeddings, etc. working even when the env secret was never configured.
+// Key resolution: only the OPENAI_API_KEY edge-function secret, AIOS's own key. A tenant's own
+// `llm` integration key is never borrowed here: a fallback that read every org's integration
+// row used one org's key for all orgs, so org A's text reached org B's OpenAI account.
+// Callers that want a tenant's own key read that tenant's row themselves (run-ai-agent's
+// resolveLLMTarget).
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
 import { logScribeFailure, requestWhisper } from "./openai/whisper.ts";
+import type { TranscribeOptions } from "./openai/whisper-hebrew.ts";
+import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
 
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const OPENAI_BASE = "https://api.openai.com/v1";
@@ -20,50 +22,29 @@ export const AI_CHAT_MODEL = "gpt-4o-mini";
 // 1536 dims — matches the carmen_memory_pointers.summary_embedding / agent_memory vector columns.
 export const AI_EMBED_MODEL = "text-embedding-3-small";
 
-// Cached resolved key: `undefined` = uncached, `null` = confirmed absent, string = key.
-// Transient DB/network errors leave it `undefined` so the next call retries.
-let _resolvedKey: string | null | undefined = undefined;
-
 /**
- * Resolve the OpenAI API key: env secret first, then the tenant `llm`
- * integration's stored `openai_api_key`.
+ * The OpenAI API key: the OPENAI_API_KEY secret, or null (logged once per process) when it is
+ * not set. Async so callers keep awaiting it.
  */
-export async function resolveOpenAIKey(): Promise<string | null> {
-  if (OPENAI_API_KEY || _resolvedKey !== undefined) {
-    return OPENAI_API_KEY || _resolvedKey || null;
+export function resolveOpenAIKey(): Promise<string | null> {
+  if (!OPENAI_API_KEY?.trim()) {
+    warnNoKey();
+    return Promise.resolve(null);
   }
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    return null;
-  }
-  try {
-    const r = await fetch(
-      `${SUPABASE_URL}/rest/v1/tenant_integrations?integration_type=eq.llm&is_active=eq.true&select=settings`,
-      {
-        headers: {
-          apikey: SERVICE_ROLE_KEY,
-          Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
-        },
-      },
-    );
-    if (!r.ok) {
-      console.error("[ai] OpenAI key lookup failed", { status: r.status });
-      return null;
-    }
-    const rows = await r.json();
-    const key = Array.isArray(rows)
-      ? rows
-          .map((row) => row?.settings?.openai_api_key)
-          .find((k) => typeof k === "string" && k.trim())
-      : null;
-    _resolvedKey = key ? key.trim() : null;
-    return _resolvedKey;
-  } catch (e) {
-    console.error("[ai] OpenAI key lookup error", e);
-  }
-  return null;
+  return Promise.resolve(OPENAI_API_KEY.trim());
 }
 
-/** True when an OpenAI key is available (env secret or tenant fallback). */
+let _warnedNoKey = false;
+function warnNoKey(): void {
+  if (!_warnedNoKey) {
+    _warnedNoKey = true;
+    console.error(
+      "[ai] OPENAI_API_KEY is not set: AI calls are skipped (no tenant key is borrowed)",
+    );
+  }
+}
+
+/** True when AIOS's OpenAI key (the env secret) is set. */
 export async function hasAiKey(): Promise<boolean> {
   return !!(await resolveOpenAIKey());
 }
@@ -304,17 +285,7 @@ export async function aiCleanTranscript(
   if (raw.length < 2) {
     return raw;
   }
-  const names = (opts?.knownNames || [])
-    .map((n) => String(n || "").trim())
-    .filter(Boolean)
-    .slice(0, 400);
-  const namesBlock = names.length
-    ? `\n\nרשימת שמות אמיתיים במערכת (לקוחות וחברי צוות). אם בתמלול מופיע שם שנשמע דומה לאחד מהם אך משובש — תקן אותו לשם המדויק מהרשימה. אל תמציא שם שלא ברשימה:\n${names.join(", ")}`
-    : "";
-  const prompt = `אתה מתקן תמלולים של הודעות קוליות בעברית. קיבלת תמלול גולמי שעלול להכיל שגיאות תמלול, הומופונים ומילים משובשות (למשל "קרמן" במקום "כרמן", "דיבור" במקום "דיוור", שמות משובשים). שכתב אותו לטקסט הכי הגיוני, ברור ותקני — תוך שמירה מוחלטת על המשמעות והכוונה המקורית. אל תוסיף מידע, אל תענה על התוכן, אל תקצר ואל תרחיב — רק תקן שגיאות תמלול. אם הטקסט כבר תקין, החזר אותו כמו שהוא. החזר אך ורק את הטקסט המתוקן, בלי הקדמות ובלי מרכאות.${namesBlock}
-
-תמלול גולמי:
-${raw}`;
+  const prompt = cleanTranscriptPrompt(raw, opts?.knownNames);
   try {
     const cleaned = await aiChat(prompt);
     const out = (cleaned || "").trim();
@@ -328,11 +299,10 @@ ${raw}`;
   }
 }
 
-// Speech-to-text (OpenAI Whisper). Accepts an audio Blob/File; returns the
-// transcript text or null. Defaults to Hebrew.
+// Speech-to-text (OpenAI Whisper): the transcript or null. Defaults to Hebrew.
 export async function aiTranscribe(
   audio: Blob,
-  opts?: { language?: string; filename?: string; key?: string },
+  opts?: TranscribeOptions,
 ): Promise<string | null> {
   const key = opts?.key || (await resolveOpenAIKey());
   if (!key) {
@@ -344,12 +314,12 @@ export async function aiTranscribe(
   const j = await requestWhisper(key, audio, opts?.filename || "audio.ogg", {
     model: "whisper-1",
     language: opts?.language || "he",
+    ...(opts?.prompt ? { prompt: opts.prompt } : {}),
   });
   if (!j) {
     return null;
   }
-  // Whisper bills per audio minute ($0.006/min); duration estimated from
-  // blob size (webm/ogg opus ≈ 12KB/s) since the simple response has none.
+  // Whisper bills $0.006/min; minutes estimated from size (opus ≈ 12KB/s).
   const estMinutes = audio.size / (12 * 1024 * 60);
   logAiUsage({
     source: "aiTranscribe",

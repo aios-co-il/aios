@@ -35,7 +35,7 @@ export function useEditorState() {
   /** Opens a saved form's mapping for editing. */
   function startEditing(
     formId: string,
-    mapping: FormMapping & { page_id?: string },
+    mapping: FormMapping & { page_id?: string | null },
     settingsPageId: string | undefined,
   ) {
     setEditingFormId(formId);

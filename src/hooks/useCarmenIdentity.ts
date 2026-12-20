@@ -86,9 +86,11 @@ export function useCarmenIdentity() {
   const { skins } = useCarmenSkins();
   const activeName = skins.find((skin) => skin.slug === activeSkin)?.name;
   const packMain = minimePackMainUrl(packId) ?? undefined;
-  const defaultPortrait =
+  const packPortrait =
     (activeSkin ? minimePackPortraitUrl(packId, activeSkin) : packMain) ??
-    getSkinPortrait(activeSkin, activeName);
+    undefined;
+  const defaultPortrait =
+    packPortrait ?? getSkinPortrait(activeSkin, activeName);
   const skinPath = activeSkin ? skinAvatars[activeSkin]?.avatarPath : undefined;
   const skinAvatar = useQuery({
     queryKey: ["carmen-skin-avatar", tenantId, skinPath],
@@ -128,6 +130,8 @@ export function useCarmenIdentity() {
     portraitSignedStorage,
     /** Skin upload only — org main avatar must not override Mini Me in chat. */
     custom: carmenSkinHasUpload(skinPath, skinUploadUrl),
+    /** The picture is the pack's full-body character art (לילו), not a head-and-shoulders portrait. */
+    packArt: !skinUploadUrl && !!packPortrait,
     /** The org Carmen identity image from settings, without the user's session skin. */
     identityPortrait: identityPortrait || CARMEN_CHARACTER,
     identityCustom:

@@ -21,7 +21,7 @@ import {
   fingerprintText,
   isRepeatGroupTurn,
 } from "../_shared/group-repeat/claim.ts";
-import { aiTranscribe, aiCleanTranscript } from "../_shared/ai.ts";
+import { transcribeVoiceNoteAudio } from "../_shared/voice/voice-note-hints.ts";
 import {
   VOICE_STATUSES,
   buildVoiceMeta,
@@ -358,12 +358,9 @@ async function resolveMessageText(
       } else if (blob.size <= 0 || blob.size > 25 * 1024 * 1024) {
         status = VOICE_STATUSES.EMPTY_AUDIO;
       } else {
-        const t = await aiTranscribe(blob, {
-          language: "he",
-          filename: "voice.ogg",
-        });
-        if (t && t.trim()) {
-          transcript = (await aiCleanTranscript(t)).trim();
+        const org = [auth?.supabase, auth?.tenantId] as const;
+        transcript = await transcribeVoiceNoteAudio(blob, "voice.ogg", ...org);
+        if (transcript) {
           status = VOICE_STATUSES.OK;
           source = inline ? "inline_audio" : "direct_whisper";
         } else {
@@ -783,7 +780,7 @@ const handleManusPayload: Parameters<typeof createWebhookHandler>[0] = async (
     const resolvedMsg = await resolveMessageText(
       payload,
       msgContainer,
-      mediaAuth,
+      isGroup ? { ...mediaAuth, tenantId: undefined } : mediaAuth,
     );
     const messageText = resolvedMsg.messageText;
     const voiceMeta = resolvedMsg.voiceMeta;

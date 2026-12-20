@@ -4,6 +4,7 @@ import { createProjectReplyHandler } from "./handler.ts";
 import { sendWhatsAppAnswer } from "../_shared/project-routes/whatsapp.ts";
 import { sendWhatsAppVoice } from "../_shared/project-routes/voice.ts";
 import { routeSpeaker } from "./route-speaker.ts";
+import { preparedSpeaker } from "./speech/prepare.ts";
 
 Deno.serve(
   createProjectReplyHandler({
@@ -12,6 +13,6 @@ Deno.serve(
     createSupabase: serviceClient,
     sendWhatsApp: sendWhatsAppAnswer,
     sendWhatsAppVoice,
-    speak: routeSpeaker(),
+    speak: preparedSpeaker(routeSpeaker(), serviceClient),
   }),
 );
