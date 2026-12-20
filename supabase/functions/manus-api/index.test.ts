@@ -1,4 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { FakeTime } from "jsr:@std/testing@1/time";
 import {
   servedHandler,
   withRuntime,
@@ -7,6 +8,8 @@ import {
 Deno.test(
   "task creation records the authenticated user or an internal caller",
   async () => {
+    // Keep the SDK's background auth-refresh timers inside this test.
+    const time = new FakeTime();
     const inserts: Array<unknown> = [];
 
     await withRuntime(
@@ -88,6 +91,6 @@ Deno.test(
           },
         ]);
       },
-    );
+    ).finally(() => time.restore());
   },
 );
