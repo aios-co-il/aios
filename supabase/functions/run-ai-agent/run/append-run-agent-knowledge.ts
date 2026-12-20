@@ -41,32 +41,30 @@ export async function appendRunAgentKnowledge(
   }
 }
 
-/** The prompt section for the items, newest first, cut at KNOWLEDGE_CHAR_LIMIT; "" when none. */
+/** The section's heading lines, counted in KNOWLEDGE_CHAR_LIMIT. */
+const KNOWLEDGE_HEADER = [
+  "## ידע של הסוכן",
+  "ענה לפי הידע הזה. אם התשובה לא מופיעה בו, אל תמציא: אמור שתבדוק ותחזור.",
+].join("\n");
+
+/**
+ * The prompt section for the items, newest first, within KNOWLEDGE_CHAR_LIMIT with its heading;
+ * an item that no longer fits is skipped so smaller ones after it still do. "" when none fits.
+ */
 export function knowledgePromptSection(items: Array<KnowledgeItem>): string {
   const entries: Array<string> = [];
-  let used = 0;
+  let used = KNOWLEDGE_HEADER.length;
 
   for (const item of items) {
     const entry = knowledgeEntry(item);
-    if (!entry) {
+    if (!entry || used + 1 + entry.length > KNOWLEDGE_CHAR_LIMIT) {
       continue;
     }
-    if (used + entry.length > KNOWLEDGE_CHAR_LIMIT) {
-      break;
-    }
     entries.push(entry);
-    used += entry.length;
+    used += 1 + entry.length;
   }
 
-  if (!entries.length) {
-    return "";
-  }
-
-  return [
-    "## ידע של הסוכן",
-    "ענה לפי הידע הזה. אם התשובה לא מופיעה בו, אל תמציא: אמור שתבדוק ותחזור.",
-    ...entries,
-  ].join("\n");
+  return entries.length ? [KNOWLEDGE_HEADER, ...entries].join("\n") : "";
 }
 
 /** One item as "### title", its URL and its text; "" for an item with nothing to say. */

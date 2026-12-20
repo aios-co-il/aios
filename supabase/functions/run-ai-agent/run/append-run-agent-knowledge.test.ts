@@ -91,14 +91,34 @@ Deno.test("knowledgePromptSection", async (t) => {
     assertEquals(section.includes("ריק"), false);
   });
 
-  await t.step("stops before the character limit", () => {
-    const long = "א".repeat(KNOWLEDGE_CHAR_LIMIT - 100);
+  await t.step(
+    "skips an item past the limit and keeps smaller older ones",
+    () => {
+      const section = knowledgePromptSection([
+        {
+          title: "גדול",
+          content: "א".repeat(KNOWLEDGE_CHAR_LIMIT),
+          kind: "note",
+          url: null,
+        },
+        { title: "קטן", content: "שעות פעילות", kind: "note", url: null },
+      ]);
+
+      assertEquals(section.includes("### גדול"), false);
+      assertStringIncludes(section, "### קטן");
+    },
+  );
+
+  await t.step("counts the heading in the limit", () => {
     const section = knowledgePromptSection([
-      { title: "ראשון", content: long, kind: "note", url: null },
-      { title: "שני", content: long, kind: "note", url: null },
+      {
+        title: "ראשון",
+        content: "א".repeat(KNOWLEDGE_CHAR_LIMIT - 20),
+        kind: "note",
+        url: null,
+      },
     ]);
 
-    assertStringIncludes(section, "### ראשון");
-    assertEquals(section.includes("### שני"), false);
+    assertEquals(section, "");
   });
 });
