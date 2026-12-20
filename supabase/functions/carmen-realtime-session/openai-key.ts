@@ -23,6 +23,7 @@ export async function resolveOpenAIKey(): Promise<string | null> {
       },
     );
     if (!r.ok) {
+      console.error("[realtime] system org OpenAI key lookup failed", r.status);
       return null;
     }
     const rows = await r.json();
@@ -32,7 +33,8 @@ export async function resolveOpenAIKey(): Promise<string | null> {
           .find((k) => typeof k === "string" && k.trim())
       : null;
     return key ? key.trim() : null;
-  } catch {
+  } catch (e) {
+    console.error("[realtime] system org OpenAI key lookup error", e);
     return null;
   }
 }

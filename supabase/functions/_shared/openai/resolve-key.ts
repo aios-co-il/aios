@@ -12,9 +12,10 @@ export const SYSTEM_AI_TENANT_ID =
   Deno.env.get("AIOS_SYSTEM_TENANT_ID")?.trim() ||
   "2dcdaac6-41bf-42cc-86bf-9a0b4b2e6019";
 
-// Cached system-org key: `undefined` = uncached, `null` = confirmed absent, string = key.
-// A transient DB/network error leaves it `undefined` so the next call retries.
-let _systemOrgKey: string | null | undefined = undefined;
+// Cached system-org key for KEY_TTL_MS, so a replaced or revoked key is picked up without a restart.
+// A transient DB/network error is not cached, so the next call retries.
+const KEY_TTL_MS = 5 * 60_000;
+let _systemOrgKey: { key: string | null; at: number } | undefined;
 
 /**
  * The OpenAI API key: the OPENAI_API_KEY secret, else the system org's own `llm` integration
@@ -32,8 +33,8 @@ export async function resolveOpenAIKey(): Promise<string | null> {
 }
 
 async function systemOrgKey(): Promise<string | null> {
-  if (_systemOrgKey !== undefined) {
-    return _systemOrgKey;
+  if (_systemOrgKey && Date.now() - _systemOrgKey.at < KEY_TTL_MS) {
+    return _systemOrgKey.key;
   }
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     return null;
@@ -60,8 +61,8 @@ async function systemOrgKey(): Promise<string | null> {
           .map((row) => row?.settings?.openai_api_key)
           .find((k) => typeof k === "string" && k.trim())
       : null;
-    _systemOrgKey = key ? key.trim() : null;
-    return _systemOrgKey;
+    _systemOrgKey = { key: key ? key.trim() : null, at: Date.now() };
+    return _systemOrgKey.key;
   } catch (e) {
     console.error("[ai] system org OpenAI key lookup error", e);
     return null;

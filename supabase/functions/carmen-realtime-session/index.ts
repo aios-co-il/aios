@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     if (!key) {
       return json(500, {
         error:
-          "No OpenAI key available (OPENAI_API_KEY secret is not set and the system org has none)",
+          "No OpenAI key available (OPENAI_API_KEY secret is not set, and the system org's key is missing or could not be read)",
       });
     }
 

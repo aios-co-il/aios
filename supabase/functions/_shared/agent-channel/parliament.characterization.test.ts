@@ -15,7 +15,7 @@ import { stamped, withoutOpenAI } from "./parliament-network.test-fixture.ts";
 const RUNS = 1200;
 // Digest updated for shared WhatsApp outbound formatting (AIO incident fix).
 const EXPECTED =
-  "10a574d0b5c6c7ff59b0b9673c2cab9ecbb2bc7cd226cd81cd85d196f7bae25b";
+  "53acbb7345c4261cb68cfcaf803f756aa3225e97f683ec2dfb3033567dbbf4db";
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
   SUPABASE_SERVICE_ROLE_KEY: "svc-key",
