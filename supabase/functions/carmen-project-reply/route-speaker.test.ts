@@ -1,5 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
+  elevenLabsBody,
   elevenLabsVoiceNote,
   isOggFile,
   routeSpeaker,
@@ -80,3 +81,15 @@ Deno.test(
     );
   },
 );
+
+Deno.test("elevenLabsBody asks v3, and marks Hebrew text as Hebrew", () => {
+  assertEquals(elevenLabsBody("שלום דוד"), {
+    text: "שלום דוד",
+    model_id: "eleven_v3",
+    language_code: "he",
+  });
+  assertEquals(elevenLabsBody("Hello"), {
+    text: "Hello",
+    model_id: "eleven_v3",
+  });
+});
