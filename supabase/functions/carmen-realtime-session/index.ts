@@ -45,11 +45,34 @@ const TURN_DETECTION = {
 };
 
 // Mirrors resolveOpenAIKey in _shared/ai.ts (kept local so this function stays
-// single-file deployable): only AIOS's own OPENAI_API_KEY secret, never another
-// organization's integration key.
-function resolveOpenAIKey(): Promise<string | null> {
-  const envKey = Deno.env.get("OPENAI_API_KEY")?.trim();
-  return Promise.resolve(envKey ? envKey : null);
+// single-file deployable): env var first, then the active llm integration row.
+async function resolveOpenAIKey(): Promise<string | null> {
+  const envKey = Deno.env.get("OPENAI_API_KEY");
+  if (envKey) {
+    return envKey;
+  }
+  try {
+    const url =
+      `${Deno.env.get("SUPABASE_URL")}/rest/v1/tenant_integrations` +
+      `?integration_type=eq.llm&is_active=eq.true&select=settings`;
+    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const r = await fetch(url, {
+      headers: { apikey: service, Authorization: `Bearer ${service}` },
+    });
+    if (!r.ok) {
+      return null;
+    }
+    const rows = await r.json();
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const k = row?.settings?.openai_api_key;
+      if (typeof k === "string" && k.trim()) {
+        return k.trim();
+      }
+    }
+  } catch {
+    /* fall through */
+  }
+  return null;
 }
 
 Deno.serve(async (req) => {
@@ -121,7 +144,7 @@ Deno.serve(async (req) => {
     const key = userKey ?? (await resolveOpenAIKey());
     if (!key) {
       return json(500, {
-        error: "No OpenAI key available (OPENAI_API_KEY secret is not set)",
+        error: "No OpenAI key available (env or llm integration)",
       });
     }
 

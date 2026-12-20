@@ -180,7 +180,7 @@ serve(async (req) => {
     const openaiKey = useNanoBanana ? "" : await resolveOpenAIKey();
     if (!useNanoBanana && !openaiKey) {
       throw new Error(
-        "OPENAI_API_KEY not configured — set the Supabase secret",
+        "OPENAI_API_KEY not configured — set the Supabase secret or add the key in Settings → Integrations → LLM",
       );
     }
 
