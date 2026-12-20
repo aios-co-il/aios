@@ -11,6 +11,9 @@ import { getRoleOrbTint } from "../../../supabase/functions/_shared/carmen/skin-
 import type { useDraggableCard } from "./useDraggableCard";
 import type { CarmenFaceState } from "./carmenFaceState";
 
+/** Below this width the card hides the status word and keeps only the name. */
+const COMPACT_CARD_PX = 140;
+
 interface CarmenSessionVideoCardProps {
   videoCard: ReturnType<typeof useDraggableCard>;
   faceState: CarmenFaceState;
@@ -35,10 +38,11 @@ export function CarmenSessionVideoCard({
     fallbackImage: CARMEN_CHARACTER,
     signedStorage: identity.portraitSignedStorage,
   });
+  const compact = videoCard.size < COMPACT_CARD_PX;
   return (
     <div
       ref={videoCard.ref}
-      className="carmen-session-video"
+      className={`carmen-session-video${compact ? " is-compact" : ""}`}
       aria-label={identity.name}
       title="אפשר לגרור את החלון"
       style={videoCard.style}
@@ -54,7 +58,7 @@ export function CarmenSessionVideoCard({
             navigate(buildPath("command-center"));
             onClose?.();
           }}
-          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card/70 text-foreground backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 dark:border-white/20 dark:bg-slate-950/60 dark:text-white dark:hover:bg-slate-800"
+          className="carmen-session-expand absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card/70 text-foreground backdrop-blur-sm transition-colors hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 dark:border-white/20 dark:bg-slate-950/60 dark:text-white dark:hover:bg-slate-800"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
@@ -65,7 +69,7 @@ export function CarmenSessionVideoCard({
           src={sessionPortrait.src}
           alt=""
           onError={sessionPortrait.onImgError}
-          className={`carmen-session-character ${identity.identityCustom ? "is-custom" : ""}`}
+          className={`carmen-session-character ${identity.identityCustom ? "is-custom" : ""} ${identity.packArt ? "is-pack" : ""}`}
         />
       ) : style === "orbs" ? (
         // Deep green glass on the light card; dark mode turns it see-through.
@@ -88,6 +92,13 @@ export function CarmenSessionVideoCard({
           />
         </div>
       )}
+      <button
+        type="button"
+        className="carmen-session-resize"
+        title="גרירה לשינוי הגודל"
+        aria-label={`שינוי הגודל של החלון של ${identity.name}`}
+        {...videoCard.resizeHandle}
+      />
       <div className="carmen-session-caption">
         <span className="carmen-session-dot" />
         {identity.name}

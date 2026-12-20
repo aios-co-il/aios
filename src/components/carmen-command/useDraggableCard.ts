@@ -1,43 +1,42 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
+import {
+  centeredInRect,
+  clampCardPosition,
+  type CardPosition,
+  type CardSizeLimits,
+} from "./cardGeometry";
+import { readStoredJson, writeStoredJson } from "./cardStorage";
+import { useCardResize } from "./useCardResize";
 
-export type CardPosition = { x: number; y: number };
+export { clampCardPosition, type CardPosition } from "./cardGeometry";
 
-/** Keeps a card of `size` fully inside the viewport, with a small margin. */
-export function clampCardPosition(
-  pos: CardPosition,
-  size: { width: number; height: number },
-  viewport: { width: number; height: number },
-  margin = 8,
-): CardPosition {
-  const maxX = Math.max(margin, viewport.width - size.width - margin);
-  const maxY = Math.max(margin, viewport.height - size.height - margin);
-  return {
-    x: Math.min(Math.max(pos.x, margin), maxX),
-    y: Math.min(Math.max(pos.y, margin), maxY),
-  };
+function isPosition(v: unknown): v is CardPosition {
+  const p = v as CardPosition | null;
+  return !!p && Number.isFinite(p.x) && Number.isFinite(p.y);
 }
 
-function readStored(key: string, fallback: CardPosition): CardPosition {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) || "null");
-    if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) {
-      return v;
-    }
-  } catch {
-    /* ignore */
-  }
-  return fallback;
+interface DraggableCardOptions {
+  /** Square size in px, resizable from the card's corner and remembered per browser. */
+  size: { storageKey: string; initial: number; limits: CardSizeLimits };
+  /** With no saved position, the card first opens at the top centre of this element. */
+  anchor?: RefObject<HTMLElement>;
+  anchorTopOffset?: number;
 }
 
 /**
- * Drag a fixed-position card around the screen (like a Zoom video window).
- * The last position is remembered per browser.
+ * Drag a fixed-position card around the screen (like a Zoom video window) and
+ * resize it from its corner. The last position and size are remembered per browser.
  */
-export function useDraggableCard(storageKey: string, fallback: CardPosition) {
+export function useDraggableCard(
+  storageKey: string,
+  fallback: CardPosition,
+  options: DraggableCardOptions,
+) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<CardPosition>(() =>
-    readStored(storageKey, fallback),
+  const hasStored = useRef(readStoredJson(storageKey, isPosition) !== null);
+  const [pos, setPos] = useState<CardPosition>(
+    () => readStoredJson(storageKey, isPosition) ?? fallback,
   );
   const drag = useRef<{ dx: number; dy: number; id: number } | null>(null);
 
@@ -49,6 +48,28 @@ export function useDraggableCard(storageKey: string, fallback: CardPosition) {
       { width: window.innerWidth, height: window.innerHeight },
     );
   }, []);
+  const savePos = useCallback(
+    (p: CardPosition) => writeStoredJson(storageKey, p),
+    [storageKey],
+  );
+  const resize = useCardResize({
+    ...options.size,
+    pos,
+    setPos: (p) => setPos(clampToView(p)),
+    onDone: savePos,
+  });
+
+  // First open: centre the card over the chat column instead of a fixed corner.
+  const { anchor, anchorTopOffset = 64 } = options;
+  const initialSize = useRef(resize.size);
+  useEffect(() => {
+    const rect = anchor?.current?.getBoundingClientRect();
+    if (!hasStored.current && rect && rect.width > 0) {
+      setPos(
+        clampToView(centeredInRect(rect, initialSize.current, anchorTopOffset)),
+      );
+    }
+  }, [anchor, anchorTopOffset, clampToView]);
 
   // Keep the card visible after a window resize.
   useEffect(() => {
@@ -58,7 +79,7 @@ export function useDraggableCard(storageKey: string, fallback: CardPosition) {
     return () => window.removeEventListener("resize", onResize);
   }, [clampToView]);
 
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+  function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     // Buttons inside the card keep working as buttons.
     if ((e.target as HTMLElement).closest("button, a")) {
       return;
@@ -69,38 +90,37 @@ export function useDraggableCard(storageKey: string, fallback: CardPosition) {
       id: e.pointerId,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+  }
+  function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) {
       return;
     }
     setPos(clampToView({ x: e.clientX - d.dx, y: e.clientY - d.dy }));
-  };
-  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+  }
+  function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
     if (!drag.current) {
       return;
     }
     drag.current = null;
     e.currentTarget.releasePointerCapture(e.pointerId);
+    hasStored.current = true;
     setPos((p) => {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(p));
-      } catch {
-        /* ignore */
-      }
+      savePos(p);
       return p;
     });
-  };
+  }
 
   return {
     ref,
-    style: { left: pos.x, top: pos.y },
+    size: resize.size,
+    style: { left: pos.x, top: pos.y, width: resize.size },
     handlers: {
       onPointerDown,
       onPointerMove,
       onPointerUp,
       onPointerCancel: onPointerUp,
     },
+    resizeHandle: resize.handle,
   };
 }

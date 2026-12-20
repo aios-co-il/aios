@@ -16,6 +16,7 @@ import { CarmenSessionVideoCard } from "./CarmenSessionVideoCard";
 
 const state = vi.hoisted(() => ({
   tenantId: "tenant-a",
+  pack: "classic",
   avatarStyle: { style: "character" } as { style: string } | undefined,
   identity: {
     displayName: "כרמן",
@@ -61,7 +62,7 @@ vi.mock("@tanstack/react-query", () => ({
                 ? "https://example.com/tenant-portrait.webp"
                 : undefined
               : queryKey[0] === "carmen-minime-pack"
-                ? { pack: "classic" }
+                ? { pack: state.pack }
                 : queryKey[0] === "carmen-skins-options"
                   ? [
                       ...CARMEN_ROLES.map((role) => ({
@@ -83,6 +84,7 @@ vi.mock("@tanstack/react-query", () => ({
 
 beforeEach(() => {
   state.tenantId = "tenant-a";
+  state.pack = "classic";
   // Portrait tests run in the character style; the orb test switches it.
   state.avatarStyle = { style: "character" };
   state.identity.skinAvatars = {};
@@ -92,8 +94,16 @@ beforeEach(() => {
 });
 const card = {
   ref: { current: null },
-  style: { left: 0, top: 0 },
+  size: 120,
+  style: { left: 0, top: 0, width: 120 },
   handlers: {
+    onPointerDown: vi.fn(),
+    onPointerMove: vi.fn(),
+    onPointerUp: vi.fn(),
+    onPointerCancel: vi.fn(),
+  },
+  resizeHandle: {
+    onKeyDown: vi.fn(),
     onPointerDown: vi.fn(),
     onPointerMove: vi.fn(),
     onPointerUp: vi.fn(),
@@ -144,6 +154,26 @@ test("a tenant's custom skin portrait wins over the role default in the Zoom win
   expect(container.querySelector(".carmen-session-character")).toHaveAttribute(
     "src",
     "https://example.com/tenant-portrait.webp",
+  );
+});
+
+test("the לילו pack's full-body art is shown whole in the Zoom window, not cropped", () => {
+  state.pack = "lilo";
+  const { container } = render(<Session />);
+
+  const portrait = container.querySelector(".carmen-session-character");
+  expect(portrait).toHaveAttribute(
+    "src",
+    "/brand/minime-packs/lilo/marketing_manager.webp",
+  );
+  expect(portrait).toHaveClass("is-pack");
+});
+
+test("a classic portrait keeps the head-and-shoulders crop", () => {
+  const { container } = render(<Session />);
+
+  expect(container.querySelector(".carmen-session-character")).not.toHaveClass(
+    "is-pack",
   );
 });
 

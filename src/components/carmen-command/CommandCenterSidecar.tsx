@@ -49,15 +49,26 @@ export function CommandCenterSidecar({
   const chatRef = useRef<CarmenChatBarHandle>(null);
   const [faceState, setFaceState] = useState<CarmenFaceState>("idle");
   const audioLevelRef = useRef(0);
-  const videoCard = useDraggableCard("aios:carmen-video-pos", {
-    x: 24,
-    y: 88,
-  });
+  const rootRef = useRef<HTMLDivElement>(null);
+  // New keys: the old big card's saved spot was over the page, not the chat.
+  const videoCard = useDraggableCard(
+    "aios:carmen-video-pos-v2",
+    { x: 24, y: 88 },
+    {
+      size: {
+        storageKey: "aios:carmen-video-size",
+        initial: 120,
+        limits: { min: 72, max: 320 },
+      },
+      anchor: rootRef,
+    },
+  );
   useSidecarSessionDefaults(session);
   useCarmenChoicesRealtime(tenantId);
 
   return (
     <div
+      ref={rootRef}
       dir="rtl"
       data-face-state={faceState}
       className={`${session ? "carmen-session-panel" : ""} cc-sidecar cc-root flex h-full min-h-0 flex-col overflow-hidden font-heebo ${className ?? ""}`}
