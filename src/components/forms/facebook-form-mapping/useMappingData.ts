@@ -116,14 +116,15 @@ function readFacebookSettings(
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
+
   const mappings = value.form_mappings;
-  const validMappings = z.record(z.unknown()).safeParse(mappings).success;
+
   return {
     ...value,
-    // The container is validated; keep the original DB JSON and its own keys.
-    form_mappings: validMappings
-      ? (mappings as StoredFacebookSettings["form_mappings"])
-      : undefined,
+    form_mappings:
+      mappings && typeof mappings === "object" && !Array.isArray(mappings)
+        ? mappings
+        : undefined,
   };
 }
 
