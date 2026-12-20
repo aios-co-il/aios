@@ -23,6 +23,8 @@ export type ProjectRequest = {
   label: string;
   /** The route's symbol; null shows the default. */
   emoji: string | null;
+  /** The route's voice for spoken answers; null speaks the default. */
+  voice: string | null;
   /** chat answers a person; meeting_summary saves a summary (aios#1769). */
   kind: string;
   /** The meeting summary job of a meeting_summary request. */
@@ -100,7 +102,7 @@ export async function loadRequest(
   const { data, error } = await sb
     .from("carmen_project_requests")
     .select(
-      "id, tenant_id, conversation_id, route_id, reply_whatsapp, kind, summary_job, carmen_project_routes(label, emoji)",
+      "id, tenant_id, conversation_id, route_id, reply_whatsapp, kind, summary_job, carmen_project_routes(label, emoji, voice)",
     )
     .eq("id", requestId)
     .maybeSingle();
@@ -118,6 +120,7 @@ export async function loadRequest(
     reply_whatsapp: whatsAppTargetOf(data.reply_whatsapp),
     label: data.carmen_project_routes?.label ?? "Claude",
     emoji: data.carmen_project_routes?.emoji ?? null,
+    voice: data.carmen_project_routes?.voice ?? null,
     kind: data.kind,
     summary_job: data.summary_job,
   };

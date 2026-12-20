@@ -25,6 +25,7 @@ import {
 } from "../../supabase/functions/_shared/carmen/minime-packs.ts";
 import { placeholderDataForTenantInQueryKey } from "@/lib/queryPlaceholderSameTenant";
 import { useMemo } from "react";
+import { skinUploadOwner } from "../../supabase/functions/_shared/carmen/skin-uploads.ts";
 
 /** True only when the active session skin has a stored org upload (not the main Carmen avatar). */
 export function carmenSkinHasUpload(
@@ -46,9 +47,12 @@ export function useCarmenIdentity() {
         : orgDefaultAssistantName(tenantId),
     [agentQuery.data, tenantId],
   );
+  // The org's character pack (לילו) replaces the built-in Carmen art, main and skins,
+  // and brings its own uploaded skin images.
+  const { packId } = useCarmenMinimePack();
   const skinAvatars = useMemo(
-    () => readSkinAvatars(agentQuery.data?.metadata),
-    [agentQuery.data?.metadata],
+    () => readSkinAvatars(agentQuery.data?.metadata, skinUploadOwner(packId)),
+    [agentQuery.data?.metadata, packId],
   );
   const baseIdentity = useMemo(
     () =>
@@ -81,8 +85,6 @@ export function useCarmenIdentity() {
   const activeSkin = useSessionSkin(tenantId);
   const { skins } = useCarmenSkins();
   const activeName = skins.find((skin) => skin.slug === activeSkin)?.name;
-  // The org's character pack (לילו) replaces the built-in Carmen art, main and skins.
-  const { packId } = useCarmenMinimePack();
   const packMain = minimePackMainUrl(packId) ?? undefined;
   const defaultPortrait =
     (activeSkin ? minimePackPortraitUrl(packId, activeSkin) : packMain) ??

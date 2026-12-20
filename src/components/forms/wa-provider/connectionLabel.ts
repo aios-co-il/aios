@@ -1,12 +1,4 @@
-/** A WhatsApp connection row as the picker lists it. */
-export interface WaIntegration {
-  id: string;
-  integration_type: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- provider settings JSON differs per provider
-  settings?: any;
-  display_name?: string | null;
-  owner_name?: string | null;
-}
+import { z } from "zod";
 
 /**
  * A connection's name in the picker (its display name, instance or
@@ -14,21 +6,48 @@ export interface WaIntegration {
  * instance id, or "".
  */
 export function connectionLabel(i: WaIntegration): {
-  name: string;
+  name: string | number | boolean;
   idShort: string;
 } {
+  const settings = connectionSettings.parse(i.settings);
   const idShort =
-    i.settings?.idInstance?.slice(-4) ||
-    i.settings?.instance_id?.slice(-4) ||
-    i.settings?.instanceId?.slice(-4) ||
+    settings.idInstance?.slice(-4) ||
+    settings.instance_id?.slice(-4) ||
+    settings.instanceId?.slice(-4) ||
     "";
   const providerLabel =
     i.integration_type === "manus_wa" ? "Manus" : "Green API";
   const name =
     (i.display_name && String(i.display_name).trim()) ||
-    i.settings?.instance_name ||
-    i.settings?.connection_name ||
+    settings.instance_name ||
+    settings.connection_name ||
     i.owner_name ||
     providerLabel;
   return { name, idShort };
+}
+
+const optionalText = z.string().optional().catch(undefined);
+
+const optionalLabel = z
+  .union([z.string(), z.number(), z.boolean()])
+  .optional()
+  .catch(undefined);
+
+const connectionSettings = z
+  .object({
+    idInstance: optionalText,
+    instance_id: optionalText,
+    instanceId: optionalText,
+    instance_name: optionalLabel,
+    connection_name: optionalLabel,
+  })
+  .catch({});
+
+/** A WhatsApp connection row as the picker lists it. */
+export interface WaIntegration {
+  id: string;
+  integration_type: string;
+  settings?: unknown;
+  display_name?: string | null;
+  owner_name?: string | null;
 }

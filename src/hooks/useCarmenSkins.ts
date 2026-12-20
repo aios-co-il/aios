@@ -19,6 +19,10 @@ import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
 import { useCarmenMinimePack } from "./useCarmenMinimePack";
 import { useCarmenSkinMetadataPatch } from "./useCarmenSkinMetadataPatch";
+import {
+  skinUploadOwner,
+  withSkinUpload,
+} from "../../supabase/functions/_shared/carmen/skin-uploads.ts";
 
 export type { CarmenSkinOption };
 
@@ -46,8 +50,10 @@ export function useCarmenSkins() {
   const { style } = useCarmenAvatarStyle();
   const agentQuery = useCarmenAgentQuery(tenantId);
 
+  // Uploads go with the art shown: a pack's in the Mini Me style, else Carmen's.
+  const owner = skinUploadOwner(style === "minime" ? packId : null);
   const skinAvatarsJson = JSON.stringify(
-    readSkinAvatars(agentQuery.data?.metadata),
+    readSkinAvatars(agentQuery.data?.metadata, owner),
   );
   const skinsQuery = useQuery({
     queryKey: carmenSkinsOptionsQueryKey(
@@ -82,7 +88,7 @@ export function useCarmenSkins() {
           bySlug.set(row.slug, row as Row);
         }
       }
-      const avatars = readSkinAvatars(agentQuery.data?.metadata);
+      const avatars = readSkinAvatars(agentQuery.data?.metadata, owner);
       return Promise.all(
         [...bySlug.values()].map(async (r) => {
           const signedUrl = await signCarmenSkinAvatarForOptions(
@@ -127,26 +133,11 @@ export function useCarmenSkins() {
       const path = file
         ? await uploadProfileImage(tenantId, `skins/${slug}`, file)
         : null;
-      await patchMetadata.mutateAsync((m) => {
-        const rawVi = m.visual_identity;
-        const vi =
-          rawVi && typeof rawVi === "object" && !Array.isArray(rawVi)
-            ? { ...(rawVi as Record<string, unknown>) }
-            : {};
-        const rawSkins = vi.skins;
-        const map =
-          rawSkins && typeof rawSkins === "object" && !Array.isArray(rawSkins)
-            ? { ...(rawSkins as Record<string, { avatarPath?: string }>) }
-            : {};
-        if (path) {
-          map[slug] = { avatarPath: path };
-        } else {
-          delete map[slug];
-        }
-        return { ...m, visual_identity: { ...vi, skins: map } };
-      });
+      await patchMetadata.mutateAsync((m) =>
+        withSkinUpload(m, owner, slug, path),
+      );
     },
-    [tenantId, patchMetadata],
+    [tenantId, patchMetadata, owner],
   );
 
   const visibleSkins = buildVisibleCarmenSkins(skins, style, packId);

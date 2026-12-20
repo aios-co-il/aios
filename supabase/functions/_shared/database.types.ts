@@ -5037,6 +5037,7 @@ export type Database = {
           tenant_id: string
           trigger_word: string
           updated_at: string
+          voice: string | null
         }
         Insert: {
           active?: boolean
@@ -5063,6 +5064,7 @@ export type Database = {
           tenant_id: string
           trigger_word: string
           updated_at?: string
+          voice?: string | null
         }
         Update: {
           active?: boolean
@@ -5089,6 +5091,7 @@ export type Database = {
           tenant_id?: string
           trigger_word?: string
           updated_at?: string
+          voice?: string | null
         }
         Relationships: [
           {
@@ -17093,6 +17096,80 @@ export type Database = {
           },
         ]
       }
+      tenant_claude_requests: {
+        Row: {
+          chat_phone: string
+          created_at: string
+          expires_at: string
+          fire_log_id: string | null
+          id: string
+          integration_id: string
+          replied_at: string | null
+          replies: number
+          reply_key_hash: string
+          route_id: string
+          status: string
+          tenant_id: string
+        }
+        Insert: {
+          chat_phone: string
+          created_at?: string
+          expires_at?: string
+          fire_log_id?: string | null
+          id?: string
+          integration_id: string
+          replied_at?: string | null
+          replies?: number
+          reply_key_hash: string
+          route_id: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          chat_phone?: string
+          created_at?: string
+          expires_at?: string
+          fire_log_id?: string | null
+          id?: string
+          integration_id?: string
+          replied_at?: string | null
+          replies?: number
+          reply_key_hash?: string
+          route_id?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_claude_requests_fire_log_id_fkey"
+            columns: ["fire_log_id"]
+            isOneToOne: false
+            referencedRelation: "claude_fire_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_claude_requests_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_claude_requests_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_claude_routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_claude_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_claude_routes: {
         Row: {
           active: boolean
@@ -20185,6 +20262,10 @@ export type Database = {
             }
             Returns: Json
           }
+      claude_project_set_voice: {
+        Args: { p_route_id: string; p_voice: string }
+        Returns: string
+      }
       claude_queue_group_send_as_david: {
         Args: {
           p_group_chat_id: string
@@ -21680,6 +21761,35 @@ export type Database = {
       tenant_can_write_client: {
         Args: { p_client: string; p_tenant: string }
         Returns: boolean
+      }
+      tenant_claude_link_save: {
+        Args: { p_fire_token: string; p_fire_url: string; p_tenant_id: string }
+        Returns: string
+      }
+      tenant_claude_request_reply: {
+        Args: { p_reply_key: string; p_request_id: string; p_tenant_id: string }
+        Returns: {
+          chat_phone: string
+          integration_id: string
+        }[]
+      }
+      tenant_claude_route_save: {
+        Args: {
+          p_allowed_phones: string[]
+          p_tenant_id: string
+          p_wake_word: string
+        }
+        Returns: string
+      }
+      tenant_claude_whatsapp_fire: {
+        Args: {
+          p_chat_phone: string
+          p_integration_id: string
+          p_message: string
+          p_route_id: string
+          p_sender_name?: string
+        }
+        Returns: string
       }
       tenant_departed_members: {
         Args: { p_tenant_ids: string[] }
