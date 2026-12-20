@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { readWebhookJson } from "../_shared/http/webhook-body.ts";
 import { fetchTableRecords } from "../_shared/ads-sync/campaign-records.ts";
+import { readWebhookJson } from "../_shared/http/webhook-body.ts";
 import { recordWebhookRun } from "./record-run.ts";
 import { isWithinRange, normalizeDate } from "./sync-dates.ts";
 

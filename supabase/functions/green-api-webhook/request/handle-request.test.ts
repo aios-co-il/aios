@@ -1,4 +1,4 @@
-import { assertRefusesBadRequests } from "../../_shared/http/webhook-body-refusal.test-fixture.ts";
+import { assertRefusesBadRequests } from "../../_shared/http/webhook-body.test-fixture.ts";
 import { handleRequest } from "./handle-request.ts";
 
 Deno.test(

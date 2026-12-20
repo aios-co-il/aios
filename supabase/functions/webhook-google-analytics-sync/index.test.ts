@@ -4,7 +4,7 @@ import {
   callServedHandler,
   loadServedHandler,
 } from "../_shared/client-send/served-handler.ts";
-import { assertRefusesBadRequests } from "../_shared/http/webhook-body-refusal.test-fixture.ts";
+import { assertRefusesBadRequests } from "../_shared/http/webhook-body.test-fixture.ts";
 
 const handler = await loadServedHandler(new URL("./index.ts", import.meta.url));
 
@@ -16,7 +16,7 @@ Deno.test(
 );
 
 Deno.test(
-  "webhook-google-analytics-sync still reads a posted body",
+  "webhook-google-analytics-sync parses a posted body and checks its records",
   async () => {
     const request = new Request(
       "http://fn.test/webhook-google-analytics-sync",

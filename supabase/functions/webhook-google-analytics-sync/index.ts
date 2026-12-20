@@ -53,7 +53,6 @@ Deno.serve(async (req) => {
     const { table_id, records, clear_existing } = read.body as {
       table_id: string;
       records: Array<GoogleAnalyticsRecord>;
-      tenant_id?: string;
       clear_existing?: boolean;
     };
 

@@ -4,7 +4,7 @@ import {
   callServedHandler,
   loadServedHandler,
 } from "../_shared/client-send/served-handler.ts";
-import { assertRefusesBadRequests } from "../_shared/http/webhook-body-refusal.test-fixture.ts";
+import { assertRefusesBadRequests } from "../_shared/http/webhook-body.test-fixture.ts";
 
 const handler = await loadServedHandler(new URL("./index.ts", import.meta.url));
 
