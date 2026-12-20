@@ -9,6 +9,46 @@ export type SourceClient = {
   warnings: Array<string>;
 };
 
+/** The clients columns the new org is made from; each one is a real column. */
+export const SOURCE_CLIENT_COLUMNS = [
+  "id",
+  "name",
+  "contact_name",
+  "phone",
+  "email",
+  "agency_id",
+  "tenant_id",
+  "industry",
+  "monthly_budget",
+  "start_date",
+  "status",
+  "website",
+  "notes",
+  "folder_link",
+  "retainer",
+  "is_seo_client",
+  "manychat_subscriber_id",
+  "active_chat_provider",
+  "mood_status",
+  "whatsapp_avatar_url",
+  "attachments",
+  "folder_links",
+  "whatsapp_group_id",
+  "end_date",
+  "tier",
+  "services",
+  "health_score",
+  "overall_status",
+  "active_flags",
+  "meta_ads_account_id",
+  "google_ads_account_id",
+  "ga_property_id",
+  "gsc_site_url",
+  "ahrefs_domain",
+  "monthly_fixed_expense",
+  "is_ecommerce",
+] as const;
+
 /**
  * The client the new org is made from. Only a super admin or an owner,
  * team manager or agency owner of the client's tenant may use it; a
@@ -21,23 +61,19 @@ export async function loadSourceClient(
   userRoles: Array<any> | null,
   isSuperAdmin: boolean,
 ): Promise<SourceClient | Response> {
-  const { data: client, error: clientErr } = await admin
+  // tenant-scope: read by id, then the caller's role on client.tenant_id is checked below
+  const { data, error: clientErr } = await admin
     .from("clients")
-    .select(
-      `
-      id, name, contact_name, contact_email, phone, email, agency_id, tenant_id,
-      industry, monthly_budget, start_date, status, website, notes, folder_link,
-      retainer, is_seo_client, manychat_subscriber_id, active_chat_provider,
-      mood_status, whatsapp_avatar_url, attachments, folder_links, whatsapp_group_id,
-      end_date, tier, services, health_score, overall_status, active_flags,
-      meta_ads_account_id, google_ads_account_id, ga_property_id, gsc_site_url,
-      ahrefs_domain, monthly_fixed_expense, is_ecommerce
-    `,
-    )
+    .select(SOURCE_CLIENT_COLUMNS.join(", "))
     .eq("id", client_id)
     .maybeSingle();
+  const client = data as SourceClient["client"] | null;
 
-  if (clientErr || !client) {
+  if (clientErr) {
+    console.error("create-org-for-client: client read failed", clientErr);
+    return json({ error: `Could not read client: ${clientErr.message}` }, 500);
+  }
+  if (!client) {
     return json({ error: "Client not found" }, 404);
   }
   const sourceTenantId: string = client.tenant_id;

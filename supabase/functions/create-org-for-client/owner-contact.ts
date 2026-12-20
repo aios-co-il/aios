@@ -1,15 +1,15 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-/** Prefer the client record email, then primary contact, then legacy contact_email. */
+/** Prefer the client record email, then the primary contact's. */
 export function resolveOwnerEmail(
-  client: { email?: string | null; contact_email?: string | null },
+  client: { email?: string | null },
   primaryContact: { email?: string | null } | null | undefined,
 ): string | null | undefined {
   const direct = client.email?.trim();
   if (direct) {
     return direct;
   }
-  return primaryContact?.email || client.contact_email || null;
+  return primaryContact?.email || null;
 }
 
 /** The client's contacts and who becomes the new org's owner. */
