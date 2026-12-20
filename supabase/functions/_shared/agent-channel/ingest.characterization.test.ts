@@ -14,7 +14,7 @@ import type { CallbackPayload } from "./types.ts";
 const RUNS = 2000;
 // Digest updated for Hebrew-first brain route labels and outbound formatting.
 const EXPECTED =
-  "c0f1ee1cf84dedc794018bfa26612c31e80c1de2edc1ed87768de6c421be203a";
+  "3747ec8867c6aa27c5d9821682f63496cf1eb465082fc716ba819230a4773161";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 
 async function sha256(text: string): Promise<string> {

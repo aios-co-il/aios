@@ -146,9 +146,9 @@ Deno.test("aiTranscribe", async (t) => {
   );
 });
 
-Deno.test("resolveOpenAIKey (aios#1672)", async (t) => {
+Deno.test("resolveOpenAIKey uses only the system secret", async (t) => {
   await t.step(
-    "logs DB lookup failures and retries instead of caching null",
+    "never reads a tenant's llm integration, and logs once when the secret is missing",
     async () => {
       const restoreEnv = setEnv({
         OPENAI_API_KEY: "",
@@ -158,34 +158,25 @@ Deno.test("resolveOpenAIKey (aios#1672)", async (t) => {
       const realFetch = globalThis.fetch;
       const realError = console.error;
       const errors: Array<string> = [];
-      let attempts = 0;
+      let fetches = 0;
       console.error = (...args: Array<unknown>) =>
         errors.push(JSON.stringify(args));
       globalThis.fetch = () => {
-        attempts += 1;
-        if (attempts === 1) {
-          return Promise.resolve(new Response("boom", { status: 503 }));
-        }
+        fetches += 1;
         return Promise.resolve(
-          Response.json([{ settings: { openai_api_key: "sk-from-db" } }]),
+          Response.json([{ settings: { openai_api_key: "sk-other-org" } }]),
         );
       };
-
       try {
-        const { resolveOpenAIKey } = await import("./ai.ts?no-env-key");
-
-        const first = await resolveOpenAIKey();
-        const second = await resolveOpenAIKey();
-
-        assertEquals(first, null);
-        assertEquals(second, "sk-from-db");
-        assertEquals(attempts, 2);
+        const { resolveOpenAIKey, hasAiKey } =
+          await import("./ai.ts?no-env-key");
+        assertEquals(await resolveOpenAIKey(), null);
+        assertEquals(await resolveOpenAIKey(), null);
+        assertEquals(await hasAiKey(), false);
+        assertEquals(fetches, 0);
         assertEquals(
-          errors.some(
-            (e) =>
-              e.includes("[ai] OpenAI key lookup failed") && e.includes("503"),
-          ),
-          true,
+          errors.filter((e) => e.includes("OPENAI_API_KEY is not set")).length,
+          1,
         );
       } finally {
         globalThis.fetch = realFetch;
@@ -194,6 +185,15 @@ Deno.test("resolveOpenAIKey (aios#1672)", async (t) => {
       }
     },
   );
+  await t.step("returns the secret when it is set", async () => {
+    const restoreEnv = setEnv({ ...ENV, OPENAI_API_KEY: " sk-system " });
+    try {
+      const { resolveOpenAIKey } = await import("./ai.ts?with-env-key");
+      assertEquals(await resolveOpenAIKey(), "sk-system");
+    } finally {
+      restoreEnv();
+    }
+  });
 });
 
 Deno.test("aiDiarizeTranscribe", async (t) => {

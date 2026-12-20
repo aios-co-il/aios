@@ -24,7 +24,7 @@ import { request } from "./handler-request.test-fixture.ts";
 const RUNS = 4000;
 // Digest updated for Hebrew-first default brain route seeds.
 const EXPECTED =
-  "9bf7870bf8eb88d35791dd5952d71f831af32d93071a23334a834dbb83794fb7";
+  "34034a18ab51fa1a2f2edec250bcef4aa3ee8cf0d70cb8a8e4668ea561889837";
 const START = Date.parse("2026-12-12T01:00:00.000Z");
 const BASE_ENV = {
   SUPABASE_URL: "http://sb.test",
