@@ -54,15 +54,19 @@ function fakeDb(read: Array<string>): DbClient {
 }
 
 Deno.test(
-  "voiceNoteHints sends names only with a certain tenant and the system key",
+  "voiceNoteHints: Whisper names only with the system key, clean-up names as before",
   async () => {
-    const terms = { prompt: voiceNotePrompt([]), knownNames: [] };
     const read: Array<string> = [];
-    // Another org's fallback key could carry them: no names, nothing read.
-    assertEquals(await voiceNoteHints(fakeDb(read), "t1", false), terms);
-    // A shared line before its group's tenant is known.
-    assertEquals(await voiceNoteHints(fakeDb(read), undefined, true), terms);
+    // A shared line before its group's tenant is known: nothing read, terms only.
+    assertEquals(await voiceNoteHints(fakeDb(read), undefined, true), {
+      prompt: voiceNotePrompt([]),
+      knownNames: [],
+    });
     assertEquals(read, []);
+    // Another org's fallback key could carry the prompt: terms only, clean-up keeps its names.
+    const fallback = await voiceNoteHints(fakeDb(read), "t1", false);
+    assertEquals(fallback.prompt, voiceNotePrompt([]));
+    assertEquals(fallback.knownNames, ["כוכב המקלחונים", "פליקס"]);
     const hints = await voiceNoteHints(fakeDb(read), "t1", true);
     assert(hints.prompt.startsWith("כוכב המקלחונים, "));
     assertEquals(hints.knownNames, ["כוכב המקלחונים", "פליקס"]);
