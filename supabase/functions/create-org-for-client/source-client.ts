@@ -71,7 +71,7 @@ export async function loadSourceClient(
 
   if (clientErr) {
     console.error("create-org-for-client: client read failed", clientErr);
-    return json({ error: `Could not read client: ${clientErr.message}` }, 500);
+    return json({ error: "Could not read client" }, 500);
   }
   if (!client) {
     return json({ error: "Client not found" }, 404);
