@@ -10,7 +10,16 @@ import { ELEVENLABS_VOICES } from "../_shared/carmen/voices/elevenlabs-voices.ts
 import type { Speaker } from "./spoken-answer.ts";
 
 const ELEVENLABS_FORMAT = "opus_48000_64";
-const ELEVENLABS_MODEL = "eleven_multilingual_v2";
+// Multilingual v2 has no Hebrew and reads it as gibberish; v3 speaks it (as voice-sample.ts).
+const ELEVENLABS_MODEL = "eleven_v3";
+const HEBREW_LETTER = /[\u05D0-\u05EA]/;
+
+/** The ElevenLabs request body: Hebrew text is marked as Hebrew so v3 never guesses. */
+export function elevenLabsBody(text: string): Record<string, string> {
+  return HEBREW_LETTER.test(text)
+    ? { text, model_id: ELEVENLABS_MODEL, language_code: "he" }
+    : { text, model_id: ELEVENLABS_MODEL };
+}
 
 /** Whether the bytes are an Ogg file (they start with the "OggS" capture pattern). */
 export function isOggFile(bytes: Uint8Array): boolean {
@@ -42,7 +51,7 @@ export async function elevenLabsVoiceNote(
     {
       method: "POST",
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ text, model_id: ELEVENLABS_MODEL }),
+      body: JSON.stringify(elevenLabsBody(text)),
       signal,
     },
   ).catch((e) => {
