@@ -2,17 +2,22 @@
 // The OpenAI endpoints are wire-compatible with what the gateway exposed, so
 // callers keep parsing `choices[0].message.content` and `data[0].embedding`.
 //
-// Key resolution: only the OPENAI_API_KEY edge-function secret, AIOS's own key. A tenant's own
-// `llm` integration key is never borrowed here: a fallback that read every org's integration
-// row used one org's key for all orgs, so org A's text reached org B's OpenAI account.
+// Key resolution (in order):
+//   1. The OPENAI_API_KEY edge-function secret, AIOS's own key.
+//   2. The `llm` integration of AIOS's own system org only (SYSTEM_AI_TENANT_ID), where AIOS
+//      keeps its key when the secret is not set (Carmen's settings).
+// Another org's `llm` integration key is never borrowed: an earlier fallback read every org's
+// row and used one org's key for all orgs, so org A's text reached org B's OpenAI account.
 // Callers that want a tenant's own key read that tenant's row themselves (run-ai-agent's
 // resolveLLMTarget).
 import { imageDataUrl, sniffImageMime } from "./image-data-url.ts";
 import { logScribeFailure, requestWhisper } from "./openai/whisper.ts";
 import type { TranscribeOptions } from "./openai/whisper-hebrew.ts";
+import { resolveOpenAIKey } from "./openai/resolve-key.ts";
 import { cleanTranscriptPrompt } from "./voice/clean-transcript-prompt.ts";
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+export { resolveOpenAIKey };
+
 const OPENAI_BASE = "https://api.openai.com/v1";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -22,29 +27,7 @@ export const AI_CHAT_MODEL = "gpt-4o-mini";
 // 1536 dims — matches the carmen_memory_pointers.summary_embedding / agent_memory vector columns.
 export const AI_EMBED_MODEL = "text-embedding-3-small";
 
-/**
- * The OpenAI API key: the OPENAI_API_KEY secret, or null (logged once per process) when it is
- * not set. Async so callers keep awaiting it.
- */
-export function resolveOpenAIKey(): Promise<string | null> {
-  if (!OPENAI_API_KEY?.trim()) {
-    warnNoKey();
-    return Promise.resolve(null);
-  }
-  return Promise.resolve(OPENAI_API_KEY.trim());
-}
-
-let _warnedNoKey = false;
-function warnNoKey(): void {
-  if (!_warnedNoKey) {
-    _warnedNoKey = true;
-    console.error(
-      "[ai] OPENAI_API_KEY is not set: AI calls are skipped (no tenant key is borrowed)",
-    );
-  }
-}
-
-/** True when AIOS's OpenAI key (the env secret) is set. */
+/** True when AIOS's OpenAI key (env secret or system org key) is available. */
 export async function hasAiKey(): Promise<boolean> {
   return !!(await resolveOpenAIKey());
 }
