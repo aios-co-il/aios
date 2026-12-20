@@ -182,6 +182,12 @@ BEGIN
   END IF;
   RESET ROLE;
 
+  -- The line's owner keeps nothing once they leave the organization.
+  DELETE FROM public.tenant_users WHERE tenant_id = t_own AND user_id = u_owner;
+  IF public.wa_line_access_level(v_line, u_owner) IS NOT NULL THEN
+    RAISE EXCEPTION 'A line owner who left the organization keeps the line';
+  END IF;
+
   RAISE NOTICE 'wa_line_assignments: all checks passed';
 END
 $test$;

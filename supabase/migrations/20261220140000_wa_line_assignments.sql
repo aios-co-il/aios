@@ -98,8 +98,8 @@ CREATE TRIGGER wa_line_assignments_validate
   FOR EACH ROW EXECUTE FUNCTION public.wa_line_assignments_validate();
 
 -- The strongest level a user holds on a gateway line, or NULL for none. Only members of the
--- line's organization get a level from an assignment; super admins, the line's owner and the
--- organization's owners/admins get admin. The line's existing sharing (visibility 'org' and
+-- line's organization get a level from an assignment; super admins, the line's owner while still a
+-- member, and the organization's owners/admins get admin. The line's existing sharing (visibility 'org' and
 -- integration_user_permissions) counts as operate, so nobody loses access they have today.
 CREATE OR REPLACE FUNCTION public.wa_line_access_level(_integration_id uuid, _user_id uuid)
 RETURNS public.wa_line_access_level
@@ -127,7 +127,7 @@ AS $$
     SELECT 'admin'::public.wa_line_access_level AS level
     FROM line l
     WHERE public.is_super_admin(_user_id)
-      OR l.user_id = _user_id
+      OR (l.user_id = _user_id AND EXISTS (SELECT 1 FROM membership))
       OR EXISTS (SELECT 1 FROM membership m WHERE m.role IN ('owner', 'admin', 'agency_owner'))
 
     UNION ALL
