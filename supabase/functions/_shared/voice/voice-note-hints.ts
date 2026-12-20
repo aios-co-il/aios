@@ -6,6 +6,7 @@
 import type { DbClient } from "../supabase-clients.ts";
 import { fetchKnownEntityNames } from "../carmen/whatsapp-session/known-entities.ts";
 import { aiCleanTranscript, aiTranscribe } from "../ai.ts";
+import { recordShadowTranscript } from "./shadow-transcript.ts";
 
 /** Terms the team says in most voice notes; Whisper weighs the prompt's end most. */
 export const VOICE_NOTE_TERMS = [
@@ -82,12 +83,27 @@ export async function transcribeVoiceNoteAudio(
   filename: string,
   supabase?: DbClient,
   tenantId?: string,
+  messageId?: string | null,
 ): Promise<string | null> {
   const hints = await voiceNoteHints(supabase, tenantId);
+  const started = Date.now();
   const t = await aiTranscribe(audio, {
     language: "he",
     filename,
     prompt: hints.prompt,
   });
-  return t?.trim() ? (await aiCleanTranscript(t, hints)).trim() : null;
+  const whisperMs = Date.now() - started;
+  const shadow = recordShadowTranscript({
+    supabase,
+    tenantId,
+    messageId,
+    audio,
+    filename,
+    prompt: hints.prompt,
+    whisperText: t?.trim() || null,
+    whisperMs,
+  });
+  const text = t?.trim() ? (await aiCleanTranscript(t, hints)).trim() : null;
+  await shadow;
+  return text;
 }

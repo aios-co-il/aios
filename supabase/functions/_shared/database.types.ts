@@ -18106,6 +18106,53 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_transcribe_shadow: {
+        Row: {
+          created_at: string
+          id: string
+          model: string
+          provider_message_id: string | null
+          shadow_error: string | null
+          shadow_ms: number | null
+          shadow_text: string | null
+          tenant_id: string
+          whisper_ms: number | null
+          whisper_text: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          model: string
+          provider_message_id?: string | null
+          shadow_error?: string | null
+          shadow_ms?: number | null
+          shadow_text?: string | null
+          tenant_id: string
+          whisper_ms?: number | null
+          whisper_text?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          model?: string
+          provider_message_id?: string | null
+          shadow_error?: string | null
+          shadow_ms?: number | null
+          shadow_text?: string | null
+          tenant_id?: string
+          whisper_ms?: number | null
+          whisper_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_transcribe_shadow_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_transcription_usage: {
         Row: {
           request_count: number

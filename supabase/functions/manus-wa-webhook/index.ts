@@ -358,7 +358,7 @@ async function resolveMessageText(
       } else if (blob.size <= 0 || blob.size > 25 * 1024 * 1024) {
         status = VOICE_STATUSES.EMPTY_AUDIO;
       } else {
-        const org = [auth?.supabase, auth?.tenantId] as const;
+        const org = [auth?.supabase, auth?.tenantId, messageId] as const;
         transcript = await transcribeVoiceNoteAudio(blob, "voice.ogg", ...org);
         if (transcript) {
           status = VOICE_STATUSES.OK;
