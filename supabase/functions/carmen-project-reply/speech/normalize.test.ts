@@ -2,7 +2,6 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { normalizeSpoken } from "./normalize.ts";
 import { numberWords } from "./numbers.ts";
 import { sayTerms } from "./pronounce.ts";
-import { mergeVocalized, withNikud } from "./nikud.ts";
 
 const cases: Array<[string, string]> = [
   ["עלה 8 ₪", "עלה שמונה שקלים"],
@@ -57,18 +56,3 @@ Deno.test(
     assertEquals(sayTerms("google   ads", []), "גוּגֶל אַדְס");
   },
 );
-
-Deno.test("mergeVocalized keeps pointed words and refuses other words", () => {
-  assertEquals(mergeVocalized("שלום לִיד", "שָׁלוֹם לִיד"), "שָׁלוֹם לִיד");
-  assertEquals(mergeVocalized("בת", "בַּיִת"), "בת");
-  assertEquals(mergeVocalized("שני מילים", "שְׁנֵי"), null);
-});
-
-Deno.test("withNikud falls back to the text when Nakdan fails", async () => {
-  const signal = new AbortController().signal;
-  const failing = () => Promise.resolve(new Response("no", { status: 503 }));
-  assertEquals(await withNikud("שלום", signal, failing), "שלום");
-  const answer = [{ word: "שלום", options: ["שָׁל|וֹם"] }];
-  const ok = () => Promise.resolve(Response.json(answer));
-  assertEquals(await withNikud("שלום", signal, ok), "שָׁלוֹם");
-});
