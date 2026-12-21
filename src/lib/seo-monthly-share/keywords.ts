@@ -19,7 +19,7 @@ export function normalizeKeywordRow(raw: unknown): SeoShareKeyword | null {
   return keywordRowSchema.parse(raw);
 }
 
-const finiteMetricSchema = z.number().finite().catch(null);
+const finiteMetricSchema = z.number().finite().nullable().catch(null);
 
 const numericMetricSchema = z.union([
   z.number().finite(),
