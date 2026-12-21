@@ -104,5 +104,5 @@ Deno.test("stops when the character's picture changed meanwhile", async () => {
   await handlePersonaImage(skins, deps(w));
   await Promise.all(w.background);
   assertEquals(w.skinWrites.length, 0);
-  assertEquals(w.images.length, 4);
+  assertEquals(w.images.length, 0);
 });

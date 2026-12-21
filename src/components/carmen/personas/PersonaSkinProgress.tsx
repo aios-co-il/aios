@@ -28,7 +28,7 @@ export function PersonaSkinProgress({ persona }: { persona: CarmenPersona }) {
     }
     setAsking(true);
     try {
-      await requestPersonaSkins(tenantId, rowId);
+      await requestPersonaSkins(tenantId, rowId, persona.skinPaths);
       // A fresh read starts the polling that shows the skins as they land.
       void queryClient.invalidateQueries({
         queryKey: personasListPrefix(tenantId),

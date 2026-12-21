@@ -41,7 +41,9 @@ export function PersonaSwitcher({
    */
   const { personas, loaded, activeKey, choose, save, remove, busy } =
     useCarmenPersonas({
-      onChosen: (key) => saveVoice(personaDefaultVoice(key)),
+      // The voice goes to the org the pick was made in, even after a switch.
+      onChosen: (key, tenantId) =>
+        saveVoice(personaDefaultVoice(key), { tenantId }),
     });
   const { userId } = useCurrentUser();
   const { isOwner, isSuperAdmin } = useUserRole();

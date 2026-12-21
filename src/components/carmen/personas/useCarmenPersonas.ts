@@ -28,7 +28,7 @@ export function useCarmenPersonas({
   onChosen,
 }: {
   /** Runs once a pick is stored, even if the picker closed meanwhile. */
-  onChosen?: (key: string) => void;
+  onChosen?: (key: string, tenantId: string | null) => void;
 } = {}) {
   const { tenantId } = useCurrentTenant();
   const { userId } = useCurrentUser();
@@ -63,7 +63,7 @@ export function useCarmenPersonas({
       queryClient.setQueryData(choiceKey, key);
       // The pick cleared the personal name (`saveChoice`).
       queryClient.setQueryData(nameKey, null);
-      onChosen?.(key);
+      onChosen?.(key, scope.tenantId);
     },
     onError: reportError("בחירת הדמות נכשלה"),
   });

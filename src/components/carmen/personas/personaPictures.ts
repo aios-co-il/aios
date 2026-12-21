@@ -11,8 +11,11 @@ export interface PictureOption {
 /** How many role skins a character gets (carmen-persona-image makes one per role). */
 export const PERSONA_SKIN_COUNT = PERSONA_SKIN_SLUGS.length;
 
-/** When this browser last asked for a character's skins, so its list refreshes while they arrive. */
-const skinRequests = new Map<string, number>();
+/**
+ * When this browser last asked for a character's skins and the skins it had
+ * then, so its list refreshes until each one is replaced.
+ */
+const skinRequests = new Map<string, { at: number; before: Set<string> }>();
 const SKIN_RUN_MS = 10 * 60 * 1000;
 
 /** Two pictures made from the description, stored in the org's folder. */
@@ -36,6 +39,8 @@ export async function draftPersonaPictures(
 export async function requestPersonaSkins(
   tenantId: string,
   personaId: string,
+  /** The skins the character has now; a remake replaces each of them. */
+  currentSkins: Record<string, string> = {},
 ): Promise<void> {
   const { error } = await supabase.functions.invoke("carmen-persona-image", {
     body: { action: "skins", tenantId, personaId },
@@ -45,18 +50,29 @@ export async function requestPersonaSkins(
       await edgeFunctionErrorMessage(error, "יצירת הסקינים נכשלה"),
     );
   }
-  skinRequests.set(personaId, Date.now());
+  skinRequests.set(personaId, {
+    at: Date.now(),
+    before: new Set(Object.values(currentSkins)),
+  });
 }
 
-/** Whether skins this browser asked for may still be arriving: asked lately, and not all there yet. */
+/**
+ * Whether skins this browser asked for may still be arriving: asked lately,
+ * and some role has no skin or still the one it had before the request.
+ */
 export function skinsArriving(
   personas: Array<{ rowId: string | null; skinPaths: Record<string, string> }>,
 ): boolean {
   const since = Date.now() - SKIN_RUN_MS;
-  return personas.some(
-    (persona) =>
-      !!persona.rowId &&
-      (skinRequests.get(persona.rowId) ?? 0) > since &&
-      Object.keys(persona.skinPaths).length < PERSONA_SKIN_COUNT,
-  );
+  return personas.some((persona) => {
+    const request = persona.rowId ? skinRequests.get(persona.rowId) : null;
+    if (!request || request.at <= since) {
+      return false;
+    }
+    const paths = Object.values(persona.skinPaths);
+    return (
+      paths.length < PERSONA_SKIN_COUNT ||
+      paths.some((path) => request.before.has(path))
+    );
+  });
 }
