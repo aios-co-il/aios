@@ -1,5 +1,5 @@
 import { CampaignPulseTemplate } from "./Automations/CampaignPulseTemplate";
-import { isAutomationTrigger } from "@/lib/automationTriggers";
+import { isAutomationTrigger } from "@/components/automations/automationTriggers";
 import { copyToClipboard } from "@/lib/copyToClipboard";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -489,6 +489,7 @@ export default function Automations() {
   // synthesis is a planned engine enhancement.
   const createCampaignPulseMutation = useMutation({
     mutationFn: async () => {
+      // The template remains unavailable until its trigger is supported by the database.
       const triggerType: string = "scheduled_daily";
       if (!isAutomationTrigger(triggerType)) {
         throw new Error("Unsupported automation trigger: scheduled_daily");

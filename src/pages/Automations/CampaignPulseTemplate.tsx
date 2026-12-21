@@ -1,6 +1,6 @@
 import { Plus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { isAutomationTrigger } from "@/lib/automationTriggers";
+import { isAutomationTrigger } from "@/components/automations/automationTriggers";
 
 /** Offer the template only when its schedule can be stored. */
 export function CampaignPulseTemplate({

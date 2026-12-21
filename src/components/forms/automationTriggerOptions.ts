@@ -1,4 +1,4 @@
-import { isAutomationTrigger } from "@/lib/automationTriggers";
+import { isAutomationTrigger } from "@/components/automations/automationTriggers";
 
 const triggerOptions = [
   { value: "task_assigned", label: "משימה שוייכה" },

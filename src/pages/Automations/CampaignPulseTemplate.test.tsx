@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CampaignPulseTemplate } from "./CampaignPulseTemplate";
-import { isAutomationTrigger } from "@/lib/automationTriggers";
+import { isAutomationTrigger } from "@/components/automations/automationTriggers";
 
 describe("CampaignPulseTemplate", () => {
   it("hides creation for the unsupported daily trigger", () => {
