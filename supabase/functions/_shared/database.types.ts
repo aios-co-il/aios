@@ -14455,6 +14455,96 @@ export type Database = {
           },
         ]
       }
+      site_chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: number
+          role: string
+          session_id: string
+          tenant_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: never
+          role: string
+          session_id: string
+          tenant_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: never
+          role?: string
+          session_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_chat_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "site_chat_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_chat_messages_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_chat_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          ip_hash: string
+          lead_claimed_at: string | null
+          lead_id: string | null
+          page: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_hash: string
+          lead_claimed_at?: string | null
+          lead_id?: string | null
+          page?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_hash?: string
+          lead_claimed_at?: string | null
+          lead_id?: string | null
+          page?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_chat_sessions_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_chat_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_document_revisions: {
         Row: {
           action: string
@@ -21691,6 +21781,19 @@ export type Database = {
       site_assert_editor: {
         Args: { _actor_id: string; _actor_kind: string; _tenant_id: string }
         Returns: undefined
+      }
+      site_chat_claim_turn: {
+        Args: {
+          p_content: string
+          p_ip_hash: string
+          p_max_ip_turns_hour: number
+          p_max_session_turns: number
+          p_max_tenant_turns_day: number
+          p_page: string
+          p_session_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
       }
       site_publish: {
         Args: {
