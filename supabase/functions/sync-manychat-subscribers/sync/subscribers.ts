@@ -1,6 +1,7 @@
 import type { Db } from "../db.ts";
 import { normalizePhone } from "../phone.ts";
 import { json } from "../responses.ts";
+import { subscriberFields } from "./subscriberFields.ts";
 
 /** A ManyChat subscriber found in a message, keyed by its normalized phone. */
 export type Subscriber = { phone: string; subscriberId: string };
@@ -71,5 +72,10 @@ export async function loadSubscribers(
     console.error("❌ Error fetching messages:", messagesError);
     return json({ error: "Failed to fetch messages" }, 500);
   }
-  return subscribersFrom(messages || []);
+  return subscribersFrom(
+    (messages || []).map((message) => ({
+      ...message,
+      raw_provider_data: subscriberFields(message.raw_provider_data),
+    })),
+  );
 }
