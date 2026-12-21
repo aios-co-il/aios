@@ -50,8 +50,6 @@ A group is opted in by a `specific_group` scope or by open-member-groups mode on
 
 ## Persisted tool settings
 
-Approved automation flows default malformed step entries to agent steps (up to 20) and refuse unsupported trigger types before writing. Approval text columns serialize structured JSON fields; absent required schedule/accounting text fails the approval before its write. `carmen-approval-execute/tools/` owns these input readers and execution checks.
-
 `run-ai-agent` validates report settings, configured Meta pages/form mappings and lead-trigger selectors before using them. The readers reuse account-ID and automation-editor schemas, preserve unrelated stored keys on writes, and retain the webhook's canonical `field_mappings` contract. Form binding validates both documents before writing and attempts to restore the trigger if the integration mapping write fails. A rollback failure raises an `AggregateError` with a redacted `message`; its `errors` array retains the original, potentially unredacted database errors. Operators must check for rollback failure because the trigger may remain changed.
 
 ## AI providers (replacing the former Lovable AI gateway)
