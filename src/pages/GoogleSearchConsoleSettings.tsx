@@ -28,6 +28,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useTenantPath } from "@/hooks/useTenantPath";
 import { ManageIntegrationPermissionsDialog } from "@/components/forms/ManageIntegrationPermissionsDialog";
+import { gscConnectionDetails } from "./google-search-console-settings/connectionDetails";
 
 export default function GoogleSearchConsoleSettings() {
   const { currentTenantId } = useTenant();
@@ -49,7 +50,7 @@ export default function GoogleSearchConsoleSettings() {
   );
 
   // Connect to Google Search Console
-  const handleConnect = async (addNew = false) => {
+  async function handleConnect(addNew = false) {
     if (!currentTenantId || !userId) {
       toast.error("נא להתחבר למערכת");
       return;
@@ -82,13 +83,13 @@ export default function GoogleSearchConsoleSettings() {
       if (response.data?.authUrl) {
         window.location.href = response.data.authUrl;
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error connecting to Google Search Console:", error);
       toast.error("שגיאה בהתחברות ל-Google Search Console");
     } finally {
       setIsConnecting(false);
     }
-  };
+  }
 
   // Disconnect integration
   const disconnectMutation = useMutation({
@@ -162,10 +163,8 @@ export default function GoogleSearchConsoleSettings() {
             </div>
           ) : hasAnyConnection ? (
             <div className="space-y-3">
-              {integrations.map((integration: any) => {
-                const settings = integration?.settings as any;
-                const isOwn = !!integration._isOwn;
-                const label = settings?.google_email || "חשבון Google";
+              {integrations.map((integration) => {
+                const view = gscConnectionDetails(integration);
                 return (
                   <Alert
                     key={integration.id}
@@ -176,8 +175,8 @@ export default function GoogleSearchConsoleSettings() {
                       <div className="flex items-center justify-between gap-3 flex-wrap">
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium">{label}</span>
-                            {isOwn ? (
+                            <span className="font-medium">{view.label}</span>
+                            {view.isOwn ? (
                               <Badge variant="secondary" className="text-xs">
                                 שלך
                               </Badge>
@@ -190,27 +189,27 @@ export default function GoogleSearchConsoleSettings() {
                               </Badge>
                             )}
                           </div>
-                          {settings?.connected_at && (
+                          {view.connectedAt && (
                             <span className="text-xs text-green-700/80">
                               חובר בתאריך:{" "}
-                              {new Date(
-                                settings.connected_at,
-                              ).toLocaleDateString("he-IL")}
+                              {new Date(view.connectedAt).toLocaleDateString(
+                                "he-IL",
+                              )}
                             </span>
                           )}
                         </div>
                         <div className="flex gap-2">
-                          {isOwn && (
+                          {view.isOwn && (
                             <>
                               <Button
                                 size="sm"
                                 variant="outline"
                                 onClick={() => {
                                   setSharingIntegrationId(integration.id);
-                                  setSharingIntegrationName(
-                                    settings?.google_email || "GSC",
+                                  setSharingIntegrationName(view.shareLabel);
+                                  setSharingOwnerId(
+                                    integration.user_id ?? null,
                                   );
-                                  setSharingOwnerId(integration.user_id);
                                 }}
                               >
                                 <Share2 className="h-4 w-4 ml-2" />
