@@ -64,22 +64,22 @@ export async function sendViaActionStep(
       ? "send-manus-wa-message"
       : "send-green-api-message";
 
-  const body: SendMessageBody = {
+  const payload: SendMessageBody = {
     tenantId,
     senderUserId: connectionUserId,
     message,
     sendKind: "staff_alert",
   };
   if (integrationId) {
-    body.integrationId = integrationId;
+    payload.integrationId = integrationId;
   }
   if (groupId) {
-    body.groupId = groupId;
+    payload.groupId = groupId;
   } else {
-    body.phoneNumber = phoneNumber;
+    payload.phoneNumber = phoneNumber;
   }
 
-  const { error } = await sb.functions.invoke(fnName, { body });
+  const { error } = await sb.functions.invoke(fnName, { body: payload });
   if (error) {
     console.error("[manus-notify] send failed", error.message);
     return false;

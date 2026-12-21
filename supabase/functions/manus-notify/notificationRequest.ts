@@ -11,8 +11,7 @@ const notifySchema = z.object({
     .string()
     .trim()
     .refine(
-      (chatId) =>
-        !isGroupChatId(chatId) && normalizeNotifyPhone(chatId) !== null,
+      (chatId) => !isGroupChatId(chatId) && !!normalizeNotifyPhone(chatId),
       { message: "chat_id must identify a private phone" },
     )
     .optional(),

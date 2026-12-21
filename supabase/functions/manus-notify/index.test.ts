@@ -36,6 +36,8 @@ Deno.test(
           "",
           "  ",
           "not-a-phone",
+          "00",
+          "00@c.us",
           "120363000000@g.us",
         ]) {
           const response = await handler(
