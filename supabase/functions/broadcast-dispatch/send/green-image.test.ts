@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals } from "jsr:@std/assert@1";
 import { stub } from "jsr:@std/testing@1/mock";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
@@ -10,6 +11,9 @@ const id = "11111111-1111-4111-8111-111111111111";
 Deno.test(
   "a missing broadcast line does not query integration credentials",
   async () => {
+    using time = new FakeTime();
+    void time;
+
     const http = fakeSupabaseHttp({ supabaseUrl: "https://db.invalid" });
     const db = createClient<Database>("https://db.invalid", "test", {
       auth: { persistSession: false },
@@ -23,6 +27,9 @@ Deno.test(
 Deno.test(
   "line lookup failures are recorded and malformed settings cannot become a send line",
   async () => {
+    using time = new FakeTime();
+    void time;
+
     const log = stub(console, "error", () => {});
     try {
       const failed = fakeSupabaseHttp({
@@ -58,6 +65,9 @@ Deno.test(
 Deno.test(
   "numeric Green API line fields retain the existing string provider configuration",
   async () => {
+    using time = new FakeTime();
+    void time;
+
     const http = fakeSupabaseHttp({
       supabaseUrl: "https://db.invalid",
       tables: {

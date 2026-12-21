@@ -1,11 +1,17 @@
-/** Provider identifiers are persisted as text; empty responses have no identifier. */
+import { z } from "npm:zod@3.25.76";
+
+/** Provider identifiers are text or numbers; malformed responses have no identifier. */
 export function providerMessageId(
   value: unknown,
   key: string,
 ): string | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+  const response = z.record(z.unknown()).safeParse(value);
+  if (!response.success) {
     return undefined;
   }
-  const id: unknown = Reflect.get(value, key);
-  return id ? String(id) : undefined;
+
+  const id = providerIdSchema.safeParse(response.data[key]);
+  return id.success ? String(id.data) : undefined;
 }
+
+const providerIdSchema = z.union([z.string().min(1), z.number().finite()]);

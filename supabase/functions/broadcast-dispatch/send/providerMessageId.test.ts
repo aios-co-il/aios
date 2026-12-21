@@ -14,3 +14,37 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  "send outcomes never persist composite or boolean provider identifiers",
+  () => {
+    for (const id of [
+      { nested: 1 },
+      ["id"],
+      true,
+      false,
+      null,
+      undefined,
+      "",
+    ]) {
+      assertEquals(outcome({ ok: true, json: { id } }, "id"), {
+        ok: true,
+        messageId: undefined,
+      });
+    }
+  },
+);
+
+Deno.test(
+  "send outcomes keep zero identifiers and tolerate absent identifiers",
+  () => {
+    assertEquals(outcome({ ok: true, json: { id: 0 } }, "id"), {
+      ok: true,
+      messageId: "0",
+    });
+    assertEquals(outcome({ ok: true, json: {} }, "id"), {
+      ok: true,
+      messageId: undefined,
+    });
+  },
+);
