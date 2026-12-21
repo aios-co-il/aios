@@ -385,12 +385,12 @@ export default function ManusWhatsAppSettings({
               <span>
                 היכנס ל-{" "}
                 <a
-                  href="https://whatsappgw-pzpyrrww.manus.space"
+                  href={buildPath("/wa-gateway")}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary hover:underline inline-flex items-center gap-1"
                 >
-                  Manus WhatsApp Gateway <ExternalLink className="h-3 w-3" />
+                  WhatsApp Gateway <ExternalLink className="h-3 w-3" />
                 </a>{" "}
                 ובחר את ה-Instance שלך
               </span>
