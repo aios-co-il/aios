@@ -22111,6 +22111,13 @@ export type Database = {
         Args: { p_integration_id: string }
         Returns: Json
       }
+      wa_gateway_super_admin_tenants: {
+        Args: { _auth_user_id: string }
+        Returns: {
+          tenant_id: string
+          tenant_name: string
+        }[]
+      }
       wa_line_access_level: {
         Args: { _integration_id: string; _user_id: string }
         Returns: Database["public"]["Enums"]["wa_line_access_level"]
