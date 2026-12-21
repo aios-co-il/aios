@@ -13,6 +13,7 @@ import { canEditPersona } from "./carmenPersonas";
 import { useCarmenPersonas } from "./useCarmenPersonas";
 import { useCarmenChoices } from "@/components/carmen-command/choices/useCarmenChoices";
 import { useOptionalTenant } from "@/contexts/TenantContext";
+import { personaDefaultVoice } from "../../../../supabase/functions/_shared/carmen/persona-traits";
 
 const HEADING_ID = "carmen-persona-heading";
 
@@ -35,10 +36,13 @@ export function PersonaSwitcher({
   const { saveVoice } = useCarmenChoices(
     useOptionalTenant()?.currentTenantId ?? null,
   );
-  /** A new character speaks in its own voice, not the last one's pick. */
+  /**
+   * A new character speaks in its own voice, not the last one's pick. The voice
+   * is written once the pick is stored, and as the character's own voice id
+   * (לילו's Dalit), so Android, which reads the same row, speaks it too.
+   */
   function pick(key: string) {
-    choose(key);
-    saveVoice(null);
+    choose(key, { onSuccess: () => saveVoice(personaDefaultVoice(key)) });
   }
   const { userId } = useCurrentUser();
   const { isOwner, isSuperAdmin } = useUserRole();
