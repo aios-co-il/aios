@@ -23,7 +23,10 @@ export const skinPicturePath = (
   `${personaFolder(tenantId)}${personaId}/${slug}-${crypto.randomUUID()}.png`;
 
 /** Whether a stored path is a character picture of this org. */
-export const isOrgPersonaPicture = (tenantId: string, path: unknown) =>
+export const isOrgPersonaPicture = (
+  tenantId: string,
+  path: unknown,
+): path is string =>
   typeof path === "string" &&
   path.startsWith(personaFolder(tenantId)) &&
   !path.includes("..");

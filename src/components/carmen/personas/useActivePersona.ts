@@ -24,9 +24,7 @@ export function useActivePersona() {
     staleTime: 30 * 60 * 1000,
     // While skins asked for here are being made, they show as they land.
     refetchInterval: (query) =>
-      skinsArriving((query.state.data ?? []).map((persona) => persona.key))
-        ? 15_000
-        : false,
+      skinsArriving(query.state.data ?? []) ? 15_000 : false,
     queryFn:
       tenantId && userId && choice.data
         ? () => loadPersonas(tenantId, userId)

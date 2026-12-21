@@ -56,7 +56,10 @@ describe("savePersona with a picture", () => {
       imagePath: PICTURE,
     };
     await savePersona("t1", "u1", { persona: null, draft, forOrg: false });
-    expect(state.writes[0]).toMatchObject({ image_path: PICTURE });
+    expect(state.writes[0]).toMatchObject({
+      image_path: PICTURE,
+      skin_paths: {},
+    });
     expect(state.requestSkins).toHaveBeenCalledWith("t1", "row-1");
   });
 

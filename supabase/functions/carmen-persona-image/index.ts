@@ -3,18 +3,12 @@
  * (`draft`), then its role skins in the same style (`skins`). See handler.ts.
  */
 
-import { corsHeaders } from "../_shared/cors.ts";
+import { corsHeaders, json } from "../_shared/http/cors-json.ts";
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { requireAuth } from "../_shared/security.ts";
 import { serviceClient, userClient } from "../_shared/supabase-clients.ts";
 import { viaOpenAi } from "../_shared/workshop/image-openai.ts";
 import { handlePersonaImage } from "./handler.ts";
-
-const json = (body: unknown, status: number) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -34,8 +28,14 @@ Deno.serve(async (req) => {
     if (!key) {
       return json({ error: "מנוע יצירת התמונות אינו מוגדר" }, 503);
     }
-    const input = await req.json().catch(() => ({}));
-    const reply = await handlePersonaImage(input ?? {}, {
+    const input: unknown = await req.json().catch((error: unknown) => {
+      console.warn("[carmen-persona-image] body is not JSON", error);
+      return null;
+    });
+    if (!input || typeof input !== "object") {
+      return json({ error: "Invalid request" }, 400);
+    }
+    const reply = await handlePersonaImage(input as Record<string, unknown>, {
       db: serviceClient(),
       asCaller,
       userId: caller.userId,

@@ -17,15 +17,24 @@ ALTER TABLE public.carmen_personas
   ADD CONSTRAINT carmen_personas_image_path_chk
   CHECK (
     image_path IS NULL
-    OR image_path LIKE tenant_id::text || '/agent-avatars/personas/%'
+    OR (image_path LIKE tenant_id::text || '/agent-avatars/personas/%'
+        AND image_path NOT LIKE '%..%')
   );
 
--- Role slug -> storage path; written only by carmen-persona-image (service role).
+-- Role slug -> storage path, made by carmen-persona-image; every path in the
+-- character's own org folder, like image_path, whoever writes the row.
 ALTER TABLE public.carmen_personas
   DROP CONSTRAINT IF EXISTS carmen_personas_skin_paths_chk;
 ALTER TABLE public.carmen_personas
   ADD CONSTRAINT carmen_personas_skin_paths_chk
-  CHECK (jsonb_typeof(skin_paths) = 'object');
+  CHECK (
+    jsonb_typeof(skin_paths) = 'object'
+    AND NOT jsonb_path_exists(
+      skin_paths,
+      '$.* ? (@.type() != "string" || !(@ starts with $folder) || @ like_regex "\\.\\.")',
+      jsonb_build_object('folder', tenant_id::text || '/agent-avatars/personas/')
+    )
+  );
 
 COMMENT ON COLUMN public.carmen_personas.image_path IS
   'The picture a created character was made from (entity-attachments, under its org).';

@@ -109,6 +109,8 @@ export async function savePersona(
   if (!tenantId || !userId) {
     throw new Error("No organization selected");
   }
+  const newPicture =
+    draft.imagePath !== undefined && draft.imagePath !== persona?.imagePath;
   const fields = {
     display_name: draft.displayName.trim(),
     call_words: draft.callWords,
@@ -118,7 +120,8 @@ export async function savePersona(
     personality: draft.personality.trim() || null,
     soul: draft.soul.trim() || null,
     writing_style: draft.writingStyle || null,
-    ...(draft.imagePath === undefined ? {} : { image_path: draft.imagePath }),
+    // A new picture drops the old one's skins; its own arrive from carmen-persona-image.
+    ...(newPicture ? { image_path: draft.imagePath, skin_paths: {} } : {}),
   };
   const target = saveTarget(persona, forOrg, userId);
   const { data, error } =
@@ -143,7 +146,7 @@ export async function savePersona(
     throw error;
   }
   // A new picture gets its role skins in its style; the save stands if that fails.
-  if (draft.imagePath && draft.imagePath !== persona?.imagePath) {
+  if (newPicture && draft.imagePath) {
     await requestPersonaSkins(tenantId, data.id).catch((skinError: Error) => {
       console.error("[savePersona] skins request failed", skinError);
       toast.error(skinError.message);

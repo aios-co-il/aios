@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { edgeFunctionErrorMessage } from "@/lib/edgeFunctionInvoke";
 import { PERSONA_SKIN_SLUGS } from "../../../../supabase/functions/_shared/carmen/persona-skins.ts";
 
 /** A picture offered for a new character: its stored path and a link to show it. */
@@ -24,7 +25,9 @@ export async function draftPersonaPictures(
     { body: { action: "draft", tenantId, description } },
   );
   if (error) {
-    throw new Error(await errorText(error, "יצירת התמונה נכשלה"));
+    throw new Error(
+      await edgeFunctionErrorMessage(error, "יצירת התמונה נכשלה"),
+    );
   }
   return (data as { options: Array<PictureOption> }).options;
 }
@@ -38,28 +41,22 @@ export async function requestPersonaSkins(
     body: { action: "skins", tenantId, personaId },
   });
   if (error) {
-    throw new Error(await errorText(error, "יצירת הסקינים נכשלה"));
+    throw new Error(
+      await edgeFunctionErrorMessage(error, "יצירת הסקינים נכשלה"),
+    );
   }
   skinRequests.set(personaId, Date.now());
 }
 
-/** Whether skins this browser asked for may still be arriving. */
-export function skinsArriving(personaIds: Array<string>): boolean {
+/** Whether skins this browser asked for may still be arriving: asked lately, and not all there yet. */
+export function skinsArriving(
+  personas: Array<{ rowId: string | null; skinPaths: Record<string, string> }>,
+): boolean {
   const since = Date.now() - SKIN_RUN_MS;
-  return personaIds.some((id) => (skinRequests.get(id) ?? 0) > since);
-}
-
-/** The function's own message (a cap, a bad description), else the fallback. */
-async function errorText(error: unknown, fallback: string): Promise<string> {
-  const response =
-    error && typeof error === "object" && "context" in error
-      ? (error as { context: unknown }).context
-      : null;
-  if (response instanceof Response) {
-    const body = await response.json().catch(() => null);
-    if (body && typeof body.error === "string") {
-      return body.error;
-    }
-  }
-  return fallback;
+  return personas.some(
+    (persona) =>
+      !!persona.rowId &&
+      (skinRequests.get(persona.rowId) ?? 0) > since &&
+      Object.keys(persona.skinPaths).length < PERSONA_SKIN_COUNT,
+  );
 }

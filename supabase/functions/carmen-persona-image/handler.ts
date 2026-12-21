@@ -18,11 +18,13 @@ import {
   characterPrompt,
 } from "../_shared/carmen/persona-skins.ts";
 import { type MakeImage, makePersonaSkins } from "./skins.ts";
-import { claim } from "./cap.ts";
+import { DAILY_CAPS, claim } from "./cap.ts";
 
-export { DAILY_CAPS } from "./cap.ts";
+export { DAILY_CAPS };
 
 const DRAFT_OPTIONS = 2;
+/** How long a link to an offered picture works. */
+const SIGNED_LINK_SECONDS = 60 * 60;
 
 export interface PersonaImageDeps {
   /** Service role: storage writes, the daily cap and the skin writes. */
@@ -112,7 +114,7 @@ async function storeDraft(
   // Signed as the caller, so the bucket policy checks the org once more.
   const { data, error: signError } = await deps.asCaller.storage
     .from(PERSONA_IMAGE_BUCKET)
-    .createSignedUrl(path, 3600);
+    .createSignedUrl(path, SIGNED_LINK_SECONDS);
   if (signError || !data) {
     throw new Error(`signing failed: ${signError?.message}`);
   }
@@ -128,21 +130,27 @@ async function skins(
   if (!id) {
     return fail(400, "Missing character");
   }
-  // Read as the caller: only a character they can see gets skins.
+  // Written as the caller, so RLS lets through only a character they may edit
+  // (their own, or the org's for an owner); the write itself changes nothing else.
   const { data: persona, error } = await deps.asCaller
     .from("carmen_personas")
-    .select("id, image_path")
+    .update({ updated_by: deps.userId })
     .eq("id", id)
     .eq("tenant_id", tenantId)
+    .select("id, image_path")
     .maybeSingle();
   if (error) {
-    throw new Error(`carmen_personas lookup failed: ${error.message}`);
+    throw new Error(`carmen_personas edit check failed: ${error.message}`);
   }
-  if (!persona || !isOrgPersonaPicture(tenantId, persona.image_path)) {
-    return fail(404, "Character has no picture");
+  const imagePath = persona?.image_path;
+  if (!isOrgPersonaPicture(tenantId, imagePath)) {
+    return fail(
+      404,
+      "Character not found, not yours to edit, or has no picture",
+    );
   }
   if (!(await claim(deps.db, deps.userId, tenantId, "skins"))) {
-    return fail(429, "הגעתם למכסת הדמויות להיום (3 ביום)");
+    return fail(429, `הגעתם למכסת הדמויות להיום (${DAILY_CAPS.skins} ביום)`);
   }
   deps.background(
     makePersonaSkins({
@@ -150,7 +158,7 @@ async function skins(
       makeImage: deps.makeImage,
       tenantId,
       personaId: id,
-      imagePath: persona.image_path as string,
+      imagePath,
     }),
   );
   return {

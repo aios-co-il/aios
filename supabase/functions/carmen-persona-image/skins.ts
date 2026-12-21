@@ -17,8 +17,8 @@ export type MakeImage = (
   reference?: Uint8Array,
 ) => Promise<Uint8Array>;
 
-/** Skins made at once; the model is slow, so a few in parallel keep a run short. */
-const BATCH = 3;
+/** Skins made at once: the model is slow, so a few in parallel keep the run inside the function's time limit. */
+const SKINS_AT_ONCE = 4;
 
 export interface SkinRun {
   db: DbClient;
@@ -39,18 +39,22 @@ export async function makePersonaSkins(run: SkinRun): Promise<number> {
     return 0;
   }
   const reference = new Uint8Array(await picture.arrayBuffer());
-  const made: Record<string, string> = {};
-  if (!(await storeSkins(run, made))) {
+  const stored: Record<string, string> = {};
+  if (!(await storeSkins(run, stored))) {
     return 0;
   }
-  for (let start = 0; start < PERSONA_SKIN_SLUGS.length; start += BATCH) {
-    const batch = PERSONA_SKIN_SLUGS.slice(start, start + BATCH);
+  for (
+    let start = 0;
+    start < PERSONA_SKIN_SLUGS.length;
+    start += SKINS_AT_ONCE
+  ) {
+    const batch = PERSONA_SKIN_SLUGS.slice(start, start + SKINS_AT_ONCE);
     const results = await Promise.allSettled(
       batch.map((slug) => makeSkin(run, slug, reference)),
     );
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
-        made[batch[index]] = result.value;
+        stored[batch[index]] = result.value;
       } else {
         console.error(
           `[carmen-persona-image] skin ${batch[index]} failed`,
@@ -58,14 +62,14 @@ export async function makePersonaSkins(run: SkinRun): Promise<number> {
         );
       }
     });
-    if (!(await storeSkins(run, made))) {
-      return Object.keys(made).length;
+    if (!(await storeSkins(run, stored))) {
+      return Object.keys(stored).length;
     }
   }
   console.log(
-    `[carmen-persona-image] ${personaId}: ${Object.keys(made).length} of ${PERSONA_SKIN_SLUGS.length} skins`,
+    `[carmen-persona-image] ${personaId}: ${Object.keys(stored).length} of ${PERSONA_SKIN_SLUGS.length} skins`,
   );
-  return Object.keys(made).length;
+  return Object.keys(stored).length;
 }
 
 async function makeSkin(run: SkinRun, slug: string, reference: Uint8Array) {
@@ -81,10 +85,10 @@ async function makeSkin(run: SkinRun, slug: string, reference: Uint8Array) {
 }
 
 /** Writes the skins so far; false when the character or its picture is gone or changed. */
-async function storeSkins(run: SkinRun, made: Record<string, string>) {
+async function storeSkins(run: SkinRun, skins: Record<string, string>) {
   const { data, error } = await run.db
     .from("carmen_personas")
-    .update({ skin_paths: made })
+    .update({ skin_paths: skins })
     .eq("id", run.personaId)
     .eq("tenant_id", run.tenantId)
     .eq("image_path", run.imagePath)

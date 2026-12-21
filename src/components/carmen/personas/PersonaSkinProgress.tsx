@@ -46,7 +46,7 @@ export function PersonaSkinProgress({ persona }: { persona: CarmenPersona }) {
         type="button"
         variant="ghost"
         size="sm"
-        disabled={asking || skinsArriving([rowId])}
+        disabled={asking || skinsArriving([persona])}
         onClick={() => void remake()}
       >
         יצירת הסקינים מחדש

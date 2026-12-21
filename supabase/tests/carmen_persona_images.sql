@@ -1,5 +1,5 @@
 -- Character pictures (20261221120000_carmen_persona_images): a character's
--- picture sits in its own org's folder only; members cannot read or write the
+-- picture and skins sit in its own org's folder only; members cannot read or write the
 -- generation log or call the cap function; the cap counts per org and kind.
 -- Synthetic users and tenants inside one transaction that is rolled back.
 BEGIN;
@@ -50,6 +50,25 @@ BEGIN
     SET image_path = v_own || '/invoices/a.png'
     WHERE id = v_persona;
     RAISE EXCEPTION 'member: a picture outside the character folder must be refused';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  -- Skin pictures follow the same rule, whoever writes them.
+  UPDATE public.carmen_personas
+  SET skin_paths = jsonb_build_object('cfo', v_own || '/agent-avatars/personas/p/cfo.png')
+  WHERE id = v_persona;
+  BEGIN
+    UPDATE public.carmen_personas
+    SET skin_paths = jsonb_build_object('cfo', v_other || '/agent-avatars/personas/p/cfo.png')
+    WHERE id = v_persona;
+    RAISE EXCEPTION 'member: a skin from another org''s folder must be refused';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE public.carmen_personas
+    SET skin_paths = jsonb_build_object('cfo', v_own || '/agent-avatars/personas/../../x.png')
+    WHERE id = v_persona;
+    RAISE EXCEPTION 'member: a skin path that climbs out of the folder must be refused';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 
