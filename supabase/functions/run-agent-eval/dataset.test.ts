@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import {
   callRunFunction,
@@ -9,8 +10,11 @@ const EVAL = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const AGENT = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 /** Run the real eval endpoint with its tenant-scoped dataset and a fake judge. */
-function evaluate(dataset: unknown, prompts: Array<string> = []) {
-  return callRunFunction(
+async function evaluate(dataset: unknown, prompts: Array<string> = []) {
+  using time = new FakeTime();
+  void time;
+
+  return await callRunFunction(
     new URL("./index.ts", import.meta.url),
     {
       agent_evals: [

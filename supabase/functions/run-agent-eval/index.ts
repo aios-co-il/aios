@@ -1,4 +1,4 @@
-import { corsHeaders, jsonResponse } from "./response.ts";
+import { corsHeaders, json } from "../_shared/http/cors-json.ts";
 // run-agent-eval — runs an eval dataset against an agent and scores results via LLM judge.
 // Body: { eval_id, tenant_id, user_id? }
 // Who may run an eval, and in which tenant: ../_shared/agent-runs/run-request.ts (AIO-661).
@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
       field: "eval_id",
     });
     if (!opened.ok) {
-      return jsonResponse({ error: opened.error }, opened.status);
+      return json({ error: opened.error }, opened.status);
     }
     const { tenantId: tenant_id, sourceId: eval_id, userId } = opened;
 
@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
       throw new Error(`agent_evals lookup failed: ${evalError.message}`);
     }
     if (!evalRow) {
-      return jsonResponse({ error: "eval not found" }, 404);
+      return json({ error: "eval not found" }, 404);
     }
 
     let dataset: Array<ReturnType<typeof readEvalCase>>;
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       );
     } catch (error) {
       console.warn("[run-agent-eval] invalid dataset", error);
-      return jsonResponse({ error: "Invalid evaluation dataset" }, 400);
+      return json({ error: "Invalid evaluation dataset" }, 400);
     }
     const threshold = evalRow.pass_threshold ?? 70;
 
@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       })
       .eq("id", evalRun!.id);
 
-    return jsonResponse({
+    return json({
       ok: true,
       eval_run_id: evalRun!.id,
       passed,
@@ -130,6 +130,6 @@ Deno.serve(async (req) => {
     });
   } catch (e: any) {
     console.error("[run-agent-eval]", e?.message);
-    return jsonResponse({ error: String(e?.message ?? e) }, 500);
+    return json({ error: String(e?.message ?? e) }, 500);
   }
 });
