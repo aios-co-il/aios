@@ -12,7 +12,6 @@ import { log, resetWorld, world } from "./manualTriggerWorld.test-fixture";
 import { scenario, type Step } from "./manualTriggerScenarios.test-fixture";
 import { ManualTriggerDialog } from "../ManualTriggerDialog";
 
-// AIO-87: malformed answers now use the dialog error path instead of a success bubble.
 const SEEDS = 400;
 const tick = async (n = 5) => {
   for (let i = 0; i < n; i++) {
