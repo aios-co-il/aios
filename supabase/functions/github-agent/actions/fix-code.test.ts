@@ -1,8 +1,10 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { handle } from "../handler.ts";
 import { withRuntime } from "../../_shared/testing/served-handler.ts";
 
 Deno.test("invalid approved code cannot reach GitHub writes", async () => {
+  const time = new FakeTime();
   let proposed: unknown;
   let repository: unknown = "acme/app";
   let githubCalls = 0;
@@ -80,5 +82,5 @@ Deno.test("invalid approved code cannot reach GitHub writes", async () => {
 
       assertEquals(githubCalls, 0);
     },
-  );
+  ).finally(() => time.restore());
 });

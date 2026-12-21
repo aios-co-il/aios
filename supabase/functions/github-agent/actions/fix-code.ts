@@ -1,9 +1,7 @@
 import { getRepoSlug } from "../../_shared/github-repo.ts";
-import {
-  type AgentRequest,
-  type GithubClient,
-  corsHeaders,
-} from "../config.ts";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { Database } from "../../_shared/database.types.ts";
+import { type AgentRequest, corsHeaders } from "../config.ts";
 import { openFixPullRequest } from "../github-pr.ts";
 import { z } from "npm:zod@3.25.76";
 
@@ -12,7 +10,7 @@ import { z } from "npm:zod@3.25.76";
 // ==========================================
 /** Validate the tenant's approved fix before reaching any GitHub operation. */
 export async function handleFixCode(
-  supabase: GithubClient,
+  supabase: SupabaseClient<Database>,
   request: AgentRequest,
   userId: string | null,
   tenantId: string,
