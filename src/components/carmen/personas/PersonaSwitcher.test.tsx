@@ -13,11 +13,14 @@ const state = vi.hoisted(() => ({
   saveVoice: vi.fn(),
   save: vi.fn(),
   remove: vi.fn(),
-  onChosen: undefined as ((key: string) => void) | undefined,
+  onChosen: undefined as
+    ((key: string, tenantId: string | null) => void) | undefined,
 }));
 
 vi.mock("./useCarmenPersonas", () => ({
-  useCarmenPersonas: (options?: { onChosen?: (key: string) => void }) => {
+  useCarmenPersonas: (options?: {
+    onChosen?: (key: string, tenantId: string | null) => void;
+  }) => {
     state.onChosen = options?.onChosen;
     return {
       personas: mergePersonas([], "me"),
@@ -63,8 +66,11 @@ describe("PersonaSwitcher", () => {
     // The voice waits for the stored pick, then becomes לילו's own Dalit, not
     // the voice picked for the last character.
     expect(state.saveVoice).not.toHaveBeenCalled();
-    state.onChosen?.("lilo");
-    expect(state.saveVoice).toHaveBeenCalledWith("dalit");
+    // The voice goes to the org the pick was made in.
+    state.onChosen?.("lilo", "org-a");
+    expect(state.saveVoice).toHaveBeenCalledWith("dalit", {
+      tenantId: "org-a",
+    });
   });
 
   it("clears the voice for a character without its own one", async () => {
@@ -72,8 +78,8 @@ describe("PersonaSwitcher", () => {
     const user = userEvent.setup();
     render(withTestQuery(<PersonaSwitcher />));
     await user.click(screen.getByRole("radio", { name: /כרמן/ }));
-    state.onChosen?.("carmen");
-    expect(state.saveVoice).toHaveBeenCalledWith(null);
+    state.onChosen?.("carmen", "org-a");
+    expect(state.saveVoice).toHaveBeenCalledWith(null, { tenantId: "org-a" });
   });
 
   it("marks the picked character", () => {

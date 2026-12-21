@@ -42,6 +42,10 @@ export async function makePersonaSkins(run: SkinRun): Promise<number> {
     return 0;
   }
   const reference = new Uint8Array(await picture.arrayBuffer());
+  // A picture changed during the download spends no image-model calls.
+  if ((await mergeSkins(run, {})) === null) {
+    return 0;
+  }
   let count = 0;
   for (
     let start = 0;
