@@ -1,4 +1,4 @@
--- Character pictures (20261221120000_carmen_persona_images): a character's
+-- Character pictures (20261221130000_carmen_persona_images): a character's
 -- picture and skins sit in its own org's folder only; members cannot read or write the
 -- generation log or call the cap function; the cap counts per org and kind.
 -- Synthetic users and tenants inside one transaction that is rolled back.
