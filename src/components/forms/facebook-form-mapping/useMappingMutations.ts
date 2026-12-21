@@ -51,7 +51,7 @@ export function useMappingMutations(
   /** Refreshes the settings readers after a write. */
   function refreshSettings() {
     queryClient.invalidateQueries({
-      queryKey: ["facebook-integration-settings", tenantId],
+      queryKey: ["facebook-integration-settings", integrationId],
     });
     queryClient.invalidateQueries({
       queryKey: ["facebook-lead-ads-integration", tenantId],
