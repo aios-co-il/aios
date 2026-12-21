@@ -370,3 +370,53 @@ DROP TRIGGER IF EXISTS profiles_guard_campaigner_link ON public.profiles;
 CREATE TRIGGER profiles_guard_campaigner_link
   BEFORE INSERT OR UPDATE OF campaigner_id ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.profiles_guard_campaigner_link();
+
+-- One active AIOS line per gateway instance: the webhook routes an instance's events to the newest
+-- active line naming it, so a second line naming the same instance (with its own webhook secret)
+-- would take its events over. Checked only when a row's instance, type or activity changes, so
+-- existing rows keep updating as before.
+CREATE OR REPLACE FUNCTION public.tenant_integrations_unique_wa_instance()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+DECLARE
+  _instance text := NEW.settings ->> 'instance_id';
+BEGIN
+  IF NEW.integration_type <> 'manus_wa' OR NOT coalesce(NEW.is_active, false)
+    OR coalesce(_instance, '') = '' THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+    AND OLD.integration_type = NEW.integration_type
+    AND coalesce(OLD.is_active, false)
+    AND (OLD.settings ->> 'instance_id') IS NOT DISTINCT FROM _instance THEN
+    RETURN NEW;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('tenant_integrations.manus_wa:' || _instance));
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.tenant_integrations ti
+    WHERE ti.integration_type = 'manus_wa'
+      AND ti.is_active
+      AND ti.settings ->> 'instance_id' = _instance
+      AND ti.id <> NEW.id
+  ) THEN
+    RAISE EXCEPTION 'tenant_integrations: another active WhatsApp line already uses this gateway instance'
+      USING ERRCODE = 'unique_violation';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.tenant_integrations_unique_wa_instance() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS tenant_integrations_unique_wa_instance ON public.tenant_integrations;
+CREATE TRIGGER tenant_integrations_unique_wa_instance
+  BEFORE INSERT OR UPDATE OF settings, integration_type, is_active ON public.tenant_integrations
+  FOR EACH ROW EXECUTE FUNCTION public.tenant_integrations_unique_wa_instance();

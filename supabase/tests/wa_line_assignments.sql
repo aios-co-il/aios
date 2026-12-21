@@ -262,6 +262,33 @@ BEGIN
   END IF;
   RESET ROLE;
 
+  -- A member cannot turn on, and another organization cannot repoint, a second line for the instance.
+  UPDATE public.tenant_integrations SET is_active = true WHERE id = v_line;
+  PERFORM set_config('request.jwt.claim.sub', u_member::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    -- The member's own line that names the instance (filed above) cannot go active beside v_line.
+    UPDATE public.tenant_integrations SET is_active = true
+    WHERE tenant_id = t_own AND user_id = u_member AND integration_type = 'manus_wa';
+    RAISE EXCEPTION 'A second active line was turned on for the same gateway instance';
+  EXCEPTION WHEN unique_violation THEN
+    IF SQLERRM NOT LIKE '%gateway instance%' THEN RAISE; END IF;
+  END;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', u_outsider::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    UPDATE public.tenant_integrations
+    SET settings = jsonb_build_object('instance_id', v_iid), is_active = true
+    WHERE id = v_other_line;
+    RAISE EXCEPTION 'An existing line was repointed at another line''s gateway instance';
+  EXCEPTION WHEN unique_violation THEN
+    IF SQLERRM NOT LIKE '%gateway instance%' THEN RAISE; END IF;
+  END;
+  RESET ROLE;
+  -- The line itself still updates as before.
+  UPDATE public.tenant_integrations SET settings = settings || '{"country_code": "972"}' WHERE id = v_line;
+
   -- The line's owner keeps nothing once they leave the organization.
   DELETE FROM public.tenant_users WHERE tenant_id = t_own AND user_id = u_owner;
   IF public.wa_line_access_level(v_line, u_owner) IS NOT NULL THEN
