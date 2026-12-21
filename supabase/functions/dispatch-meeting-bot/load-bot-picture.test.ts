@@ -233,8 +233,9 @@ Deno.test("an unreadable sender profile still never rejects", async () => {
     });
   });
 
+  // The character lookup, the org identity and the Mini Me each log their failure.
   assertStrictEquals(picture, null);
-  assertEquals(logged.length, 2);
+  assertEquals(logged.length, 3);
 });
 
 Deno.test("the bot is created with the picture that was loading", async () => {

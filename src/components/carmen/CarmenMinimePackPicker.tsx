@@ -37,7 +37,7 @@ const OPTIONS: Array<{
  * change Carmen personas or which character is the org main picture.
  */
 export function CarmenMinimePackPicker() {
-  const { packId, setPackId, saving } = useCarmenMinimePack();
+  const { orgPackId: packId, setPackId, saving } = useCarmenMinimePack();
   const { isOwner, isSuperAdmin } = useUserRole();
   const canEdit = isOwner || isSuperAdmin;
 

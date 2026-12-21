@@ -4,6 +4,7 @@ import { LEGACY_VOICE_STORAGE_KEY } from "./legacyVoiceAdoption";
 import { useCarmenVoicePick } from "./useCarmenVoicePick";
 
 const state = vi.hoisted(() => ({
+  personaKey: null as string | null,
   voice: null as string | null,
   answered: true,
   saveVoice:
@@ -18,14 +19,29 @@ vi.mock("./useCarmenChoices", () => ({
   }),
 }));
 
+vi.mock("@/components/carmen/personas/useActivePersona", () => ({
+  useActivePersona: () => (state.personaKey ? { key: state.personaKey } : null),
+}));
+
 beforeEach(() => {
   localStorage.clear();
+  state.personaKey = null;
   state.voice = null;
   state.answered = true;
   state.saveVoice.mockClear();
 });
 
 describe("useCarmenVoicePick", () => {
+  it("speaks the picked character's own voice until the user picks one", () => {
+    state.personaKey = "lilo";
+    const lilo = renderHook(() => useCarmenVoicePick("tenant-a"));
+    state.voice = "cedar";
+    const picked = renderHook(() => useCarmenVoicePick("tenant-a"));
+
+    expect(lilo.result.current.voice).toBe("dalit");
+    expect(picked.result.current.voice).toBe("cedar");
+  });
+
   it("reads the stored voice, and an id this app does not know as no pick", () => {
     state.voice = "cedar";
     const known = renderHook(() => useCarmenVoicePick("tenant-a"));

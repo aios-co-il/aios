@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   loaded: true,
   isOwner: false,
   choose: vi.fn(),
+  saveVoice: vi.fn(),
   save: vi.fn(),
   remove: vi.fn(),
 }));
@@ -24,6 +25,9 @@ vi.mock("./useCarmenPersonas", () => ({
     remove: state.remove,
     busy: false,
   }),
+}));
+vi.mock("@/components/carmen-command/choices/useCarmenChoices", () => ({
+  useCarmenChoices: () => ({ saveVoice: state.saveVoice }),
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({
   useCurrentUser: () => ({ userId: "me" }),
@@ -46,12 +50,14 @@ describe("PersonaSwitcher", () => {
     vi.clearAllMocks();
   });
 
-  it("offers Carmen, Mini Me and AIOS and picks one", async () => {
+  it("offers Carmen, לילו, Mini Me and AIOS and picks one", async () => {
     const user = userEvent.setup();
     render(withTestQuery(<PersonaSwitcher />));
-    expect(screen.getAllByRole("radio", { checked: false })).toHaveLength(3);
-    await user.click(screen.getByRole("radio", { name: /מיני מי/ }));
-    expect(state.choose).toHaveBeenCalledWith("minime");
+    expect(screen.getAllByRole("radio", { checked: false })).toHaveLength(4);
+    await user.click(screen.getByRole("radio", { name: /לילו/ }));
+    expect(state.choose).toHaveBeenCalledWith("lilo");
+    // לילו speaks in her own voice, not the voice picked for the last character.
+    expect(state.saveVoice).toHaveBeenCalledWith(null);
   });
 
   it("marks the picked character", () => {
@@ -89,7 +95,7 @@ describe("PersonaSwitcher", () => {
     render(withTestQuery(<PersonaSwitcher />));
     screen.getByRole("radio", { name: /כרמן/ }).focus();
     await user.keyboard("{ArrowDown}");
-    expect(state.choose).toHaveBeenCalledWith("minime");
+    expect(state.choose).toHaveBeenCalledWith("lilo");
   });
 
   it("moves from the first card when nothing is picked yet", async () => {

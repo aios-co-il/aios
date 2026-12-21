@@ -2,6 +2,7 @@ import { assertEquals, assertStrictEquals } from "jsr:@std/assert@1";
 import {
   CLASSIC_MINIME_PACK,
   LILO_MINIME_PACK,
+  personaMinimePack,
   minimePackMeetingBotUrl,
   minimePackPortraitUrl,
   minimePackRoleSlug,
@@ -72,4 +73,24 @@ Deno.test("minimePackMainUrl", () => {
     "/brand/minime-packs/lilo/marketing_manager.webp",
   );
   assertEquals(minimePackMainUrl(CLASSIC_MINIME_PACK), null);
+});
+
+Deno.test("personaMinimePack", async (t) => {
+  await t.step(
+    "draws לילו with her pack, and Carmen and the Mini Me with the built-in art",
+    () => {
+      assertEquals(personaMinimePack("lilo"), LILO_MINIME_PACK);
+      assertEquals(personaMinimePack("carmen"), CLASSIC_MINIME_PACK);
+      assertEquals(personaMinimePack("minime"), CLASSIC_MINIME_PACK);
+    },
+  );
+
+  await t.step(
+    "keeps the org's pack for AIOS, a created character or no pick",
+    () => {
+      assertEquals(personaMinimePack("aios"), null);
+      assertEquals(personaMinimePack(null), null);
+      assertEquals(personaMinimePack(undefined), null);
+    },
+  );
 });
