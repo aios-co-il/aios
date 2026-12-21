@@ -80,10 +80,12 @@ describe("Facebook mapping save cache", () => {
       data: { settings: stored },
       error: null,
     }));
-    mocks.write.mockImplementation(async ({ settings }) => {
-      stored = settings;
-      return { error: null };
-    });
+    mocks.write.mockImplementation(
+      async ({ settings }: { settings: StoredFacebookSettings }) => {
+        stored = settings;
+        return { error: null };
+      },
+    );
     const { result } = renderHook(
       () => {
         const settings = useIntegrationSettings("integration");
