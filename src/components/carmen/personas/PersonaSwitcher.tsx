@@ -31,19 +31,18 @@ export function PersonaSwitcher({
   /** The org's character-image editor, shown while a character uses that look. */
   characterEditor?: ReactNode;
 }) {
-  const { personas, loaded, activeKey, choose, save, remove, busy } =
-    useCarmenPersonas();
   const { saveVoice } = useCarmenChoices(
     useOptionalTenant()?.currentTenantId ?? null,
   );
   /**
-   * A new character speaks in its own voice, not the last one's pick. The voice
-   * is written once the pick is stored, and as the character's own voice id
-   * (לילו's Dalit), so Android, which reads the same row, speaks it too.
+   * A new character speaks in its own voice, not the last one's pick: once the
+   * pick is stored, the voice becomes the character's own id (לילו's Dalit),
+   * so Android, which reads the same row, speaks it too.
    */
-  function pick(key: string) {
-    choose(key, { onSuccess: () => saveVoice(personaDefaultVoice(key)) });
-  }
+  const { personas, loaded, activeKey, choose, save, remove, busy } =
+    useCarmenPersonas({
+      onChosen: (key) => saveVoice(personaDefaultVoice(key)),
+    });
   const { userId } = useCurrentUser();
   const { isOwner, isSuperAdmin } = useUserRole();
   const canManageOrg = isOwner || isSuperAdmin;
@@ -101,7 +100,7 @@ export function PersonaSwitcher({
         onKeyDown={(event) => {
           const next = busy ? null : selectWithArrows(event, keys, focusKey);
           if (next && next !== activeKey) {
-            pick(next);
+            choose(next);
           }
         }}
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
@@ -114,7 +113,7 @@ export function PersonaSwitcher({
             focusable={persona.key === focusKey}
             disabled={busy}
             canEdit={loaded && canEditPersona(persona, userId, canManageOrg)}
-            onChoose={() => pick(persona.key)}
+            onChoose={() => choose(persona.key)}
             onEdit={() => setEditing(persona.key)}
           />
         ))}

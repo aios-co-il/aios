@@ -33,7 +33,7 @@ export { canEditPersona, saveTarget, type SaveTarget } from "./personaAccess";
 
 /** The fields a user edits; the key and ownership come from where it is saved. */
 export type PersonaDraft = PersonaProfile & {
-  /** A created character's picture; left out for a built-in, which has its own art. */
+  /** A created character's new picture; left out when unchanged, and for a built-in. */
   imagePath?: string | null;
 };
 

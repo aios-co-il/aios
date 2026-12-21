@@ -47,7 +47,12 @@ export async function signCarmenSkinAvatarForOptions(
 }
 
 /** Carmen's skins with per-skin avatars and the active skin, all tenant-scoped via Carmen's own agent row. */
-export function useCarmenSkins() {
+export function useCarmenSkins({
+  orgOnly = false,
+}: {
+  /** The org's own skin uploads, as the skin editor changes them, never a picked character's. */
+  orgOnly?: boolean;
+} = {}) {
   const { tenantId } = useCurrentTenant();
   const { packId } = useCarmenMinimePack();
   const { style } = useCarmenAvatarStyle();
@@ -56,7 +61,8 @@ export function useCarmenSkins() {
   // Uploads go with the art shown: a pack's in the Mini Me style, else Carmen's.
   const owner = skinUploadOwner(style === "minime" ? packId : null);
   // A created character with its own picture shows its own skins.
-  const ownSkins = personaSkinAvatars(useActivePersona());
+  const persona = useActivePersona();
+  const ownSkins = orgOnly ? null : personaSkinAvatars(persona);
   const skinAvatarsJson = JSON.stringify(
     ownSkins ?? readSkinAvatars(agentQuery.data?.metadata, owner),
   );

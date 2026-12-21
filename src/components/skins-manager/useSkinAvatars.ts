@@ -6,7 +6,7 @@ import { validateAvatarFile } from "@/lib/profileAvatars";
 
 /** Skin avatar lookup and upload/removal, backed by the Carmen skins store. */
 export function useSkinAvatars() {
-  const carmenSkins = useCarmenSkins();
+  const carmenSkins = useCarmenSkins({ orgOnly: true });
   const avatarFor = (slug?: string) =>
     carmenSkins.skins.find((x) => x.slug === slug)?.avatarUrl ||
     getSkinPortrait(slug);

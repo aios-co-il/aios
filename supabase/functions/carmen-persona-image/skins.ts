@@ -28,9 +28,12 @@ export interface SkinRun {
   imagePath: string;
 }
 
-/** Makes every skin; returns how many were stored. Failures are logged, not thrown. */
+/**
+ * Makes every skin; returns how many the character has. A remake keeps the
+ * skins it has until each new one lands; failures are logged, not thrown.
+ */
 export async function makePersonaSkins(run: SkinRun): Promise<number> {
-  const { db, tenantId, personaId, imagePath } = run;
+  const { db, imagePath } = run;
   const { data: picture, error } = await db.storage
     .from(PERSONA_IMAGE_BUCKET)
     .download(imagePath);
@@ -39,10 +42,7 @@ export async function makePersonaSkins(run: SkinRun): Promise<number> {
     return 0;
   }
   const reference = new Uint8Array(await picture.arrayBuffer());
-  const stored: Record<string, string> = {};
-  if (!(await storeSkins(run, stored))) {
-    return 0;
-  }
+  let count = 0;
   for (
     let start = 0;
     start < PERSONA_SKIN_SLUGS.length;
@@ -52,9 +52,10 @@ export async function makePersonaSkins(run: SkinRun): Promise<number> {
     const results = await Promise.allSettled(
       batch.map((slug) => makeSkin(run, slug, reference)),
     );
+    const landed: Record<string, string> = {};
     results.forEach((result, index) => {
       if (result.status === "fulfilled") {
-        stored[batch[index]] = result.value;
+        landed[batch[index]] = result.value;
       } else {
         console.error(
           `[carmen-persona-image] skin ${batch[index]} failed`,
@@ -62,14 +63,16 @@ export async function makePersonaSkins(run: SkinRun): Promise<number> {
         );
       }
     });
-    if (!(await storeSkins(run, stored))) {
-      return Object.keys(stored).length;
+    const stored = await mergeSkins(run, landed);
+    if (stored === null) {
+      return count;
     }
+    count = stored;
   }
   console.log(
-    `[carmen-persona-image] ${personaId}: ${Object.keys(stored).length} of ${PERSONA_SKIN_SLUGS.length} skins`,
+    `[carmen-persona-image] ${run.personaId}: ${count} of ${PERSONA_SKIN_SLUGS.length} skins`,
   );
-  return Object.keys(stored).length;
+  return count;
 }
 
 async function makeSkin(run: SkinRun, slug: string, reference: Uint8Array) {
@@ -84,22 +87,55 @@ async function makeSkin(run: SkinRun, slug: string, reference: Uint8Array) {
   return path;
 }
 
-/** Writes the skins so far; false when the character or its picture is gone or changed. */
-async function storeSkins(run: SkinRun, skins: Record<string, string>) {
-  const { data, error } = await run.db
+/**
+ * Adds the skins that landed to what the character holds now, so a parallel
+ * run's skins stay; returns the skin count, or null when the character or its
+ * picture is gone or changed (a newer picture owns the skins then).
+ */
+async function mergeSkins(
+  run: SkinRun,
+  landed: Record<string, string>,
+): Promise<number | null> {
+  const { data: current, error } = await run.db
     .from("carmen_personas")
-    .update({ skin_paths: skins })
+    .select("skin_paths")
+    .eq("id", run.personaId)
+    .eq("tenant_id", run.tenantId)
+    .eq("image_path", run.imagePath)
+    .maybeSingle();
+  if (error) {
+    console.error("[carmen-persona-image] reading skins failed", error);
+    return null;
+  }
+  if (!current) {
+    console.warn("[carmen-persona-image] picture changed; this run stops");
+    return null;
+  }
+  const merged = { ...asSkinMap(current.skin_paths), ...landed };
+  if (Object.keys(landed).length === 0) {
+    return Object.keys(merged).length;
+  }
+  const { data, error: writeError } = await run.db
+    .from("carmen_personas")
+    .update({ skin_paths: merged })
     .eq("id", run.personaId)
     .eq("tenant_id", run.tenantId)
     .eq("image_path", run.imagePath)
     .select("id");
-  if (error) {
-    console.error("[carmen-persona-image] storing skins failed", error);
-    return false;
+  if (writeError || !data?.length) {
+    console.error("[carmen-persona-image] storing skins failed", writeError);
+    return null;
   }
-  if (!data?.length) {
-    console.warn("[carmen-persona-image] picture changed; this run stops");
-    return false;
-  }
-  return true;
+  return Object.keys(merged).length;
+}
+
+/** A stored skin map, without anything that is not a slug -> path pair. */
+function asSkinMap(value: unknown): Record<string, string> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(
+        Object.entries(value).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      )
+    : {};
 }

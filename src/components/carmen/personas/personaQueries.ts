@@ -109,8 +109,8 @@ export async function savePersona(
   if (!tenantId || !userId) {
     throw new Error("No organization selected");
   }
-  const newPicture =
-    draft.imagePath !== undefined && draft.imagePath !== persona?.imagePath;
+  // The editor leaves the picture out unless the user picked a new one.
+  const newPicture = draft.imagePath !== undefined;
   const fields = {
     display_name: draft.displayName.trim(),
     call_words: draft.callWords,

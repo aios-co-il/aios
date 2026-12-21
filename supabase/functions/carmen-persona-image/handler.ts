@@ -111,8 +111,9 @@ async function storeDraft(
   if (error) {
     throw new Error(`upload failed: ${error.message}`);
   }
-  // Signed as the caller, so the bucket policy checks the org once more.
-  const { data, error: signError } = await deps.asCaller.storage
+  // Signed by the server for the org this request was authorised for, not
+  // the caller's active org, which another tab may have switched meanwhile.
+  const { data, error: signError } = await deps.db.storage
     .from(PERSONA_IMAGE_BUCKET)
     .createSignedUrl(path, SIGNED_LINK_SECONDS);
   if (signError || !data) {

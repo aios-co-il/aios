@@ -16,6 +16,8 @@ export interface World {
   visiblePersona: { id: string; image_path: string | null } | null;
   /** Rows the skin write matches (0: the picture changed). */
   skinWriteRows: number;
+  /** The skins the character holds now. */
+  currentSkins: Record<string, string>;
   uploads: Array<string>;
   skinWrites: Array<Record<string, string>>;
   images: Array<string>;
@@ -29,6 +31,7 @@ export function world(patch: Partial<World> = {}): World {
     capRoom: true,
     visiblePersona: { id: PERSONA, image_path: PICTURE },
     skinWriteRows: 1,
+    currentSkins: {},
     uploads: [],
     skinWrites: [],
     images: [],
@@ -39,7 +42,11 @@ export function world(patch: Partial<World> = {}): World {
 }
 
 /** A query chain that answers with `result` whatever filters it gets. */
-function chain(result: () => unknown, onUpdate?: (row: unknown) => void) {
+function chain(
+  result: () => unknown,
+  onUpdate?: (row: unknown) => void,
+  single: () => unknown = result,
+) {
   const query: Record<string, unknown> = {};
   for (const name of ["select", "eq", "limit"]) {
     query[name] = () => query;
@@ -48,7 +55,7 @@ function chain(result: () => unknown, onUpdate?: (row: unknown) => void) {
     onUpdate?.(row);
     return query;
   };
-  query.maybeSingle = () => Promise.resolve(result());
+  query.maybeSingle = () => Promise.resolve(single());
   query.then = (resolve: (value: unknown) => unknown) =>
     Promise.resolve(result()).then(resolve);
   return query;
@@ -84,10 +91,16 @@ export function deps(w: World): PersonaImageDeps {
               })),
               error: null,
             }),
-            (row) =>
-              w.skinWrites.push({
-                ...(row as { skin_paths: Record<string, string> }).skin_paths,
-              }),
+            (row) => {
+              const skins = (row as { skin_paths: Record<string, string> })
+                .skin_paths;
+              w.skinWrites.push({ ...skins });
+              w.currentSkins = { ...skins };
+            },
+            () => ({
+              data: w.skinWriteRows ? { skin_paths: w.currentSkins } : null,
+              error: null,
+            }),
           ),
     rpc: (name: string, args: { p_kind?: string }) => {
       if (name === "is_super_admin") {
