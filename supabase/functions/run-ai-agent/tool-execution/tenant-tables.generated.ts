@@ -228,6 +228,8 @@ export const TENANT_TABLES: Record<
   signature_documents: { agencyId: false, clientId: true },
   signature_events: { agencyId: false, clientId: false },
   signature_recipients: { agencyId: false, clientId: false },
+  site_chat_messages: { agencyId: false, clientId: false },
+  site_chat_sessions: { agencyId: false, clientId: false },
   site_document_revisions: { agencyId: false, clientId: false },
   site_documents: { agencyId: false, clientId: false },
   site_events: { agencyId: false, clientId: false },
