@@ -2,9 +2,6 @@ import type { Tables } from "../_shared/database.types.ts";
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import { readNotifyStep } from "./notificationRequest.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
 type SendMessageBody = {
   tenantId: string;
   senderUserId: string;
@@ -82,22 +79,11 @@ export async function sendViaActionStep(
     body.phoneNumber = phoneNumber;
   }
 
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/${fnName}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-    },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    console.error(
-      "[manus-notify] send failed",
-      res.status,
-      (await res.text().catch(() => "")).slice(0, 300),
-    );
+  const { error } = await sb.functions.invoke(fnName, { body });
+  if (error) {
+    console.error("[manus-notify] send failed", error.message);
     return false;
   }
+
   return true;
 }

@@ -14,18 +14,16 @@ import { corsHeaders, json } from "./response.ts";
 //
 // Body: { tenant_id, message, chat_id? }
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { loadNotifyReportRecipients } from "../_shared/carmen-report-recipients/load.ts";
 import {
   normalizeNotifyPhone,
   pickNotifyDelivery,
   resolveCarmenNotifyTarget,
 } from "../_shared/carmen-notify-target.ts";
-import type { Database } from "../_shared/database.types.ts";
 import { readNotifyRequest } from "./notificationRequest.ts";
 import { authorizeSecretOrServiceRole } from "../_shared/auth/edge-caller-auth.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 Deno.serve(async (req) => {
@@ -65,9 +63,7 @@ Deno.serve(async (req) => {
     return json({ error: "tenant_id and message are required" }, 400);
   }
 
-  const sb = createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false },
-  });
+  const sb = serviceClient();
 
   // A failed report-list read leaves the staff chain below to decide; each
   // response flags the bypass (JSON drops the field when the list was read).
