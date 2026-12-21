@@ -60,10 +60,21 @@ export function visitorIp(request: Request): string {
   );
 }
 
-/** SHA-256 hex of the IP: the limits need to tell visitors apart, not to keep addresses. */
-export async function hashIp(ip: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
+/**
+ * HMAC-SHA-256 hex of the IP, keyed by a server secret: the limits need to tell visitors apart,
+ * and without the key a stored hash cannot be matched back to an address.
+ */
+export async function hashIp(ip: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const digest = await crypto.subtle.sign(
+    "HMAC",
+    key,
     new TextEncoder().encode(`site-chat:${ip}`),
   );
   return Array.from(new Uint8Array(digest), (b) =>

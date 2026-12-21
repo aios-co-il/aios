@@ -14504,6 +14504,7 @@ export type Database = {
           ip_hash: string
           lead_claimed_at: string | null
           lead_id: string | null
+          lead_phone: string | null
           page: string | null
           tenant_id: string
           updated_at: string
@@ -14514,6 +14515,7 @@ export type Database = {
           ip_hash: string
           lead_claimed_at?: string | null
           lead_id?: string | null
+          lead_phone?: string | null
           page?: string | null
           tenant_id: string
           updated_at?: string
@@ -14524,6 +14526,7 @@ export type Database = {
           ip_hash?: string
           lead_claimed_at?: string | null
           lead_id?: string | null
+          lead_phone?: string | null
           page?: string | null
           tenant_id?: string
           updated_at?: string
@@ -21782,6 +21785,17 @@ export type Database = {
         Args: { _actor_id: string; _actor_kind: string; _tenant_id: string }
         Returns: undefined
       }
+      site_chat_claim_lead: {
+        Args: {
+          p_duplicate_days: number
+          p_max_alerts_day: number
+          p_max_ip_leads_hour: number
+          p_phone: string
+          p_session_id: string
+          p_tenant_id: string
+        }
+        Returns: Json
+      }
       site_chat_claim_turn: {
         Args: {
           p_content: string
@@ -21790,6 +21804,7 @@ export type Database = {
           p_max_session_turns: number
           p_max_tenant_turns_day: number
           p_page: string
+          p_retention_days: number
           p_session_id: string
           p_tenant_id: string
         }

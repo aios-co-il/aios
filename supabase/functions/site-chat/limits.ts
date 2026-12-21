@@ -15,6 +15,18 @@ export const MAX_IP_TURNS_HOUR = 40;
 /** Visitor messages per org in a day: the ceiling on the chat's daily model spend. */
 export const MAX_TENANT_TURNS_DAY = 1500;
 
+/** Leads per IP in an hour: a visitor cannot flood the CRM with made-up contacts. */
+export const MAX_IP_LEADS_HOUR = 3;
+
+/** A phone that made a lead in the last this many days makes no second one. */
+export const DUPLICATE_LEAD_DAYS = 30;
+
+/** WhatsApp alerts per org a day; past it, leads are still created, without an alert. */
+export const MAX_ALERTS_DAY = 20;
+
+/** Conversations older than this are deleted (their leads keep the transcript). */
+export const RETENTION_DAYS = 90;
+
 /** Earlier messages sent to the model with each turn. */
 export const HISTORY_MESSAGES = 24;
 

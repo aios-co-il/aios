@@ -1,9 +1,13 @@
 import type { DbClient } from "../_shared/supabase-clients.ts";
 import {
+  DUPLICATE_LEAD_DAYS,
   HISTORY_MESSAGES,
+  MAX_ALERTS_DAY,
+  MAX_IP_LEADS_HOUR,
   MAX_IP_TURNS_HOUR,
   MAX_SESSION_TURNS,
   MAX_TENANT_TURNS_DAY,
+  RETENTION_DAYS,
   SITE_KEY,
 } from "./limits.ts";
 import type { ChatMessage } from "./llm.ts";
@@ -48,6 +52,7 @@ export async function claimTurn(
     p_max_session_turns: MAX_SESSION_TURNS,
     p_max_ip_turns_hour: MAX_IP_TURNS_HOUR,
     p_max_tenant_turns_day: MAX_TENANT_TURNS_DAY,
+    p_retention_days: RETENTION_DAYS,
   });
   if (error) {
     throw new Error(`claim turn failed: ${error.message}`);
@@ -107,26 +112,45 @@ export async function saveReply(
   }
 }
 
+/** How a lead claim ended: send it (alerting or not), or skip it and why. */
+export type LeadClaim =
+  | { status: "ok"; alert: boolean }
+  | { status: "already" | "ip_limit" | "duplicate" };
+
 /**
- * Claims the conversation's one lead: true for the first caller only (a conditional update), so a
- * repeated or parallel turn cannot create a second lead.
+ * Claims the conversation's one lead for this phone (site_chat_claim_lead): one per
+ * conversation, a few per IP an hour, one per phone in DUPLICATE_LEAD_DAYS, and an alert only
+ * while the org is under its daily alert cap.
  */
 export async function claimLead(
   db: DbClient,
   tenantId: string,
   sessionId: string,
-): Promise<boolean> {
-  const { data, error } = await db
-    .from("site_chat_sessions")
-    .update({ lead_claimed_at: new Date().toISOString() })
-    .eq("tenant_id", tenantId)
-    .eq("id", sessionId)
-    .is("lead_claimed_at", null)
-    .select("id");
+  phone: string,
+): Promise<LeadClaim> {
+  const { data, error } = await db.rpc("site_chat_claim_lead", {
+    p_tenant_id: tenantId,
+    p_session_id: sessionId,
+    p_phone: phone,
+    p_max_ip_leads_hour: MAX_IP_LEADS_HOUR,
+    p_duplicate_days: DUPLICATE_LEAD_DAYS,
+    p_max_alerts_day: MAX_ALERTS_DAY,
+  });
   if (error) {
     throw new Error(`claim lead failed: ${error.message}`);
   }
-  return (data ?? []).length > 0;
+  const result = data as { status?: string; alert?: boolean } | null;
+  if (result?.status === "ok") {
+    return { status: "ok", alert: result.alert === true };
+  }
+  if (
+    result?.status === "already" ||
+    result?.status === "ip_limit" ||
+    result?.status === "duplicate"
+  ) {
+    return { status: result.status };
+  }
+  throw new Error(`claim lead answered ${JSON.stringify(result)}`);
 }
 
 /** Records the created lead on the conversation, or frees the claim (null) so a later turn retries. */
@@ -139,7 +163,9 @@ export async function finishLead(
 ): Promise<void> {
   const { error } = await db
     .from("site_chat_sessions")
-    .update(sent ? { lead_id: leadId } : { lead_claimed_at: null })
+    .update(
+      sent ? { lead_id: leadId } : { lead_claimed_at: null, lead_phone: null },
+    )
     .eq("tenant_id", tenantId)
     .eq("id", sessionId);
   if (error) {

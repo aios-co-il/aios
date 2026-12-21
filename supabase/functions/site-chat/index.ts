@@ -5,19 +5,11 @@
 // the owner. The org comes from site_sites, never from the request; no org data or tool is read.
 import { resolveOpenAIKey } from "../_shared/ai.ts";
 import { corsHeaders } from "../_shared/cors.ts";
-import { serviceClient, type DbClient } from "../_shared/supabase-clients.ts";
-import { alertOwner } from "./alert.ts";
-import { readyLead, sendLead, transcriptText } from "./lead.ts";
-import { askLilo, type LiloAnswer } from "./llm.ts";
+import { serviceClient } from "../_shared/supabase-clients.ts";
+import { askLilo } from "./llm.ts";
 import { checkTurn, hashIp, visitorIp, type ChatTurn } from "./request.ts";
-import {
-  claimLead,
-  claimTurn,
-  finishLead,
-  loadMessages,
-  saveReply,
-  siteTenantId,
-} from "./store.ts";
+import { saveLeadOnce } from "./save-lead.ts";
+import { claimTurn, loadMessages, saveReply, siteTenantId } from "./store.ts";
 
 /** What the visitor sees when a limit stops the chat. */
 const LIMIT_REPLY: Record<string, string> = {
@@ -76,7 +68,10 @@ async function handleTurn(request: Request, turn: ChatTurn): Promise<Response> {
     db,
     tenantId,
     turn,
-    await hashIp(visitorIp(request)),
+    await hashIp(
+      visitorIp(request),
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    ),
   );
   if (claim.status !== "ok") {
     console.warn(`site-chat limit ${claim.status}`);
@@ -99,50 +94,6 @@ async function handleTurn(request: Request, turn: ChatTurn): Promise<Response> {
     session_id: sessionId,
     lead_saved: leadSaved,
   });
-}
-
-/**
- * Creates the conversation's lead the first time Lilo's answer carries a usable one, and alerts
- * the owner. A failed send frees the claim so the next turn retries; a failed alert is logged.
- */
-async function saveLeadOnce(
-  db: DbClient,
-  tenantId: string,
-  sessionId: string,
-  turn: ChatTurn,
-  answer: LiloAnswer,
-): Promise<boolean> {
-  const lead = readyLead(answer.lead);
-  if (!lead || !(await claimLead(db, tenantId, sessionId))) {
-    return false;
-  }
-  let leadId: string | null;
-  try {
-    const transcript = transcriptText(
-      await loadMessages(db, tenantId, sessionId, 200),
-    );
-    leadId = await sendLead(tenantId, lead, transcript, turn.page, {
-      fetch,
-      supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
-      crmIntakeSecret: Deno.env.get("WEBHOOK_LEAD_INTAKE_SECRET") ?? "",
-    });
-  } catch (error) {
-    await finishLead(db, tenantId, sessionId, null, false);
-    console.error(
-      `site-chat lead failed session=${sessionId}:`,
-      error instanceof Error ? error.message : String(error),
-    );
-    return false;
-  }
-  await finishLead(db, tenantId, sessionId, leadId, true);
-  console.log(`site-chat lead sent session=${sessionId} lead=${leadId}`);
-  await alertOwner(db, tenantId, lead).catch((error) =>
-    console.error(
-      "site-chat lead alert failed:",
-      error instanceof Error ? error.message : String(error),
-    ),
-  );
-  return true;
 }
 
 /** A JSON response with CORS headers that is never cached. */

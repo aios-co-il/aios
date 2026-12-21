@@ -82,14 +82,19 @@ export async function sendLead(
   return typeof body?.lead_id === "string" ? body.lead_id : null;
 }
 
-/** The WhatsApp the org's owner gets for each new chat lead. */
+/** The text cut to `max` characters, with an ellipsis when it was longer. */
+function clip(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text || "-";
+}
+
+/** The WhatsApp the org's owner gets for each new chat lead; visitor text is kept short. */
 export function leadAlertText(lead: ReadyLead): string {
   return [
     "ליד חדש מהצ'אט של לילו באתר 🎯",
-    `שם: ${lead.name}`,
+    `שם: ${clip(lead.name, 60)}`,
     `טלפון: ${lead.phone}`,
-    `עסק: ${lead.business || "-"}`,
-    `מה צריך: ${lead.need || "-"}`,
+    `עסק: ${clip(lead.business, 80)}`,
+    `מה צריך: ${clip(lead.need, 200)}`,
     "התמלול המלא בכרטיס הליד.",
   ].join("\n");
 }

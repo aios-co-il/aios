@@ -1,10 +1,10 @@
 import { assertEquals, assertRejects, assertThrows } from "jsr:@std/assert@1";
 
 import { fakeFetch } from "../_shared/testing/fake-fetch.ts";
-import { readyLead, sendLead, transcriptText } from "./lead.ts";
+import { leadAlertText, readyLead, sendLead, transcriptText } from "./lead.ts";
 import { MAX_MESSAGE_CHARS } from "./limits.ts";
 import { parseAnswer } from "./llm.ts";
-import { checkTurn, visitorIp } from "./request.ts";
+import { checkTurn, hashIp, visitorIp } from "./request.ts";
 
 const SESSION = "11111111-2222-3333-4444-555555555555";
 
@@ -145,4 +145,28 @@ Deno.test("sendLead throws when the intake refuses", async () => {
       },
     ),
   );
+});
+
+Deno.test(
+  "hashIp is keyed: the same IP hashes apart under another secret",
+  async () => {
+    const a = await hashIp("1.1.1.1", "secret-a");
+
+    assertEquals(a, await hashIp("1.1.1.1", "secret-a"));
+    assertEquals(a.length, 64);
+    assertEquals(a === (await hashIp("1.1.1.1", "secret-b")), false);
+  },
+);
+
+Deno.test("leadAlertText keeps the visitor's long text short", () => {
+  const text = leadAlertText({
+    name: "א".repeat(200),
+    phone: "0501234567",
+    business: "",
+    need: "ב".repeat(1000),
+  });
+
+  assertEquals(text.includes("א".repeat(61)), false);
+  assertEquals(text.includes("ב".repeat(201)), false);
+  assertEquals(text.includes("עסק: -"), true);
 });
