@@ -67,6 +67,14 @@ BEGIN
 
   NEW.tenant_id := v_line_tenant;
 
+  -- Admin on a line comes only from running the organization or owning the line. An assignment
+  -- is reached through rosters (client_team, campaigner_agencies) that ordinary members edit, so
+  -- it never carries the right to grant access.
+  IF NEW.access_level = 'admin' THEN
+    RAISE EXCEPTION 'wa_line_assignments: an assignment grants view or operate, not admin'
+      USING ERRCODE = 'check_violation';
+  END IF;
+
   IF NEW.scope_type = 'tenant' THEN
     v_scope_tenant := NEW.scope_id;
   ELSIF NEW.scope_type = 'agency' THEN
@@ -236,7 +244,9 @@ CREATE POLICY "Line admins remove assignments"
   TO authenticated
   USING (public.wa_line_my_access_level(integration_id) = 'admin');
 
--- Gateway side. A gateway instance is an AIOS line through tenant_integrations.settings->>'instance_id'.
+-- Gateway side. An AIOS line is bound to a gateway instance only when the gateway files the instance
+-- under the line's organization and the line holds the instance's own API key; naming an instance id
+-- in settings, which members can edit, proves nothing.
 
 -- Each gateway instance of the organization the signed-in gateway session belongs to, with the
 -- user's level on it; instances the user has no level on are left out.
@@ -249,12 +259,15 @@ SET search_path TO 'public'
 AS $$
   SELECT lines.instance_id, max(lines.level)
   FROM (
-    SELECT ti.settings->>'instance_id' AS instance_id,
+    SELECT i.id AS instance_id,
            public.wa_line_access_level(ti.id, _auth_user_id) AS level
     FROM public.tenant_integrations ti
+    JOIN wa_gateway.instances i
+      ON i.id = ti.settings->>'instance_id'
+     AND i.tenant_id = ti.tenant_id
+     AND i."apiKey" = ti.api_key
     WHERE ti.tenant_id = _tenant_id
       AND ti.integration_type = 'manus_wa'
-      AND ti.settings->>'instance_id' IS NOT NULL
   ) lines
   WHERE lines.level IS NOT NULL
   GROUP BY lines.instance_id;
@@ -285,18 +298,66 @@ $$;
 REVOKE ALL ON FUNCTION public.wa_gateway_is_tenant_admin(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.wa_gateway_is_tenant_admin(uuid, uuid) TO service_role;
 
--- Backfill: each gateway instance takes the organization of the one AIOS line that names it.
--- Instances no line names, or that lines of two organizations name, keep tenant_id NULL and
--- stay hidden from tenant-scoped gateway sessions until an admin assigns them.
+-- Backfill: a gateway instance with no organization takes the organization of the AIOS line that
+-- holds its API key (the key only the gateway issues, so the line was really attached to it).
+-- Instances no such line holds, or that lines of two organizations hold, keep tenant_id NULL and
+-- stay hidden from tenant-scoped gateway sessions until aios#2473 attaches them.
 UPDATE wa_gateway.instances i
-SET tenant_id = named.tenant_id
+SET tenant_id = keyed.tenant_id
 FROM (
-  SELECT ti.settings->>'instance_id' AS instance_id, min(ti.tenant_id::text)::uuid AS tenant_id
-  FROM public.tenant_integrations ti
-  WHERE ti.integration_type = 'manus_wa'
-    AND ti.settings->>'instance_id' IS NOT NULL
-  GROUP BY ti.settings->>'instance_id'
+  SELECT k.id AS instance_id, min(ti.tenant_id::text)::uuid AS tenant_id
+  FROM wa_gateway.instances k
+  JOIN public.tenant_integrations ti
+    ON ti.integration_type = 'manus_wa'
+   AND ti.settings->>'instance_id' = k.id
+   AND ti.api_key = k."apiKey"
+  WHERE k.tenant_id IS NULL
+  GROUP BY k.id
   HAVING count(DISTINCT ti.tenant_id) = 1
-) named
-WHERE named.instance_id = i.id
+) keyed
+WHERE keyed.instance_id = i.id
   AND i.tenant_id IS NULL;
+
+-- A line assigned to a campaigner (directly, through an agency or a client's team) reaches the
+-- account whose profile links to that campaigner, so the link is set only by those who run the
+-- campaigner's organization, never by the account itself. Server code (service role, sign-up)
+-- sets it as before; removing a link is always allowed.
+CREATE OR REPLACE FUNCTION public.profiles_guard_campaigner_link()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.campaigner_id IS NOT DISTINCT FROM OLD.campaigner_id THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.campaigner_id IS NULL
+    OR coalesce(auth.jwt() ->> 'role', auth.role(), '') NOT IN ('authenticated', 'anon') THEN
+    RETURN NEW;
+  END IF;
+
+  IF public.is_super_admin(auth.uid())
+    OR EXISTS (
+      SELECT 1
+      FROM public.campaigners c
+      JOIN public.tenant_users tu ON tu.tenant_id = c.tenant_id
+      WHERE c.id = NEW.campaigner_id
+        AND tu.user_id = auth.uid()
+        AND tu.role IN ('owner', 'admin', 'agency_owner', 'team_manager')
+    ) THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'profiles: only an organization owner or manager links an account to a campaigner'
+    USING ERRCODE = 'insufficient_privilege';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.profiles_guard_campaigner_link() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS profiles_guard_campaigner_link ON public.profiles;
+CREATE TRIGGER profiles_guard_campaigner_link
+  BEFORE INSERT OR UPDATE OF campaigner_id ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.profiles_guard_campaigner_link();
