@@ -346,6 +346,15 @@ BEGIN
       WHERE c.id = NEW.campaigner_id
         AND tu.user_id = auth.uid()
         AND tu.role IN ('owner', 'admin', 'agency_owner', 'team_manager')
+    )
+    -- Same owners the profiles update policy lets edit other accounts (user_roles owner).
+    OR EXISTS (
+      SELECT 1
+      FROM public.campaigners c
+      JOIN public.user_roles ur ON ur.tenant_id = c.tenant_id
+      WHERE c.id = NEW.campaigner_id
+        AND ur.user_id = auth.uid()
+        AND ur.role = 'owner'
     ) THEN
     RETURN NEW;
   END IF;

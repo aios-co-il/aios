@@ -240,6 +240,17 @@ BEGIN
     RAISE EXCEPTION 'The owner could not link an account to a campaigner';
   END IF;
 
+  -- An owner by user_roles only (as the profiles update policy allows) links too.
+  INSERT INTO public.user_roles (user_id, role, tenant_id) VALUES (u_campaigner, 'owner', t_own);
+  PERFORM set_config('request.jwt.claim.sub', u_campaigner::text, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.profiles SET campaigner_id = c_team WHERE id = u_team;
+  RESET ROLE;
+  IF (SELECT campaigner_id FROM public.profiles WHERE id = u_team) IS DISTINCT FROM c_team THEN
+    RAISE EXCEPTION 'A user_roles owner could not link an account to a campaigner';
+  END IF;
+  DELETE FROM public.user_roles WHERE user_id = u_campaigner AND tenant_id = t_own;
+
   PERFORM set_config('request.jwt.claim.sub', u_owner::text, true);
   SET LOCAL ROLE authenticated;
   INSERT INTO public.wa_line_assignments (tenant_id, integration_id, scope_type, scope_id, access_level)
