@@ -23,6 +23,7 @@ export function initialDraft(persona: CarmenPersona | null): PersonaDraft {
     personality: persona?.personality ?? "",
     soul: persona?.soul ?? "",
     writingStyle: persona?.writingStyle ?? "",
+    imagePath: persona?.imagePath ?? null,
   };
 }
 

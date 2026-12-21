@@ -43,7 +43,11 @@ export function PersonaCard({
         onClick={() => !disabled && !selected && onChoose()}
         className="flex min-w-0 flex-1 items-center gap-3 text-start"
       >
-        <PersonaLook look={persona.look} builtinKey={persona.builtinKey} />
+        <PersonaLook
+          look={persona.look}
+          builtinKey={persona.builtinKey}
+          imagePath={persona.imagePath}
+        />
         <span className="min-w-0">
           <span className="flex items-center gap-1 font-semibold">
             {persona.displayName}

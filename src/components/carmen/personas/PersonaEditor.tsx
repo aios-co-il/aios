@@ -15,6 +15,7 @@ import {
 } from "./carmenPersonas";
 import { PersonaLookPicker } from "./PersonaLookPicker";
 import { PersonaEditorActions } from "./PersonaEditorActions";
+import { PersonaPictureMaker } from "./PersonaPictureMaker";
 
 interface PersonaEditorProps {
   /** The character to edit, or null to create one. */
@@ -102,7 +103,16 @@ export function PersonaEditor({
         look={draft.look}
         onChange={(look) => update({ look })}
       />
-      {draft.look === "character" && characterEditor}
+      {draft.look === "character" &&
+        (persona?.builtinKey ? (
+          characterEditor
+        ) : (
+          <PersonaPictureMaker
+            persona={persona}
+            imagePath={draft.imagePath ?? null}
+            onChange={(imagePath) => update({ imagePath })}
+          />
+        ))}
       <PersonaToneFields
         mood={draft.mood}
         writingStyle={draft.writingStyle}

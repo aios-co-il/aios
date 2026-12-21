@@ -77,6 +77,7 @@ export const TENANT_TABLES: Record<
   carmen_memory_outbox: { agencyId: false, clientId: false },
   carmen_memory_pointers: { agencyId: false, clientId: false },
   carmen_persona_choices: { agencyId: false, clientId: false },
+  carmen_persona_image_runs: { agencyId: false, clientId: false },
   carmen_personas: { agencyId: false, clientId: false },
   carmen_phone_calls: { agencyId: false, clientId: false },
   carmen_phone_lines: { agencyId: false, clientId: false },

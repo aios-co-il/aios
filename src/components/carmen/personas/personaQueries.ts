@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { mergePersonas, saveTarget } from "./carmenPersonas";
+import { requestPersonaSkins } from "./personaPictures";
 import type { SaveInput } from "./useCarmenPersonas";
 
 /** The org's characters as the user sees them (RLS hides colleagues' own). */
@@ -116,22 +118,36 @@ export async function savePersona(
     personality: draft.personality.trim() || null,
     soul: draft.soul.trim() || null,
     writing_style: draft.writingStyle || null,
+    ...(draft.imagePath === undefined ? {} : { image_path: draft.imagePath }),
   };
   const target = saveTarget(persona, forOrg, userId);
-  const { error } =
+  const { data, error } =
     target.kind === "update"
       ? await supabase
           .from("carmen_personas")
           .update(fields)
           .eq("id", target.rowId)
-      : await supabase.from("carmen_personas").insert({
-          ...fields,
-          tenant_id: tenantId,
-          builtin_key: target.builtinKey,
-          owner_user_id: target.ownerUserId,
-        });
+          .select("id")
+          .single()
+      : await supabase
+          .from("carmen_personas")
+          .insert({
+            ...fields,
+            tenant_id: tenantId,
+            builtin_key: target.builtinKey,
+            owner_user_id: target.ownerUserId,
+          })
+          .select("id")
+          .single();
   if (error) {
     throw error;
+  }
+  // A new picture gets its role skins in its style; the save stands if that fails.
+  if (draft.imagePath && draft.imagePath !== persona?.imagePath) {
+    await requestPersonaSkins(tenantId, data.id).catch((skinError: Error) => {
+      console.error("[savePersona] skins request failed", skinError);
+      toast.error(skinError.message);
+    });
   }
 }
 

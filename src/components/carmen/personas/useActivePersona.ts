@@ -3,6 +3,7 @@ import { useOptionalTenant } from "@/contexts/TenantContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { findPersona } from "./carmenPersonas";
 import { loadChoice, loadPersonas } from "./personaQueries";
+import { skinsArriving } from "./personaPictures";
 import { choiceQueryKey, personasKey } from "./useCarmenPersonas";
 
 /**
@@ -21,6 +22,11 @@ export function useActivePersona() {
   const list = useQuery({
     queryKey: personasKey(tenantId, userId),
     staleTime: 30 * 60 * 1000,
+    // While skins asked for here are being made, they show as they land.
+    refetchInterval: (query) =>
+      skinsArriving((query.state.data ?? []).map((persona) => persona.key))
+        ? 15_000
+        : false,
     queryFn:
       tenantId && userId && choice.data
         ? () => loadPersonas(tenantId, userId)
