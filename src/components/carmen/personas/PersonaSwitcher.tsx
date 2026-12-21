@@ -11,6 +11,8 @@ import { PersonaEditor } from "./PersonaEditor";
 import { selectWithArrows } from "./radioArrowKeys";
 import { canEditPersona } from "./carmenPersonas";
 import { useCarmenPersonas } from "./useCarmenPersonas";
+import { useCarmenChoices } from "@/components/carmen-command/choices/useCarmenChoices";
+import { useOptionalTenant } from "@/contexts/TenantContext";
 
 const HEADING_ID = "carmen-persona-heading";
 
@@ -30,6 +32,14 @@ export function PersonaSwitcher({
 }) {
   const { personas, loaded, activeKey, choose, save, remove, busy } =
     useCarmenPersonas();
+  const { saveVoice } = useCarmenChoices(
+    useOptionalTenant()?.currentTenantId ?? null,
+  );
+  /** A new character speaks in its own voice, not the last one's pick. */
+  function pick(key: string) {
+    choose(key);
+    saveVoice(null);
+  }
   const { userId } = useCurrentUser();
   const { isOwner, isSuperAdmin } = useUserRole();
   const canManageOrg = isOwner || isSuperAdmin;
@@ -87,7 +97,7 @@ export function PersonaSwitcher({
         onKeyDown={(event) => {
           const next = busy ? null : selectWithArrows(event, keys, focusKey);
           if (next && next !== activeKey) {
-            choose(next);
+            pick(next);
           }
         }}
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
@@ -100,7 +110,7 @@ export function PersonaSwitcher({
             focusable={persona.key === focusKey}
             disabled={busy}
             canEdit={loaded && canEditPersona(persona, userId, canManageOrg)}
-            onChoose={() => choose(persona.key)}
+            onChoose={() => pick(persona.key)}
             onEdit={() => setEditing(persona.key)}
           />
         ))}

@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import {
   CARMEN_ROLES,
@@ -12,7 +11,7 @@ import { getSkinPortrait } from "@/lib/carmenSkinPortraits";
 import { getSessionSkin, setSessionSkin } from "@/lib/carmenSessionSkin";
 import { stubRadixPointer } from "@/test/stubRadixPointer";
 import { CarmenSkinSwitcher } from "./CarmenSkinSwitcher";
-import { CarmenSessionVideoCard } from "./CarmenSessionVideoCard";
+import { CarmenSessionPortrait } from "./CarmenSessionPortrait";
 
 const state = vi.hoisted(() => ({
   tenantId: "tenant-a",
@@ -26,13 +25,6 @@ const state = vi.hoisted(() => ({
 vi.mock("@/hooks/useCurrentTenant", () => ({
   useCurrentTenant: () => ({ tenantId: state.tenantId }),
 }));
-vi.mock("@/hooks/useTenantPath", () => ({
-  useTenantPath: () => ({
-    buildPath: (path: string) => `/t/${state.tenantId}/${path}`,
-    isReady: true,
-  }),
-}));
-vi.mock("react-router-dom", () => ({ useNavigate: () => vi.fn() }));
 // The persona pick is its own feature; here no character is picked.
 vi.mock("@/components/carmen/personas/useActivePersona", () => ({
   useActivePersona: () => null,
@@ -92,29 +84,11 @@ beforeEach(() => {
   setSessionSkin("tenant-b", null);
   stubRadixPointer();
 });
-const card = {
-  ref: { current: null },
-  size: 120,
-  style: { left: 0, top: 0, width: 120 },
-  handlers: {
-    onPointerDown: vi.fn(),
-    onPointerMove: vi.fn(),
-    onPointerUp: vi.fn(),
-    onPointerCancel: vi.fn(),
-  },
-  resizeHandle: {
-    onKeyDown: vi.fn(),
-    onPointerDown: vi.fn(),
-    onPointerMove: vi.fn(),
-    onPointerUp: vi.fn(),
-    onPointerCancel: vi.fn(),
-  },
-} satisfies ComponentProps<typeof CarmenSessionVideoCard>["videoCard"];
 function Session() {
   return (
     <>
       <CarmenSkinSwitcher />
-      <CarmenSessionVideoCard videoCard={card} faceState="idle" />
+      <CarmenSessionPortrait faceState="idle" />
     </>
   );
 }

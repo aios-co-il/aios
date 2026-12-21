@@ -88,6 +88,22 @@ export function orgMinimePack(
   return isLiloName(orgAssistantName) ? LILO_MINIME_PACK : CLASSIC_MINIME_PACK;
 }
 
+/**
+ * The pack a picked built-in character draws with, or null to keep the org's
+ * pack: לילו draws as the לילו pack, and Carmen and the Mini Me keep their
+ * own built-in art, so each character looks the same in every org.
+ */
+export function personaMinimePack(
+  builtinKey: string | null | undefined,
+): MinimePackId | null {
+  if (builtinKey === "lilo") {
+    return LILO_MINIME_PACK;
+  }
+  return builtinKey === "carmen" || builtinKey === "minime"
+    ? CLASSIC_MINIME_PACK
+    : null;
+}
+
 /** Role slug used to look up a pack file (members may map to another role). */
 export function minimePackRoleSlug(
   skinSlug: string | undefined | null,

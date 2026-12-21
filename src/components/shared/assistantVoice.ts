@@ -5,6 +5,7 @@ import { useKnownCarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
 import { DEFAULT_ASSISTANT_NAME } from "../../../supabase/functions/_shared/carmen/assistant-name.ts";
 import type { MiniMeGender } from "../../../supabase/functions/_shared/carmen/minime-gender.ts";
 import { BUILTIN_PERSONAS } from "../../../supabase/functions/_shared/carmen/personas.ts";
+import { alwaysFeminine } from "../../../supabase/functions/_shared/carmen/persona-traits.ts";
 
 /** Who a loading line is about: the assistant's name and its Hebrew gender. */
 export interface AssistantVoice {
@@ -15,7 +16,7 @@ export interface AssistantVoice {
 /**
  * The assistant the signed-in user sees on loading screens: the character
  * they picked names it, else the Mini Me under the Mini Me style, else Carmen.
- * Only the Mini Me has a male set; every other look is addressed as female.
+ * Only the Mini Me has a male set; every other look, and לילו, is addressed as female.
  */
 export function useAssistantVoice(): AssistantVoice {
   const style = useKnownCarmenAvatarStyle();
@@ -28,7 +29,7 @@ export function useAssistantVoice(): AssistantVoice {
 
   return {
     name: persona?.displayName.trim() || fallbackName,
-    gender: miniMe ? miniMeGender : "female",
+    gender: miniMe && !alwaysFeminine(persona?.key) ? miniMeGender : "female",
   };
 }
 

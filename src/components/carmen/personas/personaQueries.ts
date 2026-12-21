@@ -51,13 +51,16 @@ export async function loadCustomDisplayName(tenantId: string, userId: string) {
   return data?.custom_display_name ?? null;
 }
 
-/** Records the user's pick; RLS lets a user write only their own row. */
+/**
+ * Records the user's pick and clears their personal name, so a name saved for
+ * one character never renames the next one; RLS lets a user write only their own row.
+ */
 export async function saveChoice(tenantId: string | null, key: string) {
   if (!tenantId) {
     throw new Error("No organization selected");
   }
   const { error } = await supabase.from("carmen_persona_choices").upsert(
-    { tenant_id: tenantId, persona_key: key },
+    { tenant_id: tenantId, persona_key: key, custom_display_name: null },
     {
       onConflict: "tenant_id,user_id",
     },

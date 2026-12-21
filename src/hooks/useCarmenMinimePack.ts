@@ -13,8 +13,10 @@ import {
   ORG_MINIME_PACK_SETTING_KEY,
   type MinimePackId,
   orgMinimePack,
+  personaMinimePack,
 } from "../../supabase/functions/_shared/carmen/minime-packs";
 import { orgAssistantName } from "../../supabase/functions/_shared/carmen/assistant-name.ts";
+import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
 
 const PACK_QUERY_STALE_MS = 5 * 60 * 1000;
 
@@ -23,8 +25,10 @@ export function carmenMinimePackQueryKey(tenantId: string | null | undefined) {
 }
 
 /**
- * The organization's global Mini Me character pack. Unset means לילו when the
- * org's assistant is named לילו, else the classic built-in WebP renders.
+ * The Mini Me character pack the signed-in user sees: the one their picked
+ * character draws with (`personaMinimePack`), else the organization's. The
+ * organization's pack (`orgPackId`, `setPackId`) is unset until an owner
+ * picks one: לילו when the org's assistant is named לילו, else classic.
  */
 export function useCarmenMinimePack() {
   const tenantContext = useOptionalTenant();
@@ -63,12 +67,14 @@ export function useCarmenMinimePack() {
     },
   });
 
-  const packId = orgMinimePack(
+  const persona = useActivePersona();
+  const orgPackId = orgMinimePack(
     query.data,
     agentQuery.data ? orgAssistantName(agentQuery.data) : null,
   );
   return {
-    packId,
+    packId: personaMinimePack(persona?.builtinKey) ?? orgPackId,
+    orgPackId,
     setPackId: (next: MinimePackId) =>
       mutation.mutate({ tenantId, packId: next }),
     saving: mutation.isPending,

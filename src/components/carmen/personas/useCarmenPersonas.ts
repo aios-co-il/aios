@@ -14,6 +14,7 @@ import {
   mergePersonas,
 } from "./carmenPersonas";
 import {
+  customNameQueryKey,
   deletePersona,
   loadChoice,
   loadPersonas,
@@ -51,8 +52,12 @@ export function useCarmenPersonas() {
     onSuccess: async (_data, { scope, key }) => {
       const choiceKey = choiceQueryKey(scope.tenantId, scope.userId);
       // A first read still in flight must not overwrite the new pick.
+      const nameKey = customNameQueryKey(scope.tenantId, scope.userId);
       await queryClient.cancelQueries({ queryKey: choiceKey, exact: true });
+      await queryClient.cancelQueries({ queryKey: nameKey, exact: true });
       queryClient.setQueryData(choiceKey, key);
+      // The pick cleared the personal name (`saveChoice`).
+      queryClient.setQueryData(nameKey, null);
     },
     onError: reportError("בחירת הדמות נכשלה"),
   });
