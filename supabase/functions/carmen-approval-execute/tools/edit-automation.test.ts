@@ -48,3 +48,30 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  "malformed edit steps fail before patching or deleting an active flow",
+  async () => {
+    for (const step of [null, "legacy", 42, false, []]) {
+      await withApproval(
+        { automation_id: "automation-1", name: "Changed", steps: [step] },
+        async (run, db) => {
+          const response = await editAutomation(run);
+
+          assertEquals(response.status, 400);
+          assertEquals(await response.json(), {
+            success: false,
+            result: { error: "invalid_steps" },
+            approval_id: "approval-1",
+          });
+          assertEquals(
+            db.calls
+              .filter((call) => call.method !== "GET")
+              .map((call) => call.url.pathname),
+            ["/rest/v1/agent_approval_queue"],
+          );
+        },
+      );
+    }
+  },
+);

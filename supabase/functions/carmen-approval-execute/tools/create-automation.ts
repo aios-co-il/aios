@@ -9,16 +9,18 @@ import {
 import {
   buildFlowStepRows,
   findStepAgent,
-  type FlowStepInput,
+  flowStepSpecs,
 } from "./flow-steps.ts";
 
 /** Carmen authoring: builds a (disabled) flow automation from the approved spec. */
 export async function createAutomation(run: ApprovalRun): Promise<Response> {
   const { supabase, row } = run;
   const spec = toolInput(run);
-  const steps: Array<FlowStepInput> = Array.isArray(spec.steps)
-    ? spec.steps
-    : [];
+  const steps = flowStepSpecs(Array.isArray(spec.steps) ? spec.steps : []);
+  if (!steps) {
+    return await refuseInput(run, "invalid_steps");
+  }
+
   if (!spec.name || !spec.trigger_type || steps.length === 0) {
     return await refuseInput(run, "invalid_spec");
   }

@@ -29,7 +29,8 @@ Deno.test(
     await withApproval(
       {
         entity_id: 123,
-        entity_type: "facebook_campaign",
+        entity_type: "fb_campaign",
+        run_at: "2026-12-25T10:00:00Z",
         action: "pause",
         notes: { reason: "holiday" },
       },
@@ -44,6 +45,8 @@ Deno.test(
 
         assertEquals("tenant_id" in body && body.tenant_id, "tenant-1");
         assertEquals("entity_id" in body && body.entity_id, "123");
+        assertEquals("entity_type" in body && body.entity_type, "fb_campaign");
+        assertEquals("run_at" in body && body.run_at, "2026-12-25T10:00:00Z");
         assertEquals("timezone" in body && body.timezone, "Asia/Jerusalem");
         assertEquals("notes" in body && body.notes, '{"reason":"holiday"}');
       },

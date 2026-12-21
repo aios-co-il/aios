@@ -1,3 +1,4 @@
+import { z } from "npm:zod@3.25.76";
 import { textOr } from "./input-text.ts";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import { pickCarmenAgent } from "../../_shared/carmen/carmen-agent.ts";
@@ -72,7 +73,7 @@ export function buildFlowStepRows(spec: FlowStepsSpec): Array<FlowStepRow> {
   let parent = trigId,
     sort = 0,
     y = 60;
-  for (const s of flowStepSpecs(spec.steps)) {
+  for (const s of spec.steps.slice(0, 20)) {
     sort++;
     y += 130;
     const id = crypto.randomUUID();
@@ -110,13 +111,31 @@ export function buildFlowStepRows(spec: FlowStepsSpec): Array<FlowStepRow> {
   return stepRows;
 }
 
-/** Legacy malformed step entries become default agent steps, capped before writing. */
-export function flowStepSpecs(steps: Array<unknown>): Array<FlowStepInput> {
-  return steps
-    .slice(0, 20)
-    .map((step) =>
-      step !== null && typeof step === "object" && !Array.isArray(step)
-        ? step
-        : {},
+/** Validate retained approved entries without inventing replacement actions. */
+export function flowStepSpecs(
+  steps: Array<unknown>,
+): Array<FlowStepInput> | null {
+  const parsed = flowStepsSchema.safeParse(steps.slice(0, 20));
+  if (!parsed.success) {
+    console.warn(
+      "[carmen-approval-execute] invalid approved flow steps",
+      parsed.error.issues.map((issue) => issue.path.join(".")),
     );
+    return null;
+  }
+
+  return parsed.data;
 }
+
+const flowStepsSchema = z.array(
+  z
+    .object({
+      type: z.unknown().optional(),
+      config: z.unknown().optional(),
+      skin: z.unknown().optional(),
+      instruction: z.unknown().optional(),
+      action_type: z.unknown().optional(),
+      label: z.unknown().optional(),
+    })
+    .passthrough(),
+);

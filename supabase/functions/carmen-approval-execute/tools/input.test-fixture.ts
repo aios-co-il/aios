@@ -1,3 +1,4 @@
+import { FakeTime } from "jsr:@std/testing@1/time";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
 import type { Json } from "../../_shared/database.types.ts";
 import { fakeSupabaseHttp } from "../../_shared/testing/fake-supabase-http.ts";
@@ -12,6 +13,9 @@ export async function withApproval<T>(
     db: ReturnType<typeof fakeSupabaseHttp>,
   ) => Promise<T>,
 ): Promise<T> {
+  using time = new FakeTime();
+  void time;
+
   const db = fakeSupabaseHttp({
     supabaseUrl: "https://approval.test",
     tables: {
@@ -23,6 +27,7 @@ export async function withApproval<T>(
           id: "automation-1",
           tenant_id: "tenant-1",
           name: "Flow",
+          active: true,
           trigger_type: "manual_command",
         },
       ],

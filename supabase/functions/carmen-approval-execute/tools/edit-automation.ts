@@ -11,6 +11,7 @@ import { loadTenantAutomation } from "./automation-mutations.ts";
 import {
   buildFlowStepRows,
   findStepAgent,
+  flowStepSpecs,
   type FlowStepInput,
 } from "./flow-steps.ts";
 
@@ -18,6 +19,11 @@ import {
 export async function editAutomation(run: ApprovalRun): Promise<Response> {
   const inp = toolInput(run);
   return await recordAttempt(run, async () => {
+    const steps = flowStepSpecs(Array.isArray(inp.steps) ? inp.steps : []);
+    if (!steps) {
+      throw new Error("invalid_steps");
+    }
+
     const auto = await loadTenantAutomation(run, inp);
     const patch = automationPatch(inp);
     if (Object.keys(patch).length) {
@@ -31,11 +37,11 @@ export async function editAutomation(run: ApprovalRun): Promise<Response> {
       }
     }
     let stepsReplaced = 0;
-    if (Array.isArray(inp.steps) && inp.steps.length > 0) {
+    if (steps.length > 0) {
       stepsReplaced = await replaceFlowSteps(
         run,
         inp,
-        inp.steps as Array<FlowStepInput>,
+        steps,
         auto.trigger_type,
       );
     }

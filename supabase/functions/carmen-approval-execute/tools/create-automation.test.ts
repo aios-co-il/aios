@@ -3,15 +3,13 @@ import { createAutomation } from "./create-automation.ts";
 import { withApproval } from "./input.test-fixture.ts";
 
 Deno.test(
-  "approved flow replaces malformed entries with default agent steps before inserting",
+  "approved flow retains explicit actions and serializes structured labels",
   async () => {
     await withApproval(
       {
         name: "Flow",
         trigger_type: "manual_command",
         steps: [
-          null,
-          "legacy",
           { type: "action", config: ["retained"], label: { he: "step" } },
         ],
       },
@@ -28,14 +26,14 @@ Deno.test(
         }
         assertEquals(
           rows.map((row) => row.step_type),
-          ["trigger", "agent", "agent", "action"],
+          ["trigger", "action"],
         );
         assertEquals(
           rows.map((row) => row.tenant_id),
-          Array(4).fill("tenant-1"),
+          Array(2).fill("tenant-1"),
         );
-        assertEquals(rows[3].configuration, { "0": "retained" });
-        assertEquals(rows[3].label, '{"he":"step"}');
+        assertEquals(rows[1].configuration, { "0": "retained" });
+        assertEquals(rows[1].label, '{"he":"step"}');
       },
     );
   },
@@ -56,5 +54,28 @@ Deno.test(
         );
       },
     );
+  },
+);
+
+Deno.test(
+  "malformed create steps fail before any automation write",
+  async () => {
+    for (const step of [null, "legacy", 42, false, []]) {
+      await withApproval(
+        { name: "Flow", trigger_type: "manual_command", steps: [step] },
+        async (run, db) => {
+          const response = await createAutomation(run);
+
+          assertEquals(response.status, 400);
+          assertEquals(await response.json(), { error: "invalid_steps" });
+          assertEquals(
+            db.calls
+              .filter((call) => call.method !== "GET")
+              .map((call) => call.url.pathname),
+            ["/rest/v1/agent_approval_queue"],
+          );
+        },
+      );
+    }
   },
 );
