@@ -70,6 +70,8 @@ import {
 } from "./elevenLabsVoice";
 import { useSavePronunciation } from "./useSavePronunciation";
 import { replyShownThisTurn } from "./chatDedupe";
+import { chatComposerPlaceholder } from "./chatComposerPlaceholder";
+import { ChatEmptyState } from "./ChatEmptyState";
 import { ChatMessageList, type ListedMessage } from "./ChatMessageList";
 import { ProjectFocusBanner } from "./ProjectVoice";
 import { projectInFocus, projectOf } from "@/lib/projectChat";
@@ -191,6 +193,8 @@ interface CarmenChatBarProps {
   sidecarPlaceholder?: string;
   /** Extra controls shown inside the composer, above the input row. */
   composerAccessory?: ReactNode;
+  /** The assistant's picture, shown in the middle of an empty chat. */
+  emptyChatPortrait?: ReactNode;
   /** Open on a new conversation instead of restoring the last one; past chats stay in history. */
   startFresh?: boolean;
   /** Full-width page: the voice controls sit beside the input even in sidecar mode. */
@@ -220,6 +224,7 @@ export const CarmenChatBar = forwardRef<
     browserPanel = null,
     sidecarPlaceholder,
     composerAccessory,
+    emptyChatPortrait,
     startFresh = false,
     wide = false,
   },
@@ -2145,19 +2150,14 @@ export const CarmenChatBar = forwardRef<
   // The side column is narrow: there the microphone mode and voice live in the "+" menu.
   const narrowColumn = isSidecar && !wide;
   const inlineVoiceSelects = narrowColumn ? "hidden" : "hidden sm:flex";
-  const composerPlaceholder = isSidecar
-    ? (sidecarPlaceholder ?? "תיאור תיקון / בקשה למסך הנוכחי…")
-    : isTranscribing
-      ? "ממללת…"
-      : isTranscribeRecording
-        ? "מקליטה לתמלול…"
-        : isConvMode
-          ? isRealtime
-            ? "שיחה חיה"
-            : "פותחת…"
-          : isShared
-            ? "הודעה למרחב המשותף…"
-            : `כתוב ל${assistantName}…`;
+  const composerPlaceholder = chatComposerPlaceholder({
+    sidecarPlaceholder: isSidecar ? (sidecarPlaceholder ?? null) : undefined,
+    isTranscribing,
+    isTranscribeRecording,
+    liveVoice: isConvMode ? (isRealtime ? "live" : "opening") : null,
+    isShared,
+    assistantName,
+  });
 
   return (
     <div className="cc-panel cc-talkbar flex h-full min-h-0 flex-col overflow-hidden">
@@ -2184,13 +2184,11 @@ export const CarmenChatBar = forwardRef<
             className="cc-chat-scroll cc-scroll min-h-0 flex-1 space-y-3 p-3"
           >
             {visibleMessages.length === 0 && !streamingText && (
-              <p className="py-8 text-center text-sm text-[var(--cc-text-dim)]">
-                {isSidecar
-                  ? "אני כאן איתך. אפשר לכתוב לי או לשלוח הודעה קולית, ולהמשיך לעבוד במערכת."
-                  : isShared
-                    ? "מרחב משותף (קולבוריישן) — כולם שומעים, ורואים גם תקשורת בין האייג׳נטים. נפתח רק כאן."
-                    : `שיחה ישירה — רק אתה והאייג׳נט שנבחר. בלי הודעות מ${assistantName} או ממושבים אחרים.`}
-              </p>
+              <ChatEmptyState
+                kind={isSidecar ? "sidecar" : isShared ? "shared" : "direct"}
+                assistantName={assistantName}
+                portrait={emptyChatPortrait}
+              />
             )}
             <ChatMessageList
               messages={visibleMessages}
