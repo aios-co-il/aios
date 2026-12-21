@@ -10,7 +10,6 @@ export function usePersonalKeyRemoval(userId: string | undefined) {
   return useMutation({
     // Removal is a current decision; never replay it against a replacement key.
     networkMode: "always",
-    retry: false,
     mutationFn: async () => {
       if (!userId) {
         throw new Error("לא מחובר");
