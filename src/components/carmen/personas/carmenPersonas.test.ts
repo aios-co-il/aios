@@ -231,6 +231,8 @@ function row(fields: Partial<PersonaRow>): PersonaRow {
     personality: null,
     soul: null,
     writing_style: null,
+    image_path: null,
+    skin_paths: {},
     updated_by: null,
     created_at: "2026-11-12T00:00:00Z",
     updated_at: "2026-11-12T00:00:00Z",

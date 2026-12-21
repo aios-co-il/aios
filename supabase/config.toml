@@ -197,6 +197,10 @@ verify_jwt = false
 entrypoint = "./functions/carmen-brain-connections/entry.ts"
 verify_jwt = false
 
+[functions.carmen-persona-image]
+entrypoint = "./functions/carmen-persona-image/entry.ts"
+verify_jwt = true
+
 [functions.carmen-project-grok-settings]
 entrypoint = "./functions/carmen-project-grok-settings/entry.ts"
 verify_jwt = false

@@ -55,8 +55,20 @@ describe("PersonaSwitcher", () => {
     render(withTestQuery(<PersonaSwitcher />));
     expect(screen.getAllByRole("radio", { checked: false })).toHaveLength(4);
     await user.click(screen.getByRole("radio", { name: /לילו/ }));
-    expect(state.choose).toHaveBeenCalledWith("lilo");
-    // לילו speaks in her own voice, not the voice picked for the last character.
+    expect(state.choose).toHaveBeenCalledWith("lilo", expect.anything());
+    // The voice waits for the stored pick, then becomes לילו's own Dalit, not
+    // the voice picked for the last character.
+    expect(state.saveVoice).not.toHaveBeenCalled();
+    state.choose.mock.calls[0][1].onSuccess();
+    expect(state.saveVoice).toHaveBeenCalledWith("dalit");
+  });
+
+  it("clears the voice for a character without its own one", async () => {
+    state.activeKey = "lilo";
+    const user = userEvent.setup();
+    render(withTestQuery(<PersonaSwitcher />));
+    await user.click(screen.getByRole("radio", { name: /כרמן/ }));
+    state.choose.mock.calls[0][1].onSuccess();
     expect(state.saveVoice).toHaveBeenCalledWith(null);
   });
 
@@ -95,7 +107,7 @@ describe("PersonaSwitcher", () => {
     render(withTestQuery(<PersonaSwitcher />));
     screen.getByRole("radio", { name: /כרמן/ }).focus();
     await user.keyboard("{ArrowDown}");
-    expect(state.choose).toHaveBeenCalledWith("lilo");
+    expect(state.choose).toHaveBeenCalledWith("lilo", expect.anything());
   });
 
   it("moves from the first card when nothing is picked yet", async () => {
@@ -103,7 +115,7 @@ describe("PersonaSwitcher", () => {
     render(withTestQuery(<PersonaSwitcher />));
     screen.getByRole("radio", { name: /כרמן/ }).focus();
     await user.keyboard("{ArrowUp}");
-    expect(state.choose).toHaveBeenCalledWith("aios");
+    expect(state.choose).toHaveBeenCalledWith("aios", expect.anything());
   });
 
   it("does not open an editor before the stored characters load", () => {

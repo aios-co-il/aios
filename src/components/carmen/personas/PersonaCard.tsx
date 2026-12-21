@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { CarmenPersona } from "./carmenPersonas";
 import { PersonaLook } from "./PersonaLook";
+import { PERSONA_SKIN_COUNT } from "./personaPictures";
 
 interface PersonaCardProps {
   persona: CarmenPersona;
@@ -43,7 +44,11 @@ export function PersonaCard({
         onClick={() => !disabled && !selected && onChoose()}
         className="flex min-w-0 flex-1 items-center gap-3 text-start"
       >
-        <PersonaLook look={persona.look} builtinKey={persona.builtinKey} />
+        <PersonaLook
+          look={persona.look}
+          builtinKey={persona.builtinKey}
+          imagePath={persona.imagePath}
+        />
         <span className="min-w-0">
           <span className="flex items-center gap-1 font-semibold">
             {persona.displayName}
@@ -54,6 +59,8 @@ export function PersonaCard({
               ? `נקרא: ${persona.callWords.join(", ")}`
               : "בלי מילת הפעלה"}
             {persona.ownerUserId && " · רק אצלי"}
+            {skinsMissing(persona) &&
+              ` · סקינים ${Object.keys(persona.skinPaths).length}/${PERSONA_SKIN_COUNT}`}
           </span>
         </span>
       </button>
@@ -68,5 +75,13 @@ export function PersonaCard({
         <Pencil className="h-4 w-4" />
       </Button>
     </div>
+  );
+}
+
+/** A character with its own picture whose role skins are not all made yet. */
+function skinsMissing(persona: CarmenPersona) {
+  return (
+    !!persona.imagePath &&
+    Object.keys(persona.skinPaths).length < PERSONA_SKIN_COUNT
   );
 }

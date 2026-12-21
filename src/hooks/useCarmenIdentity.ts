@@ -26,6 +26,10 @@ import {
 import { placeholderDataForTenantInQueryKey } from "@/lib/queryPlaceholderSameTenant";
 import { useMemo } from "react";
 import { skinUploadOwner } from "../../supabase/functions/_shared/carmen/skin-uploads.ts";
+import {
+  personaPicturePath,
+  personaSkinAvatars,
+} from "@/lib/personaSkinAvatars";
 
 /** True only when the active session skin has a stored org upload (not the main Carmen avatar). */
 export function carmenSkinHasUpload(
@@ -50,9 +54,13 @@ export function useCarmenIdentity() {
   // The org's character pack (לילו) replaces the built-in Carmen art, main and skins,
   // and brings its own uploaded skin images.
   const { packId } = useCarmenMinimePack();
+  // A created character with its own picture brings its own skins instead.
+  const ownPicture = personaPicturePath(persona);
   const skinAvatars = useMemo(
-    () => readSkinAvatars(agentQuery.data?.metadata, skinUploadOwner(packId)),
-    [agentQuery.data?.metadata, packId],
+    () =>
+      personaSkinAvatars(persona) ??
+      readSkinAvatars(agentQuery.data?.metadata, skinUploadOwner(packId)),
+    [persona, agentQuery.data?.metadata, packId],
   );
   const baseIdentity = useMemo(
     () =>
@@ -91,7 +99,9 @@ export function useCarmenIdentity() {
     undefined;
   const defaultPortrait =
     packPortrait ?? getSkinPortrait(activeSkin, activeName);
-  const skinPath = activeSkin ? skinAvatars[activeSkin]?.avatarPath : undefined;
+  const skinPath =
+    (activeSkin ? skinAvatars[activeSkin]?.avatarPath : undefined) ??
+    ownPicture;
   const skinAvatar = useQuery({
     queryKey: ["carmen-skin-avatar", tenantId, skinPath],
     enabled: !!tenantId && !!skinPath,
@@ -131,7 +141,7 @@ export function useCarmenIdentity() {
     /** Skin upload only — org main avatar must not override Mini Me in chat. */
     custom: carmenSkinHasUpload(skinPath, skinUploadUrl),
     /** The picture is the pack's full-body character art (לילו), not a head-and-shoulders portrait. */
-    packArt: !skinUploadUrl && !!packPortrait,
+    packArt: ownPicture ? !!skinUploadUrl : !skinUploadUrl && !!packPortrait,
     /** The org Carmen identity image from settings, without the user's session skin. */
     identityPortrait: identityPortrait || CARMEN_CHARACTER,
     identityCustom:

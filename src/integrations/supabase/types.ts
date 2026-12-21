@@ -4714,6 +4714,38 @@ export type Database = {
           },
         ]
       }
+      carmen_persona_image_runs: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          tenant_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "carmen_persona_image_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       carmen_personas: {
         Row: {
           builtin_key: string | null
@@ -4721,11 +4753,13 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          image_path: string | null
           intro_line: string | null
           look: string
           mood: string | null
           owner_user_id: string | null
           personality: string | null
+          skin_paths: Json
           soul: string | null
           tenant_id: string
           updated_at: string
@@ -4738,11 +4772,13 @@ export type Database = {
           created_at?: string
           display_name: string
           id?: string
+          image_path?: string | null
           intro_line?: string | null
           look?: string
           mood?: string | null
           owner_user_id?: string | null
           personality?: string | null
+          skin_paths?: Json
           soul?: string | null
           tenant_id: string
           updated_at?: string
@@ -4755,11 +4791,13 @@ export type Database = {
           created_at?: string
           display_name?: string
           id?: string
+          image_path?: string | null
           intro_line?: string | null
           look?: string
           mood?: string | null
           owner_user_id?: string | null
           personality?: string | null
+          skin_paths?: Json
           soul?: string | null
           tenant_id?: string
           updated_at?: string
@@ -20110,6 +20148,15 @@ export type Database = {
           p_min_interval_seconds: number
           p_requested_by?: string
           p_tenant_id: string
+        }
+        Returns: boolean
+      }
+      claim_carmen_persona_image_run: {
+        Args: {
+          p_cap: number
+          p_kind: string
+          p_tenant_id: string
+          p_user_id: string
         }
         Returns: boolean
       }

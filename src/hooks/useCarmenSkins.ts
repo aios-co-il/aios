@@ -13,8 +13,11 @@ import { setSessionSkin, useSessionSkin } from "@/lib/carmenSessionSkin";
 import {
   readSkinAvatars,
   signProfileImage,
+  type SkinAvatarMap,
   uploadProfileImage,
 } from "@/lib/profileAvatars";
+import { personaSkinAvatars } from "@/lib/personaSkinAvatars";
+import { useActivePersona } from "@/components/carmen/personas/useActivePersona";
 import { useCarmenAgentQuery } from "@/lib/carmenAgentQuery";
 import { useCarmenAvatarStyle } from "./useCarmenAvatarStyle";
 import { useCarmenMinimePack } from "./useCarmenMinimePack";
@@ -52,8 +55,10 @@ export function useCarmenSkins() {
 
   // Uploads go with the art shown: a pack's in the Mini Me style, else Carmen's.
   const owner = skinUploadOwner(style === "minime" ? packId : null);
+  // A created character with its own picture shows its own skins.
+  const ownSkins = personaSkinAvatars(useActivePersona());
   const skinAvatarsJson = JSON.stringify(
-    readSkinAvatars(agentQuery.data?.metadata, owner),
+    ownSkins ?? readSkinAvatars(agentQuery.data?.metadata, owner),
   );
   const skinsQuery = useQuery({
     queryKey: carmenSkinsOptionsQueryKey(
@@ -88,7 +93,7 @@ export function useCarmenSkins() {
           bySlug.set(row.slug, row as Row);
         }
       }
-      const avatars = readSkinAvatars(agentQuery.data?.metadata, owner);
+      const avatars = JSON.parse(skinAvatarsJson) as SkinAvatarMap;
       return Promise.all(
         [...bySlug.values()].map(async (r) => {
           const signedUrl = await signCarmenSkinAvatarForOptions(

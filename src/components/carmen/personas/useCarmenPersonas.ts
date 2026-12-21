@@ -22,10 +22,7 @@ import {
   savePersona,
 } from "./personaQueries";
 
-/**
- * The characters the signed-in user can pick in the current org, the one they
- * picked, and the writes that change them.
- */
+/** The characters the user can pick in the org, their pick, and the writes. */
 export function useCarmenPersonas() {
   const { tenantId } = useCurrentTenant();
   const { userId } = useCurrentUser();
@@ -91,7 +88,8 @@ export function useCarmenPersonas() {
     loaded: list.isSuccess,
     active: findPersona(personas, choice.data),
     activeKey: choice.data ?? null,
-    choose: (key: string) => choose.mutate({ scope, key }),
+    choose: (key: string, options?: { onSuccess?: () => void }) =>
+      choose.mutate({ scope, key }, options),
     save: (input: SaveInput, options?: { onSuccess?: () => void }) =>
       save.mutate({ ...input, scope }, options),
     remove: (rowId: string, options?: { onSuccess?: () => void }) =>

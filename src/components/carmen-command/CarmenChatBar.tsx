@@ -2004,7 +2004,7 @@ export const CarmenChatBar = forwardRef<
 
   const selectVoice = useCallback(
     async (voice: CarmenVoice | null) => {
-      saveVoice(voice);
+      const spoken = saveVoice(voice);
       if (!convModeRef.current || !realtimeRef.current) {
         return;
       }
@@ -2013,7 +2013,7 @@ export const CarmenChatBar = forwardRef<
       realtimeRef.current = null;
       setIsRealtime(false);
       onFaceState("idle");
-      const restarted = await beginRealtime(voice);
+      const restarted = await beginRealtime(spoken);
       if (!restarted && convModeRef.current) {
         const fail = onRealtimeUnavailable(assistantName);
         toast({

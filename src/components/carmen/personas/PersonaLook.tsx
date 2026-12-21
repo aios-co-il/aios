@@ -1,12 +1,16 @@
 import { useContext } from "react";
 import { CarmenOrb } from "@/components/carmen/CarmenOrb";
 import { MiniMe } from "@/components/carmen/MiniMe/MiniMe";
-import { MiniMePackContext } from "@/components/carmen/MiniMe/miniMePack";
+import {
+  MiniMePackContext,
+  OrgMiniMePackContext,
+} from "@/components/carmen/MiniMe/miniMePack";
 import { CarmenPortrait } from "@/components/carmen-profile/CarmenPortrait";
 import type { CarmenAvatarStyle } from "@/hooks/useCarmenAvatarStyle";
 import { useCarmenIdentity } from "@/hooks/useCarmenIdentity";
 import { CARMEN_CHARACTER } from "@/lib/agentSeats";
 import { getSkinPortrait } from "@/lib/carmenSkinPortraits";
+import { PersonaOwnPicture } from "./PersonaOwnPicture";
 import { personaMinimePack } from "../../../../supabase/functions/_shared/carmen/minime-packs";
 
 /**
@@ -17,13 +21,20 @@ import { personaMinimePack } from "../../../../supabase/functions/_shared/carmen
 export function PersonaLook({
   look,
   builtinKey,
+  imagePath,
 }: {
   look: CarmenAvatarStyle;
   builtinKey?: string | null;
+  /** A created character's own picture, shown in the illustrated look. */
+  imagePath?: string | null;
 }) {
   // The org's own Carmen image, as the app shows it; its name is the user's pick, so it is left out.
   const { image, custom, portraitSignedStorage } = useCarmenIdentity();
-  const shownPack = useContext(MiniMePackContext);
+  // A created character wears the org's pack once picked, so it previews that one.
+  const orgPack = useContext(OrgMiniMePackContext);
+  if (look === "character" && imagePath) {
+    return <PersonaOwnPicture path={imagePath} />;
+  }
   if (look === "character") {
     return builtinKey === "carmen" ? (
       <CarmenPortrait
@@ -42,7 +53,7 @@ export function PersonaLook({
   if (look === "minime") {
     return (
       <MiniMePackContext.Provider
-        value={personaMinimePack(builtinKey) ?? shownPack}
+        value={personaMinimePack(builtinKey) ?? orgPack}
       >
         <MiniMe className="w-12" />
       </MiniMePackContext.Provider>

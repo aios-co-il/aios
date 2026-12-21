@@ -42,6 +42,16 @@ describe("useCarmenVoicePick", () => {
     expect(picked.result.current.voice).toBe("cedar");
   });
 
+  it("stores a pick and returns the voice that speaks, the character's own for none", () => {
+    state.personaKey = "lilo";
+    const { result } = renderHook(() => useCarmenVoicePick("tenant-a"));
+
+    expect(result.current.saveVoice(null)).toBe("dalit");
+    expect(result.current.saveVoice("cedar")).toBe("cedar");
+    expect(state.saveVoice).toHaveBeenCalledWith(null);
+    expect(state.saveVoice).toHaveBeenCalledWith("cedar");
+  });
+
   it("reads the stored voice, and an id this app does not know as no pick", () => {
     state.voice = "cedar";
     const known = renderHook(() => useCarmenVoicePick("tenant-a"));
