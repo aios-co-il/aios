@@ -281,6 +281,14 @@ verify_jwt = false
 entrypoint = "./functions/meeting-summary-sweep/entry.ts"
 verify_jwt = true
 
+[functions.meeting-summary-grok-persist]
+entrypoint = "./functions/meeting-summary-grok-persist/entry.ts"
+verify_jwt = true
+
+[functions.meeting-summary-grok-sweep]
+entrypoint = "./functions/meeting-summary-grok-sweep/entry.ts"
+verify_jwt = true
+
 # Called from pg_cron with the service-role key; the handler checks it.
 [functions.cursor-handoff-sweep]
 entrypoint = "./functions/cursor-handoff-sweep/entry.ts"

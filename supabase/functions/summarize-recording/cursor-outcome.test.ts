@@ -44,3 +44,20 @@ Deno.test("a summary sent to Cursor returns its pending response", async () => {
   assert(res);
   assertEquals((await res.json()).channel, "cursor");
 });
+
+Deno.test(
+  "a summary accepted by Grok Bot returns grok_bot channel",
+  async () => {
+    const res = cursorSummaryResponse(
+      {
+        ok: true,
+        conversation_id: "",
+        session_id: "job-id",
+        external_url: null,
+      },
+      CORS,
+    );
+    assert(res);
+    assertEquals((await res.json()).channel, "grok_bot");
+  },
+);
