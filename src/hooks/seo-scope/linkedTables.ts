@@ -10,10 +10,6 @@ export function pickLinkedSeoTables(
   } | null,
   clientId: string,
 ) {
-  /** Read the legacy client pin from stored table settings. */
-  function settingsClientId(table: { integration_settings?: unknown }) {
-    return seoLinkSettingsSchema.parse(table.integration_settings).clientId;
-  }
   const seoSettings = seoLinkSettingsSchema.parse(
     seoTable?.integration_settings,
   );
@@ -22,21 +18,6 @@ export function pickLinkedSeoTables(
   // Keep this client's tables (any accessible tenant) plus the explicitly
   // saved link. Do not offer every Analytics property in the tenant —
   // a link to another client's table 403s for campaigners.
-  /** Keep this client's table or the table explicitly saved for it. */
-  function forThisClient(
-    table: {
-      id: string;
-      client_id?: string | null;
-      integration_settings?: unknown;
-    },
-    savedId: string | null,
-  ) {
-    return (
-      table.client_id === clientId ||
-      settingsClientId(table) === clientId ||
-      (!!savedId && table.id === savedId)
-    );
-  }
   const gaTables = all
     .filter(
       (t) =>
@@ -52,6 +33,27 @@ export function pickLinkedSeoTables(
     )
     .map(withSeoTableSettings);
   return { gaTables, gscTables };
+
+  /** Read the legacy client pin from stored table settings. */
+  function settingsClientId(table: { integration_settings?: unknown }) {
+    return seoLinkSettingsSchema.parse(table.integration_settings).clientId;
+  }
+
+  /** Keep this client's table or the table explicitly saved for it. */
+  function forThisClient(
+    table: {
+      id: string;
+      client_id?: string | null;
+      integration_settings?: unknown;
+    },
+    savedId: string | null,
+  ) {
+    return (
+      table.client_id === clientId ||
+      settingsClientId(table) === clientId ||
+      (!!savedId && table.id === savedId)
+    );
+  }
 }
 
 export type SeoCrmTableRow = Pick<

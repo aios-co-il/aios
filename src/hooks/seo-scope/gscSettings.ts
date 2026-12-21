@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { isRecord } from "../../../supabase/functions/_shared/is-record";
 
 /** Read the fields used to select and display an existing Search Console connection. */
 export function readGscSettings(value: unknown) {
@@ -15,13 +14,14 @@ const siteSchema = z
 
 const clientSites = z
   .unknown()
-  .refine(isRecord)
   .transform(
     (entries) =>
       new Map(
-        Object.entries(entries).flatMap(
-          ([key, value]): Array<[string, string]> =>
-            typeof value === "string" ? [[key, value]] : [],
+        (z.record(z.unknown()).safeParse(entries).success
+          ? Object.entries(entries ?? {})
+          : []
+        ).flatMap(([key, value]): Array<[string, string]> =>
+          typeof value === "string" ? [[key, value]] : [],
         ),
       ),
   )
