@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useUserRole } from "@/hooks/useUserRole";
+import { MeetingSummaryGrokCard } from "../project-routes/MeetingSummaryGrokCard";
 import { ProjectRoutesCard } from "../project-routes/ProjectRoutesCard";
 import { groupLabel } from "@/lib/agentChannelRouting";
 import type {
@@ -124,7 +125,13 @@ export function BrainConnectionsTab() {
           {byType(type).map(card)}
         </div>
       ))}
-      {isSuperAdmin && <ProjectRoutesCard tenantId={tenantId} />}
+      {/* Grok meeting-summary webhook URL/secret: super admin only (David external bot). */}
+      {isSuperAdmin && (
+        <>
+          <MeetingSummaryGrokCard tenantId={tenantId} />
+          <ProjectRoutesCard tenantId={tenantId} />
+        </>
+      )}
       {modelDialog && (
         <ModelBrainDialog
           tenantId={tenantId}
