@@ -75,7 +75,7 @@ Deno.test(
     await Promise.all(w.background);
     const last = w.skinWrites.at(-1) ?? {};
     assertEquals(Object.keys(last).sort(), [...PERSONA_SKIN_SLUGS].sort());
-    assertEquals(w.skinWrites[0], {});
+    assertEquals(w.skinWrites.length, 3);
     for (const path of Object.values(last)) {
       assertEquals(
         path.startsWith(`${TENANT}/agent-avatars/personas/${PERSONA}/`),
@@ -85,9 +85,24 @@ Deno.test(
   },
 );
 
+Deno.test(
+  "a remake keeps the skins the character has until new ones land",
+  async () => {
+    const kept = `${TENANT}/agent-avatars/personas/${PERSONA}/cfo-old.png`;
+    const w = world({ currentSkins: { cfo: kept, extra: "x" } });
+    const failing = deps(w);
+    failing.makeImage = () => Promise.reject(new Error("model down"));
+    await handlePersonaImage(skins, failing);
+    await Promise.all(w.background);
+    assertEquals(w.currentSkins, { cfo: kept, extra: "x" });
+    assertEquals(w.skinWrites.length, 0);
+  },
+);
+
 Deno.test("stops when the character's picture changed meanwhile", async () => {
   const w = world({ skinWriteRows: 0 });
   await handlePersonaImage(skins, deps(w));
   await Promise.all(w.background);
-  assertEquals(w.images.length, 0);
+  assertEquals(w.skinWrites.length, 0);
+  assertEquals(w.images.length, 4);
 });

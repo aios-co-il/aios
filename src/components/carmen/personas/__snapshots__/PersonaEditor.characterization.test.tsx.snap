@@ -65,7 +65,7 @@ exports[`PersonaEditor characterization > saves the draft with parsed call words
           "nova",
         ],
         "displayName": "נובה",
-        "imagePath": null,
+        "imagePath": undefined,
         "introLine": "",
         "look": "minime",
         "mood": null,

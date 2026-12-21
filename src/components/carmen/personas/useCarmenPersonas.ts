@@ -21,9 +21,15 @@ import {
   saveChoice,
   savePersona,
 } from "./personaQueries";
+import { skinsArriving } from "./personaPictures";
 
 /** The characters the user can pick in the org, their pick, and the writes. */
-export function useCarmenPersonas() {
+export function useCarmenPersonas({
+  onChosen,
+}: {
+  /** Runs once a pick is stored, even if the picker closed meanwhile. */
+  onChosen?: (key: string) => void;
+} = {}) {
   const { tenantId } = useCurrentTenant();
   const { userId } = useCurrentUser();
   const queryClient = useQueryClient();
@@ -31,6 +37,8 @@ export function useCarmenPersonas() {
   const list = useQuery({
     queryKey: personasKey(tenantId, userId),
     staleTime: 30 * 60 * 1000,
+    refetchInterval: (query) =>
+      skinsArriving(query.state.data ?? []) ? 15_000 : false,
     queryFn:
       tenantId && userId ? () => loadPersonas(tenantId, userId) : skipToken,
   });
@@ -55,6 +63,7 @@ export function useCarmenPersonas() {
       queryClient.setQueryData(choiceKey, key);
       // The pick cleared the personal name (`saveChoice`).
       queryClient.setQueryData(nameKey, null);
+      onChosen?.(key);
     },
     onError: reportError("בחירת הדמות נכשלה"),
   });
@@ -88,8 +97,7 @@ export function useCarmenPersonas() {
     loaded: list.isSuccess,
     active: findPersona(personas, choice.data),
     activeKey: choice.data ?? null,
-    choose: (key: string, options?: { onSuccess?: () => void }) =>
-      choose.mutate({ scope, key }, options),
+    choose: (key: string) => choose.mutate({ scope, key }),
     save: (input: SaveInput, options?: { onSuccess?: () => void }) =>
       save.mutate({ ...input, scope }, options),
     remove: (rowId: string, options?: { onSuccess?: () => void }) =>

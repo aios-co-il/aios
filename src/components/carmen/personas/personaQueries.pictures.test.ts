@@ -66,7 +66,8 @@ describe("savePersona with a picture", () => {
   it("does not make the skins again when the picture did not change", async () => {
     await savePersona("t1", "u1", {
       persona: saved,
-      draft: initialDraft(saved),
+      // The editor sends no picture when the opened one was kept.
+      draft: { ...initialDraft(saved), imagePath: undefined },
       forOrg: false,
     });
     expect(state.requestSkins).not.toHaveBeenCalled();
