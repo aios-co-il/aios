@@ -2,7 +2,7 @@
 // when it is on, what the org's agent would send out or change on a lead's status
 // waits in agent_approval_queue. An approved row runs through
 // carmen-approval-execute and run-ai-agent's execute_approved.
-import { loadOutboundApprovalRequired } from "../../_shared/carmen/approvals/outbound-setting.ts";
+import { loadOutboundApprovalRequired } from "../../_shared/carmen/approvals/load-outbound-setting.ts";
 import type { ToolExecutionContext } from "../tool-context.ts";
 import { describeOutboundAction, waitsForOrgApproval } from "./actions.ts";
 import { queueOrgApproval } from "./queue.ts";
