@@ -19,6 +19,7 @@ Deno.test(
     await markUnanswered(f.context.supabase, {
       id: "request",
       tenant_id: "t1",
+      created_at: "2026-12-22T08:00:00.123456+00:00",
       summary_job: JOB,
     });
 
@@ -27,6 +28,15 @@ Deno.test(
     const query = new URL(f.calls[0].url).searchParams;
     assertEquals(query.get("tenant_id"), "eq.t1");
     assertEquals(query.get("id"), "eq.rec-1");
+    // Dated by the request, and only while no summary was saved after it.
+    assertEquals(
+      query.get("or"),
+      '(summary_generated_at.is.null,summary_generated_at.lt."2026-12-22T08:00:00.123456+00:00")',
+    );
+    assertEquals(
+      (f.calls[0].body as Record<string, unknown>).summary_failed_at,
+      "2026-12-22T08:00:00.123456+00:00",
+    );
     assertEquals(Object.keys(f.calls[0].body as object).sort(), [
       "summary_error",
       "summary_failed_at",
@@ -40,6 +50,7 @@ Deno.test("a request without a usable job marks nothing", async () => {
     markUnanswered(f.context.supabase, {
       id: "request",
       tenant_id: "t1",
+      created_at: "2026-12-22T08:00:00+00:00",
       summary_job: {},
     }),
   );

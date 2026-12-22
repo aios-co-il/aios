@@ -109,7 +109,8 @@ begin
          and b.tenant_id = t.tenant_id and b.meeting_summary_task_id = t.id
          -- Only a board task nobody edited or worked on.
          and b.status = 'open' and b.title = t.title and b.priority = 5
-         and b.attachments = '[]'::jsonb
+         and b.attachments = '[]'::jsonb and b.due_time is null
+         and b.duration_minutes is not distinct from 30
          and b.due_date is not distinct from t.due_date
          and b.notes is not distinct from public.meeting_summary_task_note(t.owner, t.due_text)
          and b.campaigner_id is not distinct from
@@ -178,7 +179,7 @@ revoke all on function public.add_meeting_summary_task_to_board(public.meeting_s
   from public, anon, authenticated;
 
 -- Mirrors a summary task to the board: a new task is added, and a later change copies only the
--- fields that changed, so edits made on the board stay.
+-- fields that changed, so edits made on the board, a chosen assignee included, stay.
 create or replace function public.sync_meeting_summary_task_to_board()
 returns trigger
 language plpgsql
@@ -205,8 +206,9 @@ begin
                                             and cl.tenant_id = new.tenant_id), b.agency_id)
                           else b.agency_id end,
          campaigner_id = case when new.owner is distinct from old.owner
-                              then coalesce(public.meeting_summary_task_campaigner(
-                                              new.tenant_id, new.owner), b.campaigner_id)
+                               and b.campaigner_id is not distinct from
+                                   public.meeting_summary_task_campaigner(old.tenant_id, old.owner)
+                              then public.meeting_summary_task_campaigner(new.tenant_id, new.owner)
                               else b.campaigner_id end,
          due_date = case when new.due_date is distinct from old.due_date
                          then new.due_date else b.due_date end,
@@ -221,6 +223,11 @@ begin
      and (new.title, new.client_id, new.owner, new.due_date, new.due_text, new.done_at is null)
          is distinct from
          (old.title, old.client_id, old.owner, old.due_date, old.due_text, old.done_at is null);
+
+  -- A task skipped for having no agency is added once its recording gets a client.
+  if old.client_id is null and new.client_id is not null then
+    perform public.add_meeting_summary_task_to_board(new);
+  end if;
   return null;
 end;
 $$;

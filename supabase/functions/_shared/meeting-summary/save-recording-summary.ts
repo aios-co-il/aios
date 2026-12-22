@@ -30,11 +30,12 @@ export async function persistRecordingSummary(
       .eq("tenant_id", tenantId)
       .eq("id", recordingId);
 
+  const generatedAt = new Date().toISOString();
   const { error } = await updateRecording({
     summary_file_url: input.fileUrl,
     summary_md: stripSummaryPlaybackMarkdown(input.summary),
     summary_model: input.model ?? null,
-    summary_generated_at: new Date().toISOString(),
+    summary_generated_at: generatedAt,
     ...extrasColumns(knownExtras ?? null),
   });
   if (error) {
@@ -53,7 +54,10 @@ export async function persistRecordingSummary(
   if (!derived) {
     return;
   }
-  const { error: extrasError } = await updateRecording(extrasColumns(derived));
+  // Only onto the summary they were derived from: a newer one may have been saved meanwhile.
+  const { error: extrasError } = await updateRecording(
+    extrasColumns(derived),
+  ).eq("summary_generated_at", generatedAt);
   if (extrasError) {
     console.error("[meeting-summary] saving the short version failed", {
       tenantId,

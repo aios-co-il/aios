@@ -3,6 +3,18 @@ import { jerusalemYmd } from "../calendarTimeZone.ts";
 
 const MAX_TITLE_CHARS = 80;
 const TITLE_SEP = " | ";
+/** Topic characters a long client name leaves room for. */
+const MIN_TOPIC_CHARS = 20;
+
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** Matches the client name as whole words, so "AI" is not found inside "Paid". */
+function clientNamePattern(clientName: string): RegExp {
+  const escaped = clientName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu");
+}
 
 /** Formats a meeting start time as dd.mm.yy by the Israel calendar day. */
 export function formatMeetingTitleDate(
@@ -38,17 +50,14 @@ export function formatCanonicalMeetingTitle(parts: {
   if (joined.length <= MAX_TITLE_CHARS) {
     return joined;
   }
-  if (!topic) {
-    return joined.slice(0, MAX_TITLE_CHARS);
-  }
-  const prefix = clientName ? `${clientName}${TITLE_SEP}` : "";
   const suffix = date ? `${TITLE_SEP}${date}` : "";
-  const budget = MAX_TITLE_CHARS - prefix.length - suffix.length;
-  const clippedTopic =
-    budget >= 4
-      ? `${topic.slice(0, Math.max(1, budget - 1))}…`
-      : topic.slice(0, MAX_TITLE_CHARS);
-  return `${prefix}${clippedTopic}${suffix}`.slice(0, MAX_TITLE_CHARS);
+  const budget = MAX_TITLE_CHARS - suffix.length;
+  if (!clientName || !topic) {
+    return `${clip(clientName ?? topic, budget)}${suffix}`;
+  }
+  const topicRoom = Math.min(topic.length, MIN_TOPIC_CHARS) + TITLE_SEP.length;
+  const prefix = `${clip(clientName, budget - topicRoom)}${TITLE_SEP}`;
+  return `${prefix}${clip(topic, budget - prefix.length)}${suffix}`;
 }
 
 /** Drops a known client name and common separators from a calendar event title. */
@@ -63,17 +72,8 @@ export function deriveTopicFromCalendarTitle(
   if (!clientName?.trim()) {
     return title;
   }
-  const normalizedTitle = title.toLocaleLowerCase("he");
-  const normalizedClient = clientName.trim().toLocaleLowerCase("he");
-  let stripped = title;
-  if (normalizedTitle.includes(normalizedClient)) {
-    const pattern = new RegExp(
-      clientName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-      "iu",
-    );
-    stripped = stripped.replace(pattern, "");
-  }
-  stripped = stripped
+  const stripped = title
+    .replace(clientNamePattern(clientName), "")
     .replace(/^[\s|–—\-:,]+/, "")
     .replace(/[\s|–—\-:,]+$/, "")
     .trim();
@@ -98,8 +98,7 @@ export function deriveTopicFromSummaryTitle(
     .map((part) => part.trim())
     .filter(Boolean);
   if (parts.length >= 2 && clientName?.trim()) {
-    const clientNorm = clientName.trim().toLocaleLowerCase("he");
-    if (parts[0].toLocaleLowerCase("he").includes(clientNorm)) {
+    if (clientNamePattern(clientName).test(parts[0])) {
       return parts.slice(1).join(" — ").trim() || title;
     }
   }

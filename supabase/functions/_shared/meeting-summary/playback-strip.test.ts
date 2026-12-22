@@ -27,3 +27,11 @@ Deno.test(
     assertEquals(stripSummaryPlaybackMarkdown(withBullets), raw);
   },
 );
+
+Deno.test(
+  "stripSummaryPlaybackMarkdown keeps a line that is only a dash",
+  () => {
+    const raw = "```\na\n-\nb\n```";
+    assertEquals(stripSummaryPlaybackMarkdown(raw), raw);
+  },
+);

@@ -9,6 +9,7 @@ export interface RecordingRow {
   campaigner_ids?: Array<string> | null;
   summary_scope?: "auto" | "client" | "lead" | "campaigner" | "agency" | null;
   meeting_topic: string | null;
+  topic_set_manually?: boolean;
   start_time: string | null;
   duration: number | null;
   host_email: string | null;

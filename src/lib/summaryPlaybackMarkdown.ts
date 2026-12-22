@@ -20,15 +20,16 @@ function stripPlaybackFromLine(line: string): string | null {
   if (PLAYBACK_LIST_LINE.test(line)) {
     return null;
   }
-  return line.replace(PLAYBACK_LINK_ONLY, "");
+  const stripped = line.replace(PLAYBACK_LINK_ONLY, "");
+  // Only a bullet that the removal emptied goes; the writer's own "-" lines stay.
+  return stripped !== line && isEmptyListLine(stripped) ? null : stripped;
 }
 
 export function stripPlaybackFromSummary(summary: string): string {
   const kept = summary
     .split("\n")
     .map((line) => stripPlaybackFromLine(line))
-    .filter((line): line is string => line !== null)
-    .filter((line) => !isEmptyListLine(line));
+    .filter((line): line is string => line !== null);
   return kept
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")

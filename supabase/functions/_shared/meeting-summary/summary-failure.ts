@@ -8,18 +8,24 @@ export const SUMMARY_THREAD_FAILED =
 export const SUMMARY_THREAD_UNANSWERED =
   "פרויקט הסיכומים עוד לא החזיר סיכום. הוא יישמר כשיגיע, ואפשר ללחוץ שוב על סכם מחדש.";
 
-/** Marks that the recording's summary was not written, and why. Logs, and does not throw. */
+/**
+ * Marks that the summary requested at `requestedAt` was not written, and why. A summary saved since
+ * then stays unmarked, and a newer attempt's wait ignores the mark. Logs, and does not throw.
+ */
 export async function markSummaryFailed(
   sb: DbClient,
   input: { tenantId: string; recordingId: string },
   message: string,
-  now: Date = new Date(),
+  requestedAt: string = new Date().toISOString(),
 ): Promise<void> {
   const { error } = await sb
     .from("zoom_recordings")
-    .update({ summary_failed_at: now.toISOString(), summary_error: message })
+    .update({ summary_failed_at: requestedAt, summary_error: message })
     .eq("tenant_id", input.tenantId)
-    .eq("id", input.recordingId);
+    .eq("id", input.recordingId)
+    .or(
+      `summary_generated_at.is.null,summary_generated_at.lt."${requestedAt}"`,
+    );
   if (error) {
     console.error(
       "[meeting-summary] could not record the summary failure",

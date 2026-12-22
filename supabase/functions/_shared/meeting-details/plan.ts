@@ -71,14 +71,13 @@ export function planMeetingDetailsUpdate(
     client && unassigned ? client.id : recording.client_id || details.clientId;
   const resolvedClientName =
     clients.find((c) => c.id === resolvedClientId)?.name ?? null;
-  const formattedTitle =
-    summaryTitle && resolvedClientName
-      ? formatCanonicalMeetingTitle({
-          clientName: resolvedClientName,
-          topic: deriveTopicFromSummaryTitle(summaryTitle, resolvedClientName),
-          meetingStartIso: recording.start_time,
-        })
-      : summaryTitle;
+  const formattedTitle = summaryTitle
+    ? formatCanonicalMeetingTitle({
+        clientName: resolvedClientName,
+        topic: deriveTopicFromSummaryTitle(summaryTitle, resolvedClientName),
+        meetingStartIso: recording.start_time,
+      })
+    : null;
   const topic =
     formattedTitle &&
     renameMeeting &&

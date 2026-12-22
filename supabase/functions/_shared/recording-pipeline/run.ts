@@ -24,7 +24,9 @@ export async function runRecordingPipeline(
   const calendarMatch = await enrichRecordingFromCalendar(admin, recording, {
     preferredUserId: createdByUserId,
   });
+  const typedTopic = recording.topic_set_manually && recording.meeting_topic;
   const meetingTopic =
+    typedTopic ||
     calendarMatch?.meetingTopic ||
     calendarMatch?.eventTitle ||
     recording.meeting_topic;

@@ -19,5 +19,6 @@ export async function markUnanswered(
     sb,
     { tenantId: request.tenant_id, recordingId: job.recording_id },
     SUMMARY_THREAD_UNANSWERED,
+    request.created_at,
   );
 }

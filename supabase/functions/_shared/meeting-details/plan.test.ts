@@ -81,6 +81,16 @@ describe("planMeetingDetailsUpdate", () => {
     assertEquals(plan.topic, "בילבי | תוכנית קמפיין | 15.11.26");
   });
 
+  it("dates the name of a meeting without a client", () => {
+    const plan = planMeetingDetailsUpdate(
+      UNASSIGNED,
+      { title: "סטטוס שבועי", clientId: null },
+      CLIENTS,
+      AUTO,
+    );
+    assertEquals(plan.topic, "סטטוס שבועי | 15.11.26");
+  });
+
   it("keeps the name but still assigns the client when renameMeeting is false", () => {
     const plan = planMeetingDetailsUpdate(
       { ...UNASSIGNED, meeting_topic: "פגישה שבועית אקו" },

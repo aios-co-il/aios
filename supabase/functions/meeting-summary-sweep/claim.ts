@@ -9,6 +9,7 @@ const OLDEST_FALLBACK_MS = 24 * 60 * 60_000;
 export type OverdueRequest = {
   id: string;
   tenant_id: string;
+  created_at: string;
   summary_job: unknown;
 };
 
@@ -43,7 +44,7 @@ export async function claimOverdueRequest(
     .eq("tenant_id", due.tenant_id)
     .eq("id", due.id)
     .is("fallback_at", null)
-    .select("id, tenant_id, summary_job")
+    .select("id, tenant_id, created_at, summary_job")
     .maybeSingle();
   if (claimError) {
     throw new Error(`overdue summary claim: ${claimError.message}`);

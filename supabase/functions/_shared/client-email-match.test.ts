@@ -31,3 +31,14 @@ Deno.test(
     );
   },
 );
+
+Deno.test("an email two clients share identifies neither", () => {
+  const shared = [
+    { id: "c1", name: "בילבי", email: "owner@group.com" },
+    { id: "c2", name: "אקסיטו", email: "Owner@group.com" },
+  ];
+  assertEquals(
+    matchClientFromParticipantEmails(["owner@group.com"], shared),
+    null,
+  );
+});

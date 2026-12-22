@@ -30,7 +30,12 @@ function eventDateTime(value?: {
 export function chooseCalendarRecordingMatch(
   recording: Pick<
     CalendarRecording,
-    "start_time" | "duration" | "meeting_topic" | "source" | "host_email"
+    | "start_time"
+    | "duration"
+    | "meeting_topic"
+    | "source"
+    | "host_email"
+    | "summary_scope"
   >,
   events: Array<CalendarEventLike>,
   clients: Array<CalendarClient>,
@@ -97,19 +102,22 @@ export function chooseCalendarRecordingMatch(
   }
   const best = candidates[0];
   const titleClient = matchClientFromCalendarTitle(best.title, clients);
-  const participantClient =
-    titleClient ??
-    matchClientFromCalendarParticipants(
-      best.event,
-      clients,
-      recording.host_email,
-    );
-  const topic = deriveTopicFromCalendarTitle(
-    best.title,
-    participantClient?.name,
+  // An attendee's email never turns a meeting a person filed elsewhere into a client meeting.
+  const openScope = ["auto", "client"].includes(
+    recording.summary_scope ?? "auto",
   );
+  const matchedClient =
+    titleClient ??
+    (openScope
+      ? matchClientFromCalendarParticipants(
+          best.event,
+          clients,
+          recording.host_email,
+        )
+      : null);
+  const topic = deriveTopicFromCalendarTitle(best.title, matchedClient?.name);
   const meetingTopic = formatCanonicalMeetingTitle({
-    clientName: participantClient?.name,
+    clientName: matchedClient?.name,
     topic,
     meetingStartIso: recording.start_time,
   });
@@ -117,8 +125,8 @@ export function chooseCalendarRecordingMatch(
     eventId: best.event.id as string,
     eventTitle: best.title,
     eventStart: best.startIso,
-    clientId: participantClient?.id || null,
-    clientName: participantClient?.name || null,
+    clientId: matchedClient?.id || null,
+    clientName: matchedClient?.name || null,
     startDeltaMinutes: Math.round(best.startDelta / 60000),
     participantEmails: participantEmailsFromEvent(best.event),
     meetingTopic,

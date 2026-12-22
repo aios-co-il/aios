@@ -31,7 +31,7 @@ function isAllowedHyperlinkUrl(url: string): boolean {
   }
 }
 
-/** `[label](url)` — closing `)` uses the first suffix that forms an allowed URL. */
+/** `[label](url)` — the first `)` that leaves the URL's own parentheses balanced closes it. */
 export function parseMarkdownHyperlink(
   text: string,
   bracketIndex: number,
@@ -54,10 +54,6 @@ export function parseMarkdownHyperlink(
     }
     const candidate = rest.slice(0, i);
     if (!isAllowedHyperlinkUrl(candidate) || urlParenDepth(candidate) !== 0) {
-      continue;
-    }
-    const after = rest[i + 1];
-    if (after !== undefined && /[./A-Za-z0-9_%\-~]/.test(after)) {
       continue;
     }
     return {
@@ -121,30 +117,18 @@ export function makeDocxInlineRuns(
   links?: DocxHyperlinkSink,
 ): string {
   let runs = "";
-  let offset = 0;
-  while (offset < text.length) {
-    const at = text.indexOf("[", offset);
-    if (at < 0) {
-      runs += renderPlainStyles(text.slice(offset));
-      break;
-    }
-    if (at > offset) {
-      runs += renderPlainStyles(text.slice(offset, at));
-    }
+  // Text up to the next link is rendered in one piece, so other brackets do not split its styles.
+  let plainStart = 0;
+  let at = links ? text.indexOf("[") : -1;
+  while (links && at >= 0) {
     const parsed = parseMarkdownHyperlink(text, at);
-    if (parsed && links) {
-      const relId = links.register(parsed.url);
-      if (relId) {
-        const labelRuns = makeDocxInlineRuns(parsed.label);
-        runs += `<w:hyperlink r:id="${relId}" w:history="1">${labelRuns}</w:hyperlink>`;
-      } else {
-        runs += renderPlainStyles(parsed.full);
-      }
-      offset = at + parsed.full.length;
-      continue;
+    const relId = parsed && links.register(parsed.url);
+    if (parsed && relId) {
+      runs += renderPlainStyles(text.slice(plainStart, at));
+      runs += `<w:hyperlink r:id="${relId}" w:history="1">${makeDocxInlineRuns(parsed.label)}</w:hyperlink>`;
+      plainStart = at + parsed.full.length;
     }
-    runs += renderPlainStyles(text[at] ?? "");
-    offset = at + 1;
+    at = text.indexOf("[", parsed ? at + parsed.full.length : at + 1);
   }
-  return runs;
+  return runs + renderPlainStyles(text.slice(plainStart));
 }

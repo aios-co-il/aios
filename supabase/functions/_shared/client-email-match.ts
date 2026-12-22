@@ -11,8 +11,7 @@ function normalizeEmail(value: string): string {
 }
 
 /**
- * Returns the client when exactly one distinct client email appears among
- * participants (after excluding internal addresses such as the host).
+ * Returns the client when the participants' emails belong to exactly one client (after excluding internal addresses such as the host).
  */
 export function matchClientFromParticipantEmails(
   participantEmails: Iterable<string>,
@@ -24,11 +23,13 @@ export function matchClientFromParticipantEmails(
       .map(normalizeEmail)
       .filter((email) => email.includes("@")),
   );
-  const clientByEmail = new Map<string, ClientEmailRow>();
+  // Clients can share an email, so each one keeps every client that has it.
+  const idsByEmail = new Map<string, Array<string>>();
   for (const client of clients) {
     const email = client.email?.trim();
     if (email) {
-      clientByEmail.set(normalizeEmail(email), client);
+      const key = normalizeEmail(email);
+      idsByEmail.set(key, [...(idsByEmail.get(key) ?? []), client.id]);
     }
   }
   const matchedIds = new Set<string>();
@@ -37,9 +38,8 @@ export function matchClientFromParticipantEmails(
     if (!email.includes("@") || excluded.has(email)) {
       continue;
     }
-    const client = clientByEmail.get(email);
-    if (client) {
-      matchedIds.add(client.id);
+    for (const id of idsByEmail.get(email) ?? []) {
+      matchedIds.add(id);
     }
   }
   if (matchedIds.size !== 1) {

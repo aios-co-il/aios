@@ -33,6 +33,8 @@ export interface CalendarRecording {
   host_email?: string | null;
   client_id?: string | null;
   calendar_event_id?: string | null;
+  /** Who a person filed the meeting under; null or "auto" when nobody chose. */
+  summary_scope?: string | null;
 }
 
 export interface CalendarRecordingMatch {

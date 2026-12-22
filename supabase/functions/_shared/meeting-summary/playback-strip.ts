@@ -26,7 +26,9 @@ function stripPlaybackFromLine(line: string): string | null {
   if (SUMMARY_PLAYBACK_LIST_LINE.test(line)) {
     return null;
   }
-  return line.replace(SUMMARY_PLAYBACK_LINK_ONLY, "");
+  const stripped = line.replace(SUMMARY_PLAYBACK_LINK_ONLY, "");
+  // Only a bullet that the removal emptied goes; the writer's own "-" lines stay.
+  return stripped !== line && isEmptyListLine(stripped) ? null : stripped;
 }
 
 /** Removes every in-app playback line and drops bullets that only held playback. */
@@ -34,8 +36,7 @@ export function stripSummaryPlaybackMarkdown(summary: string): string {
   const lines = summary.split("\n");
   const kept = lines
     .map((line) => stripPlaybackFromLine(line))
-    .filter((line): line is string => line !== null)
-    .filter((line) => !isEmptyListLine(line));
+    .filter((line): line is string => line !== null);
   return kept
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")

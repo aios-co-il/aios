@@ -51,40 +51,38 @@ export async function enrichRecordingFromCalendar(
   }
 
   const mayRename = !recording.topic_set_manually;
-  const updates: Record<string, unknown> = {
+  const updateMeeting = (patch: Record<string, unknown>) => {
+    const query = admin
+      .from("zoom_recordings")
+      .update(patch)
+      .eq("tenant_id", recording.tenant_id);
+    return recording.meeting_id
+      ? query.eq("meeting_id", recording.meeting_id)
+      : query.eq("id", recording.id);
+  };
+  const { error } = await updateMeeting({
     calendar_event_id: match.eventId,
     calendar_matched_at: new Date().toISOString(),
-  };
-  if (mayRename) {
-    updates.meeting_topic = match.meetingTopic;
-  }
-
-  let query = admin
-    .from("zoom_recordings")
-    .update(updates)
-    .eq("tenant_id", recording.tenant_id);
-  if (mayRename) {
-    query = query.eq("topic_set_manually", false);
-  }
-  query = recording.meeting_id
-    ? query.eq("meeting_id", recording.meeting_id)
-    : query.eq("id", recording.id);
-  const { error } = await query;
+  });
   if (error) {
     console.error("[calendar-recording-match] recording update failed", error);
     return null;
   }
+  // Apart from the event, so a name typed by a person never blocks saving the event.
+  if (mayRename) {
+    const { error: renameError } = await updateMeeting({
+      meeting_topic: match.meetingTopic,
+    }).eq("topic_set_manually", false);
+    if (renameError) {
+      console.error("[calendar-recording-match] rename failed", renameError);
+    }
+  }
 
   if (!recording.client_id && match.clientId) {
-    let clientQuery = admin
-      .from("zoom_recordings")
-      .update({ client_id: match.clientId, suggested_client_id: null })
-      .eq("tenant_id", recording.tenant_id)
-      .is("client_id", null);
-    clientQuery = recording.meeting_id
-      ? clientQuery.eq("meeting_id", recording.meeting_id)
-      : clientQuery.eq("id", recording.id);
-    const { error: clientError } = await clientQuery;
+    const { error: clientError } = await updateMeeting({
+      client_id: match.clientId,
+      suggested_client_id: null,
+    }).is("client_id", null);
     if (clientError) {
       console.error(
         "[calendar-recording-match] client assignment failed",

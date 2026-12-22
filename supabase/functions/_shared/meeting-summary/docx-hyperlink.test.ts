@@ -74,3 +74,18 @@ Deno.test(
     assertEquals(xml.includes("x"), true);
   },
 );
+
+Deno.test("a link before sentence punctuation is still a link", () => {
+  assertEquals(
+    parseMarkdownHyperlink("[x](https://example.com).", 0)?.url,
+    "https://example.com",
+  );
+});
+
+Deno.test("brackets that are not a link do not break bold text", () => {
+  const sink = { register: () => "rId3" };
+  const xml = makeDocxInlineRuns("**Note [important] text**", sink);
+  assertEquals(xml.includes("<w:b/>"), true);
+  assertEquals(xml.includes("Note [important] text"), true);
+  assertEquals(xml.includes("*"), false);
+});

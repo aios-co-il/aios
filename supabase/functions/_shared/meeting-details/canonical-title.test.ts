@@ -49,3 +49,33 @@ Deno.test(
     );
   },
 );
+
+Deno.test("a long client name is clipped before the topic and the date", () => {
+  const title = formatCanonicalMeetingTitle({
+    clientName: "ל".repeat(90),
+    topic: "Status",
+    meetingStartIso: "2026-11-03T09:00:00.000Z",
+  });
+  assertEquals(title.length, 80);
+  assertEquals(title.endsWith("… | Status | 03.11.26"), true);
+});
+
+Deno.test("a long topic is clipped and the date stays", () => {
+  const title = formatCanonicalMeetingTitle({
+    topic: "נ".repeat(120),
+    meetingStartIso: "2026-11-03T09:00:00.000Z",
+  });
+  assertEquals(title.length, 80);
+  assertEquals(title.endsWith("… | 03.11.26"), true);
+});
+
+Deno.test("a client name inside another word stays in the topic", () => {
+  assertEquals(
+    deriveTopicFromCalendarTitle("Paid campaign review", "AI"),
+    "Paid campaign review",
+  );
+  assertEquals(
+    deriveTopicFromSummaryTitle("Paid media - review", "AI"),
+    "Paid media - review",
+  );
+});

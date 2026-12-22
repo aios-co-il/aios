@@ -5,7 +5,7 @@ CREATE TEMP TABLE board_results (test text, passed boolean) ON COMMIT DROP;
 DO $test$
 DECLARE
   tenant uuid; other_tenant uuid; agency uuid; other_agency uuid; client uuid; member uuid;
-  rec uuid; task public.tasks;
+  rec uuid; late uuid; task public.tasks;
 BEGIN
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA ROLLBACK board', 'qa-board-' || gen_random_uuid()) RETURNING id INTO tenant;
@@ -31,12 +31,12 @@ BEGIN
       '[{"title":"הצעה","owner":"דני קמפיינר","due_date":"2026-12-20"},
         {"title":"הצעה","owner":"מישהו"},
         {"title":"חומרים","owner":"שרה אחרת","due_text":"השבוע"},
-        {"title":"ישנה"},{"title":"נערכה"}]'::jsonb)
+        {"title":"ישנה"},{"title":"נערכה"},{"title":"תוזמנה"}]'::jsonb)
     RETURNING id INTO rec;
 
   SELECT * INTO task FROM public.tasks WHERE tenant_id = tenant AND title = 'הצעה';
   INSERT INTO board_results VALUES
-    ('one board task per summary task', (SELECT count(*) = 4 FROM public.tasks WHERE tenant_id = tenant)),
+    ('one board task per summary task', (SELECT count(*) = 5 FROM public.tasks WHERE tenant_id = tenant)),
     ('owner matched by full name', task.campaigner_id = member),
     ('agency and due date copied', task.agency_id = agency AND task.due_date = '2026-12-20'),
     ('no giver and no pending notification', task.created_by IS NULL
@@ -52,6 +52,7 @@ BEGIN
 
   -- Board edits, then a re-summary.
   UPDATE public.tasks SET priority = 9 WHERE tenant_id = tenant AND title = 'נערכה';
+  UPDATE public.tasks SET due_time = '10:00', duration_minutes = 60 WHERE tenant_id = tenant AND title = 'תוזמנה';
   UPDATE public.tasks SET status = 'done' WHERE id = task.id;
   INSERT INTO board_results SELECT 'done on the board marks the meeting task done', done_at IS NOT NULL
     FROM public.meeting_summary_tasks WHERE recording_id = rec AND title = 'הצעה';
@@ -62,15 +63,33 @@ BEGIN
     status = 'done' AND due_date = '2026-12-27' FROM public.tasks WHERE id = task.id;
   INSERT INTO board_results VALUES
     ('a re-summary drops untouched stale tasks and keeps edited ones',
-      (SELECT array_agg(title ORDER BY title) = ARRAY['הצעה', 'חדשה', 'נערכה']
+      (SELECT array_agg(title ORDER BY title) = ARRAY['הצעה', 'חדשה', 'נערכה', 'תוזמנה']
          FROM public.tasks WHERE tenant_id = tenant)),
     ('the meeting list matches the board',
-      (SELECT array_agg(title ORDER BY title) = ARRAY['הצעה', 'חדשה', 'נערכה']
+      (SELECT array_agg(title ORDER BY title) = ARRAY['הצעה', 'חדשה', 'נערכה', 'תוזמנה']
          FROM public.meeting_summary_tasks WHERE recording_id = rec));
   UPDATE public.zoom_recordings SET summary_tasks = '[]'::jsonb WHERE id = rec;
   UPDATE public.zoom_recordings SET summary_tasks = NULL WHERE id = rec;
-  INSERT INTO board_results SELECT 'an empty or missing list drops nothing', count(*) = 3
+  INSERT INTO board_results SELECT 'an empty or missing list drops nothing', count(*) = 4
     FROM public.tasks WHERE tenant_id = tenant;
+
+  -- The owner changes: an automatic assignee follows it, one chosen on the board stays.
+  UPDATE public.meeting_summary_tasks SET owner = 'לא מוכר' WHERE recording_id = rec AND title = 'הצעה';
+  INSERT INTO board_results SELECT 'an unknown new owner clears the automatic assignee', campaigner_id IS NULL
+    FROM public.tasks WHERE id = task.id;
+  UPDATE public.tasks SET campaigner_id = member WHERE tenant_id = tenant AND title = 'חדשה';
+  UPDATE public.meeting_summary_tasks SET owner = 'לא מוכר' WHERE recording_id = rec AND title = 'חדשה';
+  INSERT INTO board_results SELECT 'an assignee chosen on the board stays', campaigner_id = member
+    FROM public.tasks WHERE tenant_id = tenant AND title = 'חדשה';
+
+  -- No agency at first: the task waits, and reaches the board with the client.
+  INSERT INTO public.zoom_recordings (tenant_id, meeting_id, summary_tasks)
+    VALUES (tenant, 'qa-board-late', '[{"title":"ממתינה"}]'::jsonb) RETURNING id INTO late;
+  INSERT INTO board_results SELECT 'a task with no agency waits off the board', count(*) = 0
+    FROM public.tasks WHERE tenant_id = tenant AND title = 'ממתינה';
+  UPDATE public.zoom_recordings SET client_id = client WHERE id = late;
+  INSERT INTO board_results SELECT 'and is added once its recording has a client', count(*) = 1
+    FROM public.tasks WHERE tenant_id = tenant AND title = 'ממתינה' AND agency_id = other_agency;
 
   UPDATE public.meeting_summary_tasks SET done_at = now() WHERE recording_id = rec AND title = 'חדשה';
   INSERT INTO board_results SELECT 'done on the share page closes the board task', status = 'done'
