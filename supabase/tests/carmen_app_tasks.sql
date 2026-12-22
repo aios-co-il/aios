@@ -1,4 +1,4 @@
--- Carmen Android app tasks tab (20261216210000 + 20261222160000):
+-- Carmen Android app tasks tab (20261216210000 + 20261222180000):
 -- owner/campaigner in the app org list and toggle per tasks UPDATE RLS; today
 -- rows survive 200+ overdue; done window uses Asia/Jerusalem; restricted
 -- client viewers cannot update; cross-tenant and anon denied. Rolls back.
