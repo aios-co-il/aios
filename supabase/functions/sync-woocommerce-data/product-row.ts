@@ -1,31 +1,32 @@
 import { z } from "npm:zod@3.25.76";
-import type { TablesInsert } from "../_shared/database.types.ts";
-import { providerValue, text, amount } from "./provider-fields.ts";
-import { toFloat } from "./order-row.ts";
+import type { Json, TablesInsert } from "../_shared/database.types.ts";
+import { amount } from "./provider-fields.ts";
 
 const productSchema = z.object({
   id: z.number().int().positive(),
-  name: text,
-  slug: text,
-  status: text,
-  type: text,
-  sku: text,
+  name: z.string().nullish(),
+  slug: z.string().nullish(),
+  status: z.string().nullish(),
+  type: z.string().nullish(),
+  sku: z.string().nullish(),
   price: amount,
   regular_price: amount,
   sale_price: amount,
   stock_quantity: z.number().nullish(),
-  stock_status: text,
+  stock_status: z.string().nullish(),
   total_sales: z.number().nullish(),
-  categories: z.array(providerValue).nullish(),
-  images: z.array(providerValue).nullish(),
 });
 
 /** Validate product identifiers and scalar columns before persistence. */
 export function mapProductRow(
   tenant_id: string,
   site_id: string,
-  value: unknown,
+  value: Json,
 ): TablesInsert<"woocommerce_products"> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Expected a WooCommerce product object");
+  }
+
   const p = productSchema.parse(value);
 
   return {
@@ -37,14 +38,14 @@ export function mapProductRow(
     status: p.status,
     type: p.type,
     sku: p.sku || null,
-    price: toFloat(p.price) || null,
-    regular_price: toFloat(p.regular_price) || null,
-    sale_price: toFloat(p.sale_price) || null,
+    price: p.price || null,
+    regular_price: p.regular_price || null,
+    sale_price: p.sale_price || null,
     stock_quantity: p.stock_quantity ?? null,
     stock_status: p.stock_status,
     total_sales: p.total_sales || 0,
-    categories: p.categories || [],
-    images: p.images || [],
+    categories: value.categories ?? [],
+    images: value.images ?? [],
     synced_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };

@@ -1,9 +1,9 @@
 import { mapProductRow } from "./product-row.ts";
 import { mapCustomerRow } from "./customer-row.ts";
-import type { Database } from "../_shared/database.types.ts";
+import type { Database, Json } from "../_shared/database.types.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { getPath, getString } from "./provider-json.ts";
-import { mapOrderRow } from "./order-row.ts";
+import { getErrorMessage } from "../_shared/errors/error-message.ts";
+import { mapOrderRow, mergeOrdersById } from "./order-row.ts";
 
 interface SiteSummary {
   site_id: string;
@@ -34,7 +34,7 @@ async function wooFetch(
   consumerSecret: string,
   endpoint: string,
   params: Record<string, string | number> = {},
-) {
+): Promise<Json> {
   const url = new URL(
     `${siteUrl.replace(/\/$/, "")}/wp-json/wc/v3/${endpoint}`,
   );
@@ -65,7 +65,7 @@ async function fetchAllPages(
   extraParams: Record<string, string | number> = {},
   maxPages = 200,
 ) {
-  const results: Array<unknown> = [];
+  const results: Array<Json> = [];
   let page = 1;
 
   while (page <= maxPages) {
@@ -98,14 +98,6 @@ async function upsertChunks<Row>(
       throw error;
     }
   }
-}
-
-/** Within one tenant/site sync, later rows refresh an order and its attribution. */
-function mergeOrdersById(orders: Array<unknown>) {
-  const map = new Map<unknown, unknown>();
-  orders.forEach((order) => map.set(getPath(order, "id"), order));
-
-  return Array.from(map.values());
 }
 
 Deno.serve(async (req) => {
@@ -261,7 +253,7 @@ Deno.serve(async (req) => {
           } catch (backfillErr) {
             console.warn(
               `[woo-sync] attribution backfill skipped for ${siteId}:`,
-              getPath(backfillErr, "message") || backfillErr,
+              getErrorMessage(backfillErr, "") || backfillErr,
             );
           }
         }
@@ -291,7 +283,7 @@ Deno.serve(async (req) => {
         } catch (recentErr) {
           console.warn(
             `[woo-sync] recent-order backfill skipped for ${siteId}:`,
-            getPath(recentErr, "message") || recentErr,
+            getErrorMessage(recentErr, "") || recentErr,
           );
         }
 
@@ -382,7 +374,8 @@ Deno.serve(async (req) => {
       } catch (siteError) {
         console.error(`Error syncing site ${siteId}:`, siteError);
         const siteErrorMessage =
-          getString(siteError, "message") || "WooCommerce sync failed";
+          getErrorMessage(siteError, "WooCommerce sync failed") ||
+          "WooCommerce sync failed";
 
         if (logId) {
           await supabase
@@ -420,7 +413,7 @@ Deno.serve(async (req) => {
     console.error("sync-woocommerce-data error:", error);
     return new Response(
       JSON.stringify({
-        error: getPath(error, "message"),
+        error: getErrorMessage(error),
         version: FUNCTION_VERSION,
       }),
       {
