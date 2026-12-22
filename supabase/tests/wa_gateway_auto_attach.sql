@@ -15,19 +15,24 @@ DECLARE
   v_tenant uuid;
   v_other uuid;
   v_named uuid;
+  v_named_early uuid;
+  v_back uuid;
   owner_id integer;
   ends record;
   line_row public.tenant_integrations%ROWTYPE;
   number_row wa_gateway.instances%ROWTYPE;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM vault.secrets WHERE name = 'project_url') THEN
-    PERFORM vault.create_secret('https://api.example.test', 'project_url');
-  END IF;
+  DELETE FROM vault.secrets WHERE name IN ('project_url', 'wa_gateway_url');
+  PERFORM vault.create_secret('https://api.example.test/', 'project_url');
 
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA auto attach', 'qa-auto-' || tag) RETURNING id INTO v_tenant;
   INSERT INTO public.tenants (name, slug)
     VALUES ('QA auto other', 'qa-auto-other-' || tag) RETURNING id INTO v_other;
+  INSERT INTO public.tenants (name, slug)
+    VALUES ('QA auto no secret', 'qa-auto-nosecret-' || tag) RETURNING id INTO v_named_early;
+  INSERT INTO public.tenants (name, slug)
+    VALUES ('QA auto rolled back', 'qa-auto-back-' || tag) RETURNING id INTO v_back;
   INSERT INTO wa_gateway.users ("openId") VALUES ('qa-auto-' || tag) RETURNING id INTO owner_id;
 
   -- A line that already runs on this gateway names its URL.
@@ -38,6 +43,22 @@ BEGIN
     VALUES (v_other, 'manus_wa', 'wgk_old_' || tag, true, jsonb_build_object(
       'instance_id', 'gw-old-' || tag, 'gateway_url', 'https://wa-gateway-eta.vercel.app'));
 
+  -- Without the operator's gateway secret, an org's line settings do not supply one.
+  SELECT * INTO ends FROM public.wa_gateway_line_endpoints();
+  INSERT INTO wa_gateway_auto_results VALUES ('an org''s line settings never choose the gateway url',
+    ends.gateway_url IS NULL
+    AND ends.webhook_url = 'https://api.example.test/functions/v1/manus-wa-webhook');
+  INSERT INTO wa_gateway.instances (id, "userId", name, status, "apiKey", tenant_id)
+    VALUES ('gw-nosecret-' || tag, owner_id, 'no secret', 'QR_READY', 'wgk_nosecret_' || tag, v_named_early);
+  UPDATE wa_gateway.instances SET status = 'CONNECTED', "phoneNumber" = '972500000015'
+    WHERE id = 'gw-nosecret-' || tag;
+  INSERT INTO wa_gateway_auto_results
+  SELECT 'with no gateway secret the number stays connected and unattached',
+    status = 'CONNECTED' AND "webhookUrl" IS NULL
+    AND NOT EXISTS (SELECT 1 FROM public.tenant_integrations WHERE settings->>'instance_id' = 'gw-nosecret-' || tag)
+    FROM wa_gateway.instances WHERE id = 'gw-nosecret-' || tag;
+
+  PERFORM vault.create_secret('https://gw.example.test/', 'wa_gateway_url');
   SELECT * INTO ends FROM public.wa_gateway_line_endpoints();
 
   -- No org: stays as it is.
@@ -64,11 +85,10 @@ BEGIN
     line_row.tenant_id = v_tenant
     AND line_row.integration_type = 'manus_wa'
     AND line_row.api_key = 'wgk_new_' || tag
-    AND line_row.settings->>'gateway_url' = ends.gateway_url
+    AND line_row.settings->>'gateway_url' = 'https://gw.example.test'
     AND line_row.settings->>'phone_number' = '972500000012');
   INSERT INTO wa_gateway_auto_results VALUES ('the number sends its events to the org''s webhook',
-    number_row."webhookUrl" = ends.webhook_url
-    AND number_row."webhookUrl" LIKE 'https://%/functions/v1/manus-wa-webhook'
+    number_row."webhookUrl" = 'https://api.example.test/functions/v1/manus-wa-webhook'
     AND number_row."webhookSecret" = line_row.settings->>'webhook_secret'
     AND number_row.tenant_id = v_tenant);
 
@@ -102,6 +122,18 @@ BEGIN
   SELECT 'a refused attach leaves the number connected and unattached',
     status = 'CONNECTED' AND "webhookUrl" IS NULL
     FROM wa_gateway.instances WHERE id = 'gw-second-' || tag;
+
+  -- A number an operator cut over and then rolled back is not attached again by itself.
+  INSERT INTO wa_gateway.instances (id, "userId", name, status, "apiKey", tenant_id)
+    VALUES ('gw-back-' || tag, owner_id, 'rolled back', 'QR_READY', 'wgk_back_' || tag, v_back);
+  INSERT INTO wa_gateway.cutover_backup (integration_id, old_settings, new_instance_id)
+    VALUES (gen_random_uuid(), '{}'::jsonb, 'gw-back-' || tag);
+  UPDATE wa_gateway.instances SET status = 'CONNECTED', "phoneNumber" = '972500000016'
+    WHERE id = 'gw-back-' || tag;
+  INSERT INTO wa_gateway_auto_results
+  SELECT 'a rolled-back number gets no line by itself',
+    NOT EXISTS (SELECT 1 FROM public.tenant_integrations WHERE settings->>'instance_id' = 'gw-back-' || tag)
+    AND (SELECT "webhookUrl" FROM wa_gateway.instances WHERE id = 'gw-back-' || tag) IS NULL;
 END
 $behavior$;
 

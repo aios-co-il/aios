@@ -5,11 +5,12 @@
 -- a number scanned in the gateway screen stayed outside AIOS until someone attached it.
 --
 -- The line goes only to the number's own org; a number with no org is left alone. The
--- two URLs come from this database: the webhook from the vault secret project_url (the
--- one the crons use), the gateway from the vault secret wa_gateway_url, else the one
--- gateway URL every line on this database's numbers already names. When either is
--- missing, or the attach is refused, the number is left as it was and a warning is
--- logged: the gateway's own update never fails because of this.
+-- two URLs come only from vault secrets the operator sets per environment: the webhook
+-- from project_url (the one the crons use), the gateway from wa_gateway_url. An org's
+-- own line settings never choose them. When either secret is missing, or the attach is
+-- refused, the number is left as it was and a warning is logged: the gateway's own
+-- update never fails because of this. A number an operator cut over and rolled back
+-- (wa_gateway.cutover_backup) is never attached again by itself.
 
 CREATE OR REPLACE FUNCTION public.wa_gateway_line_endpoints()
 RETURNS TABLE (webhook_url text, gateway_url text)
@@ -21,22 +22,11 @@ AS $$
 DECLARE
   v_project text;
   v_gateway text;
-  v_gateways text[];
 BEGIN
   SELECT rtrim(decrypted_secret, '/') INTO v_project
     FROM vault.decrypted_secrets WHERE name = 'project_url' LIMIT 1;
   SELECT rtrim(decrypted_secret, '/') INTO v_gateway
     FROM vault.decrypted_secrets WHERE name = 'wa_gateway_url' LIMIT 1;
-  IF v_gateway IS NULL THEN
-    SELECT array_agg(DISTINCT rtrim(line.settings->>'gateway_url', '/')) INTO v_gateways
-      FROM public.tenant_integrations line
-      JOIN wa_gateway.instances number ON number.id = line.settings->>'instance_id'
-      WHERE line.integration_type = 'manus_wa'
-        AND nullif(line.settings->>'gateway_url', '') IS NOT NULL;
-    IF coalesce(array_length(v_gateways, 1), 0) = 1 THEN
-      v_gateway := v_gateways[1];
-    END IF;
-  END IF;
   webhook_url := CASE WHEN v_project IS NULL THEN NULL
     ELSE v_project || '/functions/v1/manus-wa-webhook' END;
   gateway_url := v_gateway;
@@ -62,7 +52,10 @@ AS $$
     AND NOT EXISTS (
       SELECT 1 FROM public.tenant_integrations line
       WHERE line.integration_type = 'manus_wa'
-        AND line.settings->>'instance_id' = p_number.id);
+        AND line.settings->>'instance_id' = p_number.id)
+    AND NOT EXISTS (
+      SELECT 1 FROM wa_gateway.cutover_backup backup
+      WHERE backup.new_instance_id = p_number.id);
 $$;
 
 REVOKE ALL ON FUNCTION public.wa_gateway_needs_line(wa_gateway.instances) FROM PUBLIC, anon, authenticated;
@@ -74,6 +67,8 @@ RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO ''
+-- A busy line row must not hold the gateway's update: give up after 2 seconds.
+SET lock_timeout TO '2s'
 AS $$
 DECLARE
   v_number wa_gateway.instances%ROWTYPE;
@@ -85,7 +80,7 @@ BEGIN
   END IF;
   SELECT * INTO v_ends FROM public.wa_gateway_line_endpoints();
   IF v_ends.webhook_url IS NULL OR v_ends.gateway_url IS NULL THEN
-    RAISE WARNING 'wa_gateway_auto_attach %: no webhook or gateway url on this database, left unattached', p_instance_id;
+    RAISE WARNING 'wa_gateway_auto_attach %: vault secret project_url or wa_gateway_url is missing, left unattached', p_instance_id;
     RETURN NULL;
   END IF;
   RETURN public.wa_gateway_attach_number(
