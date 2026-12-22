@@ -2,6 +2,7 @@ import { z } from "npm:zod@3.25.76";
 import type { TablesInsert } from "../_shared/database.types.ts";
 import { address, text, amount } from "./provider-fields.ts";
 import { toFloat } from "./order-row.ts";
+
 const customerSchema = z.object({
   id: z.number().int().positive(),
   email: text,
@@ -15,6 +16,7 @@ const customerSchema = z.object({
   billing: address,
   shipping: address,
 });
+
 /** Validate customer scalar fields and retain provider address JSON only at storage. */
 export function mapCustomerRow(
   tenant_id: string,
@@ -22,6 +24,7 @@ export function mapCustomerRow(
   value: unknown,
 ): TablesInsert<"woocommerce_customers"> {
   const c = customerSchema.parse(value);
+
   return {
     tenant_id,
     site_id,

@@ -1,7 +1,6 @@
 import { mapProductRow } from "./product-row.ts";
 import { mapCustomerRow } from "./customer-row.ts";
 import type { Database } from "../_shared/database.types.ts";
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getPath, getString } from "./provider-json.ts";
 import { mapOrderRow } from "./order-row.ts";
@@ -106,7 +105,7 @@ function mergeOrdersById(orders: Array<unknown>) {
   return Array.from(map.values());
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

@@ -1,6 +1,9 @@
 import { z } from "npm:zod@3.25.76";
 import type { TablesInsert } from "../_shared/database.types.ts";
 import { providerValue, address, text, amount } from "./provider-fields.ts";
+import { extractWooOrderAttribution } from "../_shared/wooAttribution.ts";
+import { getPath, getString } from "./provider-json.ts";
+
 const orderSchema = z.object({
   id: z.number().int().positive(),
   number: text,
@@ -33,14 +36,13 @@ const orderSchema = z.object({
     )
     .nullish(),
 });
-import { extractWooOrderAttribution } from "../_shared/wooAttribution.ts";
-import { getPath, getString } from "./provider-json.ts";
 
 /** Preserve WooCommerce numeric text parsing, including its zero fallbacks. */
 export function toFloat(value: unknown) {
   return parseFloat(String(value));
 }
 
+/** Read provider metadata without exposing unvalidated values to attribution. */
 function readOrderMetaData(
   order: unknown,
 ): Array<{ key?: string; value?: unknown }> | undefined {
@@ -48,6 +50,7 @@ function readOrderMetaData(
   if (!Array.isArray(raw)) {
     return undefined;
   }
+
   return raw.map((m) => ({
     key: getString(m, "key"),
     value: getPath(m, "value"),
@@ -58,6 +61,7 @@ function readOrderMetaData(
 export function mapOrderRow(tenant_id: string, siteId: string, value: unknown) {
   const order = orderSchema.parse(value);
   const billing = order.billing;
+
   return {
     tenant_id,
     site_id: siteId,
