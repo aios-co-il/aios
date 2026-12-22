@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -47,10 +47,13 @@ export function ShareSummaryDialog({
   const [messageText, setMessageText] = useState("");
   const { isSending, handleSend } = useSendSummary(onOpenChange);
   const { data: summaryShort } = useSummaryShort(recording.id, open);
-  const [version, setVersion] = useState<SummaryVersion>("full");
+  // Until someone picks a version, the short one is used when there is one.
+  const [pickedVersion, setPickedVersion] = useState<SummaryVersion | null>(
+    null,
+  );
+  const version = pickedVersion ?? (summaryShort ? "short" : "full");
   const [includeLink, setIncludeLink] = useState(true);
   const [includeTranscript, setIncludeTranscript] = useState(false);
-  useEffect(() => setVersion(summaryShort ? "short" : "full"), [summaryShort]);
 
   const meetingName = recording.meeting_topic || "פגישה";
   const meetingDate = recording.start_time
@@ -104,7 +107,7 @@ export function ShareSummaryDialog({
         <div className="space-y-4">
           <SummaryVersionPicker
             version={version}
-            onVersionChange={setVersion}
+            onVersionChange={setPickedVersion}
             hasShort={!!summaryShort}
             includeLink={includeLink}
             onIncludeLinkChange={setIncludeLink}
@@ -142,7 +145,7 @@ export function ShareSummaryDialog({
           )}
 
           <MessageAndSend
-            hasDocx={!!recording.summary_file_url}
+            hasDocx={!!recording.summary_file_url && version !== "link"}
             attachDocx={attachDocx}
             onAttachDocxChange={setAttachDocx}
             messageText={messageText}

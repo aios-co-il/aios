@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
@@ -81,6 +81,25 @@ describe("RecordingCard", () => {
       screen.getByRole("link", { name: "לקוח" }).getAttribute("href"),
     ).toBe("/acme/clients?clientId=c1&tab=recordings");
     expect(screen.getByRole("button", { name: "סכם" })).toBeTruthy();
+  });
+
+  test("says when the last requested summary never arrived, until a newer one lands", () => {
+    const failed = { ...rec, summary_failed_at: "2026-12-22T09:00:00Z" };
+    renderCard({
+      rec: {
+        ...rec,
+        _group: [
+          failed,
+          { ...rec, summary_generated_at: "2026-12-22T08:00:00Z" },
+        ],
+      },
+    });
+    expect(screen.getByText(/הסיכום האחרון שביקשת לא התקבל/)).toBeTruthy();
+    cleanup();
+    renderCard({
+      rec: { ...failed, summary_generated_at: "2026-12-22T09:05:00Z" },
+    });
+    expect(screen.queryByText(/הסיכום האחרון שביקשת לא התקבל/)).toBeNull();
   });
 
   test("rename trims the new name and closes after saving", async () => {
