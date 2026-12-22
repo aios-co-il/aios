@@ -55,11 +55,30 @@ export async function loadCarmenTasks(tenantId: string) {
             .limit(300),
       ]),
       selectWithFallback<GoalSourceRow>([
-        () => supabase.from("goals").select(GOAL_ENGINE_COLUMNS).eq("tenant_id", tenantId).order("updated_at", { ascending: false }).limit(200),
-        () => supabase.from("goals").select(GOAL_COLUMNS).eq("tenant_id", tenantId).order("updated_at", { ascending: false }).limit(200),
+        () =>
+          supabase
+            .from("goals")
+            .select(GOAL_ENGINE_COLUMNS)
+            .eq("tenant_id", tenantId)
+            .order("updated_at", { ascending: false })
+            .limit(200),
+        () =>
+          supabase
+            .from("goals")
+            .select(GOAL_COLUMNS)
+            .eq("tenant_id", tenantId)
+            .order("updated_at", { ascending: false })
+            .limit(200),
       ]),
       taskRowsOrThrow(
-        supabase.from("dev_tasks").select("id, title, problem, status, priority, assigned_agent, pr_url, cursor_session_url, created_at, updated_at").eq("tenant_id", tenantId).order("updated_at", { ascending: false }).limit(100),
+        supabase
+          .from("dev_tasks")
+          .select(
+            "id, title, problem, status, priority, assigned_agent, pr_url, cursor_session_url, created_at, updated_at",
+          )
+          .eq("tenant_id", tenantId)
+          .order("updated_at", { ascending: false })
+          .limit(100),
       ),
       // Super-admin only; everyone else simply doesn't see system jobs.
       taskRowsOrThrow(supabase.rpc("list_system_cron_jobs"), true),

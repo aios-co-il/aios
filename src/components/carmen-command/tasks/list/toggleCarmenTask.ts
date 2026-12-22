@@ -59,7 +59,10 @@ async function toggleAgentTask(
   if (on && raw.status === "paused") {
     patch.status = "pending";
   }
-  const { error } = await supabase.from("agent_tasks").update(patch).eq("id", row.id);
+  const { error } = await supabase
+    .from("agent_tasks")
+    .update(patch)
+    .eq("id", row.id);
   if (error) {
     throw agentTaskWriteError(error);
   }
