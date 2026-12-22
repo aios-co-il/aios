@@ -76,6 +76,8 @@ export async function collectGroupUpdates(
     sources.summarize,
     { budget: ctx.budget, now: ctx.now },
   );
+  const undigested =
+    gated.filter((g) => g.action === "digest").length - digests.length;
   return {
     candidates: candidates(digests, keptDrafts(drafts, entries, ctx.now)),
     watermark: watermarkJson(
@@ -84,6 +86,8 @@ export async function collectGroupUpdates(
     ),
     coverage: { complete: true, clientIds: ctx.clientIds },
     llm,
+    // Groups left for the next run, so a run without a model never looks quiet.
+    ...(undigested ? { note: `undigested_groups:${undigested}` } : {}),
   };
 }
 

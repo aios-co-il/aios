@@ -107,6 +107,26 @@ Deno.test("digestWindows", async (t) => {
     },
   );
 
+  await t.step("last week's entry never hides this week's report", async () => {
+    const weekly = JSON.stringify({
+      material: true,
+      update_text: "עדכון שבועי: 26 פניות",
+      items: [{ type: "weekly_update", text: "עדכון שבועי: 26 פניות" }],
+    });
+    // Waited for days: opened a day after the entry, the report came last.
+    const waited = window([
+      { text: "מתי עולה הקמפיין?", at: "2026-10-26T09:00:00Z" },
+      { text: "סיכום השבוע: 26 פניות", at: "2026-11-01T10:00:00Z" },
+    ]);
+    const { digests } = await digestWindows(
+      [waited],
+      [weeklyEntry("2026-10-25T09:00:00Z")],
+      ports(weekly).ports,
+      run(),
+    );
+    assertEquals(digests[0].digest.material, true);
+  });
+
   await t.step(
     "no digest in a preview, with no API call left, or on an unusable answer",
     async () => {

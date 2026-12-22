@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { CARD_EVENT_TYPES, MAX_ITEM_CHARS, parseDigest } from "./digest.ts";
+import { MAX_ITEM_CHARS, parseDigest } from "./digest.ts";
 
 /** Whether an answer the model calls material stays so with one item of `type`. */
 function material(type: string) {
@@ -46,9 +46,31 @@ Deno.test("parseDigest", async (t) => {
     for (const type of ["request", "complaint", "approval", "budget_change"]) {
       assertEquals(material(type), false, type);
     }
-    for (const type of CARD_EVENT_TYPES) {
+    for (const type of [
+      "meeting",
+      "work_done",
+      "client_decision",
+      "weekly_update",
+    ]) {
       assertEquals(material(type), true, type);
     }
+  });
+
+  await t.step("many requests never push a card event out", () => {
+    const request = { type: "request", text: "ביקש לוגו" };
+    const raw = JSON.stringify({
+      material: true,
+      update_text: "עלה באנר חדש",
+      items: [
+        ...Array.from({ length: 8 }, () => request),
+        { type: "work_done", text: "עלה באנר חדש" },
+      ],
+    });
+    const digest = parseDigest(raw);
+    assertEquals(
+      [digest?.material, digest?.items.length, digest?.items[0].type],
+      [true, 8, "work_done"],
+    );
   });
 
   await t.step(

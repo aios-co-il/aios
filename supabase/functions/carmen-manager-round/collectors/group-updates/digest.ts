@@ -52,9 +52,14 @@ export function parseDigest(raw: string | null): Digest | null {
   if (!value || typeof value.material !== "boolean") {
     return null;
   }
-  const items = (Array.isArray(value.items) ? value.items : [])
-    .flatMap((item) => parseItem(item) ?? [])
-    .slice(0, MAX_ITEMS);
+  const parsed = (Array.isArray(value.items) ? value.items : []).flatMap(
+    (item) => parseItem(item) ?? [],
+  );
+  // Card events first, so the limit never drops one for a request.
+  const items = [...new Set([...cardEvents(parsed), ...parsed])].slice(
+    0,
+    MAX_ITEMS,
+  );
   const updateText =
     typeof value.update_text === "string"
       ? clamp(value.update_text, MAX_UPDATE_CHARS)

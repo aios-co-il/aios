@@ -26,7 +26,7 @@ import {
 import { dropKnownItems } from "./dedupe.ts";
 import { type Digest, parseDigest, parseJson } from "./digest.ts";
 import { digestPrompt } from "./prompt.ts";
-import { type GroupWindow, substantive } from "./windows.ts";
+import type { GroupWindow } from "./windows.ts";
 
 export type SummarizePorts = {
   /** The model call; null in previews, which digest nothing. */
@@ -86,10 +86,12 @@ async function digestOne(
   const contact = pastContact(window, answer.claim);
   const { digest, dropped } = dropKnownItems(answer.digest, {
     today,
+    // From the last message: a window can span days, and an entry from the
+    // week before its report must not hide it.
     hasWeeklyUpdate: weeklyUpdateSince(
       entries,
       window.clientId,
-      (substantive(window)[0] ?? window.last).at,
+      window.last.at,
     ),
   });
   return { window, digest: withContact(digest, contact), dropped, contact };

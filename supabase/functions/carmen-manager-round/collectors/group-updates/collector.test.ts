@@ -189,8 +189,12 @@ Deno.test("groupUpdatesCollector", async (t) => {
         fake,
       );
       assertEquals(
-        [result.candidates, result.watermark],
-        [[], { floor, groups: {}, read_lines: READ_LINES }],
+        [result.candidates, result.watermark, result.note],
+        [
+          [],
+          { floor, groups: {}, read_lines: READ_LINES },
+          "undigested_groups:1",
+        ],
       );
     },
   );
