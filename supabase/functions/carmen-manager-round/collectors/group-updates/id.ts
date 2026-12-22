@@ -2,7 +2,8 @@
 export const GROUP_UPDATES_COLLECTOR = "group_updates";
 /**
  * The version of the rules that pick a draft (the model prompt and the card
- * event types). Raise it when they change: live drafts of an older version
- * are no longer reported, so the next complete run clears them.
+ * event types), kept on each draft (evidence.rules_version). Raise it when
+ * they change: the groups of live drafts picked by older rules are read again
+ * under the new ones (live-drafts.ts).
  */
 export const GROUP_UPDATES_VERSION = "2";

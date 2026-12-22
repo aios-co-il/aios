@@ -5,8 +5,9 @@
  * its own entries are on the card (an approval that landed during the run:
  * the summary and, when the draft holds one, the reported contact, so an
  * approval whose contact write failed can still be retried), or once its
- * last message is older than the lookback. A draft of an earlier detector
- * version was picked by other rules and is not read, so it clears too.
+ * last message is older than the lookback. A draft picked by earlier rules
+ * (evidence.rules_version) has its group read again from its first message,
+ * and stays only until that window is settled under the current rules.
  */
 import { CONTACT_ENTRY_SOURCE } from "../../../_shared/manager-round/card-contact.ts";
 import { cardDraftOf } from "../../../_shared/manager-round/card-draft.ts";
@@ -20,7 +21,7 @@ import { jsonObject } from "../../../_shared/pulse/json.ts";
 import type { FindingCandidate } from "../types.ts";
 import { type CardEntry, humanUpdateAfter } from "./card-entries.ts";
 import { GROUP_UPDATES_VERSION } from "./id.ts";
-import { LOOKBACK_DAYS } from "./watermark.ts";
+import { type GroupWatermark, LOOKBACK_DAYS } from "./watermark.ts";
 
 const DAY_MS = 86_400_000;
 
@@ -30,6 +31,9 @@ export type LiveDraft = {
   from: string;
   /** evidence.window.to: its last message. */
   to: string;
+  groupId: string;
+  /** Picked by earlier rules than GROUP_UPDATES_VERSION. */
+  outdated: boolean;
 };
 
 /** The collector's live card_stale_group findings for the tenant. */
@@ -49,7 +53,6 @@ export async function loadLiveDrafts(
     .eq("tenant_id", query.tenantId)
     .eq("kind", "card_stale_group")
     .eq("collector", query.collectorId)
-    .eq("detector_version", GROUP_UPDATES_VERSION)
     .in("status", [...FINDING_LIVE_STATUSES]);
   const { data, error } = await (query.clientIds
     ? live.in("client_id", query.clientIds)
@@ -60,11 +63,13 @@ export async function loadLiveDrafts(
     const window = jsonObject(evidence?.window);
     const from = window?.from;
     const to = window?.to;
+    const groupId = evidence?.group_id;
     const severity = row.severity;
     if (
       !evidence ||
       typeof from !== "string" ||
       typeof to !== "string" ||
+      typeof groupId !== "string" ||
       !isFindingSeverity(severity)
     ) {
       return [];
@@ -75,15 +80,46 @@ export async function loadLiveDrafts(
       severity,
       evidence,
     };
-    return [{ candidate, from, to }];
+    const outdated = evidence.rules_version !== GROUP_UPDATES_VERSION;
+    return [{ candidate, from, to, groupId, outdated }];
   });
 }
 
-/** The drafts to report again: card not updated since, entry not on it, still recent. */
+/**
+ * The watermark to read with: each group of a recent draft picked by earlier
+ * rules goes back to that draft's first message, and no further, so what the
+ * card already got from before it is not drafted twice.
+ */
+export function rereadOutdated(
+  watermark: GroupWatermark,
+  drafts: Array<LiveDraft>,
+  from: Date,
+): GroupWatermark {
+  const groups = { ...watermark.groups };
+  for (const draft of drafts) {
+    const mark = groups[draft.groupId];
+    if (
+      draft.outdated &&
+      Date.parse(draft.to) >= from.getTime() &&
+      mark &&
+      Date.parse(draft.from) <= Date.parse(mark.at)
+    ) {
+      // An empty id sorts before every message's, so the first one is read.
+      groups[draft.groupId] = { at: draft.from, id: "" };
+    }
+  }
+  return { floor: watermark.floor, groups };
+}
+
+/**
+ * The drafts to report again: card not updated since, entry not on it, still
+ * recent, and not of a group this run settled under newer rules.
+ */
 export function keptDrafts(
   drafts: Array<LiveDraft>,
   entries: Array<CardEntry>,
   now: Date,
+  settledGroups: ReadonlySet<string>,
 ): Array<FindingCandidate> {
   const oldest = now.getTime() - LOOKBACK_DAYS * DAY_MS;
   return drafts
@@ -91,6 +127,7 @@ export function keptDrafts(
       const clientId = draft.candidate.client_id;
       return (
         Date.parse(draft.to) >= oldest &&
+        !(draft.outdated && settledGroups.has(draft.groupId)) &&
         !(clientId && humanUpdateAfter(entries, clientId, draft.from)) &&
         !entryOnCard(draft, entries)
       );

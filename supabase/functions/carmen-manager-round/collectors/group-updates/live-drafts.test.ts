@@ -1,8 +1,13 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { CLIENT, entry } from "./group-fixtures.ts";
+import { CLIENT, entry, GROUP } from "./group-fixtures.ts";
 import { recordingClient } from "../../tests/recording-client.ts";
 import { GROUP_UPDATES_VERSION } from "./id.ts";
-import { keptDrafts, type LiveDraft, loadLiveDrafts } from "./live-drafts.ts";
+import {
+  keptDrafts,
+  type LiveDraft,
+  loadLiveDrafts,
+  rereadOutdated,
+} from "./live-drafts.ts";
 
 const now = new Date("2026-11-10T17:30:00Z");
 const draft = (from: string, to: string): LiveDraft => ({
@@ -19,7 +24,10 @@ const draft = (from: string, to: string): LiveDraft => ({
   },
   from,
   to,
+  groupId: GROUP,
+  outdated: false,
 });
+const none = new Set<string>();
 
 Deno.test("keptDrafts", async (t) => {
   await t.step("a recent draft with no update since is reported again", () => {
@@ -27,6 +35,7 @@ Deno.test("keptDrafts", async (t) => {
       [draft("2026-11-09T10:00:00Z", "2026-11-09T12:00:00Z")],
       [],
       now,
+      none,
     );
     assertEquals(
       kept.map((c) => c.fingerprint),
@@ -39,6 +48,7 @@ Deno.test("keptDrafts", async (t) => {
       [draft("2026-11-09T10:00:00Z", "2026-11-09T12:00:00Z")],
       [entry("2026-11-10T08:00:00Z", "עדכנתי")],
       now,
+      none,
     );
     assertEquals(kept, []);
   });
@@ -62,6 +72,7 @@ Deno.test("keptDrafts", async (t) => {
           ),
         ],
         now,
+        none,
       );
       assertEquals(kept.length, 1);
     },
@@ -87,9 +98,9 @@ Deno.test("keptDrafts", async (t) => {
         "group_digest",
         "g1:m9",
       );
-      assertEquals(keptDrafts([approved], [onCard], now), []);
+      assertEquals(keptDrafts([approved], [onCard], now, none), []);
       const elsewhere = { ...onCard, source_ref: "g1:m3" };
-      assertEquals(keptDrafts([approved], [elsewhere], now).length, 1);
+      assertEquals(keptDrafts([approved], [elsewhere], now, none).length, 1);
     },
   );
 
@@ -122,7 +133,10 @@ Deno.test("keptDrafts", async (t) => {
         "g1:m9",
       );
       // The summary was written, the call write failed: the retry still finds it.
-      assertEquals(keptDrafts([withCall], [summaryOnCard], now).length, 1);
+      assertEquals(
+        keptDrafts([withCall], [summaryOnCard], now, none).length,
+        1,
+      );
       const callOnCard = entry(
         "2026-11-10T08:00:01Z",
         summary.contact.content,
@@ -130,7 +144,7 @@ Deno.test("keptDrafts", async (t) => {
         ref,
       );
       assertEquals(
-        keptDrafts([withCall], [summaryOnCard, callOnCard], now),
+        keptDrafts([withCall], [summaryOnCard, callOnCard], now, none),
         [],
       );
     },
@@ -142,10 +156,33 @@ Deno.test("keptDrafts", async (t) => {
         [draft("2026-11-01T10:00:00Z", "2026-11-02T12:00:00Z")],
         [],
         now,
+        none,
       ),
       [],
     );
   });
+});
+
+Deno.test("rereadOutdated", () => {
+  const mark = { at: "2026-11-09T18:00:00Z", id: "m9" };
+  const from = new Date("2026-11-03T17:30:00Z");
+  const old = {
+    ...draft("2026-11-09T10:00:00Z", "2026-11-09T12:00:00Z"),
+    outdated: true,
+  };
+  function reread(drafts: Array<LiveDraft>) {
+    return rereadOutdated(
+      { floor: "f", groups: { [GROUP]: mark } },
+      drafts,
+      from,
+    ).groups[GROUP];
+  }
+  const earlier = { ...old, from: "2026-11-08T10:00:00Z" };
+  assertEquals(reread([earlier, old]), { at: earlier.from, id: "" });
+  assertEquals(reread([old, earlier]), { at: earlier.from, id: "" });
+  assertEquals(reread([{ ...old, outdated: false }]), mark);
+  const expired = { ...old, to: "2026-11-02T12:00:00Z" };
+  assertEquals(reread([{ ...expired, from: "2026-11-01T10:00:00Z" }]), mark);
 });
 
 Deno.test("loadLiveDrafts", async (t) => {
@@ -161,6 +198,7 @@ Deno.test("loadLiveDrafts", async (t) => {
         source_event_at: "2026-11-09T10:00:00Z",
         summary_he: "x",
         evidence: {
+          group_id: GROUP,
           window: { from: "2026-11-09T10:00:00Z", to: "2026-11-09T12:00:00Z" },
         },
         owner_user_id: null,
@@ -168,26 +206,26 @@ Deno.test("loadLiveDrafts", async (t) => {
       const { db, calls } = recordingClient(() => [
         row,
         { ...row, evidence: {} },
+        {
+          ...row,
+          evidence: { ...row.evidence, rules_version: GROUP_UPDATES_VERSION },
+        },
       ]);
       const drafts = await loadLiveDrafts(db, {
         tenantId: "t1",
         collectorId: "group_updates",
         clientIds: null,
       });
-      assertEquals(drafts.length, 1);
+      assertEquals(
+        drafts.map((d) => d.outdated),
+        [true, false],
+      );
       assertEquals(drafts[0].from, "2026-11-09T10:00:00Z");
       const query = calls[0].query;
       assertEquals(calls[0].path, "carmen_findings");
       assertEquals(
-        ["tenant_id", "kind", "collector", "detector_version"].map((key) =>
-          query.get(key),
-        ),
-        [
-          "eq.t1",
-          "eq.card_stale_group",
-          "eq.group_updates",
-          `eq.${GROUP_UPDATES_VERSION}`,
-        ],
+        ["tenant_id", "kind", "collector"].map((key) => query.get(key)),
+        ["eq.t1", "eq.card_stale_group", "eq.group_updates"],
       );
     },
   );

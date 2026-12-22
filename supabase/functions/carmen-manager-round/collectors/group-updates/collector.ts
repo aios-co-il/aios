@@ -26,7 +26,7 @@ import {
 import { draftCandidate } from "./candidate.ts";
 import { gateWindow, type WindowAction } from "./gate.ts";
 import { GROUP_UPDATES_COLLECTOR, GROUP_UPDATES_VERSION } from "./id.ts";
-import { keptDrafts, type LiveDraft } from "./live-drafts.ts";
+import { keptDrafts, type LiveDraft, rereadOutdated } from "./live-drafts.ts";
 import { type GroupUpdateSources, groupUpdateSources } from "./sources.ts";
 import { digestWindows, type WindowDigest } from "./summarize.ts";
 import {
@@ -64,7 +64,12 @@ export async function collectGroupUpdates(
     sources.liveDrafts(),
   ]);
   const histories = await sources.histories(from, lines);
-  const windows = groupWindows(histories, watermark, from, staff);
+  const windows = groupWindows(
+    histories,
+    rereadOutdated(watermark, drafts, from),
+    from,
+    staff,
+  );
   const entries = await cardEntries(sources, windows, drafts, from, ctx.now);
   const gated = windows.map((window) => ({
     window,
@@ -78,12 +83,15 @@ export async function collectGroupUpdates(
   );
   const undigested =
     gated.filter((g) => g.action === "digest").length - digests.length;
+  const settled = marks(gated, digests);
   return {
-    candidates: candidates(digests, keptDrafts(drafts, entries, ctx.now)),
-    watermark: watermarkJson(
-      advance(watermark, marks(gated, digests), ctx.now),
-      [...new Set([...lines.green, ...lines.carmen])],
+    candidates: candidates(
+      digests,
+      keptDrafts(drafts, entries, ctx.now, new Set(Object.keys(settled))),
     ),
+    watermark: watermarkJson(advance(watermark, settled, ctx.now), [
+      ...new Set([...lines.green, ...lines.carmen]),
+    ]),
     coverage: { complete: true, clientIds: ctx.clientIds },
     llm,
     // Groups left for the next run, so a run without a model never looks quiet.

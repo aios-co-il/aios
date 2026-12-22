@@ -27,6 +27,7 @@ import { clamp } from "./clamp.ts";
 import { type PastContact, quoted } from "./contact.ts";
 import { MAX_ITEM_CHARS } from "./digest.ts";
 import { chatHandoff } from "./handoff.ts";
+import { GROUP_UPDATES_VERSION } from "./id.ts";
 import type { WindowDigest } from "./summarize.ts";
 import { substantive } from "./windows.ts";
 
@@ -57,6 +58,7 @@ export function draftCandidate(digested: WindowDigest): FindingCandidate {
       SUMMARY_MAX,
     ),
     evidence: {
+      rules_version: GROUP_UPDATES_VERSION,
       group_id: window.groupId,
       group_name: window.groupName,
       window: {
