@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentTenant } from "@/hooks/useCurrentTenant";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -8,28 +8,17 @@ import {
   type AgentListItem,
 } from "@/components/agents/AgentSidebar";
 import { AgentEditor } from "@/components/agents/AgentEditor";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { CreateAgentDialog } from "@/components/agents/create-agent/CreateAgentDialog";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Menu } from "lucide-react";
-import { toast } from "sonner";
 
 export default function AgentHub() {
   const { tenantId } = useCurrentTenant();
-  const qc = useQueryClient();
   const isMobile = useIsMobile();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newTalent, setNewTalent] = useState("");
 
   const { data: agents = [] } = useQuery({
     queryKey: ["ai-agents", tenantId],
@@ -59,38 +48,6 @@ export default function AgentHub() {
   }, [agents, selectedId]);
 
   const selectedAgent = agents.find((a) => a.id === selectedId);
-
-  const create = useMutation({
-    mutationFn: async () => {
-      if (!tenantId) {
-        throw new Error("missing tenant");
-      }
-      const { data, error } = await supabase
-        .from("ai_agents")
-        .insert({
-          tenant_id: tenantId,
-          name: newName,
-          talent: newTalent,
-          engine: "gemini-3-flash",
-          active: true,
-        })
-        .select()
-        .single();
-      if (error) {
-        throw error;
-      }
-      return data;
-    },
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ["ai-agents", tenantId] });
-      setSelectedId(data.id);
-      setNewName("");
-      setNewTalent("");
-      setCreateOpen(false);
-      toast.success("סוכן נוצר");
-    },
-    onError: (e) => toast.error(e.message),
-  });
 
   const list: Array<AgentListItem> = agents.map((a) => ({
     ...a,
@@ -157,38 +114,11 @@ export default function AgentHub() {
         </div>
       )}
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>סוכן חדש</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label>שם</Label>
-              <Input
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="לדוגמה: סוכן מכירות"
-              />
-            </div>
-            <div>
-              <Label>טלנט / מומחיות</Label>
-              <Input
-                value={newTalent}
-                onChange={(e) => setNewTalent(e.target.value)}
-                placeholder="מה הסוכן עושה?"
-              />
-            </div>
-            <Button
-              onClick={() => create.mutate()}
-              disabled={!newName || create.isPending}
-              className="w-full"
-            >
-              {create.isPending ? "יוצר..." : "צור סוכן"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <CreateAgentDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={setSelectedId}
+      />
     </div>
   );
 }

@@ -122,4 +122,12 @@ export const CARMEN_CRON_JOBS: Record<string, CronJobMeta> = {
     icon: "🛟",
     sends: "whatsapp",
   },
+  "lead-agent-follow-ups": {
+    label: "סוכן לידים — פולואפים ותזכורות פגישה",
+    description:
+      "כל 10 דקות בשעות היום: פולואפ לליד שלא ענה (אחרי שעה, יום ו-3 ימים) ותזכורת יום לפני פגישה, לפי האוטומציה של כל ארגון. כשהמתג לשלוח רק באישור דלוק, ההודעות ממתינות לאישור.",
+    category: "carmen",
+    icon: "⏰",
+    sends: "whatsapp",
+  },
 };

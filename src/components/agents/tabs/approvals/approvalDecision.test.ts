@@ -60,6 +60,19 @@ describe("approvalOutcome", () => {
     expect(approvalOutcome("approve", null).ok).toBe(false);
   });
 
+  test("a message that went out but is not in the chat is told apart", () => {
+    const result = { error: "sent_but_not_saved_in_chat" };
+    for (const already_executed of [false, true]) {
+      const { ok, message } = approvalOutcome("approve", {
+        success: true,
+        already_executed,
+        result,
+      });
+      expect(ok).toBe(true);
+      expect(message).toMatch(/אין לשלוח אותה שוב/);
+    }
+  });
+
   test("resume-agent-run results are read from executionResult", () => {
     expect(
       approvalOutcome("approve", { ok: true, executionResult: { ok: true } })
