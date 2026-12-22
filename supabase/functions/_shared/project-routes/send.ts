@@ -48,6 +48,8 @@ export type ProjectSend = {
    * answers it instead (the default route, aios#1736), so it is never answered twice.
    */
   park?: boolean;
+  /** A private WhatsApp message the reply watchdog may resend (project-reply-watchdog). */
+  watch?: { integrationId: string };
 };
 
 /** Sends the message into the project's session and records where its answer goes. */
@@ -142,6 +144,9 @@ async function recordRequest(sb: DbClient, send: ProjectSend): Promise<string> {
       channel: send.replyWhatsapp ? "whatsapp" : "app",
       reply_whatsapp: send.replyWhatsapp
         ? whatsAppTargetRow(send.replyWhatsapp, send.voiceNote === true)
+        : null,
+      watch: send.watch
+        ? { text: send.content, integration_id: send.watch.integrationId }
         : null,
     })
     .select("id")
