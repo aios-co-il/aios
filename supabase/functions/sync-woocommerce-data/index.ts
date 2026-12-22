@@ -67,6 +67,7 @@ async function fetchAllPages(
 ) {
   const results: Array<unknown> = [];
   let page = 1;
+
   while (page <= maxPages) {
     const data = await wooFetch(siteUrl, key, secret, endpoint, {
       per_page: PAGE_SIZE,
@@ -92,6 +93,7 @@ async function upsertChunks<Row>(
 ) {
   for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
     const { error } = await write(rows.slice(i, i + UPSERT_CHUNK));
+
     if (error) {
       throw error;
     }
@@ -102,6 +104,7 @@ async function upsertChunks<Row>(
 function mergeOrdersById(orders: Array<unknown>) {
   const map = new Map<unknown, unknown>();
   orders.forEach((order) => map.set(getPath(order, "id"), order));
+
   return Array.from(map.values());
 }
 
@@ -295,6 +298,7 @@ Deno.serve(async (req) => {
         const orderRows = allOrders.map((order) =>
           mapOrderRow(tenant_id, siteId, order),
         );
+
         await upsertChunks(orderRows, (chunk) =>
           supabase
             .from("woocommerce_orders")
@@ -315,6 +319,7 @@ Deno.serve(async (req) => {
         const productRows = products.map((value) =>
           mapProductRow(tenant_id, siteId, value),
         );
+
         await upsertChunks(productRows, (chunk) =>
           supabase
             .from("woocommerce_products")
@@ -336,6 +341,7 @@ Deno.serve(async (req) => {
         const customerRows = customers.map((value) =>
           mapCustomerRow(tenant_id, siteId, value),
         );
+
         await upsertChunks(customerRows, (chunk) =>
           supabase
             .from("woocommerce_customers")
@@ -377,6 +383,7 @@ Deno.serve(async (req) => {
         console.error(`Error syncing site ${siteId}:`, siteError);
         const siteErrorMessage =
           getString(siteError, "message") || "WooCommerce sync failed";
+
         if (logId) {
           await supabase
             .from("woocommerce_sync_log")
@@ -390,11 +397,13 @@ Deno.serve(async (req) => {
             })
             .eq("id", logId);
         }
+
         summaries.push({ site_id: siteId, error: siteErrorMessage });
       }
     }
 
     const first: Partial<SiteSummary> = summaries[0] || {};
+
     return new Response(
       JSON.stringify({
         success: !summaries.some((s) => s.error),

@@ -1,6 +1,7 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { mapProductRow } from "./product-row.ts";
 import { mapCustomerRow } from "./customer-row.ts";
+
 Deno.test(
   "WooCommerce validates product and customer database scalar fields",
   () => {
@@ -21,6 +22,7 @@ Deno.test(
       }).total_spent,
       12,
     );
+
     assertThrows(() =>
       mapProductRow("tenant", "site", { id: 1, price: { value: 19 } }),
     );
@@ -49,6 +51,7 @@ Deno.test(
       orders_count: null,
       total_spent: null,
     });
+
     assertEquals(product.price, null);
     assertEquals(product.total_sales, 0);
     assertEquals(product.categories, []);

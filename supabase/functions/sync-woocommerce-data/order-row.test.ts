@@ -27,6 +27,7 @@ const order = {
 
 Deno.test("mapOrderRow maps the order columns", () => {
   const row = mapOrderRow("t1", "s1", order);
+
   assertStrictEquals(row.tenant_id, "t1");
   assertStrictEquals(row.site_id, "s1");
   assertStrictEquals(row.woo_order_id, 501);
@@ -45,6 +46,7 @@ Deno.test("mapOrderRow maps the order columns", () => {
 
 Deno.test("mapOrderRow falls back to the id and empty values", () => {
   const row = mapOrderRow("t1", "s1", { id: 9 });
+
   assertStrictEquals(row.order_number, "9");
   assertStrictEquals(row.total, 0);
   assertEquals(row.billing, {});
@@ -64,6 +66,7 @@ Deno.test(
   "null WooCommerce addresses retain the empty address fallback",
   () => {
     const row = mapOrderRow("t", "s", { id: 1, billing: null, shipping: null });
+
     assertEquals(row.billing, {});
     assertEquals(row.shipping, {});
     assertEquals(row.customer_email, null);
@@ -79,6 +82,7 @@ Deno.test(
       line_items: null,
       meta_data: null,
     });
+
     assertEquals(row.total, 0);
     assertEquals(row.line_items, []);
     assertEquals(row.attribution, null);

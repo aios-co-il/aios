@@ -11,6 +11,7 @@ Deno.test(
   async () => {
     // Dispose SDK refresh intervals while keeping resource sanitizers enabled.
     const time = new FakeTime("2026-12-11T10:00:00Z");
+
     try {
       const db = fakeSupabaseHttp({
         supabaseUrl: "https://db.invalid",
@@ -57,8 +58,10 @@ Deno.test(
               body: JSON.stringify({ site_id: "site", tenant_id: "tenant" }),
             }),
           );
+
           assertEquals(response.status, 200);
           const result = await response.json();
+
           assertEquals(result.success, false);
           assert(
             !db.calls.some(

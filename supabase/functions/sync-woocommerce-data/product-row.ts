@@ -2,6 +2,7 @@ import { z } from "npm:zod@3.25.76";
 import type { TablesInsert } from "../_shared/database.types.ts";
 import { providerValue, text, amount } from "./provider-fields.ts";
 import { toFloat } from "./order-row.ts";
+
 const productSchema = z.object({
   id: z.number().int().positive(),
   name: text,
@@ -18,6 +19,7 @@ const productSchema = z.object({
   categories: z.array(providerValue).nullish(),
   images: z.array(providerValue).nullish(),
 });
+
 /** Validate product identifiers and scalar columns before persistence. */
 export function mapProductRow(
   tenant_id: string,
@@ -25,6 +27,7 @@ export function mapProductRow(
   value: unknown,
 ): TablesInsert<"woocommerce_products"> {
   const p = productSchema.parse(value);
+
   return {
     tenant_id,
     site_id,

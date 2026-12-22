@@ -47,6 +47,7 @@ function readOrderMetaData(
   order: unknown,
 ): Array<{ key?: string; value?: unknown }> | undefined {
   const raw = getPath(order, "meta_data");
+
   if (!Array.isArray(raw)) {
     return undefined;
   }
@@ -90,6 +91,7 @@ export function mapOrderRow(tenant_id: string, siteId: string, value: unknown) {
     date_paid: order.date_paid || null,
     attribution: (() => {
       const value = extractWooOrderAttribution(readOrderMetaData(order));
+
       return value ? { ...value } : null;
     })(),
     synced_at: new Date().toISOString(),
