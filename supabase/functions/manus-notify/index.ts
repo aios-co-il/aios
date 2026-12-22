@@ -1,3 +1,6 @@
+import type { DbClient } from "../_shared/supabase-clients.ts";
+import { sendViaActionStep } from "./sendNotification.ts";
+import { corsHeaders, json } from "./response.ts";
 // manus-notify — lets Manus (running autonomously) push a guaranteed
 // WhatsApp update when it finishes a task, independent of Carmen's
 // live session.
@@ -11,130 +14,17 @@
 //
 // Body: { tenant_id, message, chat_id? }
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.75.0";
+import { serviceClient } from "../_shared/supabase-clients.ts";
 import { loadNotifyReportRecipients } from "../_shared/carmen-report-recipients/load.ts";
 import {
   normalizeNotifyPhone,
   pickNotifyDelivery,
   resolveCarmenNotifyTarget,
 } from "../_shared/carmen-notify-target.ts";
+import { readNotifyRequest } from "./notificationRequest.ts";
 import { authorizeSecretOrServiceRole } from "../_shared/auth/edge-caller-auth.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-function json(body: any, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-
-async function sendViaActionStep(
-  sb: any,
-  args: {
-    automationId: string;
-    tenantId: string;
-    connectionUserId: string;
-    chatId: string;
-    phoneNumber: string;
-    isGroup: boolean;
-    message: string;
-  },
-): Promise<boolean> {
-  const {
-    automationId,
-    tenantId,
-    connectionUserId,
-    chatId,
-    phoneNumber,
-    isGroup,
-    message,
-  } = args;
-
-  const { data: steps } = await sb
-    .from("automation_flow_steps")
-    .select("action_type, configuration, created_at")
-    .eq("automation_id", automationId)
-    .eq("step_type", "action")
-    .in("action_type", [
-      "send_manus_message",
-      "send_greenapi_message",
-      "send_green_api_message",
-    ])
-    .order("created_at", { ascending: true })
-    .limit(1);
-
-  const step = steps?.[0];
-  if (!step) {
-    return false;
-  }
-
-  const cfg = step.configuration || {};
-  const integrationId =
-    cfg.green_api_integration_id || cfg.integration_id || null;
-
-  let groupId: string | null = null;
-  if (isGroup && chatId) {
-    const { data: g } = await sb
-      .from("whatsapp_groups")
-      .select("id")
-      .eq("tenant_id", tenantId)
-      .eq("group_chat_id", chatId)
-      .maybeSingle();
-    groupId = g?.id || null;
-    if (!groupId) {
-      return false;
-    }
-  }
-
-  const fnName =
-    step.action_type === "send_manus_message"
-      ? "send-manus-wa-message"
-      : "send-green-api-message";
-
-  const body: Record<string, unknown> = {
-    tenantId,
-    senderUserId: connectionUserId,
-    message,
-    // A staff notification, never logged on a client card.
-    sendKind: "staff_alert",
-  };
-  if (integrationId) {
-    body.integrationId = integrationId;
-  }
-  if (groupId) {
-    body.groupId = groupId;
-  } else {
-    body.phoneNumber = phoneNumber;
-  }
-
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/${fnName}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-    },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    console.error(
-      "[manus-notify] send failed",
-      res.status,
-      (await res.text().catch(() => "")).slice(0, 300),
-    );
-    return false;
-  }
-  return true;
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -154,24 +44,26 @@ Deno.serve(async (req) => {
     return json({ error: "unauthorized" }, 401);
   }
 
-  let body: any;
+  let rawBody: unknown;
   try {
-    body = await req.json();
+    rawBody = await req.json();
   } catch {
     return json({ error: "bad json" }, 400);
   }
-
-  const tenantId = String(body?.tenant_id ?? "").trim();
-  const message = String(body?.message ?? "").trim();
-  const explicitChatId = body?.chat_id ? String(body.chat_id).trim() : null;
+  const parsed = readNotifyRequest(rawBody);
+  if (!parsed.success) {
+    const fields = parsed.error.issues.map((issue) => issue.path.join("."));
+    console.warn("[manus-notify] invalid request fields", fields);
+    return json({ error: "Invalid notification request", fields }, 400);
+  }
+  const { tenant_id: tenantId, message } = parsed.data;
+  const explicitChatId = parsed.data.chat_id?.trim() || null;
 
   if (!tenantId || !message) {
     return json({ error: "tenant_id and message are required" }, 400);
   }
 
-  const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { persistSession: false },
-  });
+  const sb = serviceClient();
 
   // A failed report-list read leaves the staff chain below to decide; each
   // response flags the bypass (JSON drops the field when the list was read).
@@ -196,17 +88,17 @@ Deno.serve(async (req) => {
     ]);
 
   const staff = (campaigners || [])
-    .filter((c: any) => !!normalizeNotifyPhone(c.phone))
-    .map((c: any) => ({
-      phone: c.phone as string,
-      full_name: c.full_name as string | null,
+    .filter((c) => !!normalizeNotifyPhone(c.phone))
+    .map((c) => ({
+      phone: c.phone,
+      full_name: c.full_name,
       role: Array.isArray(c.role) ? (c.role[0] ?? null) : (c.role ?? null),
     }));
 
   const target = resolveCarmenNotifyTarget({
     preferredPhone: explicitChatId,
     reportRecipients: reportList.recipients,
-    sessions: (sessions || []).map((s: any) => ({
+    sessions: (sessions || []).map((s) => ({
       chat_id: s.chat_id,
       phone: s.phone,
       sender_name: s.sender_name,
@@ -241,15 +133,18 @@ Deno.serve(async (req) => {
     });
   }
 
-  const sent = await sendViaActionStep(sb, {
-    automationId: bridgeSession.automation_id,
-    tenantId,
-    connectionUserId: bridgeSession.connection_user_id || "",
-    chatId: delivery.chatId,
-    phoneNumber: delivery.phoneNumber,
-    isGroup: false,
-    message,
-  });
+  const step = await loadNotificationStep(sb, bridgeSession.automation_id);
+  const sent = step
+    ? await sendViaActionStep(sb, {
+        step,
+        tenantId,
+        connectionUserId: bridgeSession.connection_user_id || "",
+        chatId: delivery.chatId,
+        phoneNumber: delivery.phoneNumber,
+        isGroup: false,
+        message,
+      })
+    : false;
 
   return json({
     ok: sent,
@@ -261,3 +156,21 @@ Deno.serve(async (req) => {
     report_recipients_unavailable: reportList.unavailable || undefined,
   });
 });
+
+/** Read the same first notification action after the handler selects its tenant session. */
+async function loadNotificationStep(sb: DbClient, automationId: string) {
+  const { data: steps } = await sb
+    .from("automation_flow_steps")
+    .select("action_type, configuration, created_at")
+    .eq("automation_id", automationId)
+    .eq("step_type", "action")
+    .in("action_type", [
+      "send_manus_message",
+      "send_greenapi_message",
+      "send_green_api_message",
+    ])
+    .order("created_at", { ascending: true })
+    .limit(1);
+
+  return steps?.[0];
+}
