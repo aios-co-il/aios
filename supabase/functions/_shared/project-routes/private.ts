@@ -51,8 +51,7 @@ export type PrivateMessage = {
 
 /** What the webhook does with the message: nothing, or send the ack and stop. */
 type PrivateRouting =
-  | { handled: false }
-  | { handled: true; provider: string; ack: string };
+  { handled: false } | { handled: true; provider: string; ack: string };
 
 /**
  * Routes the message to a project or a direct channel; unhandled goes on to Carmen. Never
