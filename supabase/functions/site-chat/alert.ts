@@ -17,16 +17,8 @@ export async function alertOwner(
     console.error(`site-chat: org ${tenantId} has no owner to alert`);
     return;
   }
-  // tenant-scope: the owner's own profile, found through the org's user_roles row above.
-  const { data, error } = await db
-    .from("profiles")
-    .select("phone")
-    .eq("id", ownerId)
-    .maybeSingle();
-  if (error) {
-    throw new Error(`owner phone lookup failed: ${error.message}`);
-  }
-  if (!data?.phone) {
+  const phone = await ownerAlertPhone(db, tenantId, ownerId);
+  if (!phone) {
     console.error(`site-chat: owner of org ${tenantId} has no phone`);
     return;
   }
@@ -35,7 +27,7 @@ export async function alertOwner(
     supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
     serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     tenantId,
-    phone: data.phone,
+    phone,
     message: leadAlertText(lead),
   });
   if (!result.sent) {
@@ -43,4 +35,44 @@ export async function alertOwner(
       `site-chat: lead alert ${result.status}: ${result.error ?? ""}`,
     );
   }
+}
+
+type PhoneReader = Pick<DbClient, "from">;
+
+/**
+ * The phone to alert the org's owner on: their profile phone, else the phone of their campaigner
+ * row in this org (where staff phones usually live). Null when neither is set.
+ */
+export async function ownerAlertPhone(
+  db: PhoneReader,
+  tenantId: string,
+  ownerId: string,
+): Promise<string | null> {
+  // tenant-scope: the owner's own profile, found through the org's user_roles row.
+  const { data: profile, error } = await db
+    .from("profiles")
+    .select("phone, campaigner_id")
+    .eq("id", ownerId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`owner phone lookup failed: ${error.message}`);
+  }
+  if (profile?.phone) {
+    return profile.phone;
+  }
+  if (!profile?.campaigner_id) {
+    return null;
+  }
+  const { data: campaigner, error: campaignerError } = await db
+    .from("campaigners")
+    .select("phone")
+    .eq("tenant_id", tenantId)
+    .eq("id", profile.campaigner_id)
+    .maybeSingle();
+  if (campaignerError) {
+    throw new Error(
+      `owner campaigner phone lookup failed: ${campaignerError.message}`,
+    );
+  }
+  return campaigner?.phone || null;
 }
